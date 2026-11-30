@@ -23,30 +23,36 @@
 
 | # | Milestone | Durum |
 |---|-----------|-------|
-| M0 | Denetim, PROGRESS, CI onarımı | **aktif** |
-| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | bekliyor |
-| M2 | Koro Paketi biçimi (`docs/PAKET-BICIMI.md`) + core kodlayıcı + gidiş-dönüş testi | bekliyor |
-| M3 | Android: paket dışa/içe aktarma, `.nuk` intent filtresi | bekliyor |
-| M4 | Android: nota düzeltme ekranı + Eser Hazırla akışı + MusicXML dışa aktarma | bekliyor |
-| M5 | Android: "Sonucumu şefe gönder" kartı | bekliyor |
-| M6 | core → Kotlin Multiplatform (jvm + js) | bekliyor |
-| M7 | Web oynatıcı (PWA) + Playwright + GitHub Pages | bekliyor |
-| M8 | Cihaz kontrol listesi, belgeler, DoD doğrulaması, son rapor | bekliyor |
+| M0 | Denetim, PROGRESS, CI onarımı | ✔ (CI'de çekirdek + APK yeşil) |
+| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | **aktif**: `omr-olcum.yml` koşuyor |
+| M2 | Koro Paketi biçimi + core kodlayıcı + gidiş-dönüş testi | ✔ (`PaketTest`, `CommonCoreTest`) |
+| M3 | Android: paket dışa/içe aktarma, `.nuk` intent filtresi | ✔ kod + CI derlemesi; cihazda denenmedi |
+| M4 | Android: düzeltme ekranı + Eser Hazırla + MusicXML dışa aktarma | ✔ kod + CI derlemesi; cihazda denenmedi |
+| M5 | Android: "Sonucumu şefe gönder" kartı | ✔ kod + CI derlemesi |
+| M6 | core → KMP (jvm + js) | ✔ JVM ve JS testleri CI'de geçti |
+| M7 | Web oynatıcı + Playwright + Pages | **aktif**: TS derleme hatası (Kotlin/JS tanımlarında metotlar görünmüyor) |
+| M8 | Cihaz listesi, belgeler, DoD, son rapor | belgeler yazıldı; DoD doğrulaması bekliyor |
 
 ## Tamamlananlar
 
-- Repo ve dallar tarandı. `pdf-okuma` (59ac78e) zaten `main`'e birleşmiş (PR #3, 0b5d4de).
-- CI kırılma nedeni bulundu: homr 566 modeli upstream'den kaldırılmış (404). `scripts/homr_modelleri.sh` artık yayımlanmış v2.2.15 APK'sından aynı dosyaları alıyor ve SHA-256 ile doğruluyor.
+- Repo ve dallar tarandı. `pdf-okuma` zaten `main`'e birleşmiş (PR #3).
+- CI onarımı: homr 566 modelleri upstream'den kalkınca yayımlanmış APK'dan SHA-256 doğrulamasıyla alınıyor.
+- Paket biçimi (`core/src/commonMain/.../paket`), MusicXML yazıcı, nota düzeltme işlemleri (`edit/ScoreEditor`), kayıt desteği (`ScoreAligner.noteHints`, `ActivationStore`).
+- Android: `Library.importPackage/exportPackage/exportMusicXml/saveEdited`, `AacEncoder`, `EditScreen`, `ShareCard`, Eser Hazırla bandı, paylaşım penceresi, manifest filtreleri, gizlilik notu.
+- KMP: `core` → commonMain/jvmMain/jsMain; web cephesi `WebCore.kt`; ortak testler.
+- Web: `web/` (Vite + TS), IndexedDB, fflate, AudioWorklet mikrofon, sonuç kartı, el yazımı service worker, manifest + simgeler, Playwright testleri.
+- Belgeler: KARARLAR, PAKET-BICIMI, DENETIM, CIHAZ-KONTROL, SKILLS, SONRAKI-ADIMLAR, EKREM-KILAVUZU, KORISTLER-ICIN, README.
 
 ## Sıradaki 3 somut adım
 
-1. CI'nin bu dalda yeşil olduğunu doğrula (`gh api repos/iwillcodesomething/nota-uyumu/actions/runs?branch=ccr-c625953d-t56843`).
-2. `docs/PAKET-BICIMI.md` + `core` içinde `ScoreJson` / `KoroPaketi` kodlayıcı ve gidiş-dönüş testi.
-3. Web oynatıcı iskeleti (`web/`, Vite + TS) ve KMP taşıma.
+1. Web TS hatasını çöz (CI günlüğündeki `src/cekirdek/*.d.mts` çıktısına bak), Playwright testlerini CI'de yeşile çek.
+2. `omr-olcum.yml` sonuçlarıyla `docs/OMR-ARASTIRMA.md`'yi yaz.
+3. `main`'e PR aç, CI yeşilse birleştir; GitHub Pages'i "GitHub Actions" kaynağıyla etkinleştir; Pages adresini doğrula.
 
 ## Açık sorunlar / ENGEL
 
 - **ENGEL (geçici):** Bu bulut oturumunda Maven Central (repo.maven.apache.org) Cloudflare hız sınırına takıldı (404 + `retry-after`). Yerel Gradle derlemesi yeni bağımlılık indiremiyor; doğrulama GitHub Actions üzerinden yapılıyor.
+- **ENGEL:** GitHub Actions artifact'ları (`*.blob.core.windows.net`) bu oturumdan indirilemiyor (ağ politikası). CI çıktıları günlükten okunuyor.
 - Android SDK bu oturumda `/opt/android-sdk` altına kuruldu (`local.properties` git'e girmez). Yeni oturumda yeniden kurmak gerekir (bkz. `docs/KARARLAR.md` K-003).
 
 ## EKREM'İN KARARI GEREKİYOR
