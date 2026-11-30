@@ -173,7 +173,8 @@ class Library(private val context: Context) {
             ?: throw ScoreFormatException("Kayıt bu notayla eşleştirilemedi: kayıtta müzik bulunamadı ya da kayıt notadan çok daha uzun.")
         val al = match.alignment
         if (al.cost > 0.28) throw ScoreFormatException("Bu kayıt seçili notaya benzemiyor (uyumsuzluk %${(al.cost * 100).roundToInt()}). Doğru eseri ve kaydı seçtiğinden emin ol.")
-        val retimed = ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), al)
+        // Kaba hizalama + nota başlangıçlarını kayıttaki başlangıçlara oturtma (tempo haritası; rubato, fermata)
+        val retimed = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), al), act)
         if (retimed.measures.size < 2) throw ScoreFormatException("Kayıt notanın çok kısa bir bölümüne denk geliyor.")
         // Tekrarlar doğaldır, ama dakikada 6'dan fazla sıçrama kaydın bu notaya ait olmadığını gösterir
         val jumps = retimed.measures.map { it.label.toIntOrNull() }.zipWithNext().count { (a, b) -> a != null && b != null && b != a + 1 }
