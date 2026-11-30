@@ -55,13 +55,13 @@ jobs:
       - name: oemer
         continue-on-error: true
         run: |
-          # oemer'in modelleri yeni onnxruntime ile açılmıyor (ConvTranspose pads hatası); son uyumlu sürüm
-          python -m venv /tmp/oe && /tmp/oe/bin/pip install --quiet oemer "onnxruntime==1.16.3"
-          export PATH=/tmp/oe/bin:$PATH
+          # oemer'in ONNX modelleri yeni onnxruntime ile açılmıyor (ConvTranspose pads hatası), eski onnxruntime
+          # (1.16) ise yeni Linux çekirdeğinde yüklenmiyor (executable stack). oemer'in TensorFlow arka ucu kullanılır.
+          pip install --quiet oemer tensorflow-cpu
           mkdir -p $D/cikti/oemer
           for f in $D/*.png $D/*.jpg; do
             b=$(basename "${f%.*}")
-            s=$(date +%s.%N); oemer "$f" -o $D/cikti/oemer/ || true; e=$(date +%s.%N)
+            s=$(date +%s.%N); oemer --use-tf "$f" -o $D/cikti/oemer/ || true; e=$(date +%s.%N)
             echo "$e - $s" | bc > $D/cikti/oemer/$b.sure
           done
           ls $D/cikti/oemer
