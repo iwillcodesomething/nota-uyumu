@@ -125,7 +125,8 @@ test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı 
 test('gecikme otomatik ölçülür: mikrofon bipleri 200 ms geç duyunca ayar ~200 ms olur', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>
-    navigator.mediaDevices.getUserMedia = async () => {
+    // WebKit'te sayfa açılırken navigator.mediaDevices örneğine atama kalıcı olmuyor; prototipe tanımlanır
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
       const ctx = w.__nuSesBaglami as AudioContext
       const d = ctx.createMediaStreamDestination()
       // Uygulamanın çaldığı her 880 Hz bip, "odada" 200 ms sonra mikrofona ulaşır
@@ -140,7 +141,7 @@ test('gecikme otomatik ölçülür: mikrofon bipleri 200 ms geç duyunca ayar ~2
         }
       }
       return d.stream
-    }
+    } })
   })
   await page.goto('./')
   await page.locator('#paket-sec').setInputFiles({ name: 'k.nuk', mimeType: 'application/octet-stream', buffer: kayitliTestPaketi() })
