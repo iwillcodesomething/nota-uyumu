@@ -456,6 +456,17 @@ class Library(private val context: Context) {
     }
 
     /** Düzeltilmiş notayı kaydeder; parti adları kitaplık özetinde de güncellenir. */
+    /** Düzeltme taslağı (kaydedilmemiş düzeltmeler); uygulama beklenmedik kapanırsa düzeltme ekranı buradan sürer. */
+    fun saveDraft(id: String, score: Score) {
+        if (id == DEMO_ID) return
+        val f = File(dir, "$id.taslak.json"); val tmp = File(dir, "$id.taslak.tmp")
+        tmp.writeText(ScoreCodec.encode(score)); tmp.renameTo(f)
+    }
+
+    fun loadDraft(id: String): Score? = File(dir, "$id.taslak.json").takeIf { it.exists() }?.let { runCatching { ScoreCodec.decode(it.readText()) }.getOrNull() }
+
+    fun deleteDraft(id: String) { File(dir, "$id.taslak.json").delete() }
+
     fun saveEdited(id: String, score: Score) {
         require(id != DEMO_ID)
         File(dir, "$id.json").writeText(ScoreCodec.encode(score))

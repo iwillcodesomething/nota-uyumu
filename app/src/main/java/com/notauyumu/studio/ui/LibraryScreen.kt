@@ -88,9 +88,9 @@ fun LibraryScreen(vm: AppViewModel) {
         camera.launch(u)
     }
     vm.pendingAudio?.let { uri -> RecordingKindDialog(onDismiss = { vm.pendingAudio = null }) { kind, voices -> vm.importRecording(uri, kind, voices) } }
-    vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label) }
+    vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
     var showCredits by remember { mutableStateOf(false) }
-    if (showCredits) CreditsDialog { showCredits = false }
+    if (showCredits) CreditsDialog(vm) { showCredits = false }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 24.dp),
@@ -248,7 +248,7 @@ private fun ChoiceRow(title: String, body: String, selected: Boolean, onClick: (
 }
 
 @Composable
-internal fun ImportProgressDialog(title: String, fraction: Float, label: String) {
+internal fun ImportProgressDialog(title: String, fraction: Float, label: String, onCancel: () -> Unit) {
     // Uzun okumalarda ekran kapanıp uygulama arka plana düşmesin
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
@@ -260,20 +260,21 @@ internal fun ImportProgressDialog(title: String, fraction: Float, label: String)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("$label…  %${(fraction * 100).toInt()}", style = MaterialTheme.typography.bodyLarge)
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Accent, trackColor = Palette.Line, drawStopIndicator = {})
-                Text("Uzun kayıtlarda ve çok sayfalı notalarda birkaç dakika sürebilir. İnternet gerekmez.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text("Uzun kayıtta ve çok sayfalı notada birkaç dakika sürebilir. İnternet gerekmez.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             }
         },
         confirmButton = {},
+        dismissButton = { TextButton(onClick = onCancel) { Text("Vazgeç") } },
         containerColor = Palette.SurfaceHigh,
     )
 }
 
 @Composable
-private fun CreditsDialog(onDismiss: () -> Unit) {
+private fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val text = remember {
         runCatching {
-            "Nota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\n" +
+            "Sürüm ${vm.surum}\n\nNota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\n" +
                 "Nota okuma: homr — AGPL-3.0, https://github.com/liebharc/homr (model ağırlıkları DeepScoresV2, OpenScore Lieder, GrandStaff ve PDMX verileriyle eğitilmiştir)\n\n" +
                 "Basic Pitch — Spotify AB (Apache License 2.0)\nhttps://github.com/spotify/basic-pitch\n\n" +
                 context.assets.open("basic-pitch/NOTICE.txt").bufferedReader().readText() +
@@ -283,9 +284,15 @@ private fun CreditsDialog(onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Açık kaynak lisanslar") },
+        title = { Text("Hakkında") },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(text, style = MaterialTheme.typography.bodyMedium) } },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onDismiss(); vm.yenilikleriAc() }) { Text("Yenilikler") }
+                TextButton(onClick = { onDismiss(); vm.sorunBildir() }) { Text("Sorun bildir") }
+            }
+        },
         containerColor = Palette.SurfaceHigh,
     )
 }

@@ -61,7 +61,7 @@ class EkranGoruntuleriTest {
 
     private fun cek(onEk: String) {
         on = onEk
-        val vm = AppViewModel(ApplicationProvider.getApplicationContext<Application>())
+        val vm = AppViewModel(ApplicationProvider.getApplicationContext<Application>()).apply { yenilikler = null }
         rule.mainClock.autoAdvance = false
         rule.setContent { NotaUyumuTheme { App(vm) } }
         shot("1-kitaplik")

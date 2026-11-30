@@ -1,0 +1,25 @@
+Sürüm 2.3
+
+Piyanolu partisyonlar
+Piyano eşliği artık söylenecek partilerle karışmıyor. Uygulama hangi portenin piyano olduğunu kendisi buluyor; eşliği istersen kısık sesle açabilirsin, puanlamaya girmez. Yanlış anlarsa düzeltme ekranında bir dokunuşla değiştirirsin.
+
+Partiler sayfadan sayfaya karışmıyor
+Solo ya da küçük grup girdiğinde partiler kaymıyor; ek porte ayrı parti olarak görünüyor.
+
+Kaydın temposuna uyma
+Çalışma sesi verilmiş eserlerde notalar kaydın gerçek temposunu izliyor: yavaşlamalar, duraklamalar ve fermatalar dâhil.
+
+Perdeyi bozmadan yavaşlatma
+Çalışma sesini %50'ye kadar yavaşlatabilirsin; ses kalınlaşmaz, incelmez.
+
+Tempoyu dokunarak verme
+Notada tempo yazmıyorsa vuruşlara birkaç kez dokunman yeter.
+
+Yeni görünüm
+Aydınlık ve karanlık tema telefonun ayarına uyuyor. Yazılar uzaktan da okunuyor.
+
+Vazgeçme ve taslak
+Uzun nota okumayı yarıda bırakabilirsin. Düzeltmelerin kendiliğinden saklanıyor; uygulama kapansa da kaybolmuyor.
+
+Sorun bildirme
+Bir şey ters giderse Hakkında bölümündeki "Sorun bildir" ile durumu şefine ya da geliştiriciye gönderebilirsin. Ses kaydın bu rapora girmez.
