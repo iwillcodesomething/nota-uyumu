@@ -87,13 +87,8 @@ class Calisma(
      */
     fun hoparlorBaslat(sr: Int, kayit: FloatArray, baslangicSn: Double): String {
         val k = com.notauyumu.core.hoparlor.Kalibrasyon.coz(kayit, sr)
-        val puanYok = !k.kulaklik && (k.gurultuDb > -45 || (k.bozulmaDb > -42 && k.rt60 > 1.0))
-        val durum = when {
-            k.kulaklik -> "Kulaklık algılandı"
-            puanYok && k.gurultuDb > -45 -> "Ortam gürültülü: puan için kulaklık tak"
-            puanYok -> "Ses yüksek ve oda yankılı: puan için sesi kıs ya da kulaklık tak"
-            else -> k.durum
-        }
+        val puanYok = k.puanYok
+        val durum = k.ekranDurumu
         val arr = sonDuzen
         if (!k.kulaklik && arr != null) {
             val calan = arr.events.map { it.copy(startSec = it.startSec + arr.scoreOffsetSec) }

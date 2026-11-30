@@ -60,6 +60,20 @@ object Kalibrasyon {
             erlDb < 6 -> "Ses yüksek, biraz kıs."
             else -> "Hazır."
         }
+
+        /**
+         * 2.9: bu ortamda hoparlörle puan verilmez (deneyde hedeflerin tutmadığı koşullar: gürültülü oda; yüksek
+         * sesle yankılı salon). Kulaklık takılıysa her zaman puan verilir.
+         */
+        val puanYok: Boolean get() = !kulaklik && (gurultuDb > -45 || (bozulmaDb > -42 && rt60 > 1.0))
+
+        /** Uygulamada gösterilecek durum (puan verilmiyorsa nedeniyle). */
+        val ekranDurumu: String get() = when {
+            kulaklik -> "Kulaklık algılandı"
+            puanYok && gurultuDb > -45 -> "Ortam gürültülü: puan için kulaklık tak"
+            puanYok -> "Ses yüksek ve oda yankılı: puan için sesi kıs ya da kulaklık tak"
+            else -> durum
+        }
     }
 
     const val BANT = 64

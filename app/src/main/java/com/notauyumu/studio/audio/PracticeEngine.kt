@@ -180,13 +180,8 @@ class PracticeEngine(
             val kayit = mikBirikim.toFloatArray()
             val k = Kalibrasyon.coz(kayit, kalSr)
             kalibrasyon = k
-            puanYok = !k.kulaklik && (k.gurultuDb > -45 || (k.bozulmaDb > -42 && k.rt60 > 1.0))
-            hoparlorDurumu = when {
-                k.kulaklik -> "Kulaklık algılandı"
-                puanYok && k.gurultuDb > -45 -> "Ortam gürültülü: puan için kulaklık tak"
-                puanYok -> "Ses yüksek ve oda yankılı: puan için sesi kıs ya da kulaklık tak"
-                else -> k.durum
-            }
+            puanYok = k.puanYok
+            hoparlorDurumu = k.ekranDurumu
             if (k.kulaklik) return false
             val d = HoparlorDegerlendirici(kalSr, k, hp.parti, hp.calan, baslangicSn = arrangement.scoreOffsetSec - kalSn)
             degerlendirici = d
