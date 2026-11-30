@@ -51,3 +51,37 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 ## K-009 — Service worker elle yazıldı (30.11.2026)
 
 - Workbox/vite-plugin-pwa yerine 30 satırlık bir service worker; derleme dosya listesini içine yazar. Gerekçe: bağımlılık ve sürüm riski yok, davranış tamamen okunabilir. Eserler service worker önbelleğinde değil IndexedDB'de; uygulama güncellense de eserler kalır.
+
+## K-010 — homr modelleri kalıcı sürümde (30.11.2026)
+
+- **Karar:** homr 566 kodlayıcı/çözücü ONNX dosyaları bu deponun `homr-modelleri-566` GitHub sürümüne yüklendi (`.github/workflows/modeller-surum.yml`). `scripts/homr_modelleri.sh` önce oradan indirir, SHA-256 doğrular; olmazsa homr'un kendi sürümüne düşer.
+- **Gerekçe:** Üçüncü tarafın sürüm sayfası değişirse CI ve APK derlemesi kırılmasın. Dosyalar AGPL-3.0; kaynak ve lisans `THIRD_PARTY_NOTICES.md`'de.
+
+## K-011 — Porte rolü ve parti eşleme (30.11.2026)
+
+- **Sorun:** Porteler sistemdeki sırasıyla partiye bağlanıyordu; piyano sağ eli "ses partisi" sayılıyor, solo porte girince partiler kayıyordu (J'entends %70,4, eşleme %58,5).
+- **Karar:** (1) Rol: portelerin ölçü çizgisiyle birbirine bağlı olması (piyano iki portesi bağlı, koro porteleri genelde ayrı), anahtar (Sol + Fa) ve akor oranı birlikte değerlendirilir; bir eserin herhangi bir yerinde piyano bulunduysa yalnız iki porteli piyano sistemleri de piyanodur. (2) Eşleme: ana partiler en sık görülen sistem düzeninden; her sistemin ses porteleri sıra koruyan dinamik programlamayla (anahtar uyuşmazlığı 10, ortalama perde farkı/6, akor oranı farkı ×1,5) bu şablona bağlanır. Fazla porte (solo, küçük grup) ayrı parti olur ve sistemler arası süreklilikle izlenir. (3) Geç başlayan porte ölçüleri sağa hizalanır.
+- **Sonuç:** J'entends %100 (eşleme %100), Viva La Vida %98, Brahms %97,7, Bisiklet %99,3; piyano ses partisi sayılması 0. Yanlış sınıflanırsa düzeltme ekranında "Bu porte piyano eşliği / ses partisi" düğmesi var.
+- **Eşlik çalma:** Piyano `partName = "Piyano"` ile işaretlenir, söylenecek partiler listesinde yoktur, ayrı ses düzeyiyle (varsayılan %30) isteğe bağlı çalar ve puanlamaya girmez.
+
+## K-012 — Perdeyi bozmadan yavaşlatma: WSOLA, ortak Kotlin (30.11.2026)
+
+- **Karar:** Zaman esnetme ortak çekirdekte (`TimeStretch`, WSOLA: 46 ms pencere, benzerlik araması 4× seyreltilmiş sinyalde). Android ve web aynı kodu kullanır. Web, hız için kaydı önce 22,05 kHz'e indirir (`OfflineAudioContext`).
+- **Neden SoundTouch/Rubber Band değil:** Rubber Band GPL (AGPL ile uyumlu ama boyut ve yerel derleme yükü); SoundTouch LGPL C++ (Android'de NDK, web'de ayrı Wasm). Koro sesi için WSOLA yeterli; 4 dk ses web'de 1,0–1,4 sn'de esnetiliyor.
+- K-007'deki "kayıt yalnız %100 tempoda çalar" sınırı kalktı.
+
+## K-013 — Tempo haritası: hizalama + başlangıç tepesine oturtma (30.11.2026)
+
+- **Karar:** Ses kaydı notaya DTW ile hizalandıktan sonra (`ScoreAligner.retime`), her nota başlangıcı kayıttaki Basic Pitch başlangıç tepesine (±150 ms) oturtulur. Tepeler, eser ve kayıt zamanında artan en uzun tutarlı zincirle çapa yapılır (açgözlü seçim tek hatalı tepede sonraki çapaları da düşürüyordu); ölçü ve vuruş zamanları çapalar arasında doğrusal yeniden eşlenir. Tempo haritası paket biçiminde ölçü ve vuruş zamanları olarak saklanır (`docs/PAKET-BICIMI.md`).
+- **Ölçüm (sentetik, rubato + ritardando + 2 sn fermata):** medyan 77 → 6 ms, %95 153 → 13 ms, fermata sonrası 148 → 8 ms. Gerçek kayıtla ölçüm, kayıt verilince yapılacak.
+- **Puanlama:** rubato toleransı 150 ms: nota sınırına yakın, komşu notada kalan ses hata sayılmaz.
+
+## K-014 — Görsel kimlik: tek token kaynağı, aydınlık + karanlık (30.11.2026)
+
+- **Karar:** `tasarim/tokens.json` → `scripts/tasarim_uret.py` → web `tokens.css` ve Android `Tokens.kt`. Yazı tipi Atkinson Hyperlegible Next (SIL OFL), Türkçe alt kümesi gömülü. Tema sistem ayarını izler. Ayrıntı ve önce/sonra: `docs/TASARIM.md`.
+- **Gerekçe:** İki platformun ayrı ayrı elle renklendirilmesi kayıyordu; tek kaynak hem tutarlılığı hem kontrast denetimini (`scripts/kontrast.py`) mümkün kılıyor.
+
+## K-015 — Otomatik gecikme ölçümü (30.11.2026)
+
+- **Karar:** Gecikme, söyleme sırasındaki zincirin aynısıyla ölçülür: çalma motoru 8 bip çalar, mikrofon aynı perde algılayıcıyla dinler; bip başlangıçlarıyla duyulma anlarının medyanı gecikme telafisi olur. Tutarsız ölçümde sonuç yazılmaz. Hesap ortak çekirdekte (`GecikmeOlcumu`), Android ve web aynı.
+- **Gerekçe:** Ayrı bir "tık + çapraz ilinti" ölçümü yalnız donanım gecikmesini bulurdu; telafinin düzelttiği şey ise algılayıcı gecikmesi dâhil toplam kaymadır.
