@@ -235,3 +235,15 @@ for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 
     else expect(yuzde).toBeLessThanOrEqual(15)
   })
 }
+
+test('söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
+  await hoparlorluOda(page, 0)
+  await paketAc(page)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect(page.locator('#durum')).toContainText('Hoparlör modu: Hazır', { timeout: 15_000 })
+  await page.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event('devicechange')))
+  await expect(page.locator('#durum')).toContainText('Ses yolu değişti')
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser', { timeout: 40_000 })
+  await expect(page.getByText('Ses yolu değişti: puan için baştan başlat')).toBeVisible()
+})

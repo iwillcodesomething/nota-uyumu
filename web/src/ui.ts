@@ -360,6 +360,7 @@ async function calis(dinle: boolean) {
   }
   const canli: Canli[] = []
   let puanYok = false
+  let puanNedeni = ''
   let sonCent = NaN
   const notalar = calisma.notalar()
   const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string]>
@@ -374,7 +375,9 @@ async function calis(dinle: boolean) {
     hoparlor,
     hoparlorDurumu: (durum, yok) => {
       puanYok = yok
-      const el = document.getElementById('durum'); if (el) el.textContent = `Hoparlör modu: ${durum}. Kendi partin çalmaz.`
+      if (yok) puanNedeni = durum.startsWith('Ses yolu') ? `${durum}.` : ''
+      const el = document.getElementById('durum')
+      if (el) el.textContent = hoparlor ? `Hoparlör modu: ${durum.replace(/\.$/, '')}. Kendi partin çalmaz.` : durum
     },
     olcum: (t, midi, guv = true) => {
       const d = calisma.ornekEkleG(t, midi, guv)
@@ -429,7 +432,7 @@ async function calis(dinle: boolean) {
     const son = yeni.eserZamani()
     yeni.durdur(); oturum = null
     if (dinle) return void eserEkrani()
-    if (puanYok) { bildir('Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.'); return void eserEkrani() }
+    if (puanYok) { bildir(puanNedeni || 'Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.'); return void eserEkrani() }
     if (son - calisma.baslangic < 1.5 || calisma.ornekSayisi === 0) {
       bildir('Değerlendirmek için biraz daha uzun söyle.')
       return void eserEkrani()

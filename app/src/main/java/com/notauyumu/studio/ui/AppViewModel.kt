@@ -412,6 +412,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor)
         eng.ham = hamMikrofon()
         engine = eng
+        if (m == Mode.SING) yolIzle(eng)
         mode = m
         report = null
         newRecord = false
@@ -695,7 +696,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in types }
     }
 
-    private fun stopEngine() { engine?.stop(); engine = null }
+    private var yolIzci: android.media.AudioDeviceCallback? = null
+
+    /** Söylerken kulaklık takılır/çıkarılırsa kalibrasyon geçersizleşir (§2.2): motora bildirilir. */
+    private fun yolIzle(eng: com.notauyumu.studio.audio.PracticeEngine) {
+        val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val izci = object : android.media.AudioDeviceCallback() {
+            private var ilk = true // kayıt anında var olan aygıtlar da bildirilir; onlar değişiklik değil
+            private fun cikis(d: Array<out android.media.AudioDeviceInfo>) = d.any { it.isSink }
+            override fun onAudioDevicesAdded(d: Array<out android.media.AudioDeviceInfo>) { if (ilk) { ilk = false; return }; if (cikis(d)) eng.yolDegisti() }
+            override fun onAudioDevicesRemoved(d: Array<out android.media.AudioDeviceInfo>) { if (cikis(d)) eng.yolDegisti() }
+        }
+        runCatching { am.registerAudioDeviceCallback(izci, android.os.Handler(android.os.Looper.getMainLooper())) }.onSuccess { yolIzci = izci }
+    }
+
+    private fun stopEngine() {
+        yolIzci?.let { izci ->
+            val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+            runCatching { am.unregisterAudioDeviceCallback(izci) }
+        }
+        yolIzci = null
+        engine?.stop(); engine = null
+    }
 
     override fun onCleared() { stopEngine() }
 }

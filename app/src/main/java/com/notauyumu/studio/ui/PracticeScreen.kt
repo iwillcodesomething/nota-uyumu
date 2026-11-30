@@ -75,7 +75,7 @@ fun PracticeScreen(vm: AppViewModel) {
                     when {
                         vm.mode != Mode.SING -> "Dinliyorsun" + tempoText(s)
                         s.speakerMode -> "Hoparlör modu" + (vm.hoparlorDurumu?.let { ": $it" } ?: "") + ". Kendi partin çalmaz."
-                        else -> "Söylüyorsun" + tempoText(s)
+                        else -> "Söylüyorsun" + tempoText(s) + (vm.hoparlorDurumu?.let { ". $it" } ?: "")
                     },
                     style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
                 )

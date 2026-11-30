@@ -180,6 +180,9 @@ export class Oturum {
     } catch {
       throw new Error('Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni ver.')
     }
+    // Söylerken kulaklık takılır/çıkarılırsa kalibrasyon geçersizleşir (§2.2): bu oturumda puan verilmez
+    this.yolDinleyici = () => this.s.hoparlorDurumu?.('Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)', true, false)
+    navigator.mediaDevices.addEventListener?.('devicechange', this.yolDinleyici)
     await c.audioWorklet.addModule(workletUrl)
     this.kaynakMik = c.createMediaStreamSource(this.mikrofon)
     this.dugum = new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 })
@@ -220,8 +223,12 @@ export class Oturum {
   /** Oynatmanın başladığı ses bağlamı zamanı. */
   get baslangicZamani() { return this.t0 }
 
+  private yolDinleyici: (() => void) | null = null
+
   durdur() {
     this.bitti = true
+    if (this.yolDinleyici) navigator.mediaDevices?.removeEventListener?.('devicechange', this.yolDinleyici)
+    this.yolDinleyici = null
     for (const k of this.kaynaklar) try { k.stop() } catch { /* zaten durmuş */ }
     this.kaynaklar = []
     try { this.kaynakMik?.disconnect() } catch { /* */ }
