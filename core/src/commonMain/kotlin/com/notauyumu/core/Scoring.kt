@@ -36,6 +36,8 @@ data class ScoringSettings(
     val timingToleranceSec: Double = 0.15,
     /** Notanın en az bu kadarı güvenle değerlendirilebilmeli; yoksa nota "değerlendirilemedi" sayılır. */
     val minEvaluated: Double = 0.6,
+    /** Nota düzeyinde karar (medyan sapma); false: eski kare oranı yöntemi. */
+    val notaDuzeyinde: Boolean = true,
 )
 
 /**
@@ -171,6 +173,7 @@ object Scorer {
                 continue
             }
             var hits = 0; var voiced = 0; var signed = 0.0
+            val sapmalar = ArrayList<Double>()
             for (p in window) {
                 val m = p.midi ?: continue
                 if (s.timingToleranceSec > 0) {
@@ -183,9 +186,11 @@ object Scorer {
                 val nearest = group.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }
                 val c = Pitch.centsOff(m, nearest.midi, s.forgiveOctave)
                 signed += c
+                sapmalar += c - offsetAt(p.timeSec)
                 if (abs(c - offsetAt(p.timeSec)) <= s.toleranceCents) hits++
             }
-            val acc = hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
+            val acc = if (s.notaDuzeyinde) notaPuani(sapmalar, window.size, s)
+                else hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
             val mean = if (voiced > 0) signed / voiced else null
             allSigned += signed; allSignedN += voiced
             totalWindow += window.size; totalVoiced += voiced
@@ -209,6 +214,23 @@ object Scorer {
             voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,
             evaluatedRatio = if (allWeight > 0) totalWeight / allWeight else 1.0,
         )
+    }
+
+    /**
+     * Nota düzeyinde puan (docs/GOREV-2-EK.md §2.5): notanın sesli karelerinin medyan sapması tolerans içindeyse
+     * nota doğrudur (1); tolerans ile iki katı arasında doğrusal azalır; ötesi 0. Kulak vibratolu sesi orta perdesinde
+     * duyar: vibratonun uçları ceza getirmez. Notanın söylenmeyen kısmı puanı orantılı düşürür.
+     */
+    private fun notaPuani(sapmalar: List<Double>, pencere: Int, s: ScoringSettings): Double {
+        if (sapmalar.isEmpty()) return 0.0
+        val m = abs(sapmalar.sorted()[sapmalar.size / 2])
+        val perde = when {
+            m <= s.toleranceCents -> 1.0
+            m >= 2 * s.toleranceCents -> 0.0
+            else -> 1.0 - (m - s.toleranceCents) / s.toleranceCents
+        }
+        val ses = minOf(1.0, sapmalar.size / maxOf(1.0, s.minVoiced * pencere))
+        return perde * ses
     }
 
     /** [key]'den büyük ya da eşit ilk elemanın sırası (sıralı dizi). */

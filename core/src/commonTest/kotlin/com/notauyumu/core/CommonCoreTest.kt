@@ -193,8 +193,10 @@ class CommonCoreTest {
         }
         val late = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false))
         assertTrue(late.overall > 0.95, "geç giriş: ${late.overall}")
-        val strict = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false, timingToleranceSec = 0.0))
-        assertTrue(strict.overall < late.overall, "toleranssız daha düşük olmalı: ${strict.overall}")
+        // Kare oranı yönteminde rubato toleransının etkisi görünür; nota düzeyinde medyan karar zaten dayanıklıdır
+        val lateKare = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false, notaDuzeyinde = false))
+        val strict = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false, timingToleranceSec = 0.0, notaDuzeyinde = false))
+        assertTrue(strict.overall < lateKare.overall, "toleranssız daha düşük olmalı: ${strict.overall}")
         // Tolerans yanlış perdeyi affetmez
         val wrong = (0 until 400).map { i -> PitchSample(i * 0.01, 41.0) }
         assertTrue(Scorer.evaluate(bass, s.measures, wrong, ScoringSettings(adaptTuning = false)).overall < 0.1)
