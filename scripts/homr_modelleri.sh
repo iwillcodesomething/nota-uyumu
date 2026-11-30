@@ -3,6 +3,7 @@
 # SHA-256 ile doğrular ve uygulamanın assets klasörüne koyar. Modeller depoya eklenmez.
 #
 # Kaynak sırası:
+#  0) Bu deponun kalıcı "homr-modelleri-566" sürümü (K-010; .github/workflows/modeller-surum.yml oluşturur).
 #  1) homr'un kendi sürüm sayfası (onnx_checkpoints). homr 2026 sonunda 617 modeline geçti ve
 #     566 dosyalarını kaldırdı; bu yüzden bu adım artık 404 verebilir.
 #  2) Bu deponun yayımlanmış bir APK'sı (aynı 566 modellerini içerir). APK içinden çıkarılan
@@ -12,6 +13,7 @@ set -eu
 URL=${HOMR_URL:-https://github.com/liebharc/homr/releases/download/onnx_checkpoints}
 ENC=${HOMR_ENCODER:-encoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b}
 DEC=${HOMR_DECODER:-decoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b}
+SURUM_URL=${HOMR_SURUM_URL:-https://github.com/iwillcodesomething/nota-uyumu/releases/download/homr-modelleri-566}
 APK_URL=${HOMR_APK_URL:-https://github.com/iwillcodesomething/nota-uyumu/releases/download/v2.2.15/NotaUyumu.apk}
 DEST="$(dirname "$0")/../app/src/main/assets/homr"
 TMP=$(mktemp -d)
@@ -30,7 +32,9 @@ if [ -f "$DEST/encoder.onnx" ] && [ -f "$DEST/decoder.onnx" ] && dogrula >/dev/n
   rm -rf "$TMP"; exit 0
 fi
 
-if curl -fsSL -o "$TMP/enc.zip" "$URL/$ENC.zip" && curl -fsSL -o "$TMP/dec.zip" "$URL/$DEC.zip"; then
+if [ "$SURUM_URL" != "yok" ] && curl -fsSL -o "$DEST/encoder.onnx" "$SURUM_URL/encoder.onnx" && curl -fsSL -o "$DEST/decoder.onnx" "$SURUM_URL/decoder.onnx"; then
+  echo "homr modelleri kalıcı sürümden alındı: $SURUM_URL"
+elif curl -fsSL -o "$TMP/enc.zip" "$URL/$ENC.zip" && curl -fsSL -o "$TMP/dec.zip" "$URL/$DEC.zip"; then
   cat > "$TMP/sums" <<SUMS
 1914488f396bd4d45586c97270945e1394c59488a16e2af38db103de5f3b61fa  $TMP/enc.zip
 ba267f67b6d7b5c1ec5ed6f3b10dc0a6ab1d2a6408df83e9d691c9ddbddbf4e1  $TMP/dec.zip

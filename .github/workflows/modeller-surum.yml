@@ -1,0 +1,48 @@
+name: homr modellerini kalıcı sürüme yükle
+
+# homr 566 modellerinin kalıcı kaynağı: "homr-modelleri-566" GitHub sürümü (docs/KARARLAR.md K-010).
+# Sürüm yoksa oluşturur; varsa dokunmaz. Dosyalar SHA-256 ile doğrulanmadan yüklenmez.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'ccr-*']
+    paths: ['.github/workflows/modeller-surum.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  yukle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sürüm var mı?
+        id: var
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if gh release view homr-modelleri-566 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "var=1" >> "$GITHUB_OUTPUT"; else echo "var=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Modelleri al ve doğrula
+        if: steps.var.outputs.var == '0'
+        run: |
+          HOMR_SURUM_URL=yok ./scripts/homr_modelleri.sh
+          cp app/src/main/assets/homr/encoder.onnx app/src/main/assets/homr/decoder.onnx .
+          sha256sum encoder.onnx decoder.onnx
+      - name: Sürümü oluştur
+        if: steps.var.outputs.var == '0'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: homr-modelleri-566
+          name: homr modelleri 566 (derleme kaynağı)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          files: |
+            encoder.onnx
+            decoder.onnx
+          body: |
+            homr nota okuma modelleri (checkpoint 566), Nota Uyumu'nun derlemesi için kalıcı kaynak. Bu sürümü silmeyin.
+
+            - Kaynak: https://github.com/liebharc/homr (AGPL-3.0, Christian Liebhardt ve katkıda bulunanlar). homr 2026 sonunda 617 modeline geçip 566 dosyalarını kaldırdı; bu dosyalar değiştirilmemiş kopyadır.
+            - encoder.onnx SHA-256 ab4135c1ad65883bf9a63f19cb600911d69f3ef5e8cb9deaccfa562b326db38c
+            - decoder.onnx SHA-256 c6075364b02bd2cc7b47e428d518fa5c5e84412ae62bf38542ea4e567afbed47
+            - scripts/homr_modelleri.sh bu sürümden indirir ve doğrular.
