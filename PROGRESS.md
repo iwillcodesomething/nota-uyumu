@@ -24,7 +24,7 @@
 | # | Milestone | Durum |
 |---|-----------|-------|
 | M0 | Denetim, PROGRESS, CI onarımı | ✔ (CI'de çekirdek + APK yeşil) |
-| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | ✔ (oemer: 3. deneme sonucu bekleniyor) |
+| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | ✔ (oemer: 3 denemede çalışmadı → ENGEL) |
 | M2 | Koro Paketi biçimi + core kodlayıcı + gidiş-dönüş testi | ✔ (`PaketTest`, `CommonCoreTest`) |
 | M3 | Android: paket dışa/içe aktarma, `.nuk` intent filtresi | ✔ kod + CI derlemesi; cihazda denenmedi |
 | M4 | Android: düzeltme ekranı + Eser Hazırla + MusicXML dışa aktarma | ✔ kod + CI derlemesi; cihazda denenmedi |
@@ -52,6 +52,7 @@
 ## Açık sorunlar / ENGEL
 
 - **ENGEL (geçici):** Bu bulut oturumunda Maven Central (repo.maven.apache.org) Cloudflare hız sınırına takıldı (404 + `retry-after`). Yerel Gradle derlemesi yeni bağımlılık indiremiyor; doğrulama GitHub Actions üzerinden yapılıyor.
+- **ENGEL (oemer):** oemer güncel onnxruntime, eski onnxruntime ve Keras 3 ile çalışmadı (3 deneme, `docs/OMR-ARASTIRMA.md` §1). Ölçüm dışı; v1 kararını etkilemiyor.
 - **ENGEL:** GitHub Actions artifact'ları (`*.blob.core.windows.net`) bu oturumdan indirilemiyor (ağ politikası). CI çıktıları günlükten okunuyor.
 - Android SDK bu oturumda `/opt/android-sdk` altına kuruldu (`local.properties` git'e girmez). Yeni oturumda yeniden kurmak gerekir (bkz. `docs/KARARLAR.md` K-003).
 
