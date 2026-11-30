@@ -4,7 +4,7 @@ import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
 import { PaketHatasi, paketiAc } from './paket'
-import { Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
+import { MikrofonIzniYok, Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
@@ -291,7 +291,7 @@ async function eserEkrani() {
         ayarlar.gecikmeMs = Math.round(ms / 10) * 10; ayarKaydet()
         bildir(`Gecikme ${ms} ms ölçüldü ve ayarlandı.`); return eserEkrani()
       }
-    } catch (e) { bildir((e as Error).name === 'NotAllowedError' ? 'Ölçüm için mikrofon izni gerekli.' : 'Ölçülemedi. Sayfayı yenileyip yeniden dene.') }
+    } catch (e) { bildir(e instanceof MikrofonIzniYok ? 'Ölçüm için mikrofon izni gerekli. Adres çubuğundaki kilit simgesinden mikrofona izin ver.' : (e as Error).message) }
     d.disabled = false; d.textContent = 'Gecikmeyi ölç'
   })
   on('#ilk', 'change', (e) => { s.ilk = Number((e.target as HTMLSelectElement).value); if (s.son < s.ilk) s.son = s.ilk; void eserEkrani() })

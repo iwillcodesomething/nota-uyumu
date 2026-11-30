@@ -162,16 +162,26 @@ export class Oturum {
  * mikrofon söyleme sırasındaki zincirin aynısıyla (AudioWorklet + PerdeBulucu, aynı zaman eşlemesi) dinler.
  * Dönüş: gecikme (ms) ya da ölçülemediyse -1.
  */
+export class MikrofonIzniYok extends Error {}
+
 export async function gecikmeOlc(): Promise<number> {
-  const c = await sesHazirla()
+  const asama = async <T>(ad: string, f: () => Promise<T> | T): Promise<T> => {
+    try { return await f() } catch (e) { throw new Error(`Ölçülemedi (${ad}: ${(e as Error).name}). Sayfayı yenileyip yeniden dene.`) }
+  }
+  const c = await asama('ses', sesHazirla)
   sesOturumu('play-and-record')
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('Bu tarayıcı mikrofonu desteklemiyor.')
-  const mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+  let mik: MediaStream
+  try {
+    mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+  } catch (e) {
+    throw (e as Error).name === 'NotAllowedError' ? new MikrofonIzniYok() : new Error(`Ölçülemedi (mikrofon: ${(e as Error).name}).`)
+  }
   const b = gecikmeBipleri()
   const midi = b[b.length - 1], bipler = Array.from(b.slice(0, -1))
-  await c.audioWorklet.addModule(workletUrl)
-  const kaynak = c.createMediaStreamSource(mik)
-  const dugum = new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 })
+  await asama('worklet', () => c.audioWorklet.addModule(workletUrl))
+  const kaynak = await asama('kaynak', () => c.createMediaStreamSource(mik))
+  const dugum = await asama('düğüm', () => new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 }))
   const bulucu = new PerdeBulucu(c.sampleRate)
   const yarim = bulucu.pencereSn / 2
   const t0 = c.currentTime + 0.3
