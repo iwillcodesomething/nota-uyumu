@@ -1,0 +1,95 @@
+package com.notauyumu.core.paket
+
+import com.notauyumu.core.Measure
+import com.notauyumu.core.Note
+import com.notauyumu.core.Score
+import com.notauyumu.core.VoiceLine
+
+class PaketException(message: String) : Exception(message)
+
+/**
+ * Uygulamanın nota JSON biçimi ("nota.json", sürüm 1). Ayrıntı: docs/PAKET-BICIMI.md.
+ *
+ * Bir [Score]'u kayıpsız taşır: ölçüler (etiket, zaman, vuruşlar), partiler (id, ad, parti adı) ve notalar
+ * (midi, başlangıç, süre, ölçü sırası, akor grubu, şarkı sözü). Zamanlar %100 tempoya göre saniyedir.
+ */
+object ScoreCodec {
+    const val FORMAT = "nota-uyumu-nota"
+    const val VERSION = 1
+
+    fun encode(s: Score): String = Json.write(toMap(s))
+
+    fun toMap(s: Score): Map<String, Any?> = linkedMapOf(
+        "bicim" to FORMAT,
+        "surum" to VERSION,
+        "baslik" to s.title,
+        "besteci" to s.composer,
+        "tempo" to s.tempoBpm,
+        "kayittan" to s.fromRecording,
+        "olculer" to s.measures.map { m ->
+            linkedMapOf("etiket" to m.label, "bas" to m.startSec, "son" to m.endSec, "vuruslar" to m.beats, "ceyrek" to m.quarters)
+        },
+        "partiler" to s.lines.map { l ->
+            linkedMapOf(
+                "id" to l.id, "ad" to l.name, "parti" to l.partName,
+                // [midi, başlangıç sn, süre sn, ölçü sırası, akor grubu, (söz)]
+                "notalar" to l.notes.map { n ->
+                    val a = arrayListOf<Any?>(n.midi, n.startSec, n.durationSec, n.measureIndex, n.chordGroup)
+                    if (n.lyric != null) a += n.lyric
+                    a
+                },
+            )
+        },
+    )
+
+    fun decode(text: String): Score {
+        @Suppress("UNCHECKED_CAST")
+        val o = Json.parse(text) as? Map<String, Any?> ?: throw PaketException("Nota dosyası okunamadı.")
+        return fromMap(o)
+    }
+
+    fun fromMap(o: Map<String, Any?>): Score {
+        if (o.str("bicim") != FORMAT) throw PaketException("Bu bir Nota Uyumu nota dosyası değil.")
+        val v = o.num("surum")?.toInt() ?: 0
+        if (v < 1 || v > VERSION) throw PaketException("Nota dosyası daha yeni bir sürümle hazırlanmış (sürüm $v). Uygulamayı güncelle.")
+        val measures = o.list("olculer").mapIndexed { i, x ->
+            @Suppress("UNCHECKED_CAST") val m = x as Map<String, Any?>
+            Measure(
+                index = i + 1,
+                label = m.str("etiket") ?: "${i + 1}",
+                startSec = m.num("bas") ?: 0.0,
+                endSec = m.num("son") ?: 0.0,
+                beats = m.list("vuruslar").map { (it as Number).toDouble() },
+                quarters = m.num("ceyrek") ?: 0.0,
+            )
+        }
+        val lines = o.list("partiler").map { x ->
+            @Suppress("UNCHECKED_CAST") val l = x as Map<String, Any?>
+            VoiceLine(
+                id = l.req("id"),
+                name = l.str("ad") ?: l.req("id"),
+                partName = l.str("parti") ?: l.str("ad") ?: "",
+                notes = l.list("notalar").map { y ->
+                    val a = y as List<*>
+                    if (a.size < 5) throw PaketException("Nota kaydı eksik.")
+                    Note(
+                        midi = (a[0] as Number).toInt(),
+                        startSec = (a[1] as Number).toDouble(),
+                        durationSec = (a[2] as Number).toDouble(),
+                        measureIndex = (a[3] as Number).toInt(),
+                        lyric = a.getOrNull(5) as? String,
+                        chordGroup = (a[4] as Number).toInt(),
+                    )
+                },
+            )
+        }
+        return Score(
+            title = o.str("baslik") ?: "Adsız eser",
+            composer = o.str("besteci"),
+            lines = lines,
+            measures = measures,
+            tempoBpm = o.num("tempo") ?: 0.0,
+            fromRecording = o.bool("kayittan") ?: false,
+        )
+    }
+}

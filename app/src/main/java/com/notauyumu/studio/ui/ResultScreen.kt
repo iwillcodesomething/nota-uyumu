@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -117,6 +118,10 @@ fun ResultScreen(vm: AppViewModel) {
                     Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zorlandığın yeri çalış: $label")
                 }
             }
+            OutlinedButton(onClick = { vm.shareResult() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
+                Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
+            }
+            Text("Yalnızca sonuç kartı gönderilir; ses kaydın telefonundan çıkmaz.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             Spacer(Modifier.height(8.dp))
         }
         Button(

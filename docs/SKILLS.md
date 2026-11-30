@@ -1,0 +1,19 @@
+# Skill'ler ve eklentiler
+
+Ortam: Claude Code bulut oturumu (claude.ai/code). Bu ortamda `/plugin install` komutunu ajan çalıştıramıyor; eklenti kurulumu kullanıcının onay kartıyla yapılıyor. Görev "Ekrem'e soru sorma" dediği için kurulum istenmedi. Katalogda bulunanların **ilkeleri elle uygulandı**; aşağıda hangisinin nasıl kullanıldığı yazıyor. Bir sonraki oturumda Ekrem isterse claude.ai → Ayarlar → Eklentiler'den tek tıkla eklenebilir.
+
+| Skill / eklenti | Bağlantı | Durum | Neden / nasıl |
+|---|---|---|---|
+| Superpowers (obra) — brainstorming, writing-plans, executing-plans, TDD, systematic-debugging, verification-before-completion | https://github.com/obra/superpowers | Katalogda var (Anthropic Directory, v7.0.2), kurulmadı | İlkeleri uygulandı: önce plan (`PROGRESS.md` milestone'ları), test önce/birlikte (`PaketTest`, `CommonCoreTest`, `EditorTest`, Playwright), hata ayıklamada önce kanıt (CI günlükleri), bitirmeden önce doğrulama (DoD listesi tek tek). Oturum başına SessionStart kancası eklediği için ("privileged") kurulumu kullanıcı onayına bırakıldı. |
+| anthropics/skills — webapp-testing, frontend-design, skill-creator | https://github.com/anthropics/skills | Kurulmadı | Playwright testleri doğrudan yazıldı (`web/tests`). Arayüz, Android uygulamasının mevcut görsel diliyle (renkler, tipografi) birebir eşlendi; ayrı bir tasarım sistemi gerekmedi. |
+| Humanizer (blader) | https://github.com/blader/humanizer | Katalogda var (v3.1.0), kurulmadı | İngilizce odaklı. İlkeleri Türkçe metinlere elle uygulandı: kısa cümle, somut fiil, "harika/güçlü/sorunsuz" gibi boş sıfatlar yok, madde işaretlerinde tekrar eden kalıplar yok, teknik terim yerine günlük kelime (kılavuzlar, arayüz metinleri, son rapor). |
+| Kotlin/kotlin-agent-skills | https://github.com/Kotlin/kotlin-agent-skills | Kurulmadı | KMP taşıması küçük ve tek modüllü; resmi Kotlin belgeleri yeterli oldu. Sürüm seçimi: projede zaten Kotlin 2.0.21 vardı, aynısıyla devam edildi (risk yok). |
+| chrisbanes/skills, rcosteira79/android-skills, dpconde/claude-android-skill | GitHub | Kurulmadı | Compose kodu mevcut ekranların kalıbıyla yazıldı; ek kural gerekmedi. Az yıldızlı/betik çalıştıran skill'ler SKILL.md'leri okunmadan kurulmaz kuralı gereği eklenmedi. |
+| JetBrains kmp-libraries-expert | https://github.com/JetBrains/klibs-io | Kurulmadı | Yeni KMP kütüphanesi eklenmedi (JSON ve zip için bağımlılıksız kod; web'de fflate). |
+| kensaurus/skills (enhance-pwa, audit-*) | https://skills.sh/kensaurus/skills | Kurulmadı | PWA denetimi elle yapıldı: manifest (standalone, 192/512/maskable simge), service worker, çevrimdışı açılış Playwright ile sınanıyor; erişilebilirlik için düğme etiketleri, `aria-live`, odak çerçevesi, hareket azaltma. |
+| raphaelsalaja/skill → sounds-on-the-web | https://github.com/raphaelsalaja/skill | Kurulmadı | iOS ses kuralları (`docs/CIHAZ-KONTROL.md`) doğrudan uygulandı: dokunuşla başlatma, `navigator.audioSession`, AudioWorklet. |
+| playwright (Microsoft MCP) | Anthropic Directory | Kurulmadı | Oturumda Chromium + Playwright zaten kurulu; testler doğrudan `@playwright/test` ile koşuyor. |
+| Pwa2play | Anthropic Directory | Kullanılmadı | PWA'yı Play Store paketine çeviriyor; Android'de zaten yerel uygulama var. |
+| Neanderthal/omr-notes | https://github.com/Neanderthal/omr-notes | Okundu, kullanılmadı | OMR için Audiveris/homr çağıran bir iş akışı; bu projede ölçüm `.github/workflows/omr-olcum.yml` ile aynı motorları doğrudan çalıştırıyor. |
+
+Taranacak listeler (awesome-claude-code, awesome-claude-skills ×2, awesome-agent-skills, skills.sh, composables.com): Web Audio, AudioWorklet, iOS Safari, service worker, MusicXML, müzik teorisi ve KVKK için bu oturumda **ayrı bir skill bulunamadı**; katalog araması "superpowers, android, kotlin multiplatform, playwright, pwa, humanizer" anahtarlarıyla yapıldı, sonuçlar yukarıda.

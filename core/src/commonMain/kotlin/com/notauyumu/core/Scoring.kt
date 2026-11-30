@@ -1,0 +1,204 @@
+package com.notauyumu.core
+
+import kotlin.math.abs
+
+/** Mikrofondan gelen tek bir ölçüm. [midi] null ise o anda ses yok. Zaman eser zamanıdır. */
+data class PitchSample(val timeSec: Double, val midi: Double?)
+
+enum class Grade { HIT, NEAR, MISS, SILENT }
+
+data class ScoringSettings(
+    /** Doğru kabul edilen sapma (cent). */
+    val toleranceCents: Double = 35.0,
+    /** Oktav farkını hata sayma. */
+    val forgiveOctave: Boolean = true,
+    /**
+     * Bir notanın bu kadarı sesliyse sessiz anlar (ünsüzler, nefes, perde ölçülemeyen kısa anlar) hata
+     * sayılmaz; puan yalnızca sesli ölçümlerden hesaplanır. Daha azı sesliyse eksik kısım hata sayılır.
+     */
+    val minVoiced: Double = 0.6,
+    /**
+     * Akort kaymasını affet: koro (özellikle eşliksiz) genel tonu yavaşça yükseltip alçaltabilir; şarkıcı
+     * kendi içinde doğru aralıklarla söylüyorsa bu, her notada hata sayılmaz. Son birkaç saniyedeki ortalama
+     * sapma (en fazla [maxTuningCents]) referans alınır; genel eğilim ayrıca raporlanır.
+     */
+    val adaptTuning: Boolean = true,
+    val maxTuningCents: Double = 45.0,
+)
+
+/**
+ * Şarkıcının o anki akort kaymasını izler: hedefe yakın (±60 cent; tam yarım ses yanlışlar sayılmaz) sesli ölçümlerin son [windowSec]
+ * saniyedeki medyanı, ±[maxCents] ile sınırlı.
+ */
+class TuningTracker(private val windowSec: Double = 6.0, private val maxCents: Double = 45.0) {
+    private val buf = ArrayDeque<Pair<Double, Double>>()
+    fun push(timeSec: Double, cents: Double) {
+        if (kotlin.math.abs(cents) > 60) return
+        buf.addLast(timeSec to cents)
+        while (buf.isNotEmpty() && buf.first().first < timeSec - windowSec) buf.removeFirst()
+    }
+    fun offset(): Double {
+        if (buf.size < 15) return 0.0
+        val s = buf.map { it.second }.sorted()
+        return s[s.size / 2].coerceIn(-maxCents, maxCents)
+    }
+}
+
+data class NoteResult(
+    val note: Note,
+    /** 0..1: notanın değerlendirilen süresinin ne kadarında doğru perdedeydin. */
+    val accuracy: Double,
+    /** Ses verilen ölçümlerde ortalama işaretli sapma (cent); + tiz, - pes. Ses yoksa null. */
+    val meanCents: Double?,
+    /** Notanın ne kadarında ses vardı. */
+    val voicedRatio: Double,
+)
+
+data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)
+
+data class PerformanceReport(
+    val lineName: String,
+    val overall: Double,
+    val notes: List<NoteResult>,
+    val measures: List<MeasureResult>,
+    /** Bütün sesli ölçümlerin ortalama işaretli sapması: genel pes/tiz eğilimi. */
+    val tendencyCents: Double?,
+    val voicedRatio: Double,
+) {
+    fun weakestMeasures(count: Int = 3): List<MeasureResult> =
+        measures.filter { it.accuracy < 0.85 }.sortedBy { it.accuracy }.take(count).sortedBy { it.measureIndex }
+}
+
+object Scorer {
+
+    /** Bir anlık ölçümü hedefe göre derecelendirir (canlı renklendirme için). */
+    fun grade(sungMidi: Double?, targets: List<Int>, s: ScoringSettings, tuningCents: Double = 0.0): Grade {
+        if (sungMidi == null) return Grade.SILENT
+        if (targets.isEmpty()) return Grade.SILENT
+        val err = targets.minOf { abs(Pitch.centsOff(sungMidi, it, s.forgiveOctave) - tuningCents) }
+        return when {
+            err <= s.toleranceCents -> Grade.HIT
+            err <= s.toleranceCents * 2 -> Grade.NEAR
+            else -> Grade.MISS
+        }
+    }
+
+    /** Verilen zamanda çalan hedef notalar (akor olabilir). */
+    fun targetsAt(line: VoiceLine, timeSec: Double): List<Note> =
+        line.notes.filter { timeSec >= it.startSec && timeSec < it.endSec }
+
+    /**
+     * Performansı puanlar. [samples] zamana göre sıralı olmalıdır.
+     * [fromSec]/[untilSec] çalışılan aralığı belirler (ölçü döngüsü).
+     */
+    fun evaluate(
+        line: VoiceLine,
+        measures: List<Measure>,
+        samples: List<PitchSample>,
+        s: ScoringSettings,
+        fromSec: Double = 0.0,
+        untilSec: Double = Double.MAX_VALUE,
+    ): PerformanceReport {
+        val notes = line.notes.filter { it.startSec >= fromSec - 1e-6 && it.startSec < untilSec - 1e-6 }
+        // Akorlarda: aynı grupta her an tek bir "en yakın" nota ile değerlendirilir; akor üyelerini tek nota sayıyoruz.
+        val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
+
+        val results = ArrayList<NoteResult>()
+        var allSigned = 0.0; var allSignedN = 0
+        var totalWeight = 0.0; var weighted = 0.0
+        var totalWindow = 0; var totalVoiced = 0
+
+        // Akort kayması: her ölçüm için çevresindeki ±6 sn'deki hedefe göre medyan sapma
+        val offsetAt: (Double) -> Double = if (!s.adaptTuning) { _ -> 0.0 } else {
+            val devs = ArrayList<Pair<Double, Double>>()
+            for (p in samples) {
+                val m = p.midi ?: continue
+                val tg = targetsAt(line, p.timeSec)
+                if (tg.isEmpty()) continue
+                val best = tg.map { Pitch.centsOff(m, it.midi, s.forgiveOctave) }.minBy { abs(it) }
+                if (abs(best) <= 60) devs += p.timeSec to best
+            }
+            val times = devs.map { it.first }.toDoubleArray()
+            val cache = HashMap<Long, Double>()
+            fun off(t: Double): Double {
+                val key = (t * 2).toLong() // yarım saniyelik çözünürlük
+                return cache.getOrPut(key) {
+                    val c = key / 2.0
+                    val lo = lowerBound(times, c - 6.0)
+                    val hi = lowerBound(times, c + 6.0)
+                    if (hi - lo < 15) 0.0 else {
+                        val v = DoubleArray(hi - lo) { devs[lo + it].second }; v.sort()
+                        v[v.size / 2].coerceIn(-s.maxTuningCents, s.maxTuningCents)
+                    }
+                }
+            }
+            ::off
+        }
+
+        for (group in groups) {
+            val ref = group.first()
+            // Atak payı: notanın ilk %20'si (en fazla 120 ms) ve son 40 ms değerlendirilmez.
+            val grace = minOf(0.12, ref.durationSec * 0.2)
+            val from = ref.startSec + grace
+            val to = ref.endSec - minOf(0.04, ref.durationSec * 0.1)
+            val window = samplesBetween(samples, from, to)
+            if (window.isEmpty()) continue // çok kısa nota: değerlendirme dışı
+            var hits = 0; var voiced = 0; var signed = 0.0
+            for (p in window) {
+                val m = p.midi ?: continue
+                voiced++
+                val nearest = group.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }
+                val c = Pitch.centsOff(m, nearest.midi, s.forgiveOctave)
+                signed += c
+                if (abs(c - offsetAt(p.timeSec)) <= s.toleranceCents) hits++
+            }
+            val acc = hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
+            val mean = if (voiced > 0) signed / voiced else null
+            allSigned += signed; allSignedN += voiced
+            totalWindow += window.size; totalVoiced += voiced
+            weighted += acc * ref.durationSec; totalWeight += ref.durationSec
+            group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size) }
+        }
+
+        val measureResults = results.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
+            val byGroup = rs.distinctBy { it.note.chordGroup }
+            val w = byGroup.sumOf { it.note.durationSec }
+            val a = if (w > 0) byGroup.sumOf { it.accuracy * it.note.durationSec } / w else 0.0
+            MeasureResult(mi, measures.getOrNull(mi - 1)?.label ?: "$mi", a)
+        }
+
+        return PerformanceReport(
+            lineName = line.name,
+            overall = if (totalWeight > 0) weighted / totalWeight else 0.0,
+            notes = results,
+            measures = measureResults,
+            tendencyCents = if (allSignedN >= 10) allSigned / allSignedN else null,
+            voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,
+        )
+    }
+
+    /** [key]'den büyük ya da eşit ilk elemanın sırası (sıralı dizi). */
+    private fun lowerBound(a: DoubleArray, key: Double): Int {
+        var lo = 0; var hi = a.size
+        while (lo < hi) { val mid = (lo + hi) ushr 1; if (a[mid] < key) lo = mid + 1 else hi = mid }
+        return lo
+    }
+
+    private fun samplesBetween(samples: List<PitchSample>, from: Double, to: Double): List<PitchSample> {
+        if (to <= from) return emptyList()
+        var lo = 0; var hi = samples.size
+        while (lo < hi) { val mid = (lo + hi) ushr 1; if (samples[mid].timeSec < from) lo = mid + 1 else hi = mid }
+        val out = ArrayList<PitchSample>()
+        var i = lo
+        while (i < samples.size && samples[i].timeSec < to) { out += samples[i]; i++ }
+        return out
+    }
+
+    /** Kullanıcıya gösterilecek kısa yorum. */
+    fun tendencyText(cents: Double?): String? = when {
+        cents == null -> null
+        cents <= -12 -> "Genel olarak yaklaşık ${(-cents).toInt()} cent pes söylüyorsun. Notalara biraz yukarıdan yaklaşmayı dene."
+        cents >= 12 -> "Genel olarak yaklaşık ${cents.toInt()} cent tiz söylüyorsun. Sesi biraz gevşetmeyi dene."
+        else -> "Perde eğilimin dengeli; ne pes ne tiz kalıyorsun."
+    }
+}
