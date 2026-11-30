@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test'
+import { sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+
+async function paketAc(page: import('@playwright/test').Page) {
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Nota Uyumu' })).toBeVisible()
+  await page.locator('#paket-sec').setInputFiles({ name: 'Test Konseri.nuk', mimeType: 'application/octet-stream', buffer: testPaketi() })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+}
+
+async function gecikmeSifirla(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    const r = document.querySelector<HTMLInputElement>('#gecikme')!
+    r.value = '0'; r.dispatchEvent(new Event('change'))
+  })
+  await expect(page.locator('label[for=gecikme] .deger')).toHaveText('0 ms')
+}
+
+test('paket açılır, partiler listelenir, nota kayıpsız saklanır (gidiş-dönüş)', async ({ page }) => {
+  await paketAc(page)
+  await expect(page.getByRole('radio', { name: /Soprano/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Bas/ })).toBeVisible()
+  await expect(page.getByText('4 ölçü')).toBeVisible()
+  // IndexedDB'deki nota, paketteki notanın Kotlin çekirdeğiyle yeniden yazılmış hâliyle aynı olmalı
+  const saklanan = await page.evaluate(() => new Promise<string>((res, rej) => {
+    const r = indexedDB.open('nota-uyumu')
+    r.onsuccess = () => {
+      const q = r.result.transaction('eserler').objectStore('eserler').getAll()
+      q.onsuccess = () => res((q.result as Array<{ nota: string }>)[0].nota)
+      q.onerror = () => rej(q.error)
+    }
+  }))
+  expect(JSON.parse(saklanan)).toEqual(JSON.parse(testNotasi()))
+  // Kitaplıkta görünür; sayfa yenilenince kalır
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Test Korali/ })).toBeVisible()
+})
+
+test('bozuk ya da yabancı dosya anlaşılır bir mesajla reddedilir', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'x.nuk', mimeType: 'application/octet-stream', buffer: Buffer.from('bu bir zip değil') })
+  await expect(page.locator('#bildirim')).toContainText('Koro Paketi değil')
+})
+
+test('dinleme başlar, ilerler ve durdurulur', async ({ page }) => {
+  await paketAc(page)
+  await page.getByRole('button', { name: '▶ Dinle' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await expect.poll(async () => page.locator('#ilerleme').evaluate((e) => parseFloat((e as HTMLElement).style.width)), { timeout: 15_000 }).toBeGreaterThan(5)
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+})
+
+test('doğru söyleyen sahte mikrofon yüksek puan alır; sonuç kartı paylaşılır', async ({ page }) => {
+  await sahteMikrofon(page, 0)
+  await paketAc(page)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await gecikmeSifirla(page)
+  await page.getByRole('button', { name: '🎤 Söyle' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
+  expect(yuzde).toBeGreaterThanOrEqual(80)
+  await expect(page.getByText('yeni en iyi skorun')).toBeVisible()
+  // Paylaşım: başsız tarayıcıda Web Share yok → görsel indirilir
+  const indirme = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Sonucumu şefe gönder' }).click()
+  expect((await indirme).suggestedFilename()).toBe('nota-uyumu-sonuc.png')
+})
+
+test('yanlış perdeden söyleyen sahte mikrofon düşük puan alır ve zor ölçüler önerilir', async ({ page }) => {
+  await sahteMikrofon(page, 3)
+  await paketAc(page)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await gecikmeSifirla(page)
+  await page.getByRole('button', { name: '🎤 Söyle' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
+  expect(yuzde).toBeLessThan(30)
+  await page.getByRole('button', { name: /Zorlandığın yeri çalış/ }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+})
+
+test('ilk açılıştan sonra çevrimdışı çalışır ve ana ekrana eklenebilir', async ({ page, context }) => {
+  await page.goto('./')
+  const manifest = await page.evaluate(async () => (await fetch(document.querySelector<HTMLLinkElement>('link[rel=manifest]')!.href)).json())
+  expect(manifest.display).toBe('standalone')
+  expect(manifest.icons.some((i: { sizes: string }) => i.sizes === '512x512')).toBe(true)
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.reload() // service worker sayfayı denetlesin
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Nota Uyumu' })).toBeVisible()
+  await context.setOffline(false)
+})

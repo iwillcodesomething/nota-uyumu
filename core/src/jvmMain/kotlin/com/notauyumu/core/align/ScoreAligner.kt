@@ -1,0 +1,450 @@
+package com.notauyumu.core.align
+
+import com.notauyumu.core.Measure
+import com.notauyumu.core.Note
+import com.notauyumu.core.Score
+import com.notauyumu.core.transcribe.BasicPitch
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * Nota ile referans kaydı eşleştirir.
+ *
+ * Kayıt, notanın herhangi bir yerinden başlayıp herhangi bir yerinde bitebilir (ör. girişi atlayıp
+ * doğrudan ana melodiden başlayan kayıt). Eşleştirme kroma (12 ses sınıfı) özellikleri üzerinde,
+ * kaydın tamamını notanın bir alt dizisine oturtan DTW ile yapılır; tempo farkı ±2 kata kadar ve
+ * yer yer değişebilir.
+ *
+ * Sonuçta:
+ *  - nota kaydın zamanına taşınır ([retime]) — böylece kayıt eşlik olarak senkron çalınır,
+ *  - her partinin kayıtla uyumu ölçülür ([agreement]),
+ *  - istenirse kaydın açıkça farklı duyduğu notalar (oktav / yarım ses) düzeltilir ([correct]).
+ */
+object ScoreAligner {
+    /** Özellik adımı (sn). */
+    const val STEP = 0.1
+
+    /** Eşleşme: [scoreSec] ↔ [recSec] çiftleri, ikisi de artan. */
+    /** Notadaki bir ölçünün kayıtta söylendiği bir geçiş (tekrarlarda aynı ölçü birden çok kez geçer). */
+    class Visit(val measure: Int, val recStart: Double, val recEnd: Double)
+
+    class Alignment(val scoreSec: DoubleArray, val recSec: DoubleArray, val cost: Double, val visits: List<Visit>? = null, val pathJumped: Boolean = false) {
+        /** Kayıt notada geri ya da ileri atladı mı (tekrar, D.S., 1./2. bitiş)? */
+        val hasJumps: Boolean get() = visits != null && visits.zipWithNext().any { (a, b) -> b.measure != a.measure + 1 }
+
+        val scoreStart get() = scoreSec.first()
+        val scoreEnd get() = scoreSec.last()
+        val recStart get() = recSec.first()
+        val recEnd get() = recSec.last()
+
+        /** Nota zamanının kayıttaki karşılığı (doğrusal ara değer; uçlarda dış değer). */
+        fun recTimeOf(t: Double): Double {
+            val n = scoreSec.size
+            if (n == 1) return recSec[0] + (t - scoreSec[0])
+            var i = scoreSec.binarySearch(t).let { if (it >= 0) it else -it - 2 }.coerceIn(0, n - 2)
+            while (i < n - 2 && scoreSec[i + 1] <= scoreSec[i]) i++
+            val s0 = scoreSec[i]; val s1 = scoreSec[i + 1]
+            if (s1 - s0 < 1e-9) return recSec[i]
+            return recSec[i] + (t - s0) * (recSec[i + 1] - recSec[i]) / (s1 - s0)
+        }
+    }
+
+    // ---------- Özellikler ----------
+
+    /** Notanın kroma dizisi: her [STEP] dilimde çalan seslerin süre ağırlıklı ses sınıfı enerjisi. */
+    fun scoreChroma(score: Score): Array<DoubleArray> {
+        val end = score.lines.maxOfOrNull { l -> l.notes.maxOfOrNull { it.startSec + it.durationSec } ?: 0.0 } ?: 0.0
+        val n = max(1, (end / STEP).roundToInt() + 1)
+        val c = Array(n) { DoubleArray(12) }
+        for (l in score.lines) for (note in l.notes) {
+            val a = note.startSec; val b = note.startSec + note.durationSec
+            var k = (a / STEP).toInt()
+            while (k < n && k * STEP < b) {
+                val ov = min(b, (k + 1) * STEP) - max(a, k * STEP)
+                if (ov > 0) c[k][Math.floorMod(note.midi, 12)] += ov / STEP
+                k++
+            }
+        }
+        return c.map(::normalize).toTypedArray()
+    }
+
+    /** Kaydın kroma dizisi: Basic Pitch nota olasılıkları [STEP] dilimlere toplanır. */
+    fun recordingChroma(act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Array<DoubleArray> {
+        if (act.nFrames == 0) return emptyArray()
+        val end = time(act.nFrames - 1)
+        val n = (end / STEP).toInt() + 1
+        val c = Array(n) { DoubleArray(12) }
+        val lo = 36 - BasicPitch.MIDI_OFFSET; val hi = 88 - BasicPitch.MIDI_OFFSET
+        for (f in 0 until act.nFrames) {
+            val k = (time(f) / STEP).toInt().coerceIn(0, n - 1)
+            val row = act.note[f]
+            for (p in lo until hi) {
+                val v = row[p]
+                if (v > 0.15f) c[k][(p + BasicPitch.MIDI_OFFSET) % 12] += (v - 0.15f).toDouble()
+            }
+        }
+        return c
+    }
+
+    private fun normalize(v: DoubleArray): DoubleArray {
+        val s = sqrt(v.sumOf { it * it })
+        return if (s < 1e-9) v else DoubleArray(12) { v[it] / s }
+    }
+
+    private fun energy(v: DoubleArray) = v.sum()
+
+    // ---------- Eşleştirme ----------
+
+    /**
+     * Kaydı notaya oturtur. Kaydın başındaki/sonundaki sessiz kısım (enerjisi düşük dilimler) atlanır;
+     * kalanın tamamı notanın bitişik bir bölümüne eşlenir. Eşleşme yoksa null.
+     */
+    fun align(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Alignment? =
+        align(scoreChroma(score), recordingChroma(act, time), MeasureFrames.of(score, 1))
+
+    /** Ölçü başlangıç/bitiş dilimleri (tekrar sıçramaları yalnızca ölçü sınırlarında yapılır). */
+    class MeasureFrames(val starts: IntArray, val ends: IntArray) {
+        companion object {
+            fun of(score: Score, pool: Int): MeasureFrames? {
+                if (score.measures.size < 2) return null
+                val st = score.measures.map { (it.startSec / STEP / pool).roundToInt() }
+                val en = score.measures.map { maxOf((it.endSec / STEP / pool).roundToInt() - 1, 0) }
+                return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray())
+            }
+        }
+    }
+
+    /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
+    @JvmStatic var jumpPenalty = 5.0f
+
+    /** Eşleşme ve kaydın notaya göre aktarımı (yarım ses; kayıt notadan [semitones] yüksek). */
+    class Match(val alignment: Alignment, val semitones: Int)
+
+    /**
+     * Kayıt notadan farklı tonda söylenmiş olabilir (koroların sık yaptığı gibi): 12 aktarım kaba
+     * çözünürlükte denenir, en iyisi tam çözünürlükte eşlenir.
+     */
+    fun alignAnyKey(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Match? {
+        val sc = scoreChroma(score)
+        val rec = recordingChroma(act, time)
+        fun pool(a: Array<DoubleArray>, k: Int) = Array((a.size + k - 1) / k) { i ->
+            DoubleArray(12) { c -> (i * k until minOf(a.size, i * k + k)).sumOf { a[it][c] } }
+        }
+        val scC = pool(sc, 4).map(::normalize).toTypedArray()
+        val recC = pool(rec, 4)
+        var bestK = 0; var bestCost = Double.MAX_VALUE
+        for (k in -6..5) {
+            val c = align(scC, rotate(recC, -k), MeasureFrames.of(score, 4))?.cost ?: continue
+            if (c < bestCost) { bestCost = c; bestK = k }
+        }
+        val al = align(sc, rotate(rec, -bestK), MeasureFrames.of(score, 1)) ?: return null
+        return Match(al, bestK)
+    }
+
+    /** Kroma vektörlerini [k] yarım ses kaydırır (ses sınıfı c → c+k). */
+    private fun rotate(a: Array<DoubleArray>, k: Int) = Array(a.size) { i -> DoubleArray(12) { c -> a[i][Math.floorMod(c - k, 12)] } }
+
+    /** Notayı [semitones] yarım ses aktarır. */
+    fun transpose(score: Score, semitones: Int): Score =
+        if (semitones == 0) score else score.copy(lines = score.lines.map { l -> l.copy(notes = l.notes.map { it.copy(midi = it.midi + semitones) }) })
+
+    fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames? = null): Alignment? {
+        if (sc.isEmpty() || rawRec.isEmpty()) return null
+        val en = rawRec.map(::energy)
+        val loud = en.sorted()[(en.size * 0.9).toInt().coerceAtMost(en.size - 1)]
+        val gate = loud * 0.08
+        val first = en.indexOfFirst { it > gate }
+        val last = en.indexOfLast { it > gate }
+        if (first < 0 || last - first < 20) return null
+        val rec = Array(last - first + 1) { normalize(rawRec[first + it]) }
+        val silentRec = BooleanArray(rec.size) { en[first + it] <= gate }
+        val silentScore = BooleanArray(sc.size) { energy(sc[it]) < 1e-9 }
+
+        val n = rec.size; val m = sc.size
+        fun cost(i: Int, j: Int): Float {
+            if (silentRec[i] || silentScore[j]) return if (silentRec[i] && silentScore[j]) 0f else 0.6f
+            var d = 0.0
+            for (k in 0 until 12) d += rec[i][k] * sc[j][k]
+            return (1.0 - d).toFloat()
+        }
+        // D[i][j]: kaydın 0..i'si notanın j'de biten bir bölümüne eşlendiğinde en düşük maliyet.
+        // Adımlar (kayıt, nota): (1,1), (1,2), (2,1) → yerel tempo oranı 1/2..2.
+        val inf = Float.MAX_VALUE / 4
+        var prev2 = FloatArray(m) { inf }
+        var prev = FloatArray(m) { cost(0, it) } // serbest başlangıç
+        val back = Array(n) { ByteArray(m) }
+        val jumpFrom = IntArray(n) { -1 }
+        val isStart = BooleanArray(m).also { a -> mf?.starts?.forEach { if (it in 0 until m) a[it] = true } }
+        for (i in 1 until n) {
+            val cur = FloatArray(m) { inf }
+            // Tekrar: önceki dilimde herhangi bir ölçünün sonundaysa herhangi bir ölçünün başına sıçrayabilir
+            var jumpBase = inf
+            if (mf != null) for (e in mf.ends) if (e in 0 until m && prev[e] + jumpPenalty < jumpBase) { jumpBase = prev[e] + jumpPenalty; jumpFrom[i] = e }
+            for (j in 0 until m) {
+                // Her kayıt dilimi tam bir kez ücretlendirilir → toplam/n = ortalama uyumsuzluk
+                val c = cost(i, j)
+                var best = inf; var dir: Byte = 0
+                if (j >= 1 && prev[j - 1] + c < best) { best = prev[j - 1] + c; dir = 1 }
+                if (j >= 2) { val v = prev[j - 2] + (c + cost(i, j - 1)) / 2; if (v < best) { best = v; dir = 2 } }
+                if (i >= 2 && j >= 1) { val v = prev2[j - 1] + c + cost(i - 1, j); if (v < best) { best = v; dir = 3 } }
+                if (isStart[j] && jumpBase + c < best && jumpFrom[i] != j - 1) { best = jumpBase + c; dir = 4 }
+                cur[j] = best; back[i][j] = dir
+            }
+            prev2 = prev; prev = cur
+        }
+        // Serbest bitiş: son satırda en düşük maliyet
+        var jEnd = 0
+        for (j in 1 until m) if (prev[j] < prev[jEnd]) jEnd = j
+        if (prev[jEnd] >= inf) return null
+        val total = prev[jEnd].toDouble()
+        val ps = ArrayList<Int>(); val pr = ArrayList<Int>()
+        var i = n - 1; var j = jEnd
+        while (true) {
+            ps += j; pr += i
+            if (i == 0) break
+            when (back[i][j].toInt()) {
+                1 -> { i -= 1; j -= 1 }
+                2 -> { i -= 1; j -= 2 }
+                3 -> { pr += i - 1; ps += j; i -= 2; j -= 1 }
+                4 -> { j = jumpFrom[i]; i -= 1 }
+                else -> break
+            }
+        }
+        ps.reverse(); pr.reverse()
+        val visits = if (mf != null) visits(ps, pr, first, mf) else null
+        if (visits != null && (1 until ps.size).any { ps[it] < ps[it - 1] || ps[it] - ps[it - 1] > 2 }) {
+            // Sıçramalı yol (tekrar ya da notada olmayan giriş): zaman eşlemesi ölçü geçişlerinden kurulur
+            return Alignment(doubleArrayOf(0.0), doubleArrayOf(0.0), total / n, visits, pathJumped = true)
+        }
+        // Aynı nota diliminin birden çok kayıt dilimine eşlendiği yerlerde ortalama al → kesin artan dizi
+        val sOut = ArrayList<Double>(); val rOut = ArrayList<Double>()
+        var k = 0
+        while (k < ps.size) {
+            var e = k; var sum = 0.0
+            while (e < ps.size && ps[e] == ps[k]) { sum += pr[e]; e++ }
+            sOut += ps[k] * STEP
+            rOut += (first + sum / (e - k)) * STEP + STEP / 2
+            k = e
+        }
+        smooth(rOut)
+        return Alignment(sOut.toDoubleArray(), rOut.toDoubleArray(), total / n, visits)
+    }
+
+    /**
+     * DTW yolunu ölçü geçişlerine çevirir. Her geçişte ölçünün başı ve sonu, yolun o ölçüdeki
+     * noktalarından (yerel tempo ile) dışa doğru kestirilir; kaydın ortasından başladığı/bittiği
+     * yarım ölçüler atılır.
+     */
+    private fun visits(ps: List<Int>, pr: List<Int>, first: Int, mf: MeasureFrames): List<Visit> {
+        fun measureOf(j: Int): Int { val k = mf.starts.binarySearch(j); return if (k >= 0) k else (-k - 2).coerceAtLeast(0) }
+        class G(val m: Int, val s: ArrayList<Double> = ArrayList(), val r: ArrayList<Double> = ArrayList())
+        val groups = ArrayList<G>()
+        for (k in ps.indices) {
+            val mi = measureOf(ps[k])
+            val back = k > 0 && ps[k] < ps[k - 1]
+            if (groups.isEmpty() || groups.last().m != mi || back) groups += G(mi)
+            groups.last().s += ps[k] * STEP; groups.last().r += (first + pr[k]) * STEP + STEP / 2
+        }
+        // Genel oran (kayıt sn / nota sn), kısa geçişler için
+        val spans = groups.filter { it.s.last() > it.s.first() }
+        val globalRate = (spans.sumOf { it.r.last() - it.r.first() } / spans.sumOf { it.s.last() - it.s.first() }.coerceAtLeast(1e-6)).takeIf { it.isFinite() && it > 0 } ?: 1.0
+        val raw = groups.map { g ->
+            val ms = mf.starts[g.m] * STEP; val me = (mf.ends[g.m] + 1) * STEP
+            val ds = g.s.last() - g.s.first()
+            val rate = if (ds > 2 * STEP) ((g.r.last() - g.r.first()) / ds).coerceIn(0.4, 2.5) else globalRate
+            val cover = (ds + STEP) / (me - ms).coerceAtLeast(STEP)
+            Triple(g.m, g.r.first() - (g.s.first() - ms) * rate, g.r.last() + (me - g.s.last() - STEP) * rate) to cover
+        }.toMutableList()
+        if (raw.size > 1 && raw.first().second < 0.5) raw.removeAt(0)
+        if (raw.size > 1 && raw.last().second < 0.5) raw.removeAt(raw.size - 1)
+        // Kaydın notada olmayan bir girişle (çalgı girişi vb.) başladığı durumda yol, girişi notanın
+        // rastgele 1–2 ölçüsüne bağlayıp oradan asıl başlangıca sıçrar: bu kısa öncü bölüm atılır.
+        val firstJump = (0 until raw.size - 1).firstOrNull { raw[it + 1].first.first != raw[it].first.first + 1 }
+        if (firstJump != null && firstJump <= 1 && raw.size > 4) repeat(firstJump + 1) { raw.removeAt(0) }
+        val out = raw.map { it.first }.map { Triple(it.first, it.second, it.third) }.toMutableList()
+        // Komşu geçişlerin sınırlarını birleştir
+        for (k in 0 until out.size - 1) {
+            val mid = (out[k].third + out[k + 1].second) / 2
+            out[k] = Triple(out[k].first, out[k].second, mid); out[k + 1] = Triple(out[k + 1].first, mid, out[k + 1].third)
+        }
+        return out.map { Visit(it.first, maxOf(0.0, it.second), maxOf(it.second + 0.05, it.third)) }.filter { it.recEnd > it.recStart }
+    }
+
+    /** DTW yolundaki basamakları yumuşatır (5 noktalı kayan ortalama, artanlık korunur). */
+    private fun smooth(r: MutableList<Double>) {
+        if (r.size < 5) return
+        val src = r.toList()
+        for (i in 2 until src.size - 2) r[i] = (src[i - 2] + src[i - 1] + src[i] + src[i + 1] + src[i + 2]) / 5
+        for (i in 1 until r.size) if (r[i] < r[i - 1]) r[i] = r[i - 1]
+    }
+
+    // ---------- Notayı kayda taşıma ----------
+
+    /**
+     * Notayı kaydın zamanına taşır. Yalnızca kayıtta karşılığı olan ölçüler kalır; ölçü sınırları
+     * eşleşmeden okunur, ölçü içindeki notalar doğrusal yerleştirilir (ritim notadan gelir).
+     */
+    fun retime(score: Score, al: Alignment): Score {
+        if (al.pathJumped) return retimeVisits(score, al.visits!!)
+        val margin = 0.25
+        val keep = score.measures.filter { it.endSec > al.scoreStart + margin && it.startSec < al.scoreEnd - margin }
+        if (keep.isEmpty()) return score.copy(lines = score.lines.map { it.copy(notes = emptyList()) }, measures = emptyList(), fromRecording = true)
+        val bounds = DoubleArray(keep.size + 1) { i -> al.recTimeOf(if (i < keep.size) keep[i].startSec else keep.last().endSec) }
+        for (i in 1 until bounds.size) if (bounds[i] < bounds[i - 1] + 0.05) bounds[i] = bounds[i - 1] + 0.05
+        val first = keep.first().index
+        fun map(t: Double): Double {
+            val mi = keep.indexOfLast { it.startSec <= t + 1e-9 }.coerceAtLeast(0)
+            val m = keep[mi]
+            val f = if (m.endSec > m.startSec) (t - m.startSec) / (m.endSec - m.startSec) else 0.0
+            return bounds[mi] + f * (bounds[mi + 1] - bounds[mi])
+        }
+        val measures = keep.mapIndexed { i, m ->
+            Measure(i + 1, m.label, bounds[i], bounds[i + 1], m.beats.map { map(it) }, m.quarters)
+        }
+        val t0 = keep.first().startSec; val t1 = keep.last().endSec
+        val lines = score.lines.map { l ->
+            l.copy(notes = l.notes.filter { it.startSec >= t0 - 1e-6 && it.startSec < t1 - 1e-6 }.map { n ->
+                val s = map(n.startSec); val e = map(min(n.startSec + n.durationSec, t1))
+                n.copy(startSec = s, durationSec = max(0.05, e - s), measureIndex = n.measureIndex - first + 1)
+            })
+        }
+        return score.copy(lines = lines, measures = measures, fromRecording = true)
+    }
+
+    /** Tekrarlı kayıt: ölçüler kayıttaki sırasıyla (tekrarlar açılmış olarak) dizilir. */
+    private fun retimeVisits(score: Score, visits: List<Visit>): Score {
+        val ms = score.measures
+        val measures = visits.mapIndexed { k, v ->
+            val m = ms[v.measure]
+            val f = { t: Double -> v.recStart + (t - m.startSec) / (m.endSec - m.startSec).coerceAtLeast(1e-6) * (v.recEnd - v.recStart) }
+            Measure(k + 1, m.label, v.recStart, v.recEnd, m.beats.map(f), m.quarters)
+        }
+        val lines = score.lines.map { l ->
+            val notes = ArrayList<Note>()
+            visits.forEachIndexed { k, v ->
+                val m = ms[v.measure]
+                val scale = (v.recEnd - v.recStart) / (m.endSec - m.startSec).coerceAtLeast(1e-6)
+                for (n in l.notes) {
+                    if (n.startSec < m.startSec - 1e-6 || n.startSec >= m.endSec - 1e-6) continue
+                    val s = v.recStart + (n.startSec - m.startSec) * scale
+                    val e = v.recStart + (min(n.startSec + n.durationSec, m.endSec) - m.startSec) * scale
+                    notes += n.copy(startSec = s, durationSec = max(0.05, e - s), measureIndex = k + 1)
+                }
+            }
+            l.copy(notes = notes)
+        }
+        return score.copy(lines = lines, measures = measures, fromRecording = true)
+    }
+
+    // ---------- Uyum ve düzeltme ----------
+
+    /** Bir notanın kayıttaki ortalama olasılığı (aralığın ortası; geçişlerin bulanıklığı dışarıda). */
+    private fun support(act: BasicPitch.Activations, frameOf: (Double) -> Int, n: Note, midi: Int): Double {
+        val p = midi - BasicPitch.MIDI_OFFSET
+        if (p !in 0 until BasicPitch.N_PITCH) return 0.0
+        val a = frameOf(n.startSec + n.durationSec * 0.2)
+        val b = frameOf(n.startSec + n.durationSec * 0.8)
+        if (b < a) return 0.0
+        var s = 0.0; var c = 0
+        for (f in a..b) if (f in 0 until act.nFrames) { s += act.note[f][p]; c++ }
+        return if (c == 0) 0.0 else s / c
+    }
+
+    private fun frameIndex(act: BasicPitch.Activations, time: (Int) -> Double): (Double) -> Int {
+        val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
+        return { t -> (t * fps).roundToInt() }
+    }
+
+    /** Partiler için kayıtla uyum (0..1): notanın kayıtta duyulan payı (süre ağırlıklı). */
+    fun agreement(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Map<String, Double> {
+        val fi = frameIndex(act, time)
+        return retimed.lines.associate { l ->
+            var ok = 0.0; var tot = 0.0
+            for (n in l.notes) {
+                tot += n.durationSec
+                if (support(act, fi, n, n.midi) >= SUPPORT_OK) ok += n.durationSec
+            }
+            l.id to if (tot > 0) ok / tot else 0.0
+        }
+    }
+
+    /**
+     * Nota başına kayıt desteği (düzeltme ekranı için): notanın kayıtta duyulma olasılığı (0..1) ve kayıtta
+     * belirgin biçimde başka bir ses duyuluyorsa önerilen MIDI (±1, ±2 yarım ses ya da ±12). Öneri, o anda başka
+     * bir partinin söylediği sesi kapsamaz.
+     */
+    class NoteHint(val support: Double, val suggestion: Int?)
+
+    fun noteHints(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Map<String, List<NoteHint>> {
+        val fi = frameIndex(act, time)
+        return score.lines.associate { l ->
+            val others = score.lines.filter { it.id != l.id }
+            l.id to l.notes.map { n ->
+                val own = support(act, fi, n, n.midi)
+                var sug: Int? = null
+                if (own < SUPPORT_OK) {
+                    val busy = others.flatMap { o -> o.notes.filter { it.startSec < n.endSec && it.endSec > n.startSec }.map { it.midi } }.toSet()
+                    val cand = listOf(1, -1, 2, -2, 12, -12).map { n.midi + it }.filter { it !in busy }
+                        .map { it to support(act, fi, n, it) }.maxByOrNull { it.second }
+                    if (cand != null && cand.second >= 0.5 && cand.second > own + 0.3) sug = cand.first
+                }
+                NoteHint(own, sug)
+            }
+        }
+    }
+
+    /** Bu değerin altındaki notalar düzeltme ekranında "kayıtta duyulmuyor" diye işaretlenir. */
+    const val SUPPORT_OK = 0.3
+
+    class Correction(val lineId: String, val noteIndex: Int, val from: Int, val to: Int)
+
+    /**
+     * Kaydın açıkça başka bir ses duyduğu notaları düzeltir (temkinli):
+     *  1) Bütün parti: notaların çoğu bir oktav aşağıda/yukarıda duyuluyorsa (ör. okunamayan 8vb anahtarı)
+     *     parti kaydırılır.
+     *  2) [singleNotes] açıksa tek nota: yazılan ses kayıtta neredeyse yoksa, ±1 yarım ses ya da ±12 güçlü
+     *     duyuluyorsa ve o sesi o anda başka bir parti söylemiyorsa düzeltilir. Bisiklet denemesinde kazancı
+     *     ölçülemeyecek kadar küçük, yanlış düzeltme riski ise gerçek olduğu için varsayılan kapalı.
+     */
+    fun correct(
+        retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, singleNotes: Boolean = false,
+    ): Pair<Score, List<Correction>> {
+        val fi = frameIndex(act, time)
+        val fixes = ArrayList<Correction>()
+        // 1) Parti oktavı
+        var lines = retimed.lines.map { l ->
+            if (l.notes.size < 8) return@map l
+            val votes = intArrayOf(-12, 0, 12).associateWith { d -> l.notes.count { support(act, fi, it, it.midi + d) >= 0.3 } }
+            val best = votes.maxBy { it.value }
+            if (best.key != 0 && best.value >= 0.4 * l.notes.size && best.value >= 2 * (votes[0] ?: 0)) {
+                l.notes.forEachIndexed { i, n -> fixes += Correction(l.id, i, n.midi, n.midi + best.key) }
+                l.copy(notes = l.notes.map { it.copy(midi = it.midi + best.key) })
+            } else l
+        }
+        // 2) Tek notalar
+        if (singleNotes) lines = lines.map { l ->
+            val others = lines.filter { it.id != l.id }
+            l.copy(notes = l.notes.mapIndexed { i, n ->
+                val own = support(act, fi, n, n.midi)
+                if (own >= 0.15 || n.durationSec < 0.2) return@mapIndexed n
+                val cand = intArrayOf(-1, 1, -12, 12).map { d -> d to support(act, fi, n, n.midi + d) }.maxBy { it.second }
+                if (cand.second < 0.5 || cand.second < 4 * own) return@mapIndexed n
+                val target = n.midi + cand.first
+                val taken = others.any { o -> o.notes.any { it.midi == target && it.startSec < n.startSec + n.durationSec && it.startSec + it.durationSec > n.startSec } }
+                if (taken) n else { fixes += Correction(l.id, i, n.midi, target); n.copy(midi = target) }
+            })
+        }
+        return retimed.copy(lines = lines) to fixes
+    }
+
+    /** Ölçü aralığı etiketi, ör. "ölçü 8–77". */
+    fun rangeLabel(retimed: Score): String {
+        if (retimed.measures.isEmpty()) return ""
+        val labels = retimed.measures.map { it.label.toIntOrNull() }
+        val repeats = labels.zipWithNext().count { (a, b) -> a != null && b != null && b <= a }
+        val base = "ölçü ${retimed.measures.first().label}–${retimed.measures.last().label}"
+        return if (repeats > 0) "${retimed.measures.size} ölçü, $repeats tekrar/dönüşle" else base
+    }
+}

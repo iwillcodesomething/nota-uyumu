@@ -1,0 +1,106 @@
+# Koro Paketi biçimi (`.nuk`) — sürüm 1
+
+Koro Paketi, bir ya da birden çok eserin **hazırlanmış** hâlini tek dosyada taşır. Şef ya da hazırlayan kişi paketi bir kez üretir, koro WhatsApp grubuna atar; koristler Android uygulamasında ya da web oynatıcıda açar. Paket hiçbir sunucuya yüklenmez.
+
+Kaynak kod: `core/src/main/kotlin/com/notauyumu/core/paket/` (Kotlin), `web/src/paket.ts` (web).
+Testler: `core/src/test/kotlin/com/notauyumu/core/PaketTest.kt`, `web/tests/`.
+
+## Dosya
+
+- Standart **zip** arşivi, uzantı `.nuk`, MIME `application/x-nota-uyumu-paket` (WhatsApp gibi uygulamalar çoğu zaman `application/zip` ya da `application/octet-stream` gönderir; uygulamalar içeriğe bakarak tanır).
+- Kökte **`paket.json`** (manifest) zorunludur ve arşivdeki ilk dosyadır.
+- JSON ve MusicXML dosyaları sıkıştırılır (DEFLATE); ses ve görüntüler zaten sıkıştırılmış olduğu için olduğu gibi (STORED) konur.
+- Tüm metinler UTF-8.
+
+```
+paket.json
+eserler/1/nota.json          zorunlu
+eserler/1/nota.musicxml      isteğe bağlı (MuseScore için)
+eserler/1/ses-1.m4a          isteğe bağlı çalışma sesi (AAC)
+eserler/1/sayfa-01.jpg       isteğe bağlı PDF sayfa görüntüsü
+eserler/2/...
+```
+
+Yollar göreli olmalı; `..`, `/` ile başlayan, `\` ya da `:` içeren yollar reddedilir (zip-slip koruması). Açılmış toplam boyut 300 MB, dosya sayısı 2000 ile sınırlıdır.
+
+## `paket.json`
+
+```json
+{
+  "bicim": "nota-uyumu-koro-paketi",
+  "surum": 1,
+  "uygulama": "Nota Uyumu 2.3.0",
+  "olusturma": "2026-11-30T12:00:00Z",
+  "baslik": "Bahar Konseri 2026",
+  "eserler": [
+    {
+      "id": "kizilciklar",
+      "baslik": "Kızılcıklar Oldu mu?",
+      "besteci": "Anonim · düz. X",
+      "tempo": 72,
+      "sesGruplari": ["Soprano", "Alto", "Tenor", "Bas"],
+      "nota": "eserler/1/nota.json",
+      "musicxml": "eserler/1/nota.musicxml",
+      "sesler": [
+        { "dosya": "eserler/1/ses-1.m4a", "tur": "audio/mp4", "ad": "Bas çalışma sesi",
+          "parti": "p3-v1", "rol": "eslik", "kayma": 0 }
+      ],
+      "sayfalar": ["eserler/1/sayfa-01.jpg"]
+    }
+  ]
+}
+```
+
+| Alan | Zorunlu | Açıklama |
+|------|---------|----------|
+| `bicim` | evet | Sabit: `nota-uyumu-koro-paketi` |
+| `surum` | evet | Tam sayı. Okuyucu, desteklediğinden büyük sürümü "uygulamayı güncelle" mesajıyla reddeder. |
+| `uygulama`, `olusturma` | hayır | Bilgi amaçlı. |
+| `baslik` | hayır | Paketin adı (repertuvar). Yoksa ilk eserin adı. |
+| `eserler[]` | evet | En az bir eser. |
+| `eserler[].id` | evet | Paket içinde tekil. Aynı paketi tekrar açınca aynı eserin üzerine yazmak için kullanılır. |
+| `eserler[].nota` | evet | `nota.json` yolu. |
+| `eserler[].musicxml` | hayır | Düzeltilmiş notanın MusicXML hâli. |
+| `eserler[].sesler[]` | hayır | Çalışma sesleri. `tur`: `audio/mp4` (AAC, önerilen: iPhone dâhil her yerde çalar) ya da `audio/ogg` (Opus). `parti`: sesin ait olduğu partinin `id`'si; tutti için `null`. `rol`: `eslik` (nota bu kayda göre zamanlanmıştır, eş zamanlı çalınabilir) ya da `referans` (yalnızca dinleme). `kayma`: kaydın nota zamanında başladığı saniye. |
+| `eserler[].sayfalar[]` | hayır | Nota sayfası görüntüleri (JPEG/PNG/WebP). |
+
+Bilinmeyen alanlar okuyucular tarafından yok sayılır; bu yüzden **yeni alan eklemek sürümü artırmaz**. Var olan bir alanın anlamı değişirse ya da yeni bir alan zorunlu olursa `surum` bir artırılır.
+
+## `nota.json`
+
+Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsindendir; tempo değişimi ve kayda göre esnetme zamanların içine işlenmiştir. Sayılar en fazla 6 ondalık hane ile yazılır.
+
+```json
+{
+  "bicim": "nota-uyumu-nota",
+  "surum": 1,
+  "baslik": "Isınma Korali",
+  "besteci": "Nota Uyumu",
+  "tempo": 72,
+  "kayittan": false,
+  "olculer": [
+    { "etiket": "1", "bas": 0, "son": 3.333333, "vuruslar": [0, 0.833333, 1.666667, 2.5], "ceyrek": 4 }
+  ],
+  "partiler": [
+    { "id": "p0-v1", "ad": "Soprano", "parti": "Soprano",
+      "notalar": [[76, 0, 0.833333, 1, 1, "Hep"], [74, 0.833333, 0.833333, 1, 2]] }
+  ]
+}
+```
+
+- `olculer[]`: sırası ölçü sırasıdır (1 tabanlı). `etiket` notada yazan numaradır (anakruz için `"0"`, tekrarlar açıldıysa aynı etiket birden çok kez geçebilir). `ceyrek`: ölçünün çeyrek nota cinsinden uzunluğu (4/4 → 4, 6/8 → 3; bilinmiyorsa 0).
+- `partiler[].notalar[]`: `[midi, başlangıç_sn, süre_sn, ölçü_sırası, akor_grubu, söz?]`. Aynı `akor_grubu` aynı anda başlayan akor notalarıdır. `söz` isteğe bağlıdır; hece tireleri metnin içinde tutulur (`"a-"`, `"-ma"`).
+- `kayittan: true` ise eser bir ses kaydına göre zamanlanmıştır (ör. "nota + kayıt" hizalaması).
+
+## Uyumluluk kuralları
+
+1. Okuyucu `bicim`'i kontrol eder, `surum`'u desteklediği en yüksek sürümle karşılaştırır.
+2. Okuyucu bilinmeyen alanları yok sayar.
+3. Yazıcı aynı girdiden **bayt bayt aynı** paketi üretir (zip zaman damgaları sıfırlanır, dosyalar sıralı yazılır). Bu, gidiş-dönüş testinde doğrulanır.
+4. Paket şifrelenmez ve imzalanmaz; koro grubu içinde paylaşılır. Koristin kendi ses kayıtları pakete **hiçbir zaman** girmez.
+
+## Sürüm geçmişi
+
+| Sürüm | Tarih | Değişiklik |
+|-------|-------|------------|
+| 1 | 30.11.2026 | İlk sürüm. |

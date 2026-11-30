@@ -1,0 +1,107 @@
+name: OMR karşılaştırması (elle)
+
+# docs/OMR-ARASTIRMA.md için ölçüm: aynı koro sayfalarını uygulamanın kendi OMR'si (homr 566 Kotlin aktarımı),
+# homr'un güncel sürümü (617), oemer ve Audiveris ile okur; bilinen doğru notayla karşılaştırır.
+# Telif hakkı olan notalar buraya KONMAZ: herkese açık depoda çıktılar herkese açıktır.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ccr-*', koro-v1]
+    paths: ['.github/workflows/omr-olcum.yml', 'scripts/omr_karsilastir.py', 'scripts/foto_benzet.py', 'scripts/zor_koral_uret.py']
+
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+
+      - name: Test sayfaları (Verovio) ve fotoğraf benzetimi
+        run: |
+          pip install --quiet verovio cairosvg pillow numpy
+          D=$RUNNER_TEMP/olcum; mkdir -p $D
+          python scripts/koro_gorselleri.py $D
+          python scripts/foto_benzet.py $D/acik.png $D/acik_foto.jpg 7
+          python scripts/foto_benzet.py $D/kapali.png $D/kapali_foto.jpg 11
+          python scripts/zor_koral_uret.py $D/zor.musicxml 3
+          python -c "import verovio,cairosvg,sys; tk=verovio.toolkit(); tk.setOptions({'pageWidth':2100,'pageHeight':2970,'scale':40,'header':'none','footer':'none'}); tk.loadData(open('$D/zor.musicxml').read()); cairosvg.svg2png(bytestring=tk.renderToSVG(1).encode(),write_to='$D/zor.png',output_width=2000,background_color='white')"
+          python scripts/foto_benzet.py $D/zor.png $D/zor_foto.jpg 5
+          mkdir -p $D/dogru && mv $D/zor.musicxml $D/dogru/zor.musicxml
+          echo "D=$D" >> $GITHUB_ENV
+          ls -la $D
+
+      - name: Uygulamanın OMR'si (homr 566, Kotlin)
+        run: |
+          ./scripts/homr_modelleri.sh
+          OMR_OLCUM_DIR=$D ./gradlew --no-daemon :core:jvmTest --tests '*OmrOlcumTest*'
+
+      - name: homr (güncel, Python)
+        continue-on-error: true
+        run: |
+          pip install --quiet "git+https://github.com/liebharc/homr" onnxruntime
+          mkdir -p $D/cikti/homr
+          for f in $D/*.png $D/*.jpg; do
+            b=$(basename "${f%.*}"); cp "$f" $D/cikti/homr/
+            s=$(date +%s.%N); homr "$D/cikti/homr/$(basename $f)" || true; e=$(date +%s.%N)
+            echo "$e - $s" | bc > $D/cikti/homr/$b.sure
+          done
+          ls $D/cikti/homr
+
+      - name: oemer
+        continue-on-error: true
+        run: |
+          # oemer'in ONNX modelleri yeni onnxruntime ile açılmıyor (ConvTranspose pads hatası), eski onnxruntime
+          # (1.16) ise yeni Linux çekirdeğinde yüklenmiyor (executable stack). oemer'in TensorFlow arka ucu kullanılır.
+          pip install --quiet oemer tensorflow-cpu
+          mkdir -p $D/cikti/oemer
+          for f in $D/*.png $D/*.jpg; do
+            b=$(basename "${f%.*}")
+            s=$(date +%s.%N); oemer --use-tf "$f" -o $D/cikti/oemer/ || true; e=$(date +%s.%N)
+            echo "$e - $s" | bc > $D/cikti/oemer/$b.sure
+          done
+          ls $D/cikti/oemer
+
+      - name: Audiveris
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api repos/Audiveris/audiveris/releases/latest --jq '[.assets[] | select(.name | test("ubuntu.*\\.deb$|\\.deb$"))][0].browser_download_url')
+          echo "Audiveris: $url"
+          curl -fsSL -o aud.deb "$url"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ./aud.deb tesseract-ocr || true
+          A=$(ls /opt/audiveris/bin/Audiveris 2>/dev/null || command -v audiveris || true)
+          mkdir -p $D/cikti/audiveris
+          for f in $D/*.png $D/*.jpg; do
+            b=$(basename "${f%.*}")
+            s=$(date +%s.%N); xvfb-run -a "$A" -batch -export -output $D/cikti/audiveris "$f" || true; e=$(date +%s.%N)
+            echo "$e - $s" | bc > $D/cikti/audiveris/$b.sure
+          done
+          find $D/cikti/audiveris -name '*.mxl' -o -name '*.xml' | head
+
+      - name: Karşılaştır
+        run: |
+          echo "| Motor | Sayfa | Benzerlik (ort.) | Süre (sn) |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|---|---|" >> $GITHUB_STEP_SUMMARY
+          for motor in kotlin566 homr oemer audiveris; do
+            for img in acik kapali acik_foto kapali_foto zor zor_foto; do
+              T=app/src/main/assets/isinma-korali.musicxml; case $img in zor*) T=$D/dogru/zor.musicxml;; esac
+              out=$(find $D/cikti/$motor -iname "$img*.musicxml" -o -iname "$img*.mxl" -o -iname "$img.xml" 2>/dev/null | head -n1)
+              sure=$(cat $D/cikti/$motor/$img.sure 2>/dev/null || echo "-")
+              if [ -n "$out" ]; then r=$(python scripts/omr_karsilastir.py $T "$out" "$motor/$img"); else r="{\"ad\": \"$motor/$img\", \"ortalama\": 0, \"hatlar\": \"çıktı yok\"}"; fi
+              echo "$r" | tee -a $D/sonuclar.jsonl
+              ort=$(echo "$r" | python -c "import json,sys;print(json.load(sys.stdin)['ortalama'])")
+              echo "| $motor | $img | $ort | $sure |" >> $GITHUB_STEP_SUMMARY
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omr-olcum
+          path: ${{ env.D }}
+          retention-days: 14

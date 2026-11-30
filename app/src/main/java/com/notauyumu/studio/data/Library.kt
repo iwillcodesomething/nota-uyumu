@@ -10,7 +10,17 @@ import com.notauyumu.core.Note
 import com.notauyumu.core.Score
 import com.notauyumu.core.ScoreFormatException
 import com.notauyumu.core.VoiceLine
+import com.notauyumu.core.align.ActivationStore
 import com.notauyumu.core.align.ScoreAligner
+import com.notauyumu.core.paket.KoroPaketi
+import com.notauyumu.core.paket.MusicXmlWriter
+import com.notauyumu.core.paket.PaketEser
+import com.notauyumu.core.paket.PaketException
+import com.notauyumu.core.paket.PaketManifest
+import com.notauyumu.core.paket.PaketSes
+import com.notauyumu.core.paket.PaketZip
+import com.notauyumu.core.paket.ScoreCodec
+import com.notauyumu.studio.audio.AacEncoder
 import com.notauyumu.core.omr.GrayImage
 import com.notauyumu.core.omr.HomrModel
 import com.notauyumu.core.omr.OmrPipeline
@@ -79,7 +89,10 @@ class Library(private val context: Context) {
     private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", "Örnek eser · 4 ses", listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
 
     fun load(id: String): Score {
-        if (id != DEMO_ID && File(dir, "$id.json").exists()) return readRecordingScore(JSONObject(File(dir, "$id.json").readText()))
+        if (id != DEMO_ID && File(dir, "$id.json").exists()) {
+            val text = File(dir, "$id.json").readText()
+            return if (text.contains("\"bicim\":\"${ScoreCodec.FORMAT}\"")) ScoreCodec.decode(text) else readRecordingScore(JSONObject(text))
+        }
         val bytes = if (id == DEMO_ID) context.assets.open(DEMO_ASSET).use { it.readBytes() }
         else File(dir, id).readBytes()
         return MusicXmlParser.parse(bytes)
@@ -181,8 +194,10 @@ class Library(private val context: Context) {
         val out = fixed.copy(title = "${score.title} · kayıtla", composer = composer, lines = lines)
 
         val id = UUID.randomUUID().toString()
-        File(dir, "$id.json").writeText(writeRecordingScore(out).toString())
+        File(dir, "$id.json").writeText(ScoreCodec.encode(out))
         writePcm(id, audio)
+        // Düzeltme ekranı notaların kayıtla uyumunu yeniden çözümleme yapmadan gösterebilsin
+        runCatching { File(dir, "$id.act").writeBytes(ActivationStore.encode(act)) }
         val o = JSONObject()
             .put("id", id).put("title", out.title).put("composer", composer)
             .put("lines", JSONArray(out.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", true)
@@ -262,6 +277,7 @@ class Library(private val context: Context) {
     fun import(uri: Uri): PieceEntry {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw ScoreFormatException("Dosya açılamadı.")
+        if (isPackage(bytes)) return importPackage(bytes).first()
         if (bytes.size > 20 * 1024 * 1024) throw ScoreFormatException("Dosya çok büyük (20 MB üstü).")
         val name = displayName(uri)?.substringBeforeLast('.') ?: "Adsız eser"
         val score = MusicXmlParser.parse(bytes, name)
@@ -280,7 +296,7 @@ class Library(private val context: Context) {
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         val out = JSONArray()
         for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != id) out.put(arr.getJSONObject(i))
-        File(dir, id).delete(); File(dir, "$id.json").delete(); File(dir, "$id.pcm").delete()
+        File(dir, id).delete(); File(dir, "$id.json").delete(); File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
         val best = JSONObject(prefs.getString("best", "{}"))
         best.keys().asSequence().toList().filter { it.startsWith("$id|") }.forEach { best.remove(it) }
         prefs.edit().putString("pieces", out.toString()).putString("best", best.toString()).apply()
@@ -328,6 +344,131 @@ class Library(private val context: Context) {
             .putBoolean("octave", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
             .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).apply()
     }
+
+    // ------------------------------------------------------------ Koro Paketi, düzeltme, dışa aktarma
+
+    /** Zip ise ve kökünde paket.json varsa Koro Paketi'dir. */
+    fun isPackage(bytes: ByteArray): Boolean {
+        if (bytes.size < 4 || bytes[0] != 'P'.code.toByte() || bytes[1] != 'K'.code.toByte()) return false
+        return runCatching {
+            java.util.zip.ZipInputStream(bytes.inputStream()).use { z ->
+                generateSequence { z.nextEntry }.any { it.name == KoroPaketi.MANIFEST }
+            }
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Koro Paketi'ndeki bütün eserleri kitaplığa ekler. Aynı paket yeniden açılırsa eserler güncellenir
+     * (eser id'si korunur, kişinin en iyi skorları kalır).
+     */
+    fun importPackage(bytes: ByteArray): List<PieceEntry> {
+        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) { throw ScoreFormatException(e.message ?: "Paket açılamadı.") }
+        val out = ArrayList<PieceEntry>()
+        for (e in pkg.manifest.pieces) {
+            val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: "Paket açılamadı.") }
+            if (score.lines.isEmpty()) continue
+            val id = "nuk-" + e.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
+            File(dir, "$id.json").writeText(ScoreCodec.encode(score))
+            File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
+            // Nota bu kayda göre zamanlanmışsa eşlik olarak kullanılır
+            (e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING && it.lineId == null }
+                ?: e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING })
+                ?.let { a ->
+                    val data = pkg.files[a.path] ?: return@let
+                    val tmp = File(context.cacheDir, "paket-ses.${if (a.mime.contains("ogg")) "ogg" else "m4a"}")
+                    tmp.writeBytes(data)
+                    runCatching {
+                        val pcm = AudioDecoder.decode(context, Uri.fromFile(tmp)) {}
+                        val off = (a.offsetSec * AudioDecoder.TARGET_RATE).toInt()
+                        writePcm(id, if (off > 0) FloatArray(off) + pcm else pcm)
+                    }
+                    tmp.delete()
+                }
+            val composer = listOfNotNull(e.composer?.takeIf { it.isNotBlank() }, "Koro Paketi · ${pkg.manifest.title}").joinToString(" · ")
+            val o = JSONObject()
+                .put("id", id).put("title", e.title).put("composer", composer)
+                .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis())
+                .put("rec", score.fromRecording).put("pkg", true)
+            val arr = JSONArray(prefs.getString("pieces", "[]"))
+            val kept = JSONArray()
+            for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != id) kept.put(arr.getJSONObject(i))
+            prefs.edit().putString("pieces", kept.put(o).toString()).apply()
+            out += PieceEntry(id, e.title, composer, score.lines.map { it.name }, o.getLong("addedAt"), false, score.fromRecording)
+        }
+        if (out.isEmpty()) throw ScoreFormatException("Pakette söylenebilecek eser yok.")
+        return out
+    }
+
+    /** Eserin tempo ayarı uygulanmış hâli (paylaşım için). */
+    private fun forExport(id: String): Score {
+        val raw = load(id)
+        val bpm = baseTempo(id)
+        return if (bpm != null && raw.tempoBpm > 0 && !raw.fromRecording) raw.scaled(bpm / raw.tempoBpm) else raw
+    }
+
+    fun hasBacking(id: String) = File(dir, "$id.pcm").exists()
+
+    /**
+     * Seçilen eserlerden Koro Paketi üretir. [withAudio] açıksa eşlik kaydı AAC olarak eklenir
+     * (her yerde, iPhone'da da çalar). Dosya önbellekteki "paylas" klasörüne yazılır.
+     */
+    fun exportPackage(ids: List<String>, title: String, withAudio: Boolean, progress: (Float, String) -> Unit = { _, _ -> }): File {
+        val all = entries().associateBy { it.id }
+        val pieces = ArrayList<PaketEser>()
+        val files = LinkedHashMap<String, ByteArray>()
+        ids.forEachIndexed { i, id ->
+            val entry = all[id] ?: return@forEachIndexed
+            progress(i.toFloat() / ids.size, "“${entry.title}” hazırlanıyor")
+            val score = forExport(id)
+            val sp = KoroPaketi.scorePathFor(i)
+            val xp = KoroPaketi.musicXmlPathFor(i)
+            files[sp] = ScoreCodec.encode(score).encodeToByteArray()
+            files[xp] = MusicXmlWriter.write(score).encodeToByteArray()
+            val audio = ArrayList<PaketSes>()
+            if (withAudio && score.fromRecording && hasBacking(id)) {
+                progress((i + 0.5f) / ids.size, "Çalışma sesi sıkıştırılıyor")
+                val ap = KoroPaketi.audioPathFor(i, 0, "m4a")
+                val tmp = File(context.cacheDir, "paket-ses-out.m4a")
+                AacEncoder.encode(backing(id)!!.samples, AudioDecoder.TARGET_RATE, tmp)
+                files[ap] = tmp.readBytes(); tmp.delete()
+                audio += PaketSes(ap, "audio/mp4", "Çalışma sesi", null, PaketSes.ROLE_BACKING, 0.0)
+            }
+            pieces += PaketEser(id, score.title, score.composer, score.tempoBpm, score.lines.map { it.name }, sp, xp, audio)
+        }
+        if (pieces.isEmpty()) throw ScoreFormatException("Paylaşılacak eser seçilmedi.")
+        val manifest = PaketManifest(title.ifBlank { pieces.first().title }, pieces, "Nota Uyumu", java.time.Instant.now().toString().substringBefore('.') + "Z")
+        val outDir = File(context.cacheDir, "paylas").apply { deleteRecursively(); mkdirs() }
+        val f = File(outDir, safeFileName(manifest.title) + "." + KoroPaketi.EXTENSION)
+        f.outputStream().use { PaketZip.write(it, manifest, files) }
+        progress(1f, "Hazır")
+        return f
+    }
+
+    /** Eseri MusicXML olarak yazar (MuseScore'da açmak için). */
+    fun exportMusicXml(id: String): File {
+        val score = forExport(id)
+        val outDir = File(context.cacheDir, "paylas").apply { deleteRecursively(); mkdirs() }
+        return File(outDir, safeFileName(score.title) + ".musicxml").apply { writeText(MusicXmlWriter.write(score)) }
+    }
+
+    /** Düzeltilmiş notayı kaydeder; parti adları kitaplık özetinde de güncellenir. */
+    fun saveEdited(id: String, score: Score) {
+        require(id != DEMO_ID)
+        File(dir, "$id.json").writeText(ScoreCodec.encode(score))
+        val arr = JSONArray(prefs.getString("pieces", "[]"))
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.getString("id") == id) o.put("lines", JSONArray(score.lines.map { it.name }))
+        }
+        prefs.edit().putString("pieces", arr.toString()).apply()
+    }
+
+    /** Hazırlama sırasında saklanan kayıt çözümlemesi (yoksa null). */
+    fun activations(id: String): com.notauyumu.core.transcribe.BasicPitch.Activations? =
+        File(dir, "$id.act").takeIf { it.exists() }?.let { runCatching { ActivationStore.decode(it.readBytes()) }.getOrNull() }
+
+    private fun safeFileName(s: String): String =
+        s.replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]"), " ").trim().take(60).ifEmpty { "Nota Uyumu" }
 
     fun displayNameOf(uri: Uri): String? = displayName(uri)
 

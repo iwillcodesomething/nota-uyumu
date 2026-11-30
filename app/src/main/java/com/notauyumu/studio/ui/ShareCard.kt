@@ -1,0 +1,93 @@
+package com.notauyumu.studio.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import androidx.compose.ui.graphics.toArgb
+import com.notauyumu.core.PerformanceReport
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * "Sonucumu şefe gönder" kartı: WhatsApp'a gönderilebilecek 1080×1350 PNG. Sunucu yok; kart telefonda çizilir.
+ * İçerik: eser, parti, genel yüzde, en zor 3 ölçü, tarih. Ses kaydı karta girmez.
+ */
+object ShareCard {
+    const val W = 1080
+    const val H = 1350
+
+    fun render(pieceTitle: String, lineName: String, report: PerformanceReport, rangeLabel: String?, date: Date = Date()): Bitmap {
+        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFF12141A.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val serif = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        val sans = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        val sansBold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        val amber = 0xFFF2B544.toInt(); val text = 0xFFF1EEE7.toInt(); val muted = 0xFF9CA1AE.toInt()
+        val surface = 0xFF1B1E26.toInt()
+
+        fun t(s: String, x: Float, y: Float, size: Float, color: Int, tf: Typeface, align: Paint.Align = Paint.Align.LEFT) {
+            p.textSize = size; p.color = color; p.typeface = tf; p.textAlign = align; p.style = Paint.Style.FILL
+            c.drawText(s, x, y, p)
+        }
+        fun fit(s: String, size: Float, tf: Typeface, maxW: Float): String {
+            p.textSize = size; p.typeface = tf
+            if (p.measureText(s) <= maxW) return s
+            var k = s.length
+            while (k > 1 && p.measureText(s.take(k) + "…") > maxW) k--
+            return s.take(k) + "…"
+        }
+
+        t("NOTA UYUMU", 80f, 130f, 34f, amber, sansBold)
+        t(fit(pieceTitle, 66f, serif, W - 160f), 80f, 240f, 66f, text, serif)
+        t(fit(listOfNotNull(lineName, rangeLabel).joinToString("  ·  "), 40f, sans, W - 160f), 80f, 305f, 40f, muted, sans)
+
+        // Yüzde halkası
+        val pct = (report.overall * 100).roundToInt()
+        val ringColor = Palette.accuracy(report.overall).toArgb()
+        val cx = W / 2f; val cy = 620f; val r = 210f
+        p.style = Paint.Style.STROKE; p.strokeWidth = 34f; p.strokeCap = Paint.Cap.ROUND
+        p.color = 0xFF323745.toInt(); c.drawCircle(cx, cy, r, p)
+        p.color = ringColor; c.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), -90f, 360f * report.overall.toFloat().coerceIn(0f, 1f), false, p)
+        t("%$pct", cx, cy + 50f, 150f, text, serif, Paint.Align.CENTER)
+        t("doğru perdede", cx, cy + 110f, 36f, muted, sans, Paint.Align.CENTER)
+
+        // En zor ölçüler
+        val weak = report.weakestMeasures(3)
+        val boxTop = 920f
+        p.style = Paint.Style.FILL; p.color = surface
+        c.drawRoundRect(RectF(80f, boxTop, W - 80f, boxTop + 250f), 36f, 36f, p)
+        t("EN ZOR ÖLÇÜLER", 120f, boxTop + 70f, 30f, muted, sansBold)
+        if (weak.isEmpty()) {
+            t("Zorlanılan ölçü yok", 120f, boxTop + 160f, 48f, text, sans)
+        } else {
+            val colW = (W - 240f) / 3
+            weak.forEachIndexed { i, m ->
+                val x = 120f + i * colW
+                t("Ölçü ${m.label}", x, boxTop + 150f, 46f, text, sansBold)
+                t("%${(m.accuracy * 100).roundToInt()}", x, boxTop + 210f, 40f, Palette.accuracy(m.accuracy).toArgb(), sans)
+            }
+        }
+        val tendency = report.tendencyCents?.let { cts ->
+            when { cts <= -12 -> "Genel eğilim: ~${(-cts).roundToInt()} cent pes"; cts >= 12 -> "Genel eğilim: ~${cts.roundToInt()} cent tiz"; else -> "Perde eğilimi dengeli" }
+        }
+        tendency?.let { t(it, 80f, 1240f, 34f, muted, sans) }
+        t(SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("tr")).format(date), 80f, 1290f, 34f, muted, sans)
+        return bmp
+    }
+
+    /** Kartı önbelleğe yazar ve dosyayı döner. */
+    fun save(context: Context, bmp: Bitmap): File {
+        val dir = File(context.cacheDir, "paylas").apply { mkdirs() }
+        val f = File(dir, "sonuc.png")
+        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return f
+    }
+}

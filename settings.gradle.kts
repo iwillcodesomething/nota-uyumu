@@ -6,7 +6,8 @@ pluginManagement {
     }
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // Kotlin/JS, Node.js ve Yarn dağıtımlarını kök projeye kendi deposu olarak ekler; bu yüzden
+    // FAIL_ON_PROJECT_REPOS kullanılmıyor (Gradle varsayılanı: proje depoları öncelikli).
     repositories {
         google()
         mavenCentral()

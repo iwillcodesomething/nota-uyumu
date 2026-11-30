@@ -1,0 +1,61 @@
+# Gerçek cihaz kontrol listesi (S25+ ve iPhone Safari)
+
+Bu liste, otomatik testlerin yapamadığı şeyleri gerçek telefonda doğrulamak içindir. Her maddeyi dene, sonucu yanına yaz (✔ / ✘ + kısa not). ✘ olan maddeyi bir sonraki oturumda düzeltmek için `PROGRESS.md`'ye ekle.
+
+Otomatik olarak sınananlar (her gönderimde, GitHub Actions):
+- Çekirdek testleri JVM'de ve JavaScript'te (`:core:jvmTest`, `:core:jsTest`)
+- Paket gidiş-dönüş (Kotlin yazar → Kotlin okur; test paketi → web saklar → aynı nota)
+- Web: paket açma, dinleme, sahte mikrofonla söyleme ve puan, yanlış söyleyişte düşük puan, sonuç kartı, çevrimdışı açılış (masaüstü ve telefon boyutunda Chromium)
+- Android: derleme; emülatörde OMR, PDF, kayıt, eşleştirme ve çalma testleri (`cihaz-testi.yml`)
+
+## A. Ekrem — S25+ (eser hazırlama), hedef: 10 dakika
+
+Hazırlık: koronun bir PDF notası + en az bir parti çalışma sesi (ör. bas). Kronometre başlat.
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| A1 | Uygulamayı aç → **Eser hazırla** → PDF'i seç | "Nota okunuyor" ilerlemesi; birkaç dakika içinde eser sayfası açılır, üstte "adım 2 / 4" bandı | |
+| A2 | **Çalışma sesini seç** → bas kaydını seç | "Kayıt notayla eşleştiriliyor"; bitince düzeltme ekranı açılır | |
+| A3 | Düzeltme ekranında partiler arasında geç | Her partide kırmızı nota sayısı parantez içinde görünür | |
+| A4 | **Sonraki kırmızı notaya git** → öneri varsa **uygula** | Nota yeşile döner; sayaç azalır | |
+| A5 | Bir notada ½ ses ↑/↓, Oktav, Süre ×2 / ÷2, Sil, Sonrasına ekle, Geri al | Hepsi çalışır; geri al son değişikliği geri alır | |
+| A6 | **Kaydet** | "Düzeltmeler kaydedildi", eser sayfası "adım 4 / 4" | |
+| A7 | **Koro Paketi olarak paylaş** → paket adı yaz → başka eser de seç → çalışma sesi ekli → oluştur | Paylaşım penceresi açılır; WhatsApp'ta kendine (ya da test grubuna) gönder | |
+| A8 | Paylaş → **MusicXML olarak paylaş** → bilgisayarda MuseScore ile aç | Partiler, ölçüler, sözler doğru; tenor sekizlik sol anahtarında | |
+| A9 | Toplam süre | ≤ 10 dakika | |
+
+## B. Korist — Android (S25+ ya da başka Android)
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| B1 | WhatsApp'ta paket dosyasına dokun → **Nota Uyumu ile aç** | Uygulama açılır, eser(ler) kitaplığa eklenir | |
+| B2 | Aynı paketi ikinci kez aç | Eserler çoğalmaz, güncellenir; en iyi skorlar kalır | |
+| B3 | Partini seç → **Dinle** | Kendi partin öne çıkar; çalışma sesi notayla eş zamanlı çalar | |
+| B4 | Kulaklık tak → **Söyle** | Canlı perde şeridi, cent göstergesi; sonunda yüzde | |
+| B5 | Sonuç → **Sonucumu şefe gönder** | Kart görseli WhatsApp'a gider: eser, parti, yüzde, en zor 3 ölçü, tarih | |
+| B6 | Uçak modunda uygulamayı aç ve söyle | İnternetsiz çalışır | |
+
+## C. Korist — iPhone Safari (web oynatıcı)
+
+Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| C1 | Safari'de adresi aç | Kitaplık ekranı; "Ana ekrana ekle" ipucu | |
+| C2 | Paylaş → **Ana Ekrana Ekle** → simgeden aç | Tam ekran açılır, adres çubuğu yok | |
+| C3 | WhatsApp'ta paket → paylaş → **Dosyalar'a Kaydet**; uygulamada **Koro Paketi aç** → dosyayı seç | Eser(ler) açılır | |
+| C4 | Partini seç → **Dinle** | Ses dokunuştan hemen sonra başlar; kendi partin önde. Sessize alma anahtarı açıkken de ses gelmeli (gelmiyorsa not et) | |
+| C5 | Kulaklık tak, "Kulaklık takılı"yı aç → **Söyle** | Mikrofon izni sorulur (ilk sefer); şerit ve cent göstergesi canlı | |
+| C6 | Söyle bitince | Yüzde, ölçü ölçü sonuç, zor ölçüler; bir ölçüye dokununca o ölçü seçilir | |
+| C7 | **Sonucumu şefe gönder** | iOS paylaşım sayfası açılır, kart WhatsApp'a gider | |
+| C8 | Uçak modu → simgeden aç → eseri dinle/söyle | Çalışır | |
+| C9 | Gecikme: Söyle sırasında çizgin notalardan hep sonra mı? | Gelişmiş ayarlar → Gecikme telafisi ile düzelt; bulduğun değeri not et (AirPods: genelde 250–350 ms) | |
+
+## iOS dikkat noktaları (bilinen)
+
+- **Ses yalnızca dokunuşla başlar.** Uygulama, ses bağlamını "Dinle"/"Söyle" dokunuşunun içinde başlatır.
+- **Sessize alma anahtarı:** iOS 17 ve sonrasında Web Audio sesi, telefon sessizdeyken kısılabilir. Uygulama `navigator.audioSession.type = "playback"` (iOS 16.4+) ayarlar; eski sürümlerde sessiz anahtarını kapatmak gerekir.
+- **Mikrofon açıkken hoparlör kısılır:** iOS, kayıt sırasında sesi "play-and-record" moduna alır; hoparlör sesi düşer ya da ahizeye geçebilir. Kulaklık önerilir. Kulaklık yoksa "Kulaklık takılı" kapalı kalsın: kendi partin çalınmaz, mikrofon yalnızca seni duyar.
+- **Mikrofon izni** site başına sorulur; ana ekrana eklenmiş uygulama ile Safari ayrı izin isteyebilir.
+- **Depolama:** Safari, uzun süre (7 gün) açılmayan sitelerin verisini silebilir; ana ekrana eklenen uygulamada bu kural uygulanmaz. Bu yüzden koristlere **ana ekrana ekle** önerilir. Uygulama ayrıca kalıcı depolama ister (`navigator.storage.persist`).
+- **Bluetooth gecikmesi:** AirPods ve benzerlerinde 200–350 ms gecikme olur; gecikme telafisi ayarı bunun için var.

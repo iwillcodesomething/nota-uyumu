@@ -38,6 +38,21 @@ sealed interface Screen {
     data object Piece : Screen
     data object Practice : Screen
     data object Result : Screen
+    data object Edit : Screen
+}
+
+/** Paylaşılacak dosya: arayüz bunu sistem paylaşım penceresiyle açar (WhatsApp vb.). */
+data class ShareRequest(val file: java.io.File, val mime: String, val text: String)
+
+/** Nota düzeltme ekranının durumu. Her işlem yeni bir Score üretir; geri alma yığını tutulur. */
+class EditorState(val entry: PieceEntry, initial: Score, val act: com.notauyumu.core.transcribe.BasicPitch.Activations?) {
+    var score by mutableStateOf(initial)
+    var lineId by mutableStateOf(initial.lines.first().id)
+    var selected by mutableStateOf<com.notauyumu.core.edit.ScoreEditor.Ref?>(null)
+    var hints by mutableStateOf<Map<String, List<com.notauyumu.core.align.ScoreAligner.NoteHint>>>(emptyMap())
+    var dirty by mutableStateOf(false)
+    val undo = ArrayDeque<Score>()
+    val line: VoiceLine get() = score.lines.first { it.id == lineId }
 }
 
 enum class Mode { LISTEN, SING }
@@ -73,6 +88,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var engine: PracticeEngine? = null
 
+    // --- düzeltme, paylaşım, eser hazırlama ---
+    var editor by mutableStateOf<EditorState?>(null); private set
+    var share by mutableStateOf<ShareRequest?>(null)
+    /** "Eser hazırla" adımı: 1 nota, 2 çalışma sesi, 3 düzeltme, 4 paylaşım. null: akış dışında. */
+    var prepareStep by mutableStateOf<Int?>(null)
+
     // --- ses kaydından içe aktarma ---
     /** Seçilmiş ama türü henüz sorulmamış ses dosyası. */
     var pendingAudio by mutableStateOf<Uri?>(null)
@@ -99,6 +120,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 entries = library.entries()
                 importProgress = null
+                if (prepareStep != null) prepareStep = 2
                 openPiece(entry)
             } catch (e: ScoreFormatException) {
                 message = e.message
@@ -148,7 +170,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 entries = library.entries()
                 importProgress = null
-                openPiece(entry)
+                if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -239,7 +261,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (screen) {
             Screen.Practice -> stopSession(abandon = true)
             Screen.Result -> screen = Screen.Piece
-            Screen.Piece -> { screen = Screen.Library }
+            Screen.Edit -> closeEditor(save = false)
+            Screen.Piece -> { screen = Screen.Library; prepareStep = null }
             Screen.Library -> Unit
         }
     }
@@ -311,6 +334,140 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             screen = Screen.Result
         }
     }
+
+    // ---------------------------------------------------------------- düzeltme
+
+    fun openEditor(entry: PieceEntry? = piece?.entry) {
+        val e = entry ?: return
+        if (e.isDemo) { message = "Örnek eser düzeltilemez."; return }
+        viewModelScope.launch {
+            busy = true
+            try {
+                val (raw, act) = withContext(Dispatchers.IO) { library.load(e.id) to library.activations(e.id) }
+                if (raw.lines.isEmpty()) { message = "Eserde düzeltilecek nota yok."; return@launch }
+                editor = EditorState(e, raw, act).also { refreshHints(it) }
+                screen = Screen.Edit
+            } catch (x: Exception) {
+                message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı."
+            } finally { busy = false }
+        }
+    }
+
+    private fun refreshHints(ed: EditorState) {
+        val act = ed.act ?: return
+        val s = ed.score
+        viewModelScope.launch {
+            val h = withContext(Dispatchers.Default) { com.notauyumu.core.align.ScoreAligner.noteHints(s, act) }
+            if (ed.score === s) ed.hints = h
+        }
+    }
+
+    /** Seçili nota üzerinde düzeltme uygular. */
+    fun edit(op: (Score) -> Score) {
+        val ed = editor ?: return
+        val before = ed.score
+        val after = runCatching { op(before) }.getOrNull() ?: return
+        if (after == before) return
+        ed.undo.addLast(before); if (ed.undo.size > 200) ed.undo.removeFirst()
+        ed.score = after; ed.dirty = true
+        refreshHints(ed)
+    }
+
+    /** Yeni nota ekleyen işlemler: eklenen nota seçilir. */
+    fun editInsert(op: (Score) -> Pair<Score, com.notauyumu.core.edit.ScoreEditor.Ref>) {
+        val ed = editor ?: return
+        val (after, ref) = runCatching { op(ed.score) }.getOrNull() ?: return
+        ed.undo.addLast(ed.score)
+        ed.score = after; ed.selected = ref; ed.dirty = true
+        refreshHints(ed)
+    }
+
+    fun undoEdit() {
+        val ed = editor ?: return
+        val prev = ed.undo.removeLastOrNull() ?: return
+        ed.score = prev; ed.dirty = ed.undo.isNotEmpty()
+        val sel = ed.selected
+        if (sel != null && com.notauyumu.core.edit.ScoreEditor.note(prev, sel) == null) ed.selected = null
+        refreshHints(ed)
+    }
+
+    fun closeEditor(save: Boolean) {
+        val ed = editor ?: return
+        if (save && ed.dirty) {
+            viewModelScope.launch {
+                busy = true
+                try {
+                    withContext(Dispatchers.IO) { library.saveEdited(ed.entry.id, ed.score) }
+                    entries = library.entries()
+                    editor = null
+                    if (prepareStep != null) prepareStep = 4
+                    openPiece(entries.firstOrNull { it.id == ed.entry.id } ?: ed.entry)
+                    message = "Düzeltmeler kaydedildi."
+                } catch (x: Exception) {
+                    message = "Kaydedilemedi: ${x.message ?: x.javaClass.simpleName}"
+                } finally { busy = false }
+            }
+        } else {
+            editor = null
+            if (save && prepareStep != null) prepareStep = 4
+            screen = Screen.Piece
+            if (piece?.entry?.id != ed.entry.id) openPiece(ed.entry)
+        }
+    }
+
+    // ---------------------------------------------------------------- paylaşım
+
+    /** Seçilen eserleri Koro Paketi olarak paylaşır. */
+    fun sharePackage(ids: List<String>, title: String, withAudio: Boolean) {
+        if (importProgress != null || ids.isEmpty()) return
+        importTitle = "Koro Paketi hazırlanıyor"
+        importProgress = 0f to "Başlıyor"
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.Default) {
+                    library.exportPackage(ids, title, withAudio) { fr, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = fr to label } }
+                }
+                share = ShareRequest(f, "application/octet-stream",
+                    "Koro Paketi: ${f.nameWithoutExtension}. Açmak için dosyaya dokun ve Nota Uyumu ile aç. iPhone'da: web oynatıcıyı aç ve “Paket aç”a dokun.")
+                if (prepareStep == 4) prepareStep = null
+            } catch (e: ScoreFormatException) {
+                message = e.message
+            } catch (e: Throwable) {
+                message = "Paket hazırlanamadı: ${e.message ?: e.javaClass.simpleName}"
+            } finally { importProgress = null }
+        }
+    }
+
+    fun shareMusicXml() {
+        val p = piece ?: return
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) { library.exportMusicXml(p.entry.id) }
+                share = ShareRequest(f, "application/vnd.recordare.musicxml+xml", "${p.score.title} — MusicXML (MuseScore ile açılabilir)")
+            } catch (e: Exception) { message = "MusicXML yazılamadı." }
+        }
+    }
+
+    /** Sonuç kartı: eser, parti, yüzde, en zor 3 ölçü, tarih. */
+    fun shareResult() {
+        val r = report ?: return
+        val p = piece ?: return
+        val line = p.score.lines.firstOrNull { it.id == lineId }?.name ?: r.lineName
+        val full = range == 1..p.score.measures.size
+        val rangeLabel = if (full) null else "Ölçü ${p.score.measures[range.first - 1].label}–${p.score.measures[range.last - 1].label}"
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.Default) {
+                    ShareCard.save(getApplication(), ShareCard.render(p.score.title, line, r, rangeLabel))
+                }
+                val weak = r.weakestMeasures(3).joinToString(", ") { it.label }
+                share = ShareRequest(f, "image/png",
+                    "${p.score.title} · $line: %${(r.overall * 100).roundToInt()}" + if (weak.isNotEmpty()) " · zorlandığım ölçüler: $weak" else "")
+            } catch (e: Exception) { message = "Kart hazırlanamadı." }
+        }
+    }
+
+    fun hasBacking(id: String) = library.hasBacking(id)
 
     fun onAppHidden() { if (screen == Screen.Practice) stopSession(abandon = true) }
 
