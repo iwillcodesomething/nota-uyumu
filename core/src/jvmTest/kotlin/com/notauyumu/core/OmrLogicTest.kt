@@ -2,6 +2,7 @@ package com.notauyumu.core
 
 import com.notauyumu.core.omr.GrayImage
 import com.notauyumu.core.omr.OmrScoreBuilder
+import com.notauyumu.core.omr.StaffLayout
 import com.notauyumu.core.omr.OmrSymbol
 import com.notauyumu.core.omr.StaffFinder
 import org.junit.Assert.assertEquals
@@ -159,5 +160,34 @@ class OmrLogicTest {
         // Giriş ölçüsünde sopranoda nota olmamalı (piyano notaları sopranoya yazılmamalı)
         assertTrue(s.lines[0].notes.none { it.measureIndex == 1 })
         assertTrue(s.lines[4].notes.any { it.measureIndex == 1 })
+    }
+
+    private fun chordy(clef: String, vararg tops: String) =
+        staff(clef, *tops).flatMap { if (it.rhythm == "note_4") listOf(it, sym("chord"), OmrSymbol("note_4", if (clef == "clef_F4") "C2" else "C4", "_", "upper")) else listOf(it) }
+
+    @Test
+    fun builder_twoVoicesWithPianoAreNotMixed_andLateSoloStaffIsExtraPart() {
+        // J'entends düzeni: S, A + piyano (4 porte; eski kural yalnız 5+ portede piyano arıyordu)
+        val sop = staff("clef_G2", "G4", "A4", "B4", "C5"); val alto = staff("clef_G2", "E4", "F4", "G4", "A4")
+        val rh = chordy("clef_G2", "E5", "G5", "E5", "G5"); val lh = staff("clef_F4", "C3", "G2", "C3", "G2")
+        val sys4 = listOf(sop, alto, rh, lh)
+        // Piyano ikilisi ölçü çizgileriyle bağlı, ses porteleri değil
+        val lay4 = listOf(StaffLayout(0.0, 0.0), StaffLayout(0.0, 0.0), StaffLayout(0.9, 0.0), StaffLayout(0.0, 0.0))
+        // Son sistemlerde Soprano'nun üstüne sistemin ortasından başlayan solo porte eklenir; ikinci sistemde baştan
+        val solo1 = staff("clef_G2", "C5", "D5")
+        val solo2 = staff("clef_G2", "A4", "B4", "C5", "D5")
+        val lay5late = listOf(StaffLayout(0.0, 30.0)) + lay4
+        val lay5 = listOf(StaffLayout(0.0, 0.0)) + lay4
+        val systems = listOf(sys4, sys4, sys4, listOf(solo1) + sys4, listOf(solo2) + sys4)
+        val s = OmrScoreBuilder.build("T", systems, bpm = 60.0, layouts = listOf(lay4, lay4, lay4, lay5late, lay5))
+        val names = s.lines.map { it.name }
+        assertEquals(listOf("Solo · 1. porte", "2. porte", "3. porte", "Piyano · sağ el", "Piyano · sol el"), names)
+        // Soprano her sistemde soprano notalarını taşır (solo ya da piyano karışmaz)
+        assertEquals(List(5) { listOf(67, 69, 71, 72) }.flatten(), s.lines[1].notes.map { it.midi })
+        assertEquals(List(5) { listOf(64, 65, 67, 69) }.flatten(), s.lines[2].notes.map { it.midi })
+        // Geç başlayan solo portenin 2 notası sistemin son ölçüsüne yazılır (sağdan hizalama)
+        val solo = s.lines[0].notes
+        assertEquals(listOf(72, 74, 69, 71, 72, 74), solo.map { it.midi })
+        assertEquals(4, solo.first().measureIndex)
     }
 }
