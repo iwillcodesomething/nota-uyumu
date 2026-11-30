@@ -212,8 +212,8 @@ object Scorer {
     /** Kullanıcıya gösterilecek kısa yorum. */
     fun tendencyText(cents: Double?): String? = when {
         cents == null -> null
-        cents <= -12 -> "Genel olarak yaklaşık ${(-cents).toInt()} cent pes söylüyorsun. Notalara biraz yukarıdan yaklaşmayı dene."
-        cents >= 12 -> "Genel olarak yaklaşık ${cents.toInt()} cent tiz söylüyorsun. Sesi biraz gevşetmeyi dene."
-        else -> "Perde eğilimin dengeli; ne pes ne tiz kalıyorsun."
+        cents <= -12 -> "Genelde ${(-cents).toInt()} cent pes kalıyorsun. Notaya biraz yukarıdan yaklaş."
+        cents >= 12 -> "Genelde ${cents.toInt()} cent tiz kalıyorsun. Sesi biraz gevşet."
+        else -> "Perden dengede; ne pes ne tiz."
     }
 }

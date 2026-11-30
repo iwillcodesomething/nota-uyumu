@@ -505,6 +505,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasBacking(id: String) = library.hasBacking(id)
 
+    // ---------------------------------------------------------------- ekran görüntüsü testleri
+
+    /** Sahte ölçümler: hedef notaları küçük sapmalarla söyleyen şarkıcı (bazı ölçülerde yarım ses yanlış). */
+    private fun ornekOlcumler(score: Score, line: VoiceLine, until: Double): List<PitchSample> {
+        val out = ArrayList<PitchSample>()
+        var t = 0.0
+        while (t < until) {
+            val n = line.notes.firstOrNull { t >= it.startSec && t < it.endSec }
+            val wrong = n != null && n.measureIndex in setOf(3, 6)
+            out += PitchSample(t, n?.let { it.midi + (if (wrong) 0.6 else 0.08 * kotlin.math.sin(t * 7)) })
+            t += 0.023
+        }
+        return out
+    }
+
+    /** Yalnız ekran görüntüsü testleri için: ses motoru olmadan örnek çalışma ekranı. */
+    internal fun ornekCalismaGoster(m: Mode) {
+        val p = piece ?: return
+        val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
+        val until = p.score.measures.last().endSec
+        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        val now = p.score.measures.getOrNull(2)?.startSec?.plus(1.2) ?: 4.0
+        ornekOlcumler(p.score, line, now).forEach { s.add(it) }
+        s.now = now
+        mode = m; session = s; screen = Screen.Practice
+    }
+
+    /** Yalnız ekran görüntüsü testleri için: örnek sonuç ekranı. */
+    internal fun ornekSonucGoster() {
+        val p = piece ?: return
+        val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
+        val until = p.score.measures.last().endSec
+        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        newRecord = true
+        screen = Screen.Result
+    }
+
     fun onAppHidden() { if (screen == Screen.Practice) stopSession(abandon = true) }
 
     fun practiceMeasures(r: IntRange) { selectRange(r); screen = Screen.Piece }
