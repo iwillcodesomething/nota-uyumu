@@ -13,7 +13,7 @@ class HoparlorDeneyiTest {
     private val eser = HoparlorDeneyi.eser()
 
     fun tablo(zincirler: List<Pair<String, Zincir>>, kosullar: List<Kosul>, tohum: Int): String {
-        val sb = StringBuilder("| Zincir | Koşul | Haksız ceza (hoparlör kaynaklı) | Yanlışı doğru sayma | Kapsama (unison hariç) | Puan farkı (aynı notalar) medyan / %95 | Toplam puan farkı medyan | ±50 cent kulaklıkla aynı karar | Not (doğru/yanlış) |\n|---|---|---|---|---|---|---|---|---|\n")
+        val sb = StringBuilder("| Zincir | Koşul | Haksız ceza (hoparlör kaynaklı) | Yanlışı doğru sayma: toplam (hoparlör kaynaklı) | Kulaklıkla da yanlışı doğru sayma | Kapsama (unison hariç) | Puan farkı (aynı notalar) medyan / %95 | Toplam puan farkı medyan | ±50 cent kulaklıkla aynı karar | Not (doğru/yanlış) | Ürün puan veriyor (2.9) |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
         for ((ad, z) in zincirler) for (k in kosullar) {
             val sonuc = ArrayList<HoparlorDeneyi.NotaSonuc>(); val puan = ArrayList<DoubleArray>()
             for (p in eser.lines) for (t in 0 until tohum) {
@@ -29,8 +29,8 @@ class HoparlorDeneyiTest {
                 val d = l.filter { it.karar != null }
                 println("DETAY $ad ${k.ad} $h n=${l.size} unison=${l.count { it.unison }} temiz_dogru=${l.count { it.temiz == true }} doğru_sayıldı=${d.count { it.karar == true }} yanlış_sayıldı=${d.count { it.karar == false }} değerlendirilmedi=${l.count { it.karar == null }}")
             }
-            val satir = "| $ad | ${k.ad}${if (k.kendiCalar) " (kendi partisi çalıyor)" else ""} | %.1f%% | %.1f%% | %.0f%% | %.1f / %.1f | %.1f | %.0f%% | %d / %d |".format(
-                o.haksizCeza * 100, o.yanlisDogru * 100, o.kapsama * 100, o.puanFarkiMedyan, o.puanFarki95, o.toplamFarkMedyan, o.sinirUyum * 100, o.doguNot, o.yanlisNot)
+            val satir = "| $ad | ${k.ad}${if (k.kendiCalar) " (kendi partisi çalıyor)" else ""} | %.1f%% | %.1f%% (%.1f%%) | %.1f%% | %.0f%% | %.1f / %.1f | %.1f | %.0f%% | %d / %d | %.0f%% |".format(
+                o.haksizCeza * 100, o.yanlisDogru * 100, o.yanlisDogruHoparlor * 100, o.yanlisDogruKulaklik * 100, o.kapsama * 100, o.puanFarkiMedyan, o.puanFarki95, o.toplamFarkMedyan, o.sinirUyum * 100, o.doguNot, o.yanlisNot, o.puanVerilen * 100)
             println("HOPARLOR $satir"); sb.appendLine(satir)
         }
         return sb.toString()

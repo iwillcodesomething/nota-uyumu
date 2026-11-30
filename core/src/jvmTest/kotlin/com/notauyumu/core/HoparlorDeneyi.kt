@@ -197,7 +197,7 @@ object HoparlorDeneyi {
         val ayni = temizRap.notes.filter { it.note in degerlendirilen }.distinctBy { it.note.chordGroup }
         val aw = ayni.sumOf { it.note.durationSec }
         val temizAyni = if (aw > 0) ayni.sumOf { it.accuracy * it.note.durationSec } / aw else 0.0
-        return sonuc to doubleArrayOf(rap.overall * 100, temizAyni * 100, temizRap.overall * 100)
+        return sonuc to doubleArrayOf(rap.overall * 100, temizAyni * 100, temizRap.overall * 100, if (kal.puanYok) 1.0 else 0.0)
     }
 
     /** Bugünkü zincir: YIN (PitchTracker), kör. */
@@ -234,7 +234,7 @@ object HoparlorDeneyi {
         YIN.ornekler(out, g)
     }
 
-    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int, val sinirUyum: Double, val mutlakHaksiz: Double, val toplamFarkMedyan: Double = 0.0)
+    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int, val sinirUyum: Double, val mutlakHaksiz: Double, val toplamFarkMedyan: Double = 0.0, val yanlisDogruHoparlor: Double = 0.0, val yanlisDogruKulaklik: Double = 0.0, val puanVerilen: Double = 1.0)
 
     fun ozet(sonuclar: List<NotaSonuc>, puanlar: List<DoubleArray>): Ozet {
         val deg = sonuclar.filter { it.karar != null }
@@ -254,6 +254,10 @@ object HoparlorDeneyi {
             sinirUyum = sinir.count { it.karar == it.temiz }.toDouble() / maxOf(sinir.size, 1),
             mutlakHaksiz = mutlak.count { it.karar == false }.toDouble() / maxOf(mutlak.size, 1),
             toplamFarkMedyan = toplamFark[toplamFark.size / 2],
+            // Hoparlör kaynaklı: kulaklıkla yanlış sayılan hatalı söyleyiş hoparlörle doğru sayıldı
+            yanlisDogruHoparlor = yanlis.count { it.karar == true && it.temiz == false }.toDouble() / maxOf(yanlis.count { it.temiz == false }, 1),
+            yanlisDogruKulaklik = yanlis.count { it.temiz == true }.toDouble() / maxOf(yanlis.size, 1),
+            puanVerilen = puanlar.count { it.size < 4 || it[3] == 0.0 }.toDouble() / maxOf(puanlar.size, 1),
         )
     }
 
