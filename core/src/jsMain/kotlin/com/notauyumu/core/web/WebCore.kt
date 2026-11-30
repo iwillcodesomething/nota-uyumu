@@ -168,6 +168,15 @@ class Calisma(
     }
 }
 
+/** Otomatik gecikme ölçümünde biplerin başlangıçları (sn) ve perdesi (Android ile aynı: GecikmeOlcumu). */
+@JsExport
+fun gecikmeBipleri(): DoubleArray = (com.notauyumu.core.GecikmeOlcumu.beklenen() + com.notauyumu.core.GecikmeOlcumu.BIP_MIDI.toDouble()).toDoubleArray()
+
+/** [zamanlar] telafisiz eser zamanları, [midiler] perdeler (NaN = sessiz). Gecikme (ms) ya da ölçülemediyse -1. */
+@JsExport
+fun gecikmeHesapla(zamanlar: DoubleArray, midiler: DoubleArray): Int =
+    com.notauyumu.core.GecikmeOlcumu.hesapla(zamanlar.indices.map { com.notauyumu.core.PitchSample(zamanlar[it], midiler[it].takeIf { m -> !m.isNaN() }) })?.gecikmeMs ?: -1
+
 /** Dokunarak tempo verme (♩/dk). */
 @JsExport
 class DokunTempo {

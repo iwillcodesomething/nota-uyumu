@@ -296,6 +296,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p) }
 
+    var gecikmeOlculuyor by mutableStateOf(false); private set
+
+    /** Otomatik gecikme ölçümü: bipleri çalma motoruyla çal, aynı motorla dinle (bkz. core GecikmeOlcumu). */
+    fun gecikmeOlc() {
+        if (gecikmeOlculuyor || session != null) return
+        gecikmeOlculuyor = true
+        viewModelScope.launch {
+            try {
+                val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
+                val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
+                val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
+                val sonuc = withContext(Dispatchers.Default) {
+                    val e = PracticeEngine(arr, mix, listenToMic = true, latencySec = 0.0)
+                    e.start()
+                    val t0 = System.currentTimeMillis()
+                    while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
+                    e.stop()
+                    e.failure?.let { throw ScoreFormatException(it) }
+                    com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
+                }
+                if (sonuc == null) message = "Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene."
+                else {
+                    updatePrefs(prefs.copy(latencyMs = (sonuc.gecikmeMs / 10.0).roundToInt() * 10))
+                    message = "Gecikme ${sonuc.gecikmeMs} ms ölçüldü ve ayarlandı (${sonuc.duyulanBip}/${com.notauyumu.core.GecikmeOlcumu.BIP_SAYISI} bip)."
+                }
+            } catch (x: ScoreFormatException) {
+                message = x.message
+            } finally { gecikmeOlculuyor = false }
+        }
+    }
+
     fun selectRange(r: IntRange) {
         val n = piece?.score?.measures?.size ?: return
         val a = r.first.coerceIn(1, n); val b = r.last.coerceIn(a, n)

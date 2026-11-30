@@ -3,7 +3,7 @@
 //
 // iOS Safari notları (docs/IOS-NOTLARI.md): ses bağlamı yalnızca dokunuşla başlatılabilir; mikrofon açıkken
 // ses oturumu "play-and-record" olur, hoparlör sesi kısılabilir → kulaklık önerilir.
-import { Calisma, PerdeBulucu } from './core'
+import { Calisma, PerdeBulucu, gecikmeBipleri, gecikmeHesapla } from './core'
 import workletUrl from './mic-worklet.js?url'
 
 const SENTEZ_HIZI = 22050
@@ -155,4 +155,45 @@ export class Oturum {
     this.mikrofon = null
     sesOturumu('playback')
   }
+}
+
+/**
+ * Otomatik gecikme ölçümü (Android ile aynı yöntem; core GecikmeOlcumu): bilinen anlarda 880 Hz bipler çalınır,
+ * mikrofon söyleme sırasındaki zincirin aynısıyla (AudioWorklet + PerdeBulucu, aynı zaman eşlemesi) dinler.
+ * Dönüş: gecikme (ms) ya da ölçülemediyse -1.
+ */
+export async function gecikmeOlc(): Promise<number> {
+  const c = await sesHazirla()
+  sesOturumu('play-and-record')
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Bu tarayıcı mikrofonu desteklemiyor.')
+  const mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+  const b = gecikmeBipleri()
+  const midi = b[b.length - 1], bipler = Array.from(b.slice(0, -1))
+  await c.audioWorklet.addModule(workletUrl)
+  const kaynak = c.createMediaStreamSource(mik)
+  const dugum = new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 })
+  const bulucu = new PerdeBulucu(c.sampleRate)
+  const yarim = bulucu.pencereSn / 2
+  const t0 = c.currentTime + 0.3
+  const zamanlar: number[] = [], midiler: number[] = []
+  let ilkKare = -1, sira = 0
+  dugum.port.onmessage = (ev: MessageEvent<{ kare: number; veri: Float32Array }>) => {
+    const { kare, veri } = ev.data
+    if (ilkKare < 0) ilkKare = kare - sira
+    const olc = bulucu.isle(veri)
+    sira += veri.length
+    for (let i = 0; i + 1 < olc.length; i += 2) { zamanlar.push((ilkKare + olc[i]) / c.sampleRate - t0 - yarim); midiler.push(olc[i + 1]) }
+  }
+  kaynak.connect(dugum)
+  const frek = 440 * Math.pow(2, (midi - 69) / 12)
+  for (const t of bipler) {
+    const o = c.createOscillator(), g = c.createGain()
+    o.frequency.value = frek; g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(0.5, t0 + t + 0.005)
+    g.gain.setValueAtTime(0.5, t0 + t + 0.29); g.gain.linearRampToValueAtTime(0, t0 + t + 0.3)
+    o.connect(g); g.connect(c.destination); o.start(t0 + t); o.stop(t0 + t + 0.32)
+  }
+  await new Promise((r) => setTimeout(r, (bipler[bipler.length - 1] + 1.2 + 0.3) * 1000))
+  kaynak.disconnect(); dugum.port.onmessage = null; mik.getTracks().forEach((t) => t.stop())
+  sesOturumu('playback')
+  return gecikmeHesapla(Float64Array.from(zamanlar), Float64Array.from(midiler))
 }

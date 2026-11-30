@@ -121,3 +121,33 @@ test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı 
   await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.3.0')
   await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
 })
+
+test('gecikme otomatik ölçülür: mikrofon bipleri 200 ms geç duyunca ayar ~200 ms olur', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = w.__nuSesBaglami as AudioContext
+      const d = ctx.createMediaStreamDestination()
+      // Uygulamanın çaldığı her 880 Hz bip, "odada" 200 ms sonra mikrofona ulaşır
+      const asil = OscillatorNode.prototype.start
+      OscillatorNode.prototype.start = function (when?: number) {
+        asil.call(this, when)
+        if (Math.abs(this.frequency.value - 880) < 1 && !(this as unknown as { yanki?: boolean }).yanki) {
+          const o = ctx.createOscillator(); (o as unknown as { yanki: boolean }).yanki = true
+          const g = ctx.createGain(); g.gain.value = 0.4
+          o.frequency.value = 880; o.connect(g); g.connect(d)
+          asil.call(o, (when ?? 0) + 0.2); o.stop((when ?? 0) + 0.5)
+        }
+      }
+      return d.stream
+    }
+  })
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'k.nuk', mimeType: 'application/octet-stream', buffer: kayitliTestPaketi() })
+  await page.getByText('Gecikme ayarı').click()
+  await page.getByRole('button', { name: 'Gecikmeyi ölç' }).click()
+  await expect(page.locator('#bildirim')).toContainText('ölçüldü', { timeout: 20_000 })
+  const ms = Number(await page.locator('#gecikme').inputValue())
+  expect(ms).toBeGreaterThanOrEqual(150)
+  expect(ms).toBeLessThanOrEqual(260)
+})
