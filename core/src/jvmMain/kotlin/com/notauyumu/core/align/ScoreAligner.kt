@@ -350,7 +350,7 @@ object ScoreAligner {
      * haritalanır. Böylece rubato, ritardando ve fermata sonrası kayma giderilir; tempo haritası ölçü/vuruş
      * zamanlarında saklanır (docs/PAKET-BICIMI.md).
      */
-    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = 0.15): Score {
+    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = 0.15, minPeak: Float = 0.3f): Score {
         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
         val fi = frameIndex(act, time)
         val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
@@ -362,7 +362,7 @@ object ScoreAligner {
             val a = fi(n.startSec - window).coerceAtLeast(0); val b = fi(n.startSec + window).coerceAtMost(act.nFrames - 1)
             var best = -1; var bv = 0f
             for (f in a..b) { val v = act.onset[f][p]; if (v > bv) { bv = v; best = f } }
-            if (best < 0 || bv < 0.3f) continue
+            if (best < 0 || bv < minPeak) continue
             // Tepenin alt-kare konumu (parabolik)
             var tf = best.toDouble()
             if (best in 1 until act.nFrames - 1) {
@@ -372,14 +372,23 @@ object ScoreAligner {
             }
             groups.getOrPut((n.startSec * 1000).roundToLong()) { ArrayList() } += tf / fps - n.startSec
         }
-        // Çapalar: grup medyanı; sıra korunur
-        val anchors = ArrayList<Pair<Double, Double>>()
-        for ((ms, cs) in groups) {
-            cs.sort()
-            val old = ms / 1000.0
-            val new = old + cs[cs.size / 2]
-            if (anchors.isEmpty() || (new > anchors.last().second + 0.03 && old > anchors.last().first + 0.03)) anchors += old to new
+        // Aday çapalar: grup medyanı
+        val cand = groups.map { (ms, cs) -> cs.sort(); ms / 1000.0 to ms / 1000.0 + cs[cs.size / 2] }
+        // Çapalar: hem eser hem kayıt zamanında artan en uzun zincir (DP). Açgözlü seçimde yanlış tepeye oturmuş
+        // tek bir çapa sonraki doğru çapaları da düşürebiliyordu; zincir onu atlar, fermata gibi gerçek sıçramaları korur.
+        // Eşitlikte toplam düzeltmesi küçük olan zincir seçilir.
+        val n = cand.size
+        val len = IntArray(n) { 1 }; val prev = IntArray(n) { -1 }; val cost = DoubleArray(n) { abs(cand[it].second - cand[it].first) }
+        for (j in 0 until n) for (i in 0 until j) {
+            if (cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03) {
+                val c = cost[i] + abs(cand[j].second - cand[j].first)
+                if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
+            }
         }
+        val anchors = ArrayList<Pair<Double, Double>>()
+        var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
+        while (k >= 0) { anchors += cand[k]; k = prev[k] }
+        anchors.reverse()
         if (anchors.size < 2) return retimed
         fun map(t: Double): Double {
             if (t <= anchors.first().first) return t + (anchors.first().second - anchors.first().first)
