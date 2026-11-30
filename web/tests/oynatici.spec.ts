@@ -151,3 +151,16 @@ test('gecikme otomatik ölçülür: mikrofon bipleri 200 ms geç duyunca ayar ~2
   expect(ms).toBeGreaterThanOrEqual(150)
   expect(ms).toBeLessThanOrEqual(260)
 })
+
+test('Koro Paketi her uzantıyla açılır: .notauyumu, eski .nuk, iPhone Dosyalar (tür bilgisi boş) ve WhatsApp (octet-stream)', async ({ page }) => {
+  await page.goto('./')
+  for (const [ad, tur] of [['Bahar Konseri.notauyumu', ''], ['Bahar Konseri.nuk', 'application/octet-stream'], ['WhatsApp Document 2026-11-30.zip', 'application/zip']] as const) {
+    await page.locator('#paket-sec').setInputFiles({ name: ad, mimeType: tur, buffer: testPaketi() })
+    await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+    await page.locator('#geri').click()
+  }
+  // Aynı paket üç kez açıldı: eser çoğalmaz
+  await expect(page.locator('.eser')).toHaveCount(1)
+  await page.getByText('Gruptan gelen dosyayı nasıl açarım?').click()
+  await expect(page.locator('ol.adimlar')).toContainText('Koro Paketi aç')
+})

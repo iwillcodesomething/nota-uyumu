@@ -4,7 +4,7 @@ Koristler için parti çalışma uygulaması. Partini seç, söyle; uygulama per
 
 - **Android uygulaması:** eser hazırlama (PDF/fotoğraf okuma, çalışma sesiyle eşleştirme, nota düzeltme) ve çalışma. [Son sürüm](https://github.com/iwillcodesomething/nota-uyumu/releases/latest)
 - **Web oynatıcı (iPhone ve diğer cihazlar):** https://iwillcodesomething.github.io/nota-uyumu/ — Koro Paketi'ni açar, dinletir, söyletir, puanlar. Ana ekrana eklenir, internetsiz çalışır.
-- **Koro Paketi (`.nuk`):** Bir kişi eseri bir kez hazırlar, tek dosya olarak WhatsApp grubuna atar; herkes hazır hâlini açar. Biçim: [`docs/PAKET-BICIMI.md`](docs/PAKET-BICIMI.md).
+- **Koro Paketi (`.notauyumu`, eski `.nuk`):** Bir kişi eseri bir kez hazırlar, tek dosya olarak WhatsApp grubuna atar; herkes hazır hâlini açar. Biçim: [`docs/PAKET-BICIMI.md`](docs/PAKET-BICIMI.md).
 
 Sunucu yok, maliyet yok. Ses kayıtları telefondan çıkmaz.
 

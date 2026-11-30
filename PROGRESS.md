@@ -24,7 +24,7 @@
 | 8 | Yayın: imzalı APK + canlı web + Türkçe sürüm notları | | sürüm 2.3.0, `assets/yenilikler.txt` + Yenilikler penceresi; web'e eklenecek; Pages Ekrem'de |
 | 9a | Skill'ler kurulu, kanıtlı | | **yapıldı**: `docs/SKILLS.md` |
 | 9b | Tasarım ve metin, önce/sonra | | **yapıldı**: `docs/TASARIM.md`, `docs/ekranlar/` (web + Android, iki tema), axe 8 → 0 ihlal |
-| E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | başlamadı (Görev 2 kapanınca) |
+| E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | **yapıldı** (K-016): `.notauyumu`, eski `.nuk` açılır, yardım (Android + web), paylaşım metni; Playwright 3 uzantı testi, emülatör WhatsApp intent testi (t13) |
 | E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | başlamadı |
 | E3 | Ek görev raporu (§3): .nuk değişikliği ve hoparlör güvenilirliği sade dille | | başlamadı |
 | 9 | Belgeler | | KARARLAR, OMR-ARASTIRMA, PAKET-BICIMI, THIRD_PARTY_NOTICES, kılavuzlar güncellenecek |

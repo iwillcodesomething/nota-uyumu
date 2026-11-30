@@ -294,6 +294,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
     }
 
+    /** Paketle birlikte gruba giden açıklama: dosyanın ne olduğu ve iki platformda nasıl açılacağı, adım adım. */
+    private fun paylasimMetni(ad: String) = """
+        |🎶 $ad: Nota Uyumu çalışma paketi. Notalar ve çalışma sesi içinde.
+        |
+        |Android: Nota Uyumu yüklü değilse bir kez yükle: https://github.com/iwillcodesomething/nota-uyumu/releases/latest (NotaUyumu.apk). Sonra bu dosyaya dokun, "Nota Uyumu" ile aç.
+        |
+        |iPhone: Dosyaya dokun, sağ üstteki paylaş simgesinden "Dosyalar'a Kaydet" de. Sonra https://iwillcodesomething.github.io/nota-uyumu/ adresini aç, "Koro Paketi aç"a dokun ve kaydettiğin dosyayı seç.
+    """.trimMargin()
+
     fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p) }
 
     var gecikmeOlculuyor by mutableStateOf(false); private set
@@ -559,7 +568,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val rep = ilerleme(); library.exportPackage(ids, title, withAudio) { fr, label -> rep(fr, label) }
                 }
                 share = ShareRequest(f, "application/octet-stream",
-                    "Koro Paketi: ${f.nameWithoutExtension}. Açmak için dosyaya dokun ve Nota Uyumu ile aç. iPhone'da: web oynatıcıyı aç ve “Paket aç”a dokun.")
+                    paylasimMetni(f.nameWithoutExtension))
                 if (prepareStep == 4) prepareStep = null
             } catch (e: Iptal) {
                 message = "Vazgeçildi; hiçbir şey kaydedilmedi."

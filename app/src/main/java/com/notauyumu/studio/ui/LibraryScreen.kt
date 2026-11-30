@@ -1,5 +1,7 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.ui.draw.rotate
+
 import androidx.compose.ui.semantics.heading
 
 import androidx.compose.ui.semantics.semantics
@@ -142,6 +144,8 @@ fun LibraryScreen(vm: AppViewModel) {
         items(vm.entries, key = { it.id }) { e -> PieceCard(e) { vm.openPiece(e) } }
         item {
             Spacer(Modifier.height(8.dp))
+            GruptanAcmaYardimi()
+            Spacer(Modifier.height(8.dp))
             HelpCard()
             Spacer(Modifier.height(12.dp))
             PrivacyNote()
@@ -175,6 +179,28 @@ private fun PieceCard(e: PieceEntry, onClick: () -> Unit) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Muted)
         }
         HorizontalDivider(color = Palette.Line)
+    }
+}
+
+/** "Gruptan gelen dosyayı nasıl açarım": WhatsApp'tan gelen Koro Paketi için adım adım (Android). */
+@Composable
+private fun GruptanAcmaYardimi() {
+    var acik by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = if (acik) "Kapat" else "Aç") { acik = !acik },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Gruptan gelen dosyayı nasıl açarım?", style = MaterialTheme.typography.titleMedium, color = Palette.Accent, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Accent, modifier = Modifier.rotate(if (acik) 90f else 0f))
+        }
+        if (acik) Text(
+            "1. WhatsApp'ta adı .notauyumu (eski paketlerde .nuk) ile biten dosyaya dokun. İnmemişse önce indirme okuna dokun.\n" +
+                "2. \"Birlikte aç\" listesinden Nota Uyumu'nu seç. Listede yoksa \"Diğer uygulamalar\"a bak.\n" +
+                "3. Uygulama açılır, eser(ler) kitaplığa eklenir. Aynı paketi yeniden açarsan eser güncellenir, en iyi sonuçların kalır.\n\n" +
+                "Olmazsa: dosyanın yanındaki üç noktadan \"Kaydet\" de, sonra burada \"Koro Paketi, PDF ya da MusicXML aç\"a dokun ve İndirilenler'den dosyayı seç.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, modifier = Modifier.padding(bottom = 8.dp),
+        )
     }
 }
 

@@ -85,3 +85,10 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 
 - **Karar:** Gecikme, söyleme sırasındaki zincirin aynısıyla ölçülür: çalma motoru 8 bip çalar, mikrofon aynı perde algılayıcıyla dinler; bip başlangıçlarıyla duyulma anlarının medyanı gecikme telafisi olur. Tutarsız ölçümde sonuç yazılmaz. Hesap ortak çekirdekte (`GecikmeOlcumu`), Android ve web aynı.
 - **Gerekçe:** Ayrı bir "tık + çapraz ilinti" ölçümü yalnız donanım gecikmesini bulurdu; telafinin düzelttiği şey ise algılayıcı gecikmesi dâhil toplam kaymadır.
+
+## K-016 — Paket uzantısı `.notauyumu` (30.11.2026)
+
+- **Sorun:** Koristler WhatsApp'ta ".NUK" türünde bir belge görüyor, ne olduğunu ve neyle açılacağını bilmiyordu.
+- **Karar:** Yeni paketler `.notauyumu` uzantısıyla üretilir; WhatsApp belge balonunda tür "NOTAUYUMU" görünür. Paketle birlikte gruba iki platform için adım adım açma metni gider. Uygulama ve web dosyayı uzantıya değil içeriğe (zip imzası + `paket.json`) bakarak tanır; `.nuk`, `.zip` ve uzantısız dosyalar da açılır.
+- **Neden `.zip` değil:** iPhone'da Dosyalar `.zip`'e dokununca arşivi kendiliğinden açıp klasöre çeviriyor; koristin seçeceği dosya kayboluyor. Web'deki dosya seçicide `accept` kullanılmıyor, çünkü iPhone tanımadığı uzantıları o listede gri gösterip seçtirmiyor.
+- **Test:** Playwright (Chromium + WebKit): `.notauyumu` (tür bilgisi boş, iPhone Dosyalar gibi), `.nuk` (octet-stream), WhatsApp adlandırmasıyla `.zip`. Emülatör: WhatsApp gibi content:// + octet-stream ile VIEW/SEND, uygulamanın seçilebilir olduğu ve paketin kitaplığa girdiği.

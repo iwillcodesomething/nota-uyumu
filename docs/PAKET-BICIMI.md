@@ -1,4 +1,4 @@
-# Koro Paketi biçimi (`.nuk`) — sürüm 1
+# Koro Paketi biçimi (`.notauyumu` (eski: `.nuk`)) — sürüm 1
 
 Koro Paketi, bir ya da birden çok eserin **hazırlanmış** hâlini tek dosyada taşır. Şef ya da hazırlayan kişi paketi bir kez üretir, koro WhatsApp grubuna atar; koristler Android uygulamasında ya da web oynatıcıda açar. Paket hiçbir sunucuya yüklenmez.
 
@@ -106,4 +106,5 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 | Sürüm | Tarih | Değişiklik |
 |-------|-------|------------|
 | 1 | 30.11.2026 | İlk sürüm. |
+| 1 (ek 2) | 30.11.2026 | Uzantı `.notauyumu` oldu (WhatsApp türü okunaklı gösterir). İçerik aynı; okuyucular uzantıya bakmaz, `.nuk` açılmaya devam eder. |
 | 1 (ek) | 30.11.2026 | Eşlik rolü (`parti: "Piyano"`) ve tempo haritasının ölçü/vuruş zamanlarıyla taşınması belgelendi. Biçim değişmedi; eski paketler açılır. |

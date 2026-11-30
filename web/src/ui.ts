@@ -86,8 +86,9 @@ export async function kitaplik() {
     <h1>Nota Uyumu</h1>
     <p class="alt">Partini dinle, söyle, nerede kaydığını gör.</p>
     <label class="dugme birincil tam" for="paket-sec" style="margin-top:var(--b3)">Koro Paketi aç</label>
+    <!-- accept verilmez: iPhone tanımadığı uzantıyı (.notauyumu, .nuk) "accept" listesinde gri gösterip seçtirmez -->
     <input id="paket-sec" class="gorunmez" type="file" aria-label="Koro Paketi dosyası seç">
-    <p class="alt">Şefin gruba attığı .nuk dosyasını seç.</p>
+    <p class="alt">Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.</p>
     <h2 class="ara">Eserlerin</h2>
     ${list.length === 0 ? `<p class="alt">Henüz eser yok. Bir Koro Paketi aç${location.protocol !== 'file:' ? ' ya da örnek eserle dene.</p><button class="dugme ikincil" id="ornek">Örnek eseri aç</button>' : '.</p>'}` : ''}
     <div class="liste" id="eserler">
@@ -99,9 +100,17 @@ export async function kitaplik() {
         </button>`).join('')}
     </div>
     <details>
-      <summary>Paket nasıl açılır?</summary>
-      ${ios() ? `<p>WhatsApp'ta pakete dokun, sağ üstteki paylaş simgesinden Dosyalar'a Kaydet'i seç. Sonra burada Koro Paketi aç'a dokunup dosyayı bul.</p>` :
-        `<p>WhatsApp'ta paketi indir. Sonra burada Koro Paketi aç'a dokun ve İndirilenler'den seç. Telefonunda uygulama yüklüyse pakete dokunup Nota Uyumu ile de açabilirsin.</p>`}
+      <summary>Gruptan gelen dosyayı nasıl açarım?</summary>
+      ${ios() ? `<ol class="adimlar">
+        <li>WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyaya dokun. "Önizleme yok" görmen normal.</li>
+        <li>Sağ üstteki paylaş simgesine dokun, listeden <b>Dosyalar'a Kaydet</b>'i seç, <b>Kaydet</b> de.</li>
+        <li>Bu sayfaya dön, <b>Koro Paketi aç</b>'a dokun. Açılan pencerede <b>Göz At</b>'a geç, dosyayı İndirilenler ya da iPhone'umda altında bul ve dokun.</li>
+      </ol>` :
+        `<ol class="adimlar">
+        <li>WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyayı indir.</li>
+        <li>Bu sayfada <b>Koro Paketi aç</b>'a dokun, İndirilenler'den ya da WhatsApp klasöründen dosyayı seç.</li>
+        <li>Telefonunda Nota Uyumu uygulaması yüklüyse dosyaya dokunup doğrudan "Nota Uyumu ile aç" da diyebilirsin.</li>
+      </ol>`}
       ${!standalone() ? `<p>${ios() ? `Safari'de paylaş simgesinden Ana Ekrana Ekle'yi seç.` : `Tarayıcı menüsünden Ana ekrana ekle'yi seç.`} Bir kez açtıktan sonra internet olmadan da çalışır.</p>` : ''}
     </details>
     <p class="gizlilik">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır.</p>

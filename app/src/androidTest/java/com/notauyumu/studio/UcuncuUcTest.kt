@@ -204,4 +204,29 @@ class UcuncuUcTest {
         log("taslak + piyano rolü tamam: ${lib.load(e.id).voices.map { it.name }}")
         lib.delete(e.id)
     }
+
+    /** WhatsApp'ın yaptığı gibi: paket bir content:// adresiyle, tür bilgisi octet-stream olarak gelir. */
+    @Test fun t13_whatsappPaketiAcilir() {
+        val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "WhatsApp Deneme", withAudio = false)
+        assertTrue("uzantı ${pkt.name}", pkt.name.endsWith(".notauyumu"))
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", pkt)
+        val pm = ctx.packageManager
+        fun bizimMi(i: android.content.Intent) = pm.queryIntentActivities(i, 0).any { it.activityInfo.packageName == ctx.packageName }
+        val view = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/octet-stream").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/octet-stream").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        val zip = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/zip")
+        assertTrue("VIEW octet-stream bize gelmiyor", bizimMi(view))
+        assertTrue("SEND octet-stream bize gelmiyor", bizimMi(send))
+        assertTrue("VIEW zip bize gelmiyor", bizimMi(zip))
+        val once = lib.entries().size
+        view.setClassName(ctx, MainActivity::class.java.name).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<MainActivity>(view).use {
+            val t0 = System.currentTimeMillis()
+            while (lib.entries().size == once && System.currentTimeMillis() - t0 < 10_000) Thread.sleep(200)
+        }
+        val yeni = lib.entries().filter { it.title == "Isınma Korali" && !it.isDemo }
+        log("WhatsApp benzeri açılış: kitaplık $once → ${lib.entries().size}")
+        assertTrue("paket kitaplığa eklenmedi", yeni.isNotEmpty())
+        yeni.forEach { lib.delete(it.id) }
+    }
 }
