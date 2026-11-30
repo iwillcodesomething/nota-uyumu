@@ -1,68 +1,55 @@
-# PROGRESS — Koro v1
+# PROGRESS — Görev 2: profesyonel kullanıma hazırlık
 
-> Bu dosya, hiç bağlamı olmayan yeni bir oturumun kaldığı yerden devam edebilmesi için yazılır.
-> Görev tanımı: `docs/GOREV.md` (Ekrem'in verdiği prompt). Kararlar: `docs/KARARLAR.md`. Denetim: `docs/DENETIM.md`.
+> Hiç bağlamı olmayan yeni bir oturum yalnızca bu dosyayı okuyarak devam edebilmelidir.
+> Görev tanımı: `docs/GOREV-2.md` (önceki görev: `docs/GOREV.md`; kuralları geçerli). Kararlar: `docs/KARARLAR.md`.
 
-## Çalışma dalı
+## Oturum başlangıcı (her yeni oturumda)
 
-- Bu ortamda yalnızca **`ccr-c625953d-t56843`** dalına push yetkisi var (prompt `koro-v1` diyordu; bkz. KARARLAR K-002).
-- `main`'e doğrudan push yapılmaz, force-push yapılmaz. Milestone'lar PR ile birleştirilir.
-- CI (`.github/workflows/android.yml`) bu dalda da çalışır.
+1. Skill'ler: `SessionStart` hook'u `scripts/skills_kur.sh`'i çalıştırır (`.claude/settings.json`). Hook çalışmadıysa elle çalıştır. Skill'ler `.claude/skills/` altındadır (git dışı); Skill aracında görünmüyorsa `SKILL.md`'yi Read ile okuyup uygula.
+2. Gerçek test dosyaları: `testdata-ozel/` (git dışı, **asla commit edilmez**). Bulut oturumu yeniden başlarsa bu klasör boş olur; Ekrem'in yüklediği PDF'ler `/root/.claude/uploads/<oturum>/` altındadır, `testdata-ozel/<ad>.pdf` olarak kopyala (dosya adındaki `xxxxxxxx-` önekini at). Doğru notalar `testdata-ozel/dogru/*.txt` (kaybolursa `docs/GERCEK-TEST-SONUCLARI.md`'deki kapsamla yeniden yazılmalı).
+3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
+4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
-## Definition of Done (v1) — durum 30.11.2026, 12:15 UTC
+## Definition of Done (Görev 2)
 
-- [x] 1. `pdf-okuma` incelendi ve `main`'de (PR #1–#3); CI onarıldı; `main` CI yeşil (PR #4 birleşmesi, çalışma "Test ve APK" success).
-- [ ] 2. Ekrem S25+'ta 10 dk içinde paket üretiyor — **kod hazır ve derleniyor; gerçek cihazda denenmedi** (`docs/CIHAZ-KONTROL.md` A bölümü).
-- [ ] 3. Android korist akışı (WhatsApp'tan aç, dinle, söyle, kart paylaş) — **kod hazır; gerçek cihazda denenmedi** (B bölümü).
-- [ ] 4. iPhone Safari web oynatıcı — **kod hazır, Chromium'da masaüstü + telefon görünümünde 12/12 test geçiyor; Pages açılmadığı için canlı değil, iPhone'da denenmedi** (C bölümü).
-- [x] 5. Testler: core JVM + JS (`:core:jvmTest`, `:core:jsTest`); Playwright e2e (paket açma, dinleme, sahte mikrofonla doğru/yanlış söyleyiş ve puan, sonuç kartı, çevrimdışı); paket gidiş-dönüş (`PaketTest`, `CommonCoreTest`, `OrnekPaketTest`, e2e).
-- [ ] 6. Yayın: imzalı APK ✔ (https://github.com/iwillcodesomething/nota-uyumu/releases/tag/v2.2.38); web oynatıcı ✘ — **Ekrem'in Pages ayarını açması gerekiyor** (aşağıda).
-- [x] 7. Belgeler: `docs/EKREM-KILAVUZU.md`, `docs/KORISTLER-ICIN.md`, `README.md`.
+| # | Ölçüt | Hedef | Durum |
+|---|---|---|---|
+| 1 | Koro partisi nota doğruluğu (gerçek dosyalar, elle düzeltmeden önce) | koro ≥ %97, piyanolu ≥ %92; J'entends önce/sonra | başlangıç: koro (Kırlara Doğru) %100; J'entends %70,4 |
+| 2 | Piyano portesinin ses partisi sanılması | 0 | başlangıç: J'entends'te piyano ses partisi sayılıyor |
+| 3 | Parti eşleme | %100 | başlangıç: J'entends %58,5 |
+| 4 | Tempo haritası nota başlangıç hatası | medyan ≤ 60 ms, %95 ≤ 150 ms | ölçülmedi — **çalışma sesi verilmedi** (aşağıda) |
+| 5 | Orijinal tempo modu + perde bozulmadan %50–100 yavaşlatma | Android + web, testli | yapılmadı |
+| 6 | Model kaynağı kalıcı ayrı sürümde | CI ondan alıyor | yapılmadı |
+| 7 | Testler: core JVM+JS, Playwright Chromium+WebKit, emülatör uçtan uca; CI yeşil | | Chromium var; WebKit ve emülatör senaryosu yok |
+| 8 | Yayın: imzalı APK + canlı web + Türkçe sürüm notları | | APK var; web Pages ayarını bekliyor |
+| 9a | Skill'ler kurulu, kanıtlı | | **kuruldu** (24 skill, `scripts/skills_kur.sh`, hook); kanıtlar yazılıyor |
+| 9b | Tasarım ve metin: yapay zekâ izleri giderildi, öncesi/sonrası | | yapılmadı |
+| 9 | Belgeler | | yapılmadı |
 
-Kalan maddelerin hepsi bu oturumun yapamayacağı işlere bağlı: depo ayarı (Pages) ve gerçek cihaz denemesi.
+## Koro v1 (tamamlandı) — özet
 
-## Milestone'lar
+PR #4 ve #5 ile `main`'e girdi; v2.2.38 imzalı APK yayımlandı. Koro Paketi (`.nuk`), Android'de Eser Hazırla akışı ve nota düzeltme ekranı, sonuç kartı, Kotlin Multiplatform çekirdek (jvm + js), web oynatıcı (PWA, Chromium'da 12/12 e2e), OMR araştırması (`docs/OMR-ARASTIRMA.md`). Açık kalan: GitHub Pages ayarı (Ekrem) ve gerçek cihaz denemesi. Ayrıntı: git geçmişi ve `docs/`.
 
-| # | Milestone | Durum |
-|---|-----------|-------|
-| M0 | Denetim, PROGRESS, CI onarımı | ✔ (CI'de çekirdek + APK yeşil) |
-| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | ✔ (oemer: 3 denemede çalışmadı → ENGEL) |
-| M2 | Koro Paketi biçimi + core kodlayıcı + gidiş-dönüş testi | ✔ (`PaketTest`, `CommonCoreTest`) |
-| M3 | Android: paket dışa/içe aktarma, `.nuk` intent filtresi | ✔ kod + CI derlemesi; cihazda denenmedi |
-| M4 | Android: düzeltme ekranı + Eser Hazırla + MusicXML dışa aktarma | ✔ kod + CI derlemesi; cihazda denenmedi |
-| M5 | Android: "Sonucumu şefe gönder" kartı | ✔ kod + CI derlemesi |
-| M6 | core → KMP (jvm + js) | ✔ JVM ve JS testleri CI'de geçti |
-| M7 | Web oynatıcı + Playwright + Pages | ✔ 12/12 e2e CI'de yeşil; Pages Ekrem'in ayarını bekliyor |
-| M8 | Cihaz listesi, belgeler, DoD, son rapor | ✔ DoD doğrulandı; kalanlar Ekrem'e bağlı |
+## Aktif iş
 
-## Tamamlananlar
+- İş paketi A (piyanolu eserlerde parti eşleme). Kök neden bulundu: `OmrScoreBuilder.assignParts` porteyi sistem içindeki sırasıyla partiye bağlıyor; piyano tespiti yalnızca 5+ porteli sistemlerde. J'entends'te 11–12. sayfada solo porte eklenince (5 porte) S→A, A→piyano kayıyor; piyano sağ eli her yerde "ses partisi" sayılıyor.
 
-- Repo ve dallar tarandı. `pdf-okuma` zaten `main`'e birleşmiş (PR #3).
-- CI onarımı: homr 566 modelleri upstream'den kalkınca yayımlanmış APK'dan SHA-256 doğrulamasıyla alınıyor.
-- Paket biçimi (`core/src/commonMain/.../paket`), MusicXML yazıcı, nota düzeltme işlemleri (`edit/ScoreEditor`), kayıt desteği (`ScoreAligner.noteHints`, `ActivationStore`).
-- Android: `Library.importPackage/exportPackage/exportMusicXml/saveEdited`, `AacEncoder`, `EditScreen`, `ShareCard`, Eser Hazırla bandı, paylaşım penceresi, manifest filtreleri, gizlilik notu.
-- KMP: `core` → commonMain/jvmMain/jsMain; web cephesi `WebCore.kt`; ortak testler.
-- Web: `web/` (Vite + TS), IndexedDB, fflate, AudioWorklet mikrofon, sonuç kartı, el yazımı service worker, manifest + simgeler, Playwright testleri.
-- Belgeler: KARARLAR, PAKET-BICIMI, DENETIM, CIHAZ-KONTROL, SKILLS, SONRAKI-ADIMLAR, EKREM-KILAVUZU, KORISTLER-ICIN, README.
+## Sıradaki 3 adım
 
-## Sıradaki 3 somut adım
-
-1. ✔ PR #4 birleşti, v2.2.38 yayımlandı. Pages ayarı açılınca: Actions → son "Test ve APK" (main) → Re-run all jobs; adresi doğrula.
-2. Ekrem Pages'i açınca `https://iwillcodesomething.github.io/nota-uyumu/` adresini doğrula (CI'deki `pages` işini yeniden çalıştır).
-3. Ekrem'in cihaz kontrol listesi (`docs/CIHAZ-KONTROL.md`) sonuçlarına göre düzeltmeler.
+1. Porte rolü sınıflandırıcısı (söz şeridi, küme/köşeli parantez, akor yoğunluğu, ses aralığı) + sistemler arası tutarlı eşleme; J'entends ve diğer piyanolu eserlerde ölç.
+2. C1: homr 566 modellerini kalıcı bir GitHub sürümüne yükle (`homr-modelleri-566`), betiği oraya geçir.
+3. D: ekran görüntüleriyle tasarım denetimi (`docs/TASARIM.md`).
 
 ## Açık sorunlar / ENGEL
 
-- **ENGEL (geçici):** Bu bulut oturumunda Maven Central (repo.maven.apache.org) Cloudflare hız sınırına takıldı (404 + `retry-after`). Yerel Gradle derlemesi yeni bağımlılık indiremiyor; doğrulama GitHub Actions üzerinden yapılıyor.
-- **ENGEL (oemer):** oemer güncel onnxruntime, eski onnxruntime ve Keras 3 ile çalışmadı (3 deneme, `docs/OMR-ARASTIRMA.md` §1). Ölçüm dışı; v1 kararını etkilemiyor.
-- **ENGEL:** GitHub Actions artifact'ları (`*.blob.core.windows.net`) bu oturumdan indirilemiyor (ağ politikası). CI çıktıları günlükten okunuyor.
-- Android SDK bu oturumda `/opt/android-sdk` altına kuruldu (`local.properties` git'e girmez). Yeni oturumda yeniden kurmak gerekir (bkz. `docs/KARARLAR.md` K-003).
-
-## EKREM'İN YAPMASI GEREKENLER (karar değil, tek tıklık ayar)
-
-1. **GitHub Pages'i aç:** GitHub'da depo → **Settings** → soldan **Pages** → "Build and deployment" altında **Source: GitHub Actions** seç. (Bu oturum bu ayarı değiştiremiyor; API yolu kapalı.) Sonra **Actions** → son "Test ve APK" çalışması → **Re-run all jobs**. Adres: https://iwillcodesomething.github.io/nota-uyumu/
-2. Cihaz kontrol listesini (`docs/CIHAZ-KONTROL.md`) S25+ ve bir iPhone'da doldur.
+- **ENGEL (tempo, DoD 4):** Ekrem bu oturuma yalnızca PDF verdi; **çalışma sesi (kayıt) yok**. Tempo haritasının gerçek kayıtlarla ölçümü yapılamaz. Sentetik kayıtlarla (bilinen zamanlamalı, rubato ve fermatalı sentez) geliştirilip ölçülecek.
+- GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 
 ## EKREM'İN KARARI GEREKİYOR
 
-- (Yok.)
+1. **Çalışma sesleri:** Tempo hedefini (DoD 4) gerçek kayıtla ölçebilmem için en az 2 eserin çalışma sesini (ör. J'entends ve bir a cappella eser; mp3/m4a) bu oturuma yükle. Bunlar da `testdata-ozel/`'e girer, commit edilmez.
+2. **Gerçek dosyalarla CI (isteğe bağlı):** İstersen ayrı bir **private** repo aç, test PDF'lerini oraya koy ve okuma token'ını bu repoya `OZEL_TEST_TOKEN` adıyla secret olarak ekle. Eklemezsen gerçek dosyalarla ölçüm yerelde yapılır, CI sentetik testlerle devam eder.
+
+## EKREM'İN YAPMASI GEREKENLER (karar değil, tek tıklık ayar)
+
+1. **GitHub Pages:** depo → Settings → Pages → Source: **GitHub Actions**. Sonra Actions → son "Test ve APK" (main) → Re-run all jobs. Adres: https://iwillcodesomething.github.io/nota-uyumu/
