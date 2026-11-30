@@ -34,8 +34,10 @@ class EkranGoruntuleriTest {
 
     private val dir = File(System.getProperty("ekran.dizin") ?: "build/ekranlar").apply { mkdirs() }
     private var on = ""
+    // Yükleme göstergesi ve çalışma ekranının kare döngüsü sürekli kare ister; saat elle ilerletilir, yoksa
+    // uygulama hiç "boşta" sayılmaz (AppNotIdleException).
     private fun shot(name: String) {
-        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
         rule.onRoot().captureRoboImage(File(dir, "android-$on$name.png").path)
     }
 
@@ -43,7 +45,7 @@ class EkranGoruntuleriTest {
     private fun bekle(kosul: () -> Boolean) {
         repeat(200) {
             shadowOf(Looper.getMainLooper()).idle()
-            rule.waitForIdle()
+            rule.mainClock.advanceTimeBy(50)
             if (kosul()) return
             Thread.sleep(50)
         }
@@ -60,16 +62,17 @@ class EkranGoruntuleriTest {
     private fun cek(onEk: String) {
         on = onEk
         val vm = AppViewModel(ApplicationProvider.getApplicationContext<Application>())
+        rule.mainClock.autoAdvance = false
         rule.setContent { NotaUyumuTheme { App(vm) } }
         shot("1-kitaplik")
-        rule.runOnIdle { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
+        rule.runOnUiThread { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
         bekle { vm.screen == Screen.Piece }
         shot("2-eser")
         // Sonuç ekranı: örnek bir rapor
-        rule.runOnIdle { vm.ornekSonucGoster() }
+        rule.runOnUiThread { vm.ornekSonucGoster() }
         bekle { vm.screen == Screen.Result }
         shot("4-sonuc")
-        rule.runOnIdle { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
+        rule.runOnUiThread { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
         bekle { vm.screen == Screen.Practice }
         shot("3-calisma")
     }
