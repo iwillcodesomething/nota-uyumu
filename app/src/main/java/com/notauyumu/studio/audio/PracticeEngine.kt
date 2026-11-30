@@ -177,6 +177,11 @@ class PracticeEngine(
     private fun refOku(bas: Long, n: Int): FloatArray = FloatArray(n) { val j = bas + it; if (j < refYazilan && j >= refYazilan - refHalka.size) refHalka[(j % refHalka.size).toInt()] else 0f }
 
     private var degerlendirici: HoparlorDegerlendirici? = null
+    @Volatile private var islemNs = 0L
+    @Volatile private var islenenOrnek = 0L
+
+    /** 2.8: hoparlör değerlendirmesinin işlemci yükü (işlem süresi / ses süresi; 0,05 = sesin %5'i kadar süre). */
+    val islemciOrani: Double? get() = if (islenenOrnek > kalSr) islemNs / 1e9 / (islenenOrnek.toDouble() / kalSr) else null
     private val mikBirikim = ArrayList<Float>()
     private var mikSayac = 0L
 
@@ -200,8 +205,11 @@ class PracticeEngine(
             return true
         }
         val d = degerlendirici ?: return false
+        val t0 = System.nanoTime()
         d.isle(blok, refOku(mikSayac, blok.size)).forEach { samples.add(it) }
+        islemNs += System.nanoTime() - t0
         mikSayac += blok.size
+        islenenOrnek += blok.size
         return true
     }
 
