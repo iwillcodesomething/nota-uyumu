@@ -1,0 +1,85 @@
+# OMR ve ses ayrıştırma araştırması (30.11.2026)
+
+Ölçüm düzeneği: `.github/workflows/omr-olcum.yml` (elle ya da ilgili betikler değişince çalışır). Aynı sayfaları dört motorla okur, sonucu bilinen doğru notayla karşılaştırır.
+
+- **Ölçüt:** uygulamanın kendi OMR testindeki ölçüt: her doğru ses hattı için okunan hatlar arasından en benzeyeni seçilir; benzerlik = 2·LCS / (|a|+|b|), MIDI perde dizisi üzerinden (`scripts/omr_karsilastir.py`). 1,00 = notalar ve sıraları birebir doğru.
+- **Sayfalar:**
+  - `acik`: örnek koral, 4 ayrı porte (S/A/T/B), tenor sekizlik sol anahtarında (Verovio).
+  - `kapali`: aynı koral, 2 porte, porte başına 2 ses.
+  - `zor`: üretilmiş SATB sayfası, Si♭ majör, 3/4, sekizlik ve noktalı notalar, geçici değiştirici işaretler, şarkı sözleri, 15 ölçü, 3 sistem (`scripts/zor_koral_uret.py`).
+  - `*_foto`: aynı sayfaların telefon fotoğrafı benzetimi: eğiklik, perspektif, eşit olmayan ışık, bulanıklık, gürültü, JPEG (`scripts/foto_benzet.py`).
+- **Ortam:** GitHub Actions ubuntu-latest, 4 çekirdek CPU, GPU yok.
+
+## 1. Sonuçlar
+
+| Motor | acik | kapali | zor | acik_foto | kapali_foto | zor_foto | Süre (6 sayfa) |
+|---|---|---|---|---|---|---|---|
+| **Uygulamanın OMR'si** (homr 566, Kotlin + StaffFinder) | **1,00** | **1,00** | **1,00** | **1,00** | **1,00** | **1,00** | ~29 sn (sayfa başı 2,5–7 sn) |
+| homr güncel (617, Python) | 0,83 | 0,97 | 1,00 | 0,83 | 0,97 | 1,00 | ~83 sn (model indirme dâhil) |
+| Audiveris 5.11 | 0,81 | 0,97 | 0,95 | 0,81 | 0,97 | 0,94 | ~63 sn (kurulum hariç) |
+| oemer | — | — | — | — | — | — | çalıştırılamadı (aşağıda) |
+
+Hat ayrıntısı (önemli olanlar):
+- homr 617 ve Audiveris, `acik` sayfada **tenoru bir oktav yanlış** okudu (tenor benzerliği 0,33 / 0,35; diğer partiler 0,97–1,00). Sekizlik sol anahtarının "8" işaretini uygulamıyorlar. Uygulamanın OMR'si bu durumu porte konumu ve ses aralığından düzeltiyor (`bb33635` "Okunmamış sekizlik tenor anahtarı için oktav düzeltmesi").
+- Audiveris `zor` sayfada her partide 1–2 nota kaçırdı (0,92–0,97): sekizlik bağlarında ve geçici işaretlerde.
+- Fotoğraf benzetimi üç motorda da sonucu neredeyse değiştirmedi; benzetim gerçek telefon fotoğrafından kolay. Gerçek fotoğraf için depodaki `fotograf.jpg` testi (uygulama: 26–30 ölçü, ilk nota doğru) geçerli.
+
+**oemer — ENGEL (3 deneme):** (1) güncel onnxruntime ile modeller açılmıyor (`ConvTranspose pads must not contain negative values`); (2) son uyumlu onnxruntime 1.16 yeni Linux çekirdeğinde yüklenmiyor (`cannot enable executable stack`); (3) TensorFlow arka ucuyla deneme iş akışına eklendi, sonucu bu belgeye bir sonraki ölçümde eklenecek. oemer'in yayımlanmış karşılaştırmalarda homr ve Audiveris'in gerisinde kaldığı biliniyor (aşağıda); v1 kararı oemer sonucuna bağlı değil.
+
+**Sınırlama:** Bu sayfalar temiz, bilgisayarda çizilmiş sayfalar. Gerçek koro PDF'leri (yayınevi taraması, eski baskı, sıkışık sistemler) daha zor. Ekrem'in gerçek PDF'leri telif hakkı nedeniyle bu herkese açık depoya konamaz; ölçüm Ekrem'in bilgisayarında aynı betikle yapılabilir (bkz. §4).
+
+## 2. Karar: homr tek başına yeter mi?
+
+**Evet, v1 için.** Ölçülen altı sayfanın hepsinde uygulamanın kendi OMR'si en iyi sonucu verdi; telefonda, internetsiz çalışıyor. Asıl kazanç "çalışma sesiyle yönlendirme"de (§3): OMR'nin kaçırdığı notalar düzeltme ekranında kırmızı görünüyor ve çoğu tek dokunuşla düzeliyor.
+
+**homr 617'ye geçiş: şimdilik hayır.** Ölçülen sayfalarda 617 hiçbir yerde 566'dan iyi değil; sekizlik tenor anahtarında 566 + bizim düzeltmemiz daha iyi. 617 farklı sözlükler kullanıyor (`tokenizer_rhythm/pitch/lift/note.json`; bizdeki `vocab.json` `rhythm/pitch/lift/articulation/slur`), yani Kotlin çözücüsünün yeniden yazılması gerekir. 617'nin getirdikleri (kirişler, 8va/8vb, sistem bulma iyileştirmeleri) gerçek PDF'lerde fark yaratabilir; gerçek sayfalarla ölçülünce yeniden değerlendirilecek (`docs/SONRAKI-ADIMLAR.md` 5).
+
+**homr'un segmentasyonu ve `StaffFinder`:** homr Python'un kendi porte/sistem bulma modeli, bu sayfalarda `acik`/`kapali` için `StaffFinder` ile aynı porteleri buldu (benzerlik farkı yalnız tenor oktavından). `StaffFinder` ek bir model indirmeden çalışıyor ve fotoğraflar için kıvrım/eğiklik düzeltmesi içeriyor; değiştirmek için ölçülmüş bir gerekçe yok.
+
+## 3. Çalışma sesiyle yönlendirilen OMR
+
+- **Uygulandı:** `ScoreAligner.noteHints` her nota için kayıttaki desteği (0–1) ve kayıtta açıkça başka bir ses duyuluyorsa önerilen perdeyi (±1, ±2 yarım ses, ±12) verir. Hizalama sırasında Basic Pitch çıktısı 8 bitlik olarak saklanır (`ActivationStore`, 4 dk ≈ 1,8 MB) ve düzeltme ekranı her değişiklikten sonra renkleri yeniden hesaplar. Bu, `ScoreAligner.correct(singleNotes = true)`'nun otomatik yaptığını **insan onayıyla** yaptırıyor.
+- **`correct(singleNotes)` varsayılanı:** Kapalı kalıyor. Repo geçmişindeki ölçüm ("Bisiklet" kaydı) kazancın ölçülemeyecek kadar küçük, yanlış düzeltme riskinin gerçek olduğunu gösteriyor. Bu oturumda gerçek koro kaydı ve notası olmadığı için yeniden ölçülemedi. Düzeltme ekranındaki öneri, aynı bilgiyi riski olmadan kullanıyor.
+- **Birden çok motordan ölçü bazında seçim:** Tasarım: her motorun çıktısı kayda hizalanır, her ölçü için `noteHints` desteği en yüksek olan motorun ölçüsü alınır. Ölçülen sayfalarda motorlar zaten aynı ölçüleri doğru okuduğu için kazanç sıfır çıkar; gerçek PDF'lerde ölçülmeden eklenmedi (`docs/SONRAKI-ADIMLAR.md` 6). Audiveris telefonda çalışmadığı için bu yalnızca bilgisayarda anlamlı.
+
+## 4. 0 TL ile nerede çalışır?
+
+| Yer | Doğruluk (bu ölçüm) | Süre | Zorluk | Not |
+|---|---|---|---|---|
+| **Telefonda (bugün)** | En iyi (1,00) | Sayfa başı ~5–15 sn (S25+; CI CPU'da 2,5–7 sn) | Yok | İnternet gerekmez, PDF telefondan çıkmaz. **v1 yolu.** |
+| GitHub Actions `workflow_dispatch` | homr 617: 0,83–1,00 · Audiveris: 0,81–0,97 | 1–2 dk + kuyruk | Orta | **Telif sorunu:** herkese açık depoda yüklenen PDF ve çıkan MusicXML (artifact) herkese açık olur. Koro notaları için uygun değil. Ölçüm için yalnızca telifsiz sayfalar. |
+| Ekrem'in bilgisayarında (Audiveris / homr Python) | Audiveris: 0,81–0,97 | Sayfa başı ~10 sn | Orta–yüksek (Java 21 / Python kurulumu) | Gerçek PDF'lerle ölçüm ve çoklu motor için tek uygun yer. |
+| MuseScore 4 "PDF içe aktar" | — | Dakikalar | Düşük | MuseScore'un PDF içe aktarması Audiveris'i kullanır (MuseScore 4'te bulut hizmeti üzerinden); PDF'in MuseScore sunucusuna gitmesi telif açısından aynı soruyu doğurur. Çıktı uygulamada **Aç → MusicXML** ile kullanılabilir. |
+
+## 5. Şarkı sözü okuma (v1.1, yalnız araştırma)
+
+- Yöntem: porte bölgeleri `StaffFinder`'dan bilindiği için sözler portenin hemen altındaki şeritte. Bu şeritleri kırpıp Tesseract `tur` ile okumak; heceleri nota başlangıçlarının x konumlarıyla eşlemek.
+- Tesseract `tur` modeli (tessdata_best, Apache-2.0) ~ 15 MB. Android'de `tesseract4android` (Apache-2.0) ile telefonda çalışır.
+- Zorluklar: hece tireleri ve uzatma çizgileri, sistem başına birden çok kıta, italik basım. Ölçüm için `zor` sayfadaki sözler (Verovio çizimi) hazır bir doğru veri.
+- Alternatif: homr 617 sözleri okumuyor; Audiveris Tesseract ile söz okuyor (ölçüm adımına `tesseract-ocr` kuruldu, Türkçe dil paketi eklenince karşılaştırılabilir).
+
+## 6. Referans kayıttan parti ayıklama
+
+- Mevcut: Basic Pitch (Apache-2.0, ~0,2 MB ONNX) + `VoiceTracker` (zamansal Viterbi). Repo geçmişindeki ölçüm: "Bisiklet" tutti ortalaması %68 → %83.
+- Demucs / HTDemucs (MIT) vokali enstrümandan ayırır; koro içindeki S/A/T/B'yi ayırmaz. SATB ayrıştırma için yayımlanmış modeller (ör. Choral Singing Dataset üzerinde eğitilen U-Net'ler) araştırma aşamasında, telefona uygun ve lisansı net bir sürüm yok.
+- v1'de gerekmiyor: çalışma sesleri parti bazında geliyor ve nota + kayıt hizalaması zaten partileri notadan alıyor.
+
+## 7. Web için seçimler
+
+| Konu | Seçim | Gerekçe |
+|---|---|---|
+| Perde algılama | Kotlin `PitchTracker` (YIN), Kotlin/JS | Android ile **aynı kod**, aynı ayarlar: iki platformda aynı puan. `pitchy` (McLeod, MIT) ayrı bir algoritma; korist Android'de ve iPhone'da farklı puan görürdü. Uçtan uca testte doğru söyleyiş ≥%80, yarım ses yanlış söyleyiş <%30 puan aldı. |
+| Nota gösterimi | v1'de yok (perde şeridi) | OpenSheetMusicDisplay (BSD-3) ve Verovio (LGPL-3.0) ikisi de paketteki MusicXML'i çizebilir; Verovio WASM ~7 MB, OSMD ~1,2 MB. İleride OSMD (`docs/SONRAKI-ADIMLAR.md` 4). |
+| Tempo değişince kayıt | v1'de kayıt yalnız %100'de | SoundTouchJS (LGPL-2.1) ya da rubberband-wasm (GPL) perdeyi koruyarak yavaşlatır. Lisans ve iOS performansı ölçülmeden eklenmedi. |
+| Basic Pitch tarayıcıda | Not | `@spotify/basic-pitch` (Apache-2.0, TensorFlow.js). iPhone'da nota + kayıt hizalamasını mümkün kılar; v2. |
+
+## Kaynaklar
+
+- homr: https://github.com/liebharc/homr (Changelog: 617 modeli, kirişler, oktav anahtarları)
+- Audiveris 5.11 (Temmuz 2026): https://github.com/Audiveris/audiveris
+- oemer: https://github.com/BreezeWhite/oemer
+- Sheet Music Transformer (MIT; ağırlıklar yalnız piyano/GrandStaff için): https://huggingface.co/antoniorv6/smt-grandstaff , https://arxiv.org/abs/2405.12105
+- LEGATO (ICLR 2026, uçtan uca, ABC çıktısı): https://arxiv.org/abs/2506.19065
+- Sheet Music Benchmark: https://arxiv.org/abs/2506.10488
+- notes2tone karşılaştırması (Audiveris / homr / oemer, OMR-NED): https://github.com/dasrinkana/notes2tone — görevdeki referans değerler (Audiveris temiz sayfa ~%88, fotoğraf ~%50) bu ölçümde doğrulanamadı; buradaki sayfalar daha temiz.
+- "Clarity-OMR" adlı bir model aramada bulunamadı.
