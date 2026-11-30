@@ -168,6 +168,15 @@ class Calisma(
     }
 }
 
+/** Dokunarak tempo verme (♩/dk). */
+@JsExport
+class DokunTempo {
+    private val t = com.notauyumu.core.TapTempo()
+    /** [zamanSn] dokunuş anı; en az 3 dokunuştan sonra ♩/dk, öncesinde NaN. */
+    fun dokun(zamanSn: Double): Double = t.tap(zamanSn) ?: Double.NaN
+    val sayi: Int get() = t.count
+}
+
 /** Mikrofon bloklarından perde ölçümü (Android ile aynı ayarlar). */
 @JsExport
 class PerdeBulucu(girisHizi: Int) {

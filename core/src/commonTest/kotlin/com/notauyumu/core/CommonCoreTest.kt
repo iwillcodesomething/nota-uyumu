@@ -182,6 +182,35 @@ class CommonCoreTest {
     }
 
     @Test
+    fun lateEntryWithinRubatoToleranceIsNotAPitchError() {
+        val s = score()
+        val bass = s.lines[1]
+        // Şarkıcı her notaya 140 ms geç geçiyor (önceki notada kalıyor): perde hatası sayılmamalı
+        fun perform(lag: Double) = (0 until 400).map { i ->
+            val t = i * 0.01
+            val target = bass.notes.firstOrNull { t - lag >= it.startSec && t - lag < it.endSec } ?: bass.notes.first()
+            PitchSample(t, target.midi.toDouble())
+        }
+        val late = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false))
+        assertTrue(late.overall > 0.95, "geç giriş: ${late.overall}")
+        val strict = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false, timingToleranceSec = 0.0))
+        assertTrue(strict.overall < late.overall, "toleranssız daha düşük olmalı: ${strict.overall}")
+        // Tolerans yanlış perdeyi affetmez
+        val wrong = (0 until 400).map { i -> PitchSample(i * 0.01, 41.0) }
+        assertTrue(Scorer.evaluate(bass, s.measures, wrong, ScoringSettings(adaptTuning = false)).overall < 0.1)
+    }
+
+    @Test
+    fun tapTempoUsesMedianIntervalAndResetsAfterPause() {
+        val t = TapTempo()
+        assertNull(t.tap(0.0)); assertNull(t.tap(0.5))
+        assertEquals(120.0, t.tap(1.0)!!, 1e-9)
+        assertEquals(120.0, t.tap(1.62)!!, 1e-9) // tek sapma medyanı bozmaz
+        assertNull(t.tap(10.0)) // uzun ara: yeniden başlar
+        assertEquals(1, t.count)
+    }
+
+    @Test
     fun synthRendersCountInAndNotes() {
         val s = score()
         val mix = MixSettings()
