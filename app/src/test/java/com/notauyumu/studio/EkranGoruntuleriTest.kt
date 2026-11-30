@@ -61,7 +61,11 @@ class EkranGoruntuleriTest {
 
     private fun cek(onEk: String) {
         on = onEk
-        val vm = AppViewModel(ApplicationProvider.getApplicationContext<Application>()).apply { yenilikler = null }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        // "Yenilikler" penceresi görüntüleri örtmesin: bu sürüm görülmüş sayılır (önceki arayüzde bu ayar yok, etkisiz)
+        val surum = app.packageManager.getPackageInfo(app.packageName, 0).versionName
+        app.getSharedPreferences("surum", android.content.Context.MODE_PRIVATE).edit().putString("gorulen", surum).commit()
+        val vm = AppViewModel(app)
         rule.mainClock.autoAdvance = false
         rule.setContent { NotaUyumuTheme { App(vm) } }
         shot("1-kitaplik")
