@@ -47,6 +47,9 @@ class HoparlorDegerlendirici(
      *  ise bant bazında beklenen yankı gücü (HedefliPerde) karşılar. */
     private val kuyruk = 0.12
 
+    /** Hata ayıklama: kare kararlarının dökümü (yalnız [AYRINTI] açıkken). */
+    val ayrinti = ArrayList<Triple<Double, HedefliPerde.Kare, String>>()
+
     /** Hedef notalar (parti) ve çalan perdeler: [t] eser zamanında. */
     private fun hedefler(t: Double): IntArray = parti.notes.filter { it.startSec <= t && it.endSec > t }.map { it.midi }.toIntArray()
     private fun calanlarAt(t: Double): IntArray {
@@ -77,6 +80,7 @@ class HoparlorDegerlendirici(
                 val t = baslangicSn + (okunan - pencere / 2).toDouble() / sr
                 val kr = bulucu.kare(mikBuf, if (kal != null && ref != null) refBuf else null, hedefler(t), calanlarAt(t), adim.toDouble() / sr)
                 out += PitchSample(t, kr.midi, kr.guvenilir)
+                if (AYRINTI) ayrinti += Triple(t, kr, "hedef=${hedefler(t).toList()} calan=${calanlarAt(t).toList()}")
             }
         }
         return out

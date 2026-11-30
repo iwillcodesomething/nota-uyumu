@@ -61,7 +61,7 @@ object HoparlorDeneyi {
     }
 
     /** [karar]: hoparlörlü zincirin kararı (null: değerlendirilemedi); [temiz]: aynı söyleyişin kulaklıkla kararı. */
-    data class NotaSonuc(val hata: Hata, val unison: Boolean, val karar: Boolean?, val sure: Double, val temiz: Boolean?)
+    data class NotaSonuc(val hata: Hata, val unison: Boolean, val karar: Boolean?, val sure: Double, val temiz: Boolean?, val nota: Note? = null)
 
     // ---------------------------------------------------------------- sentez
 
@@ -166,7 +166,7 @@ object HoparlorDeneyi {
         val sonuc = rap.notes.map { nr ->
             val h0 = hatalar[parti.notes.indexOf(nr.note)]
             val karar: Boolean? = if (nr.evaluated) nr.accuracy >= 0.5 else null
-            NotaSonuc(h0, unison(eser, parti, nr.note), karar, nr.note.durationSec, temizKarar[nr.note])
+            NotaSonuc(h0, unison(eser, parti, nr.note), karar, nr.note.durationSec, temizKarar[nr.note], nr.note)
         }
         return sonuc to (rap.overall * 100 to temizRap.overall * 100)
     }
