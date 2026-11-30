@@ -1,5 +1,7 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.material3.HorizontalDivider
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -155,22 +157,20 @@ fun SectionLabel(text: String) {
 
 @Composable
 private fun PieceCard(e: PieceEntry, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface)
-            .border(1.dp, Palette.Line, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(if (e.isDemo) Palette.Accent.copy(alpha = 0.15f) else Palette.SurfaceHigh),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.LibraryMusic, null, tint = if (e.isDemo) Palette.Accent else Palette.Muted) }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = listOfNotNull(e.composer, e.lineNames.joinToString(", ").takeIf { it.isNotEmpty() && !e.isDemo })
-            Text(sub.joinToString("  —  "), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // Kart yerine çizgiyle ayrılmış satır (web ile aynı liste dili)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val sub = listOfNotNull(e.composer, e.lineNames.joinToString(", ").takeIf { it.isNotEmpty() && !e.isDemo })
+                if (sub.isNotEmpty()) Text(sub.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Muted)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Muted)
+        HorizontalDivider(color = Palette.Line)
     }
 }
 
