@@ -116,7 +116,11 @@ export class Oturum {
   private isleHoparlor(mik: Float32Array, bas: number) {
     const ref = new Float32Array(mik.length)
     for (let i = 0; i < mik.length; i++) ref[i] = this.refAt(bas + i)
+    const t0 = performance.now()
     const o = this.s.calisma.hoparlorIsle(mik, ref)
+    // 2.8: işlemci yükü (işlem süresi / ses süresi); sorun raporu ve testler okur
+    const y = ((window as unknown as { __nuHoparlorYuk?: { ms: number; sn: number } }).__nuHoparlorYuk ??= { ms: 0, sn: 0 })
+    y.ms += performance.now() - t0; y.sn += mik.length / this.hsr
     for (let i = 0; i + 2 < o.length; i += 3) this.s.olcum?.(o[i], o[i + 1], o[i + 2] > 0.5)
   }
   private kayma = 0
