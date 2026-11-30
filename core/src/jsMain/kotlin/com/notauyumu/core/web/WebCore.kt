@@ -22,29 +22,32 @@ import kotlin.math.abs
  * Web oynatıcının Kotlin çekirdeğine açılan kapısı. Android ile aynı nota modeli, sentezleyici, perde bulucu
  * ve puanlama kullanılır; JavaScript tarafına yalnızca metin (JSON), sayı ve Float32Array geçer.
  */
+/** Çekirdek arayüz sürümü: web tarafı uyumsuz bir çekirdekle çalışmasın. */
 @JsExport
-object NotaCore {
-    const val SURUM: String = "1"
+fun cekirdekSurumu(): String = "1"
 
-    /** paket.json'u doğrular; normalleştirilmiş JSON döner. Geçersizse Türkçe mesajlı hata fırlatır. */
-    fun paketBilgisi(manifestJson: String): String = KoroPaketi.encodeManifest(KoroPaketi.decodeManifest(manifestJson))
+/** paket.json'u doğrular; normalleştirilmiş JSON döner. Geçersizse Türkçe mesajlı hata fırlatır. */
+@JsExport
+fun paketBilgisi(manifestJson: String): String = KoroPaketi.encodeManifest(KoroPaketi.decodeManifest(manifestJson))
 
-    /** nota.json'un kısa özeti: başlık, besteci, tempo, ölçüler, partiler (id, ad, aralık, nota sayısı), süre. */
-    fun notaOzeti(notaJson: String): String {
-        val s = ScoreCodec.decode(notaJson)
-        return Json.write(linkedMapOf(
-            "baslik" to s.title, "besteci" to s.composer, "tempo" to s.tempoBpm, "kayittan" to s.fromRecording,
-            "sure" to s.durationSec,
-            "olculer" to s.measures.map { it.label },
-            "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size) },
-        ))
-    }
-
-    fun perdeAdi(midi: Int): String = Pitch.name(midi)
-
-    /** Notanın paket biçiminde yeniden yazılmış hâli (gidiş-dönüş testi için). */
-    fun notaYenidenYaz(notaJson: String): String = ScoreCodec.encode(ScoreCodec.decode(notaJson))
+/** nota.json'un kısa özeti: başlık, besteci, tempo, ölçüler, partiler (id, ad, aralık, nota sayısı), süre. */
+@JsExport
+fun notaOzeti(notaJson: String): String {
+    val s = ScoreCodec.decode(notaJson)
+    return Json.write(linkedMapOf(
+        "baslik" to s.title, "besteci" to s.composer, "tempo" to s.tempoBpm, "kayittan" to s.fromRecording,
+        "sure" to s.durationSec,
+        "olculer" to s.measures.map { it.label },
+        "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size) },
+    ))
 }
+
+@JsExport
+fun perdeAdi(midi: Int): String = Pitch.name(midi)
+
+/** Notanın paket biçiminde yeniden yazılmış hâli (gidiş-dönüş testi için). */
+@JsExport
+fun notaYenidenYaz(notaJson: String): String = ScoreCodec.encode(ScoreCodec.decode(notaJson))
 
 /**
  * Bir çalışma oturumu: seçilen parti, tempo ve ölçü aralığı. Eşliği üretir, canlı ölçümleri derecelendirir,
