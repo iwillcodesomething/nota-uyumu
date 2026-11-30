@@ -1,28 +1,43 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Grade
+import com.notauyumu.studio.R
 
+/**
+ * Renkler tek kaynaktan gelir (tasarim/tokens.json → Tokens.kt; web ile aynı). Aydınlık ve karanlık tema
+ * sistem ayarını izler. Ayrıntı: docs/TASARIM.md.
+ */
 object Palette {
-    val Ink = Color(0xFF12141A)
-    val Surface = Color(0xFF1B1E26)
-    val SurfaceHigh = Color(0xFF242833)
-    val Line = Color(0xFF323745)
-    val Text = Color(0xFFF1EEE7)
-    val Muted = Color(0xFF9CA1AE)
-    val Amber = Color(0xFFF2B544)
-    val Hit = Color(0xFF4FC3A1)
-    val Near = Color(0xFFF2B544)
-    val Miss = Color(0xFFEF6F6C)
-    val Target = Color(0xFF8C93A6)
+    internal var r: Renkler = AydinlikRenkler
+    /** Sayfa zemini. */
+    val Ink get() = r.zemin
+    val Surface get() = r.yuzey
+    val SurfaceHigh get() = r.yuzey2
+    val Line get() = r.cizgi
+    val Text get() = r.metin
+    val Muted get() = r.soluk
+    /** Dolma kalem mavisi: birincil eylem ve seçim. */
+    val Accent get() = r.vurgu
+    /** Vurgu renginin üstündeki yazı. */
+    val OnAccent get() = r.vurguUstu
+    val Hit get() = r.dogru
+    val Near get() = r.yakin
+    val Miss get() = r.uzak
+    val Target get() = r.hedef
+    /** Kayan portedeki perde referans çizgileri. */
+    val Staff get() = r.porte
 
     fun grade(g: Grade): Color = when (g) {
         Grade.HIT -> Hit
@@ -31,7 +46,7 @@ object Palette {
         Grade.SILENT -> Muted
     }
 
-    /** 0..1 doğruluğu kırmızı → sarı → yeşil renge çevirir. */
+    /** 0..1 doğruluğu renge çevirir. */
     fun accuracy(a: Double): Color = when {
         a >= 0.8 -> Hit
         a >= 0.55 -> Near
@@ -39,36 +54,36 @@ object Palette {
     }
 }
 
-private val scheme = darkColorScheme(
-    primary = Palette.Amber,
-    onPrimary = Color(0xFF221A06),
-    secondary = Palette.Hit,
-    background = Palette.Ink,
-    onBackground = Palette.Text,
-    surface = Palette.Surface,
-    onSurface = Palette.Text,
-    surfaceVariant = Palette.SurfaceHigh,
-    onSurfaceVariant = Palette.Muted,
-    outline = Palette.Line,
-    error = Palette.Miss,
-    surfaceContainer = Palette.Surface,
-    surfaceContainerHigh = Palette.SurfaceHigh,
-    surfaceContainerHighest = Palette.SurfaceHigh,
+/** Atkinson Hyperlegible Next (SIL OFL 1.1): az gören okurlar için tasarlanmış; prova salonunda uzaktan okunur. */
+private val atkinson = FontFamily(
+    Font(R.font.atkinson_normal, FontWeight.Normal),
+    Font(R.font.atkinson_semibold, FontWeight.SemiBold),
+    Font(R.font.atkinson_bold, FontWeight.Bold),
 )
 
-private val serif = FontFamily.Serif
+private fun stil(o: IntArray) = TextStyle(fontFamily = atkinson, fontSize = o[0].sp, lineHeight = o[1].sp, fontWeight = FontWeight(o[2]))
+
 private val type = Typography(
-    displaySmall = TextStyle(fontFamily = serif, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 40.sp),
-    headlineSmall = TextStyle(fontFamily = serif, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, letterSpacing = 0.2.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 0.4.sp),
+    displaySmall = stil(Olcek.sayi),
+    headlineSmall = stil(Olcek.baslik),
+    titleLarge = stil(Olcek.altbaslik),
+    titleMedium = stil(Olcek.etiket).copy(fontSize = 17.sp, lineHeight = 22.sp),
+    bodyLarge = stil(Olcek.govde),
+    bodyMedium = stil(Olcek.kucuk),
+    labelLarge = stil(Olcek.etiket),
+    labelMedium = stil(Olcek.kucuk).copy(fontSize = 13.sp, lineHeight = 18.sp),
 )
 
 @Composable
-fun NotaUyumuTheme(content: @Composable () -> Unit) {
+fun NotaUyumuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    Palette.r = if (dark) KaranlikRenkler else AydinlikRenkler
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    val scheme = base.copy(
+        primary = Palette.Accent, onPrimary = Palette.OnAccent, secondary = Palette.Hit,
+        background = Palette.Ink, onBackground = Palette.Text, surface = Palette.Surface, onSurface = Palette.Text,
+        surfaceVariant = Palette.SurfaceHigh, onSurfaceVariant = Palette.Muted, outline = Palette.Line, error = Palette.Miss,
+        surfaceContainer = Palette.Surface, surfaceContainerHigh = Palette.SurfaceHigh, surfaceContainerHighest = Palette.SurfaceHigh,
+        surfaceContainerLow = Palette.Surface, surfaceContainerLowest = Palette.Surface, surfaceTint = Palette.Accent,
+    )
     MaterialTheme(colorScheme = scheme, typography = type, content = content)
 }

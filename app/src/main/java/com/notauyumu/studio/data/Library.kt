@@ -88,7 +88,7 @@ class Library(private val context: Context) {
         return list.sortedWith(compareBy<PieceEntry> { it.isDemo }.thenByDescending { it.addedAt })
     }
 
-    private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", "Örnek eser · 4 ses", listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
+    private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", "Örnek eser, 4 ses", listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
 
     fun load(id: String): Score {
         if (id != DEMO_ID && File(dir, "$id.json").exists()) {
@@ -131,7 +131,7 @@ class Library(private val context: Context) {
         File(dir, "$id.json").writeText(writeRecordingScore(score).toString())
         writePcm(id, audio)
         val o = JSONObject()
-            .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) "Ses kaydı · tek parti" else "Ses kaydı · tutti")
+            .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) "Ses kaydından, tek parti" else "Ses kaydından, bütün koro")
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", true)
         prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
         progress(1f, "Hazır")

@@ -1,0 +1,130 @@
+[
+[
+"\" · zorlandığım ölçüler: $weak\"",
+"\". Zorlandığım ölçüler: $weak\""
+],
+[
+"\"${Pitch.name(note.midi)}  ·  ${formatBeats(beats)}  ·  ölçü ${score.measures.getOrNull(note.measureIndex - 1)?.label ?: note.measureIndex}\"",
+"\"${Pitch.name(note.midi)}, ${formatBeats(beats)}, ${score.measures.getOrNull(note.measureIndex - 1)?.label ?: note.measureIndex}. ölçü\""
+],
+[
+"\"${line.rangeLabel}  ·  ${line.notes.size} nota\"",
+"\"${line.rangeLabel}, ${line.notes.size} nota\""
+],
+[
+"\"${p.score.title} · $line: %${(r.overall * 100).roundToInt()}\"",
+"\"${p.score.title}, $line: %${(r.overall * 100).roundToInt()}\""
+],
+[
+"\"%${p.tempoPercent}  ·  ♩ = $bpm\"",
+"\"%${p.tempoPercent}, $bpm vuruş/dk\""
+],
+[
+"\"Aç  ·  Koro Paketi, PDF ya da MusicXML\"",
+"\"Koro Paketi, PDF ya da MusicXML aç\""
+],
+[
+"\"Biraz daha çalışalım\"",
+"\"Bu bölüme biraz daha zaman ver.\""
+],
+[
+"\"Bu parti için yeni en iyi skorun!\"",
+"\"Bu partideki en iyi sonucun.\""
+],
+[
+"\"Bölüm bölüm\"",
+"\"Bölümler\""
+],
+[
+"\"Değerlendirme için biraz daha uzun söylemelisin.\"",
+"\"Değerlendirmek için biraz daha uzun söyle.\""
+],
+[
+"\"Eser hazırla · adım ${step.coerceIn(2, 4)} / 4\"",
+"\"Eser hazırla, ${step.coerceIn(2, 4)}. adım (4 adımdan)\""
+],
+[
+"\"Eserlerin\"",
+"\"Eserlerin\""
+],
+[
+"\"Gelişiyor\"",
+"\"Yerine oturuyor.\""
+],
+[
+"\"Gizlilik: Ses kayıtların telefonundan çıkmaz. Söylediklerin yalnızca bu telefonda değerlendirilir; hiçbir sunucuya gönderilmez. Paylaştığın tek şey, kendi seçtiğin sonuç kartı ve paketlerdir.\"",
+"\"Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider.\""
+],
+[
+"\"Hangi notalar okunur?\"",
+"\"Hangi notalar okunur\""
+],
+[
+"\"Harika\"",
+"\"Temiz söyledin.\""
+],
+[
+"\"Hoparlör: kendi partin kapalı · kulaklık takarsan eşlik eder\"",
+"\"Hoparlörde kendi partin çalmaz. Kulaklık takarsan o da çalar.\""
+],
+[
+"\"Kablolu kulaklıkla çalışırsan uygulama yalnızca seni duyar; sonuçlar çok daha doğru olur.\"",
+"\"Kablolu kulaklıkla mikrofon yalnız seni duyar; ölçüm daha doğru olur.\""
+],
+[
+"\"Nota okuma: homr (AGPL-3.0) · Ses çözümleme: Basic Pitch © Spotify (Apache-2.0)  ·  Lisanslar ve kaynak kodu\"",
+"\"Açık kaynak (GNU AGPL-3.0). Nota okuma homr, ses çözümleme Basic Pitch. Lisanslar ve kaynak kodu\""
+],
+[
+"\"Notadaki tempo  ♩ =\"",
+"\"Notadaki tempo (vuruş/dk)\""
+],
+[
+"\"Partini seç\"",
+"\"Partin\""
+],
+[
+"\"Partini seç, söyle; perdeni anında gör.\"",
+"\"Partini dinle, söyle, nerede kaydığını gör.\""
+],
+[
+"\"Ses kaydı · tek parti\"",
+"\"Ses kaydından, tek parti\""
+],
+[
+"\"Ses kaydı · tutti\"",
+"\"Ses kaydından, bütün koro\""
+],
+[
+"\"Tempoyu vuruşlara dokunarak ver\"",
+"\"Tempoyu dokunarak ver\""
+],
+[
+"\"Vuruşlara dokun · ♩ = $it\"",
+"\"Dokunmaya devam et: $it vuruş/dk\""
+],
+[
+"\"Yalnızca sonuç kartı gönderilir; ses kaydın telefonundan çıkmaz.\"",
+"\"Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.\""
+],
+[
+"\"Zorlandığın yeri çalış: $label\"",
+"\"Zor yerleri çalış: $label\""
+],
+[
+"\"Çok iyi\"",
+"\"İyi gidiyor.\""
+],
+[
+"\"Ölçü ölçü\"",
+"\"Ölçüler\""
+],
+[
+"\"Örnek eser · 4 ses\"",
+"\"Örnek eser, 4 ses\""
+],
+[
+"\"♩ = ${score.tempoBpm.roundToInt()}\"",
+"\"${score.tempoBpm.roundToInt()} vuruş/dk\""
+]
+]

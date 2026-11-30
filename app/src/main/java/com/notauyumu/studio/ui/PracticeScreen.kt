@@ -74,7 +74,7 @@ fun PracticeScreen(vm: AppViewModel) {
                 Text(
                     when {
                         vm.mode != Mode.SING -> "Dinliyorsun" + tempoText(s)
-                        s.speakerMode -> "Hoparlör: kendi partin kapalı · kulaklık takarsan eşlik eder"
+                        s.speakerMode -> "Hoparlörde kendi partin çalmaz. Kulaklık takarsan o da çalar."
                         else -> "Söylüyorsun" + tempoText(s)
                     },
                     style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
@@ -99,12 +99,12 @@ fun PracticeScreen(vm: AppViewModel) {
     }
 }
 
-private fun tempoText(s: SessionView) = if (s.score.tempoBpm > 0) " · ♩ = ${s.score.tempoBpm.roundToInt()}" else ""
+private fun tempoText(s: SessionView) = if (s.score.tempoBpm > 0) ", ${s.score.tempoBpm.roundToInt()} vuruş/dk" else ""
 
 @Composable
 private fun FrameText(vm: AppViewModel, text: () -> String) {
     @Suppress("UNUSED_VARIABLE") val f = vm.frame
-    Text(text(), style = MaterialTheme.typography.labelLarge, color = Palette.Amber)
+    Text(text(), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
 }
 
 @Composable
@@ -113,7 +113,7 @@ private fun FrameProgress(vm: AppViewModel, s: SessionView) {
     LinearProgressIndicator(
         progress = { s.progress() },
         modifier = Modifier.fillMaxWidth().height(3.dp),
-        color = Palette.Amber, trackColor = Palette.Line, drawStopIndicator = {},
+        color = Palette.Accent, trackColor = Palette.Line, drawStopIndicator = {},
     )
 }
 
@@ -122,7 +122,7 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
     val tm = rememberTextMeasurer()
     val lo = run { val l = s.line.lowestMidi - 3; val h = s.line.highestMidi + 3; if (h - l < 14) l - (14 - (h - l)) / 2 else l }
     val hi = maxOf(s.line.highestMidi + 3, lo + 14)
-    Canvas(modifier.background(Palette.Ink)) {
+    Canvas(modifier.background(Palette.Surface)) {
         @Suppress("UNUSED_VARIABLE") val f = vm.frame // her karede yeniden çiz
         val now = s.now
         val pps = size.width / VISIBLE_SEC.toFloat()
@@ -134,14 +134,13 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
         val tStart = now - PLAYHEAD * VISIBLE_SEC
         val tEnd = now + (1 - PLAYHEAD) * VISIBLE_SEC
 
-        // Satırlar: siyah tuşlar hafif koyu, her Do'da çizgi + etiket
+        // Kayan porte: her Do ve Sol'da ince referans çizgisi, Do'da etiket (web ile aynı görünüm)
         for (m in lo..hi) {
             val pc = Math.floorMod(m, 12)
-            val top = y(m + 0.5)
-            if (pc in intArrayOf(1, 3, 6, 8, 10)) drawRect(Palette.Surface.copy(alpha = 0.55f), Offset(0f, top), Size(size.width, rowH))
-            if (pc == 0) {
-                drawLine(Palette.Line, Offset(0f, top + rowH), Offset(size.width, top + rowH), 1f)
-                label(tm, Pitch.name(m), Offset(6.dp.toPx(), top + rowH / 2), Palette.Muted, 10, center = false)
+            if (pc == 0 || pc == 7) {
+                val cy = y(m.toDouble())
+                drawLine(if (pc == 0) Palette.Line else Palette.Staff, Offset(0f, cy), Offset(size.width, cy), if (pc == 0) 1.5f else 1f)
+                if (pc == 0) label(tm, Pitch.name(m), Offset(6.dp.toPx(), cy - 8.dp.toPx()), Palette.Muted, 10, center = false)
             }
         }
         // Ölçü çizgileri
@@ -152,8 +151,8 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             label(tm, m.label, Offset(mx + 4.dp.toPx(), 10.dp.toPx()), Palette.Muted, 10, center = false)
         }
         // Çalışılan aralık dışını karart
-        if (s.from > tStart) drawRect(Color.Black.copy(alpha = 0.35f), Offset(0f, 0f), Size(x(s.from).coerceAtLeast(0f), size.height))
-        if (s.until < tEnd) { val ux = x(s.until); drawRect(Color.Black.copy(alpha = 0.35f), Offset(ux, 0f), Size(size.width - ux, size.height)) }
+        if (s.from > tStart) drawRect(Palette.Ink.copy(alpha = 0.7f), Offset(0f, 0f), Size(x(s.from).coerceAtLeast(0f), size.height))
+        if (s.until < tEnd) { val ux = x(s.until); drawRect(Palette.Ink.copy(alpha = 0.7f), Offset(ux, 0f), Size(size.width - ux, size.height)) }
 
         // Hedef notalar
         val radius = CornerRadius(6.dp.toPx())
@@ -166,14 +165,14 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             val active = now >= n.startSec && now < n.endSec
             val past = n.endSec <= now
             val color = when {
-                active -> Palette.Amber
+                active -> Palette.Accent
                 past && vm.mode == Mode.SING -> s.noteAccuracy(n)?.let { Palette.accuracy(it).copy(alpha = 0.75f) } ?: Palette.Target.copy(alpha = 0.3f)
                 past -> Palette.Target.copy(alpha = 0.3f)
                 else -> Palette.Target.copy(alpha = 0.55f)
             }
             drawRoundRect(color, Offset(left, cy - barH / 2), Size((right - left).coerceAtLeast(2f), barH), radius)
             if (right - left > 30.dp.toPx() && barH > 11.dp.toPx())
-                label(tm, Pitch.solfege(n.midi), Offset(left + 6.dp.toPx(), cy), if (active) Palette.Ink else Palette.Ink.copy(alpha = 0.8f), 11, center = false, bold = true)
+                label(tm, Pitch.solfege(n.midi), Offset(left + 6.dp.toPx(), cy), if (active) Palette.OnAccent else Palette.Text, 11, center = false, bold = true)
             n.lyric?.let { label(tm, it, Offset(left + 2.dp.toPx(), cy + barH / 2 + 8.dp.toPx()), if (active) Palette.Text else Palette.Muted, 11, center = false) }
         }
 
@@ -201,11 +200,11 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             }
         }
         // Okuma çizgisi
-        drawLine(Palette.Amber.copy(alpha = 0.7f), Offset(px, 0f), Offset(px, size.height), 2.dp.toPx())
+        drawLine(Palette.Accent.copy(alpha = 0.7f), Offset(px, 0f), Offset(px, size.height), 2.dp.toPx())
 
         s.countdown()?.let { c ->
-            drawRect(Color.Black.copy(alpha = 0.35f))
-            label(tm, "$c", Offset(size.width / 2, size.height / 2), Palette.Amber, 72, center = true, bold = true)
+            drawRect(Palette.Ink.copy(alpha = 0.7f))
+            label(tm, "$c", Offset(size.width / 2, size.height / 2), Palette.Accent, 72, center = true, bold = true)
             label(tm, if (vm.mode == Mode.SING) "Hazırlan…" else "Dinle…", Offset(size.width / 2, size.height / 2 + 60.dp.toPx()), Palette.Text, 16, center = true)
         }
     }
@@ -228,14 +227,14 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(84.dp)) {
-            Text("HEDEF", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            Text("Hedef", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             Text(target?.let { Pitch.name(it.midi) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
             Text(target?.lyric ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
         }
         if (sing) {
             Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, target != null) }
             Column(Modifier.width(84.dp), horizontalAlignment = Alignment.End) {
-                Text("SEN", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text("Sen", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 val sung = s.lastSungMidi
                 Text(sung?.let { Pitch.nearestName(it) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
                 Text(s.liveCentsLabel()?.let { "$it cent" } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
@@ -243,7 +242,7 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
         } else {
             Spacer(Modifier.weight(1f))
             Text(
-                "Partini dinle, sonra “Söyle” ile dene.",
+                "Önce dinle, sonra Söyle'ye bas.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.End, modifier = Modifier.weight(2f),
             )
         }
