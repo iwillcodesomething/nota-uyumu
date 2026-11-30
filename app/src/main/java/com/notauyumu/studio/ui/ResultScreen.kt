@@ -1,5 +1,7 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.material3.TextButton
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -124,6 +126,7 @@ fun ResultScreen(vm: AppViewModel) {
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
             }
             Text("Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            TextButton(onClick = { vm.ayrintiyiPaylas() }) { Text("Nota nota ayrıntıyı dışa aktar (CSV)", color = Palette.Muted) }
             Spacer(Modifier.height(8.dp))
         }
         Button(
