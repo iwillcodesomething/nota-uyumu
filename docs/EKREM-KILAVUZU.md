@@ -23,6 +23,11 @@ Bu kılavuz, bir eseri bir kez hazırlayıp bütün koroya tek dosyayla gönderm
    - Yanlış bir şey yaptıysan sağ üstteki geri ok (**Geri al**).
    - Bitince **Kaydet**.
 
+   - **Piyanolu eserlerde:** uygulama piyano portelerini kendisi bulur ve söylenecek partilerden ayırır. Yanlış anlarsa partiyi seç, **Bu porte piyano eşliği** (ya da tersi **Bu porte ses partisi**) düğmesine dokun.
+   - Düzeltirken uygulama kapanırsa düzeltmelerin kaybolmaz: düzeltme ekranını yeniden açınca "Kaydedilmemiş düzeltmelerin geri geldi" yazar.
+
+Uzun bir PDF'i okumaktan vazgeçersen okuma penceresindeki **Vazgeç**'e dokun; hiçbir şey kaydedilmez.
+
 İpucu: Kırmızıların hepsini düzeltmek zorunda değilsin. Koristin söyleyeceği yerlerde (özellikle uzun notalar) doğru olması yeter.
 
 ## 2. Koro Paketi oluştur ve gönder
@@ -53,6 +58,8 @@ Koristler söyledikten sonra **Sonucumu şefe gönder**'e dokunur. Gruba bir gö
 | Bir partinin tamamı oktav kaymış | Kayıtla eşleştirince çoğu zaman kendiliğinden düzelir. Düzelmezse düzeltme ekranında o partinin notalarını tek tek **Oktav** ile kaydır. |
 | Tempo yanlış | Kayıt eklediysen tempo kayıttan gelir. Eklemediysen eser sayfasında "Notadaki tempo" kutusundan ayarla. |
 | Elle yazılmış nota | Okunmaz. Bilgisayarda MuseScore'a girip MusicXML olarak dışa aktar, uygulamada **Aç** ile aç. |
+| Piyano bir ses partisi gibi listede | Düzeltme ekranında o partiyi seç, **Bu porte piyano eşliği**. |
+| Uygulamada bir şey ters gitti | Kitaplığın altındaki **Açık kaynak…** satırı → **Sorun bildir** → WhatsApp'tan bana gönder. Sürüm, telefon modeli ve son hata iletileri gider; ses kaydı gitmez. |
 | Şarkı sözleri gelmiyor | Şimdilik PDF'ten söz okunmuyor (bir sonraki sürümün hedefi). MusicXML'den açılan eserlerde sözler gelir. |
 
 ## iPhone kullanan koristler
