@@ -70,3 +70,23 @@ Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
 - **Mikrofon izni** site başına sorulur; ana ekrana eklenmiş uygulama ile Safari ayrı izin isteyebilir.
 - **Depolama:** Safari, uzun süre (7 gün) açılmayan sitelerin verisini silebilir; ana ekrana eklenen uygulamada bu kural uygulanmaz. Bu yüzden koristlere **ana ekrana ekle** önerilir. Uygulama ayrıca kalıcı depolama ister (`navigator.storage.persist`).
 - **Bluetooth gecikmesi:** AirPods ve benzerlerinde 200–350 ms gecikme olur; gecikme telafisi ayarı bunun için var.
+
+## D. Hoparlörle puanlama: iki telefonlu test (Ekrem)
+
+Amaç: kulaklık olmadan, telefon hoparlöründen öbür partiler çalarken koristin sesinin doğru değerlendirildiğini
+gerçek cihazla ölçmek. Perdeleri ve hataları bilinen bir "test koristi" dosyası kullanılır.
+
+Gerekenler: Telefon A (Nota Uyumu yüklü, kulaklık **takılı değil**), Telefon B (herhangi bir telefon, müzik
+çalabilen), `docs/cihaz-testi/test-koristi-soprano.wav` (B'ye WhatsApp'la gönder), `docs/cihaz-testi/beklenen.md`.
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| D1 | A'yı masaya koy, B'yi A'nın 30–50 cm yanına, hoparlörü A'ya dönük koy. Sessiz bir oda | | |
+| D2 | A: Kitaplık → Isınma Korali → Soprano → **Söyle** | Önce kısa bir "tarama" sesi (yaklaşık 2 sn), sonra "Hoparlör modu: Hazır" yazar, ön sayım başlar | |
+| D3 | A'nın ön sayımının **ilk vuruşunda** B'de dosyayı oynat | B'deki "korist" A'nın çaldığı öbür partilerle birlikte söyler | |
+| D4 | Bitince A'da sonuç ekranı → **Nota nota ayrıntıyı dışa aktar (CSV)** → bana gönder | CSV'de her nota için "değerlendirildi" ve "puan" | |
+| D5 | Aynısını A'nın ses düzeyi orta ve en yüksekte tekrarla (D2–D4), bir de yankılı bir odada | Ses çok yüksekse "Ses yüksek, biraz kıs" yazabilir | |
+| D6 | A'ya kablolu kulaklık tak, D2'yi tekrarla | "Kulaklık algılandı"; olağan değerlendirme | |
+
+Değerlendirme: `beklenen.md`'deki ✓ notalar "puan ≥ 0,5", ✗ notalar "puan < 0,5" olmalı (değerlendirilmeyenler
+hariç). Sonuçları gönderince eşikleri gerçek veriye göre ayarlayacağım.

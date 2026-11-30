@@ -439,6 +439,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = session
         val wasSing = mode == Mode.SING
         val puanYok = engine?.puanYok == true
+        sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) }
         val durum = engine?.hoparlorDurumu
         stopEngine()
         if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: "Bu ortamda puan verilemedi; kulaklık tak."; return }
@@ -601,6 +602,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sonuç kartı: eser, parti, yüzde, en zor 3 ölçü, tarih. */
+    /** Nota nota sonuç (CSV): cihaz testinde (docs/CIHAZ-KONTROL.md, hoparlör) beklenen tabloyla karşılaştırmak için. */
+    fun ayrintiyiPaylas() {
+        val r = report ?: return
+        val p = piece ?: return
+        val csv = buildString {
+            appendLine("sira,olcu,nota,degerlendirildi,puan,ortalama_cent")
+            r.notes.forEachIndexed { i, n ->
+                appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""}")
+            }
+            appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"}")
+        }
+        val f = java.io.File(java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }, "sonuc-ayrinti.csv").apply { writeText(csv) }
+        share = ShareRequest(f, "text/csv", "Nota Uyumu nota nota sonuç: ${p.score.title}")
+    }
+    private var sonKalibrasyon: String? = null
+
     fun shareResult() {
         val r = report ?: return
         val p = piece ?: return
