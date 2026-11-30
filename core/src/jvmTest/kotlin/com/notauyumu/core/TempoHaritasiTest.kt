@@ -42,7 +42,6 @@ class TempoHaritasiTest {
             for (i in 1 until n) {
                 val t = i * dt
                 acc += dt / tempo(t)
-                if (t > fermataAt && (i - 1) * dt <= fermataAt) acc += fermataSec
                 table[i] = acc
             }
         }
@@ -56,7 +55,9 @@ class TempoHaritasiTest {
         operator fun invoke(t: Double): Double {
             val x = (t / dt).coerceIn(0.0, table.size - 1.001)
             val i = x.toInt(); val f = x - i
-            return table[i] * (1 - f) + table[i + 1] * f
+            // Fermata duraklaması eğriye gömülmez, ayrı eklenir: sıçramanın üzerinden ara değerleme yapılırsa
+            // fermata akoru fazladan uzayıp sonraki akoru örter (önceki sürümdeki ölçüm hatası).
+            return table[i] * (1 - f) + table[i + 1] * f + if (t > fermataAt) fermataSec else 0.0
         }
     }
 
@@ -78,8 +79,8 @@ class TempoHaritasiTest {
         // Kayıt: notalar eğriye göre yeniden zamanlanır; fermatadaki notalar duraklama boyunca uzar
         val recorded = s.copy(lines = s.lines.map { l ->
             l.copy(notes = l.notes.map { n ->
-                val a = w(n.startSec); var b = w(n.endSec)
-                if (n.endSec in (fermataAt - 0.01)..(fermataAt + 0.01)) b = w(n.endSec - 0.002) + 2.0
+                // Fermatadaki notalar (bitişi fermata anında) duraklama boyunca uzar: w(bitiş) duraklamayı içerir
+                val a = w(n.startSec); val b = w(n.endSec)
                 n.copy(startSec = a, durationSec = b - a)
             })
         }, measures = s.measures.map { m -> m.copy(startSec = w(m.startSec), endSec = w(m.endSec), beats = m.beats.map(w::invoke)) })
