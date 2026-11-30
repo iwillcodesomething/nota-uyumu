@@ -68,6 +68,7 @@ jobs:
         working-directory: web
         run: |
           cp ../core/build/ornek/ornek.nuk public/ornek.nuk
+          ls -la src/cekirdek && cat src/cekirdek/*.d.mts || true
           npm ci --no-audit --no-fund
           npm run build
 
