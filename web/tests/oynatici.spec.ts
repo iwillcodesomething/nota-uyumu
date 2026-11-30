@@ -44,7 +44,7 @@ test('bozuk ya da yabancı dosya anlaşılır bir mesajla reddedilir', async ({ 
 
 test('dinleme başlar, ilerler ve durdurulur', async ({ page }) => {
   await paketAc(page)
-  await page.getByRole('button', { name: '▶ Dinle' }).click()
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
   await expect.poll(async () => page.locator('#ilerleme').evaluate((e) => parseFloat((e as HTMLElement).style.width)), { timeout: 15_000 }).toBeGreaterThan(5)
   await page.getByRole('button', { name: 'Durdur', exact: true }).click()
@@ -56,11 +56,11 @@ test('doğru söyleyen sahte mikrofon yüksek puan alır; sonuç kartı paylaş�
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: '🎤 Söyle' }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
   expect(yuzde).toBeGreaterThanOrEqual(80)
-  await expect(page.getByText('yeni en iyi skorun')).toBeVisible()
+  await expect(page.getByText('en iyi sonucun')).toBeVisible()
   // Paylaşım: başsız tarayıcıda Web Share yok → görsel indirilir
   const indirme = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Sonucumu şefe gönder' }).click()
@@ -72,11 +72,11 @@ test('yanlış perdeden söyleyen sahte mikrofon düşük puan alır ve zor öl�
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: '🎤 Söyle' }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
   expect(yuzde).toBeLessThan(30)
-  await page.getByRole('button', { name: /Zorlandığın yeri çalış/ }).click()
+  await page.getByRole('button', { name: /Zor yerleri çalış/ }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
 })
 
@@ -100,7 +100,7 @@ test('çalışma sesi %70 tempoda perdesi korunarak yavaşlatılır ve nota şer
   await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
   await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('#tempo')!; r.value = '70'; r.dispatchEvent(new Event('change')) })
   await expect(page.locator('label[for=eslik] .deger')).toContainText('perdesi korunur')
-  await page.getByRole('button', { name: '▶ Dinle' }).click()
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
   // 8 sn'lik kayıt %70 hızda ≈ 11,4 sn
   await expect.poll(() => page.evaluate(() => (window as unknown as { __nuEslikSure?: number }).__nuEslikSure ?? 0), { timeout: 15_000 }).toBeGreaterThan(11)

@@ -20,3 +20,4 @@ testdata-ozel/
 # Üçüncü taraf skill'ler: scripts/skills_kur.sh her oturumda kurar
 .claude/skills/
 __pycache__/
+web/public/ornek.nuk

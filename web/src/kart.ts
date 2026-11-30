@@ -9,16 +9,17 @@ export interface KartBilgisi {
   tarih: Date
 }
 
-const renk = (a: number) => (a >= 0.8 ? '#4fc3a1' : a >= 0.55 ? '#f2b544' : '#ef6f6c')
+// Kart her zaman aydınlık: WhatsApp'ta ve çıktıda okunaklı (tasarim/tokens.json, aydınlık tema)
+const T = { zemin: '#F6F7F9', yuzey: '#FFFFFF', cizgi: '#D5DAE3', metin: '#1B2130', soluk: '#566074', vurgu: '#2A55B8', yuzey2: '#ECEFF4' }
+const renk = (a: number) => (a >= 0.8 ? '#1C7C54' : a >= 0.55 ? '#9A5F06' : '#C0392B')
 
 export function kartCiz(k: KartBilgisi): HTMLCanvasElement {
   const W = 1080, H = 1350
   const c = document.createElement('canvas')
   c.width = W; c.height = H
   const g = c.getContext('2d')!
-  g.fillStyle = '#12141a'; g.fillRect(0, 0, W, H)
-  const serif = 'Georgia, "Times New Roman", serif'
-  const sans = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif'
+  g.fillStyle = T.zemin; g.fillRect(0, 0, W, H)
+  const yazi = 'Atkinson, system-ui, sans-serif'
   const yaz = (s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left') => {
     g.font = font; g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y)
   }
@@ -29,29 +30,23 @@ export function kartCiz(k: KartBilgisi): HTMLCanvasElement {
     while (n > 1 && g.measureText(s.slice(0, n) + '…').width > max) n--
     return s.slice(0, n) + '…'
   }
-  yaz('NOTA UYUMU', 80, 130, `bold 34px ${sans}`, '#f2b544')
-  yaz(sigdir(k.eser, `bold 66px ${serif}`, W - 160), 80, 240, `bold 66px ${serif}`, '#f1eee7')
-  yaz(sigdir([k.parti, k.aralik].filter(Boolean).join('  ·  '), `40px ${sans}`, W - 160), 80, 305, `40px ${sans}`, '#9ca1ae')
-
-  const cx = W / 2, cy = 620, r = 210
-  g.lineCap = 'round'; g.lineWidth = 34
-  g.strokeStyle = '#323745'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke()
-  g.strokeStyle = renk(k.genel); g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, Math.max(0, k.genel))); g.stroke()
-  yaz(`%${Math.round(k.genel * 100)}`, cx, cy + 50, `bold 150px ${serif}`, '#f1eee7', 'center')
-  yaz('doğru perdede', cx, cy + 110, `36px ${sans}`, '#9ca1ae', 'center')
-
-  const top = 920
-  g.fillStyle = '#1b1e26'
-  g.beginPath(); g.roundRect(80, top, W - 160, 250, 36); g.fill()
-  yaz('EN ZOR ÖLÇÜLER', 120, top + 70, `bold 30px ${sans}`, '#9ca1ae')
-  if (k.zor.length === 0) yaz('Zorlanılan ölçü yok', 120, top + 160, `48px ${sans}`, '#f1eee7')
-  const colW = (W - 240) / 3
+  // Sol kenarda dolma kalem mavisi şerit
+  g.fillStyle = T.vurgu; g.fillRect(0, 0, 18, H)
+  yaz('Nota Uyumu', 90, 120, `600 32px ${yazi}`, T.vurgu)
+  yaz(sigdir(k.eser, `700 64px ${yazi}`, W - 180), 90, 220, `700 64px ${yazi}`, T.metin)
+  yaz(sigdir([k.parti, k.aralik].filter(Boolean).join(', '), `400 40px ${yazi}`, W - 180), 90, 285, `400 40px ${yazi}`, T.soluk)
+  yaz(`%${Math.round(k.genel * 100)}`, 90, 560, `700 220px ${yazi}`, renk(k.genel))
+  yaz('doğru perdede', 96, 625, `400 40px ${yazi}`, T.soluk)
+  // En zor ölçüler
+  g.fillStyle = T.cizgi; g.fillRect(90, 720, W - 180, 2)
+  yaz(k.zor.length ? 'En çok zorlandığım ölçüler' : 'Zorlandığım ölçü yok', 90, 800, `600 38px ${yazi}`, T.metin)
+  const colW = (W - 180) / 3
   k.zor.slice(0, 3).forEach((m, i) => {
-    yaz(`Ölçü ${m.etiket}`, 120 + i * colW, top + 150, `bold 46px ${sans}`, '#f1eee7')
-    yaz(`%${Math.round(m.dogruluk * 100)}`, 120 + i * colW, top + 210, `40px ${sans}`, renk(m.dogruluk))
+    yaz(`${m.etiket}. ölçü`, 90 + i * colW, 900, `700 48px ${yazi}`, T.metin)
+    yaz(`%${Math.round(m.dogruluk * 100)}`, 90 + i * colW, 960, `400 40px ${yazi}`, renk(m.dogruluk))
   })
-  if (k.egilim) yaz(k.egilim, 80, 1240, `34px ${sans}`, '#9ca1ae')
-  yaz(k.tarih.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 80, 1290, `34px ${sans}`, '#9ca1ae')
+  if (k.egilim) yaz(k.egilim, 90, 1150, `400 34px ${yazi}`, T.soluk)
+  yaz(k.tarih.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 90, 1210, `400 34px ${yazi}`, T.soluk)
   return c
 }
 
