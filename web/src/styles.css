@@ -7,7 +7,13 @@ body { min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset
 main { max-width: 600px; margin: 0 auto; padding: var(--b3) var(--b3) 120px; }
 h1 { font: var(--baslik); margin: var(--b4) 0 var(--b0); letter-spacing: -0.01em; }
 h2 { font: var(--baslik); margin: var(--b1) 0 var(--b0); letter-spacing: -0.01em; }
-h3 { font: var(--altbaslik); margin: var(--b5) 0 var(--b1); }
+h3, h2.ara { font: var(--altbaslik); margin: var(--b5) 0 var(--b1); }
+h1.sayfa { margin: var(--b1) 0 var(--b0); }
+h1.ust-baslik { font: var(--etiket); margin: 0; }
+/* Sabit alt çubuk odaklanan öğeyi örtmesin (WCAG 2.4.11) */
+html { scroll-padding-bottom: 104px; }
+/* Gizli dosya seçicinin odağı, onu açan düğmede görünür (2.4.7) */
+.dugme:has(+ input:focus-visible) { outline: 3px solid var(--vurgu); outline-offset: 2px; }
 p { margin: var(--b1) 0; }
 .alt { color: var(--soluk); font: var(--kucuk); }
 a { color: var(--vurgu); text-underline-offset: 3px; }
@@ -43,7 +49,7 @@ select { font: var(--govde); background: var(--yuzey); color: var(--metin); bord
 .iki { display: flex; gap: var(--b2); align-items: center; }
 .iki > * { flex: 1; }
 .anahtar { display: flex; justify-content: space-between; align-items: center; padding: var(--b2) 0; gap: var(--b2); font: var(--etiket); }
-.anahtar input { width: 22px; height: 22px; accent-color: var(--vurgu); flex: none; }
+.anahtar input { width: 24px; height: 24px; accent-color: var(--vurgu); flex: none; }
 .secim { display: flex; border: 1.5px solid var(--cizgi); border-radius: var(--kose-denetim); overflow: hidden; }
 .secim button { flex: 1; padding: var(--b2) var(--b0); font: var(--kucuk); min-height: 44px; }
 .secim button + button { border-left: 1.5px solid var(--cizgi); }
