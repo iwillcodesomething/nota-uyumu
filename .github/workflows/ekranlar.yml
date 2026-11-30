@@ -13,8 +13,17 @@ on:
 jobs:
   ekran:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # sonra: bu commit; once: yeniden tasarımdan önceki arayüz (6ea9d8d), aynı test ve aynı örnek eserle
+        surum: [sonra, once]
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Önceki arayüzü al
+        if: matrix.surum == 'once'
+        run: git checkout 6ea9d8d9c195e95c638d68c1ff694669075b6fd5 -- app/src/main app/build.gradle.kts
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v4
@@ -25,6 +34,6 @@ jobs:
       - name: Günlüğe yaz
         run: |
           ls -la docs/ekranlar/ci
-          echo "EKRAN_TGZ_BASLA"; tar czf - -C docs/ekranlar/ci . | base64 -w0; echo; echo "EKRAN_TGZ_BITIR"
+          echo "EKRAN_TGZ_BASLA_${{ matrix.surum }}"; tar czf - -C docs/ekranlar/ci . | base64 -w0; echo; echo "EKRAN_TGZ_BITIR_${{ matrix.surum }}"
       - uses: actions/upload-artifact@v4
-        with: { name: android-ekranlar, path: docs/ekranlar/ci, retention-days: 14 }
+        with: { name: android-ekranlar-${{ matrix.surum }}, path: docs/ekranlar/ci, retention-days: 14 }

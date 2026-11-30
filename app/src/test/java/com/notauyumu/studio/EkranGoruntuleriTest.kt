@@ -18,6 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 
 /**
@@ -31,25 +33,44 @@ class EkranGoruntuleriTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val dir = File(System.getProperty("ekran.dizin") ?: "build/ekranlar").apply { mkdirs() }
+    private var on = ""
     private fun shot(name: String) {
         rule.waitForIdle()
-        rule.onRoot().captureRoboImage(File(dir, "android-$name.png").path)
+        rule.onRoot().captureRoboImage(File(dir, "android-$on$name.png").path)
+    }
+
+    /** Arka plan iş parçacığındaki yükleme bitene kadar ana döngüyü ilerletir (Robolectric ana döngüsü duraklatılmıştır). */
+    private fun bekle(kosul: () -> Boolean) {
+        repeat(200) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.waitForIdle()
+            if (kosul()) return
+            Thread.sleep(50)
+        }
+        error("ekran açılmadı")
     }
 
     @Test
-    fun ekranlar() {
+    fun ekranlar() = cek("")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun ekranlarKaranlik() = cek("karanlik-")
+
+    private fun cek(onEk: String) {
+        on = onEk
         val vm = AppViewModel(ApplicationProvider.getApplicationContext<Application>())
         rule.setContent { NotaUyumuTheme { App(vm) } }
         shot("1-kitaplik")
         rule.runOnIdle { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
-        rule.waitUntil(5_000) { vm.screen == Screen.Piece }
+        bekle { vm.screen == Screen.Piece }
         shot("2-eser")
         // Sonuç ekranı: örnek bir rapor
         rule.runOnIdle { vm.ornekSonucGoster() }
-        rule.waitUntil(5_000) { vm.screen == Screen.Result }
+        bekle { vm.screen == Screen.Result }
         shot("4-sonuc")
         rule.runOnIdle { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
-        rule.waitUntil(5_000) { vm.screen == Screen.Practice }
+        bekle { vm.screen == Screen.Practice }
         shot("3-calisma")
     }
 }
