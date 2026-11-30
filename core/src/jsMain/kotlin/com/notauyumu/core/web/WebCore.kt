@@ -77,6 +77,39 @@ class Calisma(
     private val samples = ArrayList<PitchSample>()
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents)
 
+    private var sonDuzen: com.notauyumu.core.Arrangement? = null
+    private var degerlendirici: com.notauyumu.core.hoparlor.HoparlorDegerlendirici? = null
+
+    /**
+     * Hoparlörle söyleme (docs/GOREV-2-EK.md §2): kalibrasyon kaydını çözer. [kayit]: [kalibrasyonSinyali] çalınırken
+     * aynı eksende alınan mikrofon (örnek hızı [sr]). [baslangicSn]: eksenin sıfır anının eser zamanı.
+     * Dönen JSON: {kulaklik, durum, puanYok, gecikmeSn}. Kulaklık değilse sonraki bloklar [hoparlorIsle] ile verilir.
+     */
+    fun hoparlorBaslat(sr: Int, kayit: FloatArray, baslangicSn: Double): String {
+        val k = com.notauyumu.core.hoparlor.Kalibrasyon.coz(kayit, sr)
+        val puanYok = !k.kulaklik && (k.gurultuDb > -45 || (k.bozulmaDb > -42 && k.rt60 > 1.0))
+        val durum = when {
+            k.kulaklik -> "Kulaklık algılandı"
+            puanYok && k.gurultuDb > -45 -> "Ortam gürültülü: puan için kulaklık tak"
+            puanYok -> "Ses yüksek ve oda yankılı: puan için sesi kıs ya da kulaklık tak"
+            else -> k.durum
+        }
+        val arr = sonDuzen
+        if (!k.kulaklik && arr != null) {
+            val calan = arr.events.map { it.copy(startSec = it.startSec + arr.scoreOffsetSec) }
+            degerlendirici = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, k, line, calan, baslangicSn)
+        }
+        return Json.write(linkedMapOf("kulaklik" to k.kulaklik, "durum" to durum, "puanYok" to puanYok, "gecikmeSn" to k.gecikmeSn))
+    }
+
+    /** Hoparlör modunda bir blok: mikrofon ve aynı eksendeki referans. Dönen: [t, midi|NaN, güvenilir 1/0] üçlüleri. */
+    fun hoparlorIsle(mik: FloatArray, ref: FloatArray): DoubleArray {
+        val d = degerlendirici ?: return DoubleArray(0)
+        val out = ArrayList<Double>()
+        for (p in d.isle(mik, ref)) { out += p.timeSec; out += p.midi ?: Double.NaN; out += if (p.guvenilir) 1.0 else 0.0 }
+        return out.toDoubleArray()
+    }
+
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set
@@ -87,9 +120,10 @@ class Calisma(
      * Eşliği tek seferde üretir (mono, [sampleRate]). [kendi]/[diger] 0..1 ses düzeyleri. Kendi partin kapalıysa
      * ön sayımda yalnızca başlangıç notası verilir.
      */
-    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double): FloatArray {
-        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim, accompanimentGain = piyano.toFloat())
+    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double, hoparlor: Boolean = false): FloatArray {
+        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim, accompanimentGain = piyano.toFloat(), hoparlorTinisi = hoparlor)
         val arr = ArrangementBuilder.build(score, lineId, mix, baslangic, bitis)
+        sonDuzen = arr
         oynatmaKaymasi = arr.scoreOffsetSec
         onSayimSn = arr.countInSec
         val total = (arr.lengthSec * sampleRate).toInt().coerceAtLeast(1)
@@ -122,9 +156,12 @@ class Calisma(
      * Mikrofon ölçümü ekler. [midi] NaN ise sessiz. Dönen değer: 0 doğru, 1 yakın, 2 uzak, 3 ses yok/hedef yok.
      * [sonCent] ve [gosterilenMidi] (oktav katlanmış perde) güncellenir.
      */
-    fun ornekEkle(t: Double, midi: Double): Int {
-        val m = if (midi.isNaN()) null else midi
-        samples += PitchSample(t, m)
+    fun ornekEkle(t: Double, midi: Double): Int = ornekEkleG(t, midi, true)
+
+    /** [guvenilir] false: hoparlör yüzünden değerlendirilemeyen an (puana katılmaz). */
+    fun ornekEkleG(t: Double, midi: Double, guvenilir: Boolean): Int {
+        val m = if (midi.isNaN() || !guvenilir) null else midi
+        samples += PitchSample(t, if (midi.isNaN()) null else midi, guvenilir)
         val targets = Scorer.targetsAt(line, t)
         if (m != null && targets.isNotEmpty()) {
             tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
@@ -164,6 +201,7 @@ class Calisma(
             "egilimMetni" to Scorer.tendencyText(r.tendencyCents),
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
+            "degerlendirilenOran" to r.evaluatedRatio,
         ))
     }
 }
@@ -176,6 +214,10 @@ fun gecikmeBipleri(): DoubleArray = (com.notauyumu.core.GecikmeOlcumu.beklenen()
 @JsExport
 fun gecikmeHesapla(zamanlar: DoubleArray, midiler: DoubleArray): Int =
     com.notauyumu.core.GecikmeOlcumu.hesapla(zamanlar.indices.map { com.notauyumu.core.PitchSample(zamanlar[it], midiler[it].takeIf { m -> !m.isNaN() }) })?.gecikmeMs ?: -1
+
+/** Hoparlör kalibrasyonu için çalınacak sinyal (örnek hızı [sr]). */
+@JsExport
+fun kalibrasyonSinyali(sr: Int): FloatArray = com.notauyumu.core.hoparlor.Kalibrasyon.sinyal(sr)
 
 /** Dokunarak tempo verme (♩/dk). */
 @JsExport

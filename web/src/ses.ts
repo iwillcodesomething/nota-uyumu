@@ -3,7 +3,7 @@
 //
 // iOS Safari notları (docs/IOS-NOTLARI.md): ses bağlamı yalnızca dokunuşla başlatılabilir; mikrofon açıkken
 // ses oturumu "play-and-record" olur, hoparlör sesi kısılabilir → kulaklık önerilir.
-import { Calisma, PerdeBulucu, gecikmeBipleri, gecikmeHesapla } from './core'
+import { Calisma, PerdeBulucu, gecikmeBipleri, gecikmeHesapla, kalibrasyonSinyali } from './core'
 import workletUrl from './mic-worklet.js?url'
 
 const SENTEZ_HIZI = 22050
@@ -19,7 +19,11 @@ export interface OturumSecenekleri {
   eslikDuzeyi: number
   eslikKayma: number
   gecikmeSn: number
-  olcum?: (t: number, midi: number) => void
+  olcum?: (t: number, midi: number, guvenilir?: boolean) => void
+  /** Hoparlörle söyleme (kulaklık yok): kalibrasyon + hedefi bilen değerlendirme (docs/GOREV-2-EK.md §2). */
+  hoparlor?: boolean
+  /** Kalibrasyon bitince: arayüz durumu ve puan verilip verilmeyeceği. */
+  hoparlorDurumu?: (durum: string, puanYok: boolean, kulaklik: boolean) => void
 }
 
 let ctx: AudioContext | null = null
@@ -58,6 +62,63 @@ export class Oturum {
   private dugum: AudioWorkletNode | null = null
   private kaynakMik: MediaStreamAudioSourceNode | null = null
   private t0 = 0
+  // Hoparlör modu
+  private pcm: Float32Array | null = null
+  private sweep: Float32Array | null = null
+  private hsr = 24000
+  private ts = 0
+  private eksen: number[] = []
+  private eksenBas = -1
+  private yarimOrnek = NaN
+  private kalibre = false
+  private kulaklik = false
+  private eksenSayac = 0
+
+  /** Eksen örneği j'de hoparlöre giden ses (sweep ya da eşlik; doğrusal ara değer). */
+  private refAt(j: number): number {
+    if (this.sweep && j < this.sweep.length) return this.sweep[j]
+    const x = (this.ts + j / this.hsr - this.t0) * SENTEZ_HIZI
+    const p = this.pcm!
+    const i = Math.floor(x)
+    if (i < 0 || i + 1 >= p.length) return 0
+    return p[i] + (p[i + 1] - p[i]) * (x - i)
+  }
+
+  /** Hoparlör modunda mikrofon blokları: 2'ye seyreltip eksene ekler; kalibrasyon sonrası hedefli zincire verir. */
+  private hoparlorBlok(c: AudioContext, kare: number, veri: Float32Array): boolean {
+    if (this.kulaklik || !this.sweep) return false
+    const blok: number[] = []
+    for (let i = 0; i < veri.length; i++) {
+      const t = (kare + i) / c.sampleRate
+      if (t < this.ts) continue
+      if (isNaN(this.yarimOrnek)) { this.yarimOrnek = veri[i]; continue }
+      blok.push((this.yarimOrnek + veri[i]) / 2); this.yarimOrnek = NaN
+    }
+    if (blok.length === 0) return true
+    if (!this.kalibre) {
+      for (const v of blok) this.eksen.push(v)
+      if (this.eksen.length < this.sweep.length + this.hsr / 4) return true
+      this.kalibre = true
+      const baslangic = this.ts - this.t0 + this.kayma
+      const k = JSON.parse(this.s.calisma.hoparlorBaslat(this.hsr, Float32Array.from(this.eksen), baslangic)) as { kulaklik: boolean; durum: string; puanYok: boolean }
+      this.s.hoparlorDurumu?.(k.durum, k.puanYok, k.kulaklik)
+      if (k.kulaklik) { this.kulaklik = true; return false }
+      this.isleHoparlor(Float32Array.from(this.eksen), 0)
+      this.eksenSayac = this.eksen.length
+      this.eksen = []
+      return true
+    }
+    this.isleHoparlor(Float32Array.from(blok), this.eksenSayac)
+    this.eksenSayac += blok.length
+    return true
+  }
+
+  private isleHoparlor(mik: Float32Array, bas: number) {
+    const ref = new Float32Array(mik.length)
+    for (let i = 0; i < mik.length; i++) ref[i] = this.refAt(bas + i)
+    const o = this.s.calisma.hoparlorIsle(mik, ref)
+    for (let i = 0; i + 2 < o.length; i += 3) this.s.olcum?.(o[i], o[i + 1], o[i + 2] > 0.5)
+  }
   private kayma = 0
   private uzunluk = 0
   bitti = false
@@ -69,8 +130,21 @@ export class Oturum {
   async baslat(): Promise<void> {
     const c = await sesHazirla()
     sesOturumu(this.s.dinle ? 'playback' : 'play-and-record')
+    const hop = !this.s.dinle && !!this.s.hoparlor
+    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop)
+    this.pcm = pcm
+    if (hop) {
+      // Kalibrasyon sweep'i eşlikten hemen önce çalar; mikrofon aynı ses bağlamının saatine göre eksene yerleşir
+      this.hsr = Math.round(c.sampleRate / 2)
+      this.sweep = kalibrasyonSinyali(this.hsr)
+      const sb = c.createBuffer(1, this.sweep.length, this.hsr)
+      sb.copyToChannel(this.sweep as Float32Array<ArrayBuffer>, 0)
+      const sn = c.createBufferSource(); sn.buffer = sb; sn.connect(c.destination)
+      this.ts = c.currentTime + 0.25
+      sn.start(this.ts)
+      this.kaynaklar.push(sn)
+    }
     if (!this.s.dinle) await this.mikrofonAc(c)
-    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano)
     this.kayma = this.s.calisma.oynatmaKaymasi
     this.onSayimSn = this.s.calisma.onSayimSn
     const buf = c.createBuffer(1, pcm.length, SENTEZ_HIZI)
@@ -79,7 +153,7 @@ export class Oturum {
     const sentez = c.createBufferSource()
     sentez.buffer = buf
     sentez.connect(c.destination)
-    this.t0 = c.currentTime + 0.15
+    this.t0 = hop ? this.ts + this.sweep!.length / this.hsr + 0.05 : c.currentTime + 0.15
     sentez.start(this.t0)
     sentez.onended = () => { this.bitti = true }
     this.kaynaklar.push(sentez)
@@ -116,6 +190,7 @@ export class Oturum {
     this.dugum.port.onmessage = (ev: MessageEvent<{ kare: number; veri: Float32Array }>) => {
       if (this.bitti) return
       const { kare, veri } = ev.data
+      if (this.hoparlorBlok(c, kare, veri)) return
       if (ilkKare < 0) ilkKare = kare - girisSirasi
       const olc = bulucu.isle(veri)
       girisSirasi += veri.length
