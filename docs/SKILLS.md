@@ -1,19 +1,47 @@
-# Skill'ler ve eklentiler
+# Skill'ler
 
-Ortam: Claude Code bulut oturumu (claude.ai/code). Bu ortamda `/plugin install` komutunu ajan çalıştıramıyor; eklenti kurulumu kullanıcının onay kartıyla yapılıyor. Görev "Ekrem'e soru sorma" dediği için kurulum istenmedi. Katalogda bulunanların **ilkeleri elle uygulandı**; aşağıda hangisinin nasıl kullanıldığı yazıyor. Bir sonraki oturumda Ekrem isterse claude.ai → Ayarlar → Eklentiler'den tek tıkla eklenebilir.
+Görev 2 / 0.5 gereği skill'ler bu oturumda **kuruldu, okundu ve uygulandı**. Bu belge hangi skill'in hangi
+sürümden geldiğini, nerede kullanıldığını ve bunun kanıtını gösterir.
 
-| Skill / eklenti | Bağlantı | Durum | Neden / nasıl |
+## Kurulum
+
+- Betik: `scripts/skills_kur.sh`. Her depo **sabit bir commit**'ten alınır. Yalnız `SKILL.md`, onun başvuru
+  dosyaları (`references/*.md`) ve lisans/atıf dosyaları kopyalanır. Hook, betik, `.claude-plugin`,
+  `.cursor-plugin`, README, CHANGELOG, AGENTS.md ve CLAUDE.md kopyalanmaz.
+- Hedef: `.claude/skills/` (git dışı; `.gitignore`). Her oturum başında `.claude/settings.json` içindeki
+  SessionStart kancası betiği çalıştırır. Betik ağ yoksa ya da bir depo inmezse oturumu durdurmaz (her zaman 0
+  ile çıkar), kurulu sürüm betiğin kendi özetiyle damgalanır; betik değişmedikçe yeniden indirmez.
+- Kurulumdan önce her deponun dosya listesi ve seçilen skill'lerin SKILL.md'si okundu; hiçbiri betik
+  çalıştırmayı gerektirmiyor. Betik içeren klasörler (ör. `scripts/`) zaten kopyalanmıyor.
+
+## Kurulu skill'ler (24)
+
+| Skill | Depo @ commit | Nerede kullanıldı | Kanıt |
 |---|---|---|---|
-| Superpowers (obra) — brainstorming, writing-plans, executing-plans, TDD, systematic-debugging, verification-before-completion | https://github.com/obra/superpowers | Katalogda var (Anthropic Directory, v7.0.2), kurulmadı | İlkeleri uygulandı: önce plan (`PROGRESS.md` milestone'ları), test önce/birlikte (`PaketTest`, `CommonCoreTest`, `EditorTest`, Playwright), hata ayıklamada önce kanıt (CI günlükleri), bitirmeden önce doğrulama (DoD listesi tek tek). Oturum başına SessionStart kancası eklediği için ("privileged") kurulumu kullanıcı onayına bırakıldı. |
-| anthropics/skills — webapp-testing, frontend-design, skill-creator | https://github.com/anthropics/skills | Kurulmadı | Playwright testleri doğrudan yazıldı (`web/tests`). Arayüz, Android uygulamasının mevcut görsel diliyle (renkler, tipografi) birebir eşlendi; ayrı bir tasarım sistemi gerekmedi. |
-| Humanizer (blader) | https://github.com/blader/humanizer | Katalogda var (v3.1.0), kurulmadı | İngilizce odaklı. İlkeleri Türkçe metinlere elle uygulandı: kısa cümle, somut fiil, "harika/güçlü/sorunsuz" gibi boş sıfatlar yok, madde işaretlerinde tekrar eden kalıplar yok, teknik terim yerine günlük kelime (kılavuzlar, arayüz metinleri, son rapor). |
-| Kotlin/kotlin-agent-skills | https://github.com/Kotlin/kotlin-agent-skills | Kurulmadı | KMP taşıması küçük ve tek modüllü; resmi Kotlin belgeleri yeterli oldu. Sürüm seçimi: projede zaten Kotlin 2.0.21 vardı, aynısıyla devam edildi (risk yok). |
-| chrisbanes/skills, rcosteira79/android-skills, dpconde/claude-android-skill | GitHub | Kurulmadı | Compose kodu mevcut ekranların kalıbıyla yazıldı; ek kural gerekmedi. Az yıldızlı/betik çalıştıran skill'ler SKILL.md'leri okunmadan kurulmaz kuralı gereği eklenmedi. |
-| JetBrains kmp-libraries-expert | https://github.com/JetBrains/klibs-io | Kurulmadı | Yeni KMP kütüphanesi eklenmedi (JSON ve zip için bağımlılıksız kod; web'de fflate). |
-| kensaurus/skills (enhance-pwa, audit-*) | https://skills.sh/kensaurus/skills | Kurulmadı | PWA denetimi elle yapıldı: manifest (standalone, 192/512/maskable simge), service worker, çevrimdışı açılış Playwright ile sınanıyor; erişilebilirlik için düğme etiketleri, `aria-live`, odak çerçevesi, hareket azaltma. |
-| raphaelsalaja/skill → sounds-on-the-web | https://github.com/raphaelsalaja/skill | Kurulmadı | iOS ses kuralları (`docs/CIHAZ-KONTROL.md`) doğrudan uygulandı: dokunuşla başlatma, `navigator.audioSession`, AudioWorklet. |
-| playwright (Microsoft MCP) | Anthropic Directory | Kurulmadı | Oturumda Chromium + Playwright zaten kurulu; testler doğrudan `@playwright/test` ile koşuyor. |
-| Pwa2play | Anthropic Directory | Kullanılmadı | PWA'yı Play Store paketine çeviriyor; Android'de zaten yerel uygulama var. |
-| Neanderthal/omr-notes | https://github.com/Neanderthal/omr-notes | Okundu, kullanılmadı | OMR için Audiveris/homr çağıran bir iş akışı; bu projede ölçüm `.github/workflows/omr-olcum.yml` ile aynı motorları doğrudan çalıştırıyor. |
+| humanizer | blader/humanizer @ a32f244 | Bütün arayüz metinleri (Android + web), hata iletileri, kılavuzlar | `docs/TASARIM.md` §3: 12 kalıbın Türkçe karşılığı ve 30+ satırlık önce/sonra tablosu; commit 94f8818, d0af46e |
+| frontend-design | anthropics/skills @ e4bb5d9 | Görsel kimlik: "nota kâğıdı ve dolma kalem", tek cesur öğe (kayan porte), şablon dışı yazı tipi seçimi | `tasarim/tokens.json`, `docs/TASARIM.md` §2; commit d0af46e |
+| webapp-testing | anthropics/skills @ e4bb5d9 | Web ekran görüntüsü ve denetim betikleri: önce sayfanın yüklenmesini bekle, sonra seçici ile eylem | `web/tests/ekranlar.mjs`, `web/tests/erisilebilirlik.mjs` |
+| audit-ux | kensaurus/skills @ 088aafc | Adım 0 bağlamı, Nielsen H1–H10, mikro metin, Fitts/Von Restorff/tepe-son | `docs/TASARIM.md` §4 (bulgu, önem P0–P2, durum) |
+| audit-accessibility | kensaurus/skills @ 088aafc | axe-core taraması, başlık sırası, dil, etiket, 2.5.8 hedef boyutu, 2.4.11 odak örtülmesi, Tab sırası | `web/tests/erisilebilirlik.mjs`; `docs/TASARIM.md` §5: 8 ihlal → 0; karo kontrastı 4,16 → 4,52:1; commit ce48fd9 |
+| audit-uiux-design-system | kensaurus/skills @ 088aafc | Tek token kaynağı, iki temada aynı roller, kontrast tablosu | `scripts/tasarim_uret.py`, `scripts/kontrast.py` (eşik tutmazsa 1 ile çıkar) |
+| plan-antislop | kensaurus/skills @ 088aafc | Önceki arayüzdeki "yapay zekâ işi" izlerinin listesi (metin, arayüz, bilgi düzeni) | `docs/TASARIM.md` §1 (12 iz) |
+| audit-ui-states | kensaurus/skills @ 088aafc | Hata durumları: her ileti ne oldu + ne yapılacak; web'de mikrofon izni reddi ve mikrofon yok ayrı | commit "Hata metinleri…"; `docs/TASARIM.md` §3 son satırlar |
+| enhance-pwa | kensaurus/skills @ 088aafc | Manifest, service worker, çevrimdışı açılış testi (Chromium); WebKit'te test aracının sınırı belgelendi | `web/tests/oynatici.spec.ts` "çevrimdışı çalışır" testi |
+| sounds-on-the-web | raphaelsalaja/skill @ f2ebb04 | Ses kuralları denetimi: görsel karşılık (ön sayım ekranda yazılı), aç/kapa (metronom anahtarı), ses düzeyi (parti, diğerleri, piyano kaydırıcıları) | `web/src/ui.ts` eser ve söyleme ekranları |
+| android-ux | rcosteira79/android-skills @ fa39ae2 | M3 uygunluk denetimi (10 başlık), hızlı grep kontrolleri; bölüm başlıklarına `heading()`, satırlara `Role.RadioButton`, temaya token'lardan şekil ölçeği | `docs/TASARIM.md` §6 |
+| compose | rcosteira79/android-skills @ fa39ae2 | Renk, yazı ölçeği ve şekiller `MaterialTheme` üzerinden; özel renk rolleri (doğru/yakın/uzak, porte) şimdilik genel bir nesnede, `CompositionLocal`'a taşınması sonraki adım | `ui/Theme.kt`; `docs/SONRAKI-ADIMLAR.md` |
+| kmp-boundaries | rcosteira79/android-skills @ fa39ae2 | Perdeyi bozmadan yavaşlatma (WSOLA) ve dokunarak tempo ortak Kotlin'de; platform yalnız ses çözme ve çalma | `core/.../TimeStretch.kt`, `TapTempo.kt`; web'de `WebCore.kt` cephesi |
+| compose-component-design | chrisbanes/skills @ 47a65a2 | Satır bileşenleri: `Modifier` kökte, tıklama ve seçim rolü kökte | `PieceScreen.LineRow`, `LibraryScreen.PieceCard` |
+| compose-state-and-effects | chrisbanes/skills @ 47a65a2 | Ekran testi: arka plan yüklemesi ve sonsuz kare döngüsü varken boşta bekleme yerine saati elle ilerletme | `app/src/test/.../EkranGoruntuleriTest.kt` |
+| compose-performance | chrisbanes/skills @ 47a65a2 | Söyleme ekranında kare başına okunan durum yalnız canvas çizim aşamasında okunur | `PracticeScreen.PianoRoll` (değişmedi, denetlendi) |
+| compose-animations | chrisbanes/skills @ 47a65a2 | İncelendi; yeni animasyon eklenmedi (hareket süresi token'ı 150 ms, hareket azaltma web'de uygulanıyor) | — |
+| systematic-debugging | obra/superpowers @ 22f0b46 | CI'de tempo testinin p95 = 229 ms vermesi. İlk denememde kök neden bulunmadan süzgeç ekledim ve fermatayı bozdu; kurala dönüp tanı çıktısı ekledim, kök neden test düzeneğindeydi (zaman eğrisi fermata sıçramasının üzerinden ara değerleniyordu) | commit 433b2ca (tanı), 9f9504d (kök neden düzeltmesi) |
+| verification-before-completion | obra/superpowers @ 22f0b46 | Her "tamam" demeden önce komut çıktısı: JVM+JS testleri, Playwright 14/14, axe 0 ihlal, kontrast betiği 0 çıkış | `PROGRESS.md` DoD tablosundaki her satırın yanında komut ve çıktı |
+| test-driven-development | obra/superpowers @ 22f0b46 | Önce kırmızı test: J'entends parti karışması (`OmrLogicTest`), tempo haritası, yavaşlatma testleri hedefle yazılıp sonra kod | `OmrLogicTest.builder_twoVoicesWithPiano…`, `TempoHaritasiTest`, `oynatici.spec.ts` yavaşlatma testi |
+| writing-plans | obra/superpowers @ 22f0b46 | Görev 2'nin DoD'a bağlı iş planı | `PROGRESS.md` |
+| executing-plans | obra/superpowers @ 22f0b46 | Plan adım adım, her adım sonunda commit ve CI | git geçmişi |
+| brainstorming | obra/superpowers @ 22f0b46 | Porte rolü için seçenekler (bağlı çizgi, anahtar, akor oranı) karşılaştırılıp birleştirildi | `docs/KARARLAR.md` K-011 |
+| dispatching-parallel-agents | obra/superpowers @ 22f0b46 | Kullanılmadı: işler ortak dosyalara dokunuyor, paralel ajan gerekmedi | — |
 
-Taranacak listeler (awesome-claude-code, awesome-claude-skills ×2, awesome-agent-skills, skills.sh, composables.com): Web Audio, AudioWorklet, iOS Safari, service worker, MusicXML, müzik teorisi ve KVKK için bu oturumda **ayrı bir skill bulunamadı**; katalog araması "superpowers, android, kotlin multiplatform, playwright, pwa, humanizer" anahtarlarıyla yapıldı, sonuçlar yukarıda.
+Kurulmayanlar: **Kotlin/kotlin-agent-skills** (içerikleri JPA, AGP 9 göçü ve araç zinciri; bu projeye uygun
+skill yok), **dpconde/claude-android-skill** (rcosteira79 aynı alanı daha kapsamlı karşılıyor).
