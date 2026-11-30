@@ -21,3 +21,4 @@ testdata-ozel/
 .claude/skills/
 __pycache__/
 web/public/ornek.nuk
+.kotlin/
