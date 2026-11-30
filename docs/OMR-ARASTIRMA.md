@@ -73,6 +73,28 @@ Hat ayrıntısı (önemli olanlar):
 | Tempo değişince kayıt | v1'de kayıt yalnız %100'de | SoundTouchJS (LGPL-2.1) ya da rubberband-wasm (GPL) perdeyi koruyarak yavaşlatır. Lisans ve iOS performansı ölçülmeden eklenmedi. |
 | Basic Pitch tarayıcıda | Not | `@spotify/basic-pitch` (Apache-2.0, TensorFlow.js). iPhone'da nota + kayıt hizalamasını mümkün kılar; v2. |
 
+## 8. Piyanolu partisyonlarda hata sınıflandırması (Görev 2 / A)
+
+Gerçek eserlerde (dosyalar depoda değil, `testdata-ozel/`; ölçüm `scripts/gercek_olcum.py`) başlangıç hataları
+sınıflandırıldı. Sayılar J'entends le moulin (S/A + piyano, m1–18 ve m86–97) içindir.
+
+| Sınıf | Önce | Kök neden | Sonra |
+|---|---|---|---|
+| Piyano sağ eli ses partisi sanıldı | her sistemde | Piyano yalnız 5+ porteli sistemde aranıyordu | 0 (porteler arası ölçü çizgisi bağı + anahtar + akor oranı) |
+| Parti kayması (S→A, A→piyano) | 11–12. sayfadan sonra | Porteler sistemdeki sırayla bağlanıyordu; solo porte girince sıra kaydı | 0 (şablon + sıra koruyan DP) |
+| Solo/küçük grup portesi ana partiye karıştı | m86–97 | Ek porte için ayrı parti yoktu | Ayrı "Solo · N. porte" partisi, sistemler arası süreklilik |
+| Geç başlayan portede ölçü kayması | m86 | Porte sistemin ortasından başlıyordu | Ölçüler sağa hizalanıyor |
+| Nota okuma hatası (homr) | birkaç nota | Model hatası (sık çizgili sayfa, küçük nota) | değişmedi; kalan hatanın tamamı bu sınıf |
+
+Sonuç: koro doğruluğu %70,4 → %100, parti eşleme %58,5 → %100. Diğer eserler: Viva La Vida %98, Brahms Op. 52
+%97,7 (kalan: soprano ve basta tek tük nota okuma hatası), Bisiklet SSATB %99,3, Kırlara Doğru %100.
+
+**homr 617 ve Audiveris yeniden değerlendirmesi yapılmadı.** Gerekçe: (1) homr 617 yeni bir sembol sözlüğü
+getiriyor; Kotlin çözücünün yeniden yazılması gerekir. (2) Audiveris masaüstü Java uygulaması; telefonda
+çalışmaz, yalnız şefin bilgisayarında seçenek olabilir. (3) Kalan hataların tamamı nota okuma sınıfında ve
+566 ile hedef (koro ≥ %97) zaten tutuyor. İkisi de `docs/SONRAKI-ADIMLAR.md`'de (5. ve 6. madde) duruyor;
+ölçüm düzeneği (`scripts/gercek_olcum.py`) hazır, model değişince aynı komutla önce/sonra alınır.
+
 ## Kaynaklar
 
 - homr: https://github.com/liebharc/homr (Changelog: 617 modeli, kirişler, oktav anahtarları)
