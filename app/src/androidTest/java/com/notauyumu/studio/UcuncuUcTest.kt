@@ -229,4 +229,20 @@ class UcuncuUcTest {
         assertTrue("paket kitaplığa eklenmedi", yeni.isNotEmpty())
         yeni.forEach { lib.delete(it.id) }
     }
+
+    /** 2.8: hoparlör modu değerlendiricisinin cihazdaki işlemci yükü. */
+    @Test fun t14_hoparlorDegerlendiricisiCihazda() {
+        val s = demo(); val parti = s.lines[0]
+        val sr = 22050
+        val ses = render(s, sr).let { x -> FloatArray(30 * sr) { x[it % x.size] } }
+        val kal = com.notauyumu.core.hoparlor.Kalibrasyon.coz(com.notauyumu.core.hoparlor.Kalibrasyon.sinyal(sr).let { x -> FloatArray(x.size + sr / 4) { if (it >= 2600 && it - 2600 < x.size) x[it - 2600] * 0.3f else 0f } }, sr)
+        val mix = MixSettings(ownGain = 0f, othersGain = 0.2f, metronome = false, countIn = false, startingPitch = false, hoparlorTinisi = true)
+        val d = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, kal, parti, ArrangementBuilder.build(s, parti.id, mix, 0.0, s.durationSec).events, 0.0)
+        val t0 = System.currentTimeMillis()
+        var i = 0
+        while (i < ses.size) { val e = minOf(ses.size, i + 512); d.isle(ses.copyOfRange(i, e), ses.copyOfRange(i, e)); i = e }
+        val ms = System.currentTimeMillis() - t0
+        log("hoparlör değerlendirici: 30 sn ses $ms ms (gerçek zaman oranı %.3f), kalibrasyon gecikmesi %.3f sn".format(ms / 30000.0, kal.gecikmeSn))
+        assertTrue("gerçek zaman oranı ${ms / 30000.0}", ms < 30000 * 0.5)
+    }
 }
