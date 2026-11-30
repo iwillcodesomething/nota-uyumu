@@ -17,7 +17,7 @@ interface Ozet {
 interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
   zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null; egilimMetni: string | null
-  sesliOran: number; notaSayisi: number
+  sesliOran: number; notaSayisi: number; degerlendirilenOran?: number
 }
 
 let ayarlar: Ayarlar = { ...db.VARSAYILAN_AYARLAR }
@@ -359,6 +359,7 @@ async function calis(dinle: boolean) {
     } catch { bildir('Çalışma sesi bu tarayıcıda açılamadı; yerine notalardan üretilen ses çalacak.') }
   }
   const canli: Canli[] = []
+  let puanYok = false
   let sonCent = NaN
   const notalar = calisma.notalar()
   const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string]>
@@ -370,8 +371,13 @@ async function calis(dinle: boolean) {
     piyano: ayarlar.piyano,
     eslik, eslikDuzeyi: ayarlar.eslik, eslikKayma: (s.eser.ses?.kayma ?? 0) * 100 / ayarlar.tempo,
     gecikmeSn: ayarlar.gecikmeMs / 1000,
-    olcum: (t, midi) => {
-      const d = calisma.ornekEkle(t, midi)
+    hoparlor,
+    hoparlorDurumu: (durum, yok) => {
+      puanYok = yok
+      const el = document.getElementById('durum'); if (el) el.textContent = `Hoparlör modu: ${durum}. Kendi partin çalmaz.`
+    },
+    olcum: (t, midi, guv = true) => {
+      const d = calisma.ornekEkleG(t, midi, guv)
       canli.push({ t, midi: calisma.gosterilenMidi, derece: d })
       if (canli.length > 4000) canli.splice(0, 1000)
       sonCent = calisma.sonCent
@@ -386,7 +392,7 @@ async function calis(dinle: boolean) {
       <div class="alt" id="olcu" aria-live="off"></div></div>
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
     <canvas class="serit" id="serit" aria-label="Kayan porte: hedef notalar ve senin sesin"></canvas>
-    <div class="gosterge"><span class="alt" id="durum">${dinle ? 'Kendi partin önde çalıyor.' : hoparlor ? 'Hoparlörde kendi partin çalmaz; ilk notan ön sayımda verilir.' : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
+    <div class="gosterge"><span class="alt" id="durum">${dinle ? 'Kendi partin önde çalıyor.' : hoparlor ? 'Hoparlör modu: ses ayarlanıyor… Kısa bir tarama sesi duyacaksın.' : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
     <div class="ilerleme"><div id="ilerleme"></div></div>
     <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? 'Durdur' : 'Bitir'}</button></div></div>
   `)
@@ -423,6 +429,7 @@ async function calis(dinle: boolean) {
     const son = yeni.eserZamani()
     yeni.durdur(); oturum = null
     if (dinle) return void eserEkrani()
+    if (puanYok) { bildir('Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.'); return void eserEkrani() }
     if (son - calisma.baslangic < 1.5 || calisma.ornekSayisi === 0) {
       bildir('Değerlendirmek için biraz daha uzun söyle.')
       return void eserEkrani()
@@ -524,6 +531,7 @@ function sonucEkrani() {
     <p>${esc(hukum(r.genel))} ${r.olculer.length ? `${r.olculer.length} ölçünün ${temiz} tanesinde perde yerindeydi.` : ''}</p>
     ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">Bu partideki en iyi sonucun.</p>` : ''}
     ${r.egilimMetni ? `<div class="not-kutusu">${esc(r.egilimMetni)}</div>` : ''}
+    ${(r.degerlendirilenOran ?? 1) < 0.999 ? `<div class="not-kutusu">Hoparlör yüzünden notaların %${Math.round(100 - (r.degerlendirilenOran ?? 1) * 100)}'i güvenle değerlendirilemedi. Puan yalnız değerlendirilen %${Math.round((r.degerlendirilenOran ?? 1) * 100)}'ten hesaplandı. Tam değerlendirme için kulaklık tak.</div>` : ''}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">Mikrofon seni notaların yalnız %${Math.round(r.sesliOran * 100)}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</div>` : ''}
     <h2 class="ara">Ölçüler</h2>
     <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="Ölçü ${esc(m.etiket)}: yüzde ${Math.round(m.dogruluk * 100)}. Yalnız bu ölçüyü çalış"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 10%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
