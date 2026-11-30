@@ -119,5 +119,84 @@
     "olcu": 103
    }
   }
+ },
+ {
+  "tarih": "2026-11-30 17:50",
+  "etiket": "A1: porte rolü + DP eşleme",
+  "eserler": {
+   "jentends_le_moulin": {
+    "tur": "piyanolu",
+    "sayfa": 12,
+    "sure_sayfa": 3.5,
+    "hata": null,
+    "ses_partisi": 3,
+    "eslik_partisi": 2,
+    "olcu": 97,
+    "koro_dogruluk": 1.0,
+    "partiler": {
+     "S": 1.0,
+     "A": 1.0,
+     "D": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "1-18,86-97"
+   },
+   "10.s_n_f_c_ok_sesli_koro_10": {
+    "tur": "koro",
+    "sayfa": 1,
+    "sure_sayfa": 4.0,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 0,
+    "olcu": 10,
+    "koro_dogruluk": 1.0,
+    "partiler": {
+     "S": 1.0,
+     "A": 1.0,
+     "T": 1.0,
+     "B": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "tümü"
+   },
+   "Viva-La-Vida": {
+    "tur": "piyanolu",
+    "sayfa": 11,
+    "sure_sayfa": 6.0,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 105
+   },
+   "Bisiklet_SSATB": {
+    "tur": "koro",
+    "sayfa": 12,
+    "sure_sayfa": 3.2,
+    "hata": null,
+    "ses_partisi": 5,
+    "eslik_partisi": 0,
+    "olcu": 102
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "tur": "piyanolu",
+    "sayfa": 2,
+    "sure_sayfa": 7.9,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 4,
+    "olcu": 39
+   },
+   "Jennifer-Lucy-Cook-Time": {
+    "tur": "piyanolu",
+    "sayfa": 20,
+    "sure_sayfa": 3.9,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 59
+   }
+  }
  }
 ]
