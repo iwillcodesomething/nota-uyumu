@@ -87,7 +87,17 @@ class TempoHaritasiTest {
         val act = OrtBasicPitchModel(model.readBytes()).use { BasicPitch.run(it, audio) }
         val match = ScoreAligner.alignAnyKey(s, act) ?: error("hizalanamadı")
         val kaba = ScoreAligner.retime(ScoreAligner.transpose(s, match.semitones), match.alignment)
-        val retimed = if (System.getenv("TEMPO_INCELTME") == "0") kaba else ScoreAligner.refineOnsets(kaba, act)
+        // Tepe eşiği farklı işlemcilerdeki küçük model çıktısı farklarını taklit edecek biçimde oynatılır;
+        // sonuç her eşikte hedefi tutmalıdır (CI'de bir kez p95 = 229 ms görülen kararsızlığın koruması).
+        // Ayrıca etkinleşmelere ±%10 tohumlu gürültü eklenir (farklı işlemci/iş parçacığı sayısında model çıktısı).
+        val esikler = if (System.getenv("TEMPO_INCELTME") == "0") listOf(-1f) else listOf(0.3f, 0.25f, 0.35f, 0.4f, 1.1f, 2.1f, 3.1f)
+        for (esik in esikler) {
+        val gurultulu = if (esik > 1f) {
+            val rnd = java.util.Random(esik.toLong())
+            fun g(a: Array<FloatArray>) = Array(a.size) { i -> FloatArray(a[i].size) { j -> (a[i][j] * (1f + 0.1f * (rnd.nextFloat() * 2 - 1))).coerceIn(0f, 1f) } }
+            BasicPitch.Activations(act.nFrames, g(act.note), g(act.onset))
+        } else act
+        val retimed = if (esik < 0) kaba else ScoreAligner.refineOnsets(kaba, gurultulu, minPeak = if (esik > 1f) 0.3f else esik)
         val errs = ArrayList<Double>(); val afterFermata = ArrayList<Double>()
         for ((li, l) in retimed.lines.withIndex()) {
             val truth = recorded.lines[li].notes
@@ -106,11 +116,12 @@ class TempoHaritasiTest {
         errs.sort(); afterFermata.sort()
         val med = errs[errs.size / 2]; val p95 = errs[(errs.size * 0.95).toInt().coerceAtMost(errs.size - 1)]
         val medF = if (afterFermata.isEmpty()) Double.NaN else afterFermata[afterFermata.size / 2]
-        println("TEMPO_HARITASI notalar=${errs.size} medyan=%.0f ms p95=%.0f ms fermata_sonrasi_medyan=%.0f ms maliyet=%.3f".format(med, p95, medF, match.alignment.cost))
-        File("build/tempo-haritasi.txt").writeText("medyan=%.0f p95=%.0f fermata_sonrasi=%.0f notalar=%d\n".format(med, p95, medF, errs.size))
+        println("TEMPO_HARITASI esik=$esik notalar=${errs.size} medyan=%.0f ms p95=%.0f ms fermata_sonrasi_medyan=%.0f ms maliyet=%.3f".format(med, p95, medF, match.alignment.cost))
+        if (esik == esikler[0]) File("build/tempo-haritasi.txt").writeText("medyan=%.0f p95=%.0f fermata_sonrasi=%.0f notalar=%d\n".format(med, p95, medF, errs.size))
         // Gerileme koruması (hedef: medyan ≤ 60 ms, %95 ≤ 150 ms)
-        assertTrue("medyan $med ms", med <= 60.0)
-        assertTrue("p95 $p95 ms", p95 <= 150.0)
+        assertTrue("eşik $esik medyan $med ms", med <= 60.0)
+        assertTrue("eşik $esik p95 $p95 ms", p95 <= 150.0)
         assertTrue("fermata sonrası $medF ms", medF <= 80.0)
+        }
     }
 }
