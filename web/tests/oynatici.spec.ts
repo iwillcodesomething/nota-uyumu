@@ -47,7 +47,7 @@ test('dinleme başlar, ilerler ve durdurulur', async ({ page }) => {
   await page.getByRole('button', { name: '▶ Dinle' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
   await expect.poll(async () => page.locator('#ilerleme').evaluate((e) => parseFloat((e as HTMLElement).style.width)), { timeout: 15_000 }).toBeGreaterThan(5)
-  await page.getByRole('button', { name: 'Durdur' }).click()
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
 })
 
