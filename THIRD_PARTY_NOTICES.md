@@ -30,6 +30,21 @@ Bittner, R. M., Bosch, J. J., Rubinstein, D., Meseguer-Brocal, G., & Ewert, S. (
 
 Modeli telefonda çalıştırmak için kullanılır. https://github.com/microsoft/onnxruntime
 
+## Atkinson Hyperlegible Next — Braille Institute of America (SIL Open Font License 1.1)
+
+Arayüz yazı tipi. Android: `app/src/main/res/font/atkinson_*.ttf`; web: `web/src/yazi/atkinson-*.woff2` (yalnız
+Türkçe ve Latin karakter alt kümesi, `pyftsubset` ile). Lisans metni: `web/public/yazi/OFL.txt`. Yazı tipi
+yeniden adlandırılmadı ve tek başına satılmıyor.
+
+## homr modellerinin kopyası
+
+`homr-modelleri-566` GitHub sürümündeki ONNX dosyaları homr'un kendi sürümündeki dosyaların değiştirilmemiş
+kopyasıdır (AGPL-3.0, yukarıda). Kaynak: https://github.com/liebharc/homr/releases/tag/onnx_checkpoints
+
+## axe-core — Deque Systems (MPL-2.0)
+
+Yalnız geliştirme sırasında erişilebilirlik denetiminde kullanılır (`web/tests/erisilebilirlik.mjs`); uygulamaya girmez.
+
 ## Web oynatıcı (web/)
 
 Web oynatıcı nota okuma (homr) ve ses çözümleme (Basic Pitch) **içermez**; yalnızca hazırlanmış Koro Paketlerini çalar.
