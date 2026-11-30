@@ -24,6 +24,9 @@
 | 8 | Yayın: imzalı APK + canlı web + Türkçe sürüm notları | | sürüm 2.3.0, `assets/yenilikler.txt` + Yenilikler penceresi; web'e eklenecek; Pages Ekrem'de |
 | 9a | Skill'ler kurulu, kanıtlı | | **yapıldı**: `docs/SKILLS.md` |
 | 9b | Tasarım ve metin, önce/sonra | | **yapıldı**: `docs/TASARIM.md`, `docs/ekranlar/` (web + Android, iki tema), axe 8 → 0 ihlal |
+| E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | başlamadı (Görev 2 kapanınca) |
+| E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | başlamadı |
+| E3 | Ek görev raporu (§3): .nuk değişikliği ve hoparlör güvenilirliği sade dille | | başlamadı |
 | 9 | Belgeler | | KARARLAR, OMR-ARASTIRMA, PAKET-BICIMI, THIRD_PARTY_NOTICES, kılavuzlar güncellenecek |
 
 ## Koro v1 (tamamlandı) — özet
@@ -35,6 +38,8 @@ PR #4 ve #5 ile `main`'e girdi; v2.2.38 imzalı APK yayımlandı. Koro Paketi (`
 C maddeleri. Yapıldı (commit 1ab1f81): Vazgeç (uzun işlemler), düzeltme taslağı, sürüm 2.3.0, Yenilikler, Sorun bildir (Android).
 
 ## Sıradaki adımlar
+
+0. **EK GÖREV** `docs/GOREV-2-EK.md` (öncelikli; aşağıdaki Görev 2 kapanışı bitince başla): önce .nuk akışı, sonra hoparlörle puanlama. Tahmin: 1–1,5 sa + 8–12 sa.
 
 1. Web: Yenilikler (`app/src/main/assets/yenilikler.txt`'i `?raw` ile içe al), sürüm satırı, Sorun bildir; package.json sürümü 2.3.0.
 2. Otomatik gecikme ölçümü (tıklama çal, mikrofonla kaydet, gecikmeyi bul; çekirdek fonksiyon + Android + web), 20+ sayfa ve 10+ dk ses sağlamlık testleri, `cihaz-testi.yml` senaryoları (paket, dinle, yavaşlat, eşlik) ve dalı tetikleme.
