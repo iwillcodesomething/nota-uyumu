@@ -55,12 +55,12 @@ for i, n in enumerate("SATB"):
     for mi, notes in enumerate(parts[n]):
         xml.append(f'<measure number="{mi+1}">')
         if mi == 0:
-            tr = "<transpose><diatonic>-7</diatonic><chromatic>-12</chromatic></transpose>" if n == "T" else ""
+            tr = ""  # Verovio, oktav anahtarında <pitch>'i çalan ses olarak çizer; <transpose> eklenmez
             xml.append(f"<attributes><divisions>4</divisions><key><fifths>-2</fifths></key><time><beats>3</beats><beat-type>4</beat-type></time><clef>{clefs[n]}</clef>{tr}</attributes>")
             if n == "S":
                 xml.append('<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>84</per-minute></metronome></direction-type><sound tempo="84"/></direction>')
         for m, (dur, typ, dot) in notes:
-            written = m + 12 if n == "T" else m
+            written = m
             st, al, octv = midi_to_xml(written)
             acc = ""
             if al != KEY_ALTERS.get(st, 0):
