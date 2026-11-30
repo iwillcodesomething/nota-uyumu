@@ -137,7 +137,7 @@ object MusicXmlParser {
             val beats = ArrayList<Double>()
             var q = m.startQ
             while (q < m.startQ + m.lengthQ - 1e-6) { beats += tempoMap.toSec(q); q += beatQ }
-            Measure(i + 1, m.label, tempoMap.toSec(m.startQ), tempoMap.toSec(m.startQ + m.lengthQ), beats)
+            Measure(i + 1, m.label, tempoMap.toSec(m.startQ), tempoMap.toSec(m.startQ + m.lengthQ), beats, m.lengthQ)
         }
 
         val lines = buildLines(raw, parts.map { partNames[it.getAttribute("id")] ?: "Parti" }, tempoMap)

@@ -68,4 +68,6 @@ data class Measure(
     val endSec: Double,
     /** Ölçüdeki vuruşların başlangıç saniyeleri (metronom için). */
     val beats: List<Double>,
+    /** Ölçünün çeyrek nota cinsinden uzunluğu (4/4 → 4, 6/8 → 3). 0: bilinmiyor (ses kaydından çıkarılmış). */
+    val quarters: Double = 0.0,
 )

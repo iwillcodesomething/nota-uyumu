@@ -225,7 +225,7 @@ object OmrScoreBuilder {
                 val len = if (lengths[j] > 0) lengths[j] else fallback
                 val beatQ = if (compoundAny && (len / 1.5) % 1.0 == 0.0) 1.5 else 1.0
                 val beats = generateSequence(0.0) { it + beatQ }.takeWhile { it < len - 1e-6 }.map { (globalQ + it) * secPerQ }.toList()
-                measures += Measure(measures.size + 1, "${measures.size + 1}", globalQ * secPerQ, (globalQ + len) * secPerQ, beats)
+                measures += Measure(measures.size + 1, "${measures.size + 1}", globalQ * secPerQ, (globalQ + len) * secPerQ, beats, len)
                 flat.forEachIndexed { staffIdx, f ->
                     val pi = system[staffIdx].first
                     if (pi !in 0 until partCount) return@forEachIndexed
