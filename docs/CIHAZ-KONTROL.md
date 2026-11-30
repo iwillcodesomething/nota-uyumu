@@ -87,6 +87,10 @@ Gerekenler: Telefon A (Nota Uyumu yüklü, kulaklık **takılı değil**), Telef
 | D4 | Bitince A'da sonuç ekranı → **Nota nota ayrıntıyı dışa aktar (CSV)** → bana gönder | CSV'de her nota için "değerlendirildi" ve "puan" | |
 | D5 | Aynısını A'nın ses düzeyi orta ve en yüksekte tekrarla (D2–D4), bir de yankılı bir odada | Ses çok yüksekse "Ses yüksek, biraz kıs" yazabilir | |
 | D6 | A'ya kablolu kulaklık tak, D2'yi tekrarla | "Kulaklık algılandı"; olağan değerlendirme | |
+| D7 | Kulaklıksız D2'yi başlat; şarkı sürerken kulaklığı tak (ya da Bluetooth kulaklığı bağla) | Durum satırı "Ses yolu değişti: puan için baştan başlat" olur; bitince puan yerine bu mesaj çıkar | |
+| D8 | Gürültülü bir ortamda (TV ya da sohbet açık) D2–D3 | "Ortam gürültülü: puan için kulaklık tak"; bitince puan gösterilmez | |
+| D9 | D2–D4'ü orta seviye bir Android'de de tekrarla (varsa) | CSV'nin ilk satırında `islemci_orani` ve `cihaz` yazar: işlemci yükü (0,05 = sesin %5'i kadar işlem süresi) | |
 
 Değerlendirme: `beklenen.md`'deki ✓ notalar "puan ≥ 0,5", ✗ notalar "puan < 0,5" olmalı (değerlendirilmeyenler
-hariç). Sonuçları gönderince eşikleri gerçek veriye göre ayarlayacağım.
+hariç). CSV'nin ilk satırı kalibrasyonu (gecikme, yankı, oda, bozulma, gürültü) ve işlemci yükünü içerir; ses
+kaydı içermez. Sonuçları gönderince eşikleri gerçek veriye göre ayarlayacağım.

@@ -440,7 +440,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = session
         val wasSing = mode == Mode.SING
         val puanYok = engine?.puanYok == true
-        sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) }
+        sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) + (engine?.islemciOrani?.let { o -> " islemci_orani=%.4f cihaz=%s".format(java.util.Locale.ROOT, o, android.os.Build.MODEL) } ?: "") }
         val durum = engine?.hoparlorDurumu
         stopEngine()
         if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: "Bu ortamda puan verilemedi; kulaklık tak."; return }
