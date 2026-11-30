@@ -23,13 +23,20 @@ await p.addInitScript(() => {
     }
   }
 })
+// Tam sayfa çekimde sabit öğeler (alt eylem çubuğu, bildirim) sayfanın ortasına düşer; çekimden önce
+// bildirim gizlenir ve alt çubuk akışa alınır. Uygulamanın kendisi değişmez.
+async function tamSayfa(path) {
+  const st = await p.addStyleTag({ content: '.alt-cubuk{position:static!important} main{padding-bottom:0!important} #bildirim{display:none!important}' })
+  await p.screenshot({ path, fullPage: true })
+  await st.evaluate((e) => e.remove())
+}
 await p.goto('http://localhost:4173/'); await p.waitForLoadState('networkidle')
-await p.screenshot({ path: `${out}/web-0-bos-kitaplik.png`, fullPage: true })
+await tamSayfa(`${out}/web-0-bos-kitaplik.png`)
 await p.locator('#paket-sec').setInputFiles({ name: 'ornek.nuk', mimeType: 'application/octet-stream', buffer: readFileSync('public/ornek.nuk') })
 await p.waitForSelector('body[data-ekran=eser]'); await p.waitForTimeout(300)
-await p.screenshot({ path: `${out}/web-2-eser.png`, fullPage: true })
+await tamSayfa(`${out}/web-2-eser.png`)
 await p.locator('#geri').click(); await p.waitForTimeout(200)
-await p.screenshot({ path: `${out}/web-1-kitaplik.png`, fullPage: true })
+await tamSayfa(`${out}/web-1-kitaplik.png`)
 await p.locator('.eser').first().click(); await p.waitForSelector('body[data-ekran=eser]')
 await p.evaluate(() => { const r = document.querySelector('#gecikme'); r.value = '0'; r.dispatchEvent(new Event('change')) })
 await p.locator('#soyle').click()
@@ -37,6 +44,6 @@ await p.waitForTimeout(9000)
 await p.screenshot({ path: `${out}/web-3-calisma.png` })
 await p.waitForSelector('body[data-ekran=sonuc]', { timeout: 60000 })
 await p.waitForTimeout(400)
-await p.screenshot({ path: `${out}/web-4-sonuc.png`, fullPage: true })
+await tamSayfa(`${out}/web-4-sonuc.png`)
 await b.close()
 console.log('ekranlar →', out)

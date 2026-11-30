@@ -99,6 +99,7 @@ class TempoHaritasiTest {
         } else act
         val retimed = if (esik < 0) kaba else ScoreAligner.refineOnsets(kaba, gurultulu, minPeak = if (esik > 1f) 0.3f else esik)
         val errs = ArrayList<Double>(); val afterFermata = ArrayList<Double>()
+        val kotu = ArrayList<String>()
         for ((li, l) in retimed.lines.withIndex()) {
             val truth = recorded.lines[li].notes
             // retime notaları ölçü sırası korunarak eşleşir: aynı ölçü + aynı sıra
@@ -109,11 +110,16 @@ class TempoHaritasiTest {
                 ts.zip(gs).forEach { (t, g) ->
                     val e = abs(g.startSec - t.startSec) * 1000
                     errs += e
+                    if (e > 100) {
+                        val k = kaba.lines[li].notes.firstOrNull { it.measureIndex == g.measureIndex && it.midi - g.midi == 0 && abs(it.startSec - g.startSec) < 1.0 }
+                        kotu += "parti=$li olcu=$mi midi=${t.midi} gercek=%.3f bulunan=%.3f kaba=%.3f".format(t.startSec, g.startSec, k?.startSec ?: Double.NaN)
+                    }
                     if (t.startSec > w(fermataAt) + 1.5 && t.startSec < w(fermataAt) + 6) afterFermata += e
                 }
             }
         }
         errs.sort(); afterFermata.sort()
+        kotu.take(12).forEach { println("TEMPO_KOTU $it") }
         val med = errs[errs.size / 2]; val p95 = errs[(errs.size * 0.95).toInt().coerceAtMost(errs.size - 1)]
         val medF = if (afterFermata.isEmpty()) Double.NaN else afterFermata[afterFermata.size / 2]
         println("TEMPO_HARITASI esik=$esik notalar=${errs.size} medyan=%.0f ms p95=%.0f ms fermata_sonrasi_medyan=%.0f ms maliyet=%.3f".format(med, p95, medF, match.alignment.cost))
