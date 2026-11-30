@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, esnet, notaOzeti, perdeAdi } from './core'
+import { Calisma, DokunTempo, esnet, notaOzeti, perdeAdi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -174,6 +174,7 @@ async function eserEkrani() {
     <div class="kart">
       <label class="alan" for="tempo">Tempo <span class="deger">%${ayarlar.tempo}${o.tempo > 0 && !o.kayittan ? `  ·  ♩ = ${bpm}` : ''}</span></label>
       <input id="tempo" type="range" min="40" max="130" step="5" value="${ayarlar.tempo}">
+      ${o.kayittan ? '<p class="alt">Orijinal tempo: notalar, metronom ve puanlama çalışma sesindeki zamanlamayı izler (yavaşlama ve duraklamalar dâhil).</p>' : `<button class="dugme ikincil tam" id="dokun-tempo">Tempoyu vuruşlara dokunarak ver</button>`}
       ${o.olculer.length > 1 ? `
       <label class="alan">Ölçüler <span class="deger">${tumu ? `Tümü (${esc(o.olculer[0])}–${esc(o.olculer[o.olculer.length - 1])})` : `${esc(o.olculer[s.ilk - 1])} – ${esc(o.olculer[s.son - 1])}`}</span></label>
       <div class="satir">
@@ -220,6 +221,16 @@ async function eserEkrani() {
   }))
   const aralik = (id: string, fn: (v: number) => void) => on(id, 'change', (e) => { fn(Number((e.target as HTMLInputElement).value)); ayarKaydet(); void eserEkrani() })
   aralik('#tempo', (v) => { ayarlar.tempo = v })
+  const dt = new DokunTempo()
+  on('#dokun-tempo', 'click', (e) => {
+    const bpm = dt.dokun(performance.now() / 1000)
+    const b = e.currentTarget as HTMLButtonElement
+    if (isNaN(bpm)) { b.textContent = `Vuruşlara dokunmaya devam et (${dt.sayi})`; return }
+    if (o.tempo > 0) ayarlar.tempo = Math.min(130, Math.max(40, Math.round(bpm / o.tempo * 20) * 5))
+    b.textContent = `♩ = ${Math.round(bpm)} · tempo %${ayarlar.tempo}`
+    ayarKaydet()
+    const r = document.querySelector<HTMLInputElement>('#tempo'); if (r) r.value = String(ayarlar.tempo)
+  })
   aralik('#kendi', (v) => { ayarlar.kendi = v })
   aralik('#diger', (v) => { ayarlar.diger = v })
   aralik('#piyano', (v) => { ayarlar.piyano = v })

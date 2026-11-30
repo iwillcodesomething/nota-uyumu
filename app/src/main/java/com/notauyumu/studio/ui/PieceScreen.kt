@@ -120,6 +120,7 @@ fun PieceScreen(vm: AppViewModel) {
                     Text("$bpm", style = MaterialTheme.typography.titleLarge, color = Palette.Amber)
                     TextButton(onClick = { vm.setBaseTempo(bpm + 5) }) { Text("+5", color = Palette.Amber) }
                 }
+                TapTempoButton { vm.setBaseTempo(it) }
             }
             if (aligned) Text(
                 "Partiler notadan, zamanlama kayıttan geliyor: kayıt eşlik olarak senkron çalar. Uyum yüzdesi, notadaki seslerin kayıtta ne kadarının duyulduğunu gösterir; düşükse o partide nota okuma hatası olabilir.",
@@ -155,7 +156,8 @@ fun PieceScreen(vm: AppViewModel) {
             SectionLabel("Çalışma")
             SettingCard {
                 val bpm = (score.tempoBpm * p.tempoPercent / 100).roundToInt()
-                LabeledValue("Tempo", if (rec) "%${p.tempoPercent}" else "%${p.tempoPercent}  ·  ♩ = $bpm")
+                LabeledValue("Tempo", if (rec) (if (p.tempoPercent == 100) "Orijinal tempo" else "Orijinal tempo × %${p.tempoPercent}") else "%${p.tempoPercent}  ·  ♩ = $bpm")
+                if (rec) Text("Notalar, şerit ve puanlama çalışma sesindeki zamanlamayı izler; yavaşlamalar ve duraklamalar dâhil.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 Slider(
                     value = p.tempoPercent.toFloat(), onValueChange = { vm.updatePrefs(p.copy(tempoPercent = (it / 5).roundToInt() * 5)) },
                     valueRange = 40f..130f, steps = 17, colors = sliderColors(),
@@ -363,4 +365,18 @@ private fun ShareDialog(vm: AppViewModel, current: PieceEntry, onDismiss: () -> 
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
         containerColor = Palette.SurfaceHigh,
     )
+}
+
+/** Dokunarak tempo verme: vuruşlara en az 3 kez dokun; ♩/dk eserin temposu olur. */
+@Composable
+private fun TapTempoButton(onTempo: (Int) -> Unit) {
+    val tap = remember { com.notauyumu.core.TapTempo() }
+    var shown by remember { mutableStateOf<Int?>(null) }
+    OutlinedButton(
+        onClick = {
+            val bpm = tap.tap(System.nanoTime() / 1e9)
+            if (bpm != null) { shown = bpm.roundToInt(); onTempo(bpm.roundToInt()) }
+        },
+        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
+    ) { Text(shown?.let { "Vuruşlara dokun · ♩ = $it" } ?: "Tempoyu vuruşlara dokunarak ver") }
 }

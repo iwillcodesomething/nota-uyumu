@@ -24,6 +24,12 @@ data class ScoringSettings(
      */
     val adaptTuning: Boolean = true,
     val maxTuningCents: Double = 45.0,
+    /**
+     * Rubato toleransı (sn): şarkıcı notaya biraz geç girer ya da bir sonrakine biraz erken geçerse, notanın
+     * başındaki bu süre içinde bir önceki notanın, sonundaki bu süre içinde bir sonraki notanın perdesinde
+     * kalan ölçümler hata sayılmaz (değerlendirme dışı).
+     */
+    val timingToleranceSec: Double = 0.15,
 )
 
 /**
@@ -135,8 +141,11 @@ object Scorer {
             ::off
         }
 
-        for (group in groups) {
+        for ((gi, group) in groups.withIndex()) {
             val ref = group.first()
+            // Komşu notalar (rubato toleransı için): aynı partide hemen önceki ve sonraki nota grubu
+            val prev = groups.getOrNull(gi - 1)?.takeIf { ref.startSec - it.first().endSec < 0.3 }
+            val next = groups.getOrNull(gi + 1)?.takeIf { it.first().startSec - ref.endSec < 0.3 }
             // Atak payı: notanın ilk %20'si (en fazla 120 ms) ve son 40 ms değerlendirilmez.
             val grace = minOf(0.12, ref.durationSec * 0.2)
             val from = ref.startSec + grace
@@ -146,6 +155,12 @@ object Scorer {
             var hits = 0; var voiced = 0; var signed = 0.0
             for (p in window) {
                 val m = p.midi ?: continue
+                if (s.timingToleranceSec > 0) {
+                    fun near(g: List<Note>?) = g != null && g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents } &&
+                        group.none { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
+                    if (p.timeSec < ref.startSec + s.timingToleranceSec && near(prev)) continue
+                    if (p.timeSec > ref.endSec - s.timingToleranceSec && near(next)) continue
+                }
                 voiced++
                 val nearest = group.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }
                 val c = Pitch.centsOff(m, nearest.midi, s.forgiveOctave)
