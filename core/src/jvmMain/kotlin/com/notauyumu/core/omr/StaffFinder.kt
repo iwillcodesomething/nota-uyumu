@@ -52,6 +52,9 @@ class GrayImage(val width: Int, val height: Int, val pixels: ByteArray) {
  * Bulunan bir porte. Sayfa kıvrık ya da eğik olabileceği için üst/alt çizgi konumu
  * x'e göre değişir: [xs] noktalarında [tops]/[bottoms] ölçülmüştür, arası doğrusal.
  */
+/** Bir portenin sistem içindeki düzeni; bkz. [StaffFinder.layout]. */
+data class StaffLayout(val connectedBelow: Double, val startUnits: Double, val barlines: Int = 0)
+
 class Staff(val xs: DoubleArray, val tops: DoubleArray, val bottoms: DoubleArray, val unit: Double, val x0: Int, val x1: Int) {
     private fun interp(arr: DoubleArray, x: Double): Double {
         if (xs.size == 1) return arr[0]
@@ -336,6 +339,49 @@ object StaffFinder {
             }
         }
         return false
+    }
+
+    /**
+     * Sistem düzeni (porte rolü için): her portenin ölçü çizgilerinin bir alttaki porteye ne kadarı uzandığı
+     * (piyano ikilisinde ve bazı a cappella baskılarda çizgiler portelerin arasından geçer; şarkı sözü olan ses
+     * portelerinin arasında genellikle geçmez) ve portenin sistemin sol başından ne kadar sonra başladığı
+     * (sistemin ortasından eklenen solo/ossia porteler). Ayrıntı: docs/OMR-ARASTIRMA.md §8.
+     */
+    fun layout(img: GrayImage, system: List<Staff>): List<StaffLayout> {
+        val left = system.minOf { it.x0 }
+        return system.mapIndexed { k, s ->
+            val u = s.unit
+            val bars = barlines(img, s)
+            val conn = if (k + 1 < system.size && bars.isNotEmpty()) {
+                val n = system[k + 1]
+                bars.count { x ->
+                    val y0 = s.bottom(x.toDouble()).toInt() + 2; val y1 = n.top(x.toDouble()).toInt() - 2
+                    if (y1 <= y0) return@count true
+                    var dark = 0
+                    for (y in y0..y1) if ((-1..1).any { dx -> val xx = x + dx; xx in 0 until img.width && img[xx, y] < LINE_DARK }) dark++
+                    dark >= 0.9 * (y1 - y0 + 1)
+                }.toDouble() / bars.size
+            } else 0.0
+            StaffLayout(connectedBelow = conn, startUnits = (s.x0 - left) / u, barlines = bars.size)
+        }
+    }
+
+    /** Portenin ölçü çizgileri: üst çizgiden alt çizgiye kesintisiz koyu, en fazla ~0,6 birim kalın sütunlar. */
+    fun barlines(img: GrayImage, s: Staff): List<Int> {
+        val u = s.unit
+        val runs = ArrayList<IntArray>()
+        for (x in (s.x0 + (3 * u).toInt()) until (s.x1 - 1)) {
+            if (x !in 0 until img.width) continue
+            val t = s.top(x.toDouble()).roundToInt(); val b = s.bottom(x.toDouble()).roundToInt()
+            if (t < 0 || b >= img.height || b <= t) continue
+            var dark = 0
+            for (y in t..b) if (img[x, y] < LINE_DARK) dark++
+            if (dark >= 0.9 * (b - t + 1)) {
+                if (runs.isNotEmpty() && x - runs.last()[1] <= 2) runs.last()[1] = x else runs += intArrayOf(x, x)
+            }
+        }
+        val maxW = maxOf(3, (0.6 * u).toInt())
+        return runs.filter { it[1] - it[0] + 1 <= maxW }.map { (it[0] + it[1]) / 2 }
     }
 
     /**

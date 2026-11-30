@@ -28,8 +28,10 @@ object OmrPipeline {
             }
         }
         val systems = ArrayList<List<List<OmrSymbol>>>()
+        val layouts = ArrayList<List<StaffLayout>>()
         prepared.forEachIndexed { pi, (page, staves, sys) ->
             for (system in sys) {
+                layouts += StaffFinder.layout(page, system)
                 systems += system.map { st ->
                     progress(0.1f + 0.88f * done / total, "Sayfa ${pi + 1}: porte ${done + 1} / $total okunuyor${eta()}")
                     val symbols = reader.read(StaffFinder.modelInput(page, staves, staves.indexOf(st)))
@@ -38,7 +40,7 @@ object OmrPipeline {
                 }
             }
         }
-        val score = OmrScoreBuilder.build(title, systems)
+        val score = OmrScoreBuilder.build(title, systems, layouts = layouts)
         if (score.lines.isEmpty()) throw ScoreFormatException("Notalar okunamadı. Daha net bir görüntü deneyin.")
         progress(1f, "Hazır")
         return score
