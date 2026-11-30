@@ -18,3 +18,36 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 
 - Android SDK (platform 35, build-tools 35.0.0) `dl.google.com`'dan `/opt/android-sdk`'ya kuruldu; ağ izni için kişisel "nota-uyumu" bulut ortamı oluşturuldu.
 - Maven Central geçici hız sınırı verdiğinde, derleme doğrulaması GitHub Actions'a bırakılır; sınır aşılmaya çalışılmaz.
+
+## K-004 — Koro Paketi biçimi: zip + kendi JSON'umuz (30.11.2026)
+
+- **Karar:** `.nuk` = zip; `paket.json` manifest + eser başına `nota.json` (uygulamanın iç modeli) + isteğe bağlı MusicXML, ses, sayfa görüntüsü. Ayrıntı: `docs/PAKET-BICIMI.md`.
+- **Gerekçe:** MusicXML tek başına yetmiyor: kayda göre esnetilmiş zamanlama (nota + kayıt hizalaması) ve tekrarların açılmış hâli MusicXML'de kayıpsız taşınamaz. `nota.json` bunu birebir taşır; MusicXML yalnızca MuseScore'da açmak için eklenir.
+- **Bağımlılık yok:** JSON okuyucu/yazıcı ~150 satır, ortak Kotlin kodu; aynı kod Android'de ve tarayıcıda çalışır. Ölçüm: gidiş-dönüş testleri (`PaketTest`, `CommonCoreTest`, Playwright) bayt bayt aynı çıktı veriyor.
+
+## K-005 — Kotlin Multiplatform sınırı (30.11.2026)
+
+- **Ortak (`commonMain`, JVM + JS):** `Model`, `Pitch`, `Yin`, `PitchTracker`, `Scoring`, `Synth`, `paket/*` (JSON, manifest, nota kodlayıcı, MusicXML yazıcı), `edit/ScoreEditor`.
+- **Yalnız JVM (`jvmMain`):** `MusicXmlParser` (JVM DOM'una bağlı; web paket JSON'unu okuduğu için gerekmez), `omr/*`, `transcribe/*`, `align/*` (ONNX Runtime ve büyük modeller; web oynatıcı eser hazırlamaz), `PaketZip` (java.util.zip; web'de fflate).
+- **JS hedefi:** `js(IR)`, ES modülü + TypeScript tanımları; `@JsExport` cephesi `core/src/jsMain/.../WebCore.kt`. Web'e yalnızca metin, sayı ve tip dizileri geçer.
+- **wasmJs yerine js:** iOS Safari 16'da WasmGC yok; js hedefi tüm iPhone'larda çalışır.
+
+## K-006 — Paketteki ses: AAC (.m4a) (30.11.2026)
+
+- **Karar:** Çalışma sesi pakete AAC-LC, 22,05 kHz mono, 48 kbit/sn olarak girer (Android `MediaCodec`).
+- **Gerekçe:** AAC iPhone Safari, Android Chrome ve masaüstü tarayıcılarda `decodeAudioData` ile çözülür. Opus, eski iOS sürümlerinde (16 öncesi) güvenilir değil. 4 dakikalık kayıt ≈ 1,4 MB; WhatsApp sınırının (100 MB) çok altında.
+
+## K-007 — Web arayüzü: TypeScript + Vite, çerçevesiz (30.11.2026)
+
+- **Karar:** Görev tanımının önerdiği yol: TypeScript + Vite, sade DOM, Web Audio. Compose Multiplatform Web seçilmedi.
+- **Gerekçe:** Compose for Web (Wasm) iOS Safari'de WasmGC ister (Safari 18.2+); koristlerin bir kısmı daha eski iOS kullanır. Ayrıca indirme boyutu birkaç MB'tır; bu arayüz ~60 KB (+ Kotlin çekirdeği). Ölçülmeden seçilmedi; ölçüm için iPhone gerekir, bkz. `docs/CIHAZ-KONTROL.md`.
+- **Mikrofon:** `AudioWorklet` blokları ana iş parçacığına gelir, perde Kotlin `PitchTracker` (Android ile aynı YIN ayarları) ile bulunur. `pitchy` kullanılmadı; aynı algoritmanın iki uygulaması sonuçların platforma göre farklılaşmasına yol açardı (bkz. `docs/OMR-ARASTIRMA.md` §7).
+- **Eşlik:** Seçilen aralık Kotlin sentezleyiciyle tek seferde 22,05 kHz'te üretilir ve `AudioBuffer` olarak çalınır (4 dk ≈ 21 MB bellek). Tempo değişince yeniden üretilir; perde korunarak kayıt hızlandırma (SoundTouch) v1'de yok: kayıt yalnız %100 tempoda çalar (Android ile aynı davranış).
+
+## K-008 — Web'de kulaklık algılama (30.11.2026)
+
+- Tarayıcılar kulaklık takılı olup olmadığını söylemez. Android'deki otomatik davranış yerine "Kulaklık takılı" anahtarı var; kapalıyken söylerken kendi partin çalmaz (mikrofon kendi partini duyup "doğru" sanmasın).
+
+## K-009 — Service worker elle yazıldı (30.11.2026)
+
+- Workbox/vite-plugin-pwa yerine 30 satırlık bir service worker; derleme dosya listesini içine yazar. Gerekçe: bağımlılık ve sürüm riski yok, davranış tamamen okunabilir. Eserler service worker önbelleğinde değil IndexedDB'de; uygulama güncellense de eserler kalır.
