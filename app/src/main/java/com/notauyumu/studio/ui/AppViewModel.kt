@@ -349,7 +349,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stopEngine()
         if (s == null || abandon || !wasSing) { screen = Screen.Piece; return }
         val until = minOf(s.until, s.now)
-        if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = "Değerlendirme için biraz daha uzun söylemelisin."; return }
+        if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = "Değerlendirmek için biraz daha uzun söyle."; return }
         busy = true
         viewModelScope.launch {
             val r = withContext(Dispatchers.Default) {
@@ -498,7 +498,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val weak = r.weakestMeasures(3).joinToString(", ") { it.label }
                 share = ShareRequest(f, "image/png",
-                    "${p.score.title} · $line: %${(r.overall * 100).roundToInt()}" + if (weak.isNotEmpty()) " · zorlandığım ölçüler: $weak" else "")
+                    "${p.score.title}, $line: %${(r.overall * 100).roundToInt()}" + if (weak.isNotEmpty()) ". Zorlandığım ölçüler: $weak" else "")
             } catch (e: Exception) { message = "Kart hazırlanamadı." }
         }
     }

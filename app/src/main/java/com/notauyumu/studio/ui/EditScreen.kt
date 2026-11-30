@@ -82,7 +82,7 @@ fun EditScreen(vm: AppViewModel) {
             IconButton(onClick = { vm.undoEdit() }, enabled = ed.undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Outlined.Undo, "Geri al") }
             Button(
                 onClick = { vm.closeEditor(save = true) }, shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
                 modifier = Modifier.padding(end = 8.dp),
             ) { Text("Kaydet") }
         }
@@ -93,14 +93,14 @@ fun EditScreen(vm: AppViewModel) {
                 Text(
                     l.name.substringBefore(" · uyum") + if (bad > 0) "  ($bad)" else "",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (sel) Palette.Ink else Palette.Text,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) Palette.Amber else Palette.Surface)
+                    color = if (sel) Palette.OnAccent else Palette.Text,
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) Palette.Accent else Palette.Surface)
                         .clickable { ed.lineId = l.id; ed.selected = null }.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
         TextButton(onClick = { vm.toggleAccompaniment() }, modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(if (line.accompaniment) "Bu porte piyano değil, ses partisi" else "Bu porte piyano eşliği", color = Palette.Amber)
+            Text(if (line.accompaniment) "Bu porte piyano değil, ses partisi" else "Bu porte piyano eşliği", color = Palette.Accent)
         }
         Text(
             if (ed.act == null) "Bir notaya dokun, sonra alttaki düğmelerle düzelt. (Çalışma sesi eklenmediği için kayıtla karşılaştırma yok.)"
@@ -117,7 +117,7 @@ fun EditScreen(vm: AppViewModel) {
                 scope.launch { listState.animateScrollToItem((line.notes[next].measureIndex - 1).coerceAtLeast(0)) }
             },
             modifier = Modifier.padding(horizontal = 8.dp),
-        ) { Text("Sonraki kırmızı notaya git", color = Palette.Amber) }
+        ) { Text("Sonraki kırmızı notaya git", color = Palette.Accent) }
 
         LazyColumn(Modifier.weight(1f), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(score.measures, key = { i, _ -> i }) { mi, m ->
@@ -138,13 +138,13 @@ fun EditScreen(vm: AppViewModel) {
             Column(Modifier.fillMaxWidth().background(Palette.SurfaceHigh).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val beats = note.durationSec / ScoreEditor.beatSec(score, note)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${Pitch.name(note.midi)}  ·  ${formatBeats(beats)}  ·  ölçü ${score.measures.getOrNull(note.measureIndex - 1)?.label ?: note.measureIndex}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text("${Pitch.name(note.midi)}, ${formatBeats(beats)}, ${score.measures.getOrNull(note.measureIndex - 1)?.label ?: note.measureIndex}. ölçü", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     if (hint != null) Text(if (hint.support >= ScoreAligner.SUPPORT_OK) "kayıtta var" else "kayıtta yok", color = if (hint.support >= ScoreAligner.SUPPORT_OK) Palette.Hit else Palette.Miss, style = MaterialTheme.typography.labelMedium)
                 }
                 hint?.suggestion?.let { sug ->
                     Button(
                         onClick = { vm.edit { s -> ScoreEditor.shift(s, sel, sug - note.midi) } }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Palette.Hit, contentColor = Palette.Ink),
+                        colors = ButtonDefaults.buttonColors(containerColor = Palette.Hit, contentColor = Palette.OnAccent),
                     ) { Text("Kayıtta ${Pitch.name(sug)} duyuluyor — uygula") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -170,7 +170,7 @@ fun EditScreen(vm: AppViewModel) {
         onDismissRequest = { confirmLeave = false },
         title = { Text("Düzeltmeler kaydedilsin mi?") },
         text = { Text("Kaydetmezsen yaptığın değişiklikler kaybolur.") },
-        confirmButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = true) }) { Text("Kaydet", color = Palette.Amber) } },
+        confirmButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = true) }) { Text("Kaydet", color = Palette.Accent) } },
         dismissButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = false) }) { Text("Kaydetme", color = Palette.Miss) } },
         containerColor = Palette.SurfaceHigh,
     )
@@ -205,7 +205,7 @@ private fun MeasureRow(
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Ölçü $label", style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.weight(1f))
-            if (notes.isEmpty()) TextButton(onClick = onAdd) { Text("Nota ekle", color = Palette.Amber) }
+            if (notes.isEmpty()) TextButton(onClick = onAdd) { Text("Nota ekle", color = Palette.Accent) }
         }
         Spacer(Modifier.height(4.dp))
         val span = (endSec - startSec).coerceAtLeast(1e-3)
@@ -239,7 +239,7 @@ private fun MeasureRow(
                 val y = h - (n.midi - lo + 1) * rowH
                 val hint = hints?.getOrNull(i)
                 val color = when {
-                    i == selected -> Palette.Amber
+                    i == selected -> Palette.Accent
                     hint != null && hint.support < ScoreAligner.SUPPORT_OK -> Palette.Miss
                     hint != null -> Palette.Hit
                     else -> Palette.Target

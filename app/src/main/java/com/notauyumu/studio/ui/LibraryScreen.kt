@@ -94,7 +94,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Text("Nota Uyumu", style = MaterialTheme.typography.displaySmall, color = Palette.Text)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Partini seç, söyle; perdeni anında gör.",
+                "Partini dinle, söyle, nerede kaydığını gör.",
                 style = MaterialTheme.typography.bodyLarge, color = Palette.Muted,
             )
             Spacer(Modifier.height(20.dp))
@@ -104,11 +104,11 @@ fun LibraryScreen(vm: AppViewModel) {
                 onClick = { picker.launch(arrayOf("*/*")) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) {
                 Icon(Icons.Outlined.FileOpen, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Aç  ·  Koro Paketi, PDF ya da MusicXML", style = MaterialTheme.typography.labelLarge)
+                Text("Koro Paketi, PDF ya da MusicXML aç", style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -140,7 +140,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Spacer(Modifier.height(12.dp))
             PrivacyNote()
             Text(
-                "Nota okuma: homr (AGPL-3.0) · Ses çözümleme: Basic Pitch © Spotify (Apache-2.0)  ·  Lisanslar ve kaynak kodu",
+                "Açık kaynak (GNU AGPL-3.0). Nota okuma homr, ses çözümleme Basic Pitch. Lisanslar ve kaynak kodu",
                 style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
                 modifier = Modifier.clickable { showCredits = true }.padding(vertical = 8.dp),
             )
@@ -150,7 +150,7 @@ fun LibraryScreen(vm: AppViewModel) {
 
 @Composable
 fun SectionLabel(text: String) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
+    Text(text, style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
 }
 
 @Composable
@@ -161,13 +161,13 @@ private fun PieceCard(e: PieceEntry, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(if (e.isDemo) Palette.Amber.copy(alpha = 0.15f) else Palette.SurfaceHigh),
+            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(if (e.isDemo) Palette.Accent.copy(alpha = 0.15f) else Palette.SurfaceHigh),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.LibraryMusic, null, tint = if (e.isDemo) Palette.Amber else Palette.Muted) }
+        ) { Icon(Icons.Outlined.LibraryMusic, null, tint = if (e.isDemo) Palette.Accent else Palette.Muted) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = listOfNotNull(e.composer, e.lineNames.joinToString(" · ").takeIf { it.isNotEmpty() && !e.isDemo })
+            val sub = listOfNotNull(e.composer, e.lineNames.joinToString(", ").takeIf { it.isNotEmpty() && !e.isDemo })
             Text(sub.joinToString("  —  "), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Muted)
@@ -180,9 +180,9 @@ private fun HelpCard() {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface.copy(alpha = 0.6f)).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Lightbulb, null, tint = Palette.Amber, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.Lightbulb, null, tint = Palette.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Hangi notalar okunur?", style = MaterialTheme.typography.titleMedium)
+            Text("Hangi notalar okunur", style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -213,7 +213,7 @@ private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.Recor
                             SegmentedButton(
                                 selected = voices == n, onClick = { voices = n },
                                 shape = SegmentedButtonDefaults.itemShape(i, opts.size),
-                                colors = SegmentedButtonDefaults.colors(activeContainerColor = Palette.Amber.copy(alpha = 0.18f), activeContentColor = Palette.Amber, inactiveContainerColor = Palette.Surface),
+                                colors = SegmentedButtonDefaults.colors(activeContainerColor = Palette.Accent.copy(alpha = 0.18f), activeContentColor = Palette.Accent, inactiveContainerColor = Palette.Surface),
                                 icon = {},
                             ) { Text(label, maxLines = 1) }
                         }
@@ -223,7 +223,7 @@ private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.Recor
                 Text("Çözümleme tamamen telefonda yapılır; internet gerekmez.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(if (tutti) Library.RecordingKind.TUTTI else Library.RecordingKind.SINGLE, voices) }) { Text("Çözümle", color = Palette.Amber) } },
+        confirmButton = { TextButton(onClick = { onConfirm(if (tutti) Library.RecordingKind.TUTTI else Library.RecordingKind.SINGLE, voices) }) { Text("Çözümle", color = Palette.Accent) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
         containerColor = Palette.SurfaceHigh,
     )
@@ -234,8 +234,8 @@ private fun ChoiceRow(title: String, body: String, selected: Boolean, onClick: (
     val shape = RoundedCornerShape(14.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(if (selected) Palette.Amber.copy(alpha = 0.12f) else Palette.Surface)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Amber else Palette.Line, shape)
+            .background(if (selected) Palette.Accent.copy(alpha = 0.12f) else Palette.Surface)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
             .clickable(onClick = onClick).padding(12.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -255,7 +255,7 @@ internal fun ImportProgressDialog(title: String, fraction: Float, label: String)
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("$label…  %${(fraction * 100).toInt()}", style = MaterialTheme.typography.bodyLarge)
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Amber, trackColor = Palette.Line, drawStopIndicator = {})
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Accent, trackColor = Palette.Line, drawStopIndicator = {})
                 Text("Uzun kayıtlarda ve çok sayfalı notalarda birkaç dakika sürebilir. İnternet gerekmez.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             }
         },
@@ -291,9 +291,9 @@ private fun CreditsDialog(onDismiss: () -> Unit) {
 private fun PrepareCard(onStart: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface)
-            .border(1.dp, Palette.Amber.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).clickable(onClick = onStart).padding(16.dp),
+            .border(1.dp, Palette.Accent.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).clickable(onClick = onStart).padding(16.dp),
     ) {
-        Text("Eser hazırla", style = MaterialTheme.typography.titleMedium, color = Palette.Amber)
+        Text("Eser hazırla", style = MaterialTheme.typography.titleMedium, color = Palette.Accent)
         Spacer(Modifier.height(4.dp))
         Text(
             "Şef ya da hazırlayan kişi için. 1) PDF ya da fotoğraf seç  2) çalışma sesini seç  3) notaları kontrol et  4) Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.",
@@ -305,7 +305,7 @@ private fun PrepareCard(onStart: () -> Unit) {
 @Composable
 private fun PrivacyNote() {
     Text(
-        "Gizlilik: Ses kayıtların telefonundan çıkmaz. Söylediklerin yalnızca bu telefonda değerlendirilir; hiçbir sunucuya gönderilmez. Paylaştığın tek şey, kendi seçtiğin sonuç kartı ve paketlerdir.",
+        "Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider.",
         style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
         modifier = Modifier.padding(vertical = 4.dp),
     )
