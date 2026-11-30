@@ -124,8 +124,8 @@ object Scorer {
                 val key = (t * 2).toLong() // yarım saniyelik çözünürlük
                 return cache.getOrPut(key) {
                     val c = key / 2.0
-                    val lo = times.binarySearch(c - 6.0).let { if (it < 0) -it - 1 else it }
-                    val hi = times.binarySearch(c + 6.0).let { if (it < 0) -it - 1 else it }
+                    val lo = lowerBound(times, c - 6.0)
+                    val hi = lowerBound(times, c + 6.0)
                     if (hi - lo < 15) 0.0 else {
                         val v = DoubleArray(hi - lo) { devs[lo + it].second }; v.sort()
                         v[v.size / 2].coerceIn(-s.maxTuningCents, s.maxTuningCents)
@@ -160,7 +160,7 @@ object Scorer {
             group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size) }
         }
 
-        val measureResults = results.groupBy { it.note.measureIndex }.toSortedMap().map { (mi, rs) ->
+        val measureResults = results.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
             val byGroup = rs.distinctBy { it.note.chordGroup }
             val w = byGroup.sumOf { it.note.durationSec }
             val a = if (w > 0) byGroup.sumOf { it.accuracy * it.note.durationSec } / w else 0.0
@@ -175,6 +175,13 @@ object Scorer {
             tendencyCents = if (allSignedN >= 10) allSigned / allSignedN else null,
             voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,
         )
+    }
+
+    /** [key]'den büyük ya da eşit ilk elemanın sırası (sıralı dizi). */
+    private fun lowerBound(a: DoubleArray, key: Double): Int {
+        var lo = 0; var hi = a.size
+        while (lo < hi) { val mid = (lo + hi) ushr 1; if (a[mid] < key) lo = mid + 1 else hi = mid }
+        return lo
     }
 
     private fun samplesBetween(samples: List<PitchSample>, from: Double, to: Double): List<PitchSample> {

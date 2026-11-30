@@ -1,0 +1,172 @@
+@file:OptIn(ExperimentalJsExport::class)
+
+package com.notauyumu.core.web
+
+import com.notauyumu.core.ArrangementBuilder
+import com.notauyumu.core.Grade
+import com.notauyumu.core.MixSettings
+import com.notauyumu.core.Pitch
+import com.notauyumu.core.PitchSample
+import com.notauyumu.core.PitchTracker
+import com.notauyumu.core.Score
+import com.notauyumu.core.Scorer
+import com.notauyumu.core.ScoringSettings
+import com.notauyumu.core.SynthRenderer
+import com.notauyumu.core.TuningTracker
+import com.notauyumu.core.paket.Json
+import com.notauyumu.core.paket.KoroPaketi
+import com.notauyumu.core.paket.ScoreCodec
+import kotlin.math.abs
+
+/**
+ * Web oynatıcının Kotlin çekirdeğine açılan kapısı. Android ile aynı nota modeli, sentezleyici, perde bulucu
+ * ve puanlama kullanılır; JavaScript tarafına yalnızca metin (JSON), sayı ve Float32Array geçer.
+ */
+@JsExport
+object NotaCore {
+    const val SURUM: String = "1"
+
+    /** paket.json'u doğrular; normalleştirilmiş JSON döner. Geçersizse Türkçe mesajlı hata fırlatır. */
+    fun paketBilgisi(manifestJson: String): String = KoroPaketi.encodeManifest(KoroPaketi.decodeManifest(manifestJson))
+
+    /** nota.json'un kısa özeti: başlık, besteci, tempo, ölçüler, partiler (id, ad, aralık, nota sayısı), süre. */
+    fun notaOzeti(notaJson: String): String {
+        val s = ScoreCodec.decode(notaJson)
+        return Json.write(linkedMapOf(
+            "baslik" to s.title, "besteci" to s.composer, "tempo" to s.tempoBpm, "kayittan" to s.fromRecording,
+            "sure" to s.durationSec,
+            "olculer" to s.measures.map { it.label },
+            "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size) },
+        ))
+    }
+
+    fun perdeAdi(midi: Int): String = Pitch.name(midi)
+
+    /** Notanın paket biçiminde yeniden yazılmış hâli (gidiş-dönüş testi için). */
+    fun notaYenidenYaz(notaJson: String): String = ScoreCodec.encode(ScoreCodec.decode(notaJson))
+}
+
+/**
+ * Bir çalışma oturumu: seçilen parti, tempo ve ölçü aralığı. Eşliği üretir, canlı ölçümleri derecelendirir,
+ * sonunda raporu üretir. Zamanlar eser zamanıdır (saniye, seçilen tempoya göre ölçeklenmiş).
+ */
+@JsExport
+class Calisma(
+    notaJson: String,
+    private val lineId: String,
+    tempoYuzde: Int,
+    ilkOlcu: Int,
+    sonOlcu: Int,
+    toleransCent: Double,
+    oktavAffet: Boolean,
+) {
+    private val score: Score = ScoreCodec.decode(notaJson).let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
+    private val line = score.lines.firstOrNull { it.id == lineId } ?: throw IllegalArgumentException("Parti bulunamadı: $lineId")
+    private val first = ilkOlcu.coerceIn(1, score.measures.size)
+    private val last = sonOlcu.coerceIn(first, score.measures.size)
+    val baslangic: Double = score.measures[first - 1].startSec
+    val bitis: Double = score.measures[last - 1].endSec
+    private val settings = ScoringSettings(toleransCent, oktavAffet)
+    private val samples = ArrayList<PitchSample>()
+    private val tuning = TuningTracker(maxCents = settings.maxTuningCents)
+
+    /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
+    var oynatmaKaymasi: Double = baslangic; private set
+    var onSayimSn: Double = 0.0; private set
+    var sonCent: Double = Double.NaN; private set
+    var gosterilenMidi: Double = Double.NaN; private set
+
+    /**
+     * Eşliği tek seferde üretir (mono, [sampleRate]). [kendi]/[diger] 0..1 ses düzeyleri. Kendi partin kapalıysa
+     * ön sayımda yalnızca başlangıç notası verilir.
+     */
+    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean): FloatArray {
+        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim)
+        val arr = ArrangementBuilder.build(score, lineId, mix, baslangic, bitis)
+        oynatmaKaymasi = arr.scoreOffsetSec
+        onSayimSn = arr.countInSec
+        val total = (arr.lengthSec * sampleRate).toInt().coerceAtLeast(1)
+        val out = FloatArray(total)
+        val r = SynthRenderer(sampleRate, arr, mix)
+        val block = FloatArray(4096)
+        var pos = 0
+        while (pos < total) {
+            r.render(block)
+            val n = minOf(block.size, total - pos)
+            block.copyInto(out, pos, 0, n)
+            pos += n
+        }
+        return out
+    }
+
+    /** Partinin çizim için notaları: [başlangıç, süre, midi, ölçü sırası] dörtlüleri (düz dizi). */
+    fun notalar(): DoubleArray {
+        val out = ArrayList<Double>()
+        for (n in line.notes) { out += n.startSec; out += n.durationSec; out += n.midi.toDouble(); out += n.measureIndex.toDouble() }
+        return out.toDoubleArray()
+    }
+
+    /** Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket"], …]. */
+    fun olculer(): String = Json.write(score.measures.map { listOf(it.startSec, it.endSec, it.label) })
+
+    fun olcuEtiketi(t: Double): String = score.measureAt(t)?.label ?: ""
+
+    /**
+     * Mikrofon ölçümü ekler. [midi] NaN ise sessiz. Dönen değer: 0 doğru, 1 yakın, 2 uzak, 3 ses yok/hedef yok.
+     * [sonCent] ve [gosterilenMidi] (oktav katlanmış perde) güncellenir.
+     */
+    fun ornekEkle(t: Double, midi: Double): Int {
+        val m = if (midi.isNaN()) null else midi
+        samples += PitchSample(t, m)
+        val targets = Scorer.targetsAt(line, t)
+        if (m != null && targets.isNotEmpty()) {
+            tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
+        }
+        val g = Scorer.grade(m, targets.map { it.midi }, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
+        if (m != null && targets.isNotEmpty()) {
+            val nearest = targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) }
+            val c = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
+            sonCent = c
+            gosterilenMidi = if (settings.forgiveOctave) nearest.midi + c / 100.0 else m
+        } else {
+            sonCent = Double.NaN
+            gosterilenMidi = m ?: Double.NaN
+        }
+        return when (g) { Grade.HIT -> 0; Grade.NEAR -> 1; Grade.MISS -> 2; Grade.SILENT -> 3 }
+    }
+
+    /** O anki hedef notaların MIDI değerleri. */
+    fun hedefler(t: Double): IntArray = Scorer.targetsAt(line, t).map { it.midi }.toIntArray()
+
+    val ornekSayisi: Int get() = samples.size
+
+    /**
+     * Raporu JSON olarak üretir: genel (0..1), ölçüler [{sira, etiket, dogruluk}], en zor 3 ölçü, eğilim, sesli oran.
+     * [bitisAni]: değerlendirilecek son eser saniyesi (erken bitirildiyse).
+     */
+    fun degerlendir(bitisAni: Double): String {
+        val until = minOf(bitis, bitisAni)
+        val sorted = samples.sortedBy { it.timeSec }
+        val r = Scorer.evaluate(line, score.measures, sorted, settings, baslangic, until)
+        return Json.write(linkedMapOf(
+            "parti" to r.lineName,
+            "genel" to r.overall,
+            "olculer" to r.measures.map { linkedMapOf("sira" to it.measureIndex, "etiket" to it.label, "dogruluk" to it.accuracy) },
+            "zor" to r.weakestMeasures(3).map { linkedMapOf("sira" to it.measureIndex, "etiket" to it.label, "dogruluk" to it.accuracy) },
+            "egilimCent" to r.tendencyCents,
+            "egilimMetni" to Scorer.tendencyText(r.tendencyCents),
+            "sesliOran" to r.voicedRatio,
+            "notaSayisi" to r.notes.size,
+        ))
+    }
+}
+
+/** Mikrofon bloklarından perde ölçümü (Android ile aynı ayarlar). */
+@JsExport
+class PerdeBulucu(girisHizi: Int) {
+    private val t = PitchTracker(girisHizi)
+    val pencereSn: Double get() = t.windowSec
+    /** Ölçümler: [giriş örnek sırası (pencere sonu), midi ya da NaN] çiftleri. */
+    fun isle(blok: FloatArray): DoubleArray = t.push(blok)
+    fun sifirla() = t.reset()
+}
