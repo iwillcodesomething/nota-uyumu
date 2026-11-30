@@ -51,4 +51,7 @@ val webCekirdek by tasks.registering(Sync::class) {
     dependsOn("jsProductionLibraryCompileSync")
     from(layout.buildDirectory.dir("compileSync/js/main/productionLibrary/kotlin"))
     into(rootProject.layout.projectDirectory.dir("web/src/cekirdek"))
+    // Kotlin tanımları .d.ts adıyla üretir; TypeScript .mjs modülü için .d.mts arar.
+    rename { if (it == "nota-uyumu-core.d.ts") "nota-uyumu-core.d.mts" else it }
+    exclude("**/*.map")
 }
