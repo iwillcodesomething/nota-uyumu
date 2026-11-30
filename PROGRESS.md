@@ -7,6 +7,7 @@
 
 1. Skill'ler: `SessionStart` hook'u `scripts/skills_kur.sh`'i çalıştırır (`.claude/settings.json`). Hook çalışmadıysa elle çalıştır. Skill'ler `.claude/skills/` altındadır (git dışı); Skill aracında görünmüyorsa `SKILL.md`'yi Read ile okuyup uygula.
 2. Gerçek test dosyaları: `testdata-ozel/` (git dışı, **asla commit edilmez**). Bulut oturumu yeniden başlarsa bu klasör boş olur; Ekrem'in yüklediği PDF'ler `/root/.claude/uploads/<oturum>/` altındadır, `testdata-ozel/<ad>.pdf` olarak kopyala (dosya adındaki `xxxxxxxx-` önekini at). Doğru notalar `testdata-ozel/dogru/*.txt` (kaybolursa `docs/GERCEK-TEST-SONUCLARI.md`'deki kapsamla yeniden yazılmalı).
+2b. Gerçek ses kayıtları (Ek görev 3): `testdata-ozel/ses/` (git dışı). Oturum yeniden başlarsa `/root/.claude/uploads/31fa8276-c72a-5873-aaf7-767fae8e3ac6/` altındaki `*.wav, *.m4a, *.mp3` dosyalarını, adlarındaki `xxxxxxxx-` önekini atarak oraya kopyala. Orada da yoksa Ekrem'den yeniden yüklemesini iste.
 3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
 4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
@@ -27,6 +28,13 @@
 | E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | **yapıldı** (K-016): `.notauyumu`, eski `.nuk` açılır, yardım (Android + web), paylaşım metni; Playwright 3 uzantı testi, emülatör WhatsApp intent testi (t13) |
 | E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | başlamadı |
 | E3 | Ek görev raporu (§3): .nuk değişikliği ve hoparlör güvenilirliği sade dille | | başlamadı |
+| G3.1 | **Ek görev 3** (`docs/GOREV-2-EK3.md`) — ses envanteri: manifest (SHA-256, süre, hız, kanal), her ses PDF'iyle içerikten eşleşti; tür, parti(ler), ton farkı, kapsanan ölçüler, tempo; uygulamada otomatik özet + düzeltme | | başlamadı (PR + APK sonrası) |
+| G3.2 | Ölçüm düzeneği: eserin tamamında kayıtla uyum; başsız "Eser hazırla" ile elle düzeltme yükü **≤ %1**; doğru nota her eserde **≥ 32 ölçü** | | başlamadı |
+| G3.3 | Tempo (DoD 4) gerçek kayıtla: her kayıtta ≥ 3 bölüm (düz, rit./accel., fermata), çapraz doğrulanmış başlangıçlar; medyan ≤ 60 ms, %95 ≤ 150 ms; tek parti ve tutti ayrı; orijinal tempo %50/70/100 uçtan uca | | başlamadı |
+| G3.4 | Ayrı parti kayıtları: her kayıt kendi partisine hizalı, pakette parti kayıtları (geriye uyumlu), dinlemede kendi parti gerçek kayıttan, hoparlörde kendi kayıt hariç; ortak zaman ekseni | | başlamadı |
+| G3.5 | Puanlama gerçek kayıtla: doğru kayıt **≥ 95 puan**; enjekte hataların **≥ %99**'u yanlış sayılır; haksız ceza nedenleri sınıflı | | başlamadı |
+| G3.6 | Hoparlör deneyine gerçek kayıtlar (çalan: tutti/piyano/diğer partiler; korist: parti kaydı + hatalı kopyalar) | | başlamadı |
+| G3.7 | Rapor (sade dille) | | başlamadı |
 | 9 | Belgeler | | KARARLAR, OMR-ARASTIRMA, PAKET-BICIMI, THIRD_PARTY_NOTICES, kılavuzlar güncellenecek |
 
 ## Koro v1 (tamamlandı) — özet
@@ -39,6 +47,7 @@ C maddeleri. Yapıldı (commit 1ab1f81): Vazgeç (uzun işlemler), düzeltme tas
 
 ## Sıradaki adımlar
 
+0a. **Sıra (Ekrem, 30.11):** önce PR + main'e birleştirme + indirilebilir imzalı APK; sonra **Ek görev 3** (`docs/GOREV-2-EK3.md`, ses kayıtları); sonra hoparlör görevine (E2) dön.
 0. **EK GÖREV** `docs/GOREV-2-EK.md` (öncelikli; aşağıdaki Görev 2 kapanışı bitince başla): önce .nuk akışı, sonra hoparlörle puanlama. Tahmin: 1–1,5 sa + 8–12 sa.
 
 1. Web: Yenilikler (`app/src/main/assets/yenilikler.txt`'i `?raw` ile içe al), sürüm satırı, Sorun bildir; package.json sürümü 2.3.0.

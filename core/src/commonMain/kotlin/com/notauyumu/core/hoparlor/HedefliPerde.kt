@@ -1,0 +1,152 @@
+package com.notauyumu.core.hoparlor
+
+import com.notauyumu.core.Pitch
+import com.notauyumu.core.dsp.Fft
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.log2
+import kotlin.math.max
+import kotlin.math.pow
+
+/**
+ * Hedefi bilen perde tahmini (docs/GOREV-2-EK.md §2.5). Kör YIN yerine: o an söylenmesi gereken nota bilinir,
+ * koristin sesi yalnız hedefin harmonik bantlarında (±[aramaCent]) aranır. Hoparlörden o anda çalan perdelerin
+ * harmonikleriyle (bozulma payıyla 8. harmoniğe kadar) çakışan bantlar kullanılmaz. Bir bantta kanıt sayılmak için
+ * mikrofondaki güç, o bantta beklenen yankı + gürültünün [kanitDb] üstünde olmalı. Yeterli serbest bant yoksa
+ * an "değerlendirilemedi" sayılır: tahmin yapılmaz.
+ *
+ * Tek iş parçacığı; bir oturum için bir örnek. Ortak çekirdek: Android ve web (AudioWorklet) aynı kodu kullanır.
+ */
+internal var AYRINTI = false
+
+class HedefliPerde(
+    val sr: Int,
+    private val kal: Kalibrasyon.Sonuc?,
+    val pencere: Int = 2048,
+    private val kanitDb: Double = 10.0,
+    private val aramaCent: Double = 130.0,
+    private val cakismaCent: Double = 45.0,
+    private val enAzSerbest: Int = 2,
+    private val enAzKanit: Int = 2,
+    /** Çalan seslerin kaç harmoniği "dolu" sayılır (sentez tınısı + hoparlör bozulması). */
+    private val calanHarmonik: Int = 8,
+    /** Spektral tabana (gürültü) göre kanıt eşiği (dB). */
+    private val tabanKanitDb: Double = 15.0,
+    /** Hedefin alt harmoniklerinden (k ≤ 6, serbest olanlar) en az bu oranı kanıtlı olmalı; yoksa ses hedefte değil. */
+    private val butunluk: Double = 0.5,
+) {
+    private val fft = Fft(pencere)
+    private val w = DoubleArray(pencere) { 0.5 - 0.5 * cos(2 * PI * it / pencere) }
+    private val wEnerji = w.sumOf { it * it }
+    private val nb = pencere / 2 + 1
+    private val refTut = DoubleArray(nb) // yankı kuyruğu için sönümlü tepe tutucu
+    private val re = DoubleArray(pencere); private val im = DoubleArray(pencere)
+    private val pMik = DoubleArray(nb); private val pRef = DoubleArray(nb)
+    private val gurultu: Double = kal?.let { 10.0.pow(it.gurultuDb / 10) * wEnerji } ?: (1e-9 * wEnerji)
+
+    /** Bir karede ne bulunduğu: [midi] null = ses yok; [guvenilir] false = değerlendirilemedi. */
+    data class Kare(val midi: Double?, val guvenilir: Boolean, val serbest: Int, val kanit: Int, val ayrinti: String = "")
+
+    private fun spektrum(x: FloatArray, out: DoubleArray) {
+        for (i in 0 until pencere) { re[i] = x[i] * w[i]; im[i] = 0.0 }
+        fft.transform(re, im)
+        for (i in 0 until nb) out[i] = re[i] * re[i] + im[i] * im[i]
+    }
+
+    /**
+     * [mik]: mikrofon penceresi; [ref]: hoparlöre giden sinyalin aynı ana denk gelen penceresi (gecikme
+     * kalibrasyondan; kulaklıkta null). [hedefler]: o an söylenmesi gereken notalar (midi). [calanlar]: o an
+     * hoparlörden duyulan (yankı kuyruğu dâhil) perdeler. [adimSn]: ardışık çağrılar arası süre (kuyruk sönümü).
+     */
+    fun kare(mik: FloatArray, ref: FloatArray?, hedefler: IntArray, calanlar: IntArray, adimSn: Double): Kare {
+        spektrum(mik, pMik)
+        if (ref != null && kal != null) {
+            spektrum(ref, pRef)
+            val son = exp(-6.91 * adimSn / max(kal.rt60, 0.1))
+            for (i in 0 until nb) refTut[i] = max(pRef[i], refTut[i] * son)
+        }
+        if (hedefler.isEmpty()) return Kare(null, true, 0, 0)
+        val hedef = hedefler.max()
+        val f0 = Pitch.midiToFreq(hedef.toDouble())
+        val calanF = DoubleArray(calanlar.size) { Pitch.midiToFreq(calanlar[it].toDouble()) }
+        var serbest = 0; var altSerbest = 0; var altKanit = 0
+        val centler = ArrayList<Pair<Double, Double>>() // (cent, ağırlık)
+        var k = 1
+        while (k * f0 < minOf(5000.0, sr * 0.45) && k <= 12) {
+            val merkez = k * f0
+            val alt = merkez * 2.0.pow(-aramaCent / 1200); val ust = merkez * 2.0.pow(aramaCent / 1200)
+            // Çalan bir perdenin harmoniği bu bandın (çakışma payıyla) içinde mi?
+            val pay = 2.0.pow(cakismaCent / 1200)
+            val dolu = calanF.any { fc -> (1..calanHarmonik).any { m -> val h = m * fc; h >= alt / pay && h <= ust * pay } }
+            if (!dolu) {
+                serbest++
+                val b0 = maxOf(1, (alt * pencere / sr).toInt()); val b1 = minOf(nb - 2, (ust * pencere / sr).toInt() + 1)
+                var tepe = -1; var tv = 0.0
+                for (b in b0..b1) if (pMik[b] > tv) { tv = pMik[b]; tepe = b }
+                if (tepe > 0) {
+                    // Gürültü: karenin kendi tabanı (çevredeki binlerin medyanı) ve kalibrasyondaki taban; perdeli bir
+                    // kısmi bu tabanın belirgin üstündedir, nefes ve ünsüz gürültüsünün tepeleri değildir.
+                    val taban = max(gurultu, yerelTaban(tepe))
+                    val esik = max(beklenenYanki(tepe) * 10.0.pow(kanitDb / 10), taban * 10.0.pow(tabanKanitDb / 10))
+                    if (k <= 6) altSerbest++
+                    if (tv >= esik && pMik[tepe] >= pMik[tepe - 1] && pMik[tepe] >= pMik[tepe + 1] && !sizinti(tepe, tv)) {
+                        // Parabolik tepe (log güç)
+                        val a = ln(pMik[tepe - 1] + 1e-30); val b = ln(pMik[tepe] + 1e-30); val c = ln(pMik[tepe + 1] + 1e-30)
+                        val d = (a - 2 * b + c).let { if (abs(it) < 1e-12) 0.0 else 0.5 * (a - c) / it }.coerceIn(-0.5, 0.5)
+                        val fr = (tepe + d) * sr / pencere
+                        val cent = 1200 * log2(fr / merkez)
+                        if (abs(cent) <= aramaCent) { centler += cent to k.toDouble(); if (k <= 6) altKanit++ }
+                    }
+                }
+            }
+            k++
+        }
+        if (serbest < enAzSerbest) return Kare(null, false, serbest, centler.size)
+        if (centler.size < enAzKanit) return Kare(null, true, serbest, centler.size)
+        // Harmonik bütünlüğü: ses gerçekten hedefin çevresindeyse alt harmoniklerin çoğu kanıtlıdır. Başka bir
+        // perdedeki sesin (yanlış nota) üst harmonikleri hedefin birkaç harmoniğine rastlayabilir; o durumda ses
+        // "hedefte değil" sayılır (doğru sayılmaz).
+        if (altSerbest >= 2 && altKanit < butunluk * altSerbest) return Kare(null, true, serbest, centler.size)
+        // Ağırlıklı medyan (yüksek harmonik daha hassas); harmonikler birbirini tutmuyorsa ses yok sayılır
+        val s = centler.sortedBy { it.first }
+        val top = s.sumOf { it.second }
+        var acc = 0.0; var med = s.last().first
+        for ((c, wk) in s) { acc += wk; if (acc >= top / 2) { med = c; break } }
+        val uyan = s.filter { abs(it.first - med) <= 35 }
+        if (uyan.size < enAzKanit) return Kare(null, true, serbest, centler.size)
+        val ort = uyan.sumOf { it.first * it.second } / uyan.sumOf { it.second }
+        return Kare(hedef + ort / 100.0, true, serbest, uyan.size, if (AYRINTI) centler.joinToString { "k${it.second.toInt()}:${it.first.toInt()}" } + " alt=$altKanit/$altSerbest" else "")
+    }
+
+    /**
+     * Pencere sızıntısı: Hann penceresinin yan lobları ana lobdan en az 31 dB aşağıdadır. Yakında (±6 bin) bu
+     * tepeden 25 dB'den güçlü bir tepe varsa, bu "tepe" o güçlü sesin yan lobudur; kanıt sayılmaz.
+     */
+    private val tabanBuf = DoubleArray(33)
+    private fun yerelTaban(bin: Int): Double {
+        val a = maxOf(1, bin - 16); val b = minOf(nb - 1, bin + 16)
+        val n = b - a + 1
+        for (i in 0 until n) tabanBuf[i] = pMik[a + i]
+        tabanBuf.sort(0, n)
+        return tabanBuf[n / 2]
+    }
+
+    private fun sizinti(bin: Int, deger: Double): Boolean {
+        val sinir = deger * 10.0.pow(2.5)
+        for (j in maxOf(1, bin - 6)..minOf(nb - 1, bin + 6)) if (abs(j - bin) >= 2 && pMik[j] > sinir) return true
+        return false
+    }
+
+    private fun beklenenYanki(bin: Int): Double {
+        val k = kal ?: return 0.0
+        val bant = minOf(Kalibrasyon.BANT - 1, bin * Kalibrasyon.BANT / nb)
+        // Komşu bantların en büyüğü (sızıntı ve sönüm payı)
+        val g = maxOf(k.bantKazanci[bant], k.bantKazanci[maxOf(0, bant - 1)], k.bantKazanci[minOf(Kalibrasyon.BANT - 1, bant + 1)])
+        var r = refTut[bin]
+        if (bin > 0) r = max(r, refTut[bin - 1]); if (bin + 1 < nb) r = max(r, refTut[bin + 1])
+        return g * r
+    }
+}

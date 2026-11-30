@@ -13,7 +13,7 @@ class HoparlorDeneyiTest {
     private val eser = HoparlorDeneyi.eser()
 
     fun tablo(zincirler: List<Pair<String, Zincir>>, kosullar: List<Kosul>, tohum: Int): String {
-        val sb = StringBuilder("| Zincir | Koşul | Haksız ceza | Yanlışı doğru sayma | Kapsama (unison hariç) | Puan farkı medyan / %95 | Not (doğru/yanlış) |\n|---|---|---|---|---|---|---|\n")
+        val sb = StringBuilder("| Zincir | Koşul | Haksız ceza (hoparlör kaynaklı) | Yanlışı doğru sayma | Kapsama (unison hariç) | Puan farkı medyan / %95 | ±50 cent kulaklıkla aynı karar | Not (doğru/yanlış) |\n|---|---|---|---|---|---|---|---|\n")
         for ((ad, z) in zincirler) for (k in kosullar) {
             val sonuc = ArrayList<HoparlorDeneyi.NotaSonuc>(); val puan = ArrayList<Pair<Double, Double>>()
             for (p in eser.lines) for (t in 0 until tohum) {
@@ -21,8 +21,12 @@ class HoparlorDeneyiTest {
                 sonuc += s; puan += pp
             }
             val o = HoparlorDeneyi.ozet(sonuc, puan)
-            val satir = "| $ad | ${k.ad}${if (k.kendiCalar) " (kendi partisi çalıyor)" else ""} | %.1f%% | %.1f%% | %.0f%% | %.1f / %.1f | %d / %d |".format(
-                o.haksizCeza * 100, o.yanlisDogru * 100, o.kapsama * 100, o.puanFarkiMedyan, o.puanFarki95, o.doguNot, o.yanlisNot)
+            if (System.getenv("DETAY") == "1") sonuc.groupBy { it.hata }.forEach { (h, l) ->
+                val d = l.filter { it.karar != null }
+                println("DETAY $ad ${k.ad} $h n=${l.size} unison=${l.count { it.unison }} temiz_dogru=${l.count { it.temiz == true }} doğru_sayıldı=${d.count { it.karar == true }} yanlış_sayıldı=${d.count { it.karar == false }} değerlendirilmedi=${l.count { it.karar == null }}")
+            }
+            val satir = "| $ad | ${k.ad}${if (k.kendiCalar) " (kendi partisi çalıyor)" else ""} | %.1f%% | %.1f%% | %.0f%% | %.1f / %.1f | %.0f%% | %d / %d |".format(
+                o.haksizCeza * 100, o.yanlisDogru * 100, o.kapsama * 100, o.puanFarkiMedyan, o.puanFarki95, o.sinirUyum * 100, o.doguNot, o.yanlisNot)
             println("HOPARLOR $satir"); sb.appendLine(satir)
         }
         return sb.toString()
@@ -32,12 +36,16 @@ class HoparlorDeneyiTest {
     fun deney() {
         val tam = System.getenv("HOPARLOR_DENEYI") == "1"
         if (System.getenv("HOPARLOR_KULAKLIK") == "1") { println(tablo(zincirler(), listOf(Kosul("kulaklık (yankı yok)", koristYankiDb = 80.0)), 6)); return }
+        System.getenv("KOSUL")?.toIntOrNull()?.let { println(tablo(zincirler(), listOf(HoparlorDeneyi.KOSULLAR[it]), 6)); return }
         val kosullar = if (tam) HoparlorDeneyi.KOSULLAR + HoparlorDeneyi.KOSULLAR[1].copy(kendiCalar = true) else listOf(HoparlorDeneyi.KOSULLAR[1])
         val t = tablo(zincirler(), kosullar, if (tam) 6 else 1)
         File("build").mkdirs(); File("build/hoparlor-deneyi.md").writeText(t)
     }
 
     companion object {
-        fun zincirler(): List<Pair<String, Zincir>> = listOf("YIN (bugünkü)" to HoparlorDeneyi.YIN)
+        fun zincirler(): List<Pair<String, Zincir>> = listOfNotNull(
+            ("YIN (bugünkü)" to HoparlorDeneyi.YIN).takeIf { System.getenv("ZINCIR")?.contains("yin") != false },
+            ("2.5 hedefli" to HoparlorDeneyi.hedefli()).takeIf { System.getenv("ZINCIR")?.contains("hedefli") != false },
+        )
     }
 }
