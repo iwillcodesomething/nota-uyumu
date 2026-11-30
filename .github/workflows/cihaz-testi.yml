@@ -23,7 +23,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/assets/homr/*.onnx
-          key: homr-566-ccd1cb31
+          key: homr-566-ab4135c1
       - name: homr modellerini indir
         if: steps.homr-cache.outputs.cache-hit != 'true'
         run: ./scripts/homr_modelleri.sh
