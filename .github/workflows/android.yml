@@ -45,8 +45,16 @@ jobs:
           python scripts/koro_gorselleri.py "$RUNNER_TEMP/koro"
           echo "OMR_CHOIR_DIR=$RUNNER_TEMP/koro" >> "$GITHUB_ENV"
 
-      - name: Çekirdek testleri
-        run: ./gradlew --no-daemon :core:test
+      - name: Çekirdek testleri (JVM ve JS)
+        run: ./gradlew --no-daemon :core:jvmTest :core:jsTest :core:webCekirdek
+
+      - name: Çekirdek JS çıktısı
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: web-cekirdek
+          path: web/src/cekirdek/
+          retention-days: 7
 
       - name: Debug APK
         run: ./gradlew --no-daemon :app:assembleDebug

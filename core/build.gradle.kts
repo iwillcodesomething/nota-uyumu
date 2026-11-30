@@ -1,30 +1,54 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.multiplatform")
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
-
+// Çekirdek iki hedefe derlenir (bkz. docs/KARARLAR.md K-005):
+//  - jvm: Android uygulaması ve JVM testleri (OMR, Basic Pitch, hizalama yalnızca burada; ONNX gerekir)
+//  - js:  web oynatıcı (nota modeli, perde bulma, puanlama, sentez, paket biçimi)
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-}
-
-dependencies {
-    // ONNX Runtime API'si: Android'de onnxruntime-android, JVM testlerinde onnxruntime sağlar.
-    compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
-    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
-    testImplementation("junit:junit:4.13.2")
-}
-
-tasks.test {
-    maxHeapSize = "2g"
-    testLogging {
-        events("passed", "failed")
-        showStandardStreams = true
-        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    jvm {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        testRuns["test"].executionTask.configure {
+            maxHeapSize = "2g"
+            testLogging {
+                events("passed", "failed")
+                showStandardStreams = true
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
+        }
     }
+    js(IR) {
+        moduleName = "nota-uyumu-core"
+        nodejs {
+            testTask { useMocha { timeout = "60s" } }
+        }
+        binaries.library()
+        generateTypeScriptDefinitions()
+        useEsModules()
+    }
+
+    sourceSets {
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        jvmMain.dependencies {
+            // ONNX Runtime API'si: Android'de onnxruntime-android, JVM testlerinde onnxruntime sağlar.
+            compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
+        }
+        jvmTest.dependencies {
+            implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
+            implementation("junit:junit:4.13.2")
+        }
+    }
+}
+
+/** Web oynatıcının kullandığı derlenmiş çekirdek (ES modülü + TypeScript tanımları) web/src/cekirdek'e kopyalanır. */
+val webCekirdek by tasks.registering(Sync::class) {
+    group = "build"
+    description = "Kotlin/JS çekirdeğini web oynatıcıya kopyalar"
+    dependsOn("jsProductionLibraryCompileSync")
+    from(layout.buildDirectory.dir("compileSync/js/main/productionLibrary/kotlin"))
+    into(rootProject.layout.projectDirectory.dir("web/src/cekirdek"))
 }

@@ -13,11 +13,14 @@ object Pitch {
     fun midiToFreq(midi: Double): Double = 440.0 * 2.0.pow((midi - 69.0) / 12.0)
 
     /** Türkçe solfej adı + oktav, ör. 60 -> "Do4". */
-    fun name(midi: Int): String = NAMES[Math.floorMod(midi, 12)] + (Math.floorDiv(midi, 12) - 1)
+    fun name(midi: Int): String = NAMES[midi.mod(12)] + (octaveOf(midi))
 
-    fun solfege(midi: Int): String = NAMES[Math.floorMod(midi, 12)]
+    fun solfege(midi: Int): String = NAMES[midi.mod(12)]
 
-    fun letter(midi: Int): String = LETTERS[Math.floorMod(midi, 12)] + (Math.floorDiv(midi, 12) - 1)
+    fun letter(midi: Int): String = LETTERS[midi.mod(12)] + (octaveOf(midi))
+
+    /** Bilimsel oktav numarası (Do4 = 60). Negatif MIDI için de doğru (taban bölme). */
+    private fun octaveOf(midi: Int): Int = (midi - midi.mod(12)) / 12 - 1
 
     fun nearestName(midiFloat: Double): String = name(midiFloat.roundToInt())
 
