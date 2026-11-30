@@ -175,6 +175,7 @@ export async function gecikmeOlc(): Promise<number> {
   try {
     mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
   } catch (e) {
+    console.warn('gecikmeOlc getUserMedia:', (e as Error).name, (e as Error).message)
     throw (e as Error).name === 'NotAllowedError' ? new MikrofonIzniYok() : new Error(`Ölçülemedi (mikrofon: ${(e as Error).name}).`)
   }
   const b = gecikmeBipleri()
