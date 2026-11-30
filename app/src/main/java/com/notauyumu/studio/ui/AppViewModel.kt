@@ -62,6 +62,8 @@ data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Gr
 
 class LoadedPiece(val entry: PieceEntry, val score: Score) {
     var backing: BackingTrack? = null
+    /** Perdesi korunarak esnetilmiş kayıtlar (tempo yüzdesi → kayıt). */
+    val stretched = HashMap<Int, BackingTrack>()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -244,7 +246,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (p.score.tempoBpm <= 0) return
         val clamped = bpm.coerceIn(30, 240).toDouble()
         library.setBaseTempo(p.entry.id, clamped)
-        piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm)).also { it.backing = p.backing }
+        piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
     }
 
     fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p) }
@@ -269,6 +271,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startSession(m: Mode) {
         val p = piece ?: return
+        // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
+        val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || headphonesConnected())
+        val pct = prefs.tempoPercent
+        if (wantsBacking && pct != 100 && p.stretched[pct] == null && library.hasBacking(p.entry.id)) {
+            if (busy) return
+            busy = true
+            viewModelScope.launch {
+                try {
+                    val st = withContext(Dispatchers.Default) {
+                        val orig = p.backing ?: library.backing(p.entry.id)!!.also { p.backing = it }
+                        BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+                    }
+                    p.stretched[pct] = st
+                } catch (e: Throwable) {
+                    message = "Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak."
+                } finally { busy = false }
+                beginSession(m)
+            }
+            return
+        }
+        beginSession(m)
+    }
+
+    private fun beginSession(m: Mode) {
+        val p = piece ?: return
         val line = p.score.lines.firstOrNull { it.id == lineId } ?: return
         stopEngine()
         val scaled = p.score.scaled(prefs.tempoPercent / 100.0)
@@ -286,8 +313,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             accompanimentGain = prefs.accompanimentGain,
         )
         // Kayıttan çıkarılmış eserde özgün kayıt eşlik eder (yalnızca %100 tempoda; hoparlörde söylerken kapalı)
-        val useBacking = p.score.fromRecording && prefs.tempoPercent == 100 && prefs.backingGain > 0f && !speaker
-        val backing = if (useBacking) (p.backing ?: library.backing(p.entry.id).also { p.backing = it }) else null
+        val useBacking = p.score.fromRecording && prefs.backingGain > 0f && !speaker
+        val backing = if (!useBacking) null else if (prefs.tempoPercent == 100) (p.backing ?: library.backing(p.entry.id).also { p.backing = it })
+            else p.stretched[prefs.tempoPercent]
         val finalMix = if (backing != null) mix.copy(backingGain = prefs.backingGain, metronome = false) else mix.copy(metronome = mix.metronome && !p.score.fromRecording)
         val arrangement = ArrangementBuilder.build(scaled, line.id, finalMix, from, until)
         val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until)

@@ -140,6 +140,32 @@ class CommonCoreTest {
     }
 
     @Test
+    fun timeStretchKeepsPitchAndScalesDuration() {
+        val rate = 22050
+        // 1 sn La3 (57), 1 sn Do4 (60); hafif harmonikli, ses gibi
+        fun tone(m: Double, sec: Double) = FloatArray((rate * sec).toInt()) { i ->
+            val f = Pitch.midiToFreq(m); val t = i.toDouble() / rate
+            (0.3 * sin(2 * PI * f * t) + 0.1 * sin(4 * PI * f * t)).toFloat()
+        }
+        val input = tone(57.0, 1.0) + tone(60.0, 1.0)
+        for (speed in listOf(0.5, 0.75)) {
+            val out = TimeStretch.stretch(input, rate, speed)
+            assertEquals(input.size / speed, out.size.toDouble(), 2.0)
+            val tr = PitchTracker(rate)
+            val m = tr.push(out)
+            fun midiAt(sec: Double): Double {
+                val idx = (sec * rate).toInt()
+                return (0 until m.size step 2).map { m[it].toInt() to m[it + 1] }.filter { !it.second.isNaN() }.minBy { kotlin.math.abs(it.first - idx) }.second
+            }
+            val first = 0.5 / speed; val second = 1.5 / speed
+            assertEquals(57.0, midiAt(first), 0.15, "hız $speed, ilk nota")
+            assertEquals(60.0, midiAt(second), 0.15, "hız $speed, ikinci nota")
+        }
+        // Hız 1: aynı ses
+        assertEquals(input.size, TimeStretch.stretch(input, rate, 1.0).size)
+    }
+
+    @Test
     fun perfectSingingScoresHigh_wrongSingingScoresLow() {
         val s = score()
         val bass = s.lines[1]

@@ -45,6 +45,10 @@ fun notaOzeti(notaJson: String): String {
 @JsExport
 fun perdeAdi(midi: Int): String = Pitch.name(midi)
 
+/** Kaydı perdesi korunarak [oran] hızına esnetir (0.5 = yarı hız). Android ile aynı yöntem (TimeStretch). */
+@JsExport
+fun esnet(veri: FloatArray, ornekHizi: Int, oran: Double): FloatArray = com.notauyumu.core.TimeStretch.stretch(veri, ornekHizi, oran)
+
 /** Notanın paket biçiminde yeniden yazılmış hâli (gidiş-dönüş testi için). */
 @JsExport
 fun notaYenidenYaz(notaJson: String): String = ScoreCodec.encode(ScoreCodec.decode(notaJson))
