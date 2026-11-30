@@ -72,6 +72,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf<Screen>(Screen.Library); private set
     var entries by mutableStateOf(library.entries()); private set
     var message by mutableStateOf<String?>(null)
+    /** Sorun raporu için son kullanıcı iletileri (en çok 15). */
+    val iletiGecmisi = ArrayDeque<String>()
+
+    /** Sürüm değiştiyse açılışta bir kez gösterilen "Yenilikler". */
+    var yenilikler by mutableStateOf<String?>(null)
+    val surum: String get() = com.notauyumu.studio.data.SorunRaporu.surum(getApplication()).first
+
+    fun yenilikleriAc() { yenilikler = runCatching { getApplication<Application>().assets.open("yenilikler.txt").bufferedReader().readText() }.getOrNull() }
+
+    private fun yeniliklerKontrol() {
+        val sp = getApplication<Application>().getSharedPreferences("surum", android.content.Context.MODE_PRIVATE)
+        if (sp.getString("gorulen", null) != surum) { yenilikleriAc(); sp.edit().putString("gorulen", surum).apply() }
+    }
+
+    /** Sorun raporunu paylaşma ekranına verir (metin dosyası + metnin kendisi). */
+    fun sorunBildir() {
+        val ctx = getApplication<Application>()
+        val metin = com.notauyumu.studio.data.SorunRaporu.olustur(ctx, iletiGecmisi.toList(), entries.size, screen.javaClass.simpleName)
+        val f = java.io.File(java.io.File(ctx.cacheDir, "paylas").apply { mkdirs() }, "sorun-raporu.txt").apply { writeText(metin) }
+        share = ShareRequest(f, "text/plain", metin)
+    }
     var busy by mutableStateOf(false); private set
 
     var piece by mutableStateOf<LoadedPiece?>(null); private set
@@ -93,6 +114,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // --- düzeltme, paylaşım, eser hazırlama ---
     var editor by mutableStateOf<EditorState?>(null); private set
     var share by mutableStateOf<ShareRequest?>(null)
+
+    init { yeniliklerKontrol() }
     /** "Eser hazırla" adımı: 1 nota, 2 çalışma sesi, 3 düzeltme, 4 paylaşım. null: akış dışında. */
     var prepareStep by mutableStateOf<Int?>(null)
 
@@ -101,6 +124,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var pendingAudio by mutableStateOf<Uri?>(null)
     /** İçe aktarma sürüyorsa ilerleme (0..1) ve aşama. */
     var importProgress by mutableStateOf<Pair<Float, String>?>(null); private set
+
+    /** Uzun işlemin (nota okuma, kayıt çözümleme, paket) kullanıcı tarafından iptali. */
+    class Iptal : RuntimeException("iptal")
+    @Volatile private var iptalIstendi = false
+    fun cancelImport() { iptalIstendi = true }
+
+    /** İlerleme bildirimi; iptal istendiyse işi bir sonraki adımda durdurur (ilerleme her sayfada/pencerede çağrılır). */
+    private fun ilerleme(): (Float, String) -> Unit {
+        iptalIstendi = false
+        return { f, label ->
+            if (iptalIstendi) throw Iptal()
+            viewModelScope.launch(Dispatchers.Main) { importProgress = f to label }
+        }
+    }
 
     /** İçe aktarma penceresinin başlığı. */
     var importTitle by mutableStateOf("Kayıt çözümleniyor"); private set
@@ -114,7 +151,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val ctx = getApplication<Application>()
                 val entry = withContext(Dispatchers.Default) {
-                    val report: (Float, String) -> Unit = { f, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = f to label } }
+                    val report = ilerleme()
                     val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, "PDF sayfaları açılıyor") }
                     else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, "Fotoğraf ${i + 1} açılıyor"); PageLoader.image(ctx, u) }
                     val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: "Fotoğraftan okunan nota"
@@ -124,6 +161,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 importProgress = null
                 if (prepareStep != null) prepareStep = 2
                 openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: OutOfMemoryError) {
@@ -144,11 +183,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) {
-                    library.importRecording(uri, kind, voices) { f, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = f to label } }
+                    val rep = ilerleme(); library.importRecording(uri, kind, voices) { f, label -> rep(f, label) }
                 }
                 entries = library.entries()
                 importProgress = null
                 openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -168,11 +209,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) {
-                    library.importAligned(p.entry.id, uri) { f, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = f to label } }
+                    val rep = ilerleme(); library.importAligned(p.entry.id, uri) { f, label -> rep(f, label) }
                 }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -195,6 +238,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val entry = withContext(Dispatchers.IO) { library.import(uri) }
                 entries = library.entries()
                 openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Exception) {
@@ -373,8 +418,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             busy = true
             try {
                 val (raw, act) = withContext(Dispatchers.IO) { library.load(e.id) to library.activations(e.id) }
+                val taslak = withContext(Dispatchers.IO) { library.loadDraft(e.id) }
                 if (raw.lines.isEmpty()) { message = "Eserde düzeltilecek nota yok."; return@launch }
-                editor = EditorState(e, raw, act).also { refreshHints(it) }
+                editor = EditorState(e, taslak ?: raw, act).also {
+                    if (taslak != null) { it.dirty = true; it.undo.addLast(raw); message = "Kaydedilmemiş düzeltmelerin geri geldi." }
+                    refreshHints(it)
+                }
                 screen = Screen.Edit
             } catch (x: Exception) {
                 message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
@@ -399,7 +448,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (after == before) return
         ed.undo.addLast(before); if (ed.undo.size > 200) ed.undo.removeFirst()
         ed.score = after; ed.dirty = true
-        refreshHints(ed)
+        refreshHints(ed); taslakKaydet(ed)
     }
 
     /** Yeni nota ekleyen işlemler: eklenen nota seçilir. */
@@ -408,7 +457,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val (after, ref) = runCatching { op(ed.score) }.getOrNull() ?: return
         ed.undo.addLast(ed.score)
         ed.score = after; ed.selected = ref; ed.dirty = true
-        refreshHints(ed)
+        refreshHints(ed); taslakKaydet(ed)
     }
 
     /** Seçili partinin rolünü değiştirir: eşlik (piyano) ya da ses partisi. */
@@ -422,13 +471,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ed = editor ?: return
         val prev = ed.undo.removeLastOrNull() ?: return
         ed.score = prev; ed.dirty = ed.undo.isNotEmpty()
+        taslakKaydet(ed)
         val sel = ed.selected
         if (sel != null && com.notauyumu.core.edit.ScoreEditor.note(prev, sel) == null) ed.selected = null
         refreshHints(ed)
     }
 
+    private var taslakIsi: kotlinx.coroutines.Job? = null
+
+    /** Düzeltmeler her değişiklikten kısa süre sonra taslak olarak yazılır; uygulama kapansa da kaybolmaz. */
+    private fun taslakKaydet(ed: EditorState) {
+        taslakIsi?.cancel()
+        val s = ed.score; val id = ed.entry.id; val kirli = ed.dirty
+        taslakIsi = viewModelScope.launch {
+            kotlinx.coroutines.delay(600)
+            withContext(Dispatchers.IO) { if (kirli) library.saveDraft(id, s) else library.deleteDraft(id) }
+        }
+    }
+
     fun closeEditor(save: Boolean) {
         val ed = editor ?: return
+        taslakIsi?.cancel()
+        viewModelScope.launch(Dispatchers.IO) { library.deleteDraft(ed.entry.id) }
         if (save && ed.dirty) {
             viewModelScope.launch {
                 busy = true
@@ -461,11 +525,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val f = withContext(Dispatchers.Default) {
-                    library.exportPackage(ids, title, withAudio) { fr, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = fr to label } }
+                    val rep = ilerleme(); library.exportPackage(ids, title, withAudio) { fr, label -> rep(fr, label) }
                 }
                 share = ShareRequest(f, "application/octet-stream",
                     "Koro Paketi: ${f.nameWithoutExtension}. Açmak için dosyaya dokun ve Nota Uyumu ile aç. iPhone'da: web oynatıcıyı aç ve “Paket aç”a dokun.")
                 if (prepareStep == 4) prepareStep = null
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {

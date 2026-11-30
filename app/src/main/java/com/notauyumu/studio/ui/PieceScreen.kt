@@ -90,7 +90,7 @@ fun PieceScreen(vm: AppViewModel) {
     var showAdvanced by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
-    vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label) }
+    vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.startSession(Mode.SING) else vm.message = "Söyleme modu için mikrofon izni gerekli."
