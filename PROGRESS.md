@@ -47,7 +47,7 @@ C maddeleri. Yapıldı (commit 1ab1f81): Vazgeç (uzun işlemler), düzeltme tas
 
 ## Sıradaki adımlar
 
-0a. **Sıra (Ekrem, 30.11):** önce PR + main'e birleştirme + indirilebilir imzalı APK; sonra **Ek görev 3** (`docs/GOREV-2-EK3.md`, ses kayıtları); sonra hoparlör görevine (E2) dön.
+0a. **Sıra (Ekrem, 30.11, açık talimat):** önce **hoparlör görevi (E2) tanımındaki her madde ve hedefle tamamen biter** (ara noktada bırakılmaz); sonra PR + main'e birleştirme + indirilebilir imzalı APK; sonra **Ek görev 3** (`docs/GOREV-2-EK3.md`).
 0. **EK GÖREV** `docs/GOREV-2-EK.md` (öncelikli; aşağıdaki Görev 2 kapanışı bitince başla): önce .nuk akışı, sonra hoparlörle puanlama. Tahmin: 1–1,5 sa + 8–12 sa.
 
 1. Web: Yenilikler (`app/src/main/assets/yenilikler.txt`'i `?raw` ile içe al), sürüm satırı, Sorun bildir; package.json sürümü 2.3.0.
