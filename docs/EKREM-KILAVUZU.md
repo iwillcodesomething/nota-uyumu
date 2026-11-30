@@ -38,7 +38,7 @@ Uzun bir PDF'i okumaktan vazgeçersen okuma penceresindeki **Vazgeç**'e dokun; 
 4. **Çalışma sesini de ekle** açık kalsın (dosya biraz büyür, 4 dakikalık kayıt ≈ 1,5 MB).
 5. **Koro Paketi oluştur** → paylaşım penceresinden **WhatsApp** → koro grubunu seç.
 
-Dosyanın adı `.nuk` ile biter. Koristler bunu açınca eser hazır hâliyle gelir; kimse notayı tekrar okutmaz.
+Dosyanın adı `.notauyumu` ile biter (WhatsApp'ta türü NOTAUYUMU yazar; eski paketler `.nuk`, onlar da açılır). Paketle birlikte gruba Android ve iPhone için adım adım açma talimatı da gider; ayrıca yazman gerekmez. Koristler açınca eser hazır hâliyle gelir; kimse notayı tekrar okutmaz.
 
 Aynı paketi düzeltip tekrar gönderirsen, koristlerin telefonunda eser güncellenir; eski skorları kaybolmaz.
 

@@ -29,12 +29,14 @@
                 <data android:mimeType="application/vnd.recordare.musicxml+xml" />
                 <data android:mimeType="application/x-musicxml" />
                 <data android:mimeType="application/pdf" />
-                <!-- Koro Paketi (.nuk): WhatsApp bilinmeyen uzantıları çoğu zaman octet-stream ya da zip olarak gönderir -->
+                <!-- Koro Paketi (.notauyumu, eski .nuk): WhatsApp bilinmeyen uzantıları çoğu zaman octet-stream ya da zip olarak gönderir.
+                     Hangi dosya olursa olsun içerik zip imzası + paket.json ile tanınır; uzantıya güvenilmez. -->
                 <data android:mimeType="application/x-nota-uyumu-paket" />
                 <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
-            <!-- Dosya yöneticilerinde .nuk uzantısıyla eşleşme -->
+            <!-- Dosya yöneticilerinde .notauyumu ve .nuk uzantısıyla eşleşme -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -46,6 +48,9 @@
                 <data android:pathPattern=".*\\.nuk" />
                 <data android:pathPattern=".*\\..*\\.nuk" />
                 <data android:pathPattern=".*\\..*\\..*\\.nuk" />
+                <data android:pathPattern=".*\\.notauyumu" />
+                <data android:pathPattern=".*\\..*\\.notauyumu" />
+                <data android:pathPattern=".*\\..*\\..*\\.notauyumu" />
             </intent-filter>
         </activity>
         <!-- Kamerayla çekilen nota fotoğrafının geçici olarak yazılacağı yer -->

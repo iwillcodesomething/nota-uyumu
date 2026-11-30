@@ -28,7 +28,8 @@ Hazırlık: koronun bir PDF notası + en az bir parti çalışma sesi (ör. bas)
 
 | # | Adım | Beklenen | Sonuç |
 |---|------|----------|-------|
-| B1 | WhatsApp'ta paket dosyasına dokun → **Nota Uyumu ile aç** | Uygulama açılır, eser(ler) kitaplığa eklenir | |
+| B1 | WhatsApp'ta türü NOTAUYUMU olan dosyaya dokun → **Birlikte aç** → **Nota Uyumu** | Uygulama açılır, eser(ler) kitaplığa eklenir. Nota Uyumu listede yoksa not et (hangi WhatsApp sürümü) | |
+| B1b | Eski bir `.nuk` paketi | Aynı biçimde açılır | |
 | B2 | Aynı paketi ikinci kez aç | Eserler çoğalmaz, güncellenir; en iyi skorlar kalır | |
 | B3 | Partini seç → **Dinle** | Kendi partin öne çıkar; çalışma sesi notayla eş zamanlı çalar | |
 | B4 | Kulaklık tak → **Söyle** | Canlı perde şeridi, cent göstergesi; sonunda yüzde | |
@@ -51,7 +52,7 @@ Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
 |---|------|----------|-------|
 | C1 | Safari'de adresi aç | Kitaplık ekranı; "Ana ekrana ekle" ipucu | |
 | C2 | Paylaş → **Ana Ekrana Ekle** → simgeden aç | Tam ekran açılır, adres çubuğu yok | |
-| C3 | WhatsApp'ta paket → paylaş → **Dosyalar'a Kaydet**; uygulamada **Koro Paketi aç** → dosyayı seç | Eser(ler) açılır | |
+| C3 | WhatsApp'ta NOTAUYUMU dosyası → paylaş → **Dosyalar'a Kaydet**; uygulamada **Koro Paketi aç** → **Göz At** → dosyayı seç | Dosya gri değil, seçilebilir; eser(ler) açılır | |
 | C4 | Partini seç → **Dinle** | Ses dokunuştan hemen sonra başlar; kendi partin önde. Sessize alma anahtarı açıkken de ses gelmeli (gelmiyorsa not et) | |
 | C5 | Kulaklık tak, "Kulaklık takılı"yı aç → **Söyle** | Mikrofon izni sorulur (ilk sefer); şerit ve cent göstergesi canlı | |
 | C6 | Söyle bitince | Yüzde, ölçü ölçü sonuç, zor ölçüler; bir ölçüye dokununca o ölçü seçilir | |

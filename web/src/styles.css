@@ -54,6 +54,8 @@ select { font: var(--govde); background: var(--yuzey); color: var(--metin); bord
 .secim button { flex: 1; padding: var(--b2) var(--b0); font: var(--kucuk); min-height: 44px; }
 .secim button + button { border-left: 1.5px solid var(--cizgi); }
 .secim button[aria-pressed="true"] { background: var(--vurgu); color: var(--vurgu-ustu); font-weight: 600; }
+ol.adimlar { padding-left: 1.3em; margin: var(--b1) 0; }
+ol.adimlar li { margin: var(--b1) 0; }
 details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); padding: var(--b2) 0; }
 
 /* Üst çubuk ve alt eylem çubuğu */

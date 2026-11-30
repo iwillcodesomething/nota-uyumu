@@ -1,5 +1,8 @@
 Sürüm 2.3
 
+Paket dosyasının adı değişti
+Şefin gruba attığı dosya artık NOTAUYUMU türünde görünüyor; ne olduğu ve nasıl açılacağı dosyayla birlikte yazıyor. Eski .nuk dosyaları da açılıyor. Kitaplıkta "Gruptan gelen dosyayı nasıl açarım?" bölümü var.
+
 Piyanolu partisyonlar
 Piyano eşliği artık söylenecek partilerle karışmıyor. Uygulama hangi portenin piyano olduğunu kendisi buluyor; eşliği istersen kısık sesle açabilirsin, puanlamaya girmez. Yanlış anlarsa düzeltme ekranında bir dokunuşla değiştirirsin.
 
