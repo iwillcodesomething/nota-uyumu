@@ -167,3 +167,20 @@ sonuç karolarına "Bu ölçüyü çalış" tıklama etiketi eklendi; karo zemin
 
 Bilinen sınır: kayan porte bir `canvas`; ekran okuyucu yalnız etiketini okur. Söylenen ve hedef nota adı
 canvas'ın üstündeki "Hedef / Sen" kutusunda metin olarak da yazılıdır.
+
+## 6. Android M3 denetimi (android-ux)
+
+| # | Başlık | Puan | Not |
+|---|---|---|---|
+| 1 | Renk token'ları | Geçer | Bütün renkler `Palette` → `Tokens.kt` (üretilmiş) üzerinden; `colorScheme` rolleri token'lardan dolu. Sabit renk yalnız üretilmiş `Tokens.kt`'de |
+| 2 | Tipografi | Geçer | Bütün metin `MaterialTheme.typography`; satır içi yazı boyutu yalnız canvas etiketlerinde (porte ve düzeltme ekranı) |
+| 3 | Şekil | Kısmi | Tema şekilleri token'lardan (10/14 dp); ekranlarda hâlâ satır içi `RoundedCornerShape` var (30 yer) |
+| 4 | Yükselti ve yüzey | Geçer | Gölge yok; katmanlar ton farkıyla (zemin < yüzey < yüzey2) |
+| 5 | Bileşenler | Geçer | Yalnız M3; `material.icons` simge paketi M3 ile ortak |
+| 6 | Yerleşim | Kısmi | 8 dp ızgara; geniş ekranda içerik genişliği sınırlanmıyor (tablet hedef değil) |
+| 7 | Gezinme | Geçer | Tek yığın, her ekranda etiketli geri düğmesi |
+| 8 | Hareket | Geçer | Yeni animasyon yok |
+| 9 | Erişilebilirlik | Geçer | Simgeli düğmelerde açıklama; bölüm başlıklarında `heading()`; parti satırları `Role.RadioButton` ile seçilebilir grup; hedefler ≥ 48 dp; kontrast §5 |
+| 10 | Tema tutarlılığı | Kısmi | Tek `MaterialTheme`, aydınlık ve karanlık ikisi de ekran görüntüsüyle sınandı; özel renk rolleri `CompositionLocal` yerine genel nesnede |
+
+"Kısmi" kalan üç madde `docs/SONRAKI-ADIMLAR.md`'ye yazıldı; hiçbiri kullanıcıyı engellemiyor.

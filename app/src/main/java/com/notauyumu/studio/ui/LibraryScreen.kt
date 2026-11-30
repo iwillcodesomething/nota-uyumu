@@ -1,5 +1,9 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.ui.semantics.heading
+
+import androidx.compose.ui.semantics.semantics
+
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -152,7 +156,7 @@ fun LibraryScreen(vm: AppViewModel) {
 
 @Composable
 fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    Text(text, style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() })
 }
 
 @Composable

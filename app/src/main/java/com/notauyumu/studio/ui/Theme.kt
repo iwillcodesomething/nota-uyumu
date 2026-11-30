@@ -1,7 +1,10 @@
 package com.notauyumu.studio.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -85,5 +88,7 @@ fun NotaUyumuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
         surfaceContainer = Palette.Surface, surfaceContainerHigh = Palette.SurfaceHigh, surfaceContainerHighest = Palette.SurfaceHigh,
         surfaceContainerLow = Palette.Surface, surfaceContainerLowest = Palette.Surface, surfaceTint = Palette.Accent,
     )
-    MaterialTheme(colorScheme = scheme, typography = type, content = content)
+    // Köşeler tokens.json'daki "kose" ölçeğinden: denetimler 10, paneller 14 (web ile aynı)
+    val shapes = Shapes(small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(14.dp))
+    MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes, content = content)
 }

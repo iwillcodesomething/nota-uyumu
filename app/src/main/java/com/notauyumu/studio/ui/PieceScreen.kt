@@ -1,5 +1,9 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.ui.semantics.heading
+
+import androidx.compose.ui.semantics.semantics
+
 import androidx.compose.foundation.layout.Box
 
 import androidx.compose.foundation.layout.heightIn
@@ -109,7 +113,7 @@ fun PieceScreen(vm: AppViewModel) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             vm.prepareStep?.let { step -> PrepareBanner(step, piece.entry.isDemo, onAudio = { referencePicker.launch(arrayOf("audio/*")) }, onSkipAudio = { vm.prepareStep = 3; vm.openEditor() }, onEdit = { vm.openEditor() }, onShare = { showShare = true }, onClose = { vm.prepareStep = null }) }
-            Text(score.title, style = MaterialTheme.typography.headlineSmall)
+            Text(score.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             val minutes = score.durationSec.roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
             val rec = score.fromRecording
             val aligned = rec && score.composer?.startsWith(com.notauyumu.studio.data.Library.ALIGNED_LABEL) == true
