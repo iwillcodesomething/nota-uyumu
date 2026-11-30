@@ -39,7 +39,7 @@ fun App(vm: AppViewModel) {
                 .putExtra(android.content.Intent.EXTRA_TEXT, req.text)
                 .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(android.content.Intent.createChooser(send, "Paylaş"))
-        }.onFailure { vm.message = "Paylaşım açılamadı." }
+        }.onFailure { vm.message = "Paylaşma ekranı açılamadı. Telefonda WhatsApp ya da başka bir paylaşım uygulaması olmalı." }
     }
 
     Surface(Modifier.fillMaxSize(), color = Palette.Ink) {

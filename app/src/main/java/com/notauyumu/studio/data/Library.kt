@@ -279,7 +279,7 @@ class Library(private val context: Context) {
     /** Dosyayı okur, doğrular ve kitaplığa ekler. Geçersizse [ScoreFormatException] fırlatır. */
     fun import(uri: Uri): PieceEntry {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw ScoreFormatException("Dosya açılamadı.")
+            ?: throw ScoreFormatException("Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.")
         if (isPackage(bytes)) return importPackage(bytes).first()
         if (bytes.size > 20 * 1024 * 1024) throw ScoreFormatException("Dosya çok büyük (20 MB üstü).")
         val name = displayName(uri)?.substringBeforeLast('.') ?: "Adsız eser"
@@ -366,10 +366,10 @@ class Library(private val context: Context) {
      * (eser id'si korunur, kişinin en iyi skorları kalır).
      */
     fun importPackage(bytes: ByteArray): List<PieceEntry> {
-        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) { throw ScoreFormatException(e.message ?: "Paket açılamadı.") }
+        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) { throw ScoreFormatException(e.message ?: "Paket açılamadı. Şeften paketi yeniden göndermesini iste.") }
         val out = ArrayList<PieceEntry>()
         for (e in pkg.manifest.pieces) {
-            val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: "Paket açılamadı.") }
+            val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: "Paket açılamadı. Şeften paketi yeniden göndermesini iste.") }
             if (score.lines.isEmpty()) continue
             val id = "nuk-" + e.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
             File(dir, "$id.json").writeText(ScoreCodec.encode(score))
