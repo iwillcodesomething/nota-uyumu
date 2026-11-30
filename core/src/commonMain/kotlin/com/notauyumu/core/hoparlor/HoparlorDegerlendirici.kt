@@ -13,6 +13,9 @@ import com.notauyumu.core.VoiceLine
  *
  * [calan]: hoparlörden çalan perdeli olaylar (eser zamanında). [parti]: söylenen parti (hedefler).
  */
+/** Vibrato ortalaması için kare sayısı (adım 512 / 22,05 kHz: 7 kare ≈ 160 ms ≈ bir vibrato periyodu). */
+private const val ORTALAMA = 7
+
 class HoparlorDegerlendirici(
     val sr: Int,
     private val kal: Kalibrasyon.Sonuc?,
@@ -47,6 +50,9 @@ class HoparlorDegerlendirici(
      *  ise bant bazında beklenen yankı gücü (HedefliPerde) karşılar. */
     private val kuyruk = 0.12
 
+    private class Kayit(val t: Double, val midi: Double?, val guv: Boolean, val hedef: Int)
+    private val sonKareler = ArrayDeque<Kayit>()
+
     /** Hata ayıklama: kare kararlarının dökümü (yalnız [AYRINTI] açıkken). */
     val ayrinti = ArrayList<Triple<Double, HedefliPerde.Kare, String>>()
 
@@ -63,6 +69,7 @@ class HoparlorDegerlendirici(
     /** Bir blok işler; üretilen ölçümleri döner. [ref] aynı uzunlukta, hoparlöre aynı anda giden sinyal (yoksa null). */
     fun isle(mik: FloatArray, ref: FloatArray?): List<PitchSample> {
         val out = ArrayList<PitchSample>()
+        if (aec != null) aec.hedefleriAyarla(hedefler(baslangicSn + okunan.toDouble() / sr))
         val temiz = if (aec != null && ref != null) aec.isle(mik, ref) else mik
         for (i in mik.indices) {
             refGecmis[(refYaz % refGecmis.size).toInt()] = ref?.get(i) ?: 0f
@@ -79,7 +86,17 @@ class HoparlorDegerlendirici(
                 for (k in 0 until pencere) { val q = (bas + k) % pencere; mikBuf[k] = mikHalka[q]; refBuf[k] = refHalka[q] }
                 val t = baslangicSn + (okunan - pencere / 2).toDouble() / sr
                 val kr = bulucu.kare(mikBuf, if (kal != null && ref != null) refBuf else null, hedefler(t), calanlarAt(t), adim.toDouble() / sr)
-                out += PitchSample(t, kr.midi, kr.guvenilir)
+                // Vibrato ortalaması: kulak vibratolu sesi orta perdesinde duyar. Son [ORTALAMA] karenin ortalaması,
+                // ortadaki karenin zamanına yazılır. Karelerin yarıdan fazlası güvenilmezse sonuç da güvenilmez.
+                val hd = hedefler(t).maxOrNull() ?: -1
+                sonKareler.addLast(Kayit(t, kr.midi, kr.guvenilir, hd)); if (sonKareler.size > ORTALAMA) sonKareler.removeFirst()
+                if (sonKareler.size == ORTALAMA) {
+                    val orta = sonKareler[ORTALAMA / 2]
+                    // Yalnız aynı notaya (aynı hedefe) ait, güvenilir ve sesli kareler ortalanır; nota sınırı aşılmaz
+                    val ayni = sonKareler.filter { it.hedef == orta.hedef && it.guv && it.midi != null }
+                    val midi = if (orta.midi != null && orta.guv && ayni.isNotEmpty()) ayni.map { it.midi!! }.sorted().let { it[it.size / 2] } else orta.midi
+                    out += PitchSample(orta.t, midi, orta.guv)
+                }
                 if (AYRINTI) ayrinti += Triple(t, kr, "hedef=${hedefler(t).toList()} calan=${calanlarAt(t).toList()}")
             }
         }

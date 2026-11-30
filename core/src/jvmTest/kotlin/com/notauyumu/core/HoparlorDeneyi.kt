@@ -49,15 +49,17 @@ object HoparlorDeneyi {
     }
 
     /** Zincirin kullanabileceği bilinenler: çalınan ses (referans), eser, söylenen parti, kalibrasyon. */
-    class Girdi(val tini: Boolean, val referans: FloatArray, val eser: Score, val parti: VoiceLine, val gecikme: Double, val yankiYolu: FloatArray, val calan: Arrangement, val kal: com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc)
+    class Girdi(val kalMik: FloatArray, val tini: Boolean, val referans: FloatArray, val eser: Score, val parti: VoiceLine, val gecikme: Double, val yankiYolu: FloatArray, val calan: Arrangement, val kal: com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc)
 
     /** Kalibrasyonu simüle eder: sweep aynı hoparlör ve odadan geçip aynı kazançla mikrofona düşer. */
-    fun kalibre(k: Kosul, h: FloatArray, ky: Double, rnd: Random): com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc {
+    fun kalibre(k: Kosul, h: FloatArray, ky: Double, rnd: Random): com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc = kalibreKayitla(k, h, ky, rnd).first
+
+    fun kalibreKayitla(k: Kosul, h: FloatArray, ky: Double, rnd: Random): Pair<com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc, FloatArray> {
         val x = com.notauyumu.core.hoparlor.Kalibrasyon.sinyal(SR)
         val y = Fft.evris(hoparlor(x, k.surus), h)
         val g = 10.0.pow(k.gurultuDb / 20)
         val mik = FloatArray(x.size) { (y[it] * ky + rnd.nextGaussian() * g).toFloat() }
-        return com.notauyumu.core.hoparlor.Kalibrasyon.coz(mik, SR)
+        return com.notauyumu.core.hoparlor.Kalibrasyon.coz(mik, SR) to mik
     }
 
     /** [karar]: hoparlörlü zincirin kararı (null: değerlendirilemedi); [temiz]: aynı söyleyişin kulaklıkla kararı. */
@@ -141,7 +143,7 @@ object HoparlorDeneyi {
         l.notes.any { o -> o.startSec < n.endSec && o.endSec > n.startSec && (o.midi - n.midi) % 12 == 0 }
     }
 
-    fun calistir(k: Kosul, zincir: Zincir, parti: VoiceLine, eser: Score, tohum: Long, ayar: ScoringSettings = ScoringSettings()): Pair<List<NotaSonuc>, Pair<Double, Double>> {
+    fun calistir(k: Kosul, zincir: Zincir, parti: VoiceLine, eser: Score, tohum: Long, ayar: ScoringSettings = ScoringSettings()): Pair<List<NotaSonuc>, DoubleArray> {
         val rnd = Random(tohum)
         val hatalar = parti.notes.map { Hata.entries[rnd.nextInt(Hata.entries.size)] }
         val sure = eser.durationSec + 1.0
@@ -159,7 +161,8 @@ object HoparlorDeneyi {
         val gurultu = 10.0.pow(k.gurultuDb / 20)
         val mik = FloatArray(ses.size) { (ses[it] + yanki[it] * ky + rnd.nextGaussian() * gurultu).toFloat() }
         val temiz = FloatArray(ses.size) { (ses[it] + rnd.nextGaussian() * gurultu).toFloat() }
-        val girdi = Girdi(k.tini, referans, eser, parti, k.gecikme, h, arr, kalibre(k, h, ky, rnd))
+        val (kal, kalMik) = kalibreKayitla(k, h, ky, rnd)
+        val girdi = Girdi(kalMik, k.tini, referans, eser, parti, k.gecikme, h, arr, kal)
         val rap = Scorer.evaluate(parti, eser.measures, zincir.ornekler(mik, girdi), ayar)
         val temizRap = Scorer.evaluate(parti, eser.measures, YIN.ornekler(temiz, girdi), ayar)
         val temizKarar = temizRap.notes.associate { it.note to (it.evaluated && it.accuracy >= 0.5) }
@@ -168,7 +171,17 @@ object HoparlorDeneyi {
             val karar: Boolean? = if (nr.evaluated) nr.accuracy >= 0.5 else null
             NotaSonuc(h0, unison(eser, parti, nr.note), karar, nr.note.durationSec, temizKarar[nr.note], nr.note)
         }
-        return sonuc to (rap.overall * 100 to temizRap.overall * 100)
+        if (System.getenv("DETAY") == "1") {
+            val dogruNotalar = rap.notes.filter { it.evaluated && hatalar[parti.notes.indexOf(it.note)].dogru == true }
+            val tz = temizRap.notes.associateBy { it.note }
+            dogruNotalar.forEach { nr -> println("SESLI hop=%.2f/%.2f temiz=%.2f/%.2f".format(nr.voicedRatio, nr.accuracy, tz[nr.note]!!.voicedRatio, tz[nr.note]!!.accuracy)) }
+        }
+        // Aynı notalar: kulaklıklı puan, hoparlörlü zincirin değerlendirdiği notalarla sınırlanarak
+        val degerlendirilen = rap.notes.filter { it.evaluated }.map { it.note }.toSet()
+        val ayni = temizRap.notes.filter { it.note in degerlendirilen }.distinctBy { it.note.chordGroup }
+        val aw = ayni.sumOf { it.note.durationSec }
+        val temizAyni = if (aw > 0) ayni.sumOf { it.accuracy * it.note.durationSec } / aw else 0.0
+        return sonuc to doubleArrayOf(rap.overall * 100, temizAyni * 100, temizRap.overall * 100)
     }
 
     /** Bugünkü zincir: YIN (PitchTracker), kör. */
@@ -188,16 +201,32 @@ object HoparlorDeneyi {
         out
     }
 
-    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int, val sinirUyum: Double, val mutlakHaksiz: Double)
+    /** 2.4 yankı silici: kalibrasyon gecikmesine hizalı, sweep'le ön eğitilmiş PBFDAF. */
+    fun aec(g: Girdi): com.notauyumu.core.hoparlor.YankiSiler {
+        val on = maxOf(0, (g.kal.gecikmeSn * SR).toInt() - 64)
+        val a = com.notauyumu.core.hoparlor.PbfdafYankiSiler(SR, on, kuyrukSn = minOf(0.5, g.kal.rt60 * 0.5))
+        a.egit(com.notauyumu.core.hoparlor.Kalibrasyon.sinyal(SR), g.kalMik)
+        return a
+    }
 
-    fun ozet(sonuclar: List<NotaSonuc>, puanlar: List<Pair<Double, Double>>): Ozet {
+    /** Yalnız 2.4: yankı silindikten sonra kör YIN. */
+    val AEC_YIN = Zincir { mik, g ->
+        val a = aec(g); val out = FloatArray(mik.size); var i = 0
+        while (i < mik.size) { val e = minOf(mik.size, i + 1024); a.isle(mik.copyOfRange(i, e), g.referans.copyOfRange(i, e)).copyInto(out, i); i = e }
+        YIN.ornekler(out, g)
+    }
+
+    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int, val sinirUyum: Double, val mutlakHaksiz: Double, val toplamFarkMedyan: Double = 0.0)
+
+    fun ozet(sonuclar: List<NotaSonuc>, puanlar: List<DoubleArray>): Ozet {
         val deg = sonuclar.filter { it.karar != null }
         // Haksız ceza "hoparlör yüzünden": kulaklıkla doğru sayılan doğru söyleyiş, hoparlörle yanlış sayıldı
         val dogru = deg.filter { it.hata.dogru == true && it.temiz == true }; val yanlis = deg.filter { it.hata.dogru == false }
         val sinir = deg.filter { it.hata.dogru == null }
         val mutlak = deg.filter { it.hata.dogru == true }
         val kapsamaHavuzu = sonuclar.filter { !it.unison }
-        val farklar = puanlar.map { abs(it.first - it.second) }.sorted()
+        val farklar = puanlar.map { abs(it[0] - it[1]) }.sorted()
+        val toplamFark = puanlar.map { abs(it[0] - it[2]) }.sorted()
         return Ozet(
             haksizCeza = dogru.count { it.karar == false }.toDouble() / maxOf(dogru.size, 1),
             yanlisDogru = yanlis.count { it.karar == true }.toDouble() / maxOf(yanlis.size, 1),
@@ -206,6 +235,7 @@ object HoparlorDeneyi {
             doguNot = dogru.size, yanlisNot = yanlis.size,
             sinirUyum = sinir.count { it.karar == it.temiz }.toDouble() / maxOf(sinir.size, 1),
             mutlakHaksiz = mutlak.count { it.karar == false }.toDouble() / maxOf(mutlak.size, 1),
+            toplamFarkMedyan = toplamFark[toplamFark.size / 2],
         )
     }
 

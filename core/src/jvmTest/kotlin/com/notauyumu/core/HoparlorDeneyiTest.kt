@@ -13,9 +13,9 @@ class HoparlorDeneyiTest {
     private val eser = HoparlorDeneyi.eser()
 
     fun tablo(zincirler: List<Pair<String, Zincir>>, kosullar: List<Kosul>, tohum: Int): String {
-        val sb = StringBuilder("| Zincir | Koşul | Haksız ceza (hoparlör kaynaklı) | Yanlışı doğru sayma | Kapsama (unison hariç) | Puan farkı medyan / %95 | ±50 cent kulaklıkla aynı karar | Not (doğru/yanlış) |\n|---|---|---|---|---|---|---|---|\n")
+        val sb = StringBuilder("| Zincir | Koşul | Haksız ceza (hoparlör kaynaklı) | Yanlışı doğru sayma | Kapsama (unison hariç) | Puan farkı (aynı notalar) medyan / %95 | Toplam puan farkı medyan | ±50 cent kulaklıkla aynı karar | Not (doğru/yanlış) |\n|---|---|---|---|---|---|---|---|---|\n")
         for ((ad, z) in zincirler) for (k in kosullar) {
-            val sonuc = ArrayList<HoparlorDeneyi.NotaSonuc>(); val puan = ArrayList<Pair<Double, Double>>()
+            val sonuc = ArrayList<HoparlorDeneyi.NotaSonuc>(); val puan = ArrayList<DoubleArray>()
             for (p in eser.lines) for (t in 0 until tohum) {
                 val (s, pp) = HoparlorDeneyi.calistir(k, z, p, eser, 1000L * t + p.id.hashCode())
                 sonuc += s; puan += pp
@@ -25,8 +25,8 @@ class HoparlorDeneyiTest {
                 val d = l.filter { it.karar != null }
                 println("DETAY $ad ${k.ad} $h n=${l.size} unison=${l.count { it.unison }} temiz_dogru=${l.count { it.temiz == true }} doğru_sayıldı=${d.count { it.karar == true }} yanlış_sayıldı=${d.count { it.karar == false }} değerlendirilmedi=${l.count { it.karar == null }}")
             }
-            val satir = "| $ad | ${k.ad}${if (k.kendiCalar) " (kendi partisi çalıyor)" else ""} | %.1f%% | %.1f%% | %.0f%% | %.1f / %.1f | %.0f%% | %d / %d |".format(
-                o.haksizCeza * 100, o.yanlisDogru * 100, o.kapsama * 100, o.puanFarkiMedyan, o.puanFarki95, o.sinirUyum * 100, o.doguNot, o.yanlisNot)
+            val satir = "| $ad | ${k.ad}${if (k.kendiCalar) " (kendi partisi çalıyor)" else ""} | %.1f%% | %.1f%% | %.0f%% | %.1f / %.1f | %.1f | %.0f%% | %d / %d |".format(
+                o.haksizCeza * 100, o.yanlisDogru * 100, o.kapsama * 100, o.puanFarkiMedyan, o.puanFarki95, o.toplamFarkMedyan, o.sinirUyum * 100, o.doguNot, o.yanlisNot)
             println("HOPARLOR $satir"); sb.appendLine(satir)
         }
         return sb.toString()
@@ -46,6 +46,8 @@ class HoparlorDeneyiTest {
         fun zincirler(): List<Pair<String, Zincir>> = listOfNotNull(
             ("YIN (bugünkü)" to HoparlorDeneyi.YIN).takeIf { System.getenv("ZINCIR")?.contains("yin") != false },
             ("2.5 hedefli" to HoparlorDeneyi.hedefli()).takeIf { System.getenv("ZINCIR")?.contains("hedefli") != false },
+            ("2.4 yankı silici + YIN" to HoparlorDeneyi.AEC_YIN).takeIf { System.getenv("ZINCIR")?.contains("aecyin") == true },
+            ("2.4 + 2.5 (hepsi)" to HoparlorDeneyi.hedefli(aec = { HoparlorDeneyi.aec(it) })).takeIf { System.getenv("ZINCIR")?.contains("hepsi") == true },
         )
     }
 }
