@@ -19,6 +19,10 @@ class HoparlorDeneyiTest {
             for (p in eser.lines) for (t in 0 until tohum) {
                 val (s, pp) = HoparlorDeneyi.calistir(k, z, p, eser, 1000L * t + p.id.hashCode())
                 sonuc += s; puan += pp
+                if (System.getenv("DETAY") == "1" && kotlin.math.abs(pp[0] - pp[1]) > 4) {
+                    val ozel = s.filter { it.karar != null }.joinToString(" ") { "${it.hata.name.take(4)}:${if (it.karar == true) "D" else "Y"}${if (it.temiz == true) "d" else "y"}" }
+                    println("FARK ${p.name} t$t hop=%.1f temiz=%.1f | $ozel".format(pp[0], pp[1]))
+                }
             }
             val o = HoparlorDeneyi.ozet(sonuc, puan)
             if (System.getenv("DETAY") == "1") sonuc.groupBy { it.hata }.forEach { (h, l) ->
@@ -38,7 +42,8 @@ class HoparlorDeneyiTest {
         if (System.getenv("HOPARLOR_KULAKLIK") == "1") { println(tablo(zincirler(), listOf(Kosul("kulaklık (yankı yok)", koristYankiDb = 80.0)), 6)); return }
         System.getenv("KOSUL")?.toIntOrNull()?.let { println(tablo(zincirler(), listOf(HoparlorDeneyi.KOSULLAR[it]), 6)); return }
         val kosullar = if (tam) HoparlorDeneyi.KOSULLAR + HoparlorDeneyi.KOSULLAR[1].copy(kendiCalar = true) else listOf(HoparlorDeneyi.KOSULLAR[1])
-        val t = tablo(zincirler(), kosullar, if (tam) 6 else 1)
+        HoparlorDeneyi.gercekciDagilim = System.getenv("DAGILIM") == "gercekci"
+        val t = tablo(zincirler(), kosullar, System.getenv("TOHUM")?.toIntOrNull() ?: if (tam) 6 else 1)
         File("build").mkdirs(); File("build/hoparlor-deneyi.md").writeText(t)
     }
 
