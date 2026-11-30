@@ -57,6 +57,8 @@ data class PracticePrefs(
     val metronome: Boolean = true,
     val latencyMs: Int = 120,
     val backingGain: Float = 0.7f,
+    /** Okunan piyano eşliğinin düzeyi. */
+    val accompanimentGain: Float = 0.3f,
 )
 
 /**
@@ -336,13 +338,14 @@ class Library(private val context: Context) {
             metronome = prefs.getBoolean("metronome", d.metronome),
             latencyMs = prefs.getInt("latency", d.latencyMs),
             backingGain = prefs.getFloat("backing", d.backingGain),
+            accompanimentGain = prefs.getFloat("acc", d.accompanimentGain),
         )
     }
 
     fun savePrefs(p: PracticePrefs) {
         prefs.edit().putInt("tempo", p.tempoPercent).putInt("tolerance", p.toleranceCents)
             .putBoolean("octave", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
-            .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).apply()
+            .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).putFloat("acc", p.accompanimentGain).apply()
     }
 
     // ------------------------------------------------------------ Koro Paketi, düzeltme, dışa aktarma

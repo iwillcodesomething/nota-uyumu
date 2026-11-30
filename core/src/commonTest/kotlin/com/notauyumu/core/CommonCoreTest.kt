@@ -107,6 +107,24 @@ class CommonCoreTest {
         assertNull(ScoreEditor.note(s, Ref("b", 9)))
     }
 
+    @Test
+    fun accompanimentRoleIsNotSungAndPlaysAtItsOwnLevel() {
+        val s0 = score()
+        val s = ScoreEditor.setAccompaniment(s0, "s", true)
+        assertTrue(s.lines[0].accompaniment)
+        assertEquals(listOf("b"), s.voices.map { it.id })
+        assertTrue(s.hasAccompaniment)
+        // Paket biçiminde rol korunur
+        assertTrue(ScoreCodec.decode(ScoreCodec.encode(s)).lines[0].accompaniment)
+        val on = ArrangementBuilder.build(s, "b", MixSettings(accompanimentGain = 0.5f), 0.0, s.durationSec)
+        assertEquals(3, on.events.count { it.kind == SoundKind.ACCOMPANIMENT })
+        val off = ArrangementBuilder.build(s, "b", MixSettings(accompanimentGain = 0f), 0.0, s.durationSec)
+        assertEquals(0, off.events.count { it.kind == SoundKind.ACCOMPANIMENT })
+        // Geri ses partisi yapılabilir
+        val back = ScoreEditor.setAccompaniment(s, "s", false, "Soprano")
+        assertEquals("Soprano", back.lines[0].name); assertTrue(!back.lines[0].accompaniment)
+    }
+
     private fun sine(freq: Double, rate: Int, seconds: Double): FloatArray =
         FloatArray((rate * seconds).toInt()) { (0.3 * sin(2 * PI * freq * it / rate)).toFloat() }
 

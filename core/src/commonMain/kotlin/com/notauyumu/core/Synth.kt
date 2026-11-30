@@ -5,7 +5,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.tanh
 
-enum class SoundKind { OWN, OTHER, CUE, CLICK_STRONG, CLICK_WEAK }
+enum class SoundKind { OWN, OTHER, ACCOMPANIMENT, CUE, CLICK_STRONG, CLICK_WEAK }
 
 data class SynthEvent(val startSec: Double, val durSec: Double, val midi: Int, val kind: SoundKind)
 
@@ -26,6 +26,8 @@ data class MixSettings(
     val startingPitch: Boolean = true,
     /** Orijinal kaydın (varsa) ses düzeyi. */
     val backingGain: Float = 0f,
+    /** Okunan piyano eşliğinin ses düzeyi (0: kapalı). */
+    val accompanimentGain: Float = 0.3f,
 )
 
 /** Eserle aynı zaman çizgisindeki özgün ses kaydı (mono). */
@@ -51,13 +53,15 @@ object ArrangementBuilder {
         }
         for (line in score.lines) {
             val own = line.id == lineId
-            if (!own && mix.othersGain <= 0f) continue
+            val acc = line.accompaniment && !own
+            if (acc && mix.accompanimentGain <= 0f) continue
+            if (!own && !acc && mix.othersGain <= 0f) continue
             if (own && mix.ownGain <= 0f) continue
             for (n in line.notes) {
                 if (n.endSec <= fromSec || n.startSec >= untilSec) continue
                 val s = maxOf(n.startSec, fromSec)
                 val e = minOf(n.endSec, untilSec)
-                ev += SynthEvent(s - offset, e - s, n.midi, if (own) SoundKind.OWN else SoundKind.OTHER)
+                ev += SynthEvent(s - offset, e - s, n.midi, if (own) SoundKind.OWN else if (acc) SoundKind.ACCOMPANIMENT else SoundKind.OTHER)
             }
         }
         if (mix.metronome) for (m in score.measures) {
@@ -110,6 +114,7 @@ class SynthRenderer(
             val (freq, gain) = when (e.kind) {
                 SoundKind.OWN -> Pitch.midiToFreq(e.midi.toDouble()) to mix.ownGain * 0.22f
                 SoundKind.OTHER -> Pitch.midiToFreq(e.midi.toDouble()) to mix.othersGain * 0.16f
+                SoundKind.ACCOMPANIMENT -> Pitch.midiToFreq(e.midi.toDouble()) to mix.accompanimentGain * 0.10f
                 SoundKind.CUE -> Pitch.midiToFreq(e.midi.toDouble()) to 0.16f
                 SoundKind.CLICK_STRONG -> 1760.0 to 0.35f
                 SoundKind.CLICK_WEAK -> 1175.0 to 0.22f

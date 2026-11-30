@@ -212,7 +212,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val score = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
                 piece = LoadedPiece(entry, score)
                 val last = library.lastLine(entry.id)
-                lineId = score.lines.firstOrNull { it.id == last }?.id ?: score.lines.first().id
+                lineId = score.voices.firstOrNull { it.id == last }?.id ?: (score.voices.firstOrNull() ?: score.lines.first()).id
                 range = 1..score.measures.size
                 screen = Screen.Piece
             } catch (e: Exception) {
@@ -283,6 +283,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             othersGain = if (speaker) prefs.othersGain * 0.6f else prefs.othersGain,
             metronome = prefs.metronome,
             countIn = true,
+            accompanimentGain = prefs.accompanimentGain,
         )
         // Kayıttan çıkarılmış eserde özgün kayıt eşlik eder (yalnızca %100 tempoda; hoparlörde söylerken kapalı)
         val useBacking = p.score.fromRecording && prefs.tempoPercent == 100 && prefs.backingGain > 0f && !speaker
@@ -380,6 +381,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ed.undo.addLast(ed.score)
         ed.score = after; ed.selected = ref; ed.dirty = true
         refreshHints(ed)
+    }
+
+    /** Seçili partinin rolünü değiştirir: eşlik (piyano) ya da ses partisi. */
+    fun toggleAccompaniment() {
+        val ed = editor ?: return
+        val l = ed.line
+        edit { s -> com.notauyumu.core.edit.ScoreEditor.setAccompaniment(s, l.id, !l.accompaniment) }
     }
 
     fun undoEdit() {
