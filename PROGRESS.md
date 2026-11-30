@@ -14,17 +14,17 @@
 
 | # | Ölçüt | Hedef | Durum |
 |---|---|---|---|
-| 1 | Koro partisi nota doğruluğu (gerçek dosyalar, elle düzeltmeden önce) | koro ≥ %97, piyanolu ≥ %92; J'entends önce/sonra | başlangıç: koro (Kırlara Doğru) %100; J'entends %70,4 |
-| 2 | Piyano portesinin ses partisi sanılması | 0 | başlangıç: J'entends'te piyano ses partisi sayılıyor |
-| 3 | Parti eşleme | %100 | başlangıç: J'entends %58,5 |
-| 4 | Tempo haritası nota başlangıç hatası | medyan ≤ 60 ms, %95 ≤ 150 ms | ölçülmedi — **çalışma sesi verilmedi** (aşağıda) |
-| 5 | Orijinal tempo modu + perde bozulmadan %50–100 yavaşlatma | Android + web, testli | yapılmadı |
-| 6 | Model kaynağı kalıcı ayrı sürümde | CI ondan alıyor | yapılmadı |
-| 7 | Testler: core JVM+JS, Playwright Chromium+WebKit, emülatör uçtan uca; CI yeşil | | Chromium var; WebKit ve emülatör senaryosu yok |
-| 8 | Yayın: imzalı APK + canlı web + Türkçe sürüm notları | | APK var; web Pages ayarını bekliyor |
-| 9a | Skill'ler kurulu, kanıtlı | | **kuruldu** (24 skill, `scripts/skills_kur.sh`, hook); kanıtlar yazılıyor |
-| 9b | Tasarım ve metin: yapay zekâ izleri giderildi, öncesi/sonrası | | yapılmadı |
-| 9 | Belgeler | | yapılmadı |
+| 1 | Koro partisi nota doğruluğu (gerçek dosyalar, elle düzeltmeden önce) | koro ≥ %97, piyanolu ≥ %92; J'entends önce/sonra | **tuttu**: J'entends %70,4 → %100; Viva La Vida %98; Brahms Op. 52 %97,7; Bisiklet %99,3; Kırlara Doğru %100 (`docs/GERCEK-TEST-SONUCLARI.md`) |
+| 2 | Piyano portesinin ses partisi sanılması | 0 | **tuttu**: 0 (J'entends, Viva La Vida, Brahms, Time, Ad Astra) |
+| 3 | Parti eşleme | %100 | J'entends, Viva La Vida %100; Brahms %97,3; Bisiklet %98,7 |
+| 4 | Tempo haritası nota başlangıç hatası | medyan ≤ 60 ms, %95 ≤ 150 ms | **sentetik kayıtta tuttu**: inceltmesiz 77/153/148 ms → 6/13/8 ms (medyan/%95/fermata sonrası; `TempoHaritasiTest`, eşik ve gürültü oynatmasıyla 7 senaryo). Gerçek kayıt verilmedi (ENGEL) |
+| 5 | Orijinal tempo modu + perde bozulmadan %50–100 yavaşlatma | Android + web, testli | **yapıldı**: WSOLA (ortak Kotlin), web %70 testi (Chromium + WebKit), "Orijinal tempo" etiketi, dokunarak tempo, rubato toleransı 150 ms |
+| 6 | Model kaynağı kalıcı ayrı sürümde | CI ondan alıyor | **yapıldı**: sürüm `homr-modelleri-566`, SHA-256 doğrulamalı |
+| 7 | Testler: core JVM+JS, Playwright Chromium+WebKit, emülatör uçtan uca; CI yeşil | | JVM+JS yeşil; Playwright 7×2 proje; emülatör senaryoları genişletilecek |
+| 8 | Yayın: imzalı APK + canlı web + Türkçe sürüm notları | | sürüm 2.3.0, `assets/yenilikler.txt` + Yenilikler penceresi; web'e eklenecek; Pages Ekrem'de |
+| 9a | Skill'ler kurulu, kanıtlı | | **yapıldı**: `docs/SKILLS.md` |
+| 9b | Tasarım ve metin, önce/sonra | | **yapıldı**: `docs/TASARIM.md`, `docs/ekranlar/` (web + Android, iki tema), axe 8 → 0 ihlal |
+| 9 | Belgeler | | KARARLAR, OMR-ARASTIRMA, PAKET-BICIMI, THIRD_PARTY_NOTICES, kılavuzlar güncellenecek |
 
 ## Koro v1 (tamamlandı) — özet
 
@@ -32,17 +32,18 @@ PR #4 ve #5 ile `main`'e girdi; v2.2.38 imzalı APK yayımlandı. Koro Paketi (`
 
 ## Aktif iş
 
-- İş paketi A (piyanolu eserlerde parti eşleme). Kök neden bulundu: `OmrScoreBuilder.assignParts` porteyi sistem içindeki sırasıyla partiye bağlıyor; piyano tespiti yalnızca 5+ porteli sistemlerde. J'entends'te 11–12. sayfada solo porte eklenince (5 porte) S→A, A→piyano kayıyor; piyano sağ eli her yerde "ses partisi" sayılıyor.
+C maddeleri. Yapıldı (commit 1ab1f81): Vazgeç (uzun işlemler), düzeltme taslağı, sürüm 2.3.0, Yenilikler, Sorun bildir (Android).
 
-## Sıradaki 3 adım
+## Sıradaki adımlar
 
-1. Porte rolü sınıflandırıcısı (söz şeridi, küme/köşeli parantez, akor yoğunluğu, ses aralığı) + sistemler arası tutarlı eşleme; J'entends ve diğer piyanolu eserlerde ölç.
-2. C1: homr 566 modellerini kalıcı bir GitHub sürümüne yükle (`homr-modelleri-566`), betiği oraya geçir.
-3. D: ekran görüntüleriyle tasarım denetimi (`docs/TASARIM.md`).
+1. Web: Yenilikler (`app/src/main/assets/yenilikler.txt`'i `?raw` ile içe al), sürüm satırı, Sorun bildir; package.json sürümü 2.3.0.
+2. Otomatik gecikme ölçümü (tıklama çal, mikrofonla kaydet, gecikmeyi bul; çekirdek fonksiyon + Android + web), 20+ sayfa ve 10+ dk ses sağlamlık testleri, `cihaz-testi.yml` senaryoları (paket, dinle, yavaşlat, eşlik) ve dalı tetikleme.
+3. Belgeler (KARARLAR K-010..K-013, OMR-ARASTIRMA §8, PAKET-BICIMI, THIRD_PARTY_NOTICES: Atkinson OFL, kılavuzlar, CIHAZ-KONTROL, README), PR → main, birleştirme, son rapor.
 
 ## Açık sorunlar / ENGEL
 
-- **ENGEL (tempo, DoD 4):** Ekrem bu oturuma yalnızca PDF verdi; **çalışma sesi (kayıt) yok**. Tempo haritasının gerçek kayıtlarla ölçümü yapılamaz. Sentetik kayıtlarla (bilinen zamanlamalı, rubato ve fermatalı sentez) geliştirilip ölçülecek.
+- **ENGEL (tempo, DoD 4):** Çalışma sesi verilmedi; ölçüm sentetik kayıtla yapıldı (yukarıda). Ekrem kayıt yüklerse (`/root/.claude/uploads/`) `testdata-ozel/`'e alınıp gerçek ölçüm yapılacak (~45–60 dk).
+- Hatırlatıcı: 2026-12-01 02:55 (Türkiye) = 23:55Z, `trig_01F582S5F3DRQ8qas27Mmiy7`.
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 
 ## EKREM'İN KARARI GEREKİYOR
