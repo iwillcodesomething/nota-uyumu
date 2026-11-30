@@ -5,6 +5,7 @@ import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
 import { PaketHatasi, paketiAc } from './paket'
 import { Oturum, sesCoz, sesHazirla } from './ses'
+import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -33,7 +34,14 @@ function esc(s: string | null | undefined): string {
 }
 
 let bildirimZaman = 0
+/** Sorun raporu için son iletiler ve yakalanmamış hatalar (yalnız bu cihazda, paylaşılırsa görünür). */
+const sonIletiler: string[] = []
+function iletiEkle(m: string) { sonIletiler.push(m); if (sonIletiler.length > 15) sonIletiler.shift() }
+window.addEventListener('error', (e) => iletiEkle(`Hata: ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`))
+window.addEventListener('unhandledrejection', (e) => iletiEkle(`Hata: ${String((e.reason as Error)?.message ?? e.reason)}`))
+
 export function bildir(mesaj: string) {
+  iletiEkle(mesaj)
   const b = document.getElementById('bildirim')!
   b.textContent = mesaj
   b.classList.add('goster')
@@ -98,6 +106,7 @@ export async function kitaplik() {
     </details>
     <p class="gizlilik">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır.</p>
     <p class="gizlilik">Açık kaynak, GNU AGPL-3.0. <a href="${KAYNAK}" target="_blank" rel="noopener">Kaynak kodu</a>, <a href="#" id="lisanslar">lisanslar</a></p>
+    <p class="gizlilik">Sürüm ${__SURUM__}. <a href="#" id="yenilikler">Yenilikler</a>, <a href="#" id="sorun">sorun bildir</a></p>
   `)
   on('#paket-sec', 'change', async (ev) => {
     const f = (ev.target as HTMLInputElement).files?.[0]
@@ -111,6 +120,8 @@ export async function kitaplik() {
     } catch { bildir('Örnek paket bulunamadı.') }
   })
   app().querySelectorAll<HTMLButtonElement>('.eser').forEach((b) => b.addEventListener('click', () => eserAc(b.dataset.id!)))
+  on('#yenilikler', 'click', (e) => { e.preventDefault(); yenilikleriGoster() })
+  on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(list.length) })
   on('#lisanslar', 'click', async (e) => {
     e.preventDefault()
     let metin = 'Lisans metni okunamadı.'
@@ -118,6 +129,38 @@ export async function kitaplik() {
     const d = document.createElement('dialog')
     d.innerHTML = `<h2>Açık kaynak lisanslar</h2><pre class="lisans">${esc(metin)}</pre><form method="dialog"><button class="dugme ikincil tam">Kapat</button></form>`
     document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove())
+  })
+}
+
+function metinPenceresi(baslik: string, metin: string, ek = '') {
+  const d = document.createElement('dialog')
+  d.innerHTML = `<h2>${esc(baslik)}</h2><pre class="lisans">${esc(metin)}</pre>${ek}<form method="dialog"><button class="dugme ikincil tam">Kapat</button></form>`
+  document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove())
+  return d
+}
+
+function yenilikleriGoster() { metinPenceresi('Yenilikler', yeniliklerMetni) }
+
+function sorunRaporu(eserSayisi: number): string {
+  return [
+    'Nota Uyumu sorun raporu (web)',
+    `Tarih: ${new Date().toLocaleString('tr-TR')}`,
+    `Sürüm: ${__SURUM__}`,
+    `Tarayıcı: ${navigator.userAgent}`,
+    `Ekran: ${document.body.dataset.ekran ?? '?'}, ${innerWidth}×${innerHeight}, kitaplıkta ${eserSayisi} eser, ${standalone() ? 'ana ekrandan' : 'tarayıcıdan'}`,
+    '', 'Son iletiler:', ...(sonIletiler.length ? sonIletiler.map((m) => '- ' + m) : ['(yok)']),
+    '', 'Ne yapıyordun? (buraya bir iki cümle yaz)',
+  ].join('\n')
+}
+
+async function sorunBildir(eserSayisi: number) {
+  const metin = sorunRaporu(eserSayisi)
+  const d = metinPenceresi('Sorun raporu', metin, '<p class="alt">Ses kaydın bu rapora girmez.</p><button class="dugme birincil tam" id="rapor-paylas">Paylaş</button>')
+  d.querySelector('#rapor-paylas')!.addEventListener('click', async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Nota Uyumu sorun raporu', text: metin })
+      else { await navigator.clipboard.writeText(metin); bildir(`Rapor panoya kopyalandı; WhatsApp'a yapıştırabilirsin.`) }
+    } catch { /* kullanıcı paylaşımı kapattı */ }
   })
 }
 
@@ -496,4 +539,10 @@ function hukum(a: number) { return a >= 0.9 ? 'Temiz söyledin.' : a >= 0.75 ? '
 export async function baslat() {
   ayarlar = { ...db.VARSAYILAN_AYARLAR, ...(await db.oku<Partial<Ayarlar>>('ayarlar', {})) }
   await kitaplik()
+  // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
+  const gorulen = await db.oku<string | null>('gorulenSurum', null)
+  if (gorulen !== __SURUM__) {
+    await db.yaz('gorulenSurum', __SURUM__)
+    if (gorulen !== null || (await db.eserler()).length > 0) yenilikleriGoster()
+  }
 }

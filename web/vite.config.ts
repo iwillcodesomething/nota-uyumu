@@ -30,5 +30,7 @@ export default defineConfig({
   base: './',
   build: { target: 'es2020', assetsInlineLimit: 0, sourcemap: false },
   plugins: [serviceWorker()],
+  // Sürüm package.json'dan; sürüm notlarının tek kaynağı Android varlığı (app/src/main/assets/yenilikler.txt)
+  define: { __SURUM__: JSON.stringify(JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version) },
   server: { port: 5173 },
 })
