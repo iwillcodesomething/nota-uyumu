@@ -301,7 +301,7 @@ object ScoreAligner {
             return bounds[mi] + f * (bounds[mi + 1] - bounds[mi])
         }
         val measures = keep.mapIndexed { i, m ->
-            Measure(i + 1, m.label, bounds[i], bounds[i + 1], m.beats.map { map(it) })
+            Measure(i + 1, m.label, bounds[i], bounds[i + 1], m.beats.map { map(it) }, m.quarters)
         }
         val t0 = keep.first().startSec; val t1 = keep.last().endSec
         val lines = score.lines.map { l ->
@@ -319,7 +319,7 @@ object ScoreAligner {
         val measures = visits.mapIndexed { k, v ->
             val m = ms[v.measure]
             val f = { t: Double -> v.recStart + (t - m.startSec) / (m.endSec - m.startSec).coerceAtLeast(1e-6) * (v.recEnd - v.recStart) }
-            Measure(k + 1, m.label, v.recStart, v.recEnd, m.beats.map(f))
+            Measure(k + 1, m.label, v.recStart, v.recEnd, m.beats.map(f), m.quarters)
         }
         val lines = score.lines.map { l ->
             val notes = ArrayList<Note>()
