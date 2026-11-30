@@ -60,7 +60,9 @@ export async function sahteMikrofon(page: Page, kaydirma = 0) {
   await page.addInitScript((k) => {
     const w = window as unknown as Record<string, any>
     w.__nuKaydirma = k
-    navigator.mediaDevices.getUserMedia = async () => {
+    // WebKit'te navigator.mediaDevices örneğine atama kalıcı olmuyor (o zaman WebKit'in kendi deneme mikrofonu
+    // kullanılıyordu); prototipe tanımlanır
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
       const c: AudioContext = w.__nuSesBaglami
       const osc = c.createOscillator()
       const g = c.createGain(); g.gain.value = 0
@@ -68,7 +70,7 @@ export async function sahteMikrofon(page: Page, kaydirma = 0) {
       osc.connect(g); g.connect(dest); osc.start()
       w.__nuSahte = { osc, g }
       return dest.stream
-    }
+    } })
     w.__nuTestBasladi = (b: { t0: number; kayma: number; notalar: number[]; dinle: boolean }) => {
       w.__nuTestBilgi = b
       if (b.dinle || !w.__nuSahte) return
