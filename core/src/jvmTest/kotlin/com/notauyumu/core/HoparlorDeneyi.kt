@@ -1,0 +1,193 @@
+package com.notauyumu.core
+
+import com.notauyumu.core.dsp.Fft
+import java.io.File
+import java.util.Random
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tanh
+
+/**
+ * Hoparlörle puanlama deneyi (docs/GOREV-2-EK.md §2.7). Bilinen perdelerle "söyleyen" sentetik bir korist,
+ * telefon hoparlöründen çalan öbür partiler (küçük hoparlör bozulması + oda yankısı) ve gürültü mikrofonda
+ * karıştırılır; değerlendirme zinciri bu sesten nota nota karar verir. Her notanın doğru mu yanlış mı söylendiği
+ * bilindiği için haksız ceza ve yanlışı doğru sayma oranları doğrudan sayılır.
+ */
+object HoparlorDeneyi {
+    const val SR = 22050
+
+    enum class Hata(val cent: Double, val dogru: Boolean) {
+        YOK(0.0, true), ART20(20.0, true), EKSI20(-20.0, true),
+        ART50(50.0, false), EKSI50(-50.0, false), YARIM_SES(100.0, false), EKSI_YARIM(-100.0, false),
+        YANLIS_NOTA(300.0, false), GEC_GIRIS(0.0, true),
+    }
+
+    data class Kosul(
+        val ad: String,
+        /** Korist sesinin mikrofondaki yankıya oranı (dB). Küçük = hoparlör yüksek. */
+        val koristYankiDb: Double = 0.0,
+        val rt60: Double = 0.5,
+        val gurultuDb: Double = -55.0,
+        /** Hoparlör bozulması (tanh sürüşü); ses düzeyi arttıkça büyür. */
+        val surus: Double = 1.5,
+        /** Kendi partisi hoparlörden çalıyor mu (2.1 öncesi). */
+        val kendiCalar: Boolean = false,
+        val gecikme: Double = 0.12,
+    )
+
+    /** Değerlendirme zinciri: mikrofon sesi + bilinen bilgiler → perde örnekleri (NaN/null: sessiz ya da değerlendirilemedi). */
+    fun interface Zincir {
+        fun ornekler(mik: FloatArray, girdi: Girdi): List<PitchSample>
+    }
+
+    /** Zincirin kullanabileceği bilinenler: çalınan ses (referans), eser, söylenen parti, kalibrasyon. */
+    class Girdi(val referans: FloatArray, val eser: Score, val parti: VoiceLine, val gecikme: Double, val yankiYolu: FloatArray, val calan: Arrangement)
+
+    data class NotaSonuc(val hata: Hata, val unison: Boolean, val karar: Boolean?, val sure: Double)
+
+    // ---------------------------------------------------------------- sentez
+
+    private val unluler = listOf(doubleArrayOf(700.0, 1220.0, 2600.0), doubleArrayOf(500.0, 900.0, 2400.0), doubleArrayOf(350.0, 800.0, 2300.0), doubleArrayOf(450.0, 1700.0, 2500.0))
+
+    /** Formantlı, vibratolu, ünsüz ve nefes içeren tek ses. Notaların hatası [hatalar] ile verilir. */
+    fun korist(parti: VoiceLine, sure: Double, hatalar: List<Hata>, rnd: Random): FloatArray {
+        val out = FloatArray((sure * SR).toInt() + SR)
+        for ((i, n) in parti.notes.withIndex()) {
+            val h = hatalar[i]
+            val bas = n.startSec + (if (h == Hata.GEC_GIRIS) 0.12 else 0.0)
+            val bit = n.endSec - 0.03 // nefes payı
+            if (bit <= bas + 0.05) continue
+            val hedef = n.midi + h.cent / 100.0
+            val f = unluler[i % unluler.size]
+            val vibDer = 0.25 + rnd.nextDouble() * 0.15; val vibHiz = 5.0 + rnd.nextDouble()
+            val egilim = (rnd.nextDouble() - 0.5) * 0.08 // ±4 cent sapma
+            var faz = 0.0
+            val s0 = (bas * SR).toInt(); val s1 = (bit * SR).toInt()
+            for (s in s0 until minOf(s1, out.size)) {
+                val t = (s - s0).toDouble() / SR
+                val vib = if (t > 0.25) vibDer * sin(2 * PI * vibHiz * t) else 0.0
+                val frek = Pitch.midiToFreq(hedef + egilim + vib)
+                faz += 2 * PI * frek / SR
+                var x = 0.0
+                var k = 1
+                while (k * frek < 5000) {
+                    val fk = k * frek
+                    var a = 0.0
+                    for ((j, fm) in f.withIndex()) { val bw = 80.0 + 40 * j; a += exp(-((fk - fm) * (fk - fm)) / (2 * bw * bw)) / (j + 1) }
+                    x += (0.15 + a) / k * sin(k * faz)
+                    k++
+                }
+                val atak = minOf(1.0, t / 0.06); val birak = minOf(1.0, (s1 - s).toDouble() / SR / 0.06)
+                var y = x * atak * birak * 0.25
+                if (t < 0.035) y += (rnd.nextGaussian() * 0.05) // ünsüz
+                y += rnd.nextGaussian() * 0.003 // nefes
+                out[s] += y.toFloat()
+            }
+        }
+        return out
+    }
+
+    /** Telefon gövdesi + oda dürtü yanıtı: [gecikme]'de doğrudan yol, ardından RT60 ile sönen yansımalar. */
+    fun durtu(rt60: Double, gecikme: Double, rnd: Random): FloatArray {
+        val d = (gecikme * SR).toInt()
+        val n = d + (rt60 * SR).toInt()
+        val h = FloatArray(n)
+        h[d] = 1f; h[d + 1] = 0.5f; h[d + 3] = -0.3f // gövde
+        for (i in d + (0.004 * SR).toInt() until n) {
+            val t = (i - d).toDouble() / SR
+            h[i] += (rnd.nextGaussian() * 0.12 * exp(-6.91 * t / rt60)).toFloat()
+        }
+        return h
+    }
+
+    /** Küçük hoparlör: 300 Hz altı zayıf (yüksek geçiren), sürüşe bağlı yumuşak kırpma (harmonik bozulma). */
+    fun hoparlor(x: FloatArray, surus: Double): FloatArray {
+        val a = exp(-2 * PI * 300.0 / SR)
+        var px = 0.0; var py = 0.0; var px2 = 0.0; var py2 = 0.0
+        return FloatArray(x.size) { i ->
+            val v = x[i].toDouble()
+            val y = a * (py + v - px); px = v; py = y
+            val y2 = a * (py2 + y - px2); px2 = y; py2 = y2
+            (tanh(surus * y2) / surus).toFloat()
+        }
+    }
+
+    private fun rms(x: FloatArray): Double { var s = 0.0; var n = 0; for (v in x) if (v != 0f) { s += v * v; n++ }; return sqrt(s / maxOf(n, 1)) }
+
+    // ---------------------------------------------------------------- deney
+
+    fun eser(): Score = MusicXmlParser.parse(listOf("../app/src/main/assets/isinma-korali.musicxml", "app/src/main/assets/isinma-korali.musicxml").map(::File).first { it.exists() }.readBytes())
+
+    /** Notanın çalınan bir partiyle unison/oktav olduğu anlar (kapsama hedefinin dışında tutulur). */
+    fun unison(eser: Score, parti: VoiceLine, n: Note): Boolean = eser.lines.filter { it.id != parti.id }.any { l ->
+        l.notes.any { o -> o.startSec < n.endSec && o.endSec > n.startSec && (o.midi - n.midi) % 12 == 0 }
+    }
+
+    fun calistir(k: Kosul, zincir: Zincir, parti: VoiceLine, eser: Score, tohum: Long, ayar: ScoringSettings = ScoringSettings()): Pair<List<NotaSonuc>, Pair<Double, Double>> {
+        val rnd = Random(tohum)
+        val hatalar = parti.notes.map { Hata.entries[rnd.nextInt(Hata.entries.size)] }
+        val sure = eser.durationSec + 1.0
+        val ses = korist(parti, sure, hatalar, rnd)
+        val mix = MixSettings(ownGain = if (k.kendiCalar) 0.9f else 0f, othersGain = 0.35f * 0.6f, metronome = false, countIn = false, startingPitch = false, accompanimentGain = 0f)
+        val arr = ArrangementBuilder.build(eser, parti.id, mix, 0.0, eser.durationSec)
+        val r = SynthRenderer(SR, arr, mix)
+        val ref = ArrayList<Float>(); val buf = FloatArray(1024)
+        while (r.render(buf)) buf.forEach { ref += it }
+        val referans = FloatArray(ses.size) { if (it < ref.size) ref[it] else 0f }
+        val h = durtu(k.rt60, k.gecikme, rnd)
+        val yanki = Fft.evris(hoparlor(referans, k.surus), h).copyOf(ses.size)
+        // Düzeyler: korist sabit, yankı koşula göre
+        val ky = rms(ses) / maxOf(rms(yanki), 1e-9) / 10.0.pow(k.koristYankiDb / 20)
+        val gurultu = 10.0.pow(k.gurultuDb / 20)
+        val mik = FloatArray(ses.size) { (ses[it] + yanki[it] * ky + rnd.nextGaussian() * gurultu).toFloat() }
+        val temiz = FloatArray(ses.size) { (ses[it] + rnd.nextGaussian() * gurultu).toFloat() }
+        val girdi = Girdi(referans, eser, parti, k.gecikme, h, arr)
+        val rap = Scorer.evaluate(parti, eser.measures, zincir.ornekler(mik, girdi), ayar)
+        val temizRap = Scorer.evaluate(parti, eser.measures, YIN.ornekler(temiz, girdi), ayar)
+        val sonuc = rap.notes.mapIndexed { i, nr ->
+            val idx = parti.notes.indexOf(nr.note)
+            val h0 = hatalar[idx]
+            val karar: Boolean? = if (nr.evaluated) nr.accuracy >= 0.5 else null
+            NotaSonuc(h0, unison(eser, parti, nr.note), karar, nr.note.durationSec)
+        }
+        return sonuc to (rap.overall * 100 to temizRap.overall * 100)
+    }
+
+    /** Bugünkü zincir: YIN (PitchTracker), kör. */
+    val YIN = Zincir { mik, _ ->
+        val pt = PitchTracker(SR)
+        val p = pt.push(mik)
+        (0 until p.size / 2).map { i -> PitchSample(p[2 * i] / SR - pt.windowSec / 2, p[2 * i + 1].takeIf { !it.isNaN() }) }
+    }
+
+    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int)
+
+    fun ozet(sonuclar: List<NotaSonuc>, puanlar: List<Pair<Double, Double>>): Ozet {
+        val deg = sonuclar.filter { it.karar != null }
+        val dogru = deg.filter { it.hata.dogru }; val yanlis = deg.filter { !it.hata.dogru }
+        val kapsamaHavuzu = sonuclar.filter { !it.unison }
+        val farklar = puanlar.map { abs(it.first - it.second) }.sorted()
+        return Ozet(
+            haksizCeza = dogru.count { it.karar == false }.toDouble() / maxOf(dogru.size, 1),
+            yanlisDogru = yanlis.count { it.karar == true }.toDouble() / maxOf(yanlis.size, 1),
+            kapsama = kapsamaHavuzu.count { it.karar != null }.toDouble() / maxOf(kapsamaHavuzu.size, 1),
+            puanFarkiMedyan = farklar[farklar.size / 2], puanFarki95 = farklar[(farklar.size * 0.95).toInt().coerceAtMost(farklar.size - 1)],
+            doguNot = dogru.size, yanlisNot = yanlis.size,
+        )
+    }
+
+    /** Koşul taraması: ses düzeyi (korist/yankı oranı), oda, gürültü, bozulma. */
+    val KOSULLAR = listOf(
+        Kosul("sessiz oda, hoparlör kısık", koristYankiDb = 10.0, rt60 = 0.3),
+        Kosul("oda, hoparlör orta", koristYankiDb = 0.0, rt60 = 0.5),
+        Kosul("oda, hoparlör yüksek", koristYankiDb = -6.0, rt60 = 0.5, surus = 3.0),
+        Kosul("yankılı salon, orta", koristYankiDb = 0.0, rt60 = 1.2),
+        Kosul("yankılı salon, yüksek", koristYankiDb = -10.0, rt60 = 1.2, surus = 4.0),
+        Kosul("gürültülü oda", koristYankiDb = 0.0, rt60 = 0.6, gurultuDb = -35.0),
+    )
+}

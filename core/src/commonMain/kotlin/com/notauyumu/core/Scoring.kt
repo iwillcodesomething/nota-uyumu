@@ -2,8 +2,12 @@ package com.notauyumu.core
 
 import kotlin.math.abs
 
-/** Mikrofondan gelen tek bir ölçüm. [midi] null ise o anda ses yok. Zaman eser zamanıdır. */
-data class PitchSample(val timeSec: Double, val midi: Double?)
+/**
+ * Mikrofondan gelen tek bir ölçüm. [midi] null ise o anda ses yok. Zaman eser zamanıdır.
+ * [guvenilir] false: o an güvenle değerlendirilemedi (ör. hoparlörden aynı perde çalıyor); tahmin edilmez,
+ * puana katılmaz.
+ */
+data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true)
 
 enum class Grade { HIT, NEAR, MISS, SILENT }
 
@@ -30,6 +34,8 @@ data class ScoringSettings(
      * kalan ölçümler hata sayılmaz (değerlendirme dışı).
      */
     val timingToleranceSec: Double = 0.15,
+    /** Notanın en az bu kadarı güvenle değerlendirilebilmeli; yoksa nota "değerlendirilemedi" sayılır. */
+    val minEvaluated: Double = 0.6,
 )
 
 /**
@@ -58,6 +64,8 @@ data class NoteResult(
     val meanCents: Double?,
     /** Notanın ne kadarında ses vardı. */
     val voicedRatio: Double,
+    /** false: nota güvenle değerlendirilemedi (hoparlör); puana ve ölçü sonucuna katılmaz, arayüzde gri. */
+    val evaluated: Boolean = true,
 )
 
 data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)
@@ -70,6 +78,8 @@ data class PerformanceReport(
     /** Bütün sesli ölçümlerin ortalama işaretli sapması: genel pes/tiz eğilimi. */
     val tendencyCents: Double?,
     val voicedRatio: Double,
+    /** Güvenle değerlendirilen notaların oranı (süre ağırlıklı); kulaklıkla 1. */
+    val evaluatedRatio: Double = 1.0,
 ) {
     fun weakestMeasures(count: Int = 3): List<MeasureResult> =
         measures.filter { it.accuracy < 0.85 }.sortedBy { it.accuracy }.take(count).sortedBy { it.measureIndex }
@@ -110,6 +120,7 @@ object Scorer {
         val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
 
         val results = ArrayList<NoteResult>()
+        var allWeight = 0.0
         var allSigned = 0.0; var allSignedN = 0
         var totalWeight = 0.0; var weighted = 0.0
         var totalWindow = 0; var totalVoiced = 0
@@ -150,8 +161,15 @@ object Scorer {
             val grace = minOf(0.12, ref.durationSec * 0.2)
             val from = ref.startSec + grace
             val to = ref.endSec - minOf(0.04, ref.durationSec * 0.1)
-            val window = samplesBetween(samples, from, to)
-            if (window.isEmpty()) continue // çok kısa nota: değerlendirme dışı
+            val window0 = samplesBetween(samples, from, to)
+            if (window0.isEmpty()) continue // çok kısa nota: değerlendirme dışı
+            // Güvenle değerlendirilemeyen anlar atılır; kalan pay eşiğin altındaysa nota değerlendirilmez.
+            val window = window0.filter { it.guvenilir }
+            allWeight += ref.durationSec
+            if (window.size < s.minEvaluated * window0.size || window.isEmpty()) {
+                group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false) }
+                continue
+            }
             var hits = 0; var voiced = 0; var signed = 0.0
             for (p in window) {
                 val m = p.midi ?: continue
@@ -175,7 +193,7 @@ object Scorer {
             group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size) }
         }
 
-        val measureResults = results.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
+        val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
             val byGroup = rs.distinctBy { it.note.chordGroup }
             val w = byGroup.sumOf { it.note.durationSec }
             val a = if (w > 0) byGroup.sumOf { it.accuracy * it.note.durationSec } / w else 0.0
@@ -189,6 +207,7 @@ object Scorer {
             measures = measureResults,
             tendencyCents = if (allSignedN >= 10) allSigned / allSignedN else null,
             voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,
+            evaluatedRatio = if (allWeight > 0) totalWeight / allWeight else 1.0,
         )
     }
 
