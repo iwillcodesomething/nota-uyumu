@@ -126,6 +126,9 @@ class HedefliPerde(
         for ((c, wk) in s) { acc += wk; if (acc >= top / 2) { med = c; break } }
         val uyan = s.filter { abs(it.first - med) <= 35 }
         if (uyan.size < enAzKanit) return Kare(null, true, serbest, centler.size)
+        // Harmonik tutarlılığı: gerçek bir seste bütün harmonikler aynı sapmayı gösterir (vibrato hepsini birlikte
+        // kaydırır). Kanıtların çoğu medyandan uzaksa bunlar başka bir perdenin rastlantısal kesişmeleridir.
+        if (uyan.size < 0.6 * centler.size) return Kare(null, true, serbest, centler.size)
         val ort = uyan.sumOf { it.first * it.second } / uyan.sumOf { it.second }
         // Rakip hipotez: yankı ve gürültüyle açıklanamayan en güçlü tepeler (koristin sesi) hedefin harmonik dizisinde
         // olmalı. Ses başka bir perdedeyse (yanlış nota), en güçlü kısmilerinin çoğu hedefin katlarına düşmez; bazı

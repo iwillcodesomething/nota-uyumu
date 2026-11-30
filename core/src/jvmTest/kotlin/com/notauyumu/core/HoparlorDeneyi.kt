@@ -143,9 +143,23 @@ object HoparlorDeneyi {
         l.notes.any { o -> o.startSec < n.endSec && o.endSec > n.startSec && (o.midi - n.midi) % 12 == 0 }
     }
 
+    /** Gerçekçi hata dağılımı (puan farkı için): çoğu nota doğru, az sayıda büyük hata. */
+    var gercekciDagilim = false
+    private fun gercekciHata(rnd: Random): Hata {
+        val x = rnd.nextDouble()
+        return when {
+            x < 0.55 -> Hata.YOK
+            x < 0.70 -> if (rnd.nextBoolean()) Hata.ART20 else Hata.EKSI20
+            x < 0.78 -> Hata.GEC_GIRIS
+            x < 0.86 -> if (rnd.nextBoolean()) Hata.ART50 else Hata.EKSI50
+            x < 0.95 -> if (rnd.nextBoolean()) Hata.YARIM_SES else Hata.EKSI_YARIM
+            else -> Hata.YANLIS_NOTA
+        }
+    }
+
     fun calistir(k: Kosul, zincir: Zincir, parti: VoiceLine, eser: Score, tohum: Long, ayar: ScoringSettings = ScoringSettings()): Pair<List<NotaSonuc>, DoubleArray> {
         val rnd = Random(tohum)
-        val hatalar = parti.notes.map { Hata.entries[rnd.nextInt(Hata.entries.size)] }
+        val hatalar = parti.notes.map { if (gercekciDagilim) gercekciHata(rnd) else Hata.entries[rnd.nextInt(Hata.entries.size)] }
         val sure = eser.durationSec + 1.0
         val ses = korist(parti, sure, hatalar, rnd)
         val mix = MixSettings(ownGain = if (k.kendiCalar) 0.9f else 0f, othersGain = 0.35f * 0.6f, metronome = false, countIn = false, startingPitch = false, accompanimentGain = 0f, hoparlorTinisi = k.tini)
