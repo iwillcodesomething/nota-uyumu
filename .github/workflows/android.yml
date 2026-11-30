@@ -151,6 +151,8 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Depo ayarlarında Pages kaynağı "GitHub Actions" seçilene kadar bu adım başarısız olur; APK yayınını engellemesin.
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.yayin.outputs.page_url }}

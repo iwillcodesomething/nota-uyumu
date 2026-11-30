@@ -24,13 +24,13 @@
 | # | Milestone | Durum |
 |---|-----------|-------|
 | M0 | Denetim, PROGRESS, CI onarımı | ✔ (CI'de çekirdek + APK yeşil) |
-| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | **aktif**: `omr-olcum.yml` koşuyor |
+| M1 | OMR araştırması ve ölçümler (`docs/OMR-ARASTIRMA.md`) | ✔ (oemer: 3. deneme sonucu bekleniyor) |
 | M2 | Koro Paketi biçimi + core kodlayıcı + gidiş-dönüş testi | ✔ (`PaketTest`, `CommonCoreTest`) |
 | M3 | Android: paket dışa/içe aktarma, `.nuk` intent filtresi | ✔ kod + CI derlemesi; cihazda denenmedi |
 | M4 | Android: düzeltme ekranı + Eser Hazırla + MusicXML dışa aktarma | ✔ kod + CI derlemesi; cihazda denenmedi |
 | M5 | Android: "Sonucumu şefe gönder" kartı | ✔ kod + CI derlemesi |
 | M6 | core → KMP (jvm + js) | ✔ JVM ve JS testleri CI'de geçti |
-| M7 | Web oynatıcı + Playwright + Pages | **aktif**: TS derleme hatası (Kotlin/JS tanımlarında metotlar görünmüyor) |
+| M7 | Web oynatıcı + Playwright + Pages | ✔ 12/12 e2e CI'de yeşil; Pages Ekrem'in ayarını bekliyor |
 | M8 | Cihaz listesi, belgeler, DoD, son rapor | belgeler yazıldı; DoD doğrulaması bekliyor |
 
 ## Tamamlananlar
@@ -45,9 +45,9 @@
 
 ## Sıradaki 3 somut adım
 
-1. Web TS hatasını çöz (CI günlüğündeki `src/cekirdek/*.d.mts` çıktısına bak), Playwright testlerini CI'de yeşile çek.
-2. `omr-olcum.yml` sonuçlarıyla `docs/OMR-ARASTIRMA.md`'yi yaz.
-3. `main`'e PR aç, CI yeşilse birleştir; GitHub Pages'i "GitHub Actions" kaynağıyla etkinleştir; Pages adresini doğrula.
+1. `main`'e PR aç, CI yeşilse birleştir; imzalı sürümün yayımlandığını doğrula.
+2. Ekrem Pages'i açınca `https://iwillcodesomething.github.io/nota-uyumu/` adresini doğrula (CI'deki `pages` işini yeniden çalıştır).
+3. Ekrem'in cihaz kontrol listesi (`docs/CIHAZ-KONTROL.md`) sonuçlarına göre düzeltmeler.
 
 ## Açık sorunlar / ENGEL
 
@@ -55,6 +55,11 @@
 - **ENGEL:** GitHub Actions artifact'ları (`*.blob.core.windows.net`) bu oturumdan indirilemiyor (ağ politikası). CI çıktıları günlükten okunuyor.
 - Android SDK bu oturumda `/opt/android-sdk` altına kuruldu (`local.properties` git'e girmez). Yeni oturumda yeniden kurmak gerekir (bkz. `docs/KARARLAR.md` K-003).
 
+## EKREM'İN YAPMASI GEREKENLER (karar değil, tek tıklık ayar)
+
+1. **GitHub Pages'i aç:** GitHub'da depo → **Settings** → soldan **Pages** → "Build and deployment" altında **Source: GitHub Actions** seç. (Bu oturum bu ayarı değiştiremiyor; API yolu kapalı.) Sonra **Actions** → son "Test ve APK" çalışması → **Re-run all jobs**. Adres: https://iwillcodesomething.github.io/nota-uyumu/
+2. Cihaz kontrol listesini (`docs/CIHAZ-KONTROL.md`) S25+ ve bir iPhone'da doldur.
+
 ## EKREM'İN KARARI GEREKİYOR
 
-- (Henüz yok.)
+- (Yok.)
