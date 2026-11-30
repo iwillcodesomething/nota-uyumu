@@ -78,6 +78,16 @@ class PracticeEngine(
     /** Ortam puan için güvenilmez (2.9): puan verilmez, canlı perde çalışma modu olarak gösterilir. */
     @Volatile var puanYok = false; private set
 
+    /**
+     * Ses yolu oturum sırasında değişti (kulaklık takıldı/çıkarıldı, Bluetooth bağlandı): kalibrasyon artık geçersiz
+     * (§2.2). Bu oturumda puan verilmez; baştan başlatınca kalibrasyon yeniden yapılır ve kulaklık yeniden algılanır.
+     */
+    fun yolDegisti() {
+        if (!listenToMic) return
+        puanYok = true
+        hoparlorDurumu = "Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)"
+    }
+
     /** Eser zamanı (saniye). Ön sayım sırasında başlangıçtan küçüktür. */
     fun scoreTimeSec(): Double = playbackSec() - kalSn + arrangement.scoreOffsetSec
 
