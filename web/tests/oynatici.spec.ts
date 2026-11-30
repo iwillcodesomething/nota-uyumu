@@ -168,3 +168,70 @@ test('Koro Paketi her uzantıyla açılır: .notauyumu, eski .nuk, iPhone Dosyal
   await page.getByText('Gruptan gelen dosyayı nasıl açarım?').click()
   await expect(page.locator('ol.adimlar')).toContainText('Koro Paketi aç')
 })
+
+/**
+ * Hoparlör modu (kulaklık yok) uçtan uca: sahte mikrofon, uygulamanın hoparlöre verdiği her sesi 120 ms gecikme ve
+ * zayıflamayla "odadan" duyar (kalibrasyon sweep'i dâhil). Korist de duyduğuyla senkron, 120 ms geç ve harmonikli
+ * bir sesle doğru söyler. Beklenen: kalibrasyon hoparlörü bulur ("Hoparlör modu"), puan yüksek; aynı korist yarım ses
+ * kaydırınca puan düşük (yanlışı doğru sayma yok).
+ */
+async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: number) {
+  await page.addInitScript((k) => {
+    const w = window as unknown as Record<string, any>
+    const asil = AudioNode.prototype.connect as (...a: unknown[]) => unknown
+    // Oda: hoparlöre (destination) bağlanan her düğüm, sayfa açılışından itibaren, ayrıca 120 ms gecikmeli ve
+    // zayıflatılmış olarak sahte mikrofona gider (kalibrasyon sweep'i dâhil)
+    function oda(c: BaseAudioContext) {
+      if (!w.__nuOda) {
+        const dest = (c as AudioContext).createMediaStreamDestination()
+        const gecikme = c.createDelay(1); gecikme.delayTime.value = 0.12
+        const g = c.createGain(); g.gain.value = 0.25
+        asil.call(gecikme, g); asil.call(g, dest)
+        w.__nuOda = { dest, gecikme }
+      }
+      return w.__nuOda
+    }
+    ;(AudioNode.prototype as unknown as { connect: unknown }).connect = function (this: AudioNode, hedef: unknown, ...r: unknown[]) {
+      const sonuc = asil.call(this, hedef, ...r)
+      if (hedef instanceof AudioDestinationNode) asil.call(this, oda(this.context).gecikme)
+      return sonuc
+    }
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
+      const c: AudioContext = w.__nuSesBaglami
+      const { dest } = oda(c)
+      // Korist: harmonikli ses (1/k, 10 harmonik)
+      const re = new Float32Array(11), im = new Float32Array(11)
+      for (let i = 1; i <= 10; i++) im[i] = 1 / i
+      const osc = c.createOscillator(); osc.setPeriodicWave(c.createPeriodicWave(re, im))
+      const g = c.createGain(); g.gain.value = 0
+      asil.call(osc, g); asil.call(g, dest); osc.start()
+      w.__nuSahte = { osc, g }
+      return dest.stream
+    } })
+    w.__nuTestBasladi = (b: { t0: number; kayma: number; notalar: number[]; dinle: boolean }) => {
+      if (b.dinle || !w.__nuSahte) return
+      const { osc, g } = w.__nuSahte
+      for (let i = 0; i < b.notalar.length; i += 4) {
+        const st = b.notalar[i], du = b.notalar[i + 1], m = b.notalar[i + 2] + k
+        const t = b.t0 + (st - b.kayma) + 0.12
+        osc.frequency.setValueAtTime(440 * Math.pow(2, (m - 69) / 12), t)
+        g.gain.setValueAtTime(0.15, t + 0.01)
+        g.gain.setValueAtTime(0, t + du - 0.03)
+      }
+    }
+  }, kaydirma)
+}
+
+for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 0, 'yuksek'], ['yarım ses kayan düşük puan alır', 1, 'dusuk']] as const) {
+  test(`hoparlör modu (kulaklık yok): korist ${ad}`, async ({ page }) => {
+    await hoparlorluOda(page, kaydirma)
+    await paketAc(page)
+    await page.getByRole('radio', { name: /Bas/ }).click()
+    await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+    await expect(page.locator('#durum')).toContainText('Hoparlör modu: Hazır', { timeout: 15_000 })
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 40_000 })
+    const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
+    if (beklenen === 'yuksek') expect(yuzde).toBeGreaterThanOrEqual(85)
+    else expect(yuzde).toBeLessThanOrEqual(15)
+  })
+}
