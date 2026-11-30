@@ -36,7 +36,7 @@ class HedefliPerde(
     /** Spektral tabana (gürültü) göre kanıt eşiği (dB). */
     private val tabanKanitDb: Double = 15.0,
     /** Hedefin alt harmoniklerinden (k ≤ 6, serbest olanlar) en az bu oranı kanıtlı olmalı; yoksa ses hedefte değil. */
-    private val butunluk: Double = 0.5,
+    private val butunluk: Double = 0.75,
 ) {
     private val fft = Fft(pencere)
     private val w = DoubleArray(pencere) { 0.5 - 0.5 * cos(2 * PI * it / pencere) }
@@ -72,7 +72,7 @@ class HedefliPerde(
         val hedef = hedefler.max()
         val f0 = Pitch.midiToFreq(hedef.toDouble())
         val calanF = DoubleArray(calanlar.size) { Pitch.midiToFreq(calanlar[it].toDouble()) }
-        var serbest = 0; var altSerbest = 0; var altKanit = 0
+        var serbest = 0; var altSerbest = 0; var altKanit = 0; var enAltSerbest = 0; var enAltKanit = 0
         val centler = ArrayList<Pair<Double, Double>>() // (cent, ağırlık)
         var k = 1
         while (k * f0 < minOf(5000.0, sr * 0.45) && k <= 12) {
@@ -80,7 +80,14 @@ class HedefliPerde(
             val alt = merkez * 2.0.pow(-aramaCent / 1200); val ust = merkez * 2.0.pow(aramaCent / 1200)
             // Çalan bir perdenin harmoniği bu bandın (çakışma payıyla) içinde mi?
             val pay = 2.0.pow(cakismaCent / 1200)
-            val dolu = calanF.any { fc -> (1..calanHarmonik).any { m -> val h = m * fc; h >= alt / pay && h <= ust * pay } }
+            // Hedefle unison/oktav ilişkisindeki çalan perde: bütün harmonik katları hedefinkilerle çakışır (yankı ve
+            // hoparlör bozulması tam bu frekanslara düşer); bu perdelerin tüm katları dolu sayılır. Görev tanımı:
+            // unison ve oktav anları güvenle değerlendirilemiyorsa "değerlendirilemedi" sayılır.
+            val dolu = calanF.indices.any { ci ->
+                val fc = calanF[ci]
+                val mMax = if ((calanlar[ci] - hedef).mod(12) == 0) 16 else calanHarmonik
+                (1..mMax).any { m -> val h = m * fc; h >= alt / pay && h <= ust * pay }
+            }
             if (!dolu) {
                 serbest++
                 val b0 = maxOf(1, (alt * pencere / sr).toInt()); val b1 = minOf(nb - 2, (ust * pencere / sr).toInt() + 1)
@@ -92,13 +99,14 @@ class HedefliPerde(
                     val taban = max(gurultu, yerelTaban(tepe))
                     val esik = max(beklenenYanki(tepe) * 10.0.pow(kanitDb / 10), taban * 10.0.pow(tabanKanitDb / 10))
                     if (k <= 6) altSerbest++
+                    if (k <= 3) enAltSerbest++
                     if (tv >= esik && pMik[tepe] >= pMik[tepe - 1] && pMik[tepe] >= pMik[tepe + 1] && !sizinti(tepe, tv)) {
                         // Parabolik tepe (log güç)
                         val a = ln(pMik[tepe - 1] + 1e-30); val b = ln(pMik[tepe] + 1e-30); val c = ln(pMik[tepe + 1] + 1e-30)
                         val d = (a - 2 * b + c).let { if (abs(it) < 1e-12) 0.0 else 0.5 * (a - c) / it }.coerceIn(-0.5, 0.5)
                         val fr = (tepe + d) * sr / pencere
                         val cent = 1200 * log2(fr / merkez)
-                        if (abs(cent) <= aramaCent) { centler += cent to k.toDouble(); if (k <= 6) altKanit++ }
+                        if (abs(cent) <= aramaCent) { centler += cent to k.toDouble(); if (k <= 6) altKanit++; if (k <= 3) enAltKanit++ }
                     }
                 }
             }
@@ -110,6 +118,7 @@ class HedefliPerde(
         // perdedeki sesin (yanlış nota) üst harmonikleri hedefin birkaç harmoniğine rastlayabilir; o durumda ses
         // "hedefte değil" sayılır (doğru sayılmaz).
         if (altSerbest >= 2 && altKanit < butunluk * altSerbest) return Kare(null, true, serbest, centler.size)
+        if (enAltSerbest >= 1 && enAltKanit == 0) return Kare(null, true, serbest, centler.size)
         // Ağırlıklı medyan (yüksek harmonik daha hassas); harmonikler birbirini tutmuyorsa ses yok sayılır
         val s = centler.sortedBy { it.first }
         val top = s.sumOf { it.second }
@@ -118,6 +127,10 @@ class HedefliPerde(
         val uyan = s.filter { abs(it.first - med) <= 35 }
         if (uyan.size < enAzKanit) return Kare(null, true, serbest, centler.size)
         val ort = uyan.sumOf { it.first * it.second } / uyan.sumOf { it.second }
+        // Rakip hipotez: yankı ve gürültüyle açıklanamayan en güçlü tepeler (koristin sesi) hedefin harmonik dizisinde
+        // olmalı. Ses başka bir perdedeyse (yanlış nota), en güçlü kısmilerinin çoğu hedefin katlarına düşmez; bazı
+        // üst harmonikleri rastlasa bile ses hedefte sayılmaz.
+        if (!enGucluTepelerAciklaniyor(Pitch.midiToFreq(hedef + ort / 100.0))) return Kare(null, true, serbest, centler.size)
         return Kare(hedef + ort / 100.0, true, serbest, uyan.size, if (AYRINTI) centler.joinToString { "k${it.second.toInt()}:${it.first.toInt()}" } + " alt=$altKanit/$altSerbest" else "")
     }
 
@@ -125,6 +138,34 @@ class HedefliPerde(
      * Pencere sızıntısı: Hann penceresinin yan lobları ana lobdan en az 31 dB aşağıdadır. Yakında (±6 bin) bu
      * tepeden 25 dB'den güçlü bir tepe varsa, bu "tepe" o güçlü sesin yan lobudur; kanıt sayılmaz.
      */
+    private val tepeBin = IntArray(64); private val tepeGuc = DoubleArray(64)
+
+    private fun enGucluTepelerAciklaniyor(f0: Double): Boolean {
+        // Belirgin tepeler (80 Hz – 5 kHz): yerel en büyük, sızıntı değil, beklenen yankının ve tabanın üstünde
+        var n = 0
+        val b0 = maxOf(2, (80.0 * pencere / sr).toInt()); val b1 = minOf(nb - 2, (minOf(5000.0, sr * 0.45) * pencere / sr).toInt())
+        for (b in b0..b1) {
+            val v = pMik[b]
+            if (v < pMik[b - 1] || v < pMik[b + 1]) continue
+            val esik = max(beklenenYanki(b) * 10.0.pow(kanitDb / 10), max(gurultu, yerelTaban(b)) * 10.0.pow(tabanKanitDb / 10))
+            if (v < esik || sizinti(b, v)) continue
+            // En güçlü 64'ü tut
+            if (n < 64) { tepeBin[n] = b; tepeGuc[n] = v; n++ }
+            else { var mi = 0; for (i in 1 until 64) if (tepeGuc[i] < tepeGuc[mi]) mi = i; if (v > tepeGuc[mi]) { tepeBin[mi] = b; tepeGuc[mi] = v } }
+        }
+        if (n == 0) return true
+        // En güçlü 3 tepe
+        val sira = (0 until n).sortedByDescending { tepeGuc[it] }.take(3)
+        var aciklanan = 0
+        for ((r, i) in sira.withIndex()) {
+            val fr = tepeBin[i].toDouble() * sr / pencere
+            val k = kotlin.math.round(fr / f0).coerceAtLeast(1.0)
+            val ok = abs(1200 * log2(fr / (k * f0))) <= 60 + 1200 * log2(1 + 0.5 * sr / pencere / fr)
+            if (ok) aciklanan++ else if (r == 0) return false // en güçlü tepe hedefin katı değilse ses hedefte değil
+        }
+        return aciklanan >= minOf(2, sira.size)
+    }
+
     private val tabanBuf = DoubleArray(33)
     private fun yerelTaban(bin: Int): Double {
         val a = maxOf(1, bin - 16); val b = minOf(nb - 1, bin + 16)
