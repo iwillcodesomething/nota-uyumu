@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['ccr-*', koro-v1]
-    paths: ['.github/workflows/omr-olcum.yml', 'scripts/omr_karsilastir.py', 'scripts/foto_benzet.py']
+    paths: ['.github/workflows/omr-olcum.yml', 'scripts/omr_karsilastir.py', 'scripts/foto_benzet.py', 'scripts/zor_koral_uret.py']
 
 jobs:
   olc:
@@ -28,6 +28,10 @@ jobs:
           python scripts/koro_gorselleri.py $D
           python scripts/foto_benzet.py $D/acik.png $D/acik_foto.jpg 7
           python scripts/foto_benzet.py $D/kapali.png $D/kapali_foto.jpg 11
+          python scripts/zor_koral_uret.py $D/zor.musicxml 3
+          python -c "import verovio,cairosvg,sys; tk=verovio.toolkit(); tk.setOptions({'pageWidth':2100,'pageHeight':2970,'scale':40,'header':'none','footer':'none'}); tk.loadData(open('$D/zor.musicxml').read()); cairosvg.svg2png(bytestring=tk.renderToSVG(1).encode(),write_to='$D/zor.png',output_width=2000,background_color='white')"
+          python scripts/foto_benzet.py $D/zor.png $D/zor_foto.jpg 5
+          mkdir -p $D/dogru && mv $D/zor.musicxml $D/dogru/zor.musicxml
           echo "D=$D" >> $GITHUB_ENV
           ls -la $D
 
@@ -39,7 +43,7 @@ jobs:
       - name: homr (güncel, Python)
         continue-on-error: true
         run: |
-          pip install --quiet "git+https://github.com/liebharc/homr"
+          pip install --quiet "git+https://github.com/liebharc/homr" onnxruntime
           mkdir -p $D/cikti/homr
           for f in $D/*.png $D/*.jpg; do
             b=$(basename "${f%.*}"); cp "$f" $D/cikti/homr/
@@ -51,7 +55,9 @@ jobs:
       - name: oemer
         continue-on-error: true
         run: |
-          pip install --quiet oemer
+          # oemer'in modelleri yeni onnxruntime ile açılmıyor (ConvTranspose pads hatası); son uyumlu sürüm
+          python -m venv /tmp/oe && /tmp/oe/bin/pip install --quiet oemer "onnxruntime==1.16.3"
+          export PATH=/tmp/oe/bin:$PATH
           mkdir -p $D/cikti/oemer
           for f in $D/*.png $D/*.jpg; do
             b=$(basename "${f%.*}")
@@ -80,11 +86,11 @@ jobs:
 
       - name: Karşılaştır
         run: |
-          T=app/src/main/assets/isinma-korali.musicxml
           echo "| Motor | Sayfa | Benzerlik (ort.) | Süre (sn) |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|---|---|" >> $GITHUB_STEP_SUMMARY
           for motor in kotlin566 homr oemer audiveris; do
-            for img in acik kapali acik_foto kapali_foto; do
+            for img in acik kapali acik_foto kapali_foto zor zor_foto; do
+              T=app/src/main/assets/isinma-korali.musicxml; case $img in zor*) T=$D/dogru/zor.musicxml;; esac
               out=$(find $D/cikti/$motor -iname "$img*.musicxml" -o -iname "$img*.mxl" -o -iname "$img.xml" 2>/dev/null | head -n1)
               sure=$(cat $D/cikti/$motor/$img.sure 2>/dev/null || echo "-")
               if [ -n "$out" ]; then r=$(python scripts/omr_karsilastir.py $T "$out" "$motor/$img"); else r="{\"ad\": \"$motor/$img\", \"ortalama\": 0, \"hatlar\": \"çıktı yok\"}"; fi
