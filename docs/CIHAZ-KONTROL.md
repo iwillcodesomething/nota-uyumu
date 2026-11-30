@@ -35,6 +35,14 @@ Hazırlık: koronun bir PDF notası + en az bir parti çalışma sesi (ör. bas)
 | B5 | Sonuç → **Sonucumu şefe gönder** | Kart görseli WhatsApp'a gider: eser, parti, yüzde, en zor 3 ölçü, tarih | |
 | B6 | Uçak modunda uygulamayı aç ve söyle | İnternetsiz çalışır | |
 
+| B7 | Piyanolu bir eseri (ör. J'entends) aç → partiler | Piyano listede değil; altta "Piyano eşliği de okundu" notu; Ses bölümünde **Piyano eşliği** kaydırıcısı | |
+| B8 | Piyano eşliği kaydırıcısını aç → **Dinle** | Piyano kısık sesle çalar; **Söyle** sonucunda piyano puana girmez | |
+| B9 | Çalışma sesli bir eser → Tempo **%70** → **Dinle** | Kayıt yavaşlar, ses kalınlaşmaz; notalar kayıtla birlikte akar | |
+| B10 | Kayıtla eşleştirilmiş eser → Tempo satırı | "Orijinal tempo" yazar; ritardando ve fermatalarda şerit kayıtla birlikte yavaşlar | |
+| B11 | Kulaklığı çıkar, sessiz oda → Gelişmiş ayarlar → **Gecikmeyi ölç** | Yaklaşık 7 sn bip; "Gecikme … ms ölçüldü" (S25+ için beklenen 80–200 ms). Değeri not et | |
+| B12 | Uygulamayı güncelledikten sonra ilk açılış | **Yenilikler** penceresi bir kez çıkar | |
+| B13 | Hakkında → **Sorun bildir** | Paylaşım ekranında sürüm, model ve son iletiler; ses kaydı yok | |
+
 ## C. Korist — iPhone Safari (web oynatıcı)
 
 Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
@@ -49,7 +57,9 @@ Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
 | C6 | Söyle bitince | Yüzde, ölçü ölçü sonuç, zor ölçüler; bir ölçüye dokununca o ölçü seçilir | |
 | C7 | **Sonucumu şefe gönder** | iOS paylaşım sayfası açılır, kart WhatsApp'a gider | |
 | C8 | Uçak modu → simgeden aç → eseri dinle/söyle | Çalışır | |
-| C9 | Gecikme: Söyle sırasında çizgin notalardan hep sonra mı? | Gelişmiş ayarlar → Gecikme telafisi ile düzelt; bulduğun değeri not et (AirPods: genelde 250–350 ms) | |
+| C9 | Kulaklığı çıkar → Gecikme ayarı → **Gecikmeyi ölç** | "Gecikme … ms ölçüldü"; değeri not et. AirPods'la çalışacaksan elle artır (genelde 250–350 ms) | |
+| C10 | Tempo **%70** → **Dinle** (çalışma sesli eser) | Kayıt yavaşlar, ses kalınlaşmaz | |
+| C11 | Alttaki **Yenilikler** ve **sorun bildir** bağlantıları | Yenilikler metni; rapor paylaşım sayfası (ya da panoya kopyalandı) | |
 
 ## iOS dikkat noktaları (bilinen)
 
