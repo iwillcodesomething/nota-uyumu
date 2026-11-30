@@ -94,4 +94,24 @@ class SaglamlikTest {
             assertTrue("bellek $mb MB", mb < 1500)
         }
     }
+
+    /** 2.8: hoparlör modu değerlendiricisinin işlemci yükü (gerçek zaman oranı: işlem süresi / ses süresi). */
+    @Test
+    fun hoparlorDegerlendiricisiGercekZamandanHizli() {
+        val eser = HoparlorDeneyi.eser()
+        val parti = eser.lines[0]
+        val sr = HoparlorDeneyi.SR
+        val ses = ornekSes(1.0).let { x -> FloatArray(60 * sr) { x[it % x.size] } }
+        val rnd = java.util.Random(1)
+        val kal = HoparlorDeneyi.kalibre(HoparlorDeneyi.KOSULLAR[1], HoparlorDeneyi.durtu(0.5, 0.12, rnd), 0.3, rnd)
+        val mix = MixSettings(ownGain = 0f, othersGain = 0.2f, metronome = false, countIn = false, startingPitch = false, hoparlorTinisi = true)
+        val arr = ArrangementBuilder.build(eser, parti.id, mix, 0.0, eser.durationSec)
+        val d = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, kal, parti, arr.events, 0.0)
+        val t0 = System.nanoTime()
+        var i = 0
+        while (i < ses.size) { val e = minOf(ses.size, i + 512); d.isle(ses.copyOfRange(i, e), ses.copyOfRange(i, e)); i = e }
+        val sn = (System.nanoTime() - t0) / 1e9
+        println("SAGLAMLIK hoparlor_degerlendirici 60 sn ses = %.2f sn islem (gercek zaman orani %.3f)".format(sn, sn / 60))
+        assertTrue("gerçek zaman oranı ${sn / 60}", sn / 60 < 0.25)
+    }
 }
