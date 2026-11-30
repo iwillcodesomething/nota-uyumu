@@ -133,7 +133,8 @@ jobs:
           tag_name: v2.3.${{ github.run_number }}
           name: Nota Uyumu 2.3.${{ github.run_number }}
           files: NotaUyumu.apk
-          generate_release_notes: true
+          # Türkçe sürüm notları: uygulamadaki "Yenilikler" ile aynı metin
+          body_path: app/src/main/assets/yenilikler.txt
 
       - name: Ön sürüm (deneme dalı)
         if: env.SIGNED == '1' && github.ref == 'refs/heads/pdf-okuma'
