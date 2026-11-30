@@ -9,15 +9,17 @@
 - `main`'e doğrudan push yapılmaz, force-push yapılmaz. Milestone'lar PR ile birleştirilir.
 - CI (`.github/workflows/android.yml`) bu dalda da çalışır.
 
-## Definition of Done (v1)
+## Definition of Done (v1) — durum 30.11.2026, 12:15 UTC
 
-- [ ] 1. `pdf-okuma` incelendi ve `main`'e birleşti; CI yeşil. *(Birleşme PR #3 ile yapılmıştı; CI homr modeli 404 yüzünden kırmızıydı → düzeltildi, yeşil doğrulaması bekleniyor.)*
-- [ ] 2. Ekrem S25+'ta PDF + parti seslerinden 10 dk içinde doğrulanmış Koro Paketi üretebiliyor; düzeltme ekranı çalışıyor; MusicXML dışa aktarılıyor.
-- [ ] 3. Android'de korist paketi WhatsApp'tan açıyor, dinliyor, söylüyor, puan alıyor, sonuç kartını paylaşıyor.
-- [ ] 4. iPhone Safari'de web oynatıcı: aç, dinle, söyle, puan, zor ölçüler, sonuç kartı; çevrimdışı; ana ekrana eklenebiliyor.
-- [ ] 5. Testler: core JVM + web hedefi; Playwright e2e (paket açma, dinleme, sahte mikrofonla söyleme ve puan); paket gidiş-dönüş testi.
-- [ ] 6. Yayın: CI imzalı APK'yı GitHub sürümü yapıyor (ya da Ekrem'e talimat); web oynatıcı GitHub Pages'te HTTPS.
-- [ ] 7. Belgeler: `docs/EKREM-KILAVUZU.md`, `docs/KORISTLER-ICIN.md`, `README.md`.
+- [x] 1. `pdf-okuma` incelendi ve `main`'de (PR #1–#3); CI onarıldı; `main` CI yeşil (PR #4 birleşmesi, çalışma "Test ve APK" success).
+- [ ] 2. Ekrem S25+'ta 10 dk içinde paket üretiyor — **kod hazır ve derleniyor; gerçek cihazda denenmedi** (`docs/CIHAZ-KONTROL.md` A bölümü).
+- [ ] 3. Android korist akışı (WhatsApp'tan aç, dinle, söyle, kart paylaş) — **kod hazır; gerçek cihazda denenmedi** (B bölümü).
+- [ ] 4. iPhone Safari web oynatıcı — **kod hazır, Chromium'da masaüstü + telefon görünümünde 12/12 test geçiyor; Pages açılmadığı için canlı değil, iPhone'da denenmedi** (C bölümü).
+- [x] 5. Testler: core JVM + JS (`:core:jvmTest`, `:core:jsTest`); Playwright e2e (paket açma, dinleme, sahte mikrofonla doğru/yanlış söyleyiş ve puan, sonuç kartı, çevrimdışı); paket gidiş-dönüş (`PaketTest`, `CommonCoreTest`, `OrnekPaketTest`, e2e).
+- [ ] 6. Yayın: imzalı APK ✔ (https://github.com/iwillcodesomething/nota-uyumu/releases/tag/v2.2.38); web oynatıcı ✘ — **Ekrem'in Pages ayarını açması gerekiyor** (aşağıda).
+- [x] 7. Belgeler: `docs/EKREM-KILAVUZU.md`, `docs/KORISTLER-ICIN.md`, `README.md`.
+
+Kalan maddelerin hepsi bu oturumun yapamayacağı işlere bağlı: depo ayarı (Pages) ve gerçek cihaz denemesi.
 
 ## Milestone'lar
 
@@ -31,7 +33,7 @@
 | M5 | Android: "Sonucumu şefe gönder" kartı | ✔ kod + CI derlemesi |
 | M6 | core → KMP (jvm + js) | ✔ JVM ve JS testleri CI'de geçti |
 | M7 | Web oynatıcı + Playwright + Pages | ✔ 12/12 e2e CI'de yeşil; Pages Ekrem'in ayarını bekliyor |
-| M8 | Cihaz listesi, belgeler, DoD, son rapor | belgeler yazıldı; DoD doğrulaması bekliyor |
+| M8 | Cihaz listesi, belgeler, DoD, son rapor | ✔ DoD doğrulandı; kalanlar Ekrem'e bağlı |
 
 ## Tamamlananlar
 
@@ -45,7 +47,7 @@
 
 ## Sıradaki 3 somut adım
 
-1. `main`'e PR aç, CI yeşilse birleştir; imzalı sürümün yayımlandığını doğrula.
+1. ✔ PR #4 birleşti, v2.2.38 yayımlandı. Pages ayarı açılınca: Actions → son "Test ve APK" (main) → Re-run all jobs; adresi doğrula.
 2. Ekrem Pages'i açınca `https://iwillcodesomething.github.io/nota-uyumu/` adresini doğrula (CI'deki `pages` işini yeniden çalıştır).
 3. Ekrem'in cihaz kontrol listesi (`docs/CIHAZ-KONTROL.md`) sonuçlarına göre düzeltmeler.
 
