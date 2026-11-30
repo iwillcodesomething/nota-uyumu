@@ -105,6 +105,18 @@ object ScoreEditor {
     private fun measureOf(s: Score, t: Double): Int =
         s.measures.indexOfLast { it.startSec <= t + 1e-6 }.coerceAtLeast(0) + 1
 
+    /**
+     * Partinin rolünü değiştirir: eşlik (piyano; söylenmez, puanlanmaz, isteğe bağlı çalınır) ya da ses partisi.
+     * Ses partisine dönen eşliğe [newName] adı verilir.
+     */
+    fun setAccompaniment(s: Score, lineId: String, accompaniment: Boolean, newName: String? = null): Score {
+        val l = s.line(lineId)
+        if (l.accompaniment == accompaniment) return s
+        val updated = if (accompaniment) l.copy(partName = VoiceLine.ACCOMPANIMENT, name = if (l.name.startsWith("Piyano")) l.name else "Piyano · ${l.name}")
+        else l.copy(partName = newName ?: l.name.removePrefix("Piyano · "), name = newName ?: l.name.removePrefix("Piyano · "))
+        return s.withLine(updated)
+    }
+
     /** Bir partinin [measureIndex] ölçüsündeki notalarının sıraları. */
     fun notesInMeasure(s: Score, lineId: String, measureIndex: Int): List<Int> =
         s.line(lineId).notes.withIndex().filter { it.value.measureIndex == measureIndex }.map { it.index }

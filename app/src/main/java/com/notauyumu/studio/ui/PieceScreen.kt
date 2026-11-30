@@ -144,9 +144,13 @@ fun PieceScreen(vm: AppViewModel) {
                 }
             }
             SectionLabel("Partini seç")
-            score.lines.forEach { line ->
+            score.voices.forEach { line ->
                 LineRow(line, selected = line.id == vm.lineId, best = vm.best(line.id)) { vm.selectLine(line.id) }
             }
+            if (score.hasAccompaniment) Text(
+                "Piyano eşliği de okundu. Söylenecek partiler arasında değil; aşağıdaki Ses bölümünden açıp kısabilirsin.",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+            )
 
             SectionLabel("Çalışma")
             SettingCard {
@@ -189,6 +193,10 @@ fun PieceScreen(vm: AppViewModel) {
                 Slider(p.ownGain, { vm.updatePrefs(p.copy(ownGain = it)) }, colors = sliderColors())
                 LabeledValue("Diğer partiler", gainLabel(p.othersGain))
                 Slider(p.othersGain, { vm.updatePrefs(p.copy(othersGain = it)) }, colors = sliderColors())
+                if (score.hasAccompaniment) {
+                    LabeledValue("Piyano eşliği", gainLabel(p.accompanimentGain))
+                    Slider(p.accompanimentGain, { vm.updatePrefs(p.copy(accompanimentGain = it)) }, colors = sliderColors())
+                }
                 if (rec) {
                     LabeledValue("Orijinal kayıt", if (p.tempoPercent != 100) "yalnız %100 tempoda" else gainLabel(p.backingGain))
                     Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors(), enabled = p.tempoPercent == 100)

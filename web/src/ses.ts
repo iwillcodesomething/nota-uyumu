@@ -14,6 +14,7 @@ export interface OturumSecenekleri {
   kendi: number
   diger: number
   metronom: boolean
+  piyano: number
   eslik?: AudioBuffer | null
   eslikDuzeyi: number
   eslikKayma: number
@@ -69,7 +70,7 @@ export class Oturum {
     const c = await sesHazirla()
     sesOturumu(this.s.dinle ? 'playback' : 'play-and-record')
     if (!this.s.dinle) await this.mikrofonAc(c)
-    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true)
+    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano)
     this.kayma = this.s.calisma.oynatmaKaymasi
     this.onSayimSn = this.s.calisma.onSayimSn
     const buf = c.createBuffer(1, pcm.length, SENTEZ_HIZI)

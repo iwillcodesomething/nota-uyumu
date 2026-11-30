@@ -38,7 +38,7 @@ fun notaOzeti(notaJson: String): String {
         "baslik" to s.title, "besteci" to s.composer, "tempo" to s.tempoBpm, "kayittan" to s.fromRecording,
         "sure" to s.durationSec,
         "olculer" to s.measures.map { it.label },
-        "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size) },
+        "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size, "eslik" to l.accompaniment) },
     ))
 }
 
@@ -83,8 +83,8 @@ class Calisma(
      * Eşliği tek seferde üretir (mono, [sampleRate]). [kendi]/[diger] 0..1 ses düzeyleri. Kendi partin kapalıysa
      * ön sayımda yalnızca başlangıç notası verilir.
      */
-    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean): FloatArray {
-        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim)
+    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double): FloatArray {
+        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim, accompanimentGain = piyano.toFloat())
         val arr = ArrangementBuilder.build(score, lineId, mix, baslangic, bitis)
         oynatmaKaymasi = arr.scoreOffsetSec
         onSayimSn = arr.countInSec

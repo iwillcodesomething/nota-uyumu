@@ -99,6 +99,9 @@ fun EditScreen(vm: AppViewModel) {
                 )
             }
         }
+        TextButton(onClick = { vm.toggleAccompaniment() }, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(if (line.accompaniment) "Bu porte piyano değil, ses partisi" else "Bu porte piyano eşliği", color = Palette.Amber)
+        }
         Text(
             if (ed.act == null) "Bir notaya dokun, sonra alttaki düğmelerle düzelt. (Çalışma sesi eklenmediği için kayıtla karşılaştırma yok.)"
             else if (problems.isEmpty()) "Bu partideki notaların hepsi çalışma sesinde duyuluyor."

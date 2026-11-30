@@ -11,7 +11,7 @@ const app = () => document.getElementById('app')!
 
 interface Ozet {
   baslik: string; besteci: string | null; tempo: number; kayittan: boolean; sure: number
-  olculer: string[]; partiler: Array<{ id: string; ad: string; aralik: string; notaSayisi: number }>
+  olculer: string[]; partiler: Array<{ id: string; ad: string; aralik: string; notaSayisi: number; eslik?: boolean }>
 }
 interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
@@ -141,7 +141,8 @@ export async function eserAc(id: string) {
   if (!e) { bildir('Eser bulunamadı.'); return kitaplik() }
   const ozet = JSON.parse(notaOzeti(e.nota)) as Ozet
   const sonParti = await db.oku<string | null>('son-parti|' + id, null)
-  const parti = ozet.partiler.find((p) => p.id === sonParti)?.id ?? ozet.partiler[0].id
+  const sesler = ozet.partiler.filter((p) => !p.eslik)
+  const parti = sesler.find((p) => p.id === sonParti)?.id ?? (sesler[0] ?? ozet.partiler[0]).id
   if (!secim || secim.eser.id !== id) secim = { eser: e, ozet, parti, ilk: 1, son: ozet.olculer.length }
   else secim = { ...secim, eser: e, ozet }
   await eserEkrani()
@@ -161,7 +162,7 @@ async function eserEkrani() {
     <p class="alt">${esc([o.besteci, `${o.olculer.length} ölçü`, o.tempo > 0 && !o.kayittan ? `♩ = ${Math.round(o.tempo)}` : null, sureMetni(o.sure)].filter(Boolean).join('  ·  '))}</p>
     <div class="etiket">Partini seç</div>
     <div class="liste" role="radiogroup" aria-label="Parti">
-      ${o.partiler.map((p) => {
+      ${o.partiler.filter((p) => !p.eslik).map((p) => {
         const r = rekor[s.eser.id + '|' + p.id]
         return `<button class="parti" role="radio" aria-checked="${p.id === s.parti}" data-parti="${esc(p.id)}">
           <span class="nokta"></span><span><div style="font-weight:600">${esc(p.ad)}</div><div class="alt">${esc(p.aralik)} · ${p.notaSayisi} nota</div></span>
@@ -190,6 +191,8 @@ async function eserEkrani() {
       <input id="kendi" type="range" min="0" max="1" step="0.05" value="${ayarlar.kendi}">
       <label class="alan" for="diger">Diğer partiler <span class="deger">${duzey(ayarlar.diger)}</span></label>
       <input id="diger" type="range" min="0" max="1" step="0.05" value="${ayarlar.diger}">
+      ${o.partiler.some((p) => p.eslik) ? `<label class="alan" for="piyano">Piyano eşliği <span class="deger">${duzey(ayarlar.piyano)}</span></label>
+      <input id="piyano" type="range" min="0" max="1" step="0.05" value="${ayarlar.piyano}">` : ''}
       ${sesVar ? `<label class="alan" for="eslik">Çalışma sesi <span class="deger">${ayarlar.tempo !== 100 ? 'yalnız %100 tempoda' : duzey(ayarlar.eslik)}</span></label>
       <input id="eslik" type="range" min="0" max="1" step="0.05" value="${ayarlar.eslik}" ${ayarlar.tempo !== 100 ? 'disabled' : ''}>` : ''}
       ${!o.kayittan ? anahtar('metronom', 'Metronom', ayarlar.metronom) : ''}
@@ -219,6 +222,7 @@ async function eserEkrani() {
   aralik('#tempo', (v) => { ayarlar.tempo = v })
   aralik('#kendi', (v) => { ayarlar.kendi = v })
   aralik('#diger', (v) => { ayarlar.diger = v })
+  aralik('#piyano', (v) => { ayarlar.piyano = v })
   aralik('#eslik', (v) => { ayarlar.eslik = v })
   aralik('#gecikme', (v) => { ayarlar.gecikmeMs = v })
   on('#ilk', 'change', (e) => { s.ilk = Number((e.target as HTMLSelectElement).value); if (s.son < s.ilk) s.son = s.ilk; void eserEkrani() })
@@ -260,6 +264,7 @@ async function calis(dinle: boolean) {
     kendi: dinle ? Math.max(ayarlar.kendi, 0.6) : hoparlor ? 0 : ayarlar.kendi,
     diger: hoparlor ? ayarlar.diger * 0.6 : ayarlar.diger,
     metronom: ayarlar.metronom && !s.ozet.kayittan && !eslik,
+    piyano: ayarlar.piyano,
     eslik, eslikDuzeyi: ayarlar.eslik, eslikKayma: s.eser.ses?.kayma ?? 0,
     gecikmeSn: ayarlar.gecikmeMs / 1000,
     olcum: (t, midi) => {
