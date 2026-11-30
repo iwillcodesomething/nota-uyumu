@@ -233,6 +233,10 @@ for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 
     const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
     if (beklenen === 'yuksek') expect(yuzde).toBeGreaterThanOrEqual(85)
     else expect(yuzde).toBeLessThanOrEqual(15)
+    // 2.8: değerlendirme gerçek zamandan belirgin hızlı (sayfa iş parçacığında, işlem/ses oranı)
+    const yuk = await page.evaluate(() => (window as unknown as { __nuHoparlorYuk: { ms: number; sn: number } }).__nuHoparlorYuk)
+    console.log(`HOPARLOR_WEB_YUK oran=${(yuk.ms / 1000 / yuk.sn).toFixed(4)} ses=${yuk.sn.toFixed(1)} sn`)
+    expect(yuk.ms / 1000 / yuk.sn).toBeLessThan(0.25)
   })
 }
 
