@@ -95,6 +95,13 @@ fun PieceScreen(vm: AppViewModel) {
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.startSession(Mode.SING) else vm.message = "Söyleme modu için mikrofon izni gerekli."
     }
+    val micPermissionLatency = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) vm.gecikmeOlc() else vm.message = "Ölçüm için mikrofon izni gerekli."
+    }
+    fun measureLatency() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.gecikmeOlc()
+        else micPermissionLatency.launch(Manifest.permission.RECORD_AUDIO)
+    }
     fun sing() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startSession(Mode.SING)
         else micPermission.launch(Manifest.permission.RECORD_AUDIO)
@@ -229,9 +236,12 @@ fun PieceScreen(vm: AppViewModel) {
                     LabeledValue("Gecikme telafisi", "${p.latencyMs} ms")
                     Slider(p.latencyMs.toFloat(), { vm.updatePrefs(p.copy(latencyMs = (it / 10).roundToInt() * 10)) }, valueRange = 0f..400f, colors = sliderColors())
                     Text(
-                        "Sesin hep notadan geç başlıyor gibi görünüyorsa artır, erken görünüyorsa azalt. Bluetooth kulaklıkta genelde 250–350 ms gerekir.",
+                        "Kulaklığı çıkar, telefonu sessiz bir odada masaya koy ve Ölç'e dokun: 6 saniye kısa bipler çalar, mikrofon ne kadar geç duyduğunu ölçer. Bluetooth kulaklıkla çalışacaksan elle artır (genelde 250–350 ms).",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
+                    OutlinedButton(onClick = { measureLatency() }, enabled = !vm.gecikmeOlculuyor) {
+                        Text(if (vm.gecikmeOlculuyor) "Dinliyor…" else "Gecikmeyi ölç")
+                    }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {

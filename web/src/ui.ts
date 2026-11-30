@@ -4,7 +4,7 @@ import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
 import { PaketHatasi, paketiAc } from './paket'
-import { Oturum, sesCoz, sesHazirla } from './ses'
+import { Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
@@ -246,6 +246,8 @@ async function eserEkrani() {
       <details><summary>Gecikme ayarı</summary>
         <label class="alan" for="gecikme">Gecikme <span class="deger">${ayarlar.gecikmeMs} ms</span></label>
         <input id="gecikme" type="range" min="0" max="400" step="10" value="${ayarlar.gecikmeMs}">
+        <p class="alt">Kulaklığı çıkar, telefonu sessiz bir odada bırak ve Ölç'e dokun: birkaç saniye kısa bipler çalar, mikrofon ne kadar geç duyduğunu ölçer.</p>
+        <button class="dugme ikincil" id="gecikme-olc">Gecikmeyi ölç</button>
         <p class="alt">Çizgin notalardan hep sonra geliyorsa artır, önce geliyorsa azalt. Bluetooth kulaklıkta çoğu zaman 250–350 ms uyar.</p>
       </details>
     </div>
@@ -280,6 +282,18 @@ async function eserEkrani() {
   aralik('#piyano', (v) => { ayarlar.piyano = v })
   aralik('#eslik', (v) => { ayarlar.eslik = v })
   aralik('#gecikme', (v) => { ayarlar.gecikmeMs = v })
+  on('#gecikme-olc', 'click', async () => {
+    const d = $<HTMLButtonElement>('#gecikme-olc'); d.disabled = true; d.textContent = 'Dinliyor…'
+    try {
+      const ms = await gecikmeOlc()
+      if (ms < 0) bildir('Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene.')
+      else {
+        ayarlar.gecikmeMs = Math.round(ms / 10) * 10; ayarKaydet()
+        bildir(`Gecikme ${ms} ms ölçüldü ve ayarlandı.`); return eserEkrani()
+      }
+    } catch (e) { bildir((e as Error).name === 'NotAllowedError' ? 'Ölçüm için mikrofon izni gerekli.' : 'Ölçülemedi. Sayfayı yenileyip yeniden dene.') }
+    d.disabled = false; d.textContent = 'Gecikmeyi ölç'
+  })
   on('#ilk', 'change', (e) => { s.ilk = Number((e.target as HTMLSelectElement).value); if (s.son < s.ilk) s.son = s.ilk; void eserEkrani() })
   on('#son', 'change', (e) => { s.son = Number((e.target as HTMLSelectElement).value); if (s.ilk > s.son) s.ilk = s.son; void eserEkrani() })
   app().querySelectorAll<HTMLButtonElement>('[data-tol]').forEach((b) => b.addEventListener('click', () => { ayarlar.tolerans = Number(b.dataset.tol); ayarKaydet(); void eserEkrani() }))
