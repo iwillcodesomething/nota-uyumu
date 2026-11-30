@@ -198,7 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Exception) {
-                message = "Dosya açılamadı."
+                message = "Dosya açılamadı. Dosyayı yeniden indirip tekrar dene."
             } finally {
                 busy = false
             }
@@ -218,7 +218,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 range = 1..score.measures.size
                 screen = Screen.Piece
             } catch (e: Exception) {
-                message = (e as? ScoreFormatException)?.message ?: "Eser açılamadı."
+                message = (e as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
             } finally {
                 busy = false
             }
@@ -377,7 +377,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 editor = EditorState(e, raw, act).also { refreshHints(it) }
                 screen = Screen.Edit
             } catch (x: Exception) {
-                message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı."
+                message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
             } finally { busy = false }
         }
     }

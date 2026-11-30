@@ -130,7 +130,7 @@ export async function paketYukle(f: File) {
     if (eserler.length === 1) await eserAc(eserler[0].id)
     else await kitaplik()
   } catch (e) {
-    bildir(e instanceof PaketHatasi ? e.message : 'Paket açılamadı; dosya bozuk olabilir.')
+    bildir(e instanceof PaketHatasi ? e.message : 'Paket açılamadı. Dosya bozuk olabilir; şeften yeniden göndermesini iste.')
   }
 }
 
@@ -282,7 +282,7 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
 async function calis(dinle: boolean) {
   const s = secim!
   // Ses bağlamı dokunuşun içinde başlatılmalı (iOS)
-  try { await sesHazirla() } catch { bildir('Ses başlatılamadı.'); return }
+  try { await sesHazirla() } catch { bildir('Ses başlatılamadı. Sayfayı yenileyip yeniden dene.'); return }
   const calisma = new Calisma(s.eser.nota, s.parti, ayarlar.tempo, s.ilk, s.son, ayarlar.tolerans, ayarlar.oktavAffet)
   const hoparlor = !dinle && !ayarlar.kulaklik
   let eslik: AudioBuffer | null = null
@@ -290,7 +290,7 @@ async function calis(dinle: boolean) {
     try {
       eslik = await sesCoz(s.eser.ses.veri)
       if (ayarlar.tempo !== 100) eslik = await esnetilmis(s.eser.id, eslik, ayarlar.tempo)
-    } catch { bildir('Çalışma sesi bu tarayıcıda çözülemedi; yalnızca sentez çalacak.') }
+    } catch { bildir('Çalışma sesi bu tarayıcıda açılamadı; yerine notalardan üretilen ses çalacak.') }
   }
   const canli: Canli[] = []
   let sonCent = NaN
@@ -330,7 +330,10 @@ async function calis(dinle: boolean) {
     await yeni.baslat()
   } catch (e) {
     yeni.durdur(); oturum = null
-    bildir((e as Error).message || 'Başlatılamadı.')
+    const ad = (e as Error).name
+    bildir(ad === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin ver, sonra yeniden dene.'
+      : ad === 'NotFoundError' ? 'Mikrofon bulunamadı. Kulaklığın mikrofonunu tak ya da telefonun kendi mikrofonunu dene.'
+      : (e as Error).message || 'Başlatılamadı. Sayfayı yenileyip yeniden dene.')
     return eserEkrani()
   }
   ;(window as unknown as { __nuTestBasladi?: (b: unknown) => void }).__nuTestBasladi?.({

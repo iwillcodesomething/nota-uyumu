@@ -74,7 +74,7 @@ class PracticeEngine(
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
         } catch (e: Exception) {
-            failure = "Ses çıkışı açılamadı."
+            failure = "Ses çalınamadı. Başka bir uygulama sesi kullanıyorsa kapatıp yeniden dene."
             finished = true
             return
         }
@@ -111,7 +111,7 @@ class PracticeEngine(
             // Arabellekteki son seslerin çalınmasını bekle
             while (running && (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < framesWritten - 256) Thread.sleep(15)
         } catch (e: Exception) {
-            if (running) failure = "Ses çalma sırasında hata oluştu."
+            if (running) failure = "Ses kesildi. Yeniden başlat; sürerse telefonu yeniden başlat."
         } finally {
             finished = true
         }
@@ -155,7 +155,7 @@ class PracticeEngine(
                 samples.add(PitchSample(t, smoothed))
             }
         } catch (e: Exception) {
-            if (running) failure = "Mikrofon okunurken hata oluştu."
+            if (running) failure = "Mikrofon kesildi. Başka bir uygulama mikrofonu alıyorsa kapatıp yeniden dene."
         } finally {
             runCatching { rec.stop() }
             rec.release()
