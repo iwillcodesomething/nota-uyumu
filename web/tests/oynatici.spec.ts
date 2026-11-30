@@ -58,7 +58,7 @@ test('doğru söyleyen sahte mikrofon yüksek puan alır; sonuç kartı paylaş�
   await gecikmeSifirla(page)
   await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
-  const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeGreaterThanOrEqual(80)
   await expect(page.getByText('en iyi sonucun')).toBeVisible()
   // Paylaşım: başsız tarayıcıda Web Share yok → görsel indirilir
@@ -74,7 +74,7 @@ test('yanlış perdeden söyleyen sahte mikrofon düşük puan alır ve zor öl�
   await gecikmeSifirla(page)
   await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
-  const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeLessThan(30)
   await page.getByRole('button', { name: /Zor yerleri çalış/ }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')

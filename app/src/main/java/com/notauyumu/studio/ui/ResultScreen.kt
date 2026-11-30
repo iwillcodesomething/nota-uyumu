@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -83,7 +84,7 @@ fun ResultScreen(vm: AppViewModel) {
             if (vm.newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
             Insight(Scorer.tendencyText(r.tendencyCents))
-            if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnızca %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.")
+            if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnız %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.")
 
             if (r.measures.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
@@ -93,8 +94,8 @@ fun ResultScreen(vm: AppViewModel) {
                         r.measures.forEach { m ->
                             Column(
                                 Modifier.width(46.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(Palette.accuracy(m.accuracy).copy(alpha = 0.22f))
-                                    .clickable { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
+                                    .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
+                                    .clickable(onClickLabel = "Bu ölçüyü çalış") { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {

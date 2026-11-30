@@ -80,7 +80,7 @@ export async function kitaplik() {
     <label class="dugme birincil tam" for="paket-sec" style="margin-top:var(--b3)">Koro Paketi aç</label>
     <input id="paket-sec" class="gorunmez" type="file" aria-label="Koro Paketi dosyası seç">
     <p class="alt">Şefin gruba attığı .nuk dosyasını seç.</p>
-    <h3>Eserlerin</h3>
+    <h2 class="ara">Eserlerin</h2>
     ${list.length === 0 ? `<p class="alt">Henüz eser yok. Bir Koro Paketi aç${location.protocol !== 'file:' ? ' ya da örnek eserle dene.</p><button class="dugme ikincil" id="ornek">Örnek eseri aç</button>' : '.</p>'}` : ''}
     <div class="liste" id="eserler">
       ${list.map((e) => `
@@ -157,9 +157,9 @@ async function eserEkrani() {
   const tumu = s.ilk === 1 && s.son === o.olculer.length
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="Eserlere dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
-    <h2>${esc(o.baslik)}</h2>
+    <h1 class="sayfa">${esc(o.baslik)}</h1>
     <p class="alt">${esc([o.besteci, `${o.olculer.length} ölçü`, o.tempo > 0 && !o.kayittan ? `${Math.round(o.tempo)} vuruş/dk` : null, sureMetni(o.sure)].filter(Boolean).join(', '))}</p>
-    <h3>Partin</h3>
+    <h2 class="ara">Partin</h2>
     <div class="liste" role="radiogroup" aria-label="Parti">
       ${o.partiler.filter((p) => !p.eslik).map((p) => {
         const r = rekor[s.eser.id + '|' + p.id]
@@ -169,7 +169,7 @@ async function eserEkrani() {
         </button>`
       }).join('')}
     </div>
-    <h3>Çalışma</h3>
+    <h2 class="ara">Çalışma</h2>
     <div class="bolum">
       <label class="alan" for="tempo">Tempo <span class="deger">${o.kayittan ? (ayarlar.tempo === 100 ? 'kayıttaki gibi' : `kaydın %${ayarlar.tempo} hızı`) : `%${ayarlar.tempo}${o.tempo > 0 ? `, ${bpm} vuruş/dk` : ''}`}</span></label>
       <input id="tempo" type="range" min="40" max="130" step="5" value="${ayarlar.tempo}">
@@ -186,7 +186,7 @@ async function eserEkrani() {
         ${[[50, 'Rahat'], [35, 'Normal'], [20, 'Titiz']].map(([c, ad]) => `<button data-tol="${c}" aria-pressed="${ayarlar.tolerans === c}">${ad} ±${c}¢</button>`).join('')}
       </div>
     </div>
-    <h3>Ses</h3>
+    <h2 class="ara">Ses</h2>
     <div class="bolum">
       <label class="alan" for="kendi">Kendi partin <span class="deger">${duzey(ayarlar.kendi)}</span></label>
       <input id="kendi" type="range" min="0" max="1" step="0.05" value="${ayarlar.kendi}">
@@ -316,7 +316,7 @@ async function calis(dinle: boolean) {
   const partiAdi = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? ''
   ekran('calisma', `
     <div class="ust"><button class="geri" id="geri" aria-label="Durdur ve geri dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="bosluk"><div style="font:var(--etiket)">${esc(partiAdi)}</div><div class="alt">${dinle ? 'Dinliyorsun' : 'Söylüyorsun'}${ayarlar.tempo !== 100 ? `, %${ayarlar.tempo} hız` : ''}</div></div>
+      <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? 'Dinliyorsun' : 'Söylüyorsun'}${ayarlar.tempo !== 100 ? `, %${ayarlar.tempo} hız` : ''}</div></div>
       <div class="alt" id="olcu" aria-live="off"></div></div>
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
     <canvas class="serit" id="serit" aria-label="Kayan porte: hedef notalar ve senin sesin"></canvas>
@@ -450,14 +450,14 @@ function sonucEkrani() {
   })()
   const temiz = r.olculer.filter((m) => m.dogruluk >= 0.8).length
   ekran('sonuc', `
-    <div class="ust"><button class="geri" id="geri" aria-label="Esere dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="bosluk" style="font:var(--etiket)">${esc(r.parti)}</div></div>
-    <div class="yuzde" id="yuzde" aria-label="Genel sonuç yüzde ${pct}">%${pct}</div>
+    <div class="ust"><button class="geri" id="geri" aria-label="Esere dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="bosluk ust-baslik">${esc(r.parti)}</h1></div>
+    <p class="yuzde" id="yuzde"><span class="gorunmez">Genel sonuç: </span>%${pct}</p>
     <p>${esc(hukum(r.genel))} ${r.olculer.length ? `${r.olculer.length} ölçünün ${temiz} tanesinde perde yerindeydi.` : ''}</p>
     ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">Bu partideki en iyi sonucun.</p>` : ''}
     ${r.egilimMetni ? `<div class="not-kutusu">${esc(r.egilimMetni)}</div>` : ''}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">Mikrofon seni notaların yalnız %${Math.round(r.sesliOran * 100)}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</div>` : ''}
-    <h3>Ölçüler</h3>
-    <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="Ölçü ${esc(m.etiket)}: yüzde ${Math.round(m.dogruluk * 100)}. Yalnız bu ölçüyü çalış"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 16%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
+    <h2 class="ara">Ölçüler</h2>
+    <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="Ölçü ${esc(m.etiket)}: yüzde ${Math.round(m.dogruluk * 100)}. Yalnız bu ölçüyü çalış"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 10%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
     <p class="alt">Bir ölçüye dokun, yalnız onu çalış.</p>
     ${zor.length ? `<button class="dugme ikincil tam" id="zor">Zor yerleri çalış: ${esc(aralikMetni)}</button>` : ''}
     <p><button class="dugme ikincil tam" id="paylas">Sonucumu şefe gönder</button></p>
