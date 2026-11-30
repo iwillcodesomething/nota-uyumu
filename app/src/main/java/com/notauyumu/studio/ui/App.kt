@@ -27,6 +27,20 @@ fun App(vm: AppViewModel) {
         vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
     }
     BackHandler(enabled = vm.screen != Screen.Library) { vm.back() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(vm.share) {
+        val req = vm.share ?: return@LaunchedEffect
+        vm.share = null
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", req.file)
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                .setType(req.mime)
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                .putExtra(android.content.Intent.EXTRA_TEXT, req.text)
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.startActivity(android.content.Intent.createChooser(send, "Paylaş"))
+        }.onFailure { vm.message = "Paylaşım açılamadı." }
+    }
 
     Surface(Modifier.fillMaxSize(), color = Palette.Ink) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -40,6 +54,7 @@ fun App(vm: AppViewModel) {
                     Screen.Piece -> PieceScreen(vm)
                     Screen.Practice -> PracticeScreen(vm)
                     Screen.Result -> ResultScreen(vm)
+                    Screen.Edit -> EditScreen(vm)
                 }
             }
             if (vm.busy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).padding(top = 0.dp))

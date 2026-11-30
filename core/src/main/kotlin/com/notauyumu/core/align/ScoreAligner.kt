@@ -364,11 +364,39 @@ object ScoreAligner {
             var ok = 0.0; var tot = 0.0
             for (n in l.notes) {
                 tot += n.durationSec
-                if (support(act, fi, n, n.midi) >= 0.3) ok += n.durationSec
+                if (support(act, fi, n, n.midi) >= SUPPORT_OK) ok += n.durationSec
             }
             l.id to if (tot > 0) ok / tot else 0.0
         }
     }
+
+    /**
+     * Nota başına kayıt desteği (düzeltme ekranı için): notanın kayıtta duyulma olasılığı (0..1) ve kayıtta
+     * belirgin biçimde başka bir ses duyuluyorsa önerilen MIDI (±1, ±2 yarım ses ya da ±12). Öneri, o anda başka
+     * bir partinin söylediği sesi kapsamaz.
+     */
+    class NoteHint(val support: Double, val suggestion: Int?)
+
+    fun noteHints(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Map<String, List<NoteHint>> {
+        val fi = frameIndex(act, time)
+        return score.lines.associate { l ->
+            val others = score.lines.filter { it.id != l.id }
+            l.id to l.notes.map { n ->
+                val own = support(act, fi, n, n.midi)
+                var sug: Int? = null
+                if (own < SUPPORT_OK) {
+                    val busy = others.flatMap { o -> o.notes.filter { it.startSec < n.endSec && it.endSec > n.startSec }.map { it.midi } }.toSet()
+                    val cand = listOf(1, -1, 2, -2, 12, -12).map { n.midi + it }.filter { it !in busy }
+                        .map { it to support(act, fi, n, it) }.maxByOrNull { it.second }
+                    if (cand != null && cand.second >= 0.5 && cand.second > own + 0.3) sug = cand.first
+                }
+                NoteHint(own, sug)
+            }
+        }
+    }
+
+    /** Bu değerin altındaki notalar düzeltme ekranında "kayıtta duyulmuyor" diye işaretlenir. */
+    const val SUPPORT_OK = 0.3
 
     class Correction(val lineId: String, val noteIndex: Int, val from: Int, val to: Int)
 
