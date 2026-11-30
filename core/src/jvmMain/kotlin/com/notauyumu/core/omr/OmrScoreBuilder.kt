@@ -209,48 +209,88 @@ object OmrScoreBuilder {
     }
 
     /**
-     * Ses portelerini sistemler boyunca partilere eşler. En çok ses portesi olan sistemler partileri tanımlar;
-     * daha az porteli sistemlerde porteler, sıraları korunarak perde aralığı, anahtar ve akor yoğunluğu en çok
-     * benzeyen partilere verilir (sistemden sisteme tutarlı eşleme; gizlenen boş porteler ve sonradan eklenen
-     * solo porteler için).
+     * Ses portelerini sistemler boyunca partilere eşler. En sık görülen ses portesi sayısındaki sistemler ana
+     * partileri tanımlar (perde aralığı, anahtar, akor yoğunluğu). Diğer sistemlerde porteler sıraları korunarak
+     * en çok benzeyen ana partilere verilir (dinamik programlama): daha az porteli sistemlerde (boş porteleri
+     * gizlenmiş) bazı partiler yoktur; daha çok porteli sistemlerde artan porteler (sonradan eklenen solo, küçük
+     * grup) "ek parti" olur ve ana partilerin arasındaki yerlerine göre adlandırılır.
+     * Dönen: (toplam parti sayısı, sistem başına porte → parti, ek parti mi).
      */
-    private fun mapVoices(vocal: List<List<StaffInfo>>): Pair<Int, List<List<Int>>> {
-        val m = vocal.maxOfOrNull { it.size } ?: 0
-        if (m == 0) return 0 to vocal.map { emptyList() }
+    private fun mapVoices(vocal: List<List<StaffInfo>>): Triple<Int, List<List<Int>>, List<Boolean>> {
+        val counts = vocal.map { it.size }.filter { it > 0 }
+        if (counts.isEmpty()) return Triple(0, vocal.map { emptyList() }, emptyList())
+        // En sık sayı; eşitlikte büyük olan (ör. eşit sayıda 2'li ve 3'lü sistem varsa 3)
+        val m = counts.groupingBy { it }.eachCount().entries.sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenByDescending { it.key }).first().key
         val full = vocal.filter { it.size == m }
         fun med(xs: List<Double>) = xs.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
-        val pClef = List(m) { p -> full.mapNotNull { it[p].clef?.removeSuffix("_8vb")?.removeSuffix("_8va") }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
+        fun base(c: String?) = c?.removeSuffix("_8vb")?.removeSuffix("_8va")
+        val pClef = List(m) { p -> full.mapNotNull { base(it[p].clef) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
         val pMed = List(m) { p -> med(full.mapNotNull { it[p].median }) }
         val pChord = List(m) { p -> full.map { it[p].chordShare }.average() }
         fun cost(p: Int, st: StaffInfo): Double {
             var c = 0.0
-            val cl = st.clef?.removeSuffix("_8vb")?.removeSuffix("_8va")
+            val cl = base(st.clef)
             if (pClef[p] != null && cl != null && pClef[p] != cl) c += 10.0
             val a = st.median; val b = pMed[p]
             if (a != null && b != null) c += kotlin.math.abs(a - b) / 6.0
-            if (st.notes > 0) c += 3.0 * kotlin.math.abs(st.chordShare - pChord[p])
+            if (st.notes > 0) c += 1.5 * kotlin.math.abs(st.chordShare - pChord[p])
             return c
         }
-        val maps = vocal.map { sys ->
-            if (sys.size == m) sys.indices.toList() else {
-                // Sırayı koruyan en ucuz eşleme (dinamik programlama: porte i → parti j, j artan)
-                val n = sys.size
-                val inf = Double.MAX_VALUE / 4
-                val d = Array(n + 1) { DoubleArray(m + 1) { inf } }
-                val back = Array(n + 1) { IntArray(m + 1) }
-                for (j in 0..m) d[0][j] = 0.0
-                for (i in 1..n) for (j in i..m) {
-                    // porte i-1 → parti j-1, ya da parti j-1 bu sistemde yok
-                    val take = d[i - 1][j - 1] + cost(j - 1, sys[i - 1])
-                    val skip = d[i][j - 1]
-                    if (take <= skip) { d[i][j] = take; back[i][j] = 1 } else { d[i][j] = skip; back[i][j] = 0 }
-                }
-                val out = IntArray(n); var i = n; var j = m
-                while (i > 0) { if (back[i][j] == 1) { out[i - 1] = j - 1; i--; j-- } else j-- }
-                out.toList()
+        /**
+         * Porte i → ana parti (ya da ek porte; -1-j: j. ana partiden önce). Sıra korunur. Ek porte pahalıdır;
+         * ancak önceki sistemde aynı aralıkta ek porte varsa (solo porte sürüyor) ucuzdur: süreklilik.
+         */
+        fun align(sys: List<StaffInfo>, prevGaps: Set<Int>): IntArray {
+            val n = sys.size
+            val inf = Double.MAX_VALUE / 4
+            fun extraCost(gap: Int) = if (gap in prevGaps) 1.0 else 4.0
+            val skipCost = 0.5
+            val d = Array(n + 1) { DoubleArray(m + 1) { inf } }
+            val back = Array(n + 1) { IntArray(m + 1) }
+            d[0][0] = 0.0
+            for (i in 0..n) for (j in 0..m) {
+                if (i == 0 && j == 0) continue
+                var best = inf; var how = -1
+                if (i > 0 && j > 0 && d[i - 1][j - 1] < inf) { val c = d[i - 1][j - 1] + cost(j - 1, sys[i - 1]); if (c < best) { best = c; how = 1 } }
+                if (j > 0 && d[i][j - 1] < inf) { val c = d[i][j - 1] + skipCost; if (c < best) { best = c; how = 2 } }  // parti bu sistemde yok
+                if (i > 0 && d[i - 1][j] < inf) { val c = d[i - 1][j] + extraCost(j); if (c < best) { best = c; how = 3 } } // ek porte
+                d[i][j] = best; back[i][j] = how
             }
+            val out = IntArray(n) { -1 }
+            var i = n; var j = m
+            while (i > 0 || j > 0) when (back[i][j]) {
+                1 -> { out[i - 1] = j - 1; i--; j-- }
+                2 -> j--
+                else -> { out[i - 1] = -1 - j; i-- } // ek porte: j ana partiden sonra gelir (-1-j ile kodlanır)
+            }
+            return out
         }
-        return m to maps
+        val raw = ArrayList<IntArray>()
+        var prevGaps = emptySet<Int>()
+        for (sys in vocal) {
+            val r = if (sys.size == m) IntArray(m) { k -> k } else if (sys.isEmpty()) IntArray(0) else align(sys, prevGaps)
+            raw += r
+            if (sys.isNotEmpty()) prevGaps = r.filter { it < 0 }.map { -1 - it }.toSet()
+        }
+        if (System.getenv("OMR_DEBUG") != null) {
+            println("mapVoices m=$m pClef=$pClef pMed=$pMed pChord=${pChord.map { "%.2f".format(it) }}")
+            vocal.forEachIndexed { si, sys -> println("  s$si ${sys.map { "${it.clef}/${it.median}/${"%.2f".format(it.chordShare)}/${it.notes}" }} -> ${raw[si].toList()}") }
+        }
+        // Ek porteler: aynı aralıktaki (j) ve aynı sıradaki ek porteler aynı ek partidir
+        val extraSlots = sortedSetOf<Pair<Int, Int>>(compareBy({ it.first }, { it.second }))
+        val keyed = raw.map { arr ->
+            var lastGap = Int.MIN_VALUE; var nth = 0
+            arr.map { v -> if (v >= 0) { lastGap = Int.MIN_VALUE; v to -1 } else { val gap = -1 - v; nth = if (gap == lastGap) nth + 1 else 0; lastGap = gap; extraSlots += gap to nth; -1 to (gap * 100 + nth) } }
+        }
+        // Son sıra: her j aralığındaki ek partiler, j. ana partiden önce
+        val order = ArrayList<Pair<Boolean, Int>>() // (ek mi, ana parti no ya da aralık kodu)
+        for (j in 0..m) {
+            extraSlots.filter { it.first == j }.forEach { order += true to (it.first * 100 + it.second) }
+            if (j < m) order += false to j
+        }
+        val index = order.withIndex().associate { (i, v) -> v to i }
+        val maps = keyed.map { list -> list.map { (core, code) -> if (core >= 0) index.getValue(false to core) else index.getValue(true to code) } }
+        return Triple(order.size, maps, order.map { it.first })
     }
 
     fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM, layouts: List<List<StaffLayout>>? = null): Score {
@@ -270,10 +310,15 @@ object OmrScoreBuilder {
         val pianoParts = pianoCounts.maxOrNull() ?: 0
         // 2) Ses porteleri → partiler
         val vocal = infos.mapIndexed { si, sys -> sys.subList(0, sys.size - pianoCounts[si]) }
-        val (vocalCount, vocalMaps) = mapVoices(vocal)
+        val (vocalCount, vocalMaps, extraParts) = mapVoices(vocal)
         // Kayıp anahtar düzeltmesi: partinin çoğunluk anahtarına göre (yalnız tam sistemlerde)
-        val clefs = List(vocalCount) { p -> vocal.filter { it.size == vocalCount }.mapNotNull { it[p].clef }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
-        val keys = List(vocalCount) { p -> keyOf(vocal.filter { it.size == vocalCount }.map { it[p].symbols }.filter { clefOf(it) == clefs[p] }) }
+        // Partinin bütün sistemlerdeki portelerinden çoğunluk anahtarı ve donanım
+        val staffOf = List(vocalCount) { p -> vocal.indices.flatMap { si -> vocal[si].indices.filter { vocalMaps[si][it] == p }.map { vocal[si][it] } } }
+        val clefs = List(vocalCount) { p ->
+            val c = staffOf[p].mapNotNull { it.clef }.groupingBy { it }.eachCount()
+            c.maxByOrNull { it.value }?.takeIf { it.value >= 0.6 * c.values.sum() }?.key
+        }
+        val keys = List(vocalCount) { p -> keyOf(staffOf[p].map { it.symbols }.filter { clefOf(it) == clefs[p] }) }
         val partCount = vocalCount + pianoParts
         val assigned: List<List<Pair<Int, List<OmrSymbol>>>> = infos.mapIndexed { si, sys ->
             val v = vocal[si]
@@ -283,7 +328,7 @@ object OmrScoreBuilder {
                 if (k < v.size) {
                     val p = vm[k]
                     val exp = clefs.getOrNull(p)
-                    p to (if (exp != null && v.size == vocalCount) withClef(sys[k].symbols, exp, keys[p]) else sys[k].symbols)
+                    p to (if (exp != null && staffOf[p].size >= 3) withClef(sys[k].symbols, exp, keys[p]) else sys[k].symbols)
                 } else {
                     // Piyano alttan sayılır: en alttaki sol el. Dört elle eserde yalnız bir ikili varsa II sayılır.
                     val fromBottom = sys.size - 1 - k
@@ -339,10 +384,7 @@ object OmrScoreBuilder {
         }
 
         val piano = pianoParts > 0
-        // Bir sistemlerin yarısından azında görünen ses partisi: sonradan eklenen solo/ek porte
-        val presence = List(vocalCount) { p -> vocalMaps.count { p in it } }
-        val withVoices = vocalMaps.count { it.isNotEmpty() }.coerceAtLeast(1)
-        val extra = List(vocalCount) { p -> vocalCount > 1 && presence[p] * 2 < withVoices }
+        val extra = extraParts
         var group = 0
         val lines = ArrayList<VoiceLine>()
         val pianoLines = ArrayList<VoiceLine>()
