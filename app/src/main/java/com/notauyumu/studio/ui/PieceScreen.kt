@@ -1,5 +1,17 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.foundation.layout.Box
+
+import androidx.compose.foundation.layout.heightIn
+
+import androidx.compose.material3.HorizontalDivider
+
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.foundation.selection.selectableGroup
+
+import androidx.compose.foundation.selection.selectable
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -123,30 +135,33 @@ fun PieceScreen(vm: AppViewModel) {
                 TapTempoButton { vm.setBaseTempo(it) }
             }
             if (aligned) Text(
-                "Partiler notadan, zamanlama kayıttan geliyor: kayıt eşlik olarak senkron çalar. Uyum yüzdesi, notadaki seslerin kayıtta ne kadarının duyulduğunu gösterir; düşükse o partide nota okuma hatası olabilir.",
+                "Notalar partisyondan, zamanlama kayıttan. Kayıt eşlik olarak çalar. Uyum yüzdesi düşük olan partide nota okuma hatası olabilir.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             ) else if (rec) Text(
-                "Bu partiler ses kaydından otomatik çıkarıldı. Bazı notalar eksik ya da hatalı olabilir; özellikle seslerin birbirinin üstüne/altına geçtiği yerlerde. Eserin notası varsa notayı ekleyip orada \"Referans kaydıyla eşleştir\"i kullan: partiler notadan gelir, çok daha doğru olur.",
+                "Partiler ses kaydından çıkarıldı; seslerin kesiştiği yerlerde nota eksik ya da yanlış olabilir. Partisyon varsa onu ekleyip bu kayıtla eşleştir, partiler daha doğru olur.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
             if (!rec) Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface)
-                    .clickable { referencePicker.launch(arrayOf("audio/*")) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = "Kayıt seç") { referencePicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
             ) {
                 Icon(Icons.Outlined.Headphones, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Referans kaydıyla eşleştir", style = MaterialTheme.typography.bodyLarge)
+                    Text("Kayıtla eşleştir", style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                     Text(
-                        "Bu eserin bir kaydını seç: nota kayda oturtulur, kayıt eşlik olarak çalar, partilerin kayıtla uyumu gösterilir. Kayıt eserin ortasından başlayabilir, farklı tempoda ya da tonda olabilir.",
+                        "Eserin bir kaydını seç; notalar kaydın temposuna oturur, kayıt eşlik olarak çalar. Kayıt başka tonda ya da ortadan başlıyor olabilir.",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
                 }
             }
             SectionLabel("Partin")
-            score.voices.forEach { line ->
-                LineRow(line, selected = line.id == vm.lineId, best = vm.best(line.id)) { vm.selectLine(line.id) }
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                HorizontalDivider(color = Palette.Line)
+                score.voices.forEach { line ->
+                    LineRow(line, selected = line.id == vm.lineId, best = vm.best(line.id)) { vm.selectLine(line.id) }
+                }
             }
             if (score.hasAccompaniment) Text(
                 "Piyano eşliği de okundu. Söylenecek partiler arasında değil; aşağıdaki Ses bölümünden açıp kısabilirsin.",
@@ -273,27 +288,28 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 @Composable
 private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(if (selected) Palette.Accent.copy(alpha = 0.10f) else Palette.Surface)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(
-            Modifier.size(12.dp).clip(CircleShape)
-                .background(if (selected) Palette.Accent else Palette.Line)
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(line.name, style = MaterialTheme.typography.titleMedium)
-            Text("${line.rangeLabel}, ${line.notes.size} nota", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+    // Kart yerine çizgiyle ayrılmış satır; seçim yalnız renkle değil, dolu işaret ve vurgu rengiyle (web ile aynı)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(22.dp).border(2.dp, if (selected) Palette.Accent else Palette.Line, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(Palette.Accent)) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(line.name, style = MaterialTheme.typography.titleMedium, color = if (selected) Palette.Accent else Palette.Text)
+                Text("${line.rangeLabel}, ${line.notes.size} nota", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+            }
+            if (best != null) Column(horizontalAlignment = Alignment.End) {
+                Text("%${(best * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
+                Text("en iyi", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            }
         }
-        if (best != null) Column(horizontalAlignment = Alignment.End) {
-            Text("%${(best * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
-            Text("en iyi", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-        }
+        HorizontalDivider(color = Palette.Line)
     }
 }
 
