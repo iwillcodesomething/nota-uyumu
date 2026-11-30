@@ -152,4 +152,56 @@ class UcuncuUcTest {
         log("eşleştirme: ${e.composer}; " + r.lines.joinToString { it.name })
         assertTrue(r.measures.size >= 2)
     }
+
+    // ---------------- Görev 2 senaryoları
+
+    @Test fun t09_koroPaketiGidisDonus() {
+        val pkt = timed("Koro Paketi oluşturma") { lib.exportPackage(listOf(Library.DEMO_ID), "Deneme", withAudio = false) }
+        val e = timed("Koro Paketi açma") { lib.import(Uri.fromFile(pkt)) }
+        val a = demo(); val b = lib.load(e.id)
+        log("paket: ${pkt.length()} bayt, partiler ${b.lines.map { it.name }}")
+        assertEquals(a.lines.map { it.notes.size }, b.lines.map { it.notes.size })
+        lib.delete(e.id)
+    }
+
+    @Test fun t10_perdeBozulmadanYavaslatma() {
+        val ses = render(demo())
+        val uzun = FloatArray(ses.size * 8) { ses[it % ses.size] } // ~3,5 dk
+        val out = timed("yavaşlatma %50 (${uzun.size / 22050} sn ses)") { com.notauyumu.core.TimeStretch.stretch(uzun, 22050, 0.5) }
+        assertTrue(out.size in (uzun.size * 1.95).toInt()..(uzun.size * 2.05).toInt())
+    }
+
+    @Test fun t11_gecikmeOlcumZinciriCalisir() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
+        val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
+        val e = PracticeEngine(ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec), mix, listenToMic = true, latencySec = 0.0)
+        e.start()
+        val t0 = System.currentTimeMillis()
+        while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
+        e.stop()
+        val r = com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
+        // Emülatörün mikrofonu hoparlörü duymaz: sonuç beklenmez, ama zincir hatasız çalışmalı ve örnek üretmeli
+        log("gecikme ölçümü: ${e.samples.size} örnek, sonuç ${r?.gecikmeMs ?: "yok"} ms, hata=${e.failure}")
+        assertEquals(null, e.failure)
+        assertTrue(e.samples.size > 100)
+    }
+
+    @Test fun t12_duzeltmeTaslagiVePiyanoRolu() {
+        val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "Taslak", withAudio = false)
+        val e = lib.import(Uri.fromFile(pkt))
+        val s = lib.load(e.id)
+        val bas = s.lines.last()
+        // Bas partisini eşlik (piyano) say: söylenecek partilerden çıkmalı, kaydedip açınca da öyle kalmalı
+        val d = com.notauyumu.core.edit.ScoreEditor.setAccompaniment(s, bas.id, true)
+        lib.saveDraft(e.id, d)
+        val geri = lib.loadDraft(e.id)!!
+        assertTrue(geri.hasAccompaniment)
+        assertEquals(s.lines.size - 1, geri.voices.size)
+        lib.saveEdited(e.id, geri); lib.deleteDraft(e.id)
+        assertEquals(null, lib.loadDraft(e.id))
+        assertEquals(s.lines.size - 1, lib.load(e.id).voices.size)
+        log("taslak + piyano rolü tamam: ${lib.load(e.id).voices.map { it.name }}")
+        lib.delete(e.id)
+    }
 }
