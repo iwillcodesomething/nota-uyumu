@@ -49,7 +49,7 @@ object HoparlorDeneyi {
     }
 
     /** Zincirin kullanabileceği bilinenler: çalınan ses (referans), eser, söylenen parti, kalibrasyon. */
-    class Girdi(val kalMik: FloatArray, val tini: Boolean, val referans: FloatArray, val eser: Score, val parti: VoiceLine, val gecikme: Double, val yankiYolu: FloatArray, val calan: Arrangement, val kal: com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc)
+    class Girdi(val temiz: Boolean = false, val kalMik: FloatArray, val tini: Boolean, val referans: FloatArray, val eser: Score, val parti: VoiceLine, val gecikme: Double, val yankiYolu: FloatArray, val calan: Arrangement, val kal: com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc)
 
     /** Kalibrasyonu simüle eder: sweep aynı hoparlör ve odadan geçip aynı kazançla mikrofona düşer. */
     fun kalibre(k: Kosul, h: FloatArray, ky: Double, rnd: Random): com.notauyumu.core.hoparlor.Kalibrasyon.Sonuc = kalibreKayitla(k, h, ky, rnd).first
@@ -159,12 +159,14 @@ object HoparlorDeneyi {
         // Düzeyler: korist sabit, yankı koşula göre
         val ky = rms(ses) / maxOf(rms(yanki), 1e-9) / 10.0.pow(k.koristYankiDb / 20)
         val gurultu = 10.0.pow(k.gurultuDb / 20)
-        val mik = FloatArray(ses.size) { (ses[it] + yanki[it] * ky + rnd.nextGaussian() * gurultu).toFloat() }
+        // Korist hoparlörden duyduğuyla senkron söyler: sesi mikrofona yankıyla aynı gecikmeyle ulaşır (doğrudan yol)
+        val d = (k.gecikme * SR).toInt()
+        val mik = FloatArray(ses.size) { (( if (it >= d) ses[it - d] else 0f) + yanki[it] * ky + rnd.nextGaussian() * gurultu).toFloat() }
         val temiz = FloatArray(ses.size) { (ses[it] + rnd.nextGaussian() * gurultu).toFloat() }
         val (kal, kalMik) = kalibreKayitla(k, h, ky, rnd)
-        val girdi = Girdi(kalMik, k.tini, referans, eser, parti, k.gecikme, h, arr, kal)
+        val girdi = Girdi(false, kalMik, k.tini, referans, eser, parti, k.gecikme, h, arr, kal)
         val rap = Scorer.evaluate(parti, eser.measures, zincir.ornekler(mik, girdi), ayar)
-        val temizRap = Scorer.evaluate(parti, eser.measures, YIN.ornekler(temiz, girdi), ayar)
+        val temizRap = Scorer.evaluate(parti, eser.measures, YIN.ornekler(temiz, Girdi(true, kalMik, k.tini, referans, eser, parti, k.gecikme, h, arr, kal)), ayar)
         val temizKarar = temizRap.notes.associate { it.note to (it.evaluated && it.accuracy >= 0.5) }
         val sonuc = rap.notes.map { nr ->
             val h0 = hatalar[parti.notes.indexOf(nr.note)]
@@ -185,10 +187,12 @@ object HoparlorDeneyi {
     }
 
     /** Bugünkü zincir: YIN (PitchTracker), kör. */
-    val YIN = Zincir { mik, _ ->
+    /** Kör YIN. Hoparlörlü mikrofonda zaman, kalibrasyonla ölçülen gecikme kadar geri alınır (uygulamadaki gecikme telafisi). */
+    val YIN = Zincir { mik, g ->
         val pt = PitchTracker(SR)
         val p = pt.push(mik)
-        (0 until p.size / 2).map { i -> PitchSample(p[2 * i] / SR - pt.windowSec / 2, p[2 * i + 1].takeIf { !it.isNaN() }) }
+        val d = if (g.temiz) 0.0 else g.kal.gecikmeSn
+        (0 until p.size / 2).map { i -> PitchSample(p[2 * i] / SR - pt.windowSec / 2 - d, p[2 * i + 1].takeIf { !it.isNaN() }) }
     }
 
     /** 2.5: hedefi bilen perde (kalibrasyonla); isteğe bağlı 2.4 yankı silici. */

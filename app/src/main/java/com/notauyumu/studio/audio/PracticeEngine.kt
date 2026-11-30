@@ -15,7 +15,18 @@ import com.notauyumu.core.Pitch
 import com.notauyumu.core.PitchSample
 import com.notauyumu.core.SynthRenderer
 import com.notauyumu.core.YinDetector
+import com.notauyumu.core.SynthEvent
+import com.notauyumu.core.VoiceLine
+import com.notauyumu.core.hoparlor.HoparlorDegerlendirici
+import com.notauyumu.core.hoparlor.Kalibrasyon
 import java.util.concurrent.ConcurrentLinkedQueue
+
+/**
+ * Hoparlörle söyleme (docs/GOREV-2-EK.md §2): söylenen parti ve hoparlörden çalan perdeli olaylar (eser zamanında).
+ * Verilirse oturum kısa bir kalibrasyon sweep'iyle başlar ve mikrofon hedefi bilen zincirle (HoparlorDegerlendirici)
+ * değerlendirilir. Kalibrasyon kulaklık algılarsa olağan zincire dönülür.
+ */
+class HoparlorAyari(val parti: VoiceLine, val calan: List<SynthEvent>)
 
 /**
  * Bir çalışma oturumu: sentezlenmiş eşliği çalar, istenirse aynı anda mikrofonu dinler.
@@ -32,6 +43,7 @@ class PracticeEngine(
     private val backing: BackingTrack? = null,
     private val backingFrom: Double = 0.0,
     private val backingUntil: Double = Double.MAX_VALUE,
+    private val hoparlor: HoparlorAyari? = null,
 ) {
     companion object {
         const val OUT_RATE = 44100
@@ -53,8 +65,21 @@ class PracticeEngine(
     @Volatile private var framesWritten = 0L
     @Volatile private var lastHead = 0L
 
+    // ---- Hoparlör modu: kalibrasyon ve referans
+    private val kalSr = ANALYSIS_RATE
+    private val sweep: FloatArray? = if (hoparlor != null && listenToMic) Kalibrasyon.sinyal(kalSr) else null
+    private val kalSn: Double = (sweep?.size ?: 0).toDouble() / kalSr
+    private val refHalka = FloatArray(kalSr * 8)
+    @Volatile private var refYazilan = 0L
+    /** Kalibrasyon sonucu (hoparlör modunda, sweep bitince). */
+    @Volatile var kalibrasyon: Kalibrasyon.Sonuc? = null; private set
+    /** Arayüz için kısa durum: "Ses ayarlanıyor", "Hazır", "Ses yüksek, biraz kıs", "Kulaklık algılandı". */
+    @Volatile var hoparlorDurumu: String? = if (sweep != null) "Ses ayarlanıyor…" else null; private set
+    /** Ortam puan için güvenilmez (2.9): puan verilmez, canlı perde çalışma modu olarak gösterilir. */
+    @Volatile var puanYok = false; private set
+
     /** Eser zamanı (saniye). Ön sayım sırasında başlangıçtan küçüktür. */
-    fun scoreTimeSec(): Double = playbackSec() + arrangement.scoreOffsetSec
+    fun scoreTimeSec(): Double = playbackSec() - kalSn + arrangement.scoreOffsetSec
 
     private fun playbackSec(): Double {
         val t = track ?: return 0.0
@@ -62,6 +87,9 @@ class PracticeEngine(
         lastHead = head
         return head.toDouble() / OUT_RATE
     }
+
+    /** Android'in ham mikrofon kaynağı (konuşma işleme yok) bu cihazda var mı (2.3). */
+    var ham = false
 
     fun start() {
         running = true
@@ -98,8 +126,26 @@ class PracticeEngine(
         var more = true
         try {
             t.play()
+            sweep?.let { sw ->
+                // Kalibrasyon sweep'i (22,05 kHz) çıkışa iki katına örneklenerek yazılır; referansa olduğu gibi girer
+                val up = FloatArray(1024)
+                var i = 0
+                while (i < sw.size && running) {
+                    val n = minOf(512, sw.size - i)
+                    for (k in 0 until n) {
+                        val a = sw[i + k]; val b = if (i + k + 1 < sw.size) sw[i + k + 1] else 0f
+                        up[2 * k] = a; up[2 * k + 1] = (a + b) / 2
+                        refYaz(a)
+                    }
+                    var off = 0
+                    while (off < 2 * n && running) { val w = t.write(up, off, 2 * n - off, AudioTrack.WRITE_BLOCKING); if (w < 0) throw IllegalStateException("write $w"); off += w }
+                    framesWritten += 2 * n
+                    i += n
+                }
+            }
             while (running && more) {
                 more = renderer.render(buf)
+                if (sweep != null) for (k in 0 until buf.size / 2) refYaz((buf[2 * k] + buf[2 * k + 1]) / 2)
                 var off = 0
                 while (off < buf.size && running) {
                     val w = t.write(buf, off, buf.size - off, AudioTrack.WRITE_BLOCKING)
@@ -117,12 +163,49 @@ class PracticeEngine(
         }
     }
 
+    private fun refYaz(v: Float) { refHalka[(refYazilan % refHalka.size).toInt()] = v; refYazilan++ }
+    private fun refOku(bas: Long, n: Int): FloatArray = FloatArray(n) { val j = bas + it; if (j < refYazilan && j >= refYazilan - refHalka.size) refHalka[(j % refHalka.size).toInt()] else 0f }
+
+    private var degerlendirici: HoparlorDegerlendirici? = null
+    private val mikBirikim = ArrayList<Float>()
+    private var mikSayac = 0L
+
+    /** Hoparlör modunda bir mikrofon bloğu (22,05 kHz). Kalibrasyon bitene kadar biriktirir, sonra hedefli zincire verir. */
+    private fun hoparlorBlok(blok: FloatArray): Boolean {
+        val sw = sweep ?: return false
+        val hp = hoparlor ?: return false
+        if (kalibrasyon == null) {
+            blok.forEach { mikBirikim += it }
+            if (mikBirikim.size < sw.size + kalSr / 4) return true
+            val kayit = mikBirikim.toFloatArray()
+            val k = Kalibrasyon.coz(kayit, kalSr)
+            kalibrasyon = k
+            puanYok = !k.kulaklik && (k.gurultuDb > -45 || (k.bozulmaDb > -42 && k.rt60 > 1.0))
+            hoparlorDurumu = when {
+                k.kulaklik -> "Kulaklık algılandı"
+                puanYok && k.gurultuDb > -45 -> "Ortam gürültülü: puan için kulaklık tak"
+                puanYok -> "Ses yüksek ve oda yankılı: puan için sesi kıs ya da kulaklık tak"
+                else -> k.durum
+            }
+            if (k.kulaklik) return false
+            val d = HoparlorDegerlendirici(kalSr, k, hp.parti, hp.calan, baslangicSn = arrangement.scoreOffsetSec - kalSn)
+            degerlendirici = d
+            d.isle(kayit, refOku(0, kayit.size)).forEach { samples.add(it) }
+            mikSayac = kayit.size.toLong()
+            return true
+        }
+        val d = degerlendirici ?: return false
+        d.isle(blok, refOku(mikSayac, blok.size)).forEach { samples.add(it) }
+        mikSayac += blok.size
+        return true
+    }
+
     @SuppressLint("MissingPermission") // İzin, oturum başlamadan önce arayüzde alınır.
     private fun micLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val minBuf = AudioRecord.getMinBufferSize(IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
-            AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
+            AudioRecord(if (sweep != null && ham) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION, IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
         } catch (e: Exception) { null }
         if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
             failure = "Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir."
@@ -147,6 +230,7 @@ class PracticeEngine(
                 // Kaydır + 2'ye seyrelt (44.1 → 22.05 kHz, basit alçak geçiren ortalama)
                 System.arraycopy(window, HOP, window, 0, WINDOW - HOP)
                 for (i in 0 until HOP) window[WINDOW - HOP + i] = (raw[2 * i] + raw[2 * i + 1]) / 65536f
+                if (sweep != null && hoparlorBlok(window.copyOfRange(WINDOW - HOP, WINDOW))) continue
                 val res = yin.detect(window)
                 val midi = if (res.freq > 0 && res.confidence > 0.75) Pitch.freqToMidi(res.freq) else null
                 val smoothed = smoother.push(midi)

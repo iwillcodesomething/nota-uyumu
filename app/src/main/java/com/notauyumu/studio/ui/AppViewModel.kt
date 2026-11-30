@@ -110,6 +110,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var newRecord by mutableStateOf(false); private set
 
     private var engine: PracticeEngine? = null
+    /** Hoparlör modu kalibrasyon durumu (söyleme ekranında gösterilir). */
+    val hoparlorDurumu: String? get() = engine?.hoparlorDurumu
 
     // --- düzeltme, paylaşım, eser hazırlama ---
     var editor by mutableStateOf<EditorState?>(null); private set
@@ -396,6 +398,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             metronome = prefs.metronome,
             countIn = true,
             accompanimentGain = prefs.accompanimentGain,
+            hoparlorTinisi = speaker,
         )
         // Kayıttan çıkarılmış eserde özgün kayıt eşlik eder (yalnızca %100 tempoda; hoparlörde söylerken kapalı)
         val useBacking = p.score.fromRecording && prefs.backingGain > 0f && !speaker
@@ -403,7 +406,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else p.stretched[prefs.tempoPercent]
         val finalMix = if (backing != null) mix.copy(backingGain = prefs.backingGain, metronome = false) else mix.copy(metronome = mix.metronome && !p.score.fromRecording)
         val arrangement = ArrangementBuilder.build(scaled, line.id, finalMix, from, until)
-        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until)
+        // Hoparlörle söyleme: kalibrasyon + hedefi bilen değerlendirme (çalan olaylar eser zamanına çevrilir)
+        val hoparlor = if (speaker) com.notauyumu.studio.audio.HoparlorAyari(sLine,
+            arrangement.events.map { it.copy(startSec = it.startSec + arrangement.scoreOffsetSec) }) else null
+        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor)
+        eng.ham = hamMikrofon()
         engine = eng
         mode = m
         report = null
@@ -431,7 +438,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun stopSession(abandon: Boolean) {
         val s = session
         val wasSing = mode == Mode.SING
+        val puanYok = engine?.puanYok == true
+        val durum = engine?.hoparlorDurumu
         stopEngine()
+        if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: "Bu ortamda puan verilemedi; kulaklık tak."; return }
         if (s == null || abandon || !wasSing) { screen = Screen.Piece; return }
         val until = minOf(s.until, s.now)
         if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = "Değerlendirmek için biraz daha uzun söyle."; return }
@@ -651,6 +661,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun onAppHidden() { if (screen == Screen.Practice) stopSession(abandon = true) }
 
     fun practiceMeasures(r: IntRange) { selectRange(r); screen = Screen.Piece }
+
+    /** Android'in ham mikrofon kaynağı (AudioSource.UNPROCESSED) bu cihazda destekleniyor mu (2.3). */
+    private fun hamMikrofon(): Boolean = runCatching {
+        val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        am.getProperty(android.media.AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+    }.getOrDefault(false)
 
     private fun headphonesConnected(): Boolean {
         val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager

@@ -84,6 +84,7 @@ fun ResultScreen(vm: AppViewModel) {
             if (vm.newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
             Insight(Scorer.tendencyText(r.tendencyCents))
+            if (r.evaluatedRatio < 0.999) Insight("Hoparlör yüzünden notaların %${(100 - r.evaluatedRatio * 100).roundToInt()}'i güvenle değerlendirilemedi (gri). Puan yalnız değerlendirilen %${(r.evaluatedRatio * 100).roundToInt()}'ten hesaplandı. Tam değerlendirme için kulaklık tak.")
             if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnız %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.")
 
             if (r.measures.isNotEmpty()) {

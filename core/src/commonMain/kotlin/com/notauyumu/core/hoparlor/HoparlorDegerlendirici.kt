@@ -7,9 +7,12 @@ import com.notauyumu.core.VoiceLine
 
 /**
  * Hoparlörlü söylemede mikrofon akışını perde örneklerine çevirir (2.5 + isteğe bağlı 2.4). Akış hâlindedir:
- * mikrofon ve hoparlöre giden referans blok blok verilir; her [adim] örnekte bir ölçüm üretilir. Zamanlar eser
- * zamanıdır: mikrofon örneği i, eser zamanı i/sr + [baslangicSn] anına denk gelir; referans örneği j hoparlörden
- * j/sr + [baslangicSn] anında çıkar ve mikrofona [Kalibrasyon.Sonuc.gecikmeSn] sonra ulaşır.
+ * mikrofon ve hoparlöre giden referans blok blok verilir; her [adim] örnekte bir ölçüm üretilir.
+ *
+ * Zaman ekseni: referans örneği j hoparlörden çıkan eser zamanı j/sr + [baslangicSn] anıdır; kalibrasyonun ölçtüğü
+ * gecikme d (çalma ve kayıt akışlarının başlangıç farkı dâhil) sonra mikrofona ulaşır. Korist duyduğu müzikle senkron
+ * söyler: sesi de mikrofona yankıyla aynı anda ulaşır. Bu yüzden mikrofon örneği i, eser zamanı (i/sr − d) +
+ * [baslangicSn] anına aittir; üretilen ölçümler bu zamanla yazılır (ayrıca gecikme telafisi gerekmez).
  *
  * [calan]: hoparlörden çalan perdeli olaylar (eser zamanında). [parti]: söylenen parti (hedefler).
  */
@@ -59,17 +62,16 @@ class HoparlorDegerlendirici(
     /** Hedef notalar (parti) ve çalan perdeler: [t] eser zamanında. */
     private fun hedefler(t: Double): IntArray = parti.notes.filter { it.startSec <= t && it.endSec > t }.map { it.midi }.toIntArray()
     private fun calanlarAt(t: Double): IntArray {
-        // Mikrofona t anında ulaşan ses, hoparlörden t - gecikme anında çıktı; kuyruk ve pencere payıyla
-        val d = kal?.gecikmeSn ?: 0.0
+        // [t] eser zamanı: mikrofona şimdi ulaşan yankı, hoparlörden eser zamanı t'de çıkan sestir (kuyruk ve pencere payı)
         val yarim = pencere / 2.0 / sr
-        val a = t - d - kuyruk - yarim; val b = t - d + yarim
+        val a = t - kuyruk - yarim; val b = t + yarim
         return calanlar.filter { it.startSec < b && it.startSec + it.durSec > a }.map { it.midi }.distinct().toIntArray()
     }
 
     /** Bir blok işler; üretilen ölçümleri döner. [ref] aynı uzunlukta, hoparlöre aynı anda giden sinyal (yoksa null). */
     fun isle(mik: FloatArray, ref: FloatArray?): List<PitchSample> {
         val out = ArrayList<PitchSample>()
-        if (aec != null) aec.hedefleriAyarla(hedefler(baslangicSn + okunan.toDouble() / sr))
+        if (aec != null) aec.hedefleriAyarla(hedefler(baslangicSn + okunan.toDouble() / sr - gecikme.toDouble() / sr))
         val temiz = if (aec != null && ref != null) aec.isle(mik, ref) else mik
         for (i in mik.indices) {
             refGecmis[(refYaz % refGecmis.size).toInt()] = ref?.get(i) ?: 0f
@@ -84,7 +86,7 @@ class HoparlorDegerlendirici(
                 sayac = 0
                 val bas = (okunan % pencere).toInt() // en eski örnek
                 for (k in 0 until pencere) { val q = (bas + k) % pencere; mikBuf[k] = mikHalka[q]; refBuf[k] = refHalka[q] }
-                val t = baslangicSn + (okunan - pencere / 2).toDouble() / sr
+                val t = baslangicSn + (okunan - pencere / 2 - gecikme).toDouble() / sr
                 val kr = bulucu.kare(mikBuf, if (kal != null && ref != null) refBuf else null, hedefler(t), calanlarAt(t), adim.toDouble() / sr)
                 // Vibrato ortalaması: kulak vibratolu sesi orta perdesinde duyar. Son [ORTALAMA] karenin ortalaması,
                 // ortadaki karenin zamanına yazılır. Karelerin yarıdan fazlası güvenilmezse sonuç da güvenilmez.
