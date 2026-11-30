@@ -198,8 +198,9 @@ fun PieceScreen(vm: AppViewModel) {
                     Slider(p.accompanimentGain, { vm.updatePrefs(p.copy(accompanimentGain = it)) }, colors = sliderColors())
                 }
                 if (rec) {
-                    LabeledValue("Orijinal kayıt", if (p.tempoPercent != 100) "yalnız %100 tempoda" else gainLabel(p.backingGain))
-                    Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors(), enabled = p.tempoPercent == 100)
+                    LabeledValue("Çalışma sesi", gainLabel(p.backingGain))
+                    Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors())
+                    if (p.tempoPercent != 100) Text("Kayıt %${p.tempoPercent} hıza yavaşlatılır; perdesi değişmez.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 } else SwitchRow("Metronom", p.metronome) { vm.updatePrefs(p.copy(metronome = it)) }
                 SwitchRow("Oktav farkını hata sayma", p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
                 TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "Gelişmiş ayarları gizle" else "Gelişmiş ayarlar", color = Palette.Muted) }

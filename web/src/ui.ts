@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, notaOzeti, perdeAdi } from './core'
+import { Calisma, esnet, notaOzeti, perdeAdi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -193,8 +193,8 @@ async function eserEkrani() {
       <input id="diger" type="range" min="0" max="1" step="0.05" value="${ayarlar.diger}">
       ${o.partiler.some((p) => p.eslik) ? `<label class="alan" for="piyano">Piyano eşliği <span class="deger">${duzey(ayarlar.piyano)}</span></label>
       <input id="piyano" type="range" min="0" max="1" step="0.05" value="${ayarlar.piyano}">` : ''}
-      ${sesVar ? `<label class="alan" for="eslik">Çalışma sesi <span class="deger">${ayarlar.tempo !== 100 ? 'yalnız %100 tempoda' : duzey(ayarlar.eslik)}</span></label>
-      <input id="eslik" type="range" min="0" max="1" step="0.05" value="${ayarlar.eslik}" ${ayarlar.tempo !== 100 ? 'disabled' : ''}>` : ''}
+      ${sesVar ? `<label class="alan" for="eslik">Çalışma sesi <span class="deger">${duzey(ayarlar.eslik)}${ayarlar.tempo !== 100 ? ` · %${ayarlar.tempo} hızda, perdesi korunur` : ''}</span></label>
+      <input id="eslik" type="range" min="0" max="1" step="0.05" value="${ayarlar.eslik}">` : ''}
       ${!o.kayittan ? anahtar('metronom', 'Metronom', ayarlar.metronom) : ''}
       ${anahtar('oktav', 'Oktav farkını hata sayma', ayarlar.oktavAffet)}
       ${anahtar('kulaklik', 'Kulaklık takılı', ayarlar.kulaklik)}
@@ -245,6 +245,28 @@ function anahtar(id: string, ad: string, acik: boolean) {
 
 interface Canli { t: number; midi: number; derece: number }
 
+/** Kaydı perdesi korunarak yavaşlatır; eser ve tempo başına bir kez hesaplanır. */
+const esnetmeOnbellegi = new Map<string, AudioBuffer>()
+async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promise<AudioBuffer> {
+  const anahtar = `${id}|${tempo}`
+  const var_ = esnetmeOnbellegi.get(anahtar)
+  if (var_) return var_
+  bildir(`Çalışma sesi %${tempo} hıza ayarlanıyor…`)
+  await new Promise((r) => setTimeout(r, 30))
+  const c = await sesHazirla()
+  // Önce 22,05 kHz tek kanala indir: esnetme 2–4 kat hızlanır, çalışma için ses kalitesi yeterli
+  const HIZ = 22050
+  const oac = new OfflineAudioContext(1, Math.ceil(kayit.duration * HIZ), HIZ)
+  const kaynak = oac.createBufferSource(); kaynak.buffer = kayit; kaynak.connect(oac.destination); kaynak.start()
+  const indirgenmis = await oac.startRendering()
+  const veri = esnet(indirgenmis.getChannelData(0), HIZ, tempo / 100)
+  const b = c.createBuffer(1, veri.length, HIZ)
+  b.copyToChannel(veri as Float32Array<ArrayBuffer>, 0)
+  esnetmeOnbellegi.clear()
+  esnetmeOnbellegi.set(anahtar, b)
+  return b
+}
+
 async function calis(dinle: boolean) {
   const s = secim!
   // Ses bağlamı dokunuşun içinde başlatılmalı (iOS)
@@ -252,8 +274,11 @@ async function calis(dinle: boolean) {
   const calisma = new Calisma(s.eser.nota, s.parti, ayarlar.tempo, s.ilk, s.son, ayarlar.tolerans, ayarlar.oktavAffet)
   const hoparlor = !dinle && !ayarlar.kulaklik
   let eslik: AudioBuffer | null = null
-  if (s.eser.ses && ayarlar.tempo === 100 && ayarlar.eslik > 0 && !hoparlor) {
-    try { eslik = await sesCoz(s.eser.ses.veri) } catch { bildir('Çalışma sesi bu tarayıcıda çözülemedi; yalnızca sentez çalacak.') }
+  if (s.eser.ses && ayarlar.eslik > 0 && !hoparlor) {
+    try {
+      eslik = await sesCoz(s.eser.ses.veri)
+      if (ayarlar.tempo !== 100) eslik = await esnetilmis(s.eser.id, eslik, ayarlar.tempo)
+    } catch { bildir('Çalışma sesi bu tarayıcıda çözülemedi; yalnızca sentez çalacak.') }
   }
   const canli: Canli[] = []
   let sonCent = NaN
@@ -265,7 +290,7 @@ async function calis(dinle: boolean) {
     diger: hoparlor ? ayarlar.diger * 0.6 : ayarlar.diger,
     metronom: ayarlar.metronom && !s.ozet.kayittan && !eslik,
     piyano: ayarlar.piyano,
-    eslik, eslikDuzeyi: ayarlar.eslik, eslikKayma: s.eser.ses?.kayma ?? 0,
+    eslik, eslikDuzeyi: ayarlar.eslik, eslikKayma: (s.eser.ses?.kayma ?? 0) * 100 / ayarlar.tempo,
     gecikmeSn: ayarlar.gecikmeMs / 1000,
     olcum: (t, midi) => {
       const d = calisma.ornekEkle(t, midi)

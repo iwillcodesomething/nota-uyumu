@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+import { kayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
 
 async function paketAc(page: import('@playwright/test').Page) {
   await page.goto('./')
@@ -92,4 +92,19 @@ test('ilk açılıştan sonra çevrimdışı çalışır ve ana ekrana eklenebil
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Nota Uyumu' })).toBeVisible()
   await context.setOffline(false)
+})
+
+test('çalışma sesi %70 tempoda perdesi korunarak yavaşlatılır ve nota şeridiyle birlikte çalar', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'k.nuk', mimeType: 'application/octet-stream', buffer: kayitliTestPaketi() })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('#tempo')!; r.value = '70'; r.dispatchEvent(new Event('change')) })
+  await expect(page.locator('label[for=eslik] .deger')).toContainText('perdesi korunur')
+  await page.getByRole('button', { name: '▶ Dinle' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  // 8 sn'lik kayıt %70 hızda ≈ 11,4 sn
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuEslikSure?: number }).__nuEslikSure ?? 0), { timeout: 15_000 }).toBeGreaterThan(11)
+  const sure = await page.evaluate(() => (window as unknown as { __nuEslikSure: number }).__nuEslikSure)
+  expect(sure).toBeLessThan(11.8)
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
 })

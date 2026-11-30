@@ -83,6 +83,7 @@ export class Oturum {
     sentez.start(this.t0)
     sentez.onended = () => { this.bitti = true }
     this.kaynaklar.push(sentez)
+    ;(window as unknown as { __nuEslikSure?: number }).__nuEslikSure = this.s.eslik?.duration ?? 0
     if (this.s.eslik && this.s.eslikDuzeyi > 0) {
       const g = c.createGain(); g.gain.value = this.s.eslikDuzeyi; g.connect(c.destination)
       const e = c.createBufferSource(); e.buffer = this.s.eslik; e.connect(g)

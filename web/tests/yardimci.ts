@@ -19,6 +19,31 @@ export function testNotasi(): string {
   })
 }
 
+/** Mono 16 bit WAV (her tarayıcı çözer). */
+export function wav(ornekler: Float32Array, hiz = 22050): Uint8Array {
+  const b = new ArrayBuffer(44 + ornekler.length * 2), v = new DataView(b)
+  const yaz = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)) }
+  yaz(0, 'RIFF'); v.setUint32(4, 36 + ornekler.length * 2, true); yaz(8, 'WAVEfmt '); v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, hiz, true); v.setUint32(28, hiz * 2, true)
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); yaz(36, 'data'); v.setUint32(40, ornekler.length * 2, true)
+  ornekler.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true))
+  return new Uint8Array(b)
+}
+
+/** Kayda göre hazırlanmış (kayittan) test eseri: çalışma sesi = bas partisinin sinüs hâli, 8 sn. */
+export function kayitliTestPaketi(): Buffer {
+  const nota = JSON.parse(testNotasi()); nota.kayittan = true
+  const hiz = 22050, ses = new Float32Array(hiz * 8)
+  const bas = [48, 50, 52, 53]
+  for (let i = 0; i < ses.length; i++) { const f = 440 * Math.pow(2, (bas[Math.min(3, Math.floor(i / hiz / 2))] - 69) / 12); ses[i] = 0.3 * Math.sin(2 * Math.PI * f * i / hiz) }
+  const manifest = {
+    bicim: 'nota-uyumu-koro-paketi', surum: 1, baslik: 'Kayıtlı Test',
+    eserler: [{ id: 'kayitli', baslik: 'Kayıtlı Test', besteci: null, tempo: 120, sesGruplari: ['Soprano', 'Bas'], nota: 'eserler/1/nota.json',
+      sesler: [{ dosya: 'eserler/1/ses-1.wav', tur: 'audio/wav', ad: 'Çalışma sesi', parti: null, rol: 'eslik', kayma: 0 }], sayfalar: [] }],
+  }
+  return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(JSON.stringify(nota)), 'eserler/1/ses-1.wav': wav(ses, hiz) }))
+}
+
 export function testPaketi(nota = testNotasi()): Buffer {
   const manifest = {
     bicim: 'nota-uyumu-koro-paketi', surum: 1, uygulama: 'test', olusturma: '2026-11-30T00:00:00Z', baslik: 'Test Konseri',
