@@ -28,6 +28,11 @@ data class MixSettings(
     val backingGain: Float = 0f,
     /** Okunan piyano eşliğinin ses düzeyi (0: kapalı). */
     val accompanimentGain: Float = 0.3f,
+    /**
+     * Hoparlörle söyleme (docs/GOREV-2-EK.md §2.1): öbür partiler ve eşlik yalnız temel + 2. harmonikle çalar.
+     * Spektrum öngörülebilir ve dar olur; koristin harmoniklerinin çoğu serbest kalır.
+     */
+    val hoparlorTinisi: Boolean = false,
 )
 
 /** Eserle aynı zaman çizgisindeki özgün ses kaydı (mono). */
@@ -140,7 +145,8 @@ class SynthRenderer(
                     a * r
                 }
                 val p = v.phase
-                val s = if (click) sin(p) else sin(p) + 0.42 * sin(2 * p) + 0.18 * sin(3 * p) + 0.07 * sin(4 * p)
+                val s = if (click) sin(p) else if (mix.hoparlorTinisi && v.ev.kind != SoundKind.OWN) sin(p) + 0.3 * sin(2 * p)
+                    else sin(p) + 0.42 * sin(2 * p) + 0.18 * sin(3 * p) + 0.07 * sin(4 * p)
                 out[i] += (s * env * v.gain).toFloat()
                 v.phase = p + inc
                 if (v.phase > 2 * PI * 1000) v.phase -= 2 * PI * 1000
