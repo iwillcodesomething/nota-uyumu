@@ -25,7 +25,10 @@ object HoparlorDeneyi {
     enum class Hata(val cent: Double, val dogru: Boolean?) {
         YOK(0.0, true), ART20(20.0, true), EKSI20(-20.0, true),
         ART50(50.0, null), EKSI50(-50.0, null), YARIM_SES(100.0, false), EKSI_YARIM(-100.0, false),
-        YANLIS_NOTA(300.0, false), GEC_GIRIS(0.0, true),
+        YANLIS_NOTA(300.0, false), GEC_GIRIS(0.0, true), OKTAV(1200.0, true);
+
+        /** Söylenen sapma (cent). Oktav kayması gerçekçi yönde: tiz partiler (Do4 ve üstü) bir oktav pes, pes partiler bir oktav tiz söylenir. */
+        fun sapma(midi: Int): Double = if (this == OKTAV) (if (midi >= 60) -1200.0 else 1200.0) else cent
     }
 
     data class Kosul(
@@ -63,7 +66,7 @@ object HoparlorDeneyi {
     }
 
     /** [karar]: hoparlörlü zincirin kararı (null: değerlendirilemedi); [temiz]: aynı söyleyişin kulaklıkla kararı. */
-    data class NotaSonuc(val hata: Hata, val unison: Boolean, val karar: Boolean?, val sure: Double, val temiz: Boolean?, val nota: Note? = null)
+    data class NotaSonuc(val hata: Hata, val unison: Boolean, val karar: Boolean?, val sure: Double, val temiz: Boolean?, val nota: Note? = null, val sapma: Double? = null, val temizSapma: Double? = null)
 
     // ---------------------------------------------------------------- sentez
 
@@ -77,7 +80,7 @@ object HoparlorDeneyi {
             val bas = n.startSec + (if (h == Hata.GEC_GIRIS) 0.12 else 0.0)
             val bit = n.endSec - 0.03 // nefes payı
             if (bit <= bas + 0.05) continue
-            val hedef = n.midi + h.cent / 100.0
+            val hedef = n.midi + h.sapma(n.midi) / 100.0
             val f = unluler[i % unluler.size]
             val vibDer = 0.25 + rnd.nextDouble() * 0.15; val vibHiz = 5.0 + rnd.nextDouble()
             val egilim = (rnd.nextDouble() - 0.5) * 0.08 // ±4 cent sapma
@@ -153,7 +156,8 @@ object HoparlorDeneyi {
             x < 0.78 -> Hata.GEC_GIRIS
             x < 0.86 -> if (rnd.nextBoolean()) Hata.ART50 else Hata.EKSI50
             x < 0.95 -> if (rnd.nextBoolean()) Hata.YARIM_SES else Hata.EKSI_YARIM
-            else -> Hata.YANLIS_NOTA
+            x < 0.98 -> Hata.YANLIS_NOTA
+            else -> Hata.OKTAV
         }
     }
 
@@ -182,14 +186,19 @@ object HoparlorDeneyi {
         val rap = Scorer.evaluate(parti, eser.measures, zincir.ornekler(mik, girdi), ayar)
         val temizRap = Scorer.evaluate(parti, eser.measures, YIN.ornekler(temiz, Girdi(true, kalMik, k.tini, referans, eser, parti, k.gecikme, h, arr, kal)), ayar)
         val temizKarar = temizRap.notes.associate { it.note to (it.evaluated && it.accuracy >= 0.5) }
+        val temizSapma = temizRap.notes.associate { it.note to it.meanCents }
         val sonuc = rap.notes.map { nr ->
             val h0 = hatalar[parti.notes.indexOf(nr.note)]
             val karar: Boolean? = if (nr.evaluated) nr.accuracy >= 0.5 else null
-            NotaSonuc(h0, unison(eser, parti, nr.note), karar, nr.note.durationSec, temizKarar[nr.note], nr.note)
+            NotaSonuc(h0, unison(eser, parti, nr.note), karar, nr.note.durationSec, temizKarar[nr.note], nr.note, nr.meanCents.takeIf { nr.evaluated }, temizSapma[nr.note])
         }
         if (System.getenv("DETAY") == "1") {
             val dogruNotalar = rap.notes.filter { it.evaluated && hatalar[parti.notes.indexOf(it.note)].dogru == true }
             val tz = temizRap.notes.associateBy { it.note }
+            rap.notes.filter { it.evaluated && hatalar[parti.notes.indexOf(it.note)] == Hata.OKTAV && it.accuracy < 0.5 }.forEach { nr ->
+                val t = temizRap.notes.first { it.note == nr.note }
+                println("OKTAVY ${parti.name} midi=${nr.note.midi} ses=%.2f dogru=%.2f sapma=%s | temiz ses=%.2f dogru=%.2f".format(nr.voicedRatio, nr.accuracy, nr.meanCents?.toInt(), t.voicedRatio, t.accuracy))
+            }
             dogruNotalar.forEach { nr -> println("SESLI hop=%.2f/%.2f temiz=%.2f/%.2f".format(nr.voicedRatio, nr.accuracy, tz[nr.note]!!.voicedRatio, tz[nr.note]!!.accuracy)) }
         }
         // Aynı notalar: kulaklıklı puan, hoparlörlü zincirin değerlendirdiği notalarla sınırlanarak
@@ -234,7 +243,10 @@ object HoparlorDeneyi {
         YIN.ornekler(out, g)
     }
 
-    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int, val sinirUyum: Double, val mutlakHaksiz: Double, val toplamFarkMedyan: Double = 0.0, val yanlisDogruHoparlor: Double = 0.0, val yanlisDogruKulaklik: Double = 0.0, val puanVerilen: Double = 1.0)
+    data class Ozet(val haksizCeza: Double, val yanlisDogru: Double, val kapsama: Double, val puanFarkiMedyan: Double, val puanFarki95: Double, val doguNot: Int, val yanlisNot: Int, val sinirUyum: Double, val mutlakHaksiz: Double, val toplamFarkMedyan: Double = 0.0, val yanlisDogruHoparlor: Double = 0.0, val yanlisDogruKulaklik: Double = 0.0, val puanVerilen: Double = 1.0, val centRmse: Double = 0.0, val temizCentRmse: Double = 0.0)
+
+    /** Cent hatası (RMSE): değerlendirilen notada ölçülen ortalama sapma ile enjekte edilen sapmanın farkı (±100 cent'e kadar hatalar; oktav katlanır). */
+    private fun rmseCent(f: List<Double>) = if (f.isEmpty()) 0.0 else kotlin.math.sqrt(f.sumOf { it * it } / f.size)
 
     fun ozet(sonuclar: List<NotaSonuc>, puanlar: List<DoubleArray>): Ozet {
         val deg = sonuclar.filter { it.karar != null }
@@ -257,6 +269,8 @@ object HoparlorDeneyi {
             // Hoparlör kaynaklı: kulaklıkla yanlış sayılan hatalı söyleyiş hoparlörle doğru sayıldı
             yanlisDogruHoparlor = yanlis.count { it.karar == true && it.temiz == false }.toDouble() / maxOf(yanlis.count { it.temiz == false }, 1),
             yanlisDogruKulaklik = yanlis.count { it.temiz == true }.toDouble() / maxOf(yanlis.size, 1),
+            centRmse = rmseCent(deg.mapNotNull { r -> r.sapma?.let { it - r.hata.cent }.takeIf { abs(r.hata.cent) <= 100 } }),
+            temizCentRmse = rmseCent(deg.mapNotNull { r -> r.temizSapma?.let { it - r.hata.cent }.takeIf { abs(r.hata.cent) <= 100 } }),
             puanVerilen = puanlar.count { it.size < 4 || it[3] == 0.0 }.toDouble() / maxOf(puanlar.size, 1),
         )
     }

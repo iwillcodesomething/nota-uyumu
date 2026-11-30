@@ -46,6 +46,7 @@ Doğru sayılması gereken notalar ✓, yanlış sayılması gerekenler ✗; ±5
                 HoparlorDeneyi.Hata.YOK -> "doğru"
                 HoparlorDeneyi.Hata.GEC_GIRIS -> "doğru perde, 120 ms geç"
                 HoparlorDeneyi.Hata.YANLIS_NOTA -> "küçük üçlü tiz (yanlış nota)"
+                HoparlorDeneyi.Hata.OKTAV -> if (nt.midi >= 60) "bir oktav pes (oktav affedilir)" else "bir oktav tiz (oktav affedilir)"
                 else -> "%+.0f cent".format(h.cent)
             }
             val bek = when (h.dogru) { true -> "✓"; false -> "✗"; null -> "sınır" }

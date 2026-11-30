@@ -70,6 +70,27 @@ class HedefliPerde(
         }
         if (hedefler.isEmpty()) return Kare(null, true, 0, 0)
         val hedef = hedefler.max()
+        // Adaylar: hedef ve oktavları (§2.5). Puanlama oktavı affeder (Scoring.forgiveOctave); başka oktavda söyleyen
+        // korist hedefin bütün bantlarını doldurmaz (bir oktav tiz) ya da en güçlü kısmisi hedefin katı değildir
+        // (bir oktav pes). Önce hedef denenir; ses orada bulunamazsa oktavlar.
+        val asil = dene(hedef, hedef, calanlar)
+        if (asil.midi != null) return asil
+        var oktavKapali = false
+        for (aday in intArrayOf(hedef - 12, hedef + 12)) {
+            val f = Pitch.midiToFreq(aday.toDouble())
+            if (f < 70.0 || 2 * f > minOf(5000.0, sr * 0.45)) continue
+            val o = dene(aday, hedef, calanlar)
+            if (o.midi != null) return o
+            if (!o.guvenilir) oktavKapali = true
+        }
+        // Ses hedefte değil ama oktav adayı hoparlörde çalan bir partiyle kapalı: korist o oktavda söylüyor olabilir;
+        // "ses yok" demek haksız ceza olur, an değerlendirilemedi sayılır.
+        if (asil.guvenilir && oktavKapali) return asil.copy(guvenilir = false)
+        return asil
+    }
+
+    /** [hedef] perdesi hipotezini sınar; [nota]: söylenmesi gereken nota (unison/oktav dolu bantları için). */
+    private fun dene(hedef: Int, nota: Int, calanlar: IntArray): Kare {
         val f0 = Pitch.midiToFreq(hedef.toDouble())
         val calanF = DoubleArray(calanlar.size) { Pitch.midiToFreq(calanlar[it].toDouble()) }
         var serbest = 0; var altSerbest = 0; var altKanit = 0; var enAltSerbest = 0; var enAltKanit = 0
@@ -85,7 +106,7 @@ class HedefliPerde(
             // unison ve oktav anları güvenle değerlendirilemiyorsa "değerlendirilemedi" sayılır.
             val dolu = calanF.indices.any { ci ->
                 val fc = calanF[ci]
-                val mMax = if ((calanlar[ci] - hedef).mod(12) == 0) 16 else calanHarmonik
+                val mMax = if ((calanlar[ci] - nota).mod(12) == 0) 16 else calanHarmonik
                 (1..mMax).any { m -> val h = m * fc; h >= alt / pay && h <= ust * pay }
             }
             if (!dolu) {
