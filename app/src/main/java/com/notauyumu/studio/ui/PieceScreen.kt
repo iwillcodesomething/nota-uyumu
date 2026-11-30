@@ -24,6 +24,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.OutlinedTextField
+import com.notauyumu.studio.data.PieceEntry
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -66,6 +72,7 @@ fun PieceScreen(vm: AppViewModel) {
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
+    var showShare by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label) }
 
@@ -81,12 +88,15 @@ fun PieceScreen(vm: AppViewModel) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
             Spacer(Modifier.weight(1f))
+            if (!piece.entry.isDemo) IconButton(onClick = { vm.openEditor() }) { Icon(Icons.Outlined.Edit, "Notayı düzelt", tint = Palette.Muted) }
+            IconButton(onClick = { showShare = true }) { Icon(Icons.Outlined.Share, "Paylaş", tint = Palette.Muted) }
             if (!piece.entry.isDemo) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, "Sil", tint = Palette.Muted) }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            vm.prepareStep?.let { step -> PrepareBanner(step, piece.entry.isDemo, onAudio = { referencePicker.launch(arrayOf("audio/*")) }, onSkipAudio = { vm.prepareStep = 3; vm.openEditor() }, onEdit = { vm.openEditor() }, onShare = { showShare = true }, onClose = { vm.prepareStep = null }) }
             Text(score.title, style = MaterialTheme.typography.headlineSmall)
             val minutes = score.durationSec.roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
             val rec = score.fromRecording
@@ -212,6 +222,8 @@ fun PieceScreen(vm: AppViewModel) {
         }
     }
 
+    if (showShare) ShareDialog(vm, piece.entry, onDismiss = { showShare = false })
+
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         title = { Text("Eser silinsin mi?") },
@@ -272,4 +284,74 @@ private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: 
             Text("en iyi", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
         }
     }
+}
+
+/** "Eser hazırla" akışında hangi adımda olunduğunu ve sıradaki işi gösterir. */
+@Composable
+private fun PrepareBanner(step: Int, demo: Boolean, onAudio: () -> Unit, onSkipAudio: () -> Unit, onEdit: () -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Amber.copy(alpha = 0.12f))
+            .border(1.dp, Palette.Amber, RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Eser hazırla · adım ${step.coerceIn(2, 4)} / 4", style = MaterialTheme.typography.labelLarge, color = Palette.Amber, modifier = Modifier.weight(1f))
+            TextButton(onClick = onClose) { Text("Kapat", color = Palette.Muted) }
+        }
+        when {
+            step <= 2 -> {
+                Text("Nota okundu. Şimdi bu eserin çalışma sesini seç (ör. şefin gönderdiği bas kaydı). Nota kayda oturtulur, tempo ve ton düzelir, hatalı notalar işaretlenir.", style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onAudio, colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink)) { Text("Çalışma sesini seç") }
+                    TextButton(onClick = onSkipAudio) { Text("Ses yok, geç", color = Palette.Muted) }
+                }
+            }
+            step == 3 -> {
+                Text("Notaları kontrol et: kırmızı notalar çalışma sesinde duyulmuyor.", style = MaterialTheme.typography.bodyMedium)
+                if (!demo) Button(onClick = onEdit, colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink)) { Text("Düzeltme ekranını aç") }
+            }
+            else -> {
+                Text("Hazır. Koro Paketi olarak paylaş; koro WhatsApp grubuna gönder.", style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = onShare, colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink)) { Text("Koro Paketi olarak paylaş") }
+            }
+        }
+    }
+}
+
+/** Paylaşım: Koro Paketi (bir ya da birden çok eser, isteğe bağlı çalışma sesi) ya da MusicXML. */
+@Composable
+private fun ShareDialog(vm: AppViewModel, current: PieceEntry, onDismiss: () -> Unit) {
+    val chosen = remember { androidx.compose.runtime.mutableStateListOf(current.id) }
+    var withAudio by remember { mutableStateOf(true) }
+    var title by remember { mutableStateOf(current.title) }
+    val anyAudio = chosen.any { vm.hasBacking(it) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Paylaş") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Koro Paketi: koristler tek dokunuşla açar (Android uygulaması ya da iPhone'da web oynatıcı). Hiçbir yere yüklenmez; dosyayı WhatsApp grubuna sen gönderirsin.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                OutlinedTextField(title, { title = it }, label = { Text("Paket adı (ör. Bahar Konseri)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Pakete girecek eserler", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                vm.entries.forEach { e ->
+                    Row(Modifier.fillMaxWidth().clickable { if (e.id in chosen) chosen.remove(e.id) else chosen.add(e.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(e.id in chosen, { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Amber, checkmarkColor = Palette.Ink))
+                        Text(e.title, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                if (anyAudio) Row(Modifier.fillMaxWidth().clickable { withAudio = !withAudio }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(withAudio, { withAudio = it }, colors = CheckboxDefaults.colors(checkedColor = Palette.Amber, checkmarkColor = Palette.Ink))
+                    Text("Çalışma sesini de ekle (dosya büyür, ~1,5 MB / 4 dk)", style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(onClick = { onDismiss(); vm.shareMusicXml() }) { Text("Yalnızca bu eseri MusicXML olarak paylaş (MuseScore için)", color = Palette.Muted) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); vm.sharePackage(vm.entries.map { it.id }.filter { it in chosen }, title, withAudio) }, enabled = chosen.isNotEmpty()) {
+                Text("Koro Paketi oluştur", color = Palette.Amber)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        containerColor = Palette.SurfaceHigh,
+    )
 }

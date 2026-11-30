@@ -98,6 +98,8 @@ fun LibraryScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyLarge, color = Palette.Muted,
             )
             Spacer(Modifier.height(20.dp))
+            PrepareCard(onStart = { vm.prepareStep = 1; picker.launch(arrayOf("application/pdf", "image/*")) })
+            Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { picker.launch(arrayOf("*/*")) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -106,7 +108,7 @@ fun LibraryScreen(vm: AppViewModel) {
             ) {
                 Icon(Icons.Outlined.FileOpen, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Nota aç  ·  PDF ya da MusicXML", style = MaterialTheme.typography.labelLarge)
+                Text("Aç  ·  Koro Paketi, PDF ya da MusicXML", style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -136,6 +138,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Spacer(Modifier.height(8.dp))
             HelpCard()
             Spacer(Modifier.height(12.dp))
+            PrivacyNote()
             Text(
                 "Nota okuma: homr (AGPL-3.0) · Ses çözümleme: Basic Pitch © Spotify (Apache-2.0)  ·  Lisanslar ve kaynak kodu",
                 style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
@@ -280,5 +283,30 @@ private fun CreditsDialog(onDismiss: () -> Unit) {
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(text, style = MaterialTheme.typography.bodyMedium) } },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
         containerColor = Palette.SurfaceHigh,
+    )
+}
+
+/** Şef ya da hazırlayan kişi için: PDF → okuma → çalışma sesiyle hizalama → düzeltme → Koro Paketi. */
+@Composable
+private fun PrepareCard(onStart: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface)
+            .border(1.dp, Palette.Amber.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).clickable(onClick = onStart).padding(16.dp),
+    ) {
+        Text("Eser hazırla", style = MaterialTheme.typography.titleMedium, color = Palette.Amber)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Şef ya da hazırlayan kişi için. 1) PDF ya da fotoğraf seç  2) çalışma sesini seç  3) notaları kontrol et  4) Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.",
+            style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+        )
+    }
+}
+
+@Composable
+private fun PrivacyNote() {
+    Text(
+        "Gizlilik: Ses kayıtların telefonundan çıkmaz. Söylediklerin yalnızca bu telefonda değerlendirilir; hiçbir sunucuya gönderilmez. Paylaştığın tek şey, kendi seçtiğin sonuç kartı ve paketlerdir.",
+        style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
+        modifier = Modifier.padding(vertical = 4.dp),
     )
 }
