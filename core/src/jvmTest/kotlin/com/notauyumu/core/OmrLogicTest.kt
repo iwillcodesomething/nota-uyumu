@@ -13,7 +13,7 @@ import javax.imageio.ImageIO
 /** Modelsiz (yerelde de çalışan) OMR testleri: porte bulma ve sembollerden eser kurma. */
 class OmrLogicTest {
     companion object {
-        fun resource(name: String): File = listOf("src/test/resources/omr/$name", "core/src/test/resources/omr/$name").map(::File).first { it.exists() }
+        fun resource(name: String): File = listOf("src/jvmTest/resources/omr/$name", "core/src/jvmTest/resources/omr/$name").map(::File).first { it.exists() }
 
         fun loadGray(f: File): GrayImage {
             val bi = ImageIO.read(f)

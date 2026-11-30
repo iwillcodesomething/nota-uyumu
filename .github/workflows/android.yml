@@ -48,7 +48,7 @@ jobs:
           echo "OMR_CHOIR_DIR=$RUNNER_TEMP/koro" >> "$GITHUB_ENV"
 
       - name: Çekirdek testleri (JVM ve JS)
-        run: ./gradlew --no-daemon :core:jvmTest :core:jsTest :core:webCekirdek
+        run: ./gradlew --no-daemon --continue :core:jvmTest :core:jsTest :core:webCekirdek
 
       - name: Çekirdek JS çıktısı
         uses: actions/upload-artifact@v4
