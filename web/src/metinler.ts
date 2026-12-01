@@ -99,6 +99,17 @@ export const M = {
     lisansBasligi: 'Açık kaynak lisanslar',
     lisansOkunamadi: 'Lisans metni okunamadı. İnternete bağlanınca yeniden dene.',
   },
+  // KVKK bilgilendirmesi (docs/GOREV-4.md §0.1); başlık, gövde ve düğme metni Ekrem'in onayladığı biçimde
+  onay: {
+    baslik: 'Başlamadan önce',
+    govde: "Bu sayfa GitHub'ın sunucularında barındırılıyor. Sayfayı açtığında IP adresin GitHub'ın yurt dışındaki sunucularında kayda geçebilir. Ses kayıtların ve nota dosyaların telefonundan çıkmaz.",
+    dugme: 'Anladım, devam et',
+    gizlilikOku: 'Gizlilik metnini oku',
+    gizlilikBasligi: 'Gizlilik',
+    gizlilikEk: 'Onayın yalnız bu tarayıcıda saklanır. Geri almak istersen Eserlerin listesinin altındaki "Gizlilik onayını geri al" bağlantısına dokun. Sonra paket açmak ya da çalışmak istediğinde yeniden sorulur.',
+    geriAl: 'Gizlilik onayını geri al',
+    geriAlindi: 'Onayın geri alındı. Paket açmak ya da çalışmak istediğinde yeniden sorulur.',
+  },
   rapor: {
     baslik: 'Sorun raporu',
     paylasimBasligi: 'Nota Uyumu sorun raporu',

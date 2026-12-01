@@ -8,6 +8,8 @@ const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const b = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--autoplay-policy=no-user-gesture-required'] })
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'tr-TR', colorScheme: process.env.RENK ?? 'light' })
 const p = await c.newPage()
+// KVKK onayı önceden verilmiş sayılır (src/onay.ts); onay penceresi tests/onay.spec.ts'te sınanır
+await p.addInitScript(() => { try { localStorage.setItem('kvkk-onay', '1') } catch {} })
 await p.addInitScript(() => {
   const w = window
   navigator.mediaDevices.getUserMedia = async () => {
