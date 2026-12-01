@@ -111,7 +111,9 @@ function ios(): boolean {
 
 export async function kitaplik() {
   oturum?.durdur(); oturum = null
-  const list = await db.eserler()
+  // IndexedDB kapalıysa (bazı özel pencereler) boş ekran yerine ne yapılacağı söylenir
+  let list: EserKaydi[] = [], depoYok = false
+  try { list = await db.eserler() } catch { depoYok = true }
   ekran('kitaplik', `
     <h1>${M.uygulama.ad}</h1>
     <p class="alt">${M.kitaplik.altBaslik}</p>
@@ -120,7 +122,8 @@ export async function kitaplik() {
     <input id="paket-sec" class="gorunmez" type="file" aria-label="${M.kitaplik.dosyaSecEtiketi}">
     <p class="alt">${M.kitaplik.dosyaIpucu}</p>
     <h2 class="ara">${M.kitaplik.eserlerin}</h2>
-    ${list.length === 0 ? (location.protocol !== 'file:' ? `<p class="alt">${M.kitaplik.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${M.kitaplik.ornekAc}</button>` : `<p class="alt">${M.kitaplik.bos}</p>`) : ''}
+    ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ""}
+    ${list.length === 0 && !depoYok ? (location.protocol !== 'file:' ? `<p class="alt">${M.kitaplik.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${M.kitaplik.ornekAc}</button>` : `<p class="alt">${M.kitaplik.bos}</p>`) : ''}
     <div class="liste" id="eserler">
       ${list.map((e) => `
         <button class="satir-btn eser" data-id="${esc(e.id)}">
@@ -196,6 +199,8 @@ async function sorunBildir(eserSayisi: number) {
 
 export async function paketYukle(f: File) {
   try {
+    // Büyük paketlerde (kayıtlı) açma birkaç saniye sürer; dokunuşun karşılıksız kalmadığı görünsün
+    if (f.size > 2_000_000) bildir(M.paket.aciliyor)
     const { baslik, eserler } = paketiAc(new Uint8Array(await f.arrayBuffer()))
     for (const e of eserler) await db.eserKaydet(e)
     void db.kaliciDepolamaIste()
@@ -203,7 +208,9 @@ export async function paketYukle(f: File) {
     if (eserler.length === 1) await eserAc(eserler[0].id)
     else await kitaplik()
   } catch (e) {
-    bildir(e instanceof PaketHatasi ? e.message : M.paket.acilamadi)
+    const ad = (e as DOMException)?.name
+    bildir(e instanceof PaketHatasi ? e.message : ad === "QuotaExceededError" ? M.paket.yerYok
+      : ad === "InvalidStateError" || ad === "UnknownError" || ad === "SecurityError" ? M.genel.depolamaYok : M.paket.acilamadi)
   }
 }
 
@@ -379,8 +386,16 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
 
 async function calis(dinle: boolean) {
   const s = secim!
+  // Hazırlık (kayıt çözme, esnetme) birkaç saniye sürebilir: düğmeler kilitlenir, basılan "Hazırlanıyor…" der.
+  // Böylece ikinci dokunuş ikinci bir oturum başlatmaz.
+  const dugmeler = [...app().querySelectorAll<HTMLButtonElement>('#dinle, #soyle, #tekrar')]
+  const basilan = app().querySelector<HTMLButtonElement>(dinle ? '#dinle' : '#soyle, #tekrar')
+  const eskiAd = basilan?.textContent ?? ''
+  dugmeler.forEach((d) => { d.disabled = true })
+  if (basilan) { basilan.textContent = M.genel.hazirlaniyor; basilan.setAttribute('aria-busy', 'true') }
+  const geriAl = () => { dugmeler.forEach((d) => { d.disabled = false }); if (basilan) { basilan.textContent = eskiAd; basilan.removeAttribute('aria-busy') } }
   // Ses bağlamı dokunuşun içinde başlatılmalı (iOS)
-  try { await sesHazirla() } catch { bildir(M.calisma.sesBaslamadi); return }
+  try { await sesHazirla() } catch { geriAl(); bildir(M.calisma.sesBaslamadi); return }
   const calisma = new Calisma(s.eser.nota, s.parti, ayarlar.tempo, s.ilk, s.son, ayarlar.tolerans, ayarlar.oktavAffet)
   const hoparlor = !dinle && !ayarlar.kulaklik
   let eslik: AudioBuffer | null = null
@@ -625,6 +640,6 @@ export async function baslat() {
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {
     await db.yaz('gorulenSurum', __SURUM__)
-    if (gorulen !== null || (await db.eserler()).length > 0) yenilikleriGoster()
+    if (gorulen !== null || (await db.eserler().catch(() => [])).length > 0) yenilikleriGoster()
   }
 }
