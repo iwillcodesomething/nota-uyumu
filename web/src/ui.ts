@@ -672,11 +672,13 @@ export async function baslat() {
   const kayitli = await db.oku<Partial<Ayarlar>>('ayarlar', {})
   if ((kayitli.ayarSurumu ?? 1) < 2) delete kayitli.oktavAffet // K-018: oktav varsayılanı artık "hata"
   ayarlar = { ...db.VARSAYILAN_AYARLAR, ...kayitli, ayarSurumu: 2 }
+  // Kitaplık çizilmeden önce bakılır: ilk açılışta kullanıcı hemen paket açarsa Yenilikler o eserin üstüne çıkmasın
+  const eserVardi = (await db.eserler().catch(() => [])).length > 0
   await kitaplik()
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {
     await db.yaz('gorulenSurum', __SURUM__)
-    if (gorulen !== null || (await db.eserler().catch(() => [])).length > 0) yenilikleriGoster()
+    if (gorulen !== null || eserVardi) yenilikleriGoster()
   }
 }
