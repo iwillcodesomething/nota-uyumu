@@ -146,11 +146,12 @@ fun PieceScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
 
-            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL) {
-                Text(
-                    stringResource(R.string.omr_notu),
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
-                )
+            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL) Text(
+                stringResource(R.string.omr_notu),
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+            )
+            // Görev 4 B: parti kaydı eklenmiş eserde tempo kayıttan gelir; elle değiştirilemez
+            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL && !partiVar) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.notadaki_tempo), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val bpm = score.tempoBpm.roundToInt()
@@ -233,7 +234,9 @@ fun PieceScreen(vm: AppViewModel) {
             SectionLabel(stringResource(R.string.bolum_calisma))
             SettingCard(Modifier.fillMaxWidth()) {
                 val bpm = (score.tempoBpm * p.tempoPercent / 100).roundToInt()
-                LabeledValue(stringResource(R.string.tempo), if (rec) (if (p.tempoPercent == 100) stringResource(R.string.orijinal_tempo) else stringResource(R.string.orijinal_tempo_yuzde, p.tempoPercent)) else stringResource(R.string.tempo_yuzde_vurus, p.tempoPercent, bpm))
+                // Görev 4 B: hangi tempo ve hızda çalındığı açıkça ("Kayıttaki tempo, %100")
+                LabeledValue(stringResource(R.string.tempo), if (rec || partiVar) stringResource(R.string.kayittaki_tempo_yuzde, p.tempoPercent) else stringResource(R.string.tempo_yuzde_vurus, p.tempoPercent, bpm))
+                if (partiVar && !rec && p.tempoPercent != 100) Text(stringResource(R.string.kayit_yavaslar, p.tempoPercent), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 if (rec) Text(stringResource(R.string.kayit_zamanlamasi_notu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 Slider(
                     value = p.tempoPercent.toFloat(), onValueChange = { vm.updatePrefs(p.copy(tempoPercent = (it / 5).roundToInt() * 5)) },

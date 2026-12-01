@@ -188,7 +188,7 @@ class Library(private val context: Context) {
 
     fun hasPartRecordings(id: String) = runCatching { load(id) }.getOrNull()?.lines?.any { partiDosyasi(id, it.id).exists() } == true
 
-    fun deletePartRecordings(id: String) { runCatching { load(id) }.getOrNull()?.lines?.forEach { partiDosyasi(id, it.id).delete() } }
+    fun deletePartRecordings(id: String) { runCatching { load(id) }.getOrNull()?.lines?.forEach { partiDosyasi(id, it.id).delete() }; eksenDosyasi(id).delete() }
 
     /**
      * Bir partinin ayrı kaydı: kayıt yalnız o partiye eşlenir ve ölçü ölçü, perde bozulmadan eserin zaman eksenine
@@ -196,7 +196,9 @@ class Library(private val context: Context) {
      * kayıt tek parti değilse hata verir. Dönen: (parti id'si, kullanıcıya gösterilecek özet).
      */
     fun addPartRecording(id: String, uri: Uri, lineId: String?, progress: (Float, String) -> Unit): Pair<String, String> {
-        val score = load(id)
+        // Görev 4 B: çalınan eserle aynı eksen (eserin tempo ayarı uygulanmış; eskiden ayarsız nota kullanılıyordu)
+        val score = loadTempolu(id)
+        val ilkKayit = !hasPartRecordings(id) && !score.fromRecording
         val (audio, act) = transcribe(uri, progress)
         progress(0.92f, context.getString(R.string.asama_kayit_partiye_esleniyor))
         var parti = lineId
@@ -207,14 +209,54 @@ class Library(private val context: Context) {
                 throw ScoreFormatException(context.getString(R.string.tek_parti_degil, o.metin(score.lines.associate { it.id to it.name })))
             parti = o.partiler.single()
         }
-        // Ortak eksen: eserin çalındığı sıra (form açılmış; kayda göre zamanlanmış eserde zaten açık)
-        val e = com.notauyumu.core.align.ParcaKaydi.esle(score.formaGoreAc(), score, act, parti)
+        val ad = score.lines.first { it.id == parti }.name
+        if (ilkKayit) {
+            // Görev 4 B: notaya göre zamanlanmış eserde ilk parti kaydı ortak ekseni kurar: eser kaydın zamanını (tempo
+            // haritası) izler, kayıt gerilmeden kendi hızında çalar. Eskiden eksen notanın temposuydu (işaret yoksa 90)
+            // ve kayıt ona göre yavaşlatılıyordu (Kızılcıklar bas: kayıt ×0,68 hızda).
+            val eksen = com.notauyumu.core.align.ParcaKaydi.eksenKur(score, act, parti, audio.size.toDouble() / AudioDecoder.TARGET_RATE)
+                ?: throw ScoreFormatException(context.getString(R.string.kayit_partiye_eslesmedi))
+            val ozet = eksen.esleme.ozet
+            if (ozet.maliyet > 0.32) throw ScoreFormatException(context.getString(R.string.partiye_benzemiyor, (ozet.maliyet * 100).roundToInt()))
+            progress(0.96f, context.getString(R.string.asama_ortak_zaman))
+            pcmYaz(partiDosyasi(id, parti), audio)
+            eksenYaz(id, eksen.form, eksen.capalar)
+            val metin = context.getString(R.string.parti_kaydi_eklendi, ad, ozet.metin(score.lines.associate { it.id to it.name }))
+            return parti to context.getString(R.string.parti_kaydi_eksen, metin)
+        }
+        // Ortak eksen: eserin çalındığı sıra ve zaman (form açılmış; ilk parti kaydının ya da ana kaydın zamanı)
+        val e = com.notauyumu.core.align.ParcaKaydi.esle(calinacak(id).first, score, act, parti)
             ?: throw ScoreFormatException(context.getString(R.string.kayit_partiye_eslesmedi))
         if (e.ozet.maliyet > 0.32) throw ScoreFormatException(context.getString(R.string.partiye_benzemiyor, (e.ozet.maliyet * 100).roundToInt()))
         progress(0.96f, context.getString(R.string.asama_ortak_zaman))
         pcmYaz(partiDosyasi(id, parti), com.notauyumu.core.align.ParcaKaydi.ger(audio, AudioDecoder.TARGET_RATE, e))
-        val ad = score.lines.first { it.id == parti }.name
         return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name }))
+    }
+
+    // ---------------------------------------------------------------- Görev 4 B: ilk parti kaydının zamanı (eksen)
+
+    private fun eksenDosyasi(id: String) = File(dir, "$id.eksen.json")
+
+    private fun eksenYaz(id: String, form: com.notauyumu.core.Form?, capalar: List<Pair<Double, Double>>) {
+        eksenDosyasi(id).writeText(com.notauyumu.core.paket.Json.write(mapOf("form" to form?.toMap(), "capalar" to capalar.map { listOf(it.first, it.second) })))
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun eksenOku(id: String): Pair<com.notauyumu.core.Form?, List<Pair<Double, Double>>>? = runCatching {
+        val m = com.notauyumu.core.paket.Json.parse(eksenDosyasi(id).takeIf { it.exists() }?.readText() ?: return null) as Map<String, Any?>
+        val c = (m["capalar"] as List<List<Number>>).map { it[0].toDouble() to it[1].toDouble() }
+        if (c.size < 2) null else com.notauyumu.core.Form.fromMap(m["form"] as? Map<String, Any?>) to c
+    }.getOrNull()
+
+    /**
+     * Çalınacak eser (form açılmış; dinleme, söyleme, puanlama, parti kaydı ekseni) ve notada yazıldığı hâli. İlk parti
+     * kaydı eksen kurduysa eser o kaydın zamanını izler.
+     */
+    fun calinacak(id: String): Pair<Score, Score> {
+        val yazili = loadTempolu(id)
+        val ek = eksenOku(id)?.takeIf { hasPartRecordings(id) } ?: return yazili.formaGoreAc() to yazili
+        val acik = yazili.copy(form = ek.first ?: yazili.form).formaGoreAc()
+        return com.notauyumu.core.align.ParcaKaydi.zamanla(acik, ek.second) to yazili
     }
 
     /** Kayıt seçildi, analiz edildi, henüz kaydedilmedi: kullanıcı özeti görür ve gerekirse düzeltir (Ek görev 3 §1.5). */
@@ -237,9 +279,7 @@ class Library(private val context: Context) {
      * notadan 1 yarım ses yüksek"); kaydetmek için [commitAligned].
      */
     fun analyzeRecording(scoreId: String, uri: Uri, progress: (Float, String) -> Unit): KayitTaslagi {
-        val raw = load(scoreId)
-        val override = baseTempo(scoreId)
-        val score = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
+        val score = loadTempolu(scoreId)
         val (audio, act) = transcribe(uri, progress)
         progress(0.92f, context.getString(R.string.asama_kayit_notaya_esleniyor))
         val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
@@ -283,7 +323,9 @@ class Library(private val context: Context) {
             l.copy(name = if (l.id in shifted) context.getString(R.string.parti_uyum_oktav, l.name, pct) else context.getString(R.string.parti_uyum, l.name, pct))
         }
         val composer = "$ALIGNED_LABEL, ${t.metin}"
-        val out = fixed.copy(title = context.getString(R.string.eser_kayitla, score.title), composer = composer, lines = lines)
+        // Görev 4 B: eserin temposu kayıttaki tempo (notadaki ya da varsayılan 90 değil); ekranda bu yazar
+        val tempo = t.ozet.tempo.takeIf { it > 0 } ?: fixed.tempoBpm
+        val out = fixed.copy(title = context.getString(R.string.eser_kayitla, score.title), composer = composer, lines = lines, tempoBpm = tempo)
         val id = UUID.randomUUID().toString()
         File(dir, "$id.json").writeText(ScoreCodec.encode(out))
         writePcm(id, audio)
@@ -339,7 +381,9 @@ class Library(private val context: Context) {
             OmrPipeline.read(title, pages, OmrPipeline.Reader { m.read(it) }) { f, msg -> progress(0.05f + f * 0.95f, msg) }
         }
         val id = UUID.randomUUID().toString()
-        File(dir, "$id.json").writeText(writeRecordingScore(score).toString())
+        // Görev 4 B: ScoreCodec formu (tekrar, D.S.) ve eşlik partisini de saklar; eski biçim formu düşürüyordu ve eser
+        // tekrarsız çalıyordu
+        File(dir, "$id.json").writeText(ScoreCodec.encode(score))
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", context.getString(R.string.kaynak_pdf_fotograf))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", false)
@@ -409,6 +453,16 @@ class Library(private val context: Context) {
         prefs.edit().putString("best", o.toString()).apply()
         return true
     }
+
+    /** Eser, tempo ayarı ([baseTempo]) uygulanmış olarak: çalma, kayıt eşleme ve parti kaydı aynı ekseni kullanır. */
+    fun loadTempolu(id: String): Score {
+        val raw = load(id)
+        val bpm = baseTempo(id)
+        return if (bpm != null && raw.tempoBpm > 0) raw.scaled(bpm / raw.tempoBpm) else raw
+    }
+
+    /** Eserde kayıt var mı (kayda göre zamanlanmış ya da ayrı parti kaydı): varsayılan "kayıttaki tempo, %100". */
+    fun hasRecording(id: String, score: Score): Boolean = score.fromRecording || hasPartRecordings(id)
 
     /** Eser için kullanıcının girdiği nota temposu (♩/dk); yoksa null. */
     fun baseTempo(pieceId: String): Double? = prefs.getFloat("bpm|$pieceId", -1f).takeIf { it > 0 }?.toDouble()
@@ -512,6 +566,8 @@ class Library(private val context: Context) {
     private fun forExport(id: String): Score {
         val raw = load(id)
         val bpm = baseTempo(id)
+        // Görev 4 B: parti kayıtları ilk kaydın zamanındaysa eser de o zamanla (açılmış) gider
+        if (!raw.fromRecording && eksenOku(id) != null && hasPartRecordings(id)) return calinacak(id).first
         return if (bpm != null && raw.tempoBpm > 0 && !raw.fromRecording) raw.scaled(bpm / raw.tempoBpm) else raw
     }
 

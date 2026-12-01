@@ -39,7 +39,7 @@ Hazırlık: koronun bir PDF notası + en az bir parti çalışma sesi (ör. bas)
 | B7 | Piyanolu bir eseri (ör. J'entends) aç → partiler | Piyano listede değil; altta "Piyano eşliği de okundu" notu; Ses bölümünde **Piyano eşliği** kaydırıcısı | |
 | B8 | Piyano eşliği kaydırıcısını aç → **Dinle** | Piyano kısık sesle çalar; **Söyle** sonucunda piyano puana girmez | |
 | B9 | Çalışma sesli bir eser → Tempo **%70** → **Dinle** | Kayıt yavaşlar, ses kalınlaşmaz; notalar kayıtla birlikte akar | |
-| B10 | Kayıtla eşleştirilmiş eser → Tempo satırı | "Orijinal tempo" yazar; ritardando ve fermatalarda şerit kayıtla birlikte yavaşlar | |
+| B10 | Kayıtla eşleştirilmiş eser → Tempo satırı | "Kayıttaki tempo, %100" yazar (eser ve çalışma ekranında); ritardando ve fermatalarda şerit kayıtla birlikte yavaşlar | |
 | B11 | Kulaklığı çıkar, sessiz oda → Gelişmiş ayarlar → **Gecikmeyi ölç** | Yaklaşık 7 sn bip; "Gecikme … ms ölçüldü" (S25+ için beklenen 80–200 ms). Değeri not et | |
 | B12 | Uygulamayı güncelledikten sonra ilk açılış | **Yenilikler** penceresi bir kez çıkar | |
 | B13 | Hakkında → **Sorun bildir** | Paylaşım ekranında sürüm, model ve son iletiler; ses kaydı yok | |

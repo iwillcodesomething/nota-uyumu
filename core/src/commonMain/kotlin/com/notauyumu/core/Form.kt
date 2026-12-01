@@ -66,8 +66,10 @@ data class Form(
                 if (gecis < dolapSayisi && gecis < sonDolap.coerceAtLeast(2)) { gecis++; i = bolumBas; continue }
                 gecis = 1; bolumBas = i + 1
             }
-            if (!donuldu && dsOlcu == i && segno != null) { donuldu = true; i = segno; gecis = 1; continue }
-            if (!donuldu && dcOlcu == i) { donuldu = true; i = 1; gecis = 1; continue }
+            // Dönüşte bölüm başı dönülen yerdir (tekrar başı işareti yoksa tekrar oradan alınır; eskiden önceki bölümde
+            // kalıyordu ve dönüşte tekrar alınmıyordu)
+            if (!donuldu && dsOlcu == i && segno != null) { donuldu = true; i = segno; bolumBas = segno; gecis = 1; continue }
+            if (!donuldu && dcOlcu == i) { donuldu = true; i = 1; bolumBas = 1; gecis = 1; continue }
             i++
         }
         return out
