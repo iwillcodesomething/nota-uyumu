@@ -1,9 +1,10 @@
 import './styles.css'
 import { baslat, bildir } from './ui'
+import { M } from './metinler'
 
 window.addEventListener('unhandledrejection', (e) => {
   console.error(e.reason)
-  bildir('Beklenmeyen bir hata oldu. Sayfayı yenileyip tekrar dene.')
+  bildir(M.genel.beklenmeyenHata)
 })
 
 void baslat()

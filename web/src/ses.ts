@@ -5,6 +5,7 @@
 // ses oturumu "play-and-record" olur, hoparlör sesi kısılabilir → kulaklık önerilir.
 import { Calisma, PerdeBulucu, gecikmeBipleri, gecikmeHesapla, kalibrasyonSinyali } from './core'
 import workletUrl from './mic-worklet.js?url'
+import { M } from './metinler'
 
 const SENTEZ_HIZI = 22050
 
@@ -190,16 +191,20 @@ export class Oturum {
   }
 
   private async mikrofonAc(c: AudioContext) {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Bu tarayıcı mikrofonu desteklemiyor.')
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error(M.calisma.mikDesteklenmiyor)
     try {
       this.mikrofon = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
       })
-    } catch {
-      throw new Error('Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni ver.')
+    } catch (e) {
+      // Hatanın adı (NotAllowedError, NotFoundError…) korunur; arayüz ona göre ne yapılacağını söyler
+      const ad = (e as Error)?.name
+      const hata = new Error(ad === 'NotFoundError' ? M.calisma.mikYok : M.calisma.mikIzinYok)
+      hata.name = ad === 'NotFoundError' ? 'NotFoundError' : 'NotAllowedError'
+      throw hata
     }
     // Söylerken kulaklık takılır/çıkarılırsa kalibrasyon geçersizleşir (§2.2): bu oturumda puan verilmez
-    this.yolDinleyici = () => this.s.hoparlorDurumu?.('Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)', true, false)
+    this.yolDinleyici = () => this.s.hoparlorDurumu?.(M.calisma.sesYoluDegisti, true, false)
     navigator.mediaDevices.addEventListener?.('devicechange', this.yolDinleyici)
     await c.audioWorklet.addModule(workletUrl)
     this.kaynakMik = c.createMediaStreamSource(this.mikrofon)
@@ -266,23 +271,23 @@ export class MikrofonIzniYok extends Error {}
 
 export async function gecikmeOlc(): Promise<number> {
   const asama = async <T>(ad: string, f: () => Promise<T> | T): Promise<T> => {
-    try { return await f() } catch (e) { throw new Error(`Ölçülemedi (${ad}: ${(e as Error).name}). Sayfayı yenileyip yeniden dene.`) }
+    try { return await f() } catch (e) { throw new Error(M.ses.olculemedi(ad, (e as Error).name)) }
   }
   const c = await asama('ses', sesHazirla)
   sesOturumu('play-and-record')
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Bu tarayıcı mikrofonu desteklemiyor.')
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(M.calisma.mikDesteklenmiyor)
   let mik: MediaStream
   try {
     mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
   } catch (e) {
     console.warn('gecikmeOlc getUserMedia:', (e as Error).name, (e as Error).message)
-    throw (e as Error).name === 'NotAllowedError' ? new MikrofonIzniYok() : new Error(`Ölçülemedi (mikrofon: ${(e as Error).name}).`)
+    throw (e as Error).name === 'NotAllowedError' ? new MikrofonIzniYok() : new Error(M.ses.olculemedi('mikrofon', (e as Error).name))
   }
   const b = gecikmeBipleri()
   const midi = b[b.length - 1], bipler = Array.from(b.slice(0, -1))
   await asama('worklet', () => c.audioWorklet.addModule(workletUrl))
   const kaynak = await asama('kaynak', () => c.createMediaStreamSource(mik))
-  const dugum = await asama('düğüm', () => new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 }))
+  const dugum = await asama('dugum', () => new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 }))
   const bulucu = new PerdeBulucu(c.sampleRate)
   const yarim = bulucu.pencereSn / 2
   const t0 = c.currentTime + 0.3
