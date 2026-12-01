@@ -143,6 +143,8 @@ object Scorer {
     const val GECIS_CENT = 50.0
     /** Merkez hesabında aykırı sayılan sapma (ortancadan, cent). */
     const val AYKIRI_CENT = 100.0
+    /** Kırmızı eşiğinde kayan nokta payı (cent): 80,0 c'lik sapma 79,99999 hesaplansa da kırmızıdır. */
+    const val ESIK_PAYI = 1e-6
 
     /**
      * Görev 4: puanlama birimleri. Bir birim, birlikte tek nota gibi puanlanan ardışık akor gruplarıdır:
@@ -169,7 +171,7 @@ object Scorer {
         val err = targets.minOf { abs(Pitch.centsOff(sungMidi, it, s.forgiveOctave) - tuningCents) }
         return when {
             err <= s.toleranceCents -> Grade.HIT
-            err < s.hataCent -> Grade.NEAR
+            err < s.hataCent - ESIK_PAYI -> Grade.NEAR
             else -> Grade.MISS
         }
     }
@@ -347,7 +349,7 @@ object Scorer {
         val perde = when {
             m <= s.toleranceCents -> 1.0
             s.sertSinir -> (1.0 - (m - s.toleranceCents) / s.toleranceCents).coerceAtLeast(0.0)
-            m >= s.hataCent -> 0.0
+            m >= s.hataCent - ESIK_PAYI -> 0.0
             else -> 1.0 - 0.5 * (m - s.toleranceCents) / (s.hataCent - s.toleranceCents)
         }
         val ses = minOf(1.0, sesli / maxOf(1.0, s.minVoiced * pencere))
