@@ -12,7 +12,7 @@
     "test:e2e": "playwright test --trace off"
   },
   "dependencies": {
-    "fflate": "0.8.2"
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",

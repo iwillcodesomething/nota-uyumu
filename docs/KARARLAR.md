@@ -104,3 +104,15 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Partisini bir oktav aşağıda ya da yukarıda söyleyen korist, varsayılan ayarda "yanlış" alır ve "bir oktav aşağıda/yukarıda söyledin" uyarısını görür. Ayarlardan "Oktav farkını affet" açılabilir (ör. bir erkek, kadın partisini çalışırken).
 - **Gerekçe:** Koroda partinin kendi oktavında söylenmesi esastır. Oktavı affetmek yanlış öğrenmeye yol açar: korist provada da aynı oktavda söyler ve armoni bozulur (GOREV-3-EK §1.4).
 - **Geçiş:** Eski sürümlerde ayar varsayılan olarak "affet" idi ve kaydedilmiş ayarlarda bu değer duruyordu. Eski değer okunmaz (Android `octave2` anahtarı, web `ayarSurumu: 2`). Böylece güncelleme sonrası herkes yeni varsayılanla başlar, isteyen ayarı yeniden açar.
+
+## K-019 — Form işaretleri: uygulamada yazı okuma yok, düzeltme form düzenleyiciyle (01.12.2026)
+
+- **Karar:** Telefonda form, homr çıktısı ve görüntüden simge bulmayla okunur. "D.S.", "Fine", "To Coda" gibi yazılı işaretler için telefona yazı okuma (Tesseract4Android) eklenmez. Okunamayan işaret, eser hazırlarken form düzenleyiciyle düzeltilir.
+- **Gerekçe:** Yazı okuma yerel ölçümde 45 işaretten 3'ünü ek olarak buluyor (41 → 44). Bunun için APK'ya yaklaşık 20–30 MB kitaplık ve dil verisi eklenirdi. Form zaten eser başına bir kez, şef tarafından ve sade cümleyle gösterilerek kontrol ediliyor; düzenleyiciyle düzeltme birkaç saniye sürer.
+- **Yeniden değerlendirme:** Cihaz testinde (CIHAZ-TESTI-20DK 1.3) formu düzeltmek sık gerekiyorsa telefona yazı okuma eklenir.
+
+## K-020 — "Doğru söylenmiş kayıt" ölçümü hakemden geçen notalarda (01.12.2026)
+
+- **Karar:** Gerçek kayıtlarla puanlama ölçütleri yalnız kaydın notaya uyduğu doğrulanmış notalarda hesaplanır (GOREV-3-EK §1.3). Hakem, yazılı perdenin kayıttaki harmonik enerjisine bakar; perde ölçerden bağımsızdır. Sınıflar: uyuyor, okuma hatası, hizalama hatası, kaydı söyleyenin sapması, düzenleme farkı, belirsiz.
+- **Gerekçe:** Referans kayıtlar insan sesi ve hatasız değil. Hatalı referansa göre ayar yapmak sistemi bozar. Hakem ölçerden bağımsız olduğu için "ölçer yanıldı" ile "kaydı söyleyen farklı söyledi" ayrılır (ör. Kızılcıklar Soprano kaydında arka planda bas partisi duyuluyor; ölçer ona kayıyor, şarkıcı doğru söylüyor).
+- **Eşikler:** yazılı perde, ±7 yarım ses içindeki en güçlü perdenin en az %70'i kadar güçlüyse "uyuyor"; en güçlü aday notaların ortanca düzeyinin %15'inden zayıfsa "belirsiz". Eşik, temiz kayıtta (Bisiklet Bas) notaların %98'ini "uyuyor" sayacak biçimde seçildi.

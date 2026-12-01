@@ -24,6 +24,9 @@ object MusicXmlParser {
 
     private const val DEFAULT_BPM = 90.0
 
+    /** .mxl açılmış hâlinin üst sınırı (MB); gerçek MusicXML birkaç MB olur. */
+    const val MXL_EN_FAZLA_MB = 64
+
     fun parse(bytes: ByteArray, fallbackTitle: String = "Adsız eser"): Score {
         val xml = if (isZip(bytes)) extractFromMxl(bytes) else bytes
         return parseXml(xml, fallbackTitle)
@@ -37,9 +40,22 @@ object MusicXmlParser {
     private fun extractFromMxl(bytes: ByteArray): ByteArray {
         val entries = LinkedHashMap<String, ByteArray>()
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            var toplam = 0L
+            val sinir = MXL_EN_FAZLA_MB * 1024L * 1024L
+            val parca = ByteArray(64 * 1024)
             while (true) {
                 val e = zip.nextEntry ?: break
-                if (!e.isDirectory) entries[e.name] = zip.readBytes()
+                if (e.isDirectory) continue
+                if (entries.size >= 1000) throw ScoreFormatException(".mxl dosyası çok büyük: içinde çok fazla dosya var.")
+                val buf = java.io.ByteArrayOutputStream()
+                while (true) {
+                    val n = zip.read(parca)
+                    if (n < 0) break
+                    toplam += n
+                    if (toplam > sinir) throw ScoreFormatException(".mxl dosyası çok büyük (açılmış hâli $MXL_EN_FAZLA_MB MB üstü).")
+                    buf.write(parca, 0, n)
+                }
+                entries[e.name] = buf.toByteArray()
             }
         }
         val container = entries["META-INF/container.xml"]
