@@ -4,12 +4,12 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 
 **Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hiçbir partiyle tam tutmayan ölçüde (perde okuma hatası) okunan notaların en yakın olduğu parti esas alınır; hedef %100.
 
-## Son ölçüm: UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır (2026-12-01 11:24)
+## Son ölçüm: UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43 (2026-12-01 12:06)
 
 | Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |
 |---|---|---|---|---|---|---|---|---|---|
-| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %100.0 | 17.5 sn |
-| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-20 | %97.7 | S 95, A 100, T 100, B 96 | 0 | 4 | %100.0 | 50.4 sn |
+| Viva-La-Vida | piyanolu | 11 | 12-43 | %99.1 | SA 99, Bar 99 | 0 | 2 | %100.0 | 38.5 sn |
+| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-32 | %98.7 | S 98, A 100, T 100, B 97 | 0 | 4 | %100.0 | 50.4 sn |
 
 ## Geçmiş (önce / sonra)
 
@@ -35,6 +35,8 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 | 2026-12-01 06:24 | G3 başlangıç | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
 | 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Bisiklet_SSATB | %98.9 | 0 | %100.0 |
 | 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %100.0 |
+| 2026-12-01 12:06 | UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43 | Viva-La-Vida | %99.1 | 0 | %100.0 |
+| 2026-12-01 12:06 | UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43 | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %98.7 | 0 | %100.0 |
 
 ## Ses envanteri
 
@@ -171,3 +173,10 @@ Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş 
 | K_z_lc_k_-_Soprano.m4a | gürültülü oda | %78 (78) | %16 (%0) | %62 | 32.0 | hayır (2.9) |
 
 **Bu deney geçerli bir ölçüm sayılmaz.** Kulaklıklı temel ölçümde bile korist 38–39 puan alıyor, doğru söylenen notaların yalnız %55–57'si doğru sayılıyor: Kızılcık'taki hizalama sorunu hem koristin hem hoparlörden çalan gerilmiş kayıtların zamanını bozuyor; hedefi bilen değerlendirici yanlış anda yanlış perdeleri dışlıyor. Gerçek kayıtla hoparlör ölçümü, iyi hizalanan ayrı parti kayıtlarıyla (ör. Bisiklet'in her partisinin tek başına kaydı) yinelenmeli. Ürünün hoparlör kararları sentetik deneye dayanıyor (`docs/HOPARLOR.md`).
+
+## Bisiklet koro doğruluğu ve kapsam (UYUM #88)
+
+Bisiklet'in koro doğruluğu 30.11'de 0.993, 01.12'de 0.989 görünüyor. Bu bir gerileme değil, ölçülen kapsamın değişmesi: doğru nota 1–16. ölçülerden 1–32. ölçülere genişletildi ("G3 başlangıç"). Okunan notalarda hatalı kalan iki ölçü:
+- Mezzosoprano 7. ölçü (Mi4 yerine Fa♯4): iki kapsamda da var; parti değeri 0.966 → 0.964.
+- Alto 31. ölçü (Do4 yerine Do♯4): yalnız yeni kapsamda; Alto 1.0 → 0.981.
+Brahms (1–20 → 1–32) ve Viva La Vida (12–22 → 12–43) genişletildiğinde koro doğruluğu yükseldi: Brahms 0.977 → 0.987, Viva La Vida 0.98 → 0.991 (gercek-test-gecmisi.json, "UYUM #75").
