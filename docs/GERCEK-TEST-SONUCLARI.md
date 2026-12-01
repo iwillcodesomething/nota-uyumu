@@ -180,3 +180,19 @@ Bisiklet'in koro doğruluğu 30.11'de 0.993, 01.12'de 0.989 görünüyor. Bu bir
 - Mezzosoprano 7. ölçü (Mi4 yerine Fa♯4): iki kapsamda da var; parti değeri 0.966 → 0.964.
 - Alto 31. ölçü (Do4 yerine Do♯4): yalnız yeni kapsamda; Alto 1.0 → 0.981.
 Brahms (1–20 → 1–32) ve Viva La Vida (12–22 → 12–43) genişletildiğinde koro doğruluğu yükseldi: Brahms 0.977 → 0.987, Viva La Vida 0.98 → 0.991 (gercek-test-gecmisi.json, "UYUM #75").
+
+## Karar #3: akort kayması affı ±60 → ±35 cent, önce/sonra (UYUM #213)
+
+Aynı kayıtlar, aynı hakem, yalnız akort penceresi farklı (kulaklık modu; `AKORT_KABUL=60` ve `35`).
+
+| Ölçüt | ±60 (önce) | ±35 (sonra, Karar #3) |
+|---|---|---|
+| Doğru kayıt puanı (doğrulanmış notalar): Bisiklet Bas | 99,5 | 99,5 |
+| Kızılcıklar Alto | 89,9 | 89,8 |
+| Kızılcıklar Soprano | 60,1 | 59,9 |
+| Kızılcıklar Bas | 68,0 | 66,7 |
+| Hata (≥ 80 cent) kırmızı yakalanan | 1097/1117 (%98,2) | 1097/1116 (%98,3) |
+| Oktav kırmızı yakalanan | 158/160 (%98,8) | 159/160 (%99,4) |
+| Sınır (35–80 cent) sarı ya da kırmızı | 500/547 (%91,4) | 484/523 (%92,5) |
+
+Yorum: dar pencere sınırdaki sapmaları daha iyi gösteriyor ve oktav yakalamayı artırıyor. Doğru kayıtlarda puan en çok 1,3 puan (Kızılcıklar Bas) düştü. GOREV-3'ün "doğru kayıtta düşüş ≤ 1" hedefini yalnız bu kayıt 0,3 puan aşıyor. Bu kaydın düşük puanı zaten ölçerin arka plandaki seslere kaymasından geliyor (K-020). Karar #3 Ekrem tarafından onaylandığı için ±35 kalıyor. Hoparlör modunda önce/sonra ölçümü gerçek kayıtla hoparlör deneyi yeniden kurulunca (EK §4.2) eklenecek.
