@@ -103,3 +103,18 @@ test('klavye: parti oklarla seçilir, ayar değişince odak ve kaydırma yeri ko
   await page.keyboard.press('ArrowLeft')
   await expect(kendi).toBeFocused()
 })
+
+// KVKK onay penceresi (src/onay.ts): ön onay kaldırılır, pencere axe ile iki temada ve 44 px hedeflerle denetlenir
+test.describe('onay penceresi', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  test('erişilebilirlik: KVKK onay penceresi ve gizlilik metni (axe ciddi/kritik ihlal yok, adlar, 44 px hedefler)', async ({ page }, info) => {
+    test.skip(info.project.name === 'iphone', 'axe denetimi Chromium projelerinde')
+    await page.goto('./')
+    await expect(page.getByRole('dialog', { name: 'Başlamadan önce' })).toBeVisible()
+    const sorunlar = await denetle(page, 'onay')
+    await page.getByRole('link', { name: 'Gizlilik metnini oku' }).click()
+    await expect(page.getByRole('dialog', { name: 'Gizlilik' })).toBeVisible()
+    sorunlar.push(...await denetle(page, 'onay-gizlilik'))
+    expect(sorunlar).toEqual([])
+  })
+})
