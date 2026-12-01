@@ -24,8 +24,8 @@ object OmrPipeline {
             if (done < 2) return ""
             val left = (System.nanoTime() - t0) / 1e9 / done * (total - done)
             return when {
-                left < 60 -> " · yaklaşık ${(left / 10).toInt() * 10 + 10} sn kaldı"
-                else -> " · yaklaşık ${(left / 60 + 0.5).toInt()} dk kaldı"
+                left < 60 -> ", yaklaşık ${(left / 10).toInt() * 10 + 10} sn kaldı"
+                else -> ", yaklaşık ${(left / 60 + 0.5).toInt()} dk kaldı"
             }
         }
         val systems = ArrayList<List<List<OmrSymbol>>>()

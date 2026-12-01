@@ -1,0 +1,11 @@
+# Depoda bulunmasına izin verilen medya/görsel dosyaları. Her satır: glob  # gerekçe
+docs/ekranlar/*/*.png        # uygulama ekran görüntüleri; yalnız Isınma Korali (bu projenin kendi bestesi)
+docs/ekranlar/*.png          # aynı
+web/public/*.png             # uygulama simgeleri (proje tasarımı)
+app/src/main/res/*/*.png     # uygulama simgeleri
+app/src/main/res/*/*.webp    # uygulama simgeleri
+app/src/main/assets/isinma-korali.musicxml   # Isınma Korali: bu projenin kendi bestesi (creator "Nota Uyumu")
+web/public/ornek.nuk         # Isınma Korali'nden üretilmiş örnek Koro Paketi
+docs/cihaz-testi/test-koristi-soprano.wav    # Isınma Korali'nin sentezlenmiş soprano partisi (scripts/test_koristi üretir)
+core/src/jvmTest/resources/omr/tabi.png      # homr deposundaki figures/tabi.svg'den (AGPL-3.0), THIRD_PARTY_NOTICES
+app/src/androidTest/assets/tabi.png          # aynı

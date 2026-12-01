@@ -18,7 +18,22 @@ env:
   HOMR_DECODER: decoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b
 
 jobs:
+  # UYUM denetimi (docs/UYUM-GOREVI.md §3): telif, gizlilik, maliyet, lisans, metin, erişilebilirlik, süreç, iddia.
+  # Zorunlu: APK ve web yayını bu iş yeşil olmadan çalışmaz.
+  uyum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Uyum kontrolü
+        env:
+          UYUM_ESKI: ${{ github.event_name == 'push' && !startsWith(github.event.before, '0000000') && github.event.before || '' }}
+          UYUM_ZORLA_ITILDI: ${{ github.event_name == 'push' && github.event.forced && github.ref == 'refs/heads/main' }}
+        run: scripts/uyum_kontrol.sh
+
   build:
+    needs: uyum
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,6 +112,9 @@ jobs:
 
       - name: Debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Android lint (erişilebilirlik dahil)
+        run: ./gradlew --no-daemon :app:lintDebug
 
       - name: İmzalı release APK (gizli anahtarlar tanımlıysa)
         env:

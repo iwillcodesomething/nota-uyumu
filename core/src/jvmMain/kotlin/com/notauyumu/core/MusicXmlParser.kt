@@ -256,8 +256,8 @@ object MusicXmlParser {
                 val partName = partNames.getOrElse(pi) { "Parti ${pi + 1}" }
                 val name = when {
                     byVoice.size == 1 -> partName
-                    byVoice.size == 2 -> "$partName · ${if (vi == 0) "üst" else "alt"} ses"
-                    else -> "$partName · ${vi + 1}. ses"
+                    byVoice.size == 2 -> "$partName, ${if (vi == 0) "üst" else "alt"} ses"
+                    else -> "$partName, ${vi + 1}. ses"
                 }
                 val sorted = vNotes.sortedWith(compareBy({ it.startQ }, { -it.midi }))
                 val mapped = ArrayList<Note>(sorted.size)

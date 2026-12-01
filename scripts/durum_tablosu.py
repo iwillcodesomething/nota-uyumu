@@ -5,7 +5,7 @@ Tablo, PROGRESS.md içinde <!-- DOD-BAS --> ile <!-- DOD-SON --> arasına yazıl
 docs/olcumler/baslangic.json'dan ("G3-EK başlangıç"), ölçülmeyen DoD maddeleri docs/olcumler/dod-elle.json'dan
 (ör. web oynatıcı, belgeler) okunur.
 """
-import json, os
+import json, os, sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLCUM = os.path.join(KOK, "docs", "olcumler")
@@ -64,11 +64,14 @@ def main():
             bas_s = "—"; son_s = elle.get(no, "ölçülmedi"); durum = "✓" if son_s.startswith("✓") else "✗"
         satir.append(f"| {no} | {ad} | {hedef} | {bas_s} | {son_s} | {durum} |")
     tablo = "\n".join(satir) + f"\n\n_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i {son.get('commit')} ({son.get('tarih', '')})._\n"
+    if "--yazdir" in sys.argv:  # uyum_kontrol: yalnız üret, dosyaya yazma
+        print(tablo.strip())
+        return
     p = os.path.join(KOK, "PROGRESS.md")
     s = open(p, encoding="utf-8").read()
     a = s.index("<!-- DOD-BAS -->") + len("<!-- DOD-BAS -->")
     b = s.index("<!-- DOD-SON -->")
-    s = s[:a] + "\n" + tablo + s[b:]
+    s = s[:a] + "\n" + tablo.strip() + "\n" + s[b:]
     open(p, "w", encoding="utf-8").write(s)
     print(tablo)
 

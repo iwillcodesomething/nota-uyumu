@@ -74,7 +74,7 @@ class MusicXmlParserTest {
     fun closedScore_splitsVoicesMergesTiesHandlesChordsPickupAndTempoChange() {
         val s = MusicXmlParser.parse(closedScore().toByteArray())
         assertEquals("Kapalı Partisyon", s.title)
-        assertEquals(listOf("Kadınlar · üst ses", "Kadınlar · alt ses"), s.lines.map { it.name })
+        assertEquals(listOf("Kadınlar, üst ses", "Kadınlar, alt ses"), s.lines.map { it.name })
         val upper = s.lines[0].notes
         assertEquals(listOf(67, 72, 70), upper.map { it.midi })
         // Anakruz 1 vuruş (1 sn @60), bağlı Do5 3 vuruş = 3 sn
