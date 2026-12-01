@@ -195,6 +195,7 @@ def rapor_yaz(gecmis):
                 L.append(f"| {k['tarih']} | {k['etiket']} | {e} | {yuzde(s['koro_dogruluk'])} | {s['fazla_ses_partisi']} | {yuzde(s['parti_esleme'])} |")
     L += ses_envanteri()
     L += kayitla_olcumler()
+    L += ek3_olcumler()
     open(RAPOR, "w", encoding="utf-8").write("\n".join(L) + "\n")
 
 
@@ -223,6 +224,56 @@ def kayitla_olcumler():
         if not y:
             continue
         L.append(f"| {e} | {y['aralik']} | {y['toplam']} | {y['dogru']} | {y['tek_dokunus']} | {y['otomatik']} | {y['elle']} | %{100 * y['elle'] / max(1, y['toplam']):.2f} |")
+    return L
+
+
+def ek3_olcumler():
+    """Ek görev 3 §3 (tempo), §5 (puanlama), §6 (hoparlör): docs/ek3-olcumler.json (scripts/ses_olcum.py ozetle)."""
+    yol = os.path.join(KOK, "docs", "ek3-olcumler.json")
+    if not os.path.exists(yol):
+        return []
+    d = json.load(open(yol))
+    ms = lambda x: "—" if x is None else f"{x:.0f} ms"  # noqa: E731
+    pc = lambda x: "—" if x is None else f"%{100 * x:.0f}"  # noqa: E731
+    L = []
+    if "tempo" in d:
+        L += ["", "## Tempo haritası gerçek kayıtta (Ek görev 3 §3, DoD 4)", "",
+              "Doğru cevap iki bağımsız yöntemle bulundu ve yalnız ikisinin uyuştuğu anlar sayıldı: spektral akı tepesi ve perde izinde "
+              "sessizlikten sonra başlayan ses (50 ms içinde). Bağlı (legato) perde geçişleri, kayarak girişler ve vibrato başlangıcı belirsiz "
+              "kıldığı için doğru cevaba alınmadı. Bölümler tempo haritasından seçildi: düz tempolu 8 ölçü, yavaşlama/hızlanma bölümü, "
+              "fermata/duraklama ve sonrası; *tüm*: kaydın tamamı. Hata: her doğru başlangıca en yakın nota başlangıcı (en çok 500 ms). "
+              "Bölüm görüntüleri (spektrogram + işaretler) `testdata-ozel/cikti/tempo/` altında gözle incelendi. Hedef: medyan ≤ 60 ms, %95 ≤ 150 ms.", "",
+              "| Bölüm | Grup | Başlangıç | Medyan | %95 | 50 ms içinde |", "|---|---|---|---|---|---|"]
+        for t in d["tempo"]["toplu"]:
+            L.append(f"| {t['bolum']} | {t['grup']} | {t['n']} | {ms(t['medyan'])} | {ms(t['p95'])} | {pc(t['ellimsIcinde'])} |")
+        L += ["", "| Kayıt | Grup | Bölüm (ölçü) | Başlangıç | Medyan | %95 | 50 ms içinde |", "|---|---|---|---|---|---|---|"]
+        for k in d["tempo"]["kayitlar"]:
+            for b in k["bolumler"]:
+                L.append(f"| {k['kayit']}{' (farklı düzenleme)' if k['farkliDuzenleme'] else ''} | {k['grup']} | {b['tur']} ({b['olcu']}) | {b['n']} | {ms(b['medyan'])} | {ms(b['p95'])} | {pc(b['ellimsIcinde'])} |")
+    if "puan" in d:
+        L += ["", "## Puanlama gerçek kayıtlarla (Ek görev 3 §5)", "",
+              "Tek partili ve notada olmayan ses içermeyen kayıtlar, uygulamanın puanlama zinciriyle (perde izleyici → puanlayıcı) \"korist "
+              "söylüyormuş gibi\" puanlandı. Hata enjeksiyonu: kaydın kendisinde notaların bölgesel olarak perde kaydırılması (süre korunarak). "
+              "Hedef: doğru kayıt ≥ 95 puan; hatalı notaların ≥ %99'u yanlış sayılsın. ±50 cent tolerans (±35) sınırındadır; oktav, ürünün "
+              "kuralı gereği affedilir (af kapalıyken ayrıca verildi). *Orijinal tempo*: kayıt perdesi korunarak yavaşlatılıp nota aynı "
+              "oranla ölçeklendiğinde puan.", "",
+              "| Kayıt | Parti | Puan | Nota | Ceza alan notaların nedeni | %70 tempoda | %50 tempoda | Yakalanan: +100 / −100 / +300 | ±50 | Oktav (af kapalı) |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        for k in d["puan"]["kayitlar"]:
+            y = k["yakalama"]; f = lambda t: f"{y[t][0]}/{y[t][1]}" if t in y else "—"  # noqa: E731
+            tp = k.get("tempolar", {})
+            ned = ", ".join(f"{a} {b}" for a, b in k["cezaNedenleri"].items()) or "—"
+            L.append(f"| {k['kayit']} | {k['parti']} | {k['puan']:.1f} | {k['nota']} | {ned} | {tp.get('70', 0):.1f} | {tp.get('50', 0):.1f} | "
+                     f"{f('+100')} / {f('-100')} / {f('+300')} | {f('+50')}, {f('-50')} | {y['oktav'][0]}/{y['oktav'][1]} ({y['oktav'][2]}/{y['oktav'][1]}) |")
+    if "hoparlor" in d:
+        L += ["", "## Hoparlör deneyi gerçek kayıtlarla (Ek görev 3 §6)", "",
+              "Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş kopyası (+100, −100, +300 cent). Hoparlörden çalan: "
+              "öbür partilerin gerçek kayıtları, koristin zaman eksenine gerilmiş. Telefon, oda ve kalibrasyon sentetik deneydekiyle aynı. "
+              "Karşılaştırma: aynı söyleyişin kulaklıkla kararı.", "",
+              "| Korist | Koşul | Haksız ceza | Yanlışı doğru sayma (hoparlör kaynaklı) | Kapsama | Puan farkı | Ürün puan veriyor |", "|---|---|---|---|---|---|---|"]
+        for r in d["hoparlor"]:
+            L.append(f"| {r['korist']} | {r['kosul']} | {pc(r['haksiz'])} ({r['dogruNota']}) | {pc(r['yanlisDogru'])} ({pc(r['yanlisDogruHoparlor'])}) | "
+                     f"{pc(r['kapsama'])} | {r['puanFarki']:.1f} | {'hayır (2.9)' if r['puanYok'] else 'evet'} |")
     return L
 
 
