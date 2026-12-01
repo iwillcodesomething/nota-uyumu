@@ -74,6 +74,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 import com.notauyumu.studio.data.PieceEntry
 
 @Composable
@@ -111,10 +113,10 @@ fun LibraryScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Nota Uyumu", style = MaterialTheme.typography.displaySmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(6.dp))
             Text(
-                "Partini dinle, söyle, nerede kaydığını gör.",
+                stringResource(R.string.kitaplik_alt_baslik),
                 style = MaterialTheme.typography.bodyLarge, color = Palette.Muted,
             )
             Spacer(Modifier.height(20.dp))
@@ -128,17 +130,17 @@ fun LibraryScreen(vm: AppViewModel) {
             ) {
                 Icon(Icons.Outlined.FileOpen, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Koro Paketi, PDF ya da MusicXML aç", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.kitaplik_ac), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { takePhoto() }, modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small) {
-                    Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("Fotoğraf çek")
+                    Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_fotograf_cek))
                 }
                 OutlinedButton(
                     onClick = { gallery.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small,
-                ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text("Galeriden") }
+                ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_galeriden)) }
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
@@ -148,10 +150,10 @@ fun LibraryScreen(vm: AppViewModel) {
             ) {
                 Icon(Icons.Outlined.GraphicEq, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Ses kaydından parti çıkar", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.kitaplik_ses_kaydindan), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(12.dp))
-            SectionLabel("Eserlerin")
+            SectionLabel(stringResource(R.string.kitaplik_eserlerin))
         }
         items(vm.entries, key = { it.id }) { e -> PieceCard(e) { vm.openPiece(e) } }
         item {
@@ -162,7 +164,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Spacer(Modifier.height(12.dp))
             PrivacyNote()
             Text(
-                "Açık kaynak (GNU AGPL-3.0). Nota okuma homr, ses çözümleme Basic Pitch. Lisanslar ve kaynak kodu",
+                stringResource(R.string.kitaplik_lisans_satiri),
                 style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showCredits = true }.padding(vertical = 14.dp),
             )
@@ -203,10 +205,10 @@ private fun GruptanAcmaYardimi() {
     val okAcisi by animateFloatAsState(if (acik) 90f else 0f, tween(Hareket.KISA, easing = Hareket.Vurgulu), label = "okAcisi")
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = if (acik) "Kapat" else "Aç") { acik = !acik },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = stringResource(if (acik) R.string.kapat else R.string.ac)) { acik = !acik },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Gruptan gelen dosyayı nasıl açarım?", style = MaterialTheme.typography.titleMedium, color = Palette.Accent, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.gruptan_baslik), style = MaterialTheme.typography.titleMedium, color = Palette.Accent, modifier = Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Accent, modifier = Modifier.graphicsLayer { rotationZ = okAcisi })
         }
         AnimatedVisibility(
@@ -215,10 +217,7 @@ private fun GruptanAcmaYardimi() {
             exit = shrinkVertically(tween(Hareket.KISA, easing = Hareket.Cikar)) + fadeOut(tween(Hareket.KISA)),
             label = "gruptanAcma",
         ) { Text(
-            "1. WhatsApp'ta adı .notauyumu (eski paketlerde .nuk) ile biten dosyaya dokun. İnmemişse önce indirme okuna dokun.\n" +
-                "2. \"Birlikte aç\" listesinden Nota Uyumu'nu seç. Listede yoksa \"Diğer uygulamalar\"a bak.\n" +
-                "3. Uygulama açılır, eser(ler) kitaplığa eklenir. Aynı paketi yeniden açarsan eser güncellenir, en iyi sonuçların kalır.\n\n" +
-                "Olmazsa: dosyanın yanındaki üç noktadan \"Kaydet\" de, sonra burada \"Koro Paketi, PDF ya da MusicXML aç\"a dokun ve İndirilenler'den dosyayı seç.",
+            stringResource(R.string.gruptan_adimlar),
             style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, modifier = Modifier.padding(bottom = 8.dp),
         ) }
     }
@@ -232,13 +231,11 @@ private fun HelpCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lightbulb, null, tint = Palette.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Hangi notalar okunur", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.yardim_baslik), style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "• PDF nota (yayınevi ya da MuseScore çıktısı) ve MusicXML dosyaları.\n" +
-                "• Notanın fotoğrafı: sayfayı düz bir yere koyun, gölge düşürmeden ve tamamı görünecek şekilde yukarıdan çekin.\n" +
-                "• Okuma tamamen telefonda yapılır. Elle yazılmış notalar ve çok kıvrık sayfalar hatalı okunabilir; şarkı sözleri okunmaz.",
+            stringResource(R.string.yardim_metni),
             style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
         )
     }
@@ -250,16 +247,16 @@ private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.Recor
     var voices by remember { mutableIntStateOf(0) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Kayıtta ne var?") },
+        title = { Text(stringResource(R.string.kayit_turu_baslik)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChoiceRow("Tek parti", "Yalnız bir ses (ör. şefin gönderdiği alto kaydı). En doğru sonuç.", !tutti) { tutti = false }
-                ChoiceRow("Tutti", "Bütün koro birlikte. Sesler perdelerine ve sürekliliklerine göre ayrılır; notası varsa eserin sayfasından “Kayıt bağla” çok daha doğru sonuç verir.", tutti) { tutti = true }
+                ChoiceRow(stringResource(R.string.kayit_turu_tek), stringResource(R.string.kayit_turu_tek_aciklama), !tutti) { tutti = false }
+                ChoiceRow(stringResource(R.string.kayit_turu_tutti), stringResource(R.string.kayit_turu_tutti_aciklama), tutti) { tutti = true }
                 }
                 if (tutti) {
-                    Text("Kaç ses var?", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-                    val opts = listOf(0 to "Oto", 2 to "2", 3 to "3", 4 to "4", 5 to "5", 6 to "6")
+                    Text(stringResource(R.string.kayit_turu_kac_ses), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    val opts = listOf(0 to stringResource(R.string.kayit_turu_oto), 2 to "2", 3 to "3", 4 to "4", 5 to "5", 6 to "6")
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         opts.forEachIndexed { i, (n, label) ->
                             SegmentedButton(
@@ -270,13 +267,13 @@ private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.Recor
                             ) { Text(label, maxLines = 1) }
                         }
                     }
-                    Text(if (voices == 0) "Ses sayısı kayıttan tahmin edilir." else if (voices == 5) "5 ses: Soprano, Mezzosoprano, Alto, Tenor, Bas" else if (voices == 4) "4 ses: Soprano, Alto, Tenor, Bas" else "", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                    Text(when (voices) { 0 -> stringResource(R.string.kayit_turu_oto_aciklama); 5 -> stringResource(R.string.kayit_turu_5_ses); 4 -> stringResource(R.string.kayit_turu_4_ses); else -> "" }, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 }
-                Text("Çözümleme tamamen telefonda yapılır; internet gerekmez.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(stringResource(R.string.kayit_turu_telefonda), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(if (tutti) Library.RecordingKind.TUTTI else Library.RecordingKind.SINGLE, voices) }) { Text("Çözümle", color = Palette.Accent) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        confirmButton = { TextButton(onClick = { onConfirm(if (tutti) Library.RecordingKind.TUTTI else Library.RecordingKind.SINGLE, voices) }) { Text(stringResource(R.string.cozumle), color = Palette.Accent) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vazgec)) } },
         containerColor = Palette.SurfaceHigh,
     )
 }
@@ -306,13 +303,13 @@ internal fun ImportProgressDialog(title: String, fraction: Float, label: String,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("$label…  %${(fraction * 100).toInt()}", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.ilerleme_etiketi, label, (fraction * 100).toInt()), style = MaterialTheme.typography.bodyLarge)
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = Palette.Accent, trackColor = Palette.Line, drawStopIndicator = {})
-                Text("Uzun kayıtta ve çok sayfalı notada birkaç dakika sürebilir. İnternet gerekmez.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(stringResource(R.string.ilerleme_uzun_surer), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onCancel) { Text("Vazgeç") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.vazgec)) } },
         containerColor = Palette.SurfaceHigh,
     )
 }
@@ -322,23 +319,21 @@ private fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val text = remember(context) {
         runCatching {
-            "Sürüm ${vm.surum}\n\nNota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\n" +
-                "Nota okuma: homr — AGPL-3.0, https://github.com/liebharc/homr (model ağırlıkları DeepScoresV2, OpenScore Lieder, GrandStaff ve PDMX verileriyle eğitilmiştir)\n\n" +
-                "Basic Pitch — Spotify AB (Apache License 2.0)\nhttps://github.com/spotify/basic-pitch\n\n" +
+            context.getString(R.string.hakkinda_metni, vm.surum) +
                 context.assets.open("basic-pitch/NOTICE.txt").bufferedReader().readText() +
-                "\n\nONNX Runtime — Microsoft (MIT License)\n\n" +
+                context.getString(R.string.hakkinda_onnx) +
                 context.assets.open("basic-pitch/LICENSE.txt").bufferedReader().readText()
-        }.getOrDefault("Lisans metni okunamadı.")
+        }.getOrDefault(context.getString(R.string.hakkinda_okunamadi))
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Hakkında") },
+        title = { Text(stringResource(R.string.hakkinda)) },
         text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(text, style = MaterialTheme.typography.bodyMedium) } },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.kapat)) } },
         dismissButton = {
             Row {
-                TextButton(onClick = { onDismiss(); vm.yenilikleriAc() }) { Text("Yenilikler") }
-                TextButton(onClick = { onDismiss(); vm.sorunBildir() }) { Text("Sorun bildir") }
+                TextButton(onClick = { onDismiss(); vm.yenilikleriAc() }) { Text(stringResource(R.string.yenilikler)) }
+                TextButton(onClick = { onDismiss(); vm.sorunBildir() }) { Text(stringResource(R.string.sorun_bildir)) }
             }
         },
         containerColor = Palette.SurfaceHigh,
@@ -352,10 +347,10 @@ private fun PrepareCard(onStart: () -> Unit) {
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface)
             .border(1.dp, Palette.Accent.copy(alpha = 0.6f), MaterialTheme.shapes.medium).clickable(onClick = onStart).padding(16.dp),
     ) {
-        Text("Eser hazırla", style = MaterialTheme.typography.titleMedium, color = Palette.Accent)
+        Text(stringResource(R.string.eser_hazirla), style = MaterialTheme.typography.titleMedium, color = Palette.Accent)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Şef ya da hazırlayan kişi için. 1) PDF ya da fotoğraf seç  2) çalışma sesini seç  3) notaları kontrol et  4) Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.",
+            stringResource(R.string.eser_hazirla_aciklama),
             style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
         )
     }
@@ -364,7 +359,7 @@ private fun PrepareCard(onStart: () -> Unit) {
 @Composable
 private fun PrivacyNote() {
     Text(
-        "Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider.",
+        stringResource(R.string.gizlilik_notu),
         style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
         modifier = Modifier.padding(vertical = 4.dp),
     )
