@@ -75,9 +75,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     var screen by mutableStateOf<Screen>(Screen.Library); private set
     var entries by mutableStateOf(library.entries()); private set
-    var message by mutableStateOf<String?>(null)
+    private var ileti by mutableStateOf<String?>(null)
+    /** Kullanıcıya gösterilecek kısa ileti. Arayüz gösterdikten sonra null yapar; her ileti sorun raporu geçmişine de yazılır. */
+    var message: String?
+        get() = ileti
+        set(v) {
+            if (v != null) { iletiGecmisi.addLast(v); if (iletiGecmisi.size > 15) iletiGecmisi.removeFirst() }
+            ileti = v
+        }
     /** Sorun raporu için son kullanıcı iletileri (en çok 15). */
-    val iletiGecmisi = ArrayDeque<String>()
+    private val iletiGecmisi = ArrayDeque<String>()
 
     /** Sürüm değiştiyse açılışta bir kez gösterilen "Yenilikler". */
     var yenilikler by mutableStateOf<String?>(null)

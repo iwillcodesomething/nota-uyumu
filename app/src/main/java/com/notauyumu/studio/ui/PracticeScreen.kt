@@ -62,7 +62,7 @@ private const val PLAYHEAD = 0.28f
 fun PracticeScreen(vm: AppViewModel) {
     val s = vm.session ?: return
     val view = LocalView.current
-    DisposableEffect(Unit) {
+    DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
