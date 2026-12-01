@@ -105,7 +105,7 @@ data class Form(
             if (dolaplar.containsKey(son)) {
                 var a = son; while (dolaplar.containsKey(a - 1)) a--
                 var b = son; while (dolaplar.containsKey(b + 1)) b++
-                val gruplar = (a..b).groupBy { dolaplar.getValue(it) }.toSortedMap()
+                val gruplar = (a..b).groupBy { dolaplar.getValue(it) }.entries.sortedBy { it.key }
                 for ((n, olculer) in gruplar) sb.append(", dolap $n: ${aralik(olculer.min(), olculer.max())}")
             }
             parcalar += sb.toString()
@@ -125,7 +125,7 @@ data class Form(
 
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "tekrarBas" to tekrarBas.sorted(), "tekrarSon" to tekrarSon.sorted(),
-        "dolaplar" to dolaplar.toSortedMap().map { listOf(it.key, it.value) },
+        "dolaplar" to dolaplar.entries.sortedBy { it.key }.map { listOf(it.key, it.value) },
         "segno" to segno, "coda" to coda, "codayaGit" to codayaGit, "ds" to dsOlcu, "dc" to dcOlcu, "fine" to fine,
         "kaynak" to kaynak,
     )

@@ -251,7 +251,7 @@ fun PieceScreen(vm: AppViewModel) {
                     Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors())
                     if (p.tempoPercent != 100) Text("Kayıt %${p.tempoPercent} hıza yavaşlatılır; perdesi değişmez.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 } else SwitchRow("Metronom", p.metronome) { vm.updatePrefs(p.copy(metronome = it)) }
-                SwitchRow("Oktav farkını hata sayma", p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
+                SwitchRow("Oktav farkını affet (ör. erkek, kadın partisini çalışırken)", p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
                 TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "Gelişmiş ayarları gizle" else "Gelişmiş ayarlar", color = Palette.Muted) }
                 if (showAdvanced) {
                     LabeledValue("Gecikme telafisi", "${p.latencyMs} ms")

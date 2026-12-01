@@ -98,3 +98,9 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Ürün zinciri 2.1 (kendi parti çalmaz, sentez tınısı tasarlandı) + 2.2 (kalibrasyon) + 2.3 (ham mikrofon) + 2.5 (hedefi bilen perde, oktav adaylarıyla). 2.4 yankı silici (PBFDAF) yazıldı, ölçüldü, **ürüne bağlanmadı**: 2.5'in üstüne eklendiğinde hiçbir koşulda iyileştirmedi, yüksek seste haksız cezayı artırdı (`docs/HOPARLOR.md`, katman tablosu). Platformun konuşma yankı engelleyicisi kapalı.
 - **Puan vermeme (2.9):** Kalibrasyon gürültülü ortam ya da "yüksek ses + yankılı salon" bulursa, ya da söylerken ses yolu değişirse o oturumda puan verilmez, canlı perde çalışma modu olarak sürer ve neden söylenir. Kural tek yerde: `Kalibrasyon.Sonuc.puanYok`.
 - **Web'de iş parçacığı:** AudioWorklet mikrofonu yakalar; değerlendirme (ortak Kotlin çekirdeği) sayfa iş parçacığında, worklet'in gönderdiği bloklarla çalışır. Çalma önceden üretilmiş tampondan yapıldığı için analiz sesi takıltmaz. Çekirdeği worklet kapsamına taşımak paket boyutunu iki kez yükler ve iOS'ta worklet içinde Kotlin/JS çalışma zamanı denenmedi. Ölçülen yük: işlem/ses oranı 0,06 (Chromium, test makinesi); Android emülatörde 0,019, JVM'de 0,006.
+
+## K-018 — Oktav farkı varsayılan olarak hata (01.12.2026)
+
+- **Karar:** Partisini bir oktav aşağıda ya da yukarıda söyleyen korist, varsayılan ayarda "yanlış" alır ve "bir oktav aşağıda/yukarıda söyledin" uyarısını görür. Ayarlardan "Oktav farkını affet" açılabilir (ör. bir erkek, kadın partisini çalışırken).
+- **Gerekçe:** Koroda partinin kendi oktavında söylenmesi esastır. Oktavı affetmek yanlış öğrenmeye yol açar: korist provada da aynı oktavda söyler ve armoni bozulur (GOREV-3-EK §1.4).
+- **Geçiş:** Eski sürümlerde ayar varsayılan olarak "affet" idi ve kaydedilmiş ayarlarda bu değer duruyordu. Eski değer okunmaz (Android `octave2` anahtarı, web `ayarSurumu: 2`). Böylece güncelleme sonrası herkes yeni varsayılanla başlar, isteyen ayarı yeniden açar.

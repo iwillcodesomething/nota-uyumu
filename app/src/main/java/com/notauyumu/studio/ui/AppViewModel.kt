@@ -837,7 +837,7 @@ class SessionView(
 
     fun targetsAt(t: Double): List<Note> = Scorer.targetsAt(line, t)
 
-    private val tuning = TuningTracker(maxCents = settings.maxTuningCents)
+    private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
 
     fun add(p: PitchSample) {
         raw += p

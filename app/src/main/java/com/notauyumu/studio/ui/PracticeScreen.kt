@@ -262,7 +262,7 @@ private fun CentsMeter(s: SessionView, hasTarget: Boolean) {
         drawLine(Palette.Hit.copy(alpha = 0.45f), Offset(cx(-tol), cy), Offset(cx(tol), cy), 10.dp.toPx(), StrokeCap.Round)
         drawLine(Palette.Muted, Offset(mid, cy - 10.dp.toPx()), Offset(mid, cy + 10.dp.toPx()), 1.5.dp.toPx())
         if (cents != null && hasTarget) {
-            val g = when { abs(cents) <= tol -> Grade.HIT; abs(cents) <= tol * 2 -> Grade.NEAR; else -> Grade.MISS }
+            val g = when { abs(cents) <= tol -> Grade.HIT; abs(cents) < s.settings.hataCent -> Grade.NEAR; else -> Grade.MISS }
             val nx = cx(cents.toFloat())
             drawLine(Palette.grade(g), Offset(nx, cy - 16.dp.toPx()), Offset(nx, cy + 16.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
         }
