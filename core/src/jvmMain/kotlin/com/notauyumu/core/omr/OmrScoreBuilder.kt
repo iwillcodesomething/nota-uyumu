@@ -16,7 +16,9 @@ object OmrScoreBuilder {
     const val SOURCE_LABEL = "PDF / fotoğraftan okundu"
 
     private class Ev(val startQ: Double, val durQ: Double, val midi: Int)
-    private class StaffMeasure(val events: MutableList<Ev> = ArrayList(), var lengthQ: Double = 0.0, var empty: Int = 0)
+    /** [tekrarBas]/[tekrarSon]: ölçü ‖: ile başlar / :‖ ile biter; [dolap]: dolap numarası (0: dolap değil). Görev 3 A. */
+    private class StaffMeasure(val events: MutableList<Ev> = ArrayList(), var lengthQ: Double = 0.0, var empty: Int = 0,
+                               var tekrarBas: Boolean = false, var tekrarSon: Boolean = false, var dolap: Int = 0)
     private class ParsedStaff(val measures: List<StaffMeasure>, val compound: Boolean)
 
     private val durRe = Regex("^(\\d+)(G?)(\\.{0,2})$")
@@ -48,10 +50,17 @@ object OmrScoreBuilder {
         var clefOct = 0
         var shiftOct = 0
         var compound = false
+        // Dolaplar: homr numara vermez; ardışık dolaplar 1, 2, … sayılır, dolapsız bir ölçüden sonra sayaç sıfırlanır
+        var dolapNo = 0; var dolapta = false; var dolapBitiyor = false
         fun close() {
             if (cur.events.isNotEmpty() || cursor > 0 || cur.empty > 0) {
                 cur.lengthQ = cursor
+                if (dolapta) cur.dolap = dolapNo else if (cur.dolap == 0) dolapNo = 0
                 measures += cur
+                if (dolapBitiyor) { dolapta = false; dolapBitiyor = false }
+            } else if (cur.tekrarBas) {
+                // Boş "ölçü" yalnız işaret taşıyorsa bir sonrakine aktar
+                cur = StaffMeasure(tekrarBas = true); cursor = 0.0; chordNext = false; return
             }
             cur = StaffMeasure(); cursor = 0.0; chordNext = false
         }
@@ -61,6 +70,11 @@ object OmrScoreBuilder {
             val r = s.rhythm
             when {
                 r == "chord" -> chordNext = true
+                r == "repeatStart" -> { close(); cur.tekrarBas = true }
+                r == "repeatEnd" -> { cur.tekrarSon = true; close() }
+                r == "repeatEndStart" -> { cur.tekrarSon = true; close(); cur.tekrarBas = true }
+                r == "voltaStart" -> { if (!dolapta) dolapNo++; dolapta = true; dolapBitiyor = false }
+                r == "voltaStop" || r == "voltaDiscontinue" -> dolapBitiyor = true
                 r == "barline" || r == "doublebarline" || r == "bolddoublebarline" || r.startsWith("repeat") -> close()
                 r.startsWith("clef_") -> clefOct = when { r.endsWith("_8vb") -> -1; r.endsWith("_8va") -> 1; else -> 0 }
                 r == "octaveShift_8va" -> shiftOct = 1
@@ -338,6 +352,7 @@ object OmrScoreBuilder {
         }
         val partEvents = List(partCount) { ArrayList<Pair<Double, Ev>>() } // (mutlak çeyrek başlangıç, olay)
         val measures = ArrayList<Measure>()
+        val formBas = HashSet<Int>(); val formSon = HashSet<Int>(); val formDolap = HashMap<Int, Int>()
         var globalQ = 0.0
         var compoundAny = false
         for ((si, system) in assigned.withIndex()) {
@@ -362,6 +377,12 @@ object OmrScoreBuilder {
                 val beatQ = if (compoundAny && (len / 1.5) % 1.0 == 0.0) 1.5 else 1.0
                 val beats = generateSequence(0.0) { it + beatQ }.takeWhile { it < len - 1e-6 }.map { (globalQ + it) * secPerQ }.toList()
                 measures += Measure(measures.size + 1, "${measures.size + 1}", globalQ * secPerQ, (globalQ + len) * secPerQ, beats, len)
+                // Form işaretleri: portelerin en az üçte biri (en az biri) görmüşse kabul
+                val olcu = flat.mapNotNull { it.getOrNull(j) }
+                val esik = maxOf(1, (olcu.size + 2) / 3)
+                if (olcu.count { it.tekrarBas } >= esik) formBas += measures.size
+                if (olcu.count { it.tekrarSon } >= esik) formSon += measures.size
+                olcu.filter { it.dolap > 0 }.takeIf { it.size >= esik }?.let { d -> formDolap[measures.size] = d.groupingBy { it.dolap }.eachCount().maxBy { it.value }.key }
                 flat.forEachIndexed { staffIdx, f ->
                     val pi = system[staffIdx].first
                     if (pi !in 0 until partCount) return@forEachIndexed
@@ -420,7 +441,8 @@ object OmrScoreBuilder {
         }
         val core = lines.filter { !it.partName.startsWith("Solo") }
         val named = choirNames(core).iterator()
-        return Score(title, SOURCE_LABEL, lines.map { if (it.partName.startsWith("Solo")) it else named.next() } + pianoLines, measures, bpm)
+        val form = com.notauyumu.core.Form(formBas, formSon, formDolap).takeIf { !it.bos }
+        return Score(title, SOURCE_LABEL, lines.map { if (it.partName.startsWith("Solo")) it else named.next() } + pianoLines, measures, bpm, form = form)
     }
 
     /**

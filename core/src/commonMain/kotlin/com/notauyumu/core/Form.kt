@@ -132,3 +132,32 @@ data class Form(
         }
     }
 }
+
+/**
+ * Eseri formuna göre çalınma sırasına açar (Görev 3 A): tekrarlanan ölçüler ve notaları kopyalanır, zaman art arda
+ * dizilir. Ölçü etiketleri korunur (aynı ölçünün her geçişi aynı etiketi taşır); dönen eserin formu yoktur.
+ * Formu yoksa ya da form tekrar içermiyorsa eser olduğu gibi döner.
+ */
+fun Score.formaGoreAc(): Score {
+    val f = form ?: return this
+    if (f.bos) return this
+    val sira = f.ac(measures.size)
+    if (sira == (1..measures.size).toList()) return copy(form = null)
+    val olcuNotalari = lines.associate { l -> l.id to l.notes.groupBy { it.measureIndex } }
+    val yeniOlcu = ArrayList<Measure>()
+    val yeniNota = lines.associate { it.id to ArrayList<Note>() }
+    var t = measures.firstOrNull()?.startSec ?: 0.0
+    var grupKayma = 0
+    val grupAdim = (lines.flatMap { it.notes }.maxOfOrNull { it.chordGroup } ?: 0) + 1
+    for ((k, mi) in sira.withIndex()) {
+        val m = measures[mi - 1]
+        val kayma = t - m.startSec
+        yeniOlcu += m.copy(index = k + 1, startSec = t, endSec = m.endSec + kayma, beats = m.beats.map { it + kayma })
+        for (l in lines) olcuNotalari.getValue(l.id)[mi]?.forEach { n ->
+            yeniNota.getValue(l.id) += n.copy(startSec = n.startSec + kayma, measureIndex = k + 1, chordGroup = n.chordGroup + grupKayma)
+        }
+        grupKayma += grupAdim
+        t = m.endSec + kayma
+    }
+    return copy(measures = yeniOlcu, lines = lines.map { it.copy(notes = yeniNota.getValue(it.id)) }, form = null)
+}

@@ -120,9 +120,10 @@ class GercekSesTest {
     }
 
     /** OMR sonuçları (önbellekli). */
-    private fun eserleriOku(ozel: File): Map<String, Score> {
+    /** OMR sonuçları (önbellekli; SKOR_DIZIN ile önbellek klasörü seçilir). */
+    fun eserleriOku(ozel: File): Map<String, Score> {
         val sayfalar = File(ozel, "cikti/sayfalar")
-        val onbellek = File(ozel, "cikti/skor").apply { mkdirs() }
+        val onbellek = File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor")).apply { mkdirs() }
         val dirs = sayfalar.listFiles { f -> f.isDirectory && f.name != "cikti" }!!.sorted().filter { d -> d.listFiles { f -> f.extension == "png" }!!.isNotEmpty() }
         val eksik = dirs.filter { !File(onbellek, "${it.name}.json").exists() }
         if (eksik.isNotEmpty()) {
