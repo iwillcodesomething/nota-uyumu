@@ -1,0 +1,134 @@
+package com.notauyumu.core
+
+/**
+ * Eser formu (Görev 3 A): tekrar çizgileri, dolaplar, segno/Coda, D.S./D.C., Fine. Ölçü numaraları 1 tabanlı sıradır
+ * ([Measure.index]); dolaplar notada ayrı ölçüdür. Form OMR'den okunur ya da kullanıcı düzeltir ([kaynak]).
+ *
+ * D.S./D.C. sonrası (geri dönüşte) tekrarlar alınmaz ve dolaplardan sonuncusu çalınır; yaygın baskı kuralı budur.
+ */
+data class Form(
+    /** Tekrar başı (‖:) olan ölçüler. Tekrar sonuna karşılık tekrar başı yoksa eserin başından tekrarlanır. */
+    val tekrarBas: Set<Int> = emptySet(),
+    /** Tekrar sonu (:‖) olan ölçüler. */
+    val tekrarSon: Set<Int> = emptySet(),
+    /** Dolap ölçüleri: ölçü → dolap numarası (1, 2, …). */
+    val dolaplar: Map<Int, Int> = emptyMap(),
+    val segno: Int? = null,
+    /** Coda'nın ilk ölçüsü. */
+    val coda: Int? = null,
+    /** Geri dönüşte bu ölçüden sonra Coda'ya atlanır ("To Coda" ⊕). */
+    val codayaGit: Int? = null,
+    /** D.S. (segnoya dön) bu ölçünün sonunda. */
+    val dsOlcu: Int? = null,
+    /** D.C. (başa dön) bu ölçünün sonunda. */
+    val dcOlcu: Int? = null,
+    /** Geri dönüşte bu ölçüde biter. */
+    val fine: Int? = null,
+    val kaynak: String = KAYNAK_OMR,
+) {
+    val bos: Boolean get() = tekrarBas.isEmpty() && tekrarSon.isEmpty() && dolaplar.isEmpty() && segno == null && coda == null && dsOlcu == null && dcOlcu == null && fine == null
+
+    /**
+     * Formu çalınma sırasına açar: dönen liste ölçü sıralarıdır (tekrarlanan ölçüler birden çok kez). Tutarsız formda
+     * (ör. sonsuz döngü) her ölçü en çok 6 kez geçer.
+     */
+    fun ac(olcuSayisi: Int): List<Int> {
+        val out = ArrayList<Int>()
+        var i = 1
+        var bolumBas = 1
+        var gecis = 1
+        var donuldu = false
+        val sayac = IntArray(olcuSayisi + 2)
+        val sonDolap = dolaplar.values.maxOrNull() ?: 1
+        while (i in 1..olcuSayisi) {
+            if (++sayac[i] > 6) break
+            if (i in tekrarBas && !(gecis > 1 && i == bolumBas)) { bolumBas = i; gecis = 1 }
+            val d = dolaplar[i]
+            if (d != null) {
+                val istenen = if (donuldu) sonDolapBolumde(i) else gecis
+                if (d != istenen) { i++; continue }
+            }
+            out += i
+            if (donuldu && fine == i) break
+            if (donuldu && codayaGit == i && coda != null) { i = coda; continue }
+            if (i in tekrarSon && !donuldu) {
+                val dolapSayisi = dolapSayisiBolumde(bolumBas, i).coerceAtLeast(2)
+                if (gecis < dolapSayisi && gecis < sonDolap.coerceAtLeast(2)) { gecis++; i = bolumBas; continue }
+                gecis = 1; bolumBas = i + 1
+            }
+            if (!donuldu && dsOlcu == i && segno != null) { donuldu = true; i = segno; gecis = 1; continue }
+            if (!donuldu && dcOlcu == i) { donuldu = true; i = 1; gecis = 1; continue }
+            i++
+        }
+        return out
+    }
+
+    /**
+     * Bu tekrar bölümünde kaç geçiş var: dolap yoksa 2, varsa bölümün dolap grubundaki en büyük numara. Dolap grubu,
+     * tekrar sonunu içeren ya da hemen ardından başlayan ardışık dolap ölçüleridir.
+     */
+    private fun dolapSayisiBolumde(@Suppress("UNUSED_PARAMETER") bas: Int, son: Int): Int {
+        val bas0 = when { dolaplar.containsKey(son) -> son; dolaplar.containsKey(son + 1) -> son + 1; else -> return 2 }
+        var a = bas0; while (dolaplar.containsKey(a - 1)) a--
+        var b = bas0; while (dolaplar.containsKey(b + 1)) b++
+        return (a..b).mapNotNull { dolaplar[it] }.maxOrNull() ?: 2
+    }
+
+    /** Geri dönüşte ölçünün ait olduğu dolap grubunun son numarası. */
+    private fun sonDolapBolumde(olcu: Int): Int {
+        var a = olcu; while (dolaplar.containsKey(a - 1)) a--
+        var b = olcu; while (dolaplar.containsKey(b + 1)) b++
+        return (a..b).mapNotNull { dolaplar[it] }.maxOrNull() ?: 1
+    }
+
+    /** Kullanıcıya gösterilecek kısa metin, ör. "1–16 → 2 kez, dolap 1: 15–16, dolap 2: 17–18; D.S. (24) al Coda (20 → 25)". */
+    fun metin(etiketler: List<String>): String {
+        if (bos) return "Tekrar yok"
+        fun e(i: Int) = etiketler.getOrNull(i - 1) ?: "$i"
+        fun aralik(a: Int, b: Int) = if (a == b) e(a) else "${e(a)}–${e(b)}"
+        val parcalar = ArrayList<String>()
+        for (son in tekrarSon.sorted()) {
+            val bas = tekrarBas.filter { it <= son }.maxOrNull() ?: 1
+            val sb = StringBuilder("${aralik(bas, son)} → ${dolapSayisiBolumde(bas, son).coerceAtLeast(2)} kez")
+            // Bölüme ait dolaplar: tekrar sonunu içeren ardışık dolap grubu
+            if (dolaplar.containsKey(son)) {
+                var a = son; while (dolaplar.containsKey(a - 1)) a--
+                var b = son; while (dolaplar.containsKey(b + 1)) b++
+                val gruplar = (a..b).groupBy { dolaplar.getValue(it) }.toSortedMap()
+                for ((n, olculer) in gruplar) sb.append(", dolap $n: ${aralik(olculer.min(), olculer.max())}")
+            }
+            parcalar += sb.toString()
+        }
+        val donus = when {
+            dsOlcu != null -> "D.S. (${e(dsOlcu)})"
+            dcOlcu != null -> "D.C. (${e(dcOlcu)})"
+            else -> null
+        }
+        if (donus != null) parcalar += donus + when {
+            codayaGit != null && coda != null -> " al Coda (${e(codayaGit)} → ${e(coda)})"
+            fine != null -> " al Fine (${e(fine)})"
+            else -> ""
+        }
+        return parcalar.joinToString("; ")
+    }
+
+    fun toMap(): Map<String, Any?> = linkedMapOf(
+        "tekrarBas" to tekrarBas.sorted(), "tekrarSon" to tekrarSon.sorted(),
+        "dolaplar" to dolaplar.toSortedMap().map { listOf(it.key, it.value) },
+        "segno" to segno, "coda" to coda, "codayaGit" to codayaGit, "ds" to dsOlcu, "dc" to dcOlcu, "fine" to fine,
+        "kaynak" to kaynak,
+    )
+
+    companion object {
+        const val KAYNAK_OMR = "omr"
+        const val KAYNAK_KULLANICI = "kullanici"
+
+        fun fromMap(m: Map<String, Any?>?): Form? {
+            if (m == null) return null
+            fun ints(k: String) = (m[k] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.toSet() ?: emptySet()
+            fun int(k: String) = (m[k] as? Number)?.toInt()
+            val dolap = (m["dolaplar"] as? List<*>)?.mapNotNull { p -> (p as? List<*>)?.let { (it[0] as Number).toInt() to (it[1] as Number).toInt() } }?.toMap() ?: emptyMap()
+            return Form(ints("tekrarBas"), ints("tekrarSon"), dolap, int("segno"), int("coda"), int("codayaGit"), int("ds"), int("dc"), int("fine"), m["kaynak"] as? String ?: KAYNAK_OMR)
+        }
+    }
+}

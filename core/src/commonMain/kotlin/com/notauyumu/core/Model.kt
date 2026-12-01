@@ -15,6 +15,8 @@ data class Score(
     val tempoBpm: Double,
     /** Notadan değil ses kaydından çıkarıldıysa tempo/ölçü yoktur; ölçüler yaklaşık "bölüm"lerdir. */
     val fromRecording: Boolean = false,
+    /** Eserin formu (tekrar, dolap, D.S./D.C.); bilinmiyorsa null (Görev 3 A). */
+    val form: Form? = null,
 ) {
     val durationSec: Double get() = measures.lastOrNull()?.endSec ?: 0.0
 
