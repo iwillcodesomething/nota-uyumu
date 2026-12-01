@@ -2,6 +2,7 @@
 import { unzipSync, strFromU8 } from 'fflate'
 import { paketBilgisi, notaOzeti } from './core'
 import type { EserKaydi } from './db'
+import { M } from './metinler'
 
 const SINIR = 300 * 1024 * 1024
 
@@ -17,28 +18,28 @@ export class PaketHatasi extends Error {}
 
 function kotlinMesaji(e: unknown): string {
   const m = (e as { message?: string })?.message
-  return typeof m === 'string' && m.length > 0 ? m : 'Paket açılamadı; dosya bozuk olabilir.'
+  return typeof m === 'string' && m.length > 0 ? m : M.paket.acilamadi
 }
 
 /** Paketi açar, doğrular ve kaydedilmeye hazır eser kayıtlarını döner. */
 export function paketiAc(veri: Uint8Array): { baslik: string; eserler: EserKaydi[] } {
-  if (veri.length < 4 || veri[0] !== 0x50 || veri[1] !== 0x4b) throw new PaketHatasi('Bu dosya bir Koro Paketi değil. Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.')
+  if (veri.length < 4 || veri[0] !== 0x50 || veri[1] !== 0x4b) throw new PaketHatasi(M.paket.paketDegil)
   let dosyalar: Record<string, Uint8Array>
   let toplam = 0
   try {
     dosyalar = unzipSync(veri, {
       filter: (f) => {
         toplam += f.originalSize
-        if (toplam > SINIR) throw new PaketHatasi('Paket çok büyük (300 MB üstü).')
+        if (toplam > SINIR) throw new PaketHatasi(M.paket.cokBuyuk)
         return true
       },
     })
   } catch (e) {
     if (e instanceof PaketHatasi) throw e
-    throw new PaketHatasi('Paket açılamadı; dosya bozuk ya da eksik inmiş olabilir.')
+    throw new PaketHatasi(M.paket.eksikInmis)
   }
   const m = dosyalar['paket.json']
-  if (!m) throw new PaketHatasi('Bu dosya bir Koro Paketi değil (paket.json yok).')
+  if (!m) throw new PaketHatasi(M.paket.manifestYok)
   let manifest: Manifest
   try {
     manifest = JSON.parse(paketBilgisi(strFromU8(m))) as Manifest
@@ -49,7 +50,7 @@ export function paketiAc(veri: Uint8Array): { baslik: string; eserler: EserKaydi
   const simdi = Date.now()
   const eserler: EserKaydi[] = manifest.eserler.map((e, i) => {
     const notaVeri = dosyalar[e.nota]
-    if (!notaVeri) throw new PaketHatasi(`Pakette “${e.baslik}” notası eksik.`)
+    if (!notaVeri) throw new PaketHatasi(M.paket.notaEksik(e.baslik))
     const nota = strFromU8(notaVeri)
     try { notaOzeti(nota) } catch (x) { throw new PaketHatasi(kotlinMesaji(x)) }
     // Ana eşlik: partisiz (tutti) kayıt; yoksa ve tek bir eşlik kaydı varsa (eski biçim) o. Birden çok parti kaydı

@@ -1,0 +1,112 @@
+{
+ "akort_60": {
+  "kayitlar": [
+   {
+    "kayit": "Bisiklet_Bass_yeni.wav",
+    "puanDogrulanmis": 99.5,
+    "dogrulanmisNota": 123
+   },
+   {
+    "kayit": "K_z_lc_k_-_Alto.m4a",
+    "puanDogrulanmis": 89.9,
+    "dogrulanmisNota": 268
+   },
+   {
+    "kayit": "K_z_lc_k_-_Soprano.m4a",
+    "puanDogrulanmis": 60.1,
+    "dogrulanmisNota": 366
+   },
+   {
+    "kayit": "K_z_lc_klar_Bass_F_rat.mp3",
+    "puanDogrulanmis": 68.0,
+    "dogrulanmisNota": 359
+   }
+  ],
+  "siniflar": {
+   "sınır": [
+    25,
+    547,
+    500
+   ],
+   "hata": [
+    1097,
+    1117,
+    1116
+   ],
+   "oktav": [
+    158,
+    160,
+    158
+   ]
+  },
+  "oranlar": {
+   "sınır": [
+    4.6,
+    91.4
+   ],
+   "hata": [
+    98.2,
+    99.9
+   ],
+   "oktav": [
+    98.8,
+    98.8
+   ]
+  }
+ },
+ "akort_35": {
+  "kayitlar": [
+   {
+    "kayit": "Bisiklet_Bass_yeni.wav",
+    "puanDogrulanmis": 99.5,
+    "dogrulanmisNota": 123
+   },
+   {
+    "kayit": "K_z_lc_k_-_Alto.m4a",
+    "puanDogrulanmis": 89.8,
+    "dogrulanmisNota": 268
+   },
+   {
+    "kayit": "K_z_lc_k_-_Soprano.m4a",
+    "puanDogrulanmis": 59.9,
+    "dogrulanmisNota": 366
+   },
+   {
+    "kayit": "K_z_lc_klar_Bass_F_rat.mp3",
+    "puanDogrulanmis": 66.7,
+    "dogrulanmisNota": 359
+   }
+  ],
+  "siniflar": {
+   "sınır": [
+    27,
+    523,
+    484
+   ],
+   "hata": [
+    1097,
+    1116,
+    1114
+   ],
+   "oktav": [
+    159,
+    160,
+    159
+   ]
+  },
+  "oranlar": {
+   "sınır": [
+    5.2,
+    92.5
+   ],
+   "hata": [
+    98.3,
+    99.8
+   ],
+   "oktav": [
+    99.4,
+    99.4
+   ]
+  }
+ }
+}

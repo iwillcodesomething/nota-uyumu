@@ -16,7 +16,9 @@ object OmrScoreBuilder {
     const val SOURCE_LABEL = "PDF / fotoğraftan okundu"
 
     private class Ev(val startQ: Double, val durQ: Double, val midi: Int)
-    private class StaffMeasure(val events: MutableList<Ev> = ArrayList(), var lengthQ: Double = 0.0, var empty: Int = 0)
+    /** [tekrarBas]/[tekrarSon]: ölçü ‖: ile başlar / :‖ ile biter; [dolap]: dolap numarası (0: dolap değil). Görev 3 A. */
+    private class StaffMeasure(val events: MutableList<Ev> = ArrayList(), var lengthQ: Double = 0.0, var empty: Int = 0,
+                               var tekrarBas: Boolean = false, var tekrarSon: Boolean = false, var dolap: Int = 0)
     private class ParsedStaff(val measures: List<StaffMeasure>, val compound: Boolean)
 
     private val durRe = Regex("^(\\d+)(G?)(\\.{0,2})$")
@@ -48,10 +50,17 @@ object OmrScoreBuilder {
         var clefOct = 0
         var shiftOct = 0
         var compound = false
+        // Dolaplar: homr numara vermez; ardışık dolaplar 1, 2, … sayılır, dolapsız bir ölçüden sonra sayaç sıfırlanır
+        var dolapNo = 0; var dolapta = false; var dolapBitiyor = false
         fun close() {
             if (cur.events.isNotEmpty() || cursor > 0 || cur.empty > 0) {
                 cur.lengthQ = cursor
+                if (dolapta) cur.dolap = dolapNo else if (cur.dolap == 0) dolapNo = 0
                 measures += cur
+                if (dolapBitiyor) { dolapta = false; dolapBitiyor = false }
+            } else if (cur.tekrarBas) {
+                // Boş "ölçü" yalnız işaret taşıyorsa bir sonrakine aktar
+                cur = StaffMeasure(tekrarBas = true); cursor = 0.0; chordNext = false; return
             }
             cur = StaffMeasure(); cursor = 0.0; chordNext = false
         }
@@ -61,6 +70,11 @@ object OmrScoreBuilder {
             val r = s.rhythm
             when {
                 r == "chord" -> chordNext = true
+                r == "repeatStart" -> { close(); cur.tekrarBas = true }
+                r == "repeatEnd" -> { cur.tekrarSon = true; close() }
+                r == "repeatEndStart" -> { cur.tekrarSon = true; close(); cur.tekrarBas = true }
+                r == "voltaStart" -> { dolapNo++; dolapta = true; dolapBitiyor = false }
+                r == "voltaStop" || r == "voltaDiscontinue" -> dolapBitiyor = true
                 r == "barline" || r == "doublebarline" || r == "bolddoublebarline" || r.startsWith("repeat") -> close()
                 r.startsWith("clef_") -> clefOct = when { r.endsWith("_8vb") -> -1; r.endsWith("_8va") -> 1; else -> 0 }
                 r == "octaveShift_8va" -> shiftOct = 1
@@ -293,7 +307,8 @@ object OmrScoreBuilder {
         return Triple(order.size, maps, order.map { it.first })
     }
 
-    fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM, layouts: List<List<StaffLayout>>? = null): Score {
+    /** [sistemOlculeri]: verilirse her sistemin ölçü sayısı (sırayla) eklenir; form işaretlerini ölçüye çevirmek için. */
+    fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM, layouts: List<List<StaffLayout>>? = null, sistemOlculeri: MutableList<Int>? = null): Score {
         val secPerQ = 60.0 / bpm
         val infos = systems.mapIndexed { si, sys -> sys.mapIndexed { k, st -> StaffInfo(st, layouts?.getOrNull(si)?.getOrNull(k)) } }
         // 1) Piyano porteleri. Yalnız iki porteli sistemler (giriş, ara bölüm) başka sistemlerde piyano
@@ -338,6 +353,7 @@ object OmrScoreBuilder {
         }
         val partEvents = List(partCount) { ArrayList<Pair<Double, Ev>>() } // (mutlak çeyrek başlangıç, olay)
         val measures = ArrayList<Measure>()
+        val formBas = HashSet<Int>(); val formSon = HashSet<Int>(); val formDolap = HashMap<Int, Int>()
         var globalQ = 0.0
         var compoundAny = false
         for ((si, system) in assigned.withIndex()) {
@@ -355,17 +371,27 @@ object OmrScoreBuilder {
                 val late = (infos[si][k].layout?.startUnits ?: 0.0) >= 4.0
                 if (late && f.size < count) List(count - f.size) { StaffMeasure() } + f else f
             }
-            val lengths = DoubleArray(count) { j -> flat.maxOf { f -> f.getOrNull(j)?.lengthQ ?: 0.0 } }
+            sistemOlculeri?.add(count)
+            val lengths = olcuUzunluklari(flat, count)
             val fallback = lengths.filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 4.0
             for (j in 0 until count) {
                 val len = if (lengths[j] > 0) lengths[j] else fallback
                 val beatQ = if (compoundAny && (len / 1.5) % 1.0 == 0.0) 1.5 else 1.0
                 val beats = generateSequence(0.0) { it + beatQ }.takeWhile { it < len - 1e-6 }.map { (globalQ + it) * secPerQ }.toList()
                 measures += Measure(measures.size + 1, "${measures.size + 1}", globalQ * secPerQ, (globalQ + len) * secPerQ, beats, len)
+                // Form işaretleri: portelerin en az üçte biri (en az biri) görmüşse kabul
+                val olcu = flat.mapNotNull { it.getOrNull(j) }
+                val esik = maxOf(1, (olcu.size + 2) / 3)
+                if (olcu.count { it.tekrarBas } >= esik) formBas += measures.size
+                if (olcu.count { it.tekrarSon } >= esik) formSon += measures.size
+                olcu.filter { it.dolap > 0 }.takeIf { it.size >= esik }?.let { d -> formDolap[measures.size] = d.groupingBy { it.dolap }.eachCount().maxBy { it.value }.key }
                 flat.forEachIndexed { staffIdx, f ->
                     val pi = system[staffIdx].first
                     if (pi !in 0 until partCount) return@forEachIndexed
-                    f.getOrNull(j)?.events?.forEach { e -> partEvents[pi] += (globalQ + e.startQ) to e }
+                    val sm = f.getOrNull(j) ?: return@forEachIndexed
+                    // Ölçüden taşan porte (ritim yanlış okunmuş): olaylar ölçüye orantılı sığdırılır, sonraki ölçüye taşmaz
+                    val k = if (sm.lengthQ > len + 1e-6) len / sm.lengthQ else 1.0
+                    sm.events.forEach { e -> partEvents[pi] += (globalQ + e.startQ * k) to (if (k == 1.0) e else Ev(e.startQ * k, e.durQ * k, e.midi)) }
                 }
                 globalQ += len
             }
@@ -393,13 +419,13 @@ object OmrScoreBuilder {
             if (evs.isEmpty()) return@forEachIndexed
             val groups = evs.groupBy { it.first }.toSortedMap()
             val chordShare = groups.values.count { it.size >= 2 }.toDouble() / groups.size
-            val partName = if (extra.getOrElse(pi) { false }) "Solo · ${pi + 1}. porte" else "${pi + 1}. porte"
+            val partName = if (extra.getOrElse(pi) { false }) "Solo, ${pi + 1}. porte" else "${pi + 1}. porte"
             if (pi >= vocalCount) {
                 val notes = ArrayList<Note>()
                 for ((q, g) in groups) { group++; g.forEach { (_, e) -> notes += Note(e.midi, q * secPerQ, e.durQ * secPerQ, measureOf(q), null, group) } }
                 val k = pi - vocalCount
                 val hand = if ((pianoParts - 1 - k) % 2 == 1) "sağ el" else "sol el"
-                val name = if (pianoParts > 2) "Piyano ${if (k < 2) "I" else "II"} · $hand" else "Piyano · $hand"
+                val name = if (pianoParts > 2) "Piyano ${if (k < 2) "I" else "II"}, $hand" else "Piyano, $hand"
                 pianoLines += VoiceLine("omr-piano-$pi", name, "Piyano", notes)
                 return@forEachIndexed
             }
@@ -410,8 +436,8 @@ object OmrScoreBuilder {
                     upper += Note(hi.midi, q * secPerQ, hi.durQ * secPerQ, measureOf(q), null, ++group)
                     lower += Note(lo.midi, q * secPerQ, lo.durQ * secPerQ, measureOf(q), null, ++group)
                 }
-                lines += VoiceLine("omr-$pi-u", "$partName · üst ses", partName, upper)
-                lines += VoiceLine("omr-$pi-l", "$partName · alt ses", partName, lower)
+                lines += VoiceLine("omr-$pi-u", "$partName, üst ses", partName, upper)
+                lines += VoiceLine("omr-$pi-l", "$partName, alt ses", partName, lower)
             } else {
                 val notes = ArrayList<Note>()
                 for ((q, g) in groups) { group++; g.forEach { (_, e) -> notes += Note(e.midi, q * secPerQ, e.durQ * secPerQ, measureOf(q), null, group) } }
@@ -420,7 +446,32 @@ object OmrScoreBuilder {
         }
         val core = lines.filter { !it.partName.startsWith("Solo") }
         val named = choirNames(core).iterator()
-        return Score(title, SOURCE_LABEL, lines.map { if (it.partName.startsWith("Solo")) it else named.next() } + pianoLines, measures, bpm)
+        val form = com.notauyumu.core.Form(formBas, formSon, formDolap).takeIf { !it.bos }
+        return Score(title, SOURCE_LABEL, lines.map { if (it.partName.startsWith("Solo")) it else named.next() } + pianoLines, measures, bpm, form = form)
+    }
+
+    /**
+     * Sistemdeki ölçü uzunlukları (çeyrek). Eskiden portelerin en uzunuydu; bu, tek bir portenin okuma hatasını bütün
+     * ölçüye yayıyordu (EK §2.2 kök neden, J'entends: 2/4 eserde 97 ölçüden 37'si 2,5–5,5 çeyrek okunmuş, kayıt bu
+     * ölçüleri olağan sürede çaldığı için tempo ×1,5–1,8 "sıçrıyor" görünüyordu). İki hata kaynağı:
+     *  - yalnız sus içeren porte ölçüsü: tam sus her ölçü biriminde "bütün ölçü" demektir, ama süresi 4 çeyrek okunur;
+     *    bu ölçüler uzunluğa katılmaz;
+     *  - nota içeren bir portenin ritmi yanlış okunmuş (16'lık → 8'lik, sus atlanmış): ölçünün notalı portelerinin en az
+     *    yarısı sistemin olağan uzunluğuna (notalı porte ölçülerinde en sık uzunluk) sığıyorsa ölçü o uzunluktadır.
+     * Bütün porteler olağandan uzunsa (gerçek ölçü birimi değişikliği) en uzun porte geçerlidir, eskisi gibi.
+     */
+    private fun olcuUzunluklari(flat: List<List<StaffMeasure>>, count: Int): DoubleArray {
+        val notali = flat.map { f -> f.map { if (it.events.isEmpty()) 0.0 else it.lengthQ } }
+        val tipik = notali.flatten().filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+        return DoubleArray(count) { j ->
+            val ls = notali.mapNotNull { it.getOrNull(j)?.takeIf { x -> x > 0 } }
+            val mx = ls.maxOrNull()
+            when {
+                mx == null -> tipik ?: flat.maxOf { f -> f.getOrNull(j)?.lengthQ ?: 0.0 }
+                tipik != null && mx > tipik + 1e-6 && ls.count { it <= tipik + 1e-6 } * 2 >= ls.size -> tipik
+                else -> mx
+            }
+        }
     }
 
     /**
@@ -433,6 +484,6 @@ object OmrScoreBuilder {
             5 -> listOf("Soprano", "Mezzosoprano", "Alto", "Tenor", "Bas")
             else -> return lines
         }
-        return lines.mapIndexed { i, l -> l.copy(name = "${names[i]} · ${l.name}") }
+        return lines.mapIndexed { i, l -> l.copy(name = "${names[i]}, ${l.name}") }
     }
 }

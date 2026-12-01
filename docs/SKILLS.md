@@ -41,7 +41,50 @@ sürümden geldiğini, nerede kullanıldığını ve bunun kanıtını gösterir
 | writing-plans | obra/superpowers @ 22f0b46 | Görev 2'nin DoD'a bağlı iş planı | `PROGRESS.md` |
 | executing-plans | obra/superpowers @ 22f0b46 | Plan adım adım, her adım sonunda commit ve CI | git geçmişi |
 | brainstorming | obra/superpowers @ 22f0b46 | Porte rolü için seçenekler (bağlı çizgi, anahtar, akor oranı) karşılaştırılıp birleştirildi | `docs/KARARLAR.md` K-011 |
-| dispatching-parallel-agents | obra/superpowers @ 22f0b46 | Kullanılmadı: işler ortak dosyalara dokunuyor, paralel ajan gerekmedi | — |
+| dispatching-parallel-agents | obra/superpowers @ 22f0b46 | Görev 2'de kullanılmadı. UYUM denetiminde kullanıldı: kural envanteri, web ve Android skill denetimi üç ayrı ajanda (web ve Android ayrı git çalışma ağaçlarında) | Çalıştırma kayıtları bölümü |
 
 Kurulmayanlar: **Kotlin/kotlin-agent-skills** (içerikleri JPA, AGP 9 göçü ve araç zinciri; bu projeye uygun
 skill yok), **dpconde/claude-android-skill** (rcosteira79 aynı alanı daha kapsamlı karşılıyor).
+
+## Kurulamayan ya da kaynakta bulunmayan skill'ler
+
+| Skill | Durum | Gerekçe |
+|---|---|---|
+| uiux-enhancement (kensaurus, GOREV-2 tablosu) | uygulanamaz: kaynakta yok | Sabitlenen commit'te (088aafc) bu adla bir skill yok. Depoda `commands/uiux.md` bir komut dosyasıdır, skill değildir. Aynı alanı kurulu `audit-uiux-design-system` ve `plan-antislop` karşılıyor. |
+| Kotlin/kotlin-agent-skills | kurulmadı | İçeriği JPA, AGP 9 göçü ve araç zinciri; bu projeye uyan skill yok (Görev 2 kararı). |
+| dpconde/claude-android-skill | kurulmadı | rcosteira79/android-skills aynı alanı daha kapsamlı karşılıyor (GOREV-2 "okuyup daha iyi olanı seç"). |
+| session-start-hook (ortamın kendi skill'i) | uygulanamaz | Ortamın sağladığı skill; SessionStart kancası zaten `.claude/settings.json`'da. |
+
+## Çalıştırma kayıtları (UYUM denetimi)
+
+Her kayıt: skill, tarih, commit, bulgu sayısı, düzeltilen, açık kalan ve gerekçe. Web ve Android arayüz skill'lerinin
+kayıtları `docs/skills-kayit/web.md` ve `docs/skills-kayit/android.md` dosyalarında.
+
+| Skill | Tarih | Commit | Bulgu | Düzeltilen | Açık kalan ve gerekçe |
+|---|---|---|---|---|---|
+| verification-before-completion | 01.12.2026 | ccd7f72 | 2: (1) 2c134b8 mesajı doğrulama eşiği düzeltilmeden ölçülen puanları bildiriyordu (98,7 / 96,2 / 79,3); (2) form okuma 44/45 değeri OCR açıkken ölçülmüştü, son.json'daki eski dosya 41/45 gösteriyordu | 2: koşullar `GERCEK-TEST-SONUCLARI.md`'de yazıldı, bağlayıcı değer son.json; ajan raporları git farkından doğrulanıyor | 0 |
+| systematic-debugging | 01.12.2026 | 02a7faa | 1: tempo doğru verisinde kök neden bulunmadan iki düzeltme denenmişti (tek aday, oran ölçütü) | 1: 1. aşamaya dönüldü, en büyük hata görseli incelendi; kök neden: bağlı notanın girişi aynı perdeli sonraki notaya atanıyordu. Düzeltme sonrası ortanca 318 → 42,8 ms (tek parti) | Kuyruk (%95 528–750 ms, kaçırma %12–21) için 1. aşama sürüyor; tempo "belirsiz" |
+| test-driven-development | 01.12.2026 | d988d04 | 4: puanlama sözleşmesi değişiklikleri (sınır bandı, oktav varsayılanı, akort penceresi, rubato paydası) önce kırmızı test yazılmadan yapılmıştı | 4: `PuanlamaSozlesmesiTest` (6 test). Her değişiklik geri alınınca ilgili test kırmızı oldu (M1–M4); ilk rubato testi M4'ü yakalamadı, kısa notalarla yeniden yazıldı ve yakaladı | 0 |
+| dispatching-parallel-agents | 01.12.2026 | — | 0 | — | Bağımsız üç alan (envanter, web, Android) paralel; web ve Android ayrı çalışma ağaçlarında, birleştirmeden önce tam test |
+| writing-plans, executing-plans | 01.12.2026 | 15ed197 | 1: PROGRESS DoD tablosu güncel değildi (EK B7) | 1: tablo artık son.json'dan üretiliyor; uyum_kontrol: surec farkı denetliyor | 0 |
+| brainstorming | 01.12.2026 | — | 0 | — | Yeni özellik tasarımı yok; form düzenleyici (EK §3.1) başlarken uygulanacak |
+| omr-notes | 01.12.2026 | Neanderthal/omr-notes @ bddff2e (kuruldu) | 1: önerdiği kalite kapısındaki denetimlerden (ölçü süresi ölçü işaretiyle tutuyor mu, partiler birlikte başlıyor mu, ölçü sayıları eşit mi) ölçü süresi denetimi bizim OMR'de yok | 0 | Açık: OMR çıktısına ölçü süresi denetimi ve düzeltme ekranında uyarı (GOREV-3 sonrası iş listesinde). Skill'in Audiveris/oemer Python zinciri telefonda ve sunucusuz çalışmaz (0 TL, sunucu yok); yalnız yöntemi alındı. Önceki kayıttaki "kaynağı belirtilmemiş" notu yanlıştı (kaynak GOREV.md §5'te). |
+| audit-security | 01.12.2026 | kensaurus/skills @ 088aafc (kuruldu) | 3: (1) fflate 0.8.2'de bozuk ZIP64 ile sonsuz döngü (GHSA-px8p-9vwx-vf98), (2) .mxl açmada boyut sınırı yok, (3) paket adlarının HTML'e kaçışsız yazılması riski | 3: fflate 0.8.3, .mxl sınırı (TDD, MusicXmlParserTest), `web/tests/guvenlik.spec.ts` (XSS ve bozuk paket; kaçışın doğru çalıştığı doğrulandı) | 0. Sunucu, oturum, veritabanı yok: kimlik, IDOR, RLS ve başlık maddeleri uygulanamaz (GitHub Pages başlık ayarına izin vermez). XML dış varlıkları zaten kapalı; Android paket okuma yol temizliği ve boyut sınırı zaten var |
+| kmp-libraries-expert | 01.12.2026 | JetBrains/klibs-io @ 90397b5 (okundu, kurulmadı) | 0 | — | Uygulanamaz: çekirdek ortak kodda üçüncü taraf KMP kitaplığı yok (yalnız Kotlin standart kitaplığı; `core/build.gradle.kts`). Kitaplık eklenirse kullanılacak |
+| skill-creator | 01.12.2026 | anthropics/skills @ e4bb5d9 (kuruldu) | 0 | — | Uygulanamaz: bu görevde yeni skill yazılmıyor. Proje bilgisi PROGRESS.md ve docs/ içinde |
+| plan-privacy-compliance | 01.12.2026 | kensaurus/skills @ 088aafc (kuruldu, "daha fazlasını ara" taramasından) | 2: (G1) web oynatıcıyı açanın IP adresi GitHub Pages kayıtlarına düşüyor, gizlilik metni bunu söylemiyordu; (G2) sorun raporunun içeriği | 1: G1 web gizlilik metnine eklendi; envanter ve plan `docs/GIZLILIK-PLANI.md` | G2 cihaz testinde bakılacak; G1'in KVKK açısından "yurt dışına aktarım" sayılıp sayılmadığı hukuki görüş ister (EKREM'İN KARARI GEREKİYOR'a eklendi) |
+
+## "Daha fazlasını ara" kaynakları (GOREV.md §5)
+
+01.12.2026'da tarandı. Aranan konular: Web Audio, AudioWorklet, iOS Safari, service worker, Playwright, GitHub Actions, MusicXML, müzik teorisi, KVKK. Yöntem: dört GitHub listesi klonlanıp bu sözcüklerle arandı; iki site ağ izni olmadığı için açılamadı.
+
+| Kaynak | Bulunan | Karar |
+|---|---|---|
+| hesreallyhim/awesome-claude-code | "Claude Code GitHub Actions" (CI'da Claude çalıştırma), claudio (ses kancaları) | Kurulmadı: CI zaten GitHub Actions'ta, Claude çalıştırmaya gerek yok; claudio ilgisiz |
+| travisvn/awesome-claude-skills | lackeyjb/playwright-skill | Kurulmadı: webapp-testing (Anthropic) aynı işi yapıyor ve kurulu |
+| ComposioHQ/awesome-claude-skills | Ses dosyası üretme/çevirme araçları (metinden sese) | Kurulmadı: ilgisiz (uygulama ses üretmiyor, perde ölçüyor) |
+| VoltAgent/awesome-agent-skills | Playwright test skill'leri (bulut sağlayıcıya bağlı), GitHub Actions | Kurulmadı: bulut hesabı gerektiriyor (0 TL kuralı) ya da kurulu olanlarla örtüşüyor |
+| skills.sh | Açılamadı (DNS hatası, ağ izni yok). Kaynağı olan kensaurus/skills deposu GitHub'dan tarandı: `plan-privacy-compliance` (KVKK/GDPR), `test-playwright`, `audit-responsive` | `plan-privacy-compliance` uygulanacak (aşağıda); öbürleri kurulu skill'lerle örtüşüyor |
+| composables.com/skills | Açılamadı (DNS hatası, ağ izni yok) | Compose için chrisbanes ve rcosteira79 kurulu; site açılabildiğinde yeniden bakılacak |
+
+Web Audio, AudioWorklet, iOS Safari ses kısıtları ve MusicXML için hiçbir kaynakta skill bulunmadı. Bu konular `docs/CIHAZ-KONTROL.md` (iOS), `docs/PAKET-BICIMI.md` ve `docs/KARARLAR.md`'de belgeli.

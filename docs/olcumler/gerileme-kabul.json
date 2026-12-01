@@ -1,0 +1,14 @@
+{
+ "hoparlor_kapsama_en_dusuk": {
+  "deger": 37.4,
+  "neden": "Gerçek kayıtla hoparlör deneyi EK B6'ya göre geçersiz (referans ve hizalama sorunu); önceki değer K-018 (oktav hata) ve Karar #3'ten önceki koddan. EK §4.2'de yeniden kurulacak."
+ },
+ "hoparlor_puan_farki_en_kotu": {
+  "deger": 44.3,
+  "neden": "Aynı gerekçe (EK B6, §4.2)."
+ },
+ "tempo_az_dogru_veri": {
+  "deger": 9,
+  "neden": "Tempo doğru veri yöntemi bilerek sıkılaştırıldı (perde baskınlığı şartı, 3bf9110): yalnız perdesi açıkça duyulan notalar ölçülüyor; doğru başlangıçlı nota ~1750 → 1192. Yöntem 'belirsiz' kalır."
+ }
+}

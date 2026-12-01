@@ -1,0 +1,14 @@
+# Ücretsiz ve açık kaynak, THIRD_PARTY_NOTICES'ta ya da yalnız geliştirme/test için kullanılan bağımlılıklar
+androidx.*                    # Apache-2.0 (Google, AOSP)
+org.jetbrains.kotlinx:*       # Apache-2.0
+com.microsoft.onnxruntime:*   # MIT
+junit:junit                   # EPL-1.0, yalnız test
+org.robolectric:*             # MIT, yalnız test
+io.github.takahirom.roborazzi:*   # Apache-2.0, yalnız test (ekran görüntüsü)
+eklenti:*                     # Gradle eklentileri (Android/Kotlin derleme araçları, Apache-2.0)
+npm:fflate                    # MIT
+npm:@playwright/test          # Apache-2.0, yalnız test
+npm:axe-core                  # MPL-2.0, yalnız test
+npm:@axe-core/playwright      # MPL-2.0, yalnız test
+npm:typescript                # Apache-2.0, geliştirme
+npm:vite                      # MIT, geliştirme

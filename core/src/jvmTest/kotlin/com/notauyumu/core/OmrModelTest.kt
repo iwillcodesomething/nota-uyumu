@@ -49,9 +49,10 @@ class OmrModelTest {
 
     @Test
     fun phonePhotoPipeline() {
+        val foto = OmrLogicTest.ozelFotograf() ?: return
         model().use { m ->
             val t = System.currentTimeMillis()
-            val s = OmrPipeline.read("foto", listOf(loadGray(resource("fotograf.jpg"))), OmrPipeline.Reader { m.read(it) }) { f, msg -> if ((f * 100).toInt() % 25 == 0) println("  %.0f%% %s".format(f * 100, msg)) }
+            val s = OmrPipeline.read("foto", listOf(loadGray(foto)), OmrPipeline.Reader { m.read(it) }) { f, msg -> if ((f * 100).toInt() % 25 == 0) println("  %.0f%% %s".format(f * 100, msg)) }
             println("Fotoğraf: ${s.measures.size} ölçü, partiler ${s.lines.map { it.name + "(" + it.notes.size + ")" }}, ${System.currentTimeMillis() - t} ms")
             assertTrue(s.measures.size in 26..30)
             assertEquals(61, s.lines.first().notes.first().midi)

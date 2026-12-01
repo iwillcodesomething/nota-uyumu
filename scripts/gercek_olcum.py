@@ -117,6 +117,14 @@ def karsilastir(okunan, dogru_yolu):
             baska = max((benzer(oku, [x for mm, x in dogru_seq[q] if mm == m]) for q in dogru_seq if q != p), default=0.0)
             if kendi > 0 and kendi >= baska:
                 dogru_olcu += 1
+            elif kendi == 0 and baska == 0 and oku:
+                # Hiçbir partiyle tam tutmayan ölçü: perde okuma hatası (koro doğruluğunda sayılır). Parti eşlemesi için
+                # okunan notaların hangi partiye en yakın olduğuna bakılır (UYUM #184; ör. Bisiklet 7: Mi4 yerine Fa♯4).
+                def uzaklik(q):
+                    h = [x for mm, x in dogru_seq[q] if mm == m]
+                    return sum(min(abs(o - x) for x in h) for o in oku) / len(oku) if h else 99.0
+                if uzaklik(p) <= min((uzaklik(q) for q in dogru_seq if q != p), default=99.0):
+                    dogru_olcu += 1
     ort = round(sum(sonuc.values()) / max(1, len(sonuc)), 3)
     return {
         "koro_dogruluk": ort,
@@ -176,7 +184,7 @@ def rapor_yaz(gecmis):
          "PDF'ler, doğru notalar ve okunan çıktılar `testdata-ozel/` altında, git dışındadır.", "",
          "**Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. "
          "*Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. "
-         "*Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hedef %100.", ""]
+         "*Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hiçbir partiyle tam tutmayan ölçüde (perde okuma hatası) okunan notaların en yakın olduğu parti esas alınır; hedef %100.", ""]
     son = gecmis[-1]
     L += [f"## Son ölçüm: {son['etiket']} ({son['tarih']})", "",
           "| Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |",

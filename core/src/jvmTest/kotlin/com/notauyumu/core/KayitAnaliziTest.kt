@@ -40,6 +40,19 @@ class KayitAnaliziTest {
         assertTrue(kotlin.math.abs(gerilmis.size.toDouble() / BasicPitch.SAMPLE_RATE - eser.durationSec) < 1.5)
     }
 
+    /** Görev 3 A: form biliniyorsa tekrarlı kayıt doğru ölçü yoluyla eşlenir. */
+    @Test
+    fun tekrarliKayitFormaGoreEslenir() {
+        val form = Form(tekrarSon = setOf(4))
+        val formlu = eser.copy(form = form)
+        val dogruYol = form.ac(eser.measures.size).map { "$it" }
+        val act = cal(formlu.formaGoreAc())
+        val o = KayitAnalizi.analiz(formlu, act)!!
+        val yol = o.eser.measures.map { it.label }
+        println("FORMYOL doğru=$dogruYol okunan=$yol")
+        assertEquals(dogruYol, yol)
+    }
+
     private fun cal(s: Score): BasicPitch.Activations {
         val mix = MixSettings(ownGain = 0.9f, othersGain = 0.9f, metronome = false, countIn = false, startingPitch = false)
         val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
@@ -47,6 +60,25 @@ class KayitAnaliziTest {
         val out = ArrayList<Float>(); val buf = FloatArray(1024)
         while (r.render(buf)) buf.forEach { out += it }
         return OrtBasicPitchModel(file("app/src/main/assets/basic-pitch/nmp.onnx").readBytes()).use { BasicPitch.run(it, out.toFloatArray()) }
+    }
+
+    /** EK §2.3: soprano partisini tenorlar bir oktav aşağıda da söylüyor; kroma bunu göremez, oktavı koruyan etkinlik görür. */
+    @Test
+    fun oktavAralikliIkiPartiTaninir() {
+        val s = eser.lines[0]
+        val ikiz = s.copy(id = "tenor-ikiz", notes = s.notes.map { it.copy(midi = it.midi - 12) })
+        val o = KayitAnalizi.analiz(eser, cal(eser.copy(lines = listOf(s, ikiz))))!!
+        val metin = o.metin(eser.lines.associate { it.id to it.name })
+        println("IKIZ çift: $metin ${o.ikizler}")
+        assertEquals(listOf(s.id), o.partiler)
+        assertEquals(listOf(-12), o.ikizler.map { it.kayma })
+        assertTrue(metin, metin.startsWith("Bu kayıtta Soprano ve Tenor birlikte (oktav aralıklı) söylüyor."))
+        // İkizin kendi partisi kendi oktavında puanlanır
+        assertEquals(s.notes.map { it.midi - 12 }, o.ikizler.single().hat(o.eser)!!.notes.map { it.midi })
+        // Tek başına soprano: 2. harmoniği bir oktav yukarıda görünür ama ikiz sayılmaz
+        val tek = KayitAnalizi.analiz(eser, cal(eser.copy(lines = listOf(s))))!!
+        println("IKIZ tek: ${tek.ikizler}")
+        assertTrue(tek.ikizler.toString(), tek.ikizler.isEmpty())
     }
 
     @Test

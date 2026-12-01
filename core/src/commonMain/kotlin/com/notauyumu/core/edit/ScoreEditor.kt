@@ -112,8 +112,8 @@ object ScoreEditor {
     fun setAccompaniment(s: Score, lineId: String, accompaniment: Boolean, newName: String? = null): Score {
         val l = s.line(lineId)
         if (l.accompaniment == accompaniment) return s
-        val updated = if (accompaniment) l.copy(partName = VoiceLine.ACCOMPANIMENT, name = if (l.name.startsWith("Piyano")) l.name else "Piyano · ${l.name}")
-        else l.copy(partName = newName ?: l.name.removePrefix("Piyano · "), name = newName ?: l.name.removePrefix("Piyano · "))
+        val updated = if (accompaniment) l.copy(partName = VoiceLine.ACCOMPANIMENT, name = if (l.name.startsWith("Piyano")) l.name else "Piyano, ${l.name}")
+        else l.copy(partName = newName ?: l.name.removePrefix("Piyano, ").removePrefix("Piyano · "), name = newName ?: l.name.removePrefix("Piyano, ").removePrefix("Piyano · "))
         return s.withLine(updated)
     }
 

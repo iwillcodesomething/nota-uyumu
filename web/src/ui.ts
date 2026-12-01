@@ -1,23 +1,31 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, esnet, notaOzeti, perdeAdi } from './core'
+import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, perdeAdi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
 import { PaketHatasi, paketiAc } from './paket'
 import { MikrofonIzniYok, Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
+import { M, olcuAraligi } from './metinler'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
+/** Geri düğmesinin simgesi; düğmenin adı aria-label'dadır. */
+const GERI_SIMGESI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>'
 
 interface Ozet {
   baslik: string; besteci: string | null; tempo: number; kayittan: boolean; sure: number
+  /** Notada yazılı ölçü sayısı; olculer çalınma sırasındadır (tekrarlar açılmış). */
+  olcuSayisi?: number
   olculer: string[]; partiler: Array<{ id: string; ad: string; aralik: string; notaSayisi: number; eslik?: boolean }>
 }
+/** Eserin formu (çekirdek formOzeti): sade metin ve çalınma sırası. */
+interface FormOzeti { var: boolean; metin: string; yol: string; kullanici: boolean }
 interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
   zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null; egilimMetni: string | null
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
+  degerlendirilenOlcuOrani?: number; kayitKontrolOnerilir?: boolean
 }
 
 let ayarlar: Ayarlar = { ...db.VARSAYILAN_AYARLAR }
@@ -26,6 +34,18 @@ let secim: { eser: EserKaydi; ozet: Ozet; parti: string; ilk: number; son: numbe
 let oturum: Oturum | null = null
 let sonRapor: Rapor | null = null
 let sonYeniRekor = false
+
+/**
+ * Ana ekrana ekleme (enhance-pwa): Chromium'un kendi istemi bastırılır; kitaplıkta en az bir eser varken (uygulama
+ * işe yaradıktan sonra) yazılı bir düğme gösterilir. Safari bu olayı göndermez; orada yardım metnindeki adım kalır.
+ */
+let kurulumIstegi: (Event & { prompt: () => Promise<unknown> }) | null = null
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  kurulumIstegi = e as Event & { prompt: () => Promise<unknown> }
+  if (document.body.dataset.ekran === 'kitaplik') void kitaplik()
+})
+window.addEventListener('appinstalled', () => { kurulumIstegi = null })
 
 // ------------------------------------------------------------------ yardımcılar
 
@@ -37,8 +57,8 @@ let bildirimZaman = 0
 /** Sorun raporu için son iletiler ve yakalanmamış hatalar (yalnız bu cihazda, paylaşılırsa görünür). */
 const sonIletiler: string[] = []
 function iletiEkle(m: string) { sonIletiler.push(m); if (sonIletiler.length > 15) sonIletiler.shift() }
-window.addEventListener('error', (e) => iletiEkle(`Hata: ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`))
-window.addEventListener('unhandledrejection', (e) => iletiEkle(`Hata: ${String((e.reason as Error)?.message ?? e.reason)}`))
+window.addEventListener('error', (e) => iletiEkle(M.rapor.hata(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`)))
+window.addEventListener('unhandledrejection', (e) => iletiEkle(M.rapor.hata(String((e.reason as Error)?.message ?? e.reason))))
 
 export function bildir(mesaj: string) {
   iletiEkle(mesaj)
@@ -46,13 +66,40 @@ export function bildir(mesaj: string) {
   b.textContent = mesaj
   b.classList.add('goster')
   clearTimeout(bildirimZaman)
-  bildirimZaman = window.setTimeout(() => b.classList.remove('goster'), 4500)
+  // Uzun iletiler (mikrofon izni gibi) okunacak kadar kalır: 4,5 sn + kelime başına 0,3 sn
+  bildirimZaman = window.setTimeout(() => b.classList.remove('goster'), 4500 + mesaj.split(/\s+/).length * 300)
 }
 
+/** Odaktaki denetimin yeniden çizimden sonra bulunabilmesi için seçicisi. */
+function odakSecicisi(): string | null {
+  const el = document.activeElement as HTMLElement | null
+  if (!el || !app().contains(el)) return null
+  if (el.id) return '#' + CSS.escape(el.id)
+  for (const a of ['parti', 'tol', 'sira', 'id']) {
+    const v = el.dataset[a]
+    if (v !== undefined) return `[data-${a}="${CSS.escape(v)}"]`
+  }
+  return null
+}
+
+/**
+ * Ekranı çizer. Başka ekrana geçişte sayfa başa döner ve odak başlığa gider (ekran okuyucu yeni ekranı okur).
+ * Aynı ekran yeniden çizilince (ayar değişti) kaydırma yeri ve odak korunur; klavyeyle ayar yapan yerini kaybetmez.
+ */
 function ekran(ad: string, html: string) {
+  const ayni = document.body.dataset.ekran === ad
+  const odak = ayni ? odakSecicisi() : null
+  const y = window.scrollY
   document.body.dataset.ekran = ad
   app().innerHTML = html
+  if (ayni) {
+    window.scrollTo(0, y)
+    if (odak) app().querySelector<HTMLElement>(odak)?.focus({ preventScroll: true })
+    return
+  }
   window.scrollTo(0, 0)
+  const h1 = app().querySelector<HTMLElement>('h1')
+  if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => app().querySelector<T>(sel)!
@@ -81,16 +128,19 @@ function ios(): boolean {
 
 export async function kitaplik() {
   oturum?.durdur(); oturum = null
-  const list = await db.eserler()
+  // IndexedDB kapalıysa (bazı özel pencereler) boş ekran yerine ne yapılacağı söylenir
+  let list: EserKaydi[] = [], depoYok = false
+  try { list = await db.eserler() } catch { depoYok = true }
   ekran('kitaplik', `
-    <h1>Nota Uyumu</h1>
-    <p class="alt">Partini dinle, söyle, nerede kaydığını gör.</p>
-    <label class="dugme birincil tam" for="paket-sec" style="margin-top:var(--b3)">Koro Paketi aç</label>
+    <h1>${M.uygulama.ad}</h1>
+    <p class="alt">${M.kitaplik.altBaslik}</p>
+    <label class="dugme birincil tam" for="paket-sec" style="margin-top:var(--b3)">${M.kitaplik.paketAc}</label>
     <!-- accept verilmez: iPhone tanımadığı uzantıyı (.notauyumu, .nuk) "accept" listesinde gri gösterip seçtirmez -->
-    <input id="paket-sec" class="gorunmez" type="file" aria-label="Koro Paketi dosyası seç">
-    <p class="alt">Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.</p>
-    <h2 class="ara">Eserlerin</h2>
-    ${list.length === 0 ? `<p class="alt">Henüz eser yok. Bir Koro Paketi aç${location.protocol !== 'file:' ? ' ya da örnek eserle dene.</p><button class="dugme ikincil" id="ornek">Örnek eseri aç</button>' : '.</p>'}` : ''}
+    <input id="paket-sec" class="gorunmez" type="file" aria-label="${M.kitaplik.dosyaSecEtiketi}">
+    <p class="alt">${M.kitaplik.dosyaIpucu}</p>
+    <h2 class="ara">${M.kitaplik.eserlerin}</h2>
+    ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ""}
+    ${list.length === 0 && !depoYok ? (location.protocol !== 'file:' ? `<p class="alt">${M.kitaplik.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${M.kitaplik.ornekAc}</button>` : `<p class="alt">${M.kitaplik.bos}</p>`) : ''}
     <div class="liste" id="eserler">
       ${list.map((e) => `
         <button class="satir-btn eser" data-id="${esc(e.id)}">
@@ -99,23 +149,15 @@ export async function kitaplik() {
           <span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
         </button>`).join('')}
     </div>
+    ${kurulumIstegi && list.length > 0 && !standalone() ? `<p><button class="dugme ikincil tam" id="kur">${M.kitaplik.anaEkranaEkle}</button></p><p class="alt">${M.kitaplik.anaEkranaEkleNot}</p>` : ""}
     <details>
-      <summary>Gruptan gelen dosyayı nasıl açarım?</summary>
-      ${ios() ? `<ol class="adimlar">
-        <li>WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyaya dokun. "Önizleme yok" görmen normal.</li>
-        <li>Sağ üstteki paylaş simgesine dokun, listeden <b>Dosyalar'a Kaydet</b>'i seç, <b>Kaydet</b> de.</li>
-        <li>Bu sayfaya dön, <b>Koro Paketi aç</b>'a dokun. Açılan pencerede <b>Göz At</b>'a geç, dosyayı İndirilenler ya da iPhone'umda altında bul ve dokun.</li>
-      </ol>` :
-        `<ol class="adimlar">
-        <li>WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyayı indir.</li>
-        <li>Bu sayfada <b>Koro Paketi aç</b>'a dokun, İndirilenler'den ya da WhatsApp klasöründen dosyayı seç.</li>
-        <li>Telefonunda Nota Uyumu uygulaması yüklüyse dosyaya dokunup doğrudan "Nota Uyumu ile aç" da diyebilirsin.</li>
-      </ol>`}
-      ${!standalone() ? `<p>${ios() ? `Safari'de paylaş simgesinden Ana Ekrana Ekle'yi seç.` : `Tarayıcı menüsünden Ana ekrana ekle'yi seç.`} Bir kez açtıktan sonra internet olmadan da çalışır.</p>` : ''}
+      <summary>${M.kitaplik.nasilAcarim}</summary>
+      <ol class="adimlar">${(ios() ? M.kitaplik.adimlarIos : M.kitaplik.adimlarAndroid).map((a) => `<li>${a}</li>`).join('')}</ol>
+      ${!standalone() ? `<p>${ios() ? M.kitaplik.anaEkranIos : M.kitaplik.anaEkranDiger} ${M.kitaplik.anaEkranSonra}</p>` : ''}
     </details>
-    <p class="gizlilik">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır.</p>
-    <p class="gizlilik">Açık kaynak, GNU AGPL-3.0. <a href="${KAYNAK}" target="_blank" rel="noopener">Kaynak kodu</a>, <a href="#" id="lisanslar">lisanslar</a></p>
-    <p class="gizlilik">Sürüm ${__SURUM__}. <a href="#" id="yenilikler">Yenilikler</a>, <a href="#" id="sorun">sorun bildir</a></p>
+    <p class="gizlilik">${M.kitaplik.gizlilik}</p>
+    <p class="gizlilik">${M.kitaplik.acikKaynak} <a href="${KAYNAK}" target="_blank" rel="noopener">${M.kitaplik.kaynakKodu}</a>, <a href="#" id="lisanslar">${M.kitaplik.lisanslar}</a></p>
+    <p class="gizlilik">${M.kitaplik.surum(__SURUM__)} <a href="#" id="yenilikler">${M.kitaplik.yenilikler}</a>, <a href="#" id="sorun">${M.kitaplik.sorunBildir}</a></p>
   `)
   on('#paket-sec', 'change', async (ev) => {
     const f = (ev.target as HTMLInputElement).files?.[0]
@@ -126,63 +168,73 @@ export async function kitaplik() {
       const r = await fetch('./ornek.nuk')
       if (!r.ok) throw new Error()
       await paketYukle(new File([await r.arrayBuffer()], 'ornek.nuk'))
-    } catch { bildir('Örnek paket bulunamadı.') }
+    } catch { bildir(M.kitaplik.ornekYok) }
   })
   app().querySelectorAll<HTMLButtonElement>('.eser').forEach((b) => b.addEventListener('click', () => eserAc(b.dataset.id!)))
+  on('#kur', 'click', async () => {
+    const istek = kurulumIstegi; kurulumIstegi = null
+    if (!istek) return
+    await istek.prompt()
+    void kitaplik()
+  })
   on('#yenilikler', 'click', (e) => { e.preventDefault(); yenilikleriGoster() })
   on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(list.length) })
   on('#lisanslar', 'click', async (e) => {
     e.preventDefault()
-    let metin = 'Lisans metni okunamadı.'
+    let metin: string = M.kitaplik.lisansOkunamadi
     try { metin = await (await fetch('./lisanslar.txt')).text() } catch { /* çevrimdışı ve önbellekte yok */ }
-    const d = document.createElement('dialog')
-    d.innerHTML = `<h2>Açık kaynak lisanslar</h2><pre class="lisans">${esc(metin)}</pre><form method="dialog"><button class="dugme ikincil tam">Kapat</button></form>`
-    document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove())
+    metinPenceresi(M.kitaplik.lisansBasligi, metin)
   })
 }
 
 function metinPenceresi(baslik: string, metin: string, ek = '') {
   const d = document.createElement('dialog')
-  d.innerHTML = `<h2>${esc(baslik)}</h2><pre class="lisans">${esc(metin)}</pre>${ek}<form method="dialog"><button class="dugme ikincil tam">Kapat</button></form>`
+  d.setAttribute("aria-labelledby", "pencere-baslik")
+  d.innerHTML = `<h2 id="pencere-baslik">${esc(baslik)}</h2><pre class="lisans" tabindex="0" role="region" aria-labelledby="pencere-baslik">${esc(metin)}</pre>${ek}<form method="dialog"><button class="dugme ikincil tam">${M.genel.kapat}</button></form>`
   document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove())
   return d
 }
 
-function yenilikleriGoster() { metinPenceresi('Yenilikler', yeniliklerMetni) }
+function yenilikleriGoster() { metinPenceresi(M.kitaplik.yenilikler, yeniliklerMetni) }
 
 function sorunRaporu(eserSayisi: number): string {
+  const R = M.rapor
   return [
-    'Nota Uyumu sorun raporu (web)',
-    `Tarih: ${new Date().toLocaleString('tr-TR')}`,
-    `Sürüm: ${__SURUM__}`,
-    `Tarayıcı: ${navigator.userAgent}`,
-    `Ekran: ${document.body.dataset.ekran ?? '?'}, ${innerWidth}×${innerHeight}, kitaplıkta ${eserSayisi} eser, ${standalone() ? 'ana ekrandan' : 'tarayıcıdan'}`,
-    '', 'Son iletiler:', ...(sonIletiler.length ? sonIletiler.map((m) => '- ' + m) : ['(yok)']),
-    '', 'Ne yapıyordun? (buraya bir iki cümle yaz)',
+    R.ilkSatir,
+    R.tarih(new Date().toLocaleString('tr-TR')),
+    R.surum(__SURUM__),
+    R.tarayici(navigator.userAgent),
+    R.ekran(document.body.dataset.ekran ?? '?', innerWidth, innerHeight, eserSayisi, standalone()),
+    '', R.sonIletiler, ...(sonIletiler.length ? sonIletiler.map((m) => '- ' + m) : [R.yok]),
+    '', R.neYapiyordun,
   ].join('\n')
 }
 
 async function sorunBildir(eserSayisi: number) {
   const metin = sorunRaporu(eserSayisi)
-  const d = metinPenceresi('Sorun raporu', metin, '<p class="alt">Ses kaydın bu rapora girmez.</p><button class="dugme birincil tam" id="rapor-paylas">Paylaş</button>')
+  const d = metinPenceresi(M.rapor.baslik, metin, `<p class="alt">${M.rapor.sesGirmez}</p><button class="dugme birincil tam" id="rapor-paylas">${M.rapor.paylas}</button>`)
   d.querySelector('#rapor-paylas')!.addEventListener('click', async () => {
     try {
-      if (navigator.share) await navigator.share({ title: 'Nota Uyumu sorun raporu', text: metin })
-      else { await navigator.clipboard.writeText(metin); bildir(`Rapor panoya kopyalandı; WhatsApp'a yapıştırabilirsin.`) }
+      if (navigator.share) await navigator.share({ title: M.rapor.paylasimBasligi, text: metin })
+      else { await navigator.clipboard.writeText(metin); bildir(M.rapor.panoya) }
     } catch { /* kullanıcı paylaşımı kapattı */ }
   })
 }
 
 export async function paketYukle(f: File) {
   try {
+    // Büyük paketlerde (kayıtlı) açma birkaç saniye sürer; dokunuşun karşılıksız kalmadığı görünsün
+    if (f.size > 2_000_000) bildir(M.paket.aciliyor)
     const { baslik, eserler } = paketiAc(new Uint8Array(await f.arrayBuffer()))
     for (const e of eserler) await db.eserKaydet(e)
     void db.kaliciDepolamaIste()
-    bildir(eserler.length === 1 ? `${baslik} açıldı.` : `${baslik} açıldı: ${eserler.length} eser.`)
+    bildir(M.paket.acildi(baslik, eserler.length))
     if (eserler.length === 1) await eserAc(eserler[0].id)
     else await kitaplik()
   } catch (e) {
-    bildir(e instanceof PaketHatasi ? e.message : 'Paket açılamadı. Dosya bozuk olabilir; şeften yeniden göndermesini iste.')
+    const ad = (e as DOMException)?.name
+    bildir(e instanceof PaketHatasi ? e.message : ad === "QuotaExceededError" ? M.paket.yerYok
+      : ad === "InvalidStateError" || ad === "UnknownError" || ad === "SecurityError" ? M.genel.depolamaYok : M.paket.acilamadi)
   }
 }
 
@@ -190,7 +242,7 @@ export async function paketYukle(f: File) {
 
 export async function eserAc(id: string) {
   const e = await db.eser(id)
-  if (!e) { bildir('Eser bulunamadı.'); return kitaplik() }
+  if (!e) { bildir(M.eser.bulunamadi); return kitaplik() }
   const ozet = JSON.parse(notaOzeti(e.nota)) as Ozet
   const sonParti = await db.oku<string | null>('son-parti|' + id, null)
   const sesler = ozet.partiler.filter((p) => !p.eslik)
@@ -203,86 +255,109 @@ export async function eserAc(id: string) {
 async function eserEkrani() {
   const s = secim!
   const o = s.ozet
+  const E = M.eser
   const rekor = await enIyi()
   const bpm = Math.round(o.tempo * ayarlar.tempo / 100)
   const sesVar = !!s.eser.ses
   const tumu = s.ilk === 1 && s.son === o.olculer.length
+  const F = M.form
+  const form = JSON.parse(formOzeti(s.eser.nota, JSON.stringify(F.sablon))) as FormOzeti
   ekran('eser', `
-    <div class="ust"><button class="geri" id="geri" aria-label="Eserlere dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
-    <p class="alt">${esc([o.besteci, `${o.olculer.length} ölçü`, o.tempo > 0 && !o.kayittan ? `${Math.round(o.tempo)} vuruş/dk` : null, sureMetni(o.sure)].filter(Boolean).join(', '))}</p>
-    <h2 class="ara">Partin</h2>
-    <div class="liste" role="radiogroup" aria-label="Parti">
+    <p class="alt">${esc([o.besteci, E.olcuSayisi(o.olcuSayisi ?? o.olculer.length), o.tempo > 0 && !o.kayittan ? E.vurusDk(Math.round(o.tempo)) : null, sureMetni(o.sure)].filter(Boolean).join(', '))}</p>
+    ${form.var ? `<section class="form" aria-labelledby="form-baslik">
+      <h2 class="ara" id="form-baslik">${F.baslik}</h2>
+      <div class="bolum">
+        <p id="form-metni">${esc(form.metin)}</p>
+        ${form.kullanici ? `<p class="alt">${F.senDuzelttin}</p>` : ''}
+        <p class="alan">${F.calmaSirasi}</p>
+        <p id="form-yolu">${esc(form.yol)}</p>
+        <p class="alt">${F.aciklama}</p>
+      </div>
+    </section>` : ''}
+    <h2 class="ara">${E.partin}</h2>
+    <div class="liste" role="radiogroup" aria-label="${E.parti}">
       ${o.partiler.filter((p) => !p.eslik).map((p) => {
         const r = rekor[s.eser.id + '|' + p.id]
-        return `<button class="satir-btn parti" role="radio" aria-checked="${p.id === s.parti}" data-parti="${esc(p.id)}">
-          <span class="isaret" aria-hidden="true"></span><span class="bilgi"><div class="ad">${esc(p.ad)}</div><div class="alt">${esc(p.aralik)}, ${p.notaSayisi} nota</div></span>
-          ${r !== undefined ? `<span class="en-iyi"><span class="alt">en iyi</span> <span style="color:${renk(r)}">%${Math.round(r * 100)}</span></span>` : ''}
+        return `<button class="satir-btn parti" role="radio" aria-checked="${p.id === s.parti}" tabindex="${p.id === s.parti ? 0 : -1}" data-parti="${esc(p.id)}">
+          <span class="isaret" aria-hidden="true"></span><span class="bilgi"><div class="ad">${esc(p.ad)}</div><div class="alt">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}</div></span>
+          ${r !== undefined ? `<span class="en-iyi"><span class="alt">${E.enIyi}</span> <span style="color:${renk(r)}">%${Math.round(r * 100)}</span></span>` : ''}
         </button>`
       }).join('')}
     </div>
-    <h2 class="ara">Çalışma</h2>
+    <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
-      <label class="alan" for="tempo">Tempo <span class="deger">${o.kayittan ? (ayarlar.tempo === 100 ? 'kayıttaki gibi' : `kaydın %${ayarlar.tempo} hızı`) : `%${ayarlar.tempo}${o.tempo > 0 ? `, ${bpm} vuruş/dk` : ''}`}</span></label>
+      <label class="alan" for="tempo">${E.tempo} <span class="deger">${o.kayittan ? (ayarlar.tempo === 100 ? E.tempoKayittaki : E.tempoKaydin(ayarlar.tempo)) : E.tempoDegeri(ayarlar.tempo, o.tempo > 0 ? bpm : null)}</span></label>
       <input id="tempo" type="range" min="40" max="130" step="5" value="${ayarlar.tempo}">
-      ${o.kayittan ? '<p class="alt">Notalar, şerit ve puanlama çalışma sesinin zamanlamasını izler; yavaşlamalar ve duraklamalar da buna dahil.</p>' : `<button class="dugme yalin" id="dokun-tempo">Tempoyu dokunarak ver</button>`}
+      ${o.kayittan ? `<p class="alt">${E.kayittanNot}</p>` : `<button class="dugme yalin" id="dokun-tempo">${E.dokunTempo}</button>`}
       ${o.olculer.length > 1 ? `
-      <label class="alan">Ölçüler <span class="deger">${tumu ? `hepsi, ${esc(o.olculer[0])}–${esc(o.olculer[o.olculer.length - 1])}` : `${esc(o.olculer[s.ilk - 1])}–${esc(o.olculer[s.son - 1])}`}</span></label>
-      <div class="iki">
-        <select id="ilk" aria-label="İlk ölçü">${o.olculer.map((l, i) => `<option value="${i + 1}" ${i + 1 === s.ilk ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <p class="alan" id="olculer-etiket">${E.olculer} <span class="deger">${tumu ? E.olculerHepsi(esc(o.olculer[0]), esc(o.olculer[o.olculer.length - 1])) : E.olculerAralik(esc(o.olculer[s.ilk - 1]), esc(o.olculer[s.son - 1]))}</span></p>
+      <div class="iki" role="group" aria-labelledby="olculer-etiket">
+        <select id="ilk" aria-label="${E.ilkOlcu}">${o.olculer.map((l, i) => `<option value="${i + 1}" ${i + 1 === s.ilk ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
         <span aria-hidden="true" style="flex:0">–</span>
-        <select id="son" aria-label="Son ölçü">${o.olculer.map((l, i) => `<option value="${i + 1}" ${i + 1 === s.son ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+        <select id="son" aria-label="${E.sonOlcu}">${o.olculer.map((l, i) => `<option value="${i + 1}" ${i + 1 === s.son ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
       </div>` : ''}
-      <label class="alan">Ne kadar titiz?</label>
-      <div class="secim" role="group" aria-label="Tolerans">
-        ${[[50, 'Rahat'], [35, 'Normal'], [20, 'Titiz']].map(([c, ad]) => `<button data-tol="${c}" aria-pressed="${ayarlar.tolerans === c}">${ad} ±${c}¢</button>`).join('')}
+      <p class="alan" id="titizlik-etiket">${E.titizlik}</p>
+      <div class="secim" role="group" aria-labelledby="titizlik-etiket">
+        ${E.toleranslar.map(([c, ad]) => `<button data-tol="${c}" aria-pressed="${ayarlar.tolerans === c}">${E.tolerans(ad, c)}</button>`).join('')}
       </div>
     </div>
-    <h2 class="ara">Ses</h2>
+    <h2 class="ara">${E.ses}</h2>
     <div class="bolum">
-      <label class="alan" for="kendi">Kendi partin <span class="deger">${duzey(ayarlar.kendi)}</span></label>
+      <label class="alan" for="kendi">${E.kendiPartin} <span class="deger">${duzey(ayarlar.kendi)}</span></label>
       <input id="kendi" type="range" min="0" max="1" step="0.05" value="${ayarlar.kendi}">
-      <label class="alan" for="diger">Diğer partiler <span class="deger">${duzey(ayarlar.diger)}</span></label>
+      <label class="alan" for="diger">${E.digerPartiler} <span class="deger">${duzey(ayarlar.diger)}</span></label>
       <input id="diger" type="range" min="0" max="1" step="0.05" value="${ayarlar.diger}">
-      ${o.partiler.some((p) => p.eslik) ? `<label class="alan" for="piyano">Piyano eşliği <span class="deger">${duzey(ayarlar.piyano)}</span></label>
+      ${o.partiler.some((p) => p.eslik) ? `<label class="alan" for="piyano">${E.piyano} <span class="deger">${duzey(ayarlar.piyano)}</span></label>
       <input id="piyano" type="range" min="0" max="1" step="0.05" value="${ayarlar.piyano}">` : ''}
-      ${sesVar ? `<label class="alan" for="eslik">Çalışma sesi <span class="deger">${duzey(ayarlar.eslik)}${ayarlar.tempo !== 100 ? `, %${ayarlar.tempo} hızda, perdesi korunur` : ''}</span></label>
+      ${sesVar ? `<label class="alan" for="eslik">${E.calismaSesi} <span class="deger">${duzey(ayarlar.eslik)}${ayarlar.tempo !== 100 ? E.calismaSesiHiz(ayarlar.tempo) : ''}</span></label>
       <input id="eslik" type="range" min="0" max="1" step="0.05" value="${ayarlar.eslik}">` : ''}
-      ${!o.kayittan ? anahtar('metronom', 'Metronom', ayarlar.metronom) : ''}
-      ${anahtar('oktav', 'Oktav farkını hata sayma', ayarlar.oktavAffet)}
-      ${anahtar('kulaklik', 'Kulaklık takılı', ayarlar.kulaklik)}
-      <p class="alt">Kulaklık yoksa söylerken kendi partin çalmaz; mikrofon yalnız seni duysun. Kablolu kulaklıkla ölçüm daha doğru olur.</p>
-      <details><summary>Gecikme ayarı</summary>
-        <label class="alan" for="gecikme">Gecikme <span class="deger">${ayarlar.gecikmeMs} ms</span></label>
+      ${!o.kayittan ? anahtar('metronom', E.metronom, ayarlar.metronom) : ''}
+      ${anahtar('oktav', E.oktav, ayarlar.oktavAffet)}
+      ${anahtar('kulaklik', E.kulaklik, ayarlar.kulaklik)}
+      <p class="alt">${E.kulaklikNot}</p>
+      <details><summary>${E.gecikmeAyari}</summary>
+        <label class="alan" for="gecikme">${E.gecikme} <span class="deger">${E.ms(ayarlar.gecikmeMs)}</span></label>
         <input id="gecikme" type="range" min="0" max="400" step="10" value="${ayarlar.gecikmeMs}">
-        <p class="alt">Kulaklığı çıkar, telefonu sessiz bir odada bırak ve Ölç'e dokun: birkaç saniye kısa bipler çalar, mikrofon ne kadar geç duyduğunu ölçer.</p>
-        <button class="dugme ikincil" id="gecikme-olc">Gecikmeyi ölç</button>
-        <p class="alt">Çizgin notalardan hep sonra geliyorsa artır, önce geliyorsa azalt. Bluetooth kulaklıkta çoğu zaman 250–350 ms uyar.</p>
+        <p class="alt">${E.gecikmeOlcNot}</p>
+        <button class="dugme ikincil" id="gecikme-olc">${E.gecikmeOlc}</button>
+        <p class="alt">${E.gecikmeElleNot}</p>
       </details>
     </div>
-    <p><button class="dugme yalin" id="sil" style="color:var(--uzak);padding:0">Eseri bu cihazdan sil</button></p>
+    <p><button class="dugme yalin" id="sil" style="color:var(--uzak);padding:0">${E.sil}</button></p>
     <div class="alt-cubuk"><div class="ic">
-      <button class="dugme ikincil" id="dinle">Dinle</button>
-      <button class="dugme birincil" id="soyle">Söyle</button>
+      <button class="dugme ikincil" id="dinle">${E.dinle}</button>
+      <button class="dugme birincil" id="soyle">${E.soyle}</button>
     </div></div>
   `)
   on('#geri', 'click', () => { secim = null; void kitaplik() })
   on('#sil', 'click', async () => {
-    if (!confirm(`${o.baslik} bu cihazdan silinsin mi? Skorların da silinir.`)) return
-    await db.eserSil(s.eser.id); secim = null; bildir('Eser silindi.'); await kitaplik()
+    if (!confirm(E.silOnay(o.baslik))) return
+    await db.eserSil(s.eser.id); secim = null; bildir(E.silindi); await kitaplik()
   })
-  app().querySelectorAll<HTMLButtonElement>('.parti').forEach((b) => b.addEventListener('click', () => {
-    s.parti = b.dataset.parti!; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani()
-  }))
+  const partiSec = (id: string) => { s.parti = id; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani() }
+  const partiDugmeleri = [...app().querySelectorAll<HTMLButtonElement>('.parti')]
+  partiDugmeleri.forEach((b, i) => {
+    b.addEventListener('click', () => partiSec(b.dataset.parti!))
+    // Radyo grubu: oklarla parti değişir (WAI-ARIA radio group); grup tek Tab durağıdır
+    b.addEventListener('keydown', (e) => {
+      const yon = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+      if (!yon) return
+      e.preventDefault()
+      const sonraki = partiDugmeleri[(i + yon + partiDugmeleri.length) % partiDugmeleri.length]
+      sonraki.focus(); partiSec(sonraki.dataset.parti!)
+    })
+  })
   const aralik = (id: string, fn: (v: number) => void) => on(id, 'change', (e) => { fn(Number((e.target as HTMLInputElement).value)); ayarKaydet(); void eserEkrani() })
   aralik('#tempo', (v) => { ayarlar.tempo = v })
   const dt = new DokunTempo()
   on('#dokun-tempo', 'click', (e) => {
     const bpm = dt.dokun(performance.now() / 1000)
     const b = e.currentTarget as HTMLButtonElement
-    if (isNaN(bpm)) { b.textContent = `Dokunmaya devam et (${dt.sayi})`; return }
+    if (isNaN(bpm)) { b.textContent = E.dokunDevam(dt.sayi); return }
     if (o.tempo > 0) ayarlar.tempo = Math.min(130, Math.max(40, Math.round(bpm / o.tempo * 20) * 5))
-    b.textContent = `${Math.round(bpm)} vuruş/dk, tempo %${ayarlar.tempo}`
+    b.textContent = E.dokunSonuc(Math.round(bpm), ayarlar.tempo)
     ayarKaydet()
     const r = document.querySelector<HTMLInputElement>('#tempo'); if (r) r.value = String(ayarlar.tempo)
   })
@@ -292,16 +367,16 @@ async function eserEkrani() {
   aralik('#eslik', (v) => { ayarlar.eslik = v })
   aralik('#gecikme', (v) => { ayarlar.gecikmeMs = v })
   on('#gecikme-olc', 'click', async () => {
-    const d = $<HTMLButtonElement>('#gecikme-olc'); d.disabled = true; d.textContent = 'Dinliyor…'
+    const d = $<HTMLButtonElement>('#gecikme-olc'); d.disabled = true; d.textContent = E.dinliyor
     try {
       const ms = await gecikmeOlc()
-      if (ms < 0) bildir('Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene.')
+      if (ms < 0) bildir(E.gecikmeOlculemedi)
       else {
         ayarlar.gecikmeMs = Math.round(ms / 10) * 10; ayarKaydet()
-        bildir(`Gecikme ${ms} ms ölçüldü ve ayarlandı.`); return eserEkrani()
+        bildir(E.gecikmeOlculdu(ms)); return eserEkrani()
       }
-    } catch (e) { bildir(e instanceof MikrofonIzniYok ? 'Ölçüm için mikrofon izni gerekli. Adres çubuğundaki kilit simgesinden mikrofona izin ver.' : (e as Error).message) }
-    d.disabled = false; d.textContent = 'Gecikmeyi ölç'
+    } catch (e) { bildir(e instanceof MikrofonIzniYok ? E.gecikmeIzin : (e as Error).message) }
+    d.disabled = false; d.textContent = E.gecikmeOlc
   })
   on('#ilk', 'change', (e) => { s.ilk = Number((e.target as HTMLSelectElement).value); if (s.son < s.ilk) s.son = s.ilk; void eserEkrani() })
   on('#son', 'change', (e) => { s.son = Number((e.target as HTMLSelectElement).value); if (s.ilk > s.son) s.ilk = s.son; void eserEkrani() })
@@ -314,7 +389,7 @@ async function eserEkrani() {
   on('#soyle', 'click', () => void calis(false))
 }
 
-function duzey(g: number) { return g <= 0.01 ? 'Kapalı' : `%${Math.round(g * 100)}` }
+function duzey(g: number) { return g <= 0.01 ? M.genel.kapali : M.eser.duzey(g) }
 function anahtar(id: string, ad: string, acik: boolean) {
   return `<label class="anahtar" for="${id}"><span>${ad}</span><input type="checkbox" role="switch" id="${id}" ${acik ? 'checked' : ''}></label>`
 }
@@ -329,7 +404,7 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
   const anahtar = `${id}|${tempo}`
   const var_ = esnetmeOnbellegi.get(anahtar)
   if (var_) return var_
-  bildir(`Çalışma sesi %${tempo} hıza ayarlanıyor…`)
+  bildir(M.calisma.esnetiliyor(tempo))
   await new Promise((r) => setTimeout(r, 30))
   const c = await sesHazirla()
   // Önce 22,05 kHz tek kanala indir: esnetme 2–4 kat hızlanır, çalışma için ses kalitesi yeterli
@@ -347,8 +422,16 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
 
 async function calis(dinle: boolean) {
   const s = secim!
+  // Hazırlık (kayıt çözme, esnetme) birkaç saniye sürebilir: düğmeler kilitlenir, basılan "Hazırlanıyor…" der.
+  // Böylece ikinci dokunuş ikinci bir oturum başlatmaz.
+  const dugmeler = [...app().querySelectorAll<HTMLButtonElement>('#dinle, #soyle, #tekrar')]
+  const basilan = app().querySelector<HTMLButtonElement>(dinle ? '#dinle' : '#soyle, #tekrar')
+  const eskiAd = basilan?.textContent ?? ''
+  dugmeler.forEach((d) => { d.disabled = true })
+  if (basilan) { basilan.textContent = M.genel.hazirlaniyor; basilan.setAttribute('aria-busy', 'true') }
+  const geriAl = () => { dugmeler.forEach((d) => { d.disabled = false }); if (basilan) { basilan.textContent = eskiAd; basilan.removeAttribute('aria-busy') } }
   // Ses bağlamı dokunuşun içinde başlatılmalı (iOS)
-  try { await sesHazirla() } catch { bildir('Ses başlatılamadı. Sayfayı yenileyip yeniden dene.'); return }
+  try { await sesHazirla() } catch { geriAl(); bildir(M.calisma.sesBaslamadi); return }
   const calisma = new Calisma(s.eser.nota, s.parti, ayarlar.tempo, s.ilk, s.son, ayarlar.tolerans, ayarlar.oktavAffet)
   const hoparlor = !dinle && !ayarlar.kulaklik
   let eslik: AudioBuffer | null = null
@@ -356,7 +439,7 @@ async function calis(dinle: boolean) {
     try {
       eslik = await sesCoz(s.eser.ses.veri)
       if (ayarlar.tempo !== 100) eslik = await esnetilmis(s.eser.id, eslik, ayarlar.tempo)
-    } catch { bildir('Çalışma sesi bu tarayıcıda açılamadı; yerine notalardan üretilen ses çalacak.') }
+    } catch { bildir(M.calisma.eslikAcilamadi) }
   }
   // Ek görev 3 §4: ayrı parti kayıtları. Dinlerken ve kulaklıkla söylerken kendi partin de kendi kaydından çalar;
   // hoparlörle söylerken kendi kaydın çalmaz, öbür partiler gerçek kayıtlarından çalar.
@@ -376,7 +459,10 @@ async function calis(dinle: boolean) {
   let puanNedeni = ''
   let sonCent = NaN
   const notalar = calisma.notalar()
-  const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string]>
+  const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string, boolean?]>
+  // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
+  const guvensiz = new Set(olculer.flatMap((o, i) => (o[3] === false ? [i + 1] : [])))
+  const griEtiketler = olculer.filter((o) => o[3] === false && o[1] > calisma.baslangic + 1e-6 && o[0] < calisma.bitis - 1e-6).map((o) => o[2]).join(',')
   const yeni = new Oturum({
     calisma, dinle,
     kendi: dinle ? Math.max(ayarlar.kendi, 0.6) : hoparlor ? 0 : ayarlar.kendi,
@@ -389,9 +475,9 @@ async function calis(dinle: boolean) {
     hoparlor,
     hoparlorDurumu: (durum, yok) => {
       puanYok = yok
-      if (yok) puanNedeni = durum.startsWith('Ses yolu') ? `${durum}.` : ''
+      if (yok) puanNedeni = durum === M.calisma.sesYoluDegisti ? `${durum}.` : ''
       const el = document.getElementById('durum')
-      if (el) el.textContent = hoparlor ? `Hoparlör modu: ${durum.replace(/\.$/, '')}. Kendi partin çalmaz.` : durum
+      if (el) el.textContent = hoparlor ? M.calisma.hoparlorDurum(durum.replace(/\.$/, '')) : durum
     },
     olcum: (t, midi, guv = true) => {
       const d = calisma.ornekEkleG(t, midi, guv)
@@ -404,14 +490,15 @@ async function calis(dinle: boolean) {
   oturum = yeni
   const partiAdi = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? ''
   ekran('calisma', `
-    <div class="ust"><button class="geri" id="geri" aria-label="Durdur ve geri dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? 'Dinliyorsun' : 'Söylüyorsun'}${ayarlar.tempo !== 100 ? `, %${ayarlar.tempo} hız` : ''}</div></div>
+    <div class="ust"><button class="geri" id="geri" aria-label="${M.calisma.geri}">${GERI_SIMGESI}</button>
+      <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? M.calisma.dinliyorsun : M.calisma.soyluyorsun}${ayarlar.tempo !== 100 ? M.calisma.hiz(ayarlar.tempo) : ''}</div></div>
       <div class="alt" id="olcu" aria-live="off"></div></div>
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
-    <canvas class="serit" id="serit" aria-label="Kayan porte: hedef notalar ve senin sesin"></canvas>
-    <div class="gosterge"><span class="alt" id="durum">${dinle ? 'Kendi partin önde çalıyor.' : hoparlor ? 'Hoparlör modu: ses ayarlanıyor… Kısa bir tarama sesi duyacaksın.' : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
+    <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}"></canvas>
+    <div class="gosterge"><span class="alt" id="durum">${dinle ? M.calisma.kendiOnde : hoparlor ? M.calisma.hoparlorAyar : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
+    <div class="alt" id="oturmadi" aria-live="polite"></div>
     <div class="ilerleme"><div id="ilerleme"></div></div>
-    <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? 'Durdur' : 'Bitir'}</button></div></div>
+    <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? M.calisma.durdur : M.calisma.bitir}</button></div></div>
   `)
   on('#geri', 'click', () => { yeni.durdur(); oturum = null; void eserEkrani() })
   on('#bitir', 'click', () => bitir(true))
@@ -420,9 +507,9 @@ async function calis(dinle: boolean) {
   } catch (e) {
     yeni.durdur(); oturum = null
     const ad = (e as Error).name
-    bildir(ad === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin ver, sonra yeniden dene.'
-      : ad === 'NotFoundError' ? 'Mikrofon bulunamadı. Kulaklığın mikrofonunu tak ya da telefonun kendi mikrofonunu dene.'
-      : (e as Error).message || 'Başlatılamadı. Sayfayı yenileyip yeniden dene.')
+    bildir(ad === 'NotAllowedError' ? M.calisma.mikIzinYok
+      : ad === 'NotFoundError' ? M.calisma.mikYok
+      : (e as Error).message || M.calisma.baslatilamadi)
     return eserEkrani()
   }
   ;(window as unknown as { __nuTestBasladi?: (b: unknown) => void }).__nuTestBasladi?.({
@@ -446,9 +533,11 @@ async function calis(dinle: boolean) {
     const son = yeni.eserZamani()
     yeni.durdur(); oturum = null
     if (dinle) return void eserEkrani()
-    if (puanYok) { bildir(puanNedeni || 'Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.'); return void eserEkrani() }
+    if (puanYok) { bildir(puanNedeni || M.calisma.puanYok); return void eserEkrani() }
+    // K-023: telefonun sesi koristin sesinden güçlüyse doğru notalar duyulmayabilir; puan gösterilmez
+    if (hoparlor && !calisma.hoparlorPuanGuvenilir()) { bildir(M.calisma.puanYankiBaskin); return void eserEkrani() }
     if (son - calisma.baslangic < 1.5 || calisma.ornekSayisi === 0) {
-      bildir('Değerlendirmek için biraz daha uzun söyle.')
+      bildir(M.calisma.kisaKayit)
       return void eserEkrani()
     }
     void sonucHesapla(calisma, elle ? son : calisma.bitis)
@@ -474,6 +563,11 @@ async function calis(dinle: boolean) {
       g.beginPath(); g.moveTo(0, y(m)); g.lineTo(W, y(m)); g.stroke()
       g.fillStyle = renkler.soluk; g.fillText(perdeAdi(m), 4, y(m) - 3)
     }
+    // kayda oturmayan ölçüler: soluk zemin
+    for (const [b, e, , guv] of olculer) {
+      if (guv !== false || e < now - once || b > now + sonra) continue
+      g.globalAlpha = 0.12; g.fillStyle = renkler.soluk; g.fillRect(x(b), 0, x(e) - x(b), H); g.globalAlpha = 1
+    }
     // ölçü çizgileri
     g.strokeStyle = renkler.cizgi; g.lineWidth = 1
     for (const [b] of olculer) { const xx = x(b); if (xx >= 0 && xx <= W) { g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke() } }
@@ -482,8 +576,9 @@ async function calis(dinle: boolean) {
       const st = notalar[i], du = notalar[i + 1], m = notalar[i + 2]
       if (st > now + sonra || st + du < now - once) continue
       const x0 = x(st), x1 = x(st + du)
-      g.fillStyle = st <= now && now < st + du ? renkler.vurgu : renkler.hedef
-      g.globalAlpha = 0.85
+      const gri = guvensiz.has(notalar[i + 3])
+      g.fillStyle = gri ? renkler.soluk : st <= now && now < st + du ? renkler.vurgu : renkler.hedef
+      g.globalAlpha = gri ? 0.35 : 0.85
       g.beginPath(); g.roundRect(x0, y(m) - satir * 0.45, Math.max(4, x1 - x0 - 2), satir * 0.9, 5); g.fill()
       g.globalAlpha = 1
       g.fillStyle = renkler.metin; g.fillText(perdeAdi(m), x0 + 3, y(m) - satir * 0.5 - 3)
@@ -503,7 +598,11 @@ async function calis(dinle: boolean) {
       const vurus = yeni.onSayimSn > 0 ? yeni.onSayimSn / Math.max(1, Math.round(yeni.onSayimSn / 0.5)) : 0.5
       sayim.textContent = String(Math.max(1, Math.ceil((calisma.baslangic - now) / Math.max(0.2, vurus))))
     } else sayim.textContent = ''
-    $('#olcu').textContent = now >= calisma.baslangic ? `Ölçü ${calisma.olcuEtiketi(now)}` : ''
+    $('#olcu').textContent = now >= calisma.baslangic ? M.calisma.olcu(calisma.olcuEtiketi(now)) : ''
+    const simdiki = olculer.findIndex(([b, e]) => now >= b && now < e) + 1
+    const oturmadi = now >= calisma.baslangic && guvensiz.has(simdiki) ? M.calisma.oturmadi : ''
+    const ot = $('#oturmadi')
+    if (ot.textContent !== oturmadi) ot.textContent = oturmadi
     const cent = $('#cent')
     if (!dinle && !isNaN(sonCent)) {
       cent.textContent = `${sonCent >= 0 ? '+' : '−'}${Math.abs(Math.round(sonCent))}¢`
@@ -522,7 +621,7 @@ async function sonucHesapla(calisma: Calisma, bitisAni: number) {
   const s = secim!
   const r = JSON.parse(calisma.degerlendir(bitisAni)) as Rapor
   if (r.puanGosterilir === false) {
-    bildir(`Notaların yalnız %${Math.round((r.degerlendirilenOran ?? 0) * 100)}'i hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`)
+    bildir(M.sonuc.puanVerilmedi(Math.round((r.degerlendirilenOran ?? 0) * 100)))
     return void eserEkrani()
   }
   sonRapor = r
@@ -538,29 +637,30 @@ async function sonucHesapla(calisma: Calisma, bitisAni: number) {
 
 function sonucEkrani() {
   const r = sonRapor!, s = secim!
+  const S = M.sonuc
   const pct = Math.round(r.genel * 100)
-  const C = 2 * Math.PI * 88
   const zor = r.zor
-  const aralikMetni = zor.length === 0 ? '' : (() => {
-    const a = Math.min(...zor.map((m) => m.sira)), b = Math.max(...zor.map((m) => m.sira))
-    return a === b ? `${s.ozet.olculer[a - 1]}. ölçü` : `${s.ozet.olculer[a - 1]}–${s.ozet.olculer[b - 1]}. ölçüler`
-  })()
+  const aralikMetni = zor.length === 0 ? '' : olcuAraligi(
+    s.ozet.olculer[Math.min(...zor.map((m) => m.sira)) - 1], s.ozet.olculer[Math.max(...zor.map((m) => m.sira)) - 1])
   const temiz = r.olculer.filter((m) => m.dogruluk >= 0.8).length
+  const degerlendirilen = r.degerlendirilenOran ?? 1
   ekran('sonuc', `
-    <div class="ust"><button class="geri" id="geri" aria-label="Esere dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="bosluk ust-baslik">${esc(r.parti)}</h1></div>
-    <p class="yuzde" id="yuzde"><span class="gorunmez">Genel sonuç: </span>%${pct}</p>
-    <p>${esc(hukum(r.genel))} ${r.olculer.length ? `${r.olculer.length} ölçünün ${temiz} tanesinde perde yerindeydi.` : ''}</p>
-    ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">Bu partideki en iyi sonucun.</p>` : ''}
+    <div class="ust"><button class="geri" id="geri" aria-label="${S.geri}">${GERI_SIMGESI}</button><h1 class="bosluk ust-baslik">${esc(r.parti)}</h1></div>
+    <p class="yuzde" id="yuzde"><span class="gorunmez">${S.genel}</span>%${pct}</p>
+    <p>${esc(S.hukum(r.genel))} ${r.olculer.length ? S.temizOlcu(r.olculer.length, temiz) : ''}</p>
+    ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">${S.enIyi}</p>` : ''}
     ${r.egilimMetni ? `<div class="not-kutusu">${esc(r.egilimMetni)}</div>` : ''}
-    ${(r.degerlendirilenOran ?? 1) < 0.999 ? `<div class="not-kutusu">Hoparlör yüzünden notaların %${Math.round(100 - (r.degerlendirilenOran ?? 1) * 100)}'i güvenle değerlendirilemedi. Puan yalnız değerlendirilen %${Math.round((r.degerlendirilenOran ?? 1) * 100)}'ten hesaplandı. Tam değerlendirme için kulaklık tak.</div>` : ''}
-    ${r.sesliOran < 0.45 ? `<div class="not-kutusu">Mikrofon seni notaların yalnız %${Math.round(r.sesliOran * 100)}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</div>` : ''}
-    <h2 class="ara">Ölçüler</h2>
-    <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="Ölçü ${esc(m.etiket)}: yüzde ${Math.round(m.dogruluk * 100)}. Yalnız bu ölçüyü çalış"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 10%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
-    <p class="alt">Bir ölçüye dokun, yalnız onu çalış.</p>
-    ${zor.length ? `<button class="dugme ikincil tam" id="zor">Zor yerleri çalış: ${esc(aralikMetni)}</button>` : ''}
-    <p><button class="dugme ikincil tam" id="paylas">Sonucumu şefe gönder</button></p>
-    <p class="gizlilik">Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.</p>
-    <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">Tekrar söyle</button></div></div>
+    ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
+    ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
+    ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
+    ${r.sesliOran < 0.45 ? `<div class="not-kutusu">${S.azDuyuldu(Math.round(r.sesliOran * 100))}</div>` : ''}
+    <h2 class="ara">${S.olculer}</h2>
+    <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="${esc(S.olcuEtiketi(m.etiket, Math.round(m.dogruluk * 100)))}"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 10%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
+    <p class="alt">${S.olcuIpucu}</p>
+    ${zor.length ? `<button class="dugme ikincil tam" id="zor">${esc(S.zorYerler(aralikMetni))}</button>` : ''}
+    <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
+    <p class="gizlilik">${S.gonderNot}</p>
+    <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">${S.tekrar}</button></div></div>
   `)
   on('#geri', 'click', () => void eserEkrani())
   on('#tekrar', 'click', () => void calis(false))
@@ -573,28 +673,31 @@ function sonucEkrani() {
   on('#paylas', 'click', async () => {
     const parti = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? r.parti
     const tumu = s.ilk === 1 && s.son === s.ozet.olculer.length
+    const K = M.kart
     const kart = kartCiz({
-      eser: s.ozet.baslik, parti, aralik: tumu ? null : `Ölçü ${s.ozet.olculer[s.ilk - 1]}–${s.ozet.olculer[s.son - 1]}`,
-      genel: r.genel, zor: r.zor, tarih: new Date(),
-      egilim: r.egilimCent == null ? null : r.egilimCent <= -12 ? `Genelde ${Math.round(-r.egilimCent)} cent pes` : r.egilimCent >= 12 ? `Genelde ${Math.round(r.egilimCent)} cent tiz` : 'Perde ne pes ne tiz',
+      eser: s.ozet.baslik, parti, aralik: tumu ? null : olcuAraligi(s.ozet.olculer[s.ilk - 1], s.ozet.olculer[s.son - 1]),
+      genel: r.genel, zor: r.zor, tarih: new Date(), olcuOrani: r.degerlendirilenOlcuOrani,
+      egilim: r.egilimCent == null ? null : r.egilimCent <= -12 ? K.egilimPes(Math.round(-r.egilimCent)) : r.egilimCent >= 12 ? K.egilimTiz(Math.round(r.egilimCent)) : K.egilimDengede,
     })
-    const metin = `${s.ozet.baslik}, ${parti}: %${pct}` + (r.zor.length ? `. Zorlandığım ölçüler: ${r.zor.map((m) => m.etiket).join(', ')}` : '')
+    const metin = S.paylasimMetni(s.ozet.baslik, parti, pct, r.zor.map((m) => m.etiket))
     const sonuc = await kartPaylas(kart, metin)
-    if (sonuc === 'indirildi') bildir('Sonuç kartı indirildi. WhatsApp\'tan gönderebilirsin.')
+    if (sonuc === 'indirildi') bildir(S.kartIndirildi)
   })
 }
-
-function hukum(a: number) { return a >= 0.9 ? 'Temiz söyledin.' : a >= 0.75 ? 'İyi gidiyor.' : a >= 0.55 ? 'Yerine oturuyor.' : 'Bu bölüme biraz daha zaman ver.' }
 
 // ------------------------------------------------------------------ başlangıç
 
 export async function baslat() {
-  ayarlar = { ...db.VARSAYILAN_AYARLAR, ...(await db.oku<Partial<Ayarlar>>('ayarlar', {})) }
+  const kayitli = await db.oku<Partial<Ayarlar>>('ayarlar', {})
+  if ((kayitli.ayarSurumu ?? 1) < 2) delete kayitli.oktavAffet // K-018: oktav varsayılanı artık "hata"
+  ayarlar = { ...db.VARSAYILAN_AYARLAR, ...kayitli, ayarSurumu: 2 }
+  // Kitaplık çizilmeden önce bakılır: ilk açılışta kullanıcı hemen paket açarsa Yenilikler o eserin üstüne çıkmasın
+  const eserVardi = (await db.eserler().catch(() => [])).length > 0
   await kitaplik()
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {
     await db.yaz('gorulenSurum', __SURUM__)
-    if (gorulen !== null || (await db.eserler()).length > 0) yenilikleriGoster()
+    if (gorulen !== null || eserVardi) yenilikleriGoster()
   }
 }

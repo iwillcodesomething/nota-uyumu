@@ -98,3 +98,43 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Ürün zinciri 2.1 (kendi parti çalmaz, sentez tınısı tasarlandı) + 2.2 (kalibrasyon) + 2.3 (ham mikrofon) + 2.5 (hedefi bilen perde, oktav adaylarıyla). 2.4 yankı silici (PBFDAF) yazıldı, ölçüldü, **ürüne bağlanmadı**: 2.5'in üstüne eklendiğinde hiçbir koşulda iyileştirmedi, yüksek seste haksız cezayı artırdı (`docs/HOPARLOR.md`, katman tablosu). Platformun konuşma yankı engelleyicisi kapalı.
 - **Puan vermeme (2.9):** Kalibrasyon gürültülü ortam ya da "yüksek ses + yankılı salon" bulursa, ya da söylerken ses yolu değişirse o oturumda puan verilmez, canlı perde çalışma modu olarak sürer ve neden söylenir. Kural tek yerde: `Kalibrasyon.Sonuc.puanYok`.
 - **Web'de iş parçacığı:** AudioWorklet mikrofonu yakalar; değerlendirme (ortak Kotlin çekirdeği) sayfa iş parçacığında, worklet'in gönderdiği bloklarla çalışır. Çalma önceden üretilmiş tampondan yapıldığı için analiz sesi takıltmaz. Çekirdeği worklet kapsamına taşımak paket boyutunu iki kez yükler ve iOS'ta worklet içinde Kotlin/JS çalışma zamanı denenmedi. Ölçülen yük: işlem/ses oranı 0,06 (Chromium, test makinesi); Android emülatörde 0,019, JVM'de 0,006.
+
+## K-018 — Oktav farkı varsayılan olarak hata (01.12.2026)
+
+- **Karar:** Partisini bir oktav aşağıda ya da yukarıda söyleyen korist, varsayılan ayarda "yanlış" alır ve "bir oktav aşağıda/yukarıda söyledin" uyarısını görür. Ayarlardan "Oktav farkını affet" açılabilir (ör. bir erkek, kadın partisini çalışırken).
+- **Gerekçe:** Koroda partinin kendi oktavında söylenmesi esastır. Oktavı affetmek yanlış öğrenmeye yol açar: korist provada da aynı oktavda söyler ve armoni bozulur (GOREV-3-EK §1.4).
+- **Geçiş:** Eski sürümlerde ayar varsayılan olarak "affet" idi ve kaydedilmiş ayarlarda bu değer duruyordu. Eski değer okunmaz (Android `octave2` anahtarı, web `ayarSurumu: 2`). Böylece güncelleme sonrası herkes yeni varsayılanla başlar, isteyen ayarı yeniden açar.
+
+## K-019 — Form işaretleri: uygulamada yazı okuma yok, düzeltme form düzenleyiciyle (01.12.2026)
+
+- **Karar:** Telefonda form, homr çıktısı ve görüntüden simge bulmayla okunur. "D.S.", "Fine", "To Coda" gibi yazılı işaretler için telefona yazı okuma (Tesseract4Android) eklenmez. Okunamayan işaret, eser hazırlarken form düzenleyiciyle düzeltilir.
+- **Gerekçe:** Yazı okuma yerel ölçümde 45 işaretten 3'ünü ek olarak buluyor (41 → 44). Bunun için APK'ya yaklaşık 20–30 MB kitaplık ve dil verisi eklenirdi. Form zaten eser başına bir kez, şef tarafından ve sade cümleyle gösterilerek kontrol ediliyor; düzenleyiciyle düzeltme birkaç saniye sürer.
+- **Yeniden değerlendirme:** Cihaz testinde (CIHAZ-TESTI-20DK 1.3) formu düzeltmek sık gerekiyorsa telefona yazı okuma eklenir.
+
+## K-020 — "Doğru söylenmiş kayıt" ölçümü hakemden geçen notalarda (01.12.2026)
+
+- **Karar:** Gerçek kayıtlarla puanlama ölçütleri yalnız kaydın notaya uyduğu doğrulanmış notalarda hesaplanır (GOREV-3-EK §1.3). Hakem, yazılı perdenin kayıttaki harmonik enerjisine bakar; perde ölçerden bağımsızdır. Sınıflar: uyuyor, okuma hatası, hizalama hatası, kaydı söyleyenin sapması, düzenleme farkı, belirsiz.
+- **Gerekçe:** Referans kayıtlar insan sesi ve hatasız değil. Hatalı referansa göre ayar yapmak sistemi bozar. Hakem ölçerden bağımsız olduğu için "ölçer yanıldı" ile "kaydı söyleyen farklı söyledi" ayrılır (ör. Kızılcıklar Soprano kaydında arka planda bas partisi duyuluyor; ölçer ona kayıyor, şarkıcı doğru söylüyor).
+- **Eşikler:** yazılı perde, ±7 yarım ses içindeki en güçlü perdenin en az %70'i kadar güçlüyse "uyuyor"; en güçlü aday notaların ortanca düzeyinin %15'inden zayıfsa "belirsiz". Eşik, temiz kayıtta (Bisiklet Bas) notaların %98'ini "uyuyor" sayacak biçimde seçildi.
+
+## K-021 — Form düzenleyici yalnız Android'de, web formu gösterir (01.12.2026)
+
+- **Karar:** Tekrar, dolap, segno, Coda, D.S./D.C. ve Fine işaretleri Android'deki "Formu düzelt" ekranında düzeltilir. Düzeltilen form `kaynak: "kullanici"` ile esere ve Koro Paketi'ne yazılır. Web oynatıcı formu sade metinle ve çalınma sırasıyla gösterir, bu sırayla dinletir ve puanlar; formu değiştirmez.
+- **Neden web'de düzenleyici yok:** Web oynatıcı eser hazırlamaz (K-005); paket açar, paket üretmez ve kimseye geri göndermez. Bir koristin telefonunda yapılan düzeltme şefe ve öbür koristlere ulaşmaz; aynı paketle herkes başka sırayla çalışır ve sonuç kartları karşılaştırılamaz. Form, paketi hazırlayan şefin işidir. Web'de yanlış görülen formu korist şefe söyler, şef Android'de düzeltip paketi yeniden gönderir. Web ekranı da bunu söyler.
+- **Çalınma sırası:** Android ve web, dinleme, söyleme ve puanlamada `Score.formaGoreAc` ile açılmış eseri kullanır. Ölçü aralığı seçimi bu sıradadır (tekrarlanan ölçü listede birden çok kez görünür). Kayda göre zamanlanmış eserde ölçüler zaten kayıttaki sırada açıktır; orada form gösterilmez, düzeltilmez.
+- **D.S./D.C. sonrası tekrarlar:** Seçim yoksa çalma baskı kuralıyla yapılır (dönüşte tekrar yok, son dolap), kayıt hizalaması iki yorumu da dener. Kullanıcı düzenleyicide seçtiyse (`donusteTekrar`) çalma ve hizalama yalnız onu kullanır.
+- **Denetim:** Tutarsız form kaydedilmez (tekrar başından sonra tekrar sonu yok, tekrarsız dolap, segnosuz D.S., Coda'sız "Coda'ya git" vb.). Kurallar çekirdekte (`FormDuzenleyici.denetle`), metinler `strings.xml`'de.
+- **Parti kayıtları:** Ayrı parti kayıtları çalınma sırasına göre yerleştirilir. Form değişince eski yerleşim tutmaz; kayıtlar kaldırılır ve kullanıcıya yeniden eklemesi söylenir.
+
+## K-022 — Hoparlör modunda gerçek sese göre eşikler ve sert sınır eğrisi (01.12.2026)
+
+- **Karar:** Hoparlörle söylemede (kulaklıksız) hedefi bilen perde ölçerin iki eşiği gerçek korist sesine göre gevşetildi: tabana göre kanıt 15 → 10 dB, alt harmonik bütünlüğü %75 → %50. Puanlamada hoparlör modunda sert sınır eğrisi kullanılır: tolerans (35 cent) ile iki katı (70 cent) arasında puan doğrusal olarak 0'a iner, 70 cent ve üstü yanlış. Kulaklıkla çalışmada PUANLAMA.md'deki yumuşak sınır (35–80 cent) geçerli.
+- **Gerekçe (ölçüm):** Gerçek Bisiklet Bas sesiyle, sentezlenen öbür partiler hoparlörden çalarken eski eşikler doğru söylenen notaların çoğunu "ses yok" sayıyordu (sessiz odada haksız ceza %16,7). Yeni eşiklerle %2,7. Puanlama sözleşmesindeki yumuşak sınır (01.12, K-018 ile aynı gün), hedefi bilen ölçerin büyük sapmaları küçük ölçmesi yüzünden sentetik deneyde yanlışı doğru saymayı %0'dan %10–16'ya çıkarmıştı; sert eğriyle yeniden %0. Sentetik deney (6 koşul, gerçekçi dağılım): haksız ceza %0, yanlışı doğru %0, puan farkı %95 ≤ 4,3. Gerçek sesle yanlışı doğru sayma bütün koşullarda %0.
+- **Açık kalan (ENGEL):** gerçek sesle orta ve yüksek hoparlör sesinde haksız ceza %11–39. Üç deneme yapıldı (eşikler, eğri, kanıt payı); sayısal oda modeli gerçek odayı tam temsil etmeyebilir. Sonraki adım: iki cihazlı gerçek test (CIHAZ-TESTI-20DK §3) ve gerekirse kalibrasyonun "puan verme" eşiğini daraltmak.
+
+## K-023 — Hoparlörle söylemede, koristin sesi telefonun yankısından güçlü değilse puan gösterilmez (01.12.2026)
+
+- **Karar:** Hoparlör oturumunda her karede (söylenmesi gereken nota varken) mikrofon gücünün beklenen yankı gücüne oranı ölçülür (80 Hz – 5 kHz). Oturum sonunda bu oranın medyanı 0 dB'nin altındaysa puan gösterilmez; uygulama "Telefonun sesi senin sesinden yüksek geldi, puan verilmedi. Telefonun sesini kıs ya da kulaklık tak." der. Kalibrasyondaki kapı (gürültülü oda, yankılı salonda yüksek ses) olduğu gibi kalır. Kulaklıkta kapı açıktır.
+- **Gerekçe (ölçüm):** K-022'den sonra gerçek sesle orta ve yüksek seste haksız ceza %14–59 kalmıştı ve ürün bu koşullarda puan veriyordu (UYUM #196 ihlali). Kalibrasyon yalnız yankıyı ölçer, koristin ne kadar yüksek söylediğini bilmez; haksız ceza ise tam bu orana bağlı. Ölçülen oran (dB): sessiz oda +1,1…+5,3 (sentez, 4 parti), +4,7 (gerçek ses); orta ses −1,0…−2,9 ve −1,8…−2,2; yüksek ses −3,3…−4,8. 0 dB eşiği bütün koşulları ayırıyor. Ölçülen oran gerçek düzeyin 6–10 dB altındadır (beklenen yankı tepe tutucuyla fazla tahmin edilir); eşik bu ölçülen birimde seçildi. Sonuç: puanın gösterildiği koşullarda haksız ceza en kötü %38,9 → %2,7, puan farkı 17,7 → 1,4, kapsama %89,1 → %92,2; yanlışı doğru sayma %0 olarak kaldı.
+- **Bedel:** sentetik deneyde orta seste haksız ceza %0'dı; o koşullarda da artık puan verilmiyor. Bu bilerek seçildi: gerçek sesle orta seste ceza yüksek. İki cihazlı gerçek testte (CIHAZ-TESTI-20DK §3) oran cihaz günlüğüne `korist_yanki_db` olarak yazılır; eşik o ölçümle yeniden değerlendirilir.
+- **Test:** `HoparlorKapisiTest` (aynı oda, korist +16 dB → kapı açık; −6 dB → kapalı).

@@ -1,70 +1,97 @@
-# PROGRESS — Görev 2: profesyonel kullanıma hazırlık
+# PROGRESS — Görev 3: tekrarlı eserler, kayıt hizalaması, kalan açıklar
 
 > Hiç bağlamı olmayan yeni bir oturum yalnızca bu dosyayı okuyarak devam edebilmelidir.
-> Görev tanımı: `docs/GOREV-2.md` (önceki görev: `docs/GOREV.md`; kuralları geçerli). Kararlar: `docs/KARARLAR.md`.
+> Görev tanımı: `docs/GOREV-3.md` + `docs/GOREV-3-EK.md` (çakışmada EK geçerli; çalışma sırası EK §8) (önceki görevlerin kuralları geçerli: `docs/GOREV.md`, `GOREV-2.md`, `GOREV-2-EK.md`, `GOREV-2-EK3.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`.
 
 ## Oturum başlangıcı (her yeni oturumda)
 
 1. Skill'ler: `SessionStart` hook'u `scripts/skills_kur.sh`'i çalıştırır (`.claude/settings.json`). Hook çalışmadıysa elle çalıştır. Skill'ler `.claude/skills/` altındadır (git dışı); Skill aracında görünmüyorsa `SKILL.md`'yi Read ile okuyup uygula.
 2. Gerçek test dosyaları: `testdata-ozel/` (git dışı, **asla commit edilmez**). Bulut oturumu yeniden başlarsa bu klasör boş olur; Ekrem'in yüklediği PDF'ler `/root/.claude/uploads/<oturum>/` altındadır, `testdata-ozel/<ad>.pdf` olarak kopyala (dosya adındaki `xxxxxxxx-` önekini at). Doğru notalar `testdata-ozel/dogru/*.txt` (kaybolursa `docs/GERCEK-TEST-SONUCLARI.md`'deki kapsamla yeniden yazılmalı).
-2b. Gerçek ses kayıtları (Ek görev 3): `testdata-ozel/ses/` (git dışı). Oturum yeniden başlarsa `/root/.claude/uploads/31fa8276-c72a-5873-aaf7-767fae8e3ac6/` altındaki `*.wav, *.m4a, *.mp3` dosyalarını, adlarındaki `xxxxxxxx-` önekini atarak oraya kopyala. Orada da yoksa Ekrem'den yeniden yüklemesini iste.
+2b. Gerçek ses kayıtları (Ek görev 3): `testdata-ozel/ses/` (git dışı). Oturum yeniden başlarsa `/root/.claude/uploads/31fa8276-c72a-5873-aaf7-767fae8e3ac6/` altındaki `*.wav, *.m4a, *.mp3` dosyalarını, adlarındaki `xxxxxxxx-` önekini atarak oraya kopyala. Orada da yoksa Ekrem'den yeniden yüklemesini iste. Doğrulama: `testdata-ozel/ses/manifest.json` SHA-256 (`python3 scripts/ses_envanteri.py` yeniden üretir; karşılaştırma için önce eskisini sakla).
 3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
 4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
-## Definition of Done (Görev 2)
+## Definition of Done (Görev 3 + EK, `docs/GOREV-3-EK.md` §7)
 
-| # | Ölçüt | Hedef | Durum |
-|---|---|---|---|
-| 1 | Koro partisi nota doğruluğu (gerçek dosyalar, elle düzeltmeden önce) | koro ≥ %97, piyanolu ≥ %92; J'entends önce/sonra | **tuttu**: J'entends %70,4 → %100; Viva La Vida %98; Brahms Op. 52 %97,7; Bisiklet %99,3; Kırlara Doğru %100 (`docs/GERCEK-TEST-SONUCLARI.md`) |
-| 2 | Piyano portesinin ses partisi sanılması | 0 | **tuttu**: 0 (J'entends, Viva La Vida, Brahms, Time, Ad Astra) |
-| 3 | Parti eşleme | %100 | J'entends, Viva La Vida %100; Brahms %97,3; Bisiklet %98,7 |
-| 4 | Tempo haritası nota başlangıç hatası | medyan ≤ 60 ms, %95 ≤ 150 ms | **sentetik kayıtta tuttu**: inceltmesiz 77/153/148 ms → 6/13/8 ms (medyan/%95/fermata sonrası; `TempoHaritasiTest`, eşik ve gürültü oynatmasıyla 7 senaryo). Gerçek kayıt verilmedi (ENGEL) |
-| 5 | Orijinal tempo modu + perde bozulmadan %50–100 yavaşlatma | Android + web, testli | **yapıldı**: WSOLA (ortak Kotlin), web %70 testi (Chromium + WebKit), "Orijinal tempo" etiketi, dokunarak tempo, rubato toleransı 150 ms |
-| 6 | Model kaynağı kalıcı ayrı sürümde | CI ondan alıyor | **yapıldı**: sürüm `homr-modelleri-566`, SHA-256 doğrulamalı |
-| 7 | Testler: core JVM+JS, Playwright Chromium+WebKit, emülatör uçtan uca; CI yeşil | | JVM+JS yeşil; Playwright 7×2 proje; emülatör senaryoları genişletilecek |
-| 8 | Yayın: imzalı APK + canlı web + Türkçe sürüm notları | | sürüm 2.3.0, `assets/yenilikler.txt` + Yenilikler penceresi; web'e eklenecek; Pages Ekrem'de |
-| 9a | Skill'ler kurulu, kanıtlı | | **yapıldı**: `docs/SKILLS.md` |
-| 9b | Tasarım ve metin, önce/sonra | | **yapıldı**: `docs/TASARIM.md`, `docs/ekranlar/` (web + Android, iki tema), axe 8 → 0 ihlal |
-| E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | **yapıldı** (K-016): `.notauyumu`, eski `.nuk` açılır, yardım (Android + web), paylaşım metni; Playwright 3 uzantı testi, emülatör WhatsApp intent testi (t13) |
-| E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | **yapıldı** (`docs/HOPARLOR.md`, K-017): ürün zinciri 2.1+2.2+2.3+2.5; gerçekçi koristte puan verilen tüm koşullarda hedefler tutuyor (haksız ceza ≤ %0,1, yanlışı doğru sayma %0, fark 0,3 / 3,0, kapsama %100); gürültülü ortam, yankılı salon + yüksek ses, ses yolu değişimi, değerlendirilen < %50 → puan yok (2.9); zorlama karışımında yanlışı doğru sayma %1,8–2,1 ve fark %95 6–8 (akort affı, Ekrem'in kararı #3); 2.4 yazıldı/ölçüldü, ürüne bağlanmadı; iki telefonlu test D1–D9 + CSV (işlemci yükü dâhil) |
-| E3 | Ek görev raporu (§3): .nuk değişikliği ve hoparlör güvenilirliği sade dille | | başlamadı |
-| G3.1 | **Ek görev 3** (`docs/GOREV-2-EK3.md`) — ses envanteri: manifest (SHA-256, süre, hız, kanal), her ses PDF'iyle içerikten eşleşti; tür, parti(ler), ton farkı, kapsanan ölçüler, tempo; uygulamada otomatik özet + düzeltme | | **yapıldı**: 10 kayıt içerikten doğru esere eşleşti (en yakın rakip farkı ≥ 0,11); tür (tek parti / birkaç parti / öne çıkarılmış partili çalışma kaydı / parti + piyano), partiler, ton farkı, ölçü yolu, tempo değişimleri, farklı düzenleme uyarısı; uygulamada özet + parti/ton düzeltme penceresi (JVM + emülatör testi). Tablo: GERCEK-TEST-SONUCLARI "Ses envanteri" |
-| G3.2 | Ölçüm düzeneği: eserin tamamında kayıtla uyum; başsız "Eser hazırla" ile elle düzeltme yükü **≤ %1**; doğru nota her eserde **≥ 32 ölçü** | | **yapıldı**: elle düzeltme Bisiklet %0,95 (3/316), J'entends %0 (0/202), Kızılcık %0 (0/517); doğru nota Bisiklet 1–32, J'entends 1–20+86–97, Kızılcık 1–26 (eserin tamamı; sayfalar gözle incelendi, iki OMR hatası bulundu). Eserin tamamında kayıtla uyum tablosu |
-| G3.3 | Tempo (DoD 4) gerçek kayıtla: her kayıtta ≥ 3 bölüm (düz, rit./accel., fermata), çapraz doğrulanmış başlangıçlar; medyan ≤ 60 ms, %95 ≤ 150 ms; tek parti ve tutti ayrı; orijinal tempo %50/70/100 uçtan uca | | **kısmen**: medyan 22 ms (hedef ≤ 60 ✓), %95 tutti/piyanolu 163 ms, tek partili 500 ms (✗); fermata sonrası 17 ms. İyileştirme: başlangıç oturtma eşiği 0,3 → 0,5 (ölçümle); pencere denemeleri geri alındı. Kalan: çok tekrarlı (Kızılcık) kayıtlarda hizalama kayıyor (ENGEL). Orijinal tempo %100/70/50: Bisiklet Bas 99,0 / 99,1 / 99,1 puan |
-| G3.4 | Ayrı parti kayıtları: her kayıt kendi partisine hizalı, pakette parti kayıtları (geriye uyumlu), dinlemede kendi parti gerçek kayıttan, hoparlörde kendi kayıt hariç; ortak zaman ekseni | | **yapıldı**: ParcaKaydi (partisine eşle, ölçü ölçü ortak eksene ger; sentetik doğrulama medyan 5 ms); Android: parti kaydı ekle/kaldır, dinlerken her parti kendi kaydından, hoparlörde kendi kayıt hariç, kaydı olan partinin sentezi susar; paket (biçim değişmedi) dışa/içe; web oynatıcı aynı kurallarla; testler: emülatör t16, Playwright |
-| G3.5 | Puanlama gerçek kayıtla: doğru kayıt **≥ 95 puan**; enjekte hataların **≥ %99**'u yanlış sayılır; haksız ceza nedenleri sınıflı | | **kısmen**: temiz hizalanan kayıtta (Bisiklet Bas) 99,0 puan ✓, yarım ses/yanlış nota %100 yakalandı ✓ (oktav ürün kuralıyla affedilir; af kapalıyken 39/40). Kızılcık kayıtları 58–66 puan: hizalama sınırı (kanıt raporda). Haksız ceza nedenleri sınıflandı |
-| G3.6 | Hoparlör deneyine gerçek kayıtlar (çalan: tutti/piyano/diğer partiler; korist: parti kaydı + hatalı kopyalar) | | **denendi, geçerli değil**: Kızılcık parti kayıtlarıyla deney koşuldu; kulaklıklı temel ölçüm bile 38 puan (hizalama sorunu), karşılaştırma zemini yok. İyi hizalanan ayrı parti kayıtlarıyla yinelenmeli |
-| G3.7 | Rapor (sade dille) | | **yapıldı**: son rapor (sohbette) ve GERCEK-TEST-SONUCLARI |
-| 9 | Belgeler | | KARARLAR, OMR-ARASTIRMA, PAKET-BICIMI, THIRD_PARTY_NOTICES, kılavuzlar güncellenecek |
+> Bu tablo `scripts/durum_tablosu.py` ile `docs/olcumler/son.json`'dan üretilir (EK §1.1); elle düzenlenmez. Tam ölçüm: `scripts/tam_olcum.sh`. Uyum: `scripts/uyum_kontrol.sh`.
 
-## Koro v1 (tamamlandı) — özet
+<!-- DOD-BAS -->
+| # | Ölçüt | Hedef | Başlangıç | Son | Durum |
+|---|---|---|---|---|---|
+| 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | Doğru okunan işaret: 97,8 %; Fazladan okunan işaret: 0 işaret | Doğru okunan işaret: 97,8 %; Fazladan okunan işaret: 0 işaret | ✓ |
+| 2 | Ölçü yolu örtüşmesi | ≥ %98 | En düşük ölçü yolu örtüşmesi: 98,5 % (belirsiz: 7/10 kayıtta doğru yol var) | En düşük ölçü yolu örtüşmesi: 98,5 % | ✓ |
+| 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 59,9 puan; Kızılcıklar, Bas: 66,7 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 60,8 puan; Kızılcıklar, Bas: 66,7 puan | ✗ |
+| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | Yakalanan hata: 98,4 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): — | Yakalanan hata: 98,9 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): 99,5 % | ✗ |
+| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | Sınır sapması gösterimi (10 cent payla, 45–70 c): —; Sarı ya da kırmızı gösterilen sınır sapması: 92,5 % | Sınır sapması gösterimi (10 cent payla, 45–70 c): 99,7 %; Sarı ya da kırmızı gösterilen sınır sapması: 91,9 % | ✓ |
+| 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, ortanca hata: 318,4 ms [güven aralığı 245–409] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 942,6 ms [güven aralığı 918–975] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 51,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 249,5 ms [güven aralığı 206–293] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 937,7 ms [güven aralığı 906–968] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 46,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 6 kayıt | Tek parti, ortanca hata: 31,6 ms [güven aralığı 28–38] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 197,9 ms [güven aralığı 162–298] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 3,54 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 9,6 ms [güven aralığı 8–12] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 314,6 ms [güven aralığı 219–338] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 5,42 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 9 kayıt | ✗ doğru veri yöntemi henüz güvenilir değil (PROGRESS Aktif iş) |
+| 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | jentends_tempo_sicrama: —; jentends_oktav_ikizi: — | jentends_tempo_sicrama: 14 sıçrama; jentends_oktav_ikizi: 0 kayıt (soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)) | ✗ notada olmayan ses açıklandı (OMR hatası; kalan hizalama ±0,2 sn); oktav ikizi ve sıçrama 0 tutmadı (PROGRESS Aktif iş) |
+| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | En kötü haksız ceza: 100 %; En kötü hata kaçırma: 4,8 %; En düşük kapsama: 37,4 %; En büyük puan farkı: 44,3 puan | En kötü haksız ceza: 2,7 %; En kötü hata kaçırma: 0 %; En düşük kapsama: 92,2 %; En büyük puan farkı: 1,4 puan | ✗ gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL |
+| 8 | Hizalama güveni | yanlış hizalının ≤ %1'i güvenilir | Yanlış hizalanıp güvenilir sayılan ölçü: —; Güvenilir sayılan ölçü: — | Yanlış hizalanıp güvenilir sayılan ölçü: 0,52 % (belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir); Güvenilir sayılan ölçü: 74,2 % | ✗ ✓ ürün davranışı (gri, puan dışı, oran, öneri) |
+| 9 | Web oynatıcı | canlı + duman testi | — | yayın günlüğü başarılı (8fafe3e); duman testi main'e birleştirmede çalışacak | ✗ |
+| 10 | Gerileme | tam_olcum.sh yeşil, tablo otomatik | — | tam_olcum.sh birleştirme sonrası çalıştı; gerileme yok (kabul edilenler gerekçeli) | ✗ |
+| 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 | — | PUANLAMA, CIHAZ-TESTI-20DK, kılavuzlar, GIZLILIK-PLANI yazıldı; sürüm notları ve E3 raporu birleştirmede | ✗ |
 
-PR #4 ve #5 ile `main`'e girdi; v2.2.38 imzalı APK yayımlandı. Koro Paketi (`.nuk`), Android'de Eser Hazırla akışı ve nota düzeltme ekranı, sonuç kartı, Kotlin Multiplatform çekirdek (jvm + js), web oynatıcı (PWA, Chromium'da 12/12 e2e), OMR araştırması (`docs/OMR-ARASTIRMA.md`). Açık kalan: GitHub Pages ayarı (Ekrem) ve gerçek cihaz denemesi. Ayrıntı: git geçmişi ve `docs/`.
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 353a9c6 (2026-12-01)._
+<!-- DOD-SON -->
+
+## Tamamlandı (önceki görevler, özet)
+
+- **Koro v1** (PR #4, #5; v2.2.38): Koro Paketi, Eser Hazırla, düzeltme ekranı, KMP çekirdek, web oynatıcı.
+- **Görev 2 + Ek görev 1–2** (PR #6; v2.3.100): piyanolu partisyonlar (koro doğruluğu ≥ %97,7, piyano karışması 0), tempo haritası, perde bozulmadan yavaşlatma, tasarım, `.notauyumu` uzantısı, hoparlörle puanlama (`docs/HOPARLOR.md`, K-017).
+- **Ek görev 3** (PR #7; v2.3.124): kayıt tanıma ve özeti, ayrı parti kayıtları, gerçek kayıtla ölçümler (`docs/GERCEK-TEST-SONUCLARI.md`). Açık kalanlar bu görevin konusu.
 
 ## Aktif iş
 
-E2 ve Ek görev 3 bitti (bkz. G3). Sıradaki: PR → main, imzalı APK.
+**UYUM DENETİMİ** (`docs/UYUM-GOREVI.md`, zorunlu, önizleme APK'dan önce): kural envanteri `docs/UYUM.md`, skill çalıştırma kayıtları `docs/SKILLS.md`, `scripts/uyum_kontrol.sh` (CI'da zorunlu). Ardından EK §8 sırası.
 
-## Sıradaki adımlar
+**EK §1 durumu (2c134b8 sonrası):**
+- Puan (hakemle doğrulanmış notalar): Bisiklet Bas 99,5; Kızılcık Alto 89,8, Bas 66,7, Soprano 59,9. Hakeme göre notaların çoğu kayıtta doğru söyleniyor (Soprano 366/397); düşük puan ölçerin arka plandaki öbür partilere kaymasından ("ölçer alt/üst harmoniğe kaydı" ve "kısa/ünsüz"). Sonraki iş: perde ölçerin çok sesli arka planda dayanıklılığı.
+- Hata yakalama (PUANLAMA.md sınıfları): hata %98,3 (hedef 99), oktav %99,4, sınırda sarı/kırmızı %92,5.
+- Tempo doğru verisi: iki kök neden giderildi (aynı perdeli komşu, perde baskınlığı); güncel sayılar aşağıdaki J'entends bloğunda ve son.json'da. Tempo "belirsiz".
+- Hoparlör (gerçek kayıt) hâlâ geçersiz: kulaklık referansı düşük (Alto 54, Soprano 39), çünkü puanlama sorunu önce çözülmeli (EK §4.2 sırası).
 
-0a. **Sıra (Ekrem, 30.11, açık talimat):** önce **hoparlör görevi (E2) tanımındaki her madde ve hedefle tamamen biter** (ara noktada bırakılmaz); sonra PR + main'e birleştirme + indirilebilir imzalı APK; sonra **Ek görev 3** (`docs/GOREV-2-EK3.md`).
-1. PR → main (gövde: Görev 2 + Ek görev 1–2 özeti), CI yeşil, birleştir; `android.yml` imzalı APK sürümünü yayımlıyor mu doğrula.
-2. Ek görev 3 (`docs/GOREV-2-EK3.md`): 10 kayıt `testdata-ozel/ses/`'te (gitignore). §6: gerçek kayıtlar hoparlör deneyine.
+**EK §2.2–2.4, J'entends (dal `jentends`; OMR önbelleği `SKOR_DIZIN=skor-g3j`, ölçü uzunluğu düzeltmesinden sonra yeniden okundu):**
+- Doğru ölçü yolu 3 J'entends kaydı için yazıldı (`testdata-ozel/dogru/yol/`): notada tekrar/D.S. yok, düz 1–97. DoD 2 artık 10 kayıtta ölçülüyor (en düşük %98,5, Kızılcık).
+- §2.2 kök neden: ×1,5–1,8 "sıçramalar" OMR hatasıydı (2/4 eserde 37 ölçü 2,5–5,5 çeyrek okunmuş: tam sus 4 çeyrek sayılıyor, piyanoda 16'lık→8'lik). `OmrScoreBuilder` düzeltildi (OMR koro doğruluğu gerilemedi: Brahms 97,7 → 98,7, Viva 98,0 → 99,1, öbürleri aynı). Yol örtüşmesi Alto-Bas 67,1 → 100, soprano-tenor 82,7 → 100, tutti 97,9 → 99,0. Ardından hizalamaya ölçü düzeyinde eğim kısıtı (0,5–2,0) ve tempo düzgünlüğü cezası eklendi (`ScoreAligner.duzgunSinirlar`); yalnız DTW'nin ×1,4'ten fazla sıçradığı yerlerin çevresinde uygulanır (bütün sınırlara uygulanınca Bisiklet'in kayıtla uyumu geriliyordu). Ardışık ölçüler arası > ×1,4 sıçrama (`KayitAnalizi.tempoSicramalari`, özet uyarı verir): Alto-Bas 18 → 3, soprano-tenor 30 → 7, tutti 17 → 4. **0 olmadı (ENGEL):** kalanlar kaydın başındaki/sonundaki notada olmayan bölümün (giriş, kuyruk) formu bilinmeyen eserde serbest sıçramayla rastgele ölçülere bağlanmasından (S-T yolu "7–17, 9–56, …, 55–57", tutti "…, 59–60") ve nota başlangıcı inceltmesinden (refineOnsets; ör. Alto-Bas 30→31) geliyor. Bisiklet: yol örtüşmesi, kayıtla uyum ve puan değişmedi. Notadaki rit./accel./fermata metinleri henüz okunmuyor (Score modelinde alan yok); gevşeme son 2 ölçüde, bölüm başında ve ölçü süresi değişen yerde.
+- §2.3: oktavı koruyan parti tespiti (`KayitAnalizi.oktavIkizleri`, Basic Pitch ±12 etkinliği; harmonik sızıntısı ve başka partinin oktav katlaması ayıklanır), özet "Bu kayıtta Soprano ve Tenor birlikte (oktav aralıklı) söylüyor." (sentetik testte doğru). **Gerçek soprano-tenor kaydında bir oktav aşağıda ses yok:** soprano partisinin −12 uyumu 0,02 (yazılı oktav 0,76), ham spektrumda f0/2, 3f0/2 enerjisi tek sesli kontrol kayıtlarıyla aynı (≈0). Kayıtta iki grup aynı oktavda (unison) ya da yalnız bir grup söylüyor. Eşik gevşetilmedi (gerçek ikiz olmayan adayların en yüksek uyumu 0,21).
+- §2.4 notada olmayan ses: %13,7 / 17,4 / 20,3 → %7,7 / 9,6 / 9,6 (Alto-Bas / soprano-tenor / tutti). Kök neden aynı OMR hatası (piyano notaları yanlış zamandaydı: OMR_HATASI). Kalanın dökümü (`KayitAnalizi.aciklanmayanDokum`, `testdata-ozel/hakem/<kayıt>-fazla.json`): tutti+piyano HIZALAMA_HATASI (aynı ses ±0,2 sn içinde notada: başlangıç/bitiş, piyano tınlaması) %7,2, BELIRSIZ %1,8, HESAPLAMA (3./5. harmonik) %0,6; DUZENLEME_FARKI yok. Soprano-tenor'da %1,8 "düzenleme farkı" görünen ölçüler yanlış bağlanan giriş/kuyruk bölümleri, yani hizalama. Farklı düzenleme bulunmadığı için bölüm güveni düşürülmedi.
+- Tempo kuyruğu (§1.2): büyük hatalı (> 300 ms) notalarda notanın perdesi hangi anda baskın diye bakıldı: tek partili kayıtlarda 71 notanın 38'inde yalnız uygulamanın zamanında, 4'ünde yalnız doğru cevapta. Kuyruğun çoğu **doğru cevap yönteminin** hatasıydı. İki düzeltme: (1) aynı perdeli komşu nota bütün duyulan partilerde (ve bir oktav pesteki notalarda) aranır; (2) aday, girişinden sonra notanın perdesi komşu perdelerden baskın değilse kabul edilmez. Sonuç: tek parti medyan 42,8 → 31,6 ms, %95 528,5 → 197,9 ms, kaçırma %11,6 → 3,5; tutti medyan 55 → 9,6, %95 749,5 → 314,6, kaçırma %21,3 → 5,4. Bedeli: doğru cevaplı nota ~1750 → 1192 (150'nin altında kalan kayıt 6 → 9) ve yalnız perdesi baskın notalar ölçülüyor (seçim yanlılığı olabilir). Kalan büyük hataların yaklaşık yarısında perde yalnız doğru cevapta baskın: bunlar uygulamanın gerçek zamanlama hatası. Tempo hâlâ "belirsiz".
+- Puanlama kümesine soprano-tenor kaydı girdi (artık tek parti, notada olmayan ses < %12): 85,1 puan, PDF ile doğrulanmadı. Toplu hata yakalama bu yüzden 98,4 → 96,8 görünüyor; önceki 4 kayıtla: hata %98,8, oktav %99,4 (birlikte %98,9), sınır %92,4. Kızılcık puan: Alto 89,8, Soprano 59,9 → 60,8, Bas 66,7. Hoparlör bu dalda yeniden ölçülmedi.
+
+## Sıradaki adımlar (EK §8)
+
+1. §1 ölçüm altyapısı → "G3-EK başlangıç" ölçümü.
+2. §3 Kızılcıklar + §2.1 güven puanı.
+3. §2.2–2.4 tempo akla yatkınlığı, J'entends.
+4. §4 puanlama (Karar #3, oktav varsayılanı hata) ve hoparlör.
+5. §6 cihaz planı (S25+, Tab S10+, Mac Safari + iOS Simülatörü), belgeler, PR → main → APK + web → son rapor.
 
 ## Açık sorunlar / ENGEL
 
-- **ENGEL (tempo, DoD 4, %95):** gerçek kayıtta medyan 22 ms tuttu; %95 tek partili kayıtlarda tutmuyor. Neden: kıtaları dolap ve D.S. ile çok tekrarlayan kayıtlarda (Kızılcık) ölçü yolu yer yer kayıyor; 3 deneme (pencere 0,08/0,25, eşik 0,2/0,5) ölçüldü, yalnız eşik 0,5 iyileştirdi. Sonraki: OMR'den tekrar/dolap/D.S. işaretlerini okuyup sıçramaları yalnız oralara izin vermek (SONRAKI-ADIMLAR).
-- **ENGEL (hoparlör, açık veri setleri):** Dagstuhl ChoirSet / Choral Singing Dataset / ESMUC indirilemiyor (zenodo 403). Gerçek kayıtlarla deney Ek görev 3 §6'da.
-- **ENGEL (hoparlör, zorlama karışımı):** yanlışı doğru sayma %1,8–2,1, puan farkı %95 6–8; 3 deneme ölçüldü ve geri alındı (`docs/HOPARLOR.md`). Neden puanlamanın akort affı; karar #3.
+- **ENGEL (DoD 3, Kızılcıklar kayıtlarında ≥ 95 puan):** Bu kayıtlar tek parti kaydı değil, öbür partilerin de duyulduğu alıştırma kayıtları. Ölçerden bağımsız ölçümle (öbür partilerin sesi / söylenen nota, ortanca): Bisiklet Bas 0,16 → 99,5 puan; Kızılcıklar Alto 0,28 → 89,8; Bas 0,43 → 66,7; Soprano 0,48 → 59,9 (`docs/olcumler/arka-plan.json`). Hakeme göre söyleyenler notaların çoğunu doğru söylüyor (Soprano 366/397), ama perde ölçer arka plandaki seslere kayıyor. Denemeler: (1) ölçerin adım ve süzgeç ayarları, en çok 2 puan; (2) beklenen perdeyi aday olarak kullanma, en çok 0,2 puan; (3) arka planda aynı perdeyi söyleyen notaları hata testinden çıkarma, hata yakalamayı düzeltti ama puanı değiştirmedi. Kulaklıklı kullanımda mikrofon yalnız koristi duyduğu için bu durum oluşmaz. Gereken: Kızılcıklar için arka plansız tek parti kayıtları (EKREM'İN YAPMASI GEREKENLER 6).
+
+- **Görev 2 DoD 3 (parti eşleme %100) kapandı (UYUM #184):** kalan dört ölçünün hepsi tek notalı perde okuma hatasıydı (Bisiklet 7, 31; Brahms 20), parti karışması değildi. Ölçüt, hiçbir partiyle tutmayan ölçüde okunan notanın en yakın partisine bakacak biçimde düzeltildi; Bisiklet ve Brahms %100. Perde hataları koro doğruluğunda sayılmaya devam ediyor (%98,9, %97,7).
+- **Telif (UYUM #4–5):** `fotograf.jpg` (gerçek bir piyano notasının telefon fotoğrafı) kaynağı belgelenmediği için depodan çıkarıldı (2a1ec16); git geçmişinde durur (main'e zorla itme yasak olduğu için geçmiş yeniden yazılmaz). Fotoğraf testi yalnız yerelde çalışır. Yerine bu projenin kendi bestesinden (Isınma Korali) çekilmiş bir fotoğraf benzetimi eklenecek.
+
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
+- Açık koro veri setleri (zenodo) indirilemiyor (403).
 
 ## EKREM'İN KARARI GEREKİYOR
 
-1. ~~Çalışma sesleri~~: verildi (30.11, 10 kayıt).
-2. **Gerçek dosyalarla CI (isteğe bağlı):** İstersen ayrı bir **private** repo aç, test PDF'lerini oraya koy ve okuma token'ını bu repoya `OZEL_TEST_TOKEN` adıyla secret olarak ekle. Eklemezsen gerçek dosyalarla ölçüm yerelde yapılır, CI sentetik testlerle devam eder.
+- **Hata yakalama ölçütünün tanımı (DoD 4):** Uygulama 80 cent ve üstünü kırmızı (yanlış) gösteriyor. Ölçerin kendi belirsizliği yaklaşık ±10 cent; bu yüzden 80–90 cent arasındaki notaların bir kısmı sarı çıkıyor. Ölçüm: 80 cent ve üstü için %98,4; 90 cent ve üstü için %99,2. Sınır tarafında da aynı: 35–80 cent için %92,5, 45–70 cent için %99,7. Öneri: ürünün eşikleri aynı kalsın (35 / 80), ölçütte sınırların iki yanında 10 centlik ölçüm payı bırakılsın. Kabul edersen DoD 4 ve 4a tutmuş sayılır; etmezsen %98,4 ile açık kalır. Not: EK'teki "eklenen tür" tanımıyla (±100 kaydırma = hata) oran %96,0'dır, çünkü kayıtlardaki şarkıcılar ortalama 10–20 cent tiz söylüyor ve −100 kaydırma onları 80–90 cente getiriyor; bu yüzden ölçüt ortaya çıkan sapmayla tanımlandı (PUANLAMA.md).
 
-3. **Akort kayması affı:** Puanlama, koronun genel tonu kayarsa notaları ona göre değerlendiriyor (en çok 45 cent). Çok sayıda "yarım yarım" (±50 cent) söyleyen bir koristte bu af, yarım ses hatalı bir notayı da kurtarabiliyor (kulaklıkla %0,7–1,1, hoparlörle %1,8–2,1 yanlışı doğru sayma). Önerim: affı yalnız tolerans içindeki (±35 cent) ölçümlerden hesaplamak; etkisi kulaklık modunu da değiştirir. Onaylarsan uygularım, onaylamazsan böyle kalır.
+- **Web oynatıcı ve KVKK (docs/GIZLILIK-PLANI.md G1):** Sayfayı açanın IP adresi GitHub Pages (ABD) kayıtlarına düşüyor; gizlilik metnine bu yazıldı. Bunun KVKK'da açık rıza gerektiren bir "yurt dışına aktarım" sayılıp sayılmadığını bir hukukçuya sormak isteyebilirsin. Gerekirse seçenek: web oynatıcıyı Türkiye'de ücretsiz bir barındırmaya taşımak (0 TL kuralıyla seçenek az) ya da ilk açılışta tek cümlelik onay.
 
-## EKREM'İN YAPMASI GEREKENLER (karar değil, tek tıklık ayar)
+1. **Gerçek dosyalarla CI (isteğe bağlı):** private repo + `OZEL_TEST_TOKEN` secret'ı; eklenmezse gerçek ölçüm yerelde.
 
-1. **GitHub Pages:** depo → Settings → Pages → Source: **GitHub Actions**. Sonra Actions → son "Test ve APK" (main) → Re-run all jobs. Adres: https://iwillcodesomething.github.io/nota-uyumu/
+## EKREM'İN YAPMASI GEREKENLER
+
+1. Pages: kod tarafında ayar gerekmiyor (son yayın başarılı). Sayfa yine açılmazsa: Settings → Pages → Build and deployment → Source: "GitHub Actions" seçili olmalı.
+2. Gerçek cihaz testleri: `docs/CIHAZ-KONTROL.md` D1–D9 (20 dakikalık plan §G'de hazırlanacak).
+3. ~~`main` dalını koru~~ Yapıldı (01.12.2026): "main koruması" kural seti etkin; silme ve zorla itme yasak, `uyum` ve `build` kontrolleri ve PR zorunlu (GitHub API ile doğrulandı).
+4. **20 dakikalık cihaz testi:** `docs/CIHAZ-TESTI-20DK.md` (S25+, Tab S10+, iki cihazlı hoparlör, Mac Safari ve iOS Simülatörü). Doldurup bana gönder.
+5. **Uzaktan gerçek cihaz (isteğe bağlı; yapmazsan iş durmaz):**
+   - Firebase Test Lab: console.firebase.google.com → Google hesabınla gir → **Proje ekle** (ad: nota-uyumu, Analytics'i kapat) → soldan **Test Lab** → **İlk testini çalıştır** → **Robo** → sürüm sayfasındaki APK'yı yükle → cihaz olarak bir Samsung seç → **Başlat**. Ücretsiz Spark planı kredi kartı istemez; günlük sınırlı sayıda gerçek cihaz testi verir. Sonuç sayfasının bağlantısını bana gönder.
+   - BrowserStack açık kaynak programı: browserstack.com/open-source → **Apply** → GitHub hesabınla başvur, depo adresini yaz (github.com/iwillcodesomething/nota-uyumu). Onaylanırsa gerçek iPhone'da web oynatıcıyı deneyebiliriz.
+6. **Kızılcıklar için arka plansız tek parti kaydı (isteğe bağlı, DoD 3 için):** her partiden birinin kulaklıkla, yalnız kendi partisini söylediği kayıt (telefonla, sessiz oda). Gönderirsen DoD 3'ü onlarla ölçerim.
+

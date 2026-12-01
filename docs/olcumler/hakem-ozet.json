@@ -1,0 +1,38 @@
+{
+ "Bisiklet_Bass_yeni.wav": {
+  "UYUYOR": 123,
+  "OMR_HATASI": 0,
+  "HIZALAMA_HATASI": 2,
+  "KAYIT_SAPMASI": 0,
+  "DUZENLEME_FARKI": 0,
+  "BELIRSIZ": 1,
+  "toplam": 126
+ },
+ "K_z_lc_k_-_Alto.m4a": {
+  "UYUYOR": 268,
+  "OMR_HATASI": 0,
+  "HIZALAMA_HATASI": 16,
+  "KAYIT_SAPMASI": 15,
+  "DUZENLEME_FARKI": 0,
+  "BELIRSIZ": 1,
+  "toplam": 300
+ },
+ "K_z_lc_k_-_Soprano.m4a": {
+  "UYUYOR": 366,
+  "OMR_HATASI": 0,
+  "HIZALAMA_HATASI": 15,
+  "KAYIT_SAPMASI": 10,
+  "DUZENLEME_FARKI": 0,
+  "BELIRSIZ": 6,
+  "toplam": 397
+ },
+ "K_z_lc_klar_Bass_F_rat.mp3": {
+  "UYUYOR": 359,
+  "OMR_HATASI": 0,
+  "HIZALAMA_HATASI": 26,
+  "KAYIT_SAPMASI": 15,
+  "DUZENLEME_FARKI": 0,
+  "BELIRSIZ": 10,
+  "toplam": 410
+ }
+}

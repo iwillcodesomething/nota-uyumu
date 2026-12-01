@@ -14,8 +14,8 @@ android {
         applicationId = "com.notauyumu.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 230
-        versionName = "2.3.0"
+        versionCode = 240
+        versionName = "2.4.0"
         // Yalnızca telefon işlemcileri (ONNX Runtime yerel kitaplıkları APK boyutunu büyütür)
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -64,6 +64,17 @@ android {
     // Ekran görüntüleri (Robolectric + Roborazzi): ./gradlew :app:testDebugUnitTest --tests '*EkranGoruntuleri*'
     testOptions { unitTests { isIncludeAndroidResources = true } }
     androidResources { noCompress += "onnx" }
+    // Erişilebilirlik ve metin denetimleri (android-ux, UYUM-GOREVI §3): uyarı değil hata.
+    lint {
+        error += setOf(
+            "ContentDescription", "ClickableViewAccessibility", "KeyboardInaccessibleWidget", "LabelFor",
+            "GetContentDescriptionOverride", "HardcodedText", "SetTextI18n",
+        )
+        // Türkçede sayıdan sonra ad tekil kalır ("3 ölçü"); çoğul kaynağı gerekmez
+        disable += "PluralsCandidate"
+        abortOnError = true
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {

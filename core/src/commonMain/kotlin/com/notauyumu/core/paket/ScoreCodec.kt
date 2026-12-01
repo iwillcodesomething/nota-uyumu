@@ -26,8 +26,12 @@ object ScoreCodec {
         "besteci" to s.composer,
         "tempo" to s.tempoBpm,
         "kayittan" to s.fromRecording,
+        // Görev 3 A: isteğe bağlı; eski okuyucular yok sayar
+        "form" to s.form?.toMap(),
         "olculer" to s.measures.map { m ->
-            linkedMapOf("etiket" to m.label, "bas" to m.startSec, "son" to m.endSec, "vuruslar" to m.beats, "ceyrek" to m.quarters)
+            // GOREV-3-EK §2.1: isteğe bağlı hizalama güveni; eski okuyucular yok sayar
+            linkedMapOf<String, Any?>("etiket" to m.label, "bas" to m.startSec, "son" to m.endSec, "vuruslar" to m.beats, "ceyrek" to m.quarters)
+                .also { o -> m.guven?.let { o["guven"] = it } }
         },
         "partiler" to s.lines.map { l ->
             linkedMapOf(
@@ -48,6 +52,10 @@ object ScoreCodec {
         return fromMap(o)
     }
 
+    @Suppress("UNCHECKED_CAST")
+    // Boş form yalnız kullanıcı onayladıysa ("tekrar yok") saklanır
+    private fun formOku(x: Any?): com.notauyumu.core.Form? = com.notauyumu.core.Form.fromMap(x as? Map<String, Any?>)?.takeIf { !it.bos || it.kaynak == com.notauyumu.core.Form.KAYNAK_KULLANICI }
+
     fun fromMap(o: Map<String, Any?>): Score {
         if (o.str("bicim") != FORMAT) throw PaketException("Bu bir Nota Uyumu nota dosyası değil.")
         val v = o.num("surum")?.toInt() ?: 0
@@ -61,6 +69,7 @@ object ScoreCodec {
                 endSec = m.num("son") ?: 0.0,
                 beats = m.list("vuruslar").map { (it as Number).toDouble() },
                 quarters = m.num("ceyrek") ?: 0.0,
+                guven = m.num("guven"),
             )
         }
         val lines = o.list("partiler").map { x ->
@@ -90,6 +99,7 @@ object ScoreCodec {
             measures = measures,
             tempoBpm = o.num("tempo") ?: 0.0,
             fromRecording = o.bool("kayittan") ?: false,
+            form = formOku(o["form"]),
         )
     }
 }

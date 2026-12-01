@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
 import com.notauyumu.core.PerformanceReport
+import com.notauyumu.studio.R
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -22,7 +23,7 @@ object ShareCard {
     const val W = 1080
     const val H = 1350
 
-    fun render(pieceTitle: String, lineName: String, report: PerformanceReport, rangeLabel: String?, date: Date = Date()): Bitmap {
+    fun render(context: Context, pieceTitle: String, lineName: String, report: PerformanceReport, rangeLabel: String?, date: Date = Date()): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val k = AydinlikRenkler
@@ -46,7 +47,7 @@ object ShareCard {
             return s.take(k) + "…"
         }
 
-        t("Nota Uyumu", 80f, 130f, 34f, amber, sansBold)
+        t(context.getString(R.string.app_name), 80f, 130f, 34f, amber, sansBold)
         t(fit(pieceTitle, 66f, serif, W - 160f), 80f, 240f, 66f, text, serif)
         t(fit(listOfNotNull(lineName, rangeLabel).joinToString(", "), 40f, sans, W - 160f), 80f, 305f, 40f, muted, sans)
 
@@ -58,8 +59,8 @@ object ShareCard {
         p.style = Paint.Style.STROKE; p.strokeWidth = 34f; p.strokeCap = Paint.Cap.ROUND
         p.color = k.porte.toArgb(); c.drawCircle(cx, cy, r, p)
         p.color = ringColor; c.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), -90f, 360f * report.overall.toFloat().coerceIn(0f, 1f), false, p)
-        t("%$pct", cx, cy + 50f, 150f, text, serif, Paint.Align.CENTER)
-        t("doğru perdede", cx, cy + 110f, 36f, muted, sans, Paint.Align.CENTER)
+        t(context.getString(R.string.yuzde, pct), cx, cy + 50f, 150f, text, serif, Paint.Align.CENTER)
+        t(context.getString(R.string.kart_dogru_perdede), cx, cy + 110f, 36f, muted, sans, Paint.Align.CENTER)
 
         // En zor ölçüler
         val weak = report.weakestMeasures(3)
@@ -68,20 +69,26 @@ object ShareCard {
         c.drawRoundRect(RectF(80f, boxTop, W - 80f, boxTop + 250f), 24f, 24f, p)
         p.style = Paint.Style.STROKE; p.strokeWidth = 3f; p.color = k.cizgi.toArgb()
         c.drawRoundRect(RectF(80f, boxTop, W - 80f, boxTop + 250f), 24f, 24f, p); p.style = Paint.Style.FILL
-        t("En çok zorlandığın ölçüler", 120f, boxTop + 70f, 30f, muted, sansBold)
+        t(context.getString(R.string.kart_zor_olculer), 120f, boxTop + 70f, 30f, muted, sansBold)
         if (weak.isEmpty()) {
-            t("Zorlandığın ölçü yok", 120f, boxTop + 160f, 48f, text, sans)
+            t(context.getString(R.string.kart_zor_olcu_yok), 120f, boxTop + 160f, 48f, text, sans)
         } else {
             val colW = (W - 240f) / 3
             weak.forEachIndexed { i, m ->
                 val x = 120f + i * colW
-                t("${m.label}. ölçü", x, boxTop + 150f, 46f, text, sansBold)
-                t("%${(m.accuracy * 100).roundToInt()}", x, boxTop + 210f, 40f, acc(m.accuracy), sans)
+                t(context.getString(R.string.kart_olcu, m.label), x, boxTop + 150f, 46f, text, sansBold)
+                t(context.getString(R.string.yuzde, (m.accuracy * 100).roundToInt()), x, boxTop + 210f, 40f, acc(m.accuracy), sans)
             }
         }
         val tendency = report.tendencyCents?.let { cts ->
-            when { cts <= -12 -> "Genelde ${(-cts).roundToInt()} cent pes"; cts >= 12 -> "Genelde ${cts.roundToInt()} cent tiz"; else -> "Perde dengede" }
+            when {
+                cts <= -12 -> context.getString(R.string.kart_egilim_pes, (-cts).roundToInt())
+                cts >= 12 -> context.getString(R.string.kart_egilim_tiz, cts.roundToInt())
+                else -> context.getString(R.string.kart_perde_dengede)
+            }
         }
+        if (report.degerlendirilenOlcuOrani < 0.999)
+            t(context.getString(R.string.kart_olcu_orani, (report.degerlendirilenOlcuOrani * 100).roundToInt()), 80f, 1195f, 34f, muted, sans)
         tendency?.let { t(it, 80f, 1240f, 34f, muted, sans) }
         t(SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("tr")).format(date), 80f, 1290f, 34f, muted, sans)
         return bmp

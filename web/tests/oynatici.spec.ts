@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+import { cokEserliPaket, kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
 
 async function paketAc(page: import('@playwright/test').Page) {
   await page.goto('./')
@@ -118,7 +118,7 @@ test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı 
   await expect(page.locator('dialog')).toContainText('Piyanolu partisyonlar')
   await page.locator('dialog').getByRole('button', { name: 'Kapat' }).click()
   await page.getByRole('link', { name: 'sorun bildir' }).click()
-  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.3.0')
+  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.4.0')
   await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
 })
 
@@ -269,4 +269,59 @@ test('ayrı parti kayıtları: dinlerken her parti kendi kaydından, hoparlörle
   if (await kulaklik.isChecked()) await kulaklik.uncheck()
   await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari), { timeout: 15_000 }).toEqual(['p0-v1'])
+})
+
+test('form: tekrar ve dolaplar gösterilir, puanlama çalınma sırasıyla yapılır', async ({ page }) => {
+  // 1–2 tekrar, 2. ölçü 1. dolap, 3. ölçü 2. dolap: çalınma sırası 1, 2, 1, 3, 4
+  const nota = JSON.parse(testNotasi())
+  nota.form = { tekrarBas: [], tekrarSon: [2], dolaplar: [[2, 1], [3, 2]], segno: null, coda: null, codayaGit: null, ds: null, dc: null, fine: null, kaynak: 'kullanici' }
+  await sahteMikrofon(page, 0)
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'form.notauyumu', mimeType: 'application/octet-stream', buffer: testPaketi(JSON.stringify(nota)) })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tekrarlar ve dönüşler' })).toBeVisible()
+  await expect(page.locator('#form-metni')).toHaveText('1–2 → 2 kez, dolap 1: 2, dolap 2: 3')
+  await expect(page.locator('#form-yolu')).toHaveText('1–2, 1, 3–4')
+  await expect(page.getByText('Şefin bu formu elle düzeltti.')).toBeVisible()
+  // Yazılı ölçü sayısı 4; ölçü seçimi çalınma sırasındaki 5 geçişi listeler
+  await expect(page.getByText('4 ölçü')).toBeVisible()
+  await expect(page.locator('#son option')).toHaveCount(5)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await gecikmeSifirla(page)
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
+  expect(yuzde).toBeGreaterThanOrEqual(80)
+  await expect(page.locator('.olcu-seridi .olcu')).toHaveCount(5)
+})
+
+test('formu olmayan eserde form bölümü görünmez', async ({ page }) => {
+  await paketAc(page)
+  await expect(page.getByRole('heading', { name: 'Tekrarlar ve dönüşler' })).toHaveCount(0)
+})
+
+test('çok eserli paket: eserler kitaplıkta listelenir, her biri kendi partileriyle açılır; yeniden açınca çoğalmaz ve son parti hatırlanır', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'Bahar Konseri.notauyumu', mimeType: 'application/octet-stream', buffer: cokEserliPaket() })
+  await expect(page.locator('#bildirim')).toContainText('Bahar Konseri')
+  await expect(page.getByRole('button', { name: /Test Korali/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /İkinci Eser/ })).toBeVisible()
+  await page.getByRole('button', { name: /İkinci Eser/ }).click()
+  await expect(page.getByRole('heading', { name: 'İkinci Eser' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Alto/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Soprano/ })).toHaveCount(0)
+  // Öbür eser: iki parti; Bas seçilir (son parti kaydedilir)
+  await page.goto('./')
+  await page.getByRole('button', { name: /Test Korali/ }).click()
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await expect(page.getByRole('radio', { name: /Bas/ })).toHaveAttribute('aria-checked', 'true')
+  // Aynı paket yeniden açılır (koriste paket iki kez gelmiş): eserler çoğalmaz
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'Bahar Konseri.notauyumu', mimeType: 'application/octet-stream', buffer: cokEserliPaket() })
+  await expect(page.getByRole('button', { name: /Test Korali/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /İkinci Eser/ })).toHaveCount(1)
+  // Tarayıcı kapatılıp açılır gibi: sayfa yeniden yüklenir; eserler ve son seçilen parti kalır
+  await page.reload()
+  await page.getByRole('button', { name: /Test Korali/ }).click()
+  await expect(page.getByRole('radio', { name: /Bas/ })).toHaveAttribute('aria-checked', 'true')
 })

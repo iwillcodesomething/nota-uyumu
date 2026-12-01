@@ -96,6 +96,8 @@ class UcuncuUcTest {
     }
 
     @Test fun t04_fotograftanOkur() {
+        // Gerçek fotoğraf depodan çıkarıldı (kaynağı belgelenmemiş, UYUM denetimi); yerelde assets'e konursa çalışır.
+        if (runCatching { testCtx.assets.open("fotograf.jpg").close() }.isFailure) return
         val f = asset("fotograf.jpg")
         val page = timed("fotoğraf açma") { PageLoader.image(ctx, Uri.fromFile(f)) }
         val e = timed("fotoğraf OMR") { lib.importScanned("Foto", listOf(page)) { _, _ -> } }
@@ -198,6 +200,31 @@ class UcuncuUcTest {
         log("paket: ${pkt.length()} bayt, partiler ${b.lines.map { it.name }}")
         assertEquals(a.lines.map { it.notes.size }, b.lines.map { it.notes.size })
         lib.delete(e.id)
+    }
+
+    /**
+     * UYUM #132: çok eserli Koro Paketi ve uygulamanın kapatılıp yeniden açılması. Paket iki eserle açılır; parti ve
+     * tempo seçimi yapılır; uygulama kapatılır, yeni bir süreç gibi kitaplık baştan okunur ve ekran yeniden açılır.
+     */
+    @Test fun t17_cokEserliPaketVeYenidenAcilis() {
+        val kopya = lib.import(Uri.fromFile(lib.exportPackage(listOf(Library.DEMO_ID), "Kopya", withAudio = false)))
+        val pkt = lib.exportPackage(listOf(Library.DEMO_ID, kopya.id), "Bahar Konseri", withAudio = false)
+        val acilan = timed("çok eserli paket açma") { lib.importPackage(pkt.readBytes()) }
+        log("çok eserli paket: ${acilan.size} eser, ${pkt.length()} bayt")
+        assertEquals(2, acilan.size)
+        val ikinci = acilan[1]
+        val parti = lib.load(ikinci.id).lines.last().id
+        lib.setLastLine(ikinci.id, parti)
+        lib.setBaseTempo(ikinci.id, 77.0)
+        // Uygulama açılıp kapatılır (ekran gerçekten çizilir), sonra kitaplık yeni bir örnekle baştan okunur
+        ActivityScenario.launch(MainActivity::class.java).use { s -> Thread.sleep(1500); s.onActivity { } }
+        val yeni = Library(ctx)
+        val idler = yeni.entries().map { it.id }
+        assertTrue("eserler kalıcı: $idler", acilan.all { it.id in idler })
+        assertEquals(parti, yeni.lastLine(ikinci.id))
+        assertEquals(77.0, yeni.baseTempo(ikinci.id)!!, 0.01)
+        ActivityScenario.launch(MainActivity::class.java).use { s -> Thread.sleep(1500); s.onActivity { } }
+        (acilan + kopya).forEach { yeni.delete(it.id) }
     }
 
     @Test fun t10_perdeBozulmadanYavaslatma() {

@@ -33,6 +33,8 @@ class GercekSesTest {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = kok ?: return
         System.getenv("SICRAMA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.jumpPenalty = it }
+        System.getenv("FORM_CEZA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.formSicramaCezasi = it }
+        ortamAyarlari()
         val sesDir = File(ozel, "ses")
         val kayitlar = sesDir.listFiles { f -> f.extension.lowercase() in setOf("wav", "m4a", "mp3", "aac", "flac", "ogg") }!!.sorted()
         val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
@@ -62,11 +64,27 @@ class GercekSesTest {
                 r["aciklanmayan"] = o.aciklanmayan
                 r["tempoDegisimleri"] = o.tempoDegisimleri.map { linkedMapOf("bas" to it.olcuBas, "bit" to it.olcuBit, "tur" to it.tur, "oran" to it.oran) }
                 r["ozet"] = o.metin(adlar)
+                r["tempoSicrama"] = o.sicramalar.size
+                r["tempoSicramalari"] = o.sicramalar.map { "${it.olcuBas}→${it.olcuBit} ×%.2f".format(it.oran) }
+                r["ikizler"] = o.ikizler.map { linkedMapOf("parti" to adlar[it.parti], "kayma" to it.kayma, "uyum" to it.uyum, "oran" to it.oran, "ad" to it.ad, "ikizAd" to it.ikizAd) }
                 // Ölçü yolu: ardışık ölçü dizileri (ör. "1–34, 25–60")
                 val et = o.eser.measures.map { it.label }
                 val yol = ArrayList<String>(); var bas = 0
                 for (i in 1..et.size) if (i == et.size || et[i].toIntOrNull() != et[i - 1].toIntOrNull()?.plus(1)) { yol += if (bas == i - 1) et[bas] else "${et[bas]}–${et[i - 1]}"; bas = i }
                 r["yol"] = yol.joinToString(", ")
+                // DoD 2: doğru ölçü yoluyla örtüşme (partinin söylediği ölçülerde): LCS / doğru yol uzunluğu
+                File(ozel, "dogru/yol/$ad.txt").takeIf { it.exists() }?.let { df ->
+                    val dogru = df.readLines().filter { !it.startsWith("#") && it.isNotBlank() }.joinToString(",").split(',').map { it.trim() }
+                    val soyleyen = o.partiler.toSet()
+                    val sesli = o.eser.copy(lines = o.eser.lines.filter { it.id in soyleyen }).lines.flatMap { l -> l.notes.map { it.measureIndex } }.toSet()
+                    val asilSesli = eserler.getValue(enIyi).lines.filter { it.id in soyleyen }.flatMap { l -> l.notes.map { n -> eserler.getValue(enIyi).measures[n.measureIndex - 1].label } }.toSet()
+                    val bulunan = o.eser.measures.filter { it.index in sesli }.map { it.label }
+                    val hedef = dogru.filter { it in asilSesli }
+                    val ortu = lcs(bulunan, hedef).toDouble() / maxOf(1, hedef.size)
+                    r["yolOrtusme"] = ortu
+                    println("SES $ad yol örtüşmesi: %${"%.1f".format(ortu * 100)} (${hedef.size} ölçü)")
+                }
+                println("SES $ad tempo sıçraması (> ×${KayitAnalizi.SICRAMA}): ${o.sicramalar.size} ${r["tempoSicramalari"]}")
                 println("SES $ad yol: ${r["yol"]} (${o.eser.measures.size} ölçü, %.0f–%.0f sn)".format(o.eser.measures.first().startSec, o.eser.measures.last().endSec))
                 println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f/%.2f".format(it.value, o.guc[it.key]) } + " | eşlenen: " + es.getValue(enIyi)!!.altKume.joinToString { adlar[it] ?: it })
             }
@@ -119,10 +137,17 @@ class GercekSesTest {
         return linkedMapOf("eser" to eserAd, "kayitlar" to liste.map { it.first }, "partiler" to partiler)
     }
 
+    private fun lcs(a: List<String>, b: List<String>): Int {
+        var prev = IntArray(b.size + 1)
+        for (x in a) { val cur = IntArray(b.size + 1); for (j in b.indices) cur[j + 1] = if (x == b[j]) prev[j] + 1 else maxOf(prev[j + 1], cur[j]); prev = cur }
+        return prev[b.size]
+    }
+
     /** OMR sonuçları (önbellekli). */
-    private fun eserleriOku(ozel: File): Map<String, Score> {
+    /** OMR sonuçları (önbellekli; SKOR_DIZIN ile önbellek klasörü seçilir). */
+    fun eserleriOku(ozel: File): Map<String, Score> {
         val sayfalar = File(ozel, "cikti/sayfalar")
-        val onbellek = File(ozel, "cikti/skor").apply { mkdirs() }
+        val onbellek = File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor")).apply { mkdirs() }
         val dirs = sayfalar.listFiles { f -> f.isDirectory && f.name != "cikti" }!!.sorted().filter { d -> d.listFiles { f -> f.extension == "png" }!!.isNotEmpty() }
         val eksik = dirs.filter { !File(onbellek, "${it.name}.json").exists() }
         if (eksik.isNotEmpty()) {
@@ -130,7 +155,8 @@ class GercekSesTest {
             HomrModel(f("encoder.onnx"), f("decoder.onnx")).use { m ->
                 for (d in eksik) {
                     val pages = d.listFiles { x -> x.extension == "png" }!!.sorted()
-                    val s = runCatching { OmrPipeline.read(d.name, pages.map { loadGray(it) }, OmrPipeline.Reader { m.read(it) }) }.getOrNull() ?: continue
+                    val ocr = if (System.getenv("OCR") == "0") null else TesseractOkuyucu
+                    val s = runCatching { OmrPipeline.read(d.name, pages.map { loadGray(it) }, onbellekliOkuyucu(ozel, m), metin = ocr) }.getOrNull() ?: continue
                     File(onbellek, "${d.name}.json").writeText(ScoreCodec.encode(s))
                     println("SES eser okundu ${d.name}: ${s.lines.size} parti, ${s.measures.size} ölçü")
                 }
@@ -142,7 +168,45 @@ class GercekSesTest {
     /** Kaydın Basic Pitch etkinlikleri: nota ve başlangıç olasılıkları (önbellekli; ActivationStore yalnız notayı sakladığı için başlangıç ayrı dosyada). */
     private fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations = Companion.etkinlikler(ozel, kayit)
 
+    /** homr çıktısı porte görüntüsü başına önbellekte (aynı görüntü → aynı semboller); deneme döngülerini hızlandırır. */
+    private fun onbellekliOkuyucu(ozel: File, m: HomrModel): OmrPipeline.Reader {
+        val dir = File(ozel, "cikti/homr-onbellek").apply { mkdirs() }
+        return OmrPipeline.Reader { img ->
+            val h = java.security.MessageDigest.getInstance("SHA-1").digest(img.pixels + byteArrayOf(img.width.toByte(), (img.width shr 8).toByte())).joinToString("") { "%02x".format(it) }
+            val f = File(dir, "$h.json")
+            if (f.exists()) {
+                @Suppress("UNCHECKED_CAST")
+                (Json.parse(f.readText()) as List<List<String>>).map { com.notauyumu.core.omr.OmrSymbol(it[0], it[1], it[2], it[3]) }
+            } else m.read(img).also { sy -> f.writeText(Json.write(sy.map { listOf(it.rhythm, it.pitch, it.lift, it.position) })) }
+        }
+    }
+
+    /** Tesseract (tur + ita) komut satırı; sözcükler ve kutuları (TSV). Görev 3 A: form metinleri. */
+    object TesseractOkuyucu : com.notauyumu.core.omr.FormIsaretBulucu.MetinOkuyucu {
+        override fun oku(img: com.notauyumu.core.omr.GrayImage): List<com.notauyumu.core.omr.FormIsaretBulucu.Kelime> {
+            val bi = java.awt.image.BufferedImage(img.width, img.height, java.awt.image.BufferedImage.TYPE_BYTE_GRAY)
+            for (y in 0 until img.height) for (x in 0 until img.width) { val v = img[x, y]; bi.raster.setSample(x, y, 0, v) }
+            val tmp = File.createTempFile("form-ocr", ".png"); javax.imageio.ImageIO.write(bi, "png", tmp)
+            return try {
+                val p = ProcessBuilder("tesseract", tmp.path, "stdout", "-l", "tur+ita", "--psm", "11", "tsv").redirectErrorStream(false).start()
+                val out = p.inputStream.bufferedReader().readLines(); p.waitFor()
+                out.drop(1).mapNotNull { l ->
+                    val c = l.split('\t'); if (c.size < 12) return@mapNotNull null
+                    val conf = c[10].toDoubleOrNull() ?: -1.0; val t = c[11].trim()
+                    if (t.isEmpty() || conf < 30) null
+                    else com.notauyumu.core.omr.FormIsaretBulucu.Kelime(t, c[6].toInt(), c[7].toInt(), c[6].toInt() + c[8].toInt(), c[7].toInt() + c[9].toInt())
+                }
+            } catch (e: Exception) { emptyList() } finally { tmp.delete() }
+        }
+    }
+
     companion object {
+        /** Deneme ayarları (ölçümle seçmek için): TEMPO_DUZGUN (EK §2.2 düzgünlük cezası, 0 kapalı), SINIR_PENCERE. */
+        fun ortamAyarlari() {
+            System.getenv("TEMPO_DUZGUN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.tempoDuzgunluk = it }
+            System.getenv("SINIR_PENCERE")?.toIntOrNull()?.let { com.notauyumu.core.align.ScoreAligner.sinirPenceresi = it }
+        }
+
         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {
             val onbellek = File(ozel, "cikti/act").apply { mkdirs() }
             val f = File(onbellek, "${kayit.name}.act"); val fo = File(onbellek, "${kayit.name}.onset")
