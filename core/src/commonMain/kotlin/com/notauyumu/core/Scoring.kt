@@ -77,6 +77,8 @@ data class NoteResult(
     val evaluated: Boolean = true,
     /** Kararın dayandığı medyan sapma (cent, akort kayması düşülmüş, işaretli); ses yoksa null. docs/PUANLAMA.md. */
     val medyanSapma: Double? = null,
+    /** true: notanın ölçüsü kayda tam oturmadı (hizalama güveni düşük, GOREV-3-EK §2.1); puana katılmaz, gri. */
+    val hizalamaGuvensiz: Boolean = false,
 )
 
 data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)
@@ -91,6 +93,10 @@ data class PerformanceReport(
     val voicedRatio: Double,
     /** Güvenle değerlendirilen notaların oranı (süre ağırlıklı); kulaklıkla 1. */
     val evaluatedRatio: Double = 1.0,
+    /** Notası olan ölçülerden hizalama güveni yeterli olup değerlendirilenlerin oranı (GOREV-3-EK §2.1); notadan gelen eserde 1. */
+    val degerlendirilenOlcuOrani: Double = 1.0,
+    /** Çalışılan aralıkta bir bölümün yarısından fazlası kayda oturmadı: kaydı ve formu kontrol etmesi önerilir. */
+    val kayitKontrolOnerilir: Boolean = false,
 ) {
     /**
      * 2.9: puan gösterilebilir mi. Hoparlörde notaların yarısından azı güvenle değerlendirildiyse (ör. eserin çoğu
@@ -137,6 +143,9 @@ object Scorer {
         val notes = line.notes.filter { it.startSec >= fromSec - 1e-6 && it.startSec < untilSec - 1e-6 }
         // Akorlarda: aynı grupta her an tek bir "en yakın" nota ile değerlendirilir; akor üyelerini tek nota sayıyoruz.
         val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
+        // GOREV-3-EK §2.1: hizalama güveni düşük ölçülerin notaları puana katılmaz
+        val guvensiz = measures.filter { !OlcuGuveni.guvenilir(it) }.map { it.index }.toSet()
+        val notaliOlculer = notes.map { it.measureIndex }.toSet()
 
         val results = ArrayList<NoteResult>()
         var allWeight = 0.0
@@ -173,6 +182,10 @@ object Scorer {
 
         for ((gi, group) in groups.withIndex()) {
             val ref = group.first()
+            if (ref.measureIndex in guvensiz) {
+                group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, hizalamaGuvensiz = true) }
+                continue
+            }
             // Komşu notalar (rubato toleransı için): aynı partide hemen önceki ve sonraki nota grubu
             val prev = groups.getOrNull(gi - 1)?.takeIf { ref.startSec - it.first().endSec < 0.3 }
             val next = groups.getOrNull(gi + 1)?.takeIf { it.first().startSec - ref.endSec < 0.3 }
@@ -232,6 +245,8 @@ object Scorer {
             tendencyCents = if (allSignedN >= 10) allSigned / allSignedN else null,
             voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,
             evaluatedRatio = if (allWeight > 0) totalWeight / allWeight else 1.0,
+            degerlendirilenOlcuOrani = if (notaliOlculer.isEmpty()) 1.0 else notaliOlculer.count { it !in guvensiz }.toDouble() / notaliOlculer.size,
+            kayitKontrolOnerilir = guvensiz.isNotEmpty() && OlcuGuveni.kontrolOnerilir(measures, fromSec, untilSec),
         )
     }
 
