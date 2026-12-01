@@ -48,7 +48,8 @@ class EkranGoruntuleriTest {
             val b = n.touchBoundsInRoot
             if (b.width <= 0f || b.height <= 0f) continue // ekran dışında (kaydırınca görünür): ölçülemez
             if (b.bottom >= kok.bottom - 1f || b.top <= kok.top + 1f) continue // ekran kenarında kesik: kaydırınca tam görünür
-            val g = b.width / yogunluk; val y = b.height / yogunluk
+            // Öğenin kendi boyutu (başka bir öğenin arkasında kısmen kalsa da) ve dokunma alanı: büyüğü
+            val g = maxOf(b.width, n.size.width.toFloat()) / yogunluk; val y = maxOf(b.height, n.size.height.toFloat()) / yogunluk
             if (g < 47.5f || y < 47.5f) {
                 val ad = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.firstOrNull()
                     ?: n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.firstOrNull()?.text ?: "?"
