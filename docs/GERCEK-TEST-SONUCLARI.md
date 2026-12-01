@@ -222,3 +222,15 @@ Bulgu (systematic-debugging): haksız ceza alan notalarda ölçülen perde doğr
 | 10 dB, %50 | %2,7 | %14,3 | %38,9 | %13,9 | %0 |
 
 Not sayısı koşul başına 35–37 (bir nota yaklaşık 3 puan). Hedef (haksız ≤ %1) hiçbir koşulda henüz tutmuyor; ayar sentetik deneyde gerilemezse ürüne alınacak, kalan fark yüksek seste yankı tahmininin fazla temkinli olmasından.
+
+### Sonuç (K-022)
+
+| Ayar | Koşul | Haksız ceza | Yanlışı doğru sayma | Puan farkı |
+|---|---|---|---|---|
+| Ürün (10 dB, %50, hoparlörde sert eğri), gerçek ses | sessiz oda, kısık | %2,7 | %0 | 1,4 |
+| aynı | oda, orta | %14,3 | %0 | 7,9 |
+| aynı | oda, yüksek | %38,9 | %0 | 17,7 |
+| aynı | yankılı salon, orta | %13,9 | %0 | 9,6 |
+| Ürün, sentetik deney (6 koşul) | hepsi | %0 | %0 | %95 ≤ 4,3 |
+
+Yanlışı doğru sayma hedefi (≤ %1) gerçek sesle ve sentetik deneyde bütün koşullarda tutuyor. Haksız ceza hedefi gerçek sesle tutmuyor (ENGEL, K-022).

@@ -22,6 +22,11 @@ data class ScoringSettings(
     /** Bu sapmadan (cent) itibaren nota yanlış sayılır (kırmızı). Tolerans ile bu değer arası "sınır"dır (sarı). docs/PUANLAMA.md. */
     val hataCent: Double = 80.0,
     /**
+     * Sert sınır eğrisi (hoparlör modu, K-022): tolerans ile iki katı arası doğrusal olarak 0'a iner. Hoparlörde hedefi
+     * bilen ölçer büyük sapmaları hedefe doğru küçük ölçer; yumuşak sınır bandı yanlış notaları sarıya düşürür.
+     */
+    val sertSinir: Boolean = false,
+    /**
      * Bir notanın bu kadarı sesliyse sessiz anlar (ünsüzler, nefes, perde ölçülemeyen kısa anlar) hata
      * sayılmaz; puan yalnızca sesli ölçümlerden hesaplanır. Daha azı sesliyse eksik kısım hata sayılır.
      */
@@ -262,6 +267,7 @@ object Scorer {
         // ≥ hataCent yanlış (0, kırmızı). Karar eşiği 0,5: sınırdaki nota yanlış sayılmaz ama tam puan da almaz.
         val perde = when {
             m <= s.toleranceCents -> 1.0
+            s.sertSinir -> (1.0 - (m - s.toleranceCents) / s.toleranceCents).coerceAtLeast(0.0)
             m >= s.hataCent -> 0.0
             else -> 1.0 - 0.5 * (m - s.toleranceCents) / (s.hataCent - s.toleranceCents)
         }

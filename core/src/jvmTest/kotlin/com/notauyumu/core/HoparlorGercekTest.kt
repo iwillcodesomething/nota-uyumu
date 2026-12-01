@@ -31,6 +31,7 @@ class HoparlorGercekTest {
         if (System.getenv("GERCEK_SES") != "1") return
         System.getenv("HP_TABAN")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.tabanDb = it }
         System.getenv("HP_BUTUNLUK")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.butunluk = it }
+        System.getenv("HP_KANIT")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.kanitDb = it }
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
         // EK §4.2: önce Bisiklet (arka plansız tek parti kaydı; hoparlör öbür partileri notadan sentezler, uygulamanın
         // hoparlör modu gibi), Kızılcıklar ancak puanlama sorunu çözülünce (HOP_SENARYO=kizilcik).
@@ -98,7 +99,7 @@ class HoparlorGercekTest {
                 val ornek = ArrayList<PitchSample>()
                 var i = 0
                 while (i < mik.size) { val e = minOf(mik.size, i + 1024); ornek += deg.isle(mik.copyOfRange(i, e), calan.copyOfRange(i, e)); i = e }
-                val rap = Scorer.evaluate(line, eser.measures, ornek, ayar, bas, bit)
+                val rap = Scorer.evaluate(line, eser.measures, ornek, ayar.copy(sertSinir = true), bas, bit)
                 var dogruN = 0; var haksiz = 0; var yanlisN = 0; var yanlisDogru = 0; var yanlisHop = 0; var yanlisTemizYanlis = 0
                 var kapsamaN = 0; var kapsamaD = 0
                 for (nr in rap.notes) {

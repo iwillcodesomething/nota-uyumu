@@ -34,9 +34,11 @@ class HedefliPerde(
     /** Çalan seslerin kaç harmoniği "dolu" sayılır (sentez tınısı + hoparlör bozulması). */
     private val calanHarmonik: Int = 8,
     /** Spektral tabana (gürültü) göre kanıt eşiği (dB). */
-    private val tabanKanitDb: Double = HedefliPerdeSebep.tabanDb ?: 15.0,
+    /** 15 → 10 dB (gerçek korist sesiyle ölçüm, K-022). */
+    private val tabanKanitDb: Double = HedefliPerdeSebep.tabanDb ?: 10.0,
     /** Hedefin alt harmoniklerinden (k ≤ 6, serbest olanlar) en az bu oranı kanıtlı olmalı; yoksa ses hedefte değil. */
-    private val butunluk: Double = HedefliPerdeSebep.butunluk ?: 0.75,
+    /** 0,75 → 0,5 (gerçek bas sesinin alt harmonikleri zayıf, K-022). */
+    private val butunluk: Double = HedefliPerdeSebep.butunluk ?: 0.5,
 ) {
     private val fft = Fft(pencere)
     private val w = DoubleArray(pencere) { 0.5 - 0.5 * cos(2 * PI * it / pencere) }
@@ -226,4 +228,5 @@ object HedefliPerdeSebep {
     /** Yalnız ölçüm deneyleri için (null: ürün değeri). */
     var tabanDb: Double? = null
     var butunluk: Double? = null
+    var kanitDb: Double? = null
 }
