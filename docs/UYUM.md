@@ -213,7 +213,7 @@ Toplam 217 kural: 163 ✓, 23 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 3
 | 133 | Yayın sonrası duman testi CI'da: sayfa 200, manifest, service worker, örnek paket açılıyor. | G3 §5.3; G3E §5.2 | CI | kısmi | `android.yml` `pages` işi duman testi (74dbf78: 200, manifest, `sw.js`); `main`'de henüz çalışmadı; "örnek paket açılıyor" denetimi yok. Duman testi ornek.nuk'u da denetler; ilk main yayınından sonra sonucu yazılacak. |
 | 134 | Yayın iş akışına `workflow_dispatch`. | G3E §5.2 | CI | ✓ | `android.yml` `on: workflow_dispatch`. |
 | 135 | `PUANLAMA.md` sözleşmesi testlere bağlanır. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:113` sınıfları PUANLAMA'ya göre (yalnız yerel, gerçek kayıt). CI'da 35/80 cent sınırlarını ve oktav varsayılanını sınayan birim testi yok. PuanlamaSozlesmesiTest (6 test, mutasyonla kırmızı doğrulandı). Düzeltildi: d988d04. |
-| 136 | iOS dikkat noktaları (dokunuşla ses başlatma, mikrofon izni, kulaklık, gecikme) test edilir ve belgelenir. | G1 §2D | elle + WebKit | ✓ | `docs/CIHAZ-KONTROL.md` "iOS dikkat noktaları"; WebKit testleri; gerçek iPhone denemesi yok (B9). CIHAZ-TESTI-20DK §4: Mac Safari + iOS Simülatörü adımları ve sınırları; CIHAZ-KONTROL iOS dikkat noktaları. Düzeltildi: UYUM-G. |
+| 136 | iOS dikkat noktaları (dokunuşla ses başlatma, mikrofon izni, kulaklık, gecikme) test edilir ve belgelenir. | G1 §2D | elle + WebKit | ✓ | `docs/CIHAZ-KONTROL.md` "iOS dikkat noktaları"; WebKit testleri; gerçek iPhone denemesi yok (B9). CIHAZ-TESTI-20DK §4: Mac Safari + iOS Simülatörü adımları ve sınırları; CIHAZ-KONTROL iOS dikkat noktaları. Düzeltildi: 5aaa940. |
 
 ## 9. Belgeler ve raporlama
 
@@ -227,7 +227,7 @@ Toplam 217 kural: 163 ✓, 23 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 3
 | 142 | `docs/EKREM-KILAVUZU.md`: eser hazırlama, paketleme, gruba gönderme (G3: form düzenleyici, güven uyarıları). | G1 DoD 7; G3 §8.1 | elle | kısmi | v1/G2 içeriği var; G3 eklemeleri açık. |
 | 143 | `docs/KORISTLER-ICIN.md`: tek sayfa, WhatsApp'a yapıştırılabilir, Android ve iPhone ayrı (G3: form ve güven uyarıları). | G1 DoD 7; G3 §8.1 | elle | kısmi | Android/iPhone bölümleri var; G3 eklemeleri açık. |
 | 144 | `README.md` güncel. | G1 DoD 7; G3 §8.1 | elle | kısmi | 2.3'e kadar güncel (18e963a); G3 değişiklikleri yok. |
-| 145 | `OMR-ARASTIRMA.md`'ye piyanolu hata sınıflandırması (G2) ve form okuma (G3). | G2 §2.1; G3 §8.1 | elle | ✓ | §8 piyanolu sınıflandırma var; form okuma bölümü yok. OMR-ARASTIRMA §8 (piyanolu hata sınıfları) ve §9 (form okuma, ölçüm). Düzeltildi: UYUM-G. |
+| 145 | `OMR-ARASTIRMA.md`'ye piyanolu hata sınıflandırması (G2) ve form okuma (G3). | G2 §2.1; G3 §8.1 | elle | ✓ | §8 piyanolu sınıflandırma var; form okuma bölümü yok. OMR-ARASTIRMA §8 (piyanolu hata sınıfları) ve §9 (form okuma, ölçüm). Düzeltildi: 5aaa940. |
 | 146 | `GERCEK-TEST-SONUCLARI.md`: ölçüm tabloları ve yalnız dosya adı + sayı içeren ses envanteri. | G2 §1.4; G2E3 §1.4 | uyum_kontrol: telif | ✓ | "Son ölçüm", "Ses envanteri", "Kayıtla ölçümler". |
 | 147 | `docs/CIHAZ-KONTROL.md`: S25+ ve iPhone; piyanolu eser ve orijinal tempo; iki telefonlu test D1–D9. | G1 §7.9; G2 DoD 9; G2E §2.7e | elle | ✓ | `CIHAZ-KONTROL.md` A–D; 4dc072a, 3c2de05. |
 | 148 | `docs/CIHAZ-TESTI-20DK.md`: S25+, Tab S10+, Mac Safari + iOS Simülatörü, iki cihazlı hoparlör; her adım "şunu yap, şunu gör, sonucu yaz". | G3 §7; G3E §6 | elle | açık | Dosya yok (PROGRESS DoD 11). |
@@ -239,7 +239,7 @@ Toplam 217 kural: 163 ✓, 23 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 3
 | 154 | Ek görev maddeleri `PROGRESS.md` DoD'una yazılır. | G2E başlık; G2E3 giriş | elle | ✓ | 392238f PROGRESS (E1, E2, G3.x satırları). |
 | 155 | Kural envanteri `docs/UYUM.md` ve Ekrem'e sade özet (kaç kural, kaçı ✓, kaçı düzeltildi, kaçı açık). | UG §1, §5 | elle | kısmi | Bu belge; özet raporu ve düzeltmeler bekliyor. |
 | 156 | Son raporlar Türkçe, kısa, teknik terimsiz; G1 §9, G2 §7, G2E §3, G2E3 §7, G3 §10, G3E §9 içerikleriyle (önce/sonra, linkler, 5 adım, sınırlamalar, Ekrem'in yapacakları, 3 öneri). | G1 §9 … G3E §9 | elle | açık | Görev 3 son raporu henüz yazılmadı. |
-| 157 | `KARARLAR.md`'ye Görev 3 kararları eklenir. | G3 §8.1 | elle | ✓ | K-018 eklendi; form okuma, hakem ve güven eşiği kararları bekliyor. K-019 (form: telefonda yazı okuma yok, düzenleyici), K-020 (hakem); güven eşiği ve form düzenleyici kararları ajan işleriyle eklenecek. Düzeltildi: UYUM-G. |
+| 157 | `KARARLAR.md`'ye Görev 3 kararları eklenir. | G3 §8.1 | elle | ✓ | K-018 eklendi; form okuma, hakem ve güven eşiği kararları bekliyor. K-019 (form: telefonda yazı okuma yok, düzenleyici), K-020 (hakem); güven eşiği ve form düzenleyici kararları ajan işleriyle eklenecek. Düzeltildi: 5aaa940. |
 | 158 | Belgelerdeki dosya ve betik adları gerçek adlarla aynı. | UG §3 Süreç (dolaylı) | uyum_kontrol: surec | ✓ | `PROGRESS.md` "Aktif iş" ve çalışma kopyasındaki `android.yml` `scripts/uyum_kontrol.sh` diyor; çalışma kopyasında yalnız `scripts/uyum_kontrol.py` var (sarmalayıcı `.sh` yoksa CI işi kırılır). `OMR-ARASTIRMA.md:25` silinmek üzere olan `fotograf.jpg`'ye atıf yapıyor. Tek ad: scripts/uyum_kontrol.sh (sarmalayıcı) + .py; OMR-ARASTIRMA fotograf atfı güncel. Düzeltildi: ccd7f72. |
 
 ## 10. Limit ve kesinti planı
