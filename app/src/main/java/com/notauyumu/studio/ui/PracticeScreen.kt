@@ -110,13 +110,14 @@ fun PracticeScreen(vm: AppViewModel) {
 /** Üst satırdaki durum: dinliyor/söylüyor, tempo ve hoparlör ayarının durumu. */
 @Composable
 private fun durumMetni(vm: AppViewModel, s: SessionView): String {
-    val bpm = s.score.tempoBpm.roundToInt()
+    // Görev 4 B: hangi tempo ve hızda çalındığı ("Kayıttaki tempo, %100" ya da "%80, 72 vuruş/dk")
+    val t = s.tempoMetni
     val durum = vm.hoparlorDurumu
     val temel = when {
-        vm.mode != Mode.SING -> if (bpm > 0) stringResource(R.string.pratik_dinliyorsun_tempo, bpm) else stringResource(R.string.pratik_dinliyorsun)
-        s.esliksiz -> return if (bpm > 0) stringResource(R.string.pratik_esliksiz_tempo, bpm) else stringResource(R.string.pratik_esliksiz)
+        vm.mode != Mode.SING -> if (t.isNotEmpty()) stringResource(R.string.pratik_dinliyorsun_tempo, t) else stringResource(R.string.pratik_dinliyorsun)
+        s.esliksiz -> return if (t.isNotEmpty()) stringResource(R.string.pratik_esliksiz_tempo, t) else stringResource(R.string.pratik_esliksiz)
         s.speakerMode -> return if (durum != null) stringResource(R.string.pratik_hoparlor_durum, durum) else stringResource(R.string.pratik_hoparlor)
-        else -> if (bpm > 0) stringResource(R.string.pratik_soyluyorsun_tempo, bpm) else stringResource(R.string.pratik_soyluyorsun)
+        else -> if (t.isNotEmpty()) stringResource(R.string.pratik_soyluyorsun_tempo, t) else stringResource(R.string.pratik_soyluyorsun)
     }
     return if (durum != null) stringResource(R.string.pratik_durum_ekli, temel, durum) else temel
 }

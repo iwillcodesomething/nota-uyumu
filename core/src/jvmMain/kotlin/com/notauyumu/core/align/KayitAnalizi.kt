@@ -119,6 +119,8 @@ object KayitAnalizi {
         val ikizler: List<OktavIkizi> = emptyList(),
         /** EK §2.2: akla yatkın olmayan tempo sıçramaları ([tempoSicramalari]); hizalama hatası belirtisidir. */
         val sicramalar: List<TempoDegisimi> = emptyList(),
+        /** Görev 4 B: kayıt formun "D.S./D.C. sonrası tekrarlar alınır" yorumuyla eşlendi ([Eslesme.donusteTekrar]). */
+        val donusteTekrar: Boolean = false,
     ) {
         /** Kullanıcıya gösterilecek tek satır, ör. "Bas partisi, ölçü 1–64, notadan 1 yarım ses yüksek". */
         fun metin(adlar: Map<String, String>): String {
@@ -272,7 +274,7 @@ object KayitAnalizi {
         val ikizler = if (tur == Tur.YALNIZ_PIYANO) emptyList() else oktavIkizleri(eser, act, sesVar.map { it.id }, time)
         return Ozet(tur, partiler, uyum, guc, match.semitones, match.alignment.cost,
             kapsam.first, kapsam.second, tamami, tekrar, tempo, degisim, aciklanmayan, eser, ikizler,
-            tempoSicramalari(eser, acik))
+            tempoSicramalari(eser, acik), e.donusteTekrar)
     }
 
     /** Kayıtta notada olmayan ses payı bu ve üstündeyse özette uyarı verilir. */
