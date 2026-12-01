@@ -26,7 +26,7 @@
 | 9a | Skill'ler kurulu, kanıtlı | | **yapıldı**: `docs/SKILLS.md` |
 | 9b | Tasarım ve metin, önce/sonra | | **yapıldı**: `docs/TASARIM.md`, `docs/ekranlar/` (web + Android, iki tema), axe 8 → 0 ihlal |
 | E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | **yapıldı** (K-016): `.notauyumu`, eski `.nuk` açılır, yardım (Android + web), paylaşım metni; Playwright 3 uzantı testi, emülatör WhatsApp intent testi (t13) |
-| E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | başlamadı |
+| E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | **yapıldı** (`docs/HOPARLOR.md`, K-017): ürün zinciri 2.1+2.2+2.3+2.5; gerçekçi koristte puan verilen tüm koşullarda hedefler tutuyor (haksız ceza ≤ %0,1, yanlışı doğru sayma %0, fark 0,3 / 3,0, kapsama %100); gürültülü ortam, yankılı salon + yüksek ses, ses yolu değişimi, değerlendirilen < %50 → puan yok (2.9); zorlama karışımında yanlışı doğru sayma %1,8–2,1 ve fark %95 6–8 (akort affı, Ekrem'in kararı #3); 2.4 yazıldı/ölçüldü, ürüne bağlanmadı; iki telefonlu test D1–D9 + CSV (işlemci yükü dâhil) |
 | E3 | Ek görev raporu (§3): .nuk değişikliği ve hoparlör güvenilirliği sade dille | | başlamadı |
 | G3.1 | **Ek görev 3** (`docs/GOREV-2-EK3.md`) — ses envanteri: manifest (SHA-256, süre, hız, kanal), her ses PDF'iyle içerikten eşleşti; tür, parti(ler), ton farkı, kapsanan ölçüler, tempo; uygulamada otomatik özet + düzeltme | | başlamadı (PR + APK sonrası) |
 | G3.2 | Ölçüm düzeneği: eserin tamamında kayıtla uyum; başsız "Eser hazırla" ile elle düzeltme yükü **≤ %1**; doğru nota her eserde **≥ 32 ölçü** | | başlamadı |
@@ -43,27 +43,27 @@ PR #4 ve #5 ile `main`'e girdi; v2.2.38 imzalı APK yayımlandı. Koro Paketi (`
 
 ## Aktif iş
 
-C maddeleri. Yapıldı (commit 1ab1f81): Vazgeç (uzun işlemler), düzeltme taslağı, sürüm 2.3.0, Yenilikler, Sorun bildir (Android).
+E2 bitti. Sıradaki: PR → main, imzalı APK; sonra Ek görev 3.
 
 ## Sıradaki adımlar
 
 0a. **Sıra (Ekrem, 30.11, açık talimat):** önce **hoparlör görevi (E2) tanımındaki her madde ve hedefle tamamen biter** (ara noktada bırakılmaz); sonra PR + main'e birleştirme + indirilebilir imzalı APK; sonra **Ek görev 3** (`docs/GOREV-2-EK3.md`).
-0. **EK GÖREV** `docs/GOREV-2-EK.md` (öncelikli; aşağıdaki Görev 2 kapanışı bitince başla): önce .nuk akışı, sonra hoparlörle puanlama. Tahmin: 1–1,5 sa + 8–12 sa.
-
-1. Web: Yenilikler (`app/src/main/assets/yenilikler.txt`'i `?raw` ile içe al), sürüm satırı, Sorun bildir; package.json sürümü 2.3.0.
-2. Otomatik gecikme ölçümü (tıklama çal, mikrofonla kaydet, gecikmeyi bul; çekirdek fonksiyon + Android + web), 20+ sayfa ve 10+ dk ses sağlamlık testleri, `cihaz-testi.yml` senaryoları (paket, dinle, yavaşlat, eşlik) ve dalı tetikleme.
-3. Belgeler (KARARLAR K-010..K-013, OMR-ARASTIRMA §8, PAKET-BICIMI, THIRD_PARTY_NOTICES: Atkinson OFL, kılavuzlar, CIHAZ-KONTROL, README), PR → main, birleştirme, son rapor.
+1. PR → main (gövde: Görev 2 + Ek görev 1–2 özeti), CI yeşil, birleştir; `android.yml` imzalı APK sürümünü yayımlıyor mu doğrula.
+2. Ek görev 3 (`docs/GOREV-2-EK3.md`): 10 kayıt `testdata-ozel/ses/`'te (gitignore). §6: gerçek kayıtlar hoparlör deneyine.
 
 ## Açık sorunlar / ENGEL
 
-- **ENGEL (tempo, DoD 4):** Çalışma sesi verilmedi; ölçüm sentetik kayıtla yapıldı (yukarıda). Ekrem kayıt yüklerse (`/root/.claude/uploads/`) `testdata-ozel/`'e alınıp gerçek ölçüm yapılacak (~45–60 dk).
-- Hatırlatıcı: 2026-12-01 02:55 (Türkiye) = 23:55Z, `trig_01F582S5F3DRQ8qas27Mmiy7`.
+- **ENGEL (tempo, DoD 4):** ölçüm şimdilik sentetik; Ekrem 10 kayıt verdi (`testdata-ozel/ses/`), gerçek ölçüm Ek görev 3'te.
+- **ENGEL (hoparlör, açık veri setleri):** Dagstuhl ChoirSet / Choral Singing Dataset / ESMUC indirilemiyor (zenodo 403). Gerçek kayıtlarla deney Ek görev 3 §6'da.
+- **ENGEL (hoparlör, zorlama karışımı):** yanlışı doğru sayma %1,8–2,1, puan farkı %95 6–8; 3 deneme ölçüldü ve geri alındı (`docs/HOPARLOR.md`). Neden puanlamanın akort affı; karar #3.
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 
 ## EKREM'İN KARARI GEREKİYOR
 
-1. **Çalışma sesleri:** Tempo hedefini (DoD 4) gerçek kayıtla ölçebilmem için en az 2 eserin çalışma sesini (ör. J'entends ve bir a cappella eser; mp3/m4a) bu oturuma yükle. Bunlar da `testdata-ozel/`'e girer, commit edilmez.
+1. ~~Çalışma sesleri~~: verildi (30.11, 10 kayıt).
 2. **Gerçek dosyalarla CI (isteğe bağlı):** İstersen ayrı bir **private** repo aç, test PDF'lerini oraya koy ve okuma token'ını bu repoya `OZEL_TEST_TOKEN` adıyla secret olarak ekle. Eklemezsen gerçek dosyalarla ölçüm yerelde yapılır, CI sentetik testlerle devam eder.
+
+3. **Akort kayması affı:** Puanlama, koronun genel tonu kayarsa notaları ona göre değerlendiriyor (en çok 45 cent). Çok sayıda "yarım yarım" (±50 cent) söyleyen bir koristte bu af, yarım ses hatalı bir notayı da kurtarabiliyor (kulaklıkla %0,7–1,1, hoparlörle %1,8–2,1 yanlışı doğru sayma). Önerim: affı yalnız tolerans içindeki (±35 cent) ölçümlerden hesaplamak; etkisi kulaklık modunu da değiştirir. Onaylarsan uygularım, onaylamazsan böyle kalır.
 
 ## EKREM'İN YAPMASI GEREKENLER (karar değil, tek tıklık ayar)
 
