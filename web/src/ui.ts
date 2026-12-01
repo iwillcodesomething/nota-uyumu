@@ -36,6 +36,14 @@ let sonRapor: Rapor | null = null
 let sonYeniRekor = false
 
 /**
+ * K-024: hoparlörle puanlama deneysel; varsayılan kapalı, arayüzde yok. Yalnız ölçüm ve deney için tarayıcıda
+ * localStorage 'nu-hoparlor-deneysel' = '1' ile açılır (o zaman eski "Kulaklık takılı" anahtarı ve hoparlör modu döner).
+ */
+const HOPARLOR_DENEYSEL = (() => { try { return localStorage.getItem('nu-hoparlor-deneysel') === '1' } catch { return false } })()
+/** Söyleme yolu: kulaklıkla tam eşlik, eşliksiz (başlangıç notasından sonra sessiz) ya da deneysel hoparlör. */
+type SoyleYolu = 'kulaklik' | 'esliksiz' | 'hoparlor'
+
+/**
  * Ana ekrana ekleme (enhance-pwa): Chromium'un kendi istemi bastırılır; kitaplıkta en az bir eser varken (uygulama
  * işe yaradıktan sonra) yazılı bir düğme gösterilir. Safari bu olayı göndermez; orada yardım metnindeki adım kalır.
  */
@@ -315,8 +323,8 @@ async function eserEkrani() {
       <input id="eslik" type="range" min="0" max="1" step="0.05" value="${ayarlar.eslik}">` : ''}
       ${!o.kayittan ? anahtar('metronom', E.metronom, ayarlar.metronom) : ''}
       ${anahtar('oktav', E.oktav, ayarlar.oktavAffet)}
-      ${anahtar('kulaklik', E.kulaklik, ayarlar.kulaklik)}
-      <p class="alt">${E.kulaklikNot}</p>
+      ${HOPARLOR_DENEYSEL ? `${anahtar('kulaklik', E.kulaklik, ayarlar.kulaklik)}
+      <p class="alt">${E.kulaklikNot}</p>` : `<p class="alt">${E.kulaklikIpucu}</p>`}
       <details><summary>${E.gecikmeAyari}</summary>
         <label class="alan" for="gecikme">${E.gecikme} <span class="deger">${E.ms(ayarlar.gecikmeMs)}</span></label>
         <input id="gecikme" type="range" min="0" max="400" step="10" value="${ayarlar.gecikmeMs}">
@@ -386,7 +394,39 @@ async function eserEkrani() {
   anahtarBagla('oktav', (v) => { ayarlar.oktavAffet = v })
   anahtarBagla('kulaklik', (v) => { ayarlar.kulaklik = v })
   on('#dinle', 'click', () => void calis(true))
-  on('#soyle', 'click', () => void calis(false))
+  on('#soyle', 'click', () => void soyle())
+}
+
+/**
+ * Söyle (K-024). Tarayıcı kulaklığı güvenilir algılayamadığı için her seferinde sorulur: Kulaklık tak (takınca
+ * Başla) ya da Eşliksiz söyle (başlangıç notası, sonra sessizlik ve ekranda vuruş). Hoparlör seçeneği yoktur.
+ */
+async function soyle() {
+  if (HOPARLOR_DENEYSEL) return calis(false, ayarlar.kulaklik ? 'kulaklik' : 'hoparlor')
+  const S = M.soyleSoru
+  let akor = await db.oku('esliksiz-akor', false)
+  const d = document.createElement('dialog')
+  d.id = 'soyle-soru'
+  d.setAttribute('aria-labelledby', 'soru-baslik')
+  d.setAttribute('aria-describedby', 'soru-metni')
+  d.innerHTML = `<h2 id="soru-baslik">${S.baslik}</h2><p id="soru-metni">${S.metin}</p>
+    <div id="soru-secim">${anahtar('akor', S.akor, akor)}
+      <p class="iki"><button class="dugme ikincil" id="kulaklik-tak">${S.kulaklikTak}</button><button class="dugme birincil" id="esliksiz-soyle">${S.esliksiz}</button></p>
+    </div>
+    <form method="dialog"><button class="dugme yalin tam" id="soru-vazgec">${S.vazgec}</button></form>`
+  document.body.appendChild(d)
+  d.addEventListener('close', () => d.remove())
+  d.showModal()
+  const bul = <T extends HTMLElement>(sel: string) => d.querySelector<T>(sel)!
+  bul<HTMLInputElement>('#akor').addEventListener('change', (e) => { akor = (e.target as HTMLInputElement).checked; void db.yaz('esliksiz-akor', akor) })
+  bul('#esliksiz-soyle').addEventListener('click', () => { d.close(); void calis(false, 'esliksiz', akor) })
+  bul('#kulaklik-tak').addEventListener('click', () => {
+    bul('#soru-metni').textContent = S.bekle
+    bul('#soru-secim').innerHTML = `<p><button class="dugme birincil tam" id="soru-basla">${S.basla}</button></p>`
+    const b = bul<HTMLButtonElement>('#soru-basla')
+    b.addEventListener('click', () => { d.close(); void calis(false, 'kulaklik') })
+    b.focus()
+  })
 }
 
 function duzey(g: number) { return g <= 0.01 ? M.genel.kapali : M.eser.duzey(g) }
@@ -420,7 +460,7 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
   return b
 }
 
-async function calis(dinle: boolean) {
+async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) {
   const s = secim!
   // Hazırlık (kayıt çözme, esnetme) birkaç saniye sürebilir: düğmeler kilitlenir, basılan "Hazırlanıyor…" der.
   // Böylece ikinci dokunuş ikinci bir oturum başlatmaz.
@@ -433,9 +473,11 @@ async function calis(dinle: boolean) {
   // Ses bağlamı dokunuşun içinde başlatılmalı (iOS)
   try { await sesHazirla() } catch { geriAl(); bildir(M.calisma.sesBaslamadi); return }
   const calisma = new Calisma(s.eser.nota, s.parti, ayarlar.tempo, s.ilk, s.son, ayarlar.tolerans, ayarlar.oktavAffet)
-  const hoparlor = !dinle && !ayarlar.kulaklik
+  const hoparlor = !dinle && yol === 'hoparlor'
+  // K-024: eşliksiz söylerken yalnız başlangıç notası çalar; çalışma sesi ve parti kayıtları açılmaz
+  const esliksiz = !dinle && yol === 'esliksiz'
   let eslik: AudioBuffer | null = null
-  if (s.eser.ses && ayarlar.eslik > 0 && !hoparlor) {
+  if (s.eser.ses && ayarlar.eslik > 0 && !hoparlor && !esliksiz) {
     try {
       eslik = await sesCoz(s.eser.ses.veri)
       if (ayarlar.tempo !== 100) eslik = await esnetilmis(s.eser.id, eslik, ayarlar.tempo)
@@ -444,7 +486,7 @@ async function calis(dinle: boolean) {
   // Ek görev 3 §4: ayrı parti kayıtları. Dinlerken ve kulaklıkla söylerken kendi partin de kendi kaydından çalar;
   // hoparlörle söylerken kendi kaydın çalmaz, öbür partiler gerçek kayıtlarından çalar.
   const partiKayitlari: Array<{ parti: string; buf: AudioBuffer; duzey: number; kayma: number }> = []
-  for (const p of s.eser.partiSesleri ?? []) {
+  for (const p of esliksiz ? [] : s.eser.partiSesleri ?? []) {
     if (hoparlor && p.parti === s.parti) continue
     try {
       let buf = await sesCoz(p.veri)
@@ -473,6 +515,7 @@ async function calis(dinle: boolean) {
     partiKayitlari,
     gecikmeSn: ayarlar.gecikmeMs / 1000,
     hoparlor,
+    esliksiz: esliksiz ? { akor } : undefined,
     hoparlorDurumu: (durum, yok) => {
       puanYok = yok
       if (yok) puanNedeni = durum === M.calisma.sesYoluDegisti ? `${durum}.` : ''
@@ -494,8 +537,10 @@ async function calis(dinle: boolean) {
       <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? M.calisma.dinliyorsun : M.calisma.soyluyorsun}${ayarlar.tempo !== 100 ? M.calisma.hiz(ayarlar.tempo) : ''}</div></div>
       <div class="alt" id="olcu" aria-live="off"></div></div>
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
+    ${esliksiz ? `<div id="vurus" role="img" aria-label="${M.calisma.vurusGostergesi}" style="display:flex;align-items:center;justify-content:center;gap:16px;min-height:48px">
+      <span id="vurus-noktalar" aria-hidden="true" style="display:flex;align-items:center;gap:16px"></span><span class="alt" id="vurus-metni" aria-hidden="true"></span></div>` : ''}
     <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}"></canvas>
-    <div class="gosterge"><span class="alt" id="durum">${dinle ? M.calisma.kendiOnde : hoparlor ? M.calisma.hoparlorAyar : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
+    <div class="gosterge"><span class="alt" id="durum">${dinle ? M.calisma.kendiOnde : hoparlor ? M.calisma.hoparlorAyar : esliksiz ? M.calisma.esliksizDurum : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
     <div class="alt" id="oturmadi" aria-live="polite"></div>
     <div class="ilerleme"><div id="ilerleme"></div></div>
     <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? M.calisma.durdur : M.calisma.bitir}</button></div></div>
@@ -514,7 +559,36 @@ async function calis(dinle: boolean) {
   }
   ;(window as unknown as { __nuTestBasladi?: (b: unknown) => void }).__nuTestBasladi?.({
     t0: yeni.baslangicZamani, kayma: calisma.oynatmaKaymasi, notalar: Array.from(notalar), dinle,
+    esliksizSessizlik: esliksiz ? calisma.esliksizSessizlik : null,
   })
+
+  // Eşliksiz söylerken tempo ekranda (K-024): ölçüdeki her vuruş bir nokta, gelen vuruş yanıp söner. Hareket azaltma
+  // tercihinde yanıp sönme yok: o anki vuruş sabit dolu, yanında "Vuruş 2 / 4" yazar.
+  const vuruslar = esliksiz ? calisma.vuruslar() : null
+  const hareketAz = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  let vurusSirasi = 0, vurusSayisi = 0
+  const vurusCiz = (now: number) => {
+    if (!vuruslar) return
+    const n = vuruslar.length / 4
+    while (vurusSirasi < n && vuruslar[vurusSirasi * 4] <= now) vurusSirasi++
+    const k = vurusSirasi - 1
+    if (k < 0) return
+    const sira = vuruslar[k * 4 + 1], sayi = vuruslar[k * 4 + 2]
+    const kap = document.getElementById('vurus-noktalar')
+    if (!kap) return
+    if (sayi !== vurusSayisi) {
+      vurusSayisi = sayi
+      kap.innerHTML = Array.from({ length: sayi }, (_, i) => `<span class="vurus-nokta" style="display:block;border-radius:50%;width:${i === 0 ? 24 : 16}px;height:${i === 0 ? 24 : 16}px;background:var(--cizgi)"></span>`).join('')
+    }
+    const gecen = now - vuruslar[k * 4]
+    kap.querySelectorAll<HTMLElement>('.vurus-nokta').forEach((el, i) => {
+      const simdi = i + 1 === sira
+      el.style.background = simdi ? 'var(--vurgu)' : 'var(--cizgi)'
+      el.style.opacity = simdi && !hareketAz ? String(Math.max(0.25, 1 - gecen / 0.3)) : '1'
+      el.dataset.simdi = simdi ? '1' : ''
+    })
+    if (hareketAz) { const m = $('#vurus-metni'); const t = M.calisma.vurus(sira, sayi); if (m.textContent !== t) m.textContent = t }
+  }
 
   const canvas = $<HTMLCanvasElement>('#serit')
   const g = canvas.getContext('2d')!
@@ -593,6 +667,7 @@ async function calis(dinle: boolean) {
     g.strokeStyle = renkler.metin; g.lineWidth = 2
     g.beginPath(); g.moveTo(x(now), 0); g.lineTo(x(now), H); g.stroke()
 
+    vurusCiz(now)
     const sayim = $('#sayim')
     if (now < calisma.baslangic) {
       const vurus = yeni.onSayimSn > 0 ? yeni.onSayimSn / Math.max(1, Math.round(yeni.onSayimSn / 0.5)) : 0.5
@@ -663,7 +738,7 @@ function sonucEkrani() {
     <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">${S.tekrar}</button></div></div>
   `)
   on('#geri', 'click', () => void eserEkrani())
-  on('#tekrar', 'click', () => void calis(false))
+  on('#tekrar', 'click', () => void soyle())
   app().querySelectorAll<HTMLButtonElement>('.olcu').forEach((b) => b.addEventListener('click', () => {
     const k = Number(b.dataset.sira); s.ilk = k; s.son = k; void eserEkrani()
   }))
