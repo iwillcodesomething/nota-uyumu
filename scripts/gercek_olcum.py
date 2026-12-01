@@ -193,7 +193,30 @@ def rapor_yaz(gecmis):
         for e, s in k["eserler"].items():
             if "koro_dogruluk" in s:
                 L.append(f"| {k['tarih']} | {k['etiket']} | {e} | {yuzde(s['koro_dogruluk'])} | {s['fazla_ses_partisi']} | {yuzde(s['parti_esleme'])} |")
+    L += ses_envanteri()
     open(RAPOR, "w", encoding="utf-8").write("\n".join(L) + "\n")
+
+
+def ses_envanteri():
+    """Ek görev 3 §1.4: gerçek çalışma kayıtlarının envanteri (docs/ses-envanteri.json; scripts/ses_envanteri.py --analiz)."""
+    yol = os.path.join(KOK, "docs", "ses-envanteri.json")
+    if not os.path.exists(yol):
+        return []
+    L = ["", "## Ses envanteri", "",
+         "Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adına değil içeriğe göre: her kayıt bütün eserlerle "
+         "(bütün partiler, yalnız sesler, tek parti ve parti çiftleri) eşlenir, en düşük maliyetli eser seçilir. *Maliyet*: 0 tam uyum; "
+         "parantezde ikinci en iyi eser. *Notada olmayan ses*: kayıtta duyulup o anda notadaki hiçbir partinin açıklamadığı seslerin payı; "
+         "%12 ve üstü başka bir düzenleme olabileceğini gösterir. *Ölçü yolu*: kaydın notada izlediği ölçüler (tekrarlar dâhil).", "",
+         "| Kayıt | Süre | Örnekleme | Eser | Maliyet (ikinci) | Tür | Partiler | Ton farkı | Ölçü yolu | Tempo (♩/dk) | Tempo değişimleri | Notada olmayan ses |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for k in json.load(open(yol))["kayitlar"]:
+        ton = "aynı" if not k.get("yarimSes") else f"{k['yarimSes']:+d} yarım ses"
+        deg = "; ".join(f"{d['bas']}–{d['bit']} {d['tur']} ×{d['oran']:.2f}" for d in (k.get("tempoDegisimleri") or [])[:4])
+        if len(k.get("tempoDegisimleri") or []) > 4:
+            deg += f"; +{len(k['tempoDegisimleri']) - 4}"
+        L.append(f"| {k['kayit']} | {k['sure']:.0f} sn | {k['ornekleme']} Hz, {k['kanal']} kanal | {k['eser']} | {k['maliyet']:.3f} ({k['ikinciMaliyet']:.3f}) | "
+                 f"{k['tur']} | {', '.join(k.get('partiler') or [])} | {ton} | {k.get('yol', '')} | {k['tempo']:.0f} | {deg or '—'} | %{k['aciklanmayan'] * 100:.0f} |")
+    return L
 
 
 if __name__ == "__main__":
