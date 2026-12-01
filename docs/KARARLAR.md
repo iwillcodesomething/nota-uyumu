@@ -104,3 +104,12 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Partisini bir oktav aşağıda ya da yukarıda söyleyen korist, varsayılan ayarda "yanlış" alır ve "bir oktav aşağıda/yukarıda söyledin" uyarısını görür. Ayarlardan "Oktav farkını affet" açılabilir (ör. bir erkek, kadın partisini çalışırken).
 - **Gerekçe:** Koroda partinin kendi oktavında söylenmesi esastır. Oktavı affetmek yanlış öğrenmeye yol açar: korist provada da aynı oktavda söyler ve armoni bozulur (GOREV-3-EK §1.4).
 - **Geçiş:** Eski sürümlerde ayar varsayılan olarak "affet" idi ve kaydedilmiş ayarlarda bu değer duruyordu. Eski değer okunmaz (Android `octave2` anahtarı, web `ayarSurumu: 2`). Böylece güncelleme sonrası herkes yeni varsayılanla başlar, isteyen ayarı yeniden açar.
+
+## K-019 — Form düzenleyici yalnız Android'de, web formu gösterir (01.12.2026)
+
+- **Karar:** Tekrar, dolap, segno, Coda, D.S./D.C. ve Fine işaretleri Android'deki "Formu düzelt" ekranında düzeltilir. Düzeltilen form `kaynak: "kullanici"` ile esere ve Koro Paketi'ne yazılır. Web oynatıcı formu sade metinle ve çalınma sırasıyla gösterir, bu sırayla dinletir ve puanlar; formu değiştirmez.
+- **Neden web'de düzenleyici yok:** Web oynatıcı eser hazırlamaz (K-005); paket açar, paket üretmez ve kimseye geri göndermez. Bir koristin telefonunda yapılan düzeltme şefe ve öbür koristlere ulaşmaz; aynı paketle herkes başka sırayla çalışır ve sonuç kartları karşılaştırılamaz. Form, paketi hazırlayan şefin işidir. Web'de yanlış görülen formu korist şefe söyler, şef Android'de düzeltip paketi yeniden gönderir. Web ekranı da bunu söyler.
+- **Çalınma sırası:** Android ve web, dinleme, söyleme ve puanlamada `Score.formaGoreAc` ile açılmış eseri kullanır. Ölçü aralığı seçimi bu sıradadır (tekrarlanan ölçü listede birden çok kez görünür). Kayda göre zamanlanmış eserde ölçüler zaten kayıttaki sırada açıktır; orada form gösterilmez, düzeltilmez.
+- **D.S./D.C. sonrası tekrarlar:** Seçim yoksa çalma baskı kuralıyla yapılır (dönüşte tekrar yok, son dolap), kayıt hizalaması iki yorumu da dener. Kullanıcı düzenleyicide seçtiyse (`donusteTekrar`) çalma ve hizalama yalnız onu kullanır.
+- **Denetim:** Tutarsız form kaydedilmez (tekrar başından sonra tekrar sonu yok, tekrarsız dolap, segnosuz D.S., Coda'sız "Coda'ya git" vb.). Kurallar çekirdekte (`FormDuzenleyici.denetle`), metinler `strings.xml`'de.
+- **Parti kayıtları:** Ayrı parti kayıtları çalınma sırasına göre yerleştirilir. Form değişince eski yerleşim tutmaz; kayıtlar kaldırılır ve kullanıcıya yeniden eklemesi söylenir.
