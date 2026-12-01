@@ -25,6 +25,7 @@ interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
   zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null; egilimMetni: string | null
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
+  degerlendirilenOlcuOrani?: number; kayitKontrolOnerilir?: boolean
 }
 
 let ayarlar: Ayarlar = { ...db.VARSAYILAN_AYARLAR }
@@ -458,7 +459,10 @@ async function calis(dinle: boolean) {
   let puanNedeni = ''
   let sonCent = NaN
   const notalar = calisma.notalar()
-  const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string]>
+  const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string, boolean?]>
+  // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
+  const guvensiz = new Set(olculer.flatMap((o, i) => (o[3] === false ? [i + 1] : [])))
+  const griEtiketler = olculer.filter((o) => o[3] === false && o[1] > calisma.baslangic + 1e-6 && o[0] < calisma.bitis - 1e-6).map((o) => o[2]).join(',')
   const yeni = new Oturum({
     calisma, dinle,
     kendi: dinle ? Math.max(ayarlar.kendi, 0.6) : hoparlor ? 0 : ayarlar.kendi,
@@ -490,8 +494,9 @@ async function calis(dinle: boolean) {
       <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? M.calisma.dinliyorsun : M.calisma.soyluyorsun}${ayarlar.tempo !== 100 ? M.calisma.hiz(ayarlar.tempo) : ''}</div></div>
       <div class="alt" id="olcu" aria-live="off"></div></div>
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
-    <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}"></canvas>
+    <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}"></canvas>
     <div class="gosterge"><span class="alt" id="durum">${dinle ? M.calisma.kendiOnde : hoparlor ? M.calisma.hoparlorAyar : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
+    <div class="alt" id="oturmadi" aria-live="polite"></div>
     <div class="ilerleme"><div id="ilerleme"></div></div>
     <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? M.calisma.durdur : M.calisma.bitir}</button></div></div>
   `)
@@ -556,6 +561,11 @@ async function calis(dinle: boolean) {
       g.beginPath(); g.moveTo(0, y(m)); g.lineTo(W, y(m)); g.stroke()
       g.fillStyle = renkler.soluk; g.fillText(perdeAdi(m), 4, y(m) - 3)
     }
+    // kayda oturmayan ölçüler: soluk zemin
+    for (const [b, e, , guv] of olculer) {
+      if (guv !== false || e < now - once || b > now + sonra) continue
+      g.globalAlpha = 0.12; g.fillStyle = renkler.soluk; g.fillRect(x(b), 0, x(e) - x(b), H); g.globalAlpha = 1
+    }
     // ölçü çizgileri
     g.strokeStyle = renkler.cizgi; g.lineWidth = 1
     for (const [b] of olculer) { const xx = x(b); if (xx >= 0 && xx <= W) { g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke() } }
@@ -564,8 +574,9 @@ async function calis(dinle: boolean) {
       const st = notalar[i], du = notalar[i + 1], m = notalar[i + 2]
       if (st > now + sonra || st + du < now - once) continue
       const x0 = x(st), x1 = x(st + du)
-      g.fillStyle = st <= now && now < st + du ? renkler.vurgu : renkler.hedef
-      g.globalAlpha = 0.85
+      const gri = guvensiz.has(notalar[i + 3])
+      g.fillStyle = gri ? renkler.soluk : st <= now && now < st + du ? renkler.vurgu : renkler.hedef
+      g.globalAlpha = gri ? 0.35 : 0.85
       g.beginPath(); g.roundRect(x0, y(m) - satir * 0.45, Math.max(4, x1 - x0 - 2), satir * 0.9, 5); g.fill()
       g.globalAlpha = 1
       g.fillStyle = renkler.metin; g.fillText(perdeAdi(m), x0 + 3, y(m) - satir * 0.5 - 3)
@@ -586,6 +597,10 @@ async function calis(dinle: boolean) {
       sayim.textContent = String(Math.max(1, Math.ceil((calisma.baslangic - now) / Math.max(0.2, vurus))))
     } else sayim.textContent = ''
     $('#olcu').textContent = now >= calisma.baslangic ? M.calisma.olcu(calisma.olcuEtiketi(now)) : ''
+    const simdiki = olculer.findIndex(([b, e]) => now >= b && now < e) + 1
+    const oturmadi = now >= calisma.baslangic && guvensiz.has(simdiki) ? M.calisma.oturmadi : ''
+    const ot = $('#oturmadi')
+    if (ot.textContent !== oturmadi) ot.textContent = oturmadi
     const cent = $('#cent')
     if (!dinle && !isNaN(sonCent)) {
       cent.textContent = `${sonCent >= 0 ? '+' : '−'}${Math.abs(Math.round(sonCent))}¢`
@@ -633,6 +648,8 @@ function sonucEkrani() {
     <p>${esc(S.hukum(r.genel))} ${r.olculer.length ? S.temizOlcu(r.olculer.length, temiz) : ''}</p>
     ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">${S.enIyi}</p>` : ''}
     ${r.egilimMetni ? `<div class="not-kutusu">${esc(r.egilimMetni)}</div>` : ''}
+    ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
+    ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
     ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">${S.azDuyuldu(Math.round(r.sesliOran * 100))}</div>` : ''}
     <h2 class="ara">${S.olculer}</h2>
@@ -657,7 +674,7 @@ function sonucEkrani() {
     const K = M.kart
     const kart = kartCiz({
       eser: s.ozet.baslik, parti, aralik: tumu ? null : olcuAraligi(s.ozet.olculer[s.ilk - 1], s.ozet.olculer[s.son - 1]),
-      genel: r.genel, zor: r.zor, tarih: new Date(),
+      genel: r.genel, zor: r.zor, tarih: new Date(), olcuOrani: r.degerlendirilenOlcuOrani,
       egilim: r.egilimCent == null ? null : r.egilimCent <= -12 ? K.egilimPes(Math.round(-r.egilimCent)) : r.egilimCent >= 12 ? K.egilimTiz(Math.round(r.egilimCent)) : K.egilimDengede,
     })
     const metin = S.paylasimMetni(s.ozet.baslik, parti, pct, r.zor.map((m) => m.etiket))

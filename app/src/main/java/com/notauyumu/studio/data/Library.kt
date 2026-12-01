@@ -272,7 +272,9 @@ class Library(private val context: Context) {
     fun commitAligned(t: KayitTaslagi, progress: (Float, String) -> Unit = { _, _ -> }): PieceEntry {
         val score = t.score; val act = t.act; val audio = t.audio
         progress(0.96f, context.getString(R.string.asama_partiler_karsilastiriliyor))
-        val (fixed, fixes) = ScoreAligner.correct(t.ozet.eser, act)
+        val (duzeltilmis, fixes) = ScoreAligner.correct(t.ozet.eser, act)
+        // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler işaretlenir (puana katılmaz, nota şeridinde gri)
+        val fixed = com.notauyumu.core.align.HizalamaGuveni.kayitIcin(score, t.ozet, act, duzeltilmis)
         val agree = ScoreAligner.agreement(fixed, act)
         val shifted = fixes.map { it.lineId }.toSet()
         val kayitta = t.ozet.partiler.toSet()

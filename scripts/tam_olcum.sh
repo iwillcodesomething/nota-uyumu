@@ -25,6 +25,7 @@ echo "== Sentetik testler (çekirdek JVM ve JS)"
 ./gradlew :core:jvmTest :core:jsTest >> "$GUNLUK" 2>&1 || { echo "Sentetik testler başarısız (ayrıntı: $GUNLUK)"; exit 1; }
 [ "$OMR" = 1 ] && python3 scripts/gercek_olcum.py --etiket "${ETIKET:-tam ölçüm}"
 [ "$HIZLI" = 1 ] || kos GercekSesTest
+kos HizalamaGuveniGercekTest
 kos FormOkumaTest
 kos TempoGercekTest
 kos GercekPuanTest

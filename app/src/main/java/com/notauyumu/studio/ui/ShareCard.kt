@@ -87,6 +87,8 @@ object ShareCard {
                 else -> context.getString(R.string.kart_perde_dengede)
             }
         }
+        if (report.degerlendirilenOlcuOrani < 0.999)
+            t(context.getString(R.string.kart_olcu_orani, (report.degerlendirilenOlcuOrani * 100).roundToInt()), 80f, 1195f, 34f, muted, sans)
         tendency?.let { t(it, 80f, 1240f, 34f, muted, sans) }
         t(SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("tr")).format(date), 80f, 1290f, 34f, muted, sans)
         return bmp

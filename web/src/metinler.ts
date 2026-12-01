@@ -222,6 +222,7 @@ export const M = {
     puanYok: 'Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.',
     kisaKayit: 'Değerlendirmek için biraz daha uzun söyle.',
     sesYoluDegisti: 'Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)',
+    oturmadi: 'Kayıt burada notaya tam oturmadı',
   },
   sonuc: {
     geri: 'Esere dön',
@@ -232,6 +233,8 @@ export const M = {
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
     kismen: (disarida: number, icerde: number) =>
       `Hoparlör yüzünden notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı. Tam değerlendirme için kulaklık tak.`,
+    olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.`,
+    kayitKontrol: 'Bir bölümün yarısından çoğunda kayıt notaya oturmadı. Kaydın bu esere ait olduğunu ve formun (tekrarlar, dolaplar, D.S.) doğru okunduğunu kontrol et.',
     azDuyuldu: (oran: number) => `Mikrofon seni notaların yalnız ${yuzdeIyelikBulunma(oran)} duydu. Telefonu biraz yaklaştır ya da daha gür söyle.`,
     olculer: 'Ölçüler',
     olcuEtiketi: (etiket: string, yuzde: number) => `${olcuAdi(etiket)}: yüzde ${yuzde}. Yalnız bu ölçüyü çalış`,
@@ -252,6 +255,7 @@ export const M = {
     egilimPes: (c: number) => `Genelde ${c} cent pes`,
     egilimTiz: (c: number) => `Genelde ${c} cent tiz`,
     egilimDengede: 'Perde dengede',
+    olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}`,
     cizilemedi: 'Sonuç kartı çizilemedi. Sayfayı yenileyip yeniden dene.',
   },
   ses: {
