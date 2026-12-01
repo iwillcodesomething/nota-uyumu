@@ -26,6 +26,8 @@ object ScoreCodec {
         "besteci" to s.composer,
         "tempo" to s.tempoBpm,
         "kayittan" to s.fromRecording,
+        // Görev 3 A: isteğe bağlı; eski okuyucular yok sayar
+        "form" to s.form?.toMap(),
         "olculer" to s.measures.map { m ->
             linkedMapOf("etiket" to m.label, "bas" to m.startSec, "son" to m.endSec, "vuruslar" to m.beats, "ceyrek" to m.quarters)
         },
@@ -47,6 +49,9 @@ object ScoreCodec {
         val o = Json.parse(text) as? Map<String, Any?> ?: throw PaketException("Nota dosyası okunamadı.")
         return fromMap(o)
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun formOku(x: Any?): com.notauyumu.core.Form? = com.notauyumu.core.Form.fromMap(x as? Map<String, Any?>)?.takeIf { !it.bos }
 
     fun fromMap(o: Map<String, Any?>): Score {
         if (o.str("bicim") != FORMAT) throw PaketException("Bu bir Nota Uyumu nota dosyası değil.")
@@ -90,6 +95,7 @@ object ScoreCodec {
             measures = measures,
             tempoBpm = o.num("tempo") ?: 0.0,
             fromRecording = o.bool("kayittan") ?: false,
+            form = formOku(o["form"]),
         )
     }
 }
