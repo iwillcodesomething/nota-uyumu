@@ -257,7 +257,7 @@ def surec():
     # Ölçüt değiştiren commit mesajında önce → sonra
     taban = os.environ.get("UYUM_ESKI")
     if taban:
-        for satir in git("log", "--format=%H", f"{taban}..HEAD", "--", "docs/olcumler/son.json").split():
+        for satir in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD", "--", "docs/olcumler/son.json").split():
             mesaj = git("log", "-1", "--format=%B", satir)
             if "→" not in mesaj and "->" not in mesaj:
                 hata("surec", f"son.json'u değiştiren commit {satir[:7]} mesajında önce → sonra yok")

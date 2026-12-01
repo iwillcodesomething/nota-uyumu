@@ -33,6 +33,7 @@ jobs:
       - name: Ekran görüntüleri
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*EkranGoruntuleri*' -PekranEtiket=ci
       - name: Günlüğe yaz
+        if: always()
         run: |
           ls -la docs/ekranlar/ci
           echo "EKRAN_TGZ_BASLA_${{ matrix.surum }}"; tar czf - -C docs/ekranlar/ci . | base64 -w0; echo; echo "EKRAN_TGZ_BITIR_${{ matrix.surum }}"

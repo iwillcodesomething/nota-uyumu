@@ -99,6 +99,7 @@ class EkranGoruntuleriTest {
         rule.runOnUiThread { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
         bekle { vm.screen == Screen.Practice }
         shot("3-calisma")
+        File(dir, "dokunma-hedefleri-$on.txt").writeText(kucukHedefler.joinToString("\n"))
         org.junit.Assert.assertTrue("48 dp altı dokunma hedefleri:\n" + kucukHedefler.joinToString("\n"), kucukHedefler.isEmpty())
     }
 }
