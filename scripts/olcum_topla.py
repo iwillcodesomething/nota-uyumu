@@ -45,6 +45,13 @@ def topla():
             o["yol_ortusme_en_dusuk"] = olcut(round(100 * min(yol.values()), 1), 98, "en_az", "%", 0.5, "2",
                                               kayitlar={k: round(100 * v, 1) for k, v in yol.items()}, kayit_sayisi=len(yol),
                                               karar=None if len(yol) >= 10 else f"belirsiz: {len(yol)}/10 kayıtta doğru yol var")
+        # DoD 6 (EK §2.2): J'entends kayıtlarında ardışık ölçüler arası > ×1,4 tempo sıçraması (KayitAnalizi.tempoSicramalari)
+        js = {k["kayit"]: k["tempoSicrama"] for k in s["kayitlar"] if k.get("eser") == "jentends_le_moulin" and "tempoSicrama" in k}
+        if js:
+            o["jentends_tempo_sicrama"] = olcut(sum(js.values()), 0, "en_cok", "sıçrama", 0, "6", kayitlar=js)
+            o["jentends_oktav_ikizi"] = olcut(sum(1 for k in s["kayitlar"] if k.get("eser") == "jentends_le_moulin" and k.get("ikizler")),
+                                              1, "en_az", "kayıt", 0, "6",
+                                              karar="soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)")
     p = oku("puan-gercek.json")
     if p:
         for k in p["kayitlar"]:
