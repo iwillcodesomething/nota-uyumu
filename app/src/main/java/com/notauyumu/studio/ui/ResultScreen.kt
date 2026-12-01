@@ -114,6 +114,9 @@ private fun ResultContent(
             if (newRecord) Text(stringResource(R.string.en_iyi_sonucun), color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
             Insight(Scorer.tendencyText(r.tendencyCents), Modifier.fillMaxWidth())
+            // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
+            if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
+            if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
             if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
 

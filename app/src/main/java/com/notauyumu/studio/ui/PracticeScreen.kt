@@ -54,6 +54,7 @@ import com.notauyumu.studio.R
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Grade
 import com.notauyumu.core.Pitch
+import com.notauyumu.core.OlcuGuveni
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -141,6 +142,9 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
     val lo = run { val l = s.line.lowestMidi - 3; val h = s.line.highestMidi + 3; if (h - l < 14) l - (14 - (h - l)) / 2 else l }
     val hi = maxOf(s.line.highestMidi + 3, lo + 14)
     val hazirlan = stringResource(R.string.pratik_hazirlan)
+    val oturmadi = stringResource(R.string.kayit_tam_oturmadi)
+    // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
+    val guvensiz = remember(s.score) { s.score.measures.filter { !OlcuGuveni.guvenilir(it) }.map { it.index }.toSet() }
     val dinleSayim = stringResource(R.string.pratik_dinle_sayim)
     Canvas(modifier.background(Palette.Surface)) {
         @Suppress("UNUSED_VARIABLE") val f = vm.frame // her karede yeniden çiz
@@ -162,6 +166,13 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
                 drawLine(if (pc == 0) Palette.Line else Palette.Staff, Offset(0f, cy), Offset(size.width, cy), if (pc == 0) 1.5f else 1f)
                 if (pc == 0) label(tm, Pitch.name(m), Offset(6.dp.toPx(), cy - 8.dp.toPx()), Palette.Muted, 10, center = false)
             }
+        }
+        // Kayda oturmayan ölçüler: soluk zemin ve kısa açıklama
+        for (m in s.score.measures) {
+            if (m.index !in guvensiz || m.endSec < tStart || m.startSec > tEnd) continue
+            val x0 = x(m.startSec).coerceAtLeast(0f); val x1 = x(m.endSec).coerceAtMost(size.width)
+            drawRect(Palette.Muted.copy(alpha = 0.12f), Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(0f), size.height))
+            label(tm, oturmadi, Offset(x0 + 6.dp.toPx(), size.height - 14.dp.toPx()), Palette.Muted, 11, center = false)
         }
         // Ölçü çizgileri
         for (m in s.score.measures) {
@@ -185,6 +196,7 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             val active = now >= n.startSec && now < n.endSec
             val past = n.endSec <= now
             val color = when {
+                n.measureIndex in guvensiz -> Palette.Muted.copy(alpha = if (active) 0.55f else 0.35f)
                 active -> Palette.Accent
                 past && vm.mode == Mode.SING -> s.noteAccuracy(n)?.let { Palette.accuracy(it).copy(alpha = 0.75f) } ?: Palette.Target.copy(alpha = 0.3f)
                 past -> Palette.Target.copy(alpha = 0.3f)

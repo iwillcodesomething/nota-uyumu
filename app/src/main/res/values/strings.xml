@@ -172,6 +172,8 @@
     <string name="bitir_degerlendir">Bitir ve değerlendir</string>
     <string name="durdur">Durdur</string>
     <string name="pratik_hazirlan">Hazırlan…</string>
+    <!-- GOREV-3-EK §2.1: hizalama güveni düşük ölçü (nota şeridinde gri, puana katılmaz) -->
+    <string name="kayit_tam_oturmadi">Kayıt burada notaya tam oturmadı</string>
     <string name="pratik_dinle_sayim">Dinle…</string>
     <string name="hedef">Hedef</string>
     <string name="sen">Sen</string>
@@ -311,6 +313,9 @@
     <string name="kart_egilim_pes">Genelde %1$d cent pes</string>
     <string name="kart_egilim_tiz">Genelde %1$d cent tiz</string>
     <string name="kart_perde_dengede">Perde dengede</string>
+    <string name="kart_olcu_orani">Değerlendirilen ölçü oranı %%%1$d</string>
+    <string name="degerlendirilen_olcu_orani">Değerlendirilen ölçü oranı %%%1$d. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.</string>
+    <string name="kayit_form_kontrol">Bir bölümün yarısından çoğunda kayıt notaya oturmadı. Kaydın bu esere ait olduğunu ve formun (tekrarlar, dolaplar, D.S.) doğru okunduğunu kontrol et.</string>
 
     <!-- Kitaplık verisi: eser alt satırı, kaynak etiketleri (eser dosyasına da yazılır) -->
     <string name="ornek_eser_alt">Örnek eser, 4 ses</string>
