@@ -83,6 +83,14 @@ data class PerformanceReport(
     /** Güvenle değerlendirilen notaların oranı (süre ağırlıklı); kulaklıkla 1. */
     val evaluatedRatio: Double = 1.0,
 ) {
+    /**
+     * 2.9: puan gösterilebilir mi. Hoparlörde notaların yarısından azı güvenle değerlendirildiyse (ör. eserin çoğu
+     * çalan partilerle unison) birkaç notadan çıkan puan güvenilmez; gösterilmez.
+     */
+    val puanGosterilir: Boolean get() = evaluatedRatio >= MIN_DEGERLENDIRILEN_ORAN
+
+    companion object { const val MIN_DEGERLENDIRILEN_ORAN = 0.5 }
+
     fun weakestMeasures(count: Int = 3): List<MeasureResult> =
         measures.filter { it.accuracy < 0.85 }.sortedBy { it.accuracy }.take(count).sortedBy { it.measureIndex }
 }

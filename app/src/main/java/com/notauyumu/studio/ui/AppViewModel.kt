@@ -452,6 +452,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val r = withContext(Dispatchers.Default) {
                 Scorer.evaluate(s.line, s.score.measures, s.raw.toList(), s.settings, s.from, until)
             }
+            if (!r.puanGosterilir) {
+                busy = false; screen = Screen.Piece
+                message = "Notaların yalnız %${(r.evaluatedRatio * 100).toInt()}'i hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak."
+                return@launch
+            }
             val p = piece
             newRecord = p != null && r.notes.isNotEmpty() && range == 1..p.score.measures.size &&
                 library.recordScore(p.entry.id, s.line.id, r.overall)

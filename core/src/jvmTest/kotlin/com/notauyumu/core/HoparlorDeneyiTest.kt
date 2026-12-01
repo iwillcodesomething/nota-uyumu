@@ -26,6 +26,9 @@ class HoparlorDeneyiTest {
             }
             val o = HoparlorDeneyi.ozet(sonuc, puan)
             if (System.getenv("DETAY") == "1") sonuc.groupBy { it.hata }.forEach { (h, l) ->
+                val f = l.mapNotNull { r -> r.sapma?.let { it - h.cent } }.takeIf { kotlin.math.abs(h.cent) <= 100 }
+                val ft = l.mapNotNull { r -> r.temizSapma?.let { it - h.cent } }.takeIf { kotlin.math.abs(h.cent) <= 100 }
+                if (!f.isNullOrEmpty()) println("KAYMA $h hop_ort=%.1f hop_sd=%.1f temiz_ort=%.1f".format(f.average(), kotlin.math.sqrt(f.sumOf { (it - f.average()).let { d -> d * d } } / f.size), ft?.average() ?: 0.0))
                 val d = l.filter { it.karar != null }
                 println("DETAY $ad ${k.ad} $h n=${l.size} unison=${l.count { it.unison }} temiz_dogru=${l.count { it.temiz == true }} doğru_sayıldı=${d.count { it.karar == true }} yanlış_sayıldı=${d.count { it.karar == false }} değerlendirilmedi=${l.count { it.karar == null }}")
             }
