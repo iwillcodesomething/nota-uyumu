@@ -32,7 +32,8 @@ object KayitAnalizi {
 
     /**
      * Kaydı notayla eşler. Tek partili bir kayıt bütün partilerin kromasıyla zayıf eşleşir; bu yüzden bütün partiler,
-     * yalnız ses partileri ve her ses partisi tek başına denenir, en düşük maliyetli olan seçilir.
+     * yalnız ses partileri, her ses partisi tek başına ve (3–4 ses partisinde) her parti çifti denenir; en düşük
+     * maliyetli olan seçilir.
      */
     fun eslesme(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Eslesme? {
         val sesler = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }
@@ -40,6 +41,8 @@ object KayitAnalizi {
         adaylar += score.lines.map { it.id }
         if (sesler.size < score.lines.size) adaylar += sesler.map { it.id }
         if (sesler.size > 1) sesler.forEach { adaylar += listOf(it.id) }
+        // İki partili kayıtlar (ör. "soprano-tenor"): ses partisi azsa çiftler de denenir
+        if (sesler.size in 3..4) for (i in sesler.indices) for (j in i + 1 until sesler.size) adaylar += listOf(sesler[i].id, sesler[j].id)
         var en: Eslesme? = null
         for (a in adaylar) {
             val alt = score.copy(lines = score.lines.filter { it.id in a })
@@ -72,6 +75,11 @@ object KayitAnalizi {
         /** Ortalama (medyan) tempo, çeyrek nota / dakika. */
         val tempo: Double,
         val tempoDegisimleri: List<TempoDegisimi>,
+        /**
+         * Kayıtta duyulup notadaki hiçbir partinin (oktav farkı affedilerek) açıklamadığı seslerin payı (0..1).
+         * Yüksekse kayıt başka bir düzenleme olabilir (ör. notada olmayan tenor/bas partisi).
+         */
+        val aciklanmayan: Double,
         /** Kayıt zamanına taşınmış eser (uygulama bunu kullanır). */
         val eser: Score,
     ) {
@@ -90,7 +98,8 @@ object KayitAnalizi {
                 else -> "notadan ${abs(yarimSes)} yarım ses ${if (yarimSes > 0) "yüksek" else "pes"}"
             }
             val tek = if (tekrar > 0) ", $tekrar tekrar" else ""
-            return "$p, $bolum$tek, $ton, tempo ≈ ${tempo.roundToInt()}"
+            val fark = if (aciklanmayan >= FARKLI_DUZENLEME) ". Kayıtta notada olmayan sesler var (%${(aciklanmayan * 100).roundToInt()}): başka bir düzenleme olabilir" else ""
+            return "$p, $bolum$tek, $ton, tempo ≈ ${tempo.roundToInt()}$fark"
         }
     }
 
@@ -124,9 +133,39 @@ object KayitAnalizi {
         val tekrar = etiketler.zipWithNext().count { (a, b) -> a != null && b != null && b <= a }
         val tamami = score.measures.map { it.label }.toSet().all { l -> olculer.any { it.label == l } }
         val (tempo, degisim) = tempoAnalizi(eser)
+        val aciklanmayan = aciklanmayanPay(eser, act, time)
         val partiler = if (tur == Tur.TUTTI_VURGULU) listOf(vurgu!!.id) else varolan.map { it.id }
         return Ozet(tur, partiler, uyum, guc, match.semitones, match.alignment.cost,
-            olculer.firstOrNull()?.label ?: "", olculer.lastOrNull()?.label ?: "", tamami, tekrar, tempo, degisim, eser)
+            olculer.firstOrNull()?.label ?: "", olculer.lastOrNull()?.label ?: "", tamami, tekrar, tempo, degisim, aciklanmayan, eser)
+    }
+
+    /** Kayıtta notada olmayan ses payı bu ve üstündeyse özette uyarı verilir. */
+    var FARKLI_DUZENLEME = 0.12
+
+    /**
+     * Kayıttaki belirgin seslerden (etkinlik ≥ 0,5) kaçının o anda notada (herhangi bir partide, ±1 yarım ses ve
+     * oktav farkı affedilerek) karşılığı yok. Eserin kayıtla eşlenen zaman aralığında hesaplanır.
+     */
+    fun aciklanmayanPay(eser: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Double {
+        val notalar = eser.lines.flatMap { it.notes }.sortedBy { it.startSec }
+        if (notalar.isEmpty()) return 0.0
+        val bas = eser.measures.first().startSec; val bit = eser.measures.last().endSec
+        var tum = 0; var acik = 0
+        var k = 0
+        val calan = ArrayList<com.notauyumu.core.Note>()
+        for (f in 0 until act.nFrames) {
+            val t = time(f)
+            if (t < bas || t > bit) continue
+            while (k < notalar.size && notalar[k].startSec <= t) { calan += notalar[k]; k++ }
+            calan.removeAll { it.endSec < t }
+            val sinif = BooleanArray(12)
+            for (n in calan) for (d in -1..1) sinif[(n.midi + d).mod(12)] = true
+            for (p in 0 until BasicPitch.N_PITCH) if (act.note[f][p] >= 0.5f) {
+                tum++
+                if (sinif[(p + BasicPitch.MIDI_OFFSET).mod(12)]) acik++
+            }
+        }
+        return if (tum == 0) 0.0 else 1.0 - acik.toDouble() / tum
     }
 
     /** Ölçü başına tempo (çeyrek/dk); medyan ve %15'ten büyük sapmalar (yavaşlama, hızlanma, fermata). */
