@@ -62,6 +62,11 @@ class GercekPuanTest {
             // Ceza alan notalar ve nedenleri
             // EK §1.3: üç yönlü hakem (PDF doğru nota, OMR, kayıtta duyulan); ölçütler yalnız UYUYOR notalarda
             val pdf = Hakem.pdfOku(File(ozel, "dogru/" + (PDF_DOGRU[eserAd] ?: "-") + ".txt")).let { m -> m[Hakem.kisaltma(line.name)] ?: m[line.name.substringBefore(' ').uppercase()] }
+            if (pdf == null) {
+                // EK §1.3: "doğrulanmış nota" üç kaynağı (PDF, OMR, kayıt) ister; partisi gözle doğrulanmış notayla
+                // eşlenemeyen kayıt puan ve hata ölçümüne alınmaz (ör. OMR parti adını okuyamadıysa)
+                println("PUAN $ad atlandı: '${line.name}' partisi PDF doğru notasıyla eşlenemedi (EK §1.3)"); continue
+            }
             val hakem = Hakem(ses, sr).siniflandir(line, o.eser.measures, pdf)
             Hakem.yaz(ozel, ad, line.name, pdf != null, hakem)
             val sinif = hakem.associate { it.nota.chordGroup to it.sinif }

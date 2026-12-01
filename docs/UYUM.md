@@ -25,16 +25,16 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
 | Git ve sürüm süreci | 24 | 23 | 0 | 0 | 1 | 8 |
-| Ölçüm ve iddia | 33 | 24 | 5 | 0 | 4 | 10 |
+| Ölçüm ve iddia | 33 | 25 | 7 | 0 | 1 | 11 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 4 | 2 | 0 | 0 | 3 |
 | Test ve CI | 17 | 14 | 3 | 0 | 0 | 4 |
 | Belgeler ve raporlama | 22 | 19 | 1 | 0 | 2 | 8 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 34 | 4 | 0 | 12 | 4 |
-| **Toplam** | **217** | **183** | **15** | **0** | **19** | **53** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 36 | 7 | 2 | 5 | 6 |
+| **Toplam** | **217** | **186** | **20** | **2** | **9** | **56** |
 
-Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 53. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 186 ✓, 20 kısmi, 2 ✗, 9 açık. Denetimde düzeltilen: 56. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -138,10 +138,10 @@ Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 5
 | 73 | Yerel ölçüm betiği: `testdata-ozel/` için OMR, hizalama, tempo; sonuç `GERCEK-TEST-SONUCLARI.md`'ye. | G2 §1.4; G2E3 §2 | elle | ✓ | `scripts/gercek_olcum.py`, `scripts/ses_olcum.py`. |
 | 74 | Doğru nota: en az 2 sayfa / 16 ölçü; belirsiz yerler ölçüme katılmaz; Verovio ile görsel doğrulama. | G2 §1.3 | elle | ✓ | `testdata-ozel/dogru/*.txt`; `GERCEK-TEST-SONUCLARI.md` "Doğru nota" sütunu. |
 | 75 | Doğru nota kapsamı her eserde en az 32 ölçü. | G2E3 §2c | elle | ✓ | Bisiklet 1–32, J'entends 1–20+86–97 (32 ölçü); Kızılcıklar 1–26 (eserin tamamı olup olmadığı belgede yazmıyor). Brahms 1-32, Viva La Vida 12-43 gözle doğrulandı (32 ölçü); Bisiklet 1-32, J'entends 32; Kızılcıklar (26) ve Kırlara Doğru (10) eserin tamamı. Koro doğruluğu Brahms %98,7, Viva %99,1 (gercek-test-gecmisi.json). Düzeltildi: a2d1cb1. |
-| 76 | Tempo doğru verisi: kayıt başına ≥ 150 başlangıç, iki bağımsız yöntem (spektral akı + perde değişimi) ≤ 30 ms uyuşma, belirsizlerin oranı raporlanır. | G3E §1.2.1–2 | uyum_kontrol: iddia | açık | 39a5976: "henüz güvenilir değil"; PROGRESS DoD 5 "ölçülmedi". |
+| 76 | Tempo doğru verisi: kayıt başına ≥ 150 başlangıç, iki bağımsız yöntem (spektral akı + perde değişimi) ≤ 30 ms uyuşma, belirsizlerin oranı raporlanır. | G3E §1.2.1–2 | uyum_kontrol: iddia | kısmi | 39a5976: "henüz güvenilir değil"; PROGRESS DoD 5 "ölçülmedi". İki yöntem (akı + notaya özgü perde enerjisi) ≤ 30 ms, perde baskınlığı; 9 kayıtta 150'den az doğru başlangıç. |
 | 77 | `abs(it) < 500` süzgeci kaldırılır; kaçırma oranı (> 300 ms) raporlanır. | G3E §1.2.3 (B2) | test | ✓ | `TempoGercekTest.kt:102` (kaçırma > 300), süzgeç yok; 2c134b8. |
 | 78 | Ters ölçü aralığı hatası (B3) düzeltilir ve testi yazılır. | G3E §1.2.3 (B3) | test | ✓ | `TempoOlcumTest.bolumlerFormSicramasiniAsmaz` (satır 17-26). |
-| 79 | Tempo raporu: kayıt ve grup başına n, medyan, %95 (bootstrap GA), ≤ 50 ms oranı, kaçırma, fermata sonrası. | G3E §1.2.4 | uyum_kontrol: iddia | açık | PROGRESS DoD 5. |
+| 79 | Tempo raporu: kayıt ve grup başına n, medyan, %95 (bootstrap GA), ≤ 50 ms oranı, kaçırma, fermata sonrası. | G3E §1.2.4 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 5. TempoOlcum.istatistik: n, medyan, %95 (bootstrap GA), ≤ 50 ms, kaçırma, fermata sonrası; gruplar ayrı; GA hedefi aşarsa 'belirsiz'. Düzeltildi: 2c134b8. |
 | 80 | Üç yönlü hakem: her uyuşmazlık OMR_HATASI / HIZALAMA_HATASI / KAYIT_SAPMASI / DUZENLEME_FARKI / BELIRSIZ; `testdata-ozel/hakem/<kayit>.json`. | G3E §1.3 | elle | kısmi | `core/src/jvmTest/.../Hakem.kt`; 4 kayıt için hakem dosyası var, 10 kaydın 6'sı için yok. |
 | 81 | Puanlama ve "doğru söylenmiş kayıt" yalnız doğrulanmış notalarda; KAYIT_SAPMASI çıkarılır, sayısı raporlanır; sistem hatalı referansa göre ayarlanmaz. | G3E §1.3 | uyum_kontrol: iddia | kısmi | `son.json` `puan:*` `"dogrulanmis": true`; çıkarılan nota sayıları raporda yok. |
 | 82 | Kayıt sapmalarının özeti `GERCEK-TEST-SONUCLARI.md`'ye ("Bas kaydında 380 notadan 31'i …"). | G3E §1.3 | elle | ✓ | Belgede hakem/sapma bölümü yok. GERCEK-TEST-SONUCLARI 'Referans kayıtlar ne kadar güvenilir' (hakem-ozet.json). Düzeltildi: 93de512. |
@@ -297,17 +297,17 @@ Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 5
 | 202 | Notadan form okuma (tekrar, dolap, D.S., D.C., segno, Coda, Fine); OCR `tur` + `ita`. | G3 §1.2 | ölçüm | ✓ | a995e8f, 2038b4e, a6a4d95, 6dd1336. Form okuma OCR açıkken 44/45 (%97,8), fazla 0 (son.json form_isaret). Düzeltildi: ccd7f72. |
 | 203 | Forma uyan hizalama: yol grafiği, sıçrama yalnız işaretli yerde, cezalı atlama/yeniden başlama, ceza ölçümle ayarlı. | G3 §1.4 | test | ✓ | 2038b4e (sentetik test, doğru yol birebir); 0a374e5 (ceza 25). |
 | 204 | DoD 1: form işaretleri ≥ %95; okunamayan işaret form düzenleyiciyle (Android + web) düzeltilebilir. | G3 §1.3; G3E DoD 1 | uyum_kontrol: iddia | ✓ | `son.json` 91,1 %; düzenleyici yok. PROGRESS DoD 1. Form 44/45 (%97,8); okunamayan Coda form düzenleyiciyle düzeltilir (FormDuzeltmeTest). Düzenleme Android'de, web gösterir: K-021 gerekçesi. Düzeltildi: 40ea5c9. |
-| 205 | DoD 2: ölçü yolu örtüşmesi ≥ %98 (10 kayıt). | G3E DoD 2 | uyum_kontrol: iddia | açık | 7 kayıt ölçüldü (en düşük 98,5); J'entends'in 3 kaydı yok. PROGRESS bunu "✓" gösteriyor. |
+| 205 | DoD 2: ölçü yolu örtüşmesi ≥ %98 (10 kayıt). | G3E DoD 2 | uyum_kontrol: iddia | ✓ | 7 kayıt ölçüldü (en düşük 98,5); J'entends'in 3 kaydı yok. PROGRESS bunu "✓" gösteriyor. 10 kayıtta doğru yol; en düşük %98,5 (Kızılcık), J'entends %99–100 (son.json yol_ortusme_en_dusuk). Düzeltildi: 5367b68. |
 | 206 | DoD 3: doğru söylenmiş kayıtlar (doğrulanmış notalar) ≥ 95 puan. | G3E DoD 3 | uyum_kontrol: iddia | ✗ | Bisiklet 99,5; Kızılcık Alto 89,8, Soprano 59,9, Bas 66,7. ENGEL (kanıtlı, PROGRESS): Kızılcıklar kayıtlarında öbür partiler duyuluyor (arka plan oranı 0,28–0,48; tek ses 0,16 → 99,5). Üç deneme; gereken arka plansız tek parti kaydı. |
-| 207 | DoD 4: hata yakalama ≥ %99 (≥ 80 cent, yanlış nota, oktav varsayılan). | G3E DoD 4 | uyum_kontrol: iddia | açık | 98,4 %. |
+| 207 | DoD 4: hata yakalama ≥ %99 (≥ 80 cent, yanlış nota, oktav varsayılan). | G3E DoD 4 | uyum_kontrol: iddia | kısmi | 98,4 %. Hata yakalama %98,9 (≥ 80 c), 10 cent ölçüm payıyla %99,5; tanım kararı Ekrem'de (PROGRESS). |
 | 208 | DoD 4a: sınır (35–80 cent) sarı/kırmızı gösterimi ≥ %90. | G3E DoD 4a | uyum_kontrol: iddia | ✓ | `son.json` `sinir_gosterim` 92,5 % (n = 523; dosya henüz commit edilmedi). |
-| 209 | DoD 5: tempo (≥ 150 başlangıç/kayıt) medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2, fermata sonrası ≤ 60 ms; tek parti ve tutti ayrı. | G3 §3; G3E DoD 5 | uyum_kontrol: iddia | açık | Ölçülmedi. |
-| 210 | DoD 6: J'entends oktav katlamalı çok partili kayıt tanınır; "notada olmayan ses" açıklanır; akla yatkın olmayan tempo sıçraması 0. | G3 §2; G3E §2.2–2.4 | uyum_kontrol: iddia | açık | Ölçülmedi. |
+| 209 | DoD 5: tempo (≥ 150 başlangıç/kayıt) medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2, fermata sonrası ≤ 60 ms; tek parti ve tutti ayrı. | G3 §3; G3E DoD 5 | uyum_kontrol: iddia | kısmi | Ölçülmedi. Medyan tek parti 31,6 / tutti 9,6 ms ✓; %95 197,9 / 314,6 ms ve kaçırma %3,5 / %5,4 ✗; 9 kayıtta 150'den az doğru başlangıç; yöntem 'belirsiz'. |
+| 210 | DoD 6: J'entends oktav katlamalı çok partili kayıt tanınır; "notada olmayan ses" açıklanır; akla yatkın olmayan tempo sıçraması 0. | G3 §2; G3E §2.2–2.4 | uyum_kontrol: iddia | kısmi | Ölçülmedi. Notada olmayan ses açıklandı (OMR hatası, düzeltildi: %20 → %10 altı); oktav ikizi kayıtta yok (kanıt: −12 uyumu 0,02); tempo sıçraması 14 (ENGEL: giriş/kuyruk parçaları). |
 | 211 | DoD 7: hoparlör (gerçek kayıt, puan verilen koşullar) haksız ceza ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90. | G3E DoD 7 | uyum_kontrol: iddia | ✗ | Son: haksız 100 %, kaçırma 29,5 %, kapsama 39 %, fark 39,1. ENGEL (K-022): gerçek sesle yanlışı doğru %0, kapsama ≥ %83; haksız ceza sessiz odada %2,7, orta/yüksek seste %11–39. Sentetik deney bütün hedefleri tutuyor. |
-| 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | kısmi | Uygulanmadı. Ürün davranışı tamam (gri, puan dışı, oran, öneri). Ölçüm: örneklem içi %0,82, çapraz doğrulama %1,08, gerçek yanlış ölçüler 11/27; DoD 8 'belirsiz'. |
+| 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | kısmi | Uygulanmadı. Ürün davranışı tamam (gri, puan dışı, oran, öneri). Ölçüm: örneklem içi %0,82, çapraz doğrulama %1,08, gerçek yanlış ölçüler 11/27; DoD 8 'belirsiz'. Ürün davranışı ✓; ölçüm %0,52 (örneklem içi), çapraz doğrulama %1,07 → 'belirsiz'. |
 | 213 | Karar #3: akort kayması affı yalnız ±35 cent içindeki ölçümlerden; önce/sonra ölçülür. | G3 §4.1; G3E §4.1 | test | ✓ | `PUANLAMA.md:9`; 2c134b8. Kulaklık ve hoparlör modunda ayrı önce/sonra raporu yok. ±35 uygulandı (Scoring.akortKabulCent, PuanlamaSozlesmesiTest); önce/sonra tablosu GERCEK-TEST-SONUCLARI ve docs/olcumler/karar3-akort.json. Doğru kayıtta en büyük düşüş 1,3 puan (Kızılcıklar Bas, ölçer sorunu nedeniyle; açıklandı). Hoparlör modunda önce/sonra EK §4.2 ile. Düzeltildi: 2581750. |
 | 214 | Oktav farkı varsayılan "hata"; ayarlardan "Oktav farkını affet" açılabilir (Android + web). | G3E §1.4 | test | ✓ | `PieceScreen.kt:254`; `web/src/ui.ts:252,593`; K-018. |
-| 215 | Eğim kısıtı (yerel tempo 0,5–2,0) ve düzgünlük cezası; tempo işaretli yerlerde gevşer. | G3E §2.2 | ölçüm | açık | PROGRESS "Sıradaki adımlar" 3. |
+| 215 | Eğim kısıtı (yerel tempo 0,5–2,0) ve düzgünlük cezası; tempo işaretli yerlerde gevşer. | G3E §2.2 | ölçüm | ✓ | PROGRESS "Sıradaki adımlar" 3. ScoreAligner.duzgunSinirlar: eğim 0,5–2,0 ve log tempo düzgünlük cezası, sıçrama çevresinde; Bisiklet gerilemedi. Düzeltildi: 5367b68. |
 | 216 | Kızılcıklar kalan cezaları için vibrato, portamento, ünsüz önlemleri ayrı ayrı ölçülür; hata yakalamayı düşüren uygulanmaz. | G3E §3.3 | ölçüm | açık | PROGRESS "Sıradaki adımlar" 2. |
 | 217 | Galaxy Tab S10+ yerleşimi ve bölünmüş ekran denenir. | G3E §6 | gerçek cihaz | açık | CIHAZ-TESTI-20DK bekliyor. |
 

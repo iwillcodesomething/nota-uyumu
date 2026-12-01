@@ -61,7 +61,7 @@
    "commit": "2c134b8"
   },
   "puan:K_z_lc_k_-_Soprano.m4a": {
-   "deger": 59.9,
+   "deger": 60.8,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
@@ -69,7 +69,7 @@
    "dod": "3",
    "dogrulanmis": true,
    "nota": 397,
-   "commit": "2c134b8"
+   "commit": "08d79d1"
   },
   "puan:K_z_lc_klar_Bass_F_rat.mp3": {
    "deger": 66.7,
@@ -83,17 +83,17 @@
    "commit": "2c134b8"
   },
   "hata_yakalama": {
-   "deger": 98.4,
+   "deger": 98.9,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
    "siniflar": {
-    "hata": "1097/1116",
-    "oktav": "159/160"
+    "hata": "1042/1054",
+    "oktav": "150/151"
    },
-   "commit": "2c134b8"
+   "commit": "08d79d1"
   },
   "sinir_gosterim": {
    "deger": 92.5,
@@ -106,122 +106,122 @@
    "commit": "2c134b8"
   },
   "hoparlor_haksiz_en_kotu": {
-   "deger": 100,
+   "deger": 38.9,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "7",
-   "commit": "2c134b8"
+   "commit": "08d79d1"
   },
   "hoparlor_kacirma_en_kotu": {
-   "deger": 4.8,
+   "deger": 0,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "7",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "hoparlor_kapsama_en_dusuk": {
-   "deger": 39.0,
+   "deger": 89.1,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "7",
-   "commit": "2c134b8"
+   "commit": "08d79d1"
   },
   "hoparlor_puan_farki_en_kotu": {
-   "deger": 39.1,
+   "deger": 17.7,
    "hedef": 5,
    "yon": "en_cok",
    "birim": "puan",
    "tolerans": 0.5,
    "dod": "7",
-   "commit": "2c134b8"
+   "commit": "08d79d1"
   },
   "tempo_tek_medyan": {
-   "deger": 318.4,
+   "deger": 31.6,
    "hedef": 60,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 5.0,
    "dod": "5",
    "ga": [
-    245.130507,
-    409.224642
+    27.905676,
+    38.007817
    ],
-   "n": 380,
+   "n": 565,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "tempo_tek_p95": {
-   "deger": 942.6,
+   "deger": 197.9,
    "hedef": 150,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 10.0,
    "dod": "5",
    "ga": [
-    917.567529,
-    974.511719
+    162.214665,
+    298.436583
    ],
-   "n": 380,
+   "n": 565,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "tempo_tek_kacirma": {
-   "deger": 51.58,
+   "deger": 3.54,
    "hedef": 2,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "5",
-   "n": 380,
+   "n": 565,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "tempo_tutti_medyan": {
-   "deger": 249.5,
+   "deger": 9.6,
    "hedef": 60,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 5.0,
    "dod": "5",
    "ga": [
-    205.786625,
-    293.31974
+    7.694522,
+    12.334684
    ],
-   "n": 863,
+   "n": 627,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "tempo_tutti_p95": {
-   "deger": 937.7,
+   "deger": 314.6,
    "hedef": 150,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 10.0,
    "dod": "5",
    "ga": [
-    905.826187,
-    968.469333
+    218.645797,
+    337.831441
    ],
-   "n": 863,
+   "n": 627,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "tempo_tutti_kacirma": {
-   "deger": 46.58,
+   "deger": 5.42,
    "hedef": 2,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "5",
-   "n": 863,
+   "n": 627,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil",
-   "commit": "2a1ec16"
+   "commit": "08d79d1"
   },
   "tempo_az_dogru_veri": {
    "deger": 6,
@@ -239,6 +239,77 @@
     "K_z_lc_klar_Bass_F_rat.mp3"
    ],
    "commit": "2a1ec16"
+  },
+  "jentends_tempo_sicrama": {
+   "deger": 14,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "sıçrama",
+   "tolerans": 0,
+   "dod": "6",
+   "kayitlar": {
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 3,
+    "Jentends_le_moulin_soprano-tenor.m4a": 7,
+    "jentends_le_moulin.mp3": 4
+   },
+   "commit": "08d79d1"
+  },
+  "jentends_oktav_ikizi": {
+   "deger": 0,
+   "hedef": 1,
+   "yon": "en_az",
+   "birim": "kayıt",
+   "tolerans": 0,
+   "dod": "6",
+   "karar": "soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)",
+   "commit": "08d79d1"
+  },
+  "hata_yakalama_payli": {
+   "deger": 99.5,
+   "hedef": 99,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "4",
+   "n": 1002,
+   "commit": "08d79d1"
+  },
+  "sinir_gosterim_payli": {
+   "deger": 99.7,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "4a",
+   "n": 301,
+   "commit": "08d79d1"
+  },
+  "hizalama_guveni_yanlis_guvenilir": {
+   "deger": 0.52,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.2,
+   "dod": "8",
+   "esik": 0.88,
+   "n": 3260,
+   "capraz_dogrulama": 1.07,
+   "gercek_yanlis": "5/13",
+   "ayrinti": "yanlış hizalanmış ölçülerin çoğu bilerek bozulmuş (yapay); gerçek olanlar ayrıca yazılı",
+   "karar": "belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir",
+   "commit": "08d79d1"
+  },
+  "hizalama_guveni_kapsama": {
+   "deger": 74.2,
+   "hedef": 0,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "8",
+   "rapor": true,
+   "n": 726,
+   "capraz_dogrulama": 80.7,
+   "commit": "08d79d1"
   }
  }
 }

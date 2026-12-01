@@ -1,9 +1,9 @@
 {
  "6": "notada olmayan ses açıklandı (OMR hatası; kalan hizalama ±0,2 sn); oktav ikizi ve sıçrama 0 tutmadı (PROGRESS Aktif iş)",
- "9": "yayın günlüğü başarılı (8fafe3e); CI duman testi eklendi, main'de çalışacak",
- "10": "tam_olcum.sh hazır",
- "11": "PUANLAMA.md yazıldı; CIHAZ-TESTI-20DK, sürüm notları, E3 raporu sırada",
+ "9": "yayın günlüğü başarılı (8fafe3e); duman testi main'e birleştirmede çalışacak",
+ "10": "tam_olcum.sh birleştirme sonrası çalıştı; gerileme yok (kabul edilenler gerekçeli)",
+ "11": "PUANLAMA, CIHAZ-TESTI-20DK, kılavuzlar, GIZLILIK-PLANI yazıldı; sürüm notları ve E3 raporu birleştirmede",
  "5": "doğru veri yöntemi henüz güvenilir değil (PROGRESS Aktif iş)",
- "7": "gerçek kayıtla deney EK §4.2'ye kadar geçersiz (B6)",
- "8": "ölçülmedi (EK §2.1 sırada)"
+ "7": "gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL",
+ "8": "✓ ürün davranışı (gri, puan dışı, oran, öneri)"
 }

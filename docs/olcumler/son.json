@@ -1,7 +1,7 @@
 {
  "tarih": "2026-12-01",
- "commit": "b7fb15f",
- "etiket": "J'entends: OMR ölçü uzunluğu, tempo düzgünlüğü, oktav ikizi, doğru cevap yöntemi (hoparlör bu dalda yeniden ölçülmedi; önceki değerler) + birleştirme (eksik ölçütler ccr dalından)",
+ "commit": "08d79d1",
+ "etiket": "Birleştirme sonrası tam ölçüm; puan kümesi PDF eşlemeli kayıtlar",
  "olcutler": {
   "form_isaret": {
    "deger": 97.8,
@@ -74,16 +74,6 @@
    "dogrulanmis": true,
    "nota": 126
   },
-  "puan:Jentends_le_moulin_soprano-tenor.m4a": {
-   "deger": 85.1,
-   "hedef": 95,
-   "yon": "en_az",
-   "birim": "puan",
-   "tolerans": 1.0,
-   "dod": "3",
-   "dogrulanmis": true,
-   "nota": 353
-  },
   "puan:K_z_lc_k_-_Alto.m4a": {
    "deger": 89.8,
    "hedef": 95,
@@ -115,25 +105,43 @@
    "nota": 408
   },
   "hata_yakalama": {
-   "deger": 96.8,
+   "deger": 98.9,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
    "siniflar": {
-    "hata": "1349/1393",
-    "oktav": "193/200"
+    "hata": "1042/1054",
+    "oktav": "150/151"
    }
   },
-  "sinir_gosterim": {
-   "deger": 91.2,
+  "hata_yakalama_payli": {
+   "deger": 99.5,
+   "hedef": 99,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "4",
+   "n": 1002
+  },
+  "sinir_gosterim_payli": {
+   "deger": 99.7,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "4a",
-   "n": 651
+   "n": 301
+  },
+  "sinir_gosterim": {
+   "deger": 91.9,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "4a",
+   "n": 495
   },
   "tempo_tek_medyan": {
    "deger": 31.6,
@@ -231,7 +239,7 @@
    ]
   },
   "hoparlor_haksiz_en_kotu": {
-   "deger": 100,
+   "deger": 38.9,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
@@ -239,7 +247,7 @@
    "dod": "7"
   },
   "hoparlor_kacirma_en_kotu": {
-   "deger": 4.8,
+   "deger": 0,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
@@ -247,7 +255,7 @@
    "dod": "7"
   },
   "hoparlor_kapsama_en_dusuk": {
-   "deger": 37.4,
+   "deger": 89.1,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
@@ -255,7 +263,7 @@
    "dod": "7"
   },
   "hoparlor_puan_farki_en_kotu": {
-   "deger": 44.3,
+   "deger": 17.7,
    "hedef": 5,
    "yon": "en_cok",
    "birim": "puan",
@@ -263,47 +271,29 @@
    "dod": "7"
   },
   "hizalama_guveni_yanlis_guvenilir": {
-   "deger": 0.82,
+   "deger": 0.52,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.2,
    "dod": "8",
    "esik": 0.88,
-   "n": 3058,
-   "capraz_dogrulama": 1.08,
-   "gercek_yanlis": "11/27",
+   "n": 3260,
+   "capraz_dogrulama": 1.07,
+   "gercek_yanlis": "5/13",
    "ayrinti": "yanlış hizalanmış ölçülerin çoğu bilerek bozulmuş (yapay); gerçek olanlar ayrıca yazılı",
-   "karar": "belirsiz: çapraz doğrulamada %1,08, gerçek yanlış hizalanmış 27 ölçünün 11 tanesi güvenilir"
+   "karar": "belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir"
   },
   "hizalama_guveni_kapsama": {
-   "deger": 70.5,
+   "deger": 74.2,
    "hedef": 0,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "8",
    "rapor": true,
-   "n": 684,
-   "capraz_dogrulama": 71.4
-  },
-  "hata_yakalama_payli": {
-   "deger": 99.2,
-   "hedef": 99,
-   "yon": "en_az",
-   "birim": "%",
-   "tolerans": 0.5,
-   "dod": "4",
-   "n": 1006
-  },
-  "sinir_gosterim_payli": {
-   "deger": 99.7,
-   "hedef": 90,
-   "yon": "en_az",
-   "birim": "%",
-   "tolerans": 1.0,
-   "dod": "4a",
-   "n": 302
+   "n": 726,
+   "capraz_dogrulama": 80.7
   }
  }
 }
