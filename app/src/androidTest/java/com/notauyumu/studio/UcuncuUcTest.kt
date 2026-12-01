@@ -96,6 +96,8 @@ class UcuncuUcTest {
     }
 
     @Test fun t04_fotograftanOkur() {
+        // Gerçek fotoğraf depodan çıkarıldı (kaynağı belgelenmemiş, UYUM denetimi); yerelde assets'e konursa çalışır.
+        if (runCatching { testCtx.assets.open("fotograf.jpg").close() }.isFailure) return
         val f = asset("fotograf.jpg")
         val page = timed("fotoğraf açma") { PageLoader.image(ctx, Uri.fromFile(f)) }
         val e = timed("fotoğraf OMR") { lib.importScanned("Foto", listOf(page)) { _, _ -> } }

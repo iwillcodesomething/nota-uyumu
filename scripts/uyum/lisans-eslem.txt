@@ -1,0 +1,8 @@
+# bağımlılık glob => THIRD_PARTY_NOTICES.md'de geçmesi gereken ad
+com.microsoft.onnxruntime:* => ONNX Runtime
+npm:fflate => fflate
+npm:axe-core => axe-core
+npm:@axe-core/playwright => axe-core
+npm:vite => Vite
+npm:typescript => TypeScript
+npm:@playwright/test => Playwright

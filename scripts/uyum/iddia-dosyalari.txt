@@ -1,0 +1,2 @@
+# Sayısal iddiaları son.json'a bağlı olması gereken rapor dosyaları
+docs/RAPOR-G3.md

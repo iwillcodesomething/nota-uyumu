@@ -16,6 +16,12 @@ class OmrLogicTest {
     companion object {
         fun resource(name: String): File = listOf("src/jvmTest/resources/omr/$name", "core/src/jvmTest/resources/omr/$name").map(::File).first { it.exists() }
 
+        /**
+         * Gerçek telefon fotoğrafı (kaynağı belgelenmediği için depodan çıkarıldı, UYUM denetimi): yalnız yerelde
+         * testdata-ozel/omr/ altında bulunur; yoksa test atlanır.
+         */
+        fun ozelFotograf(): File? = listOf("../testdata-ozel/omr/fotograf.jpg", "testdata-ozel/omr/fotograf.jpg").map(::File).firstOrNull { it.exists() }
+
         fun loadGray(f: File): GrayImage {
             val bi = ImageIO.read(f)
             val px = ByteArray(bi.width * bi.height)
@@ -50,7 +56,8 @@ class OmrLogicTest {
 
     @Test
     fun staffFinder_phonePhotoWithCurlShadowAndPerspective() {
-        val page = StaffFinder.preparePage(loadGray(resource("fotograf.jpg")))
+        val foto = ozelFotograf() ?: return
+        val page = StaffFinder.preparePage(loadGray(foto))
         val staves = StaffFinder.find(page)
         assertEquals(8, staves.size)
         assertEquals(listOf(2, 2, 2, 2), StaffFinder.systems(page, staves).map { it.size })
@@ -98,7 +105,7 @@ class OmrLogicTest {
         val women2 = chord("1", "C5", "G4") + sym("barline")
         val men2 = chord("1", "E3", "C3") + sym("barline")
         val s = OmrScoreBuilder.build("Kapalı", listOf(listOf(women1, men1), listOf(women2, men2)), bpm = 60.0)
-        assertEquals(listOf("Soprano · 1. porte · üst ses", "Alto · 1. porte · alt ses", "Tenor · 2. porte · üst ses", "Bas · 2. porte · alt ses"), s.lines.map { it.name })
+        assertEquals(listOf("Soprano, 1. porte, üst ses", "Alto, 1. porte, alt ses", "Tenor, 2. porte, üst ses", "Bas, 2. porte, alt ses"), s.lines.map { it.name })
         assertEquals(listOf(76, 74, 72), s.lines[0].notes.map { it.midi })
         assertEquals(listOf(72, 71, 67), s.lines[1].notes.map { it.midi })
         assertEquals(listOf(55, 55, 52), s.lines[2].notes.map { it.midi })
@@ -141,7 +148,7 @@ class OmrLogicTest {
         // 2. sistemde sopranonun anahtarı fa okunmuş: porte üzerindeki yerler aynı, adlar 12 basamak aşağı
         val misread = listOf(staff("clef_F4", "G3", "F3", "E3", "D3")) + good.drop(1)
         val s = OmrScoreBuilder.build("T", listOf(good, misread, good), bpm = 60.0)
-        assertEquals(listOf("Soprano · 1. porte", "Alto · 2. porte", "Tenor · 3. porte", "Bas · 4. porte"), s.lines.map { it.name })
+        assertEquals(listOf("Soprano, 1. porte", "Alto, 2. porte", "Tenor, 3. porte", "Bas, 4. porte"), s.lines.map { it.name })
         val sop = s.lines[0].notes.map { Pitch.letter(it.midi) }
         assertEquals(listOf("E5", "D5", "C5", "B4"), sop.subList(4, 8))
     }
@@ -156,7 +163,7 @@ class OmrLogicTest {
         )
         val intro = listOf(pianoR, pianoL)
         val s = OmrScoreBuilder.build("T", listOf(intro, choir + listOf(pianoR, pianoL), choir + listOf(pianoR, pianoL)), bpm = 60.0)
-        assertEquals(listOf("Soprano · 1. porte", "Alto · 2. porte", "Tenor · 3. porte", "Bas · 4. porte", "Piyano · sağ el", "Piyano · sol el"), s.lines.map { it.name })
+        assertEquals(listOf("Soprano, 1. porte", "Alto, 2. porte", "Tenor, 3. porte", "Bas, 4. porte", "Piyano, sağ el", "Piyano, sol el"), s.lines.map { it.name })
         // Giriş ölçüsünde sopranoda nota olmamalı (piyano notaları sopranoya yazılmamalı)
         assertTrue(s.lines[0].notes.none { it.measureIndex == 1 })
         assertTrue(s.lines[4].notes.any { it.measureIndex == 1 })
@@ -181,7 +188,7 @@ class OmrLogicTest {
         val systems = listOf(sys4, sys4, sys4, listOf(solo1) + sys4, listOf(solo2) + sys4)
         val s = OmrScoreBuilder.build("T", systems, bpm = 60.0, layouts = listOf(lay4, lay4, lay4, lay5late, lay5))
         val names = s.lines.map { it.name }
-        assertEquals(listOf("Solo · 1. porte", "2. porte", "3. porte", "Piyano · sağ el", "Piyano · sol el"), names)
+        assertEquals(listOf("Solo, 1. porte", "2. porte", "3. porte", "Piyano, sağ el", "Piyano, sol el"), names)
         // Soprano her sistemde soprano notalarını taşır (solo ya da piyano karışmaz)
         assertEquals(List(5) { listOf(67, 69, 71, 72) }.flatten(), s.lines[1].notes.map { it.midi })
         assertEquals(List(5) { listOf(64, 65, 67, 69) }.flatten(), s.lines[2].notes.map { it.midi })

@@ -416,13 +416,13 @@ object OmrScoreBuilder {
             if (evs.isEmpty()) return@forEachIndexed
             val groups = evs.groupBy { it.first }.toSortedMap()
             val chordShare = groups.values.count { it.size >= 2 }.toDouble() / groups.size
-            val partName = if (extra.getOrElse(pi) { false }) "Solo · ${pi + 1}. porte" else "${pi + 1}. porte"
+            val partName = if (extra.getOrElse(pi) { false }) "Solo, ${pi + 1}. porte" else "${pi + 1}. porte"
             if (pi >= vocalCount) {
                 val notes = ArrayList<Note>()
                 for ((q, g) in groups) { group++; g.forEach { (_, e) -> notes += Note(e.midi, q * secPerQ, e.durQ * secPerQ, measureOf(q), null, group) } }
                 val k = pi - vocalCount
                 val hand = if ((pianoParts - 1 - k) % 2 == 1) "sağ el" else "sol el"
-                val name = if (pianoParts > 2) "Piyano ${if (k < 2) "I" else "II"} · $hand" else "Piyano · $hand"
+                val name = if (pianoParts > 2) "Piyano ${if (k < 2) "I" else "II"}, $hand" else "Piyano, $hand"
                 pianoLines += VoiceLine("omr-piano-$pi", name, "Piyano", notes)
                 return@forEachIndexed
             }
@@ -433,8 +433,8 @@ object OmrScoreBuilder {
                     upper += Note(hi.midi, q * secPerQ, hi.durQ * secPerQ, measureOf(q), null, ++group)
                     lower += Note(lo.midi, q * secPerQ, lo.durQ * secPerQ, measureOf(q), null, ++group)
                 }
-                lines += VoiceLine("omr-$pi-u", "$partName · üst ses", partName, upper)
-                lines += VoiceLine("omr-$pi-l", "$partName · alt ses", partName, lower)
+                lines += VoiceLine("omr-$pi-u", "$partName, üst ses", partName, upper)
+                lines += VoiceLine("omr-$pi-l", "$partName, alt ses", partName, lower)
             } else {
                 val notes = ArrayList<Note>()
                 for ((q, g) in groups) { group++; g.forEach { (_, e) -> notes += Note(e.midi, q * secPerQ, e.durQ * secPerQ, measureOf(q), null, group) } }
@@ -457,6 +457,6 @@ object OmrScoreBuilder {
             5 -> listOf("Soprano", "Mezzosoprano", "Alto", "Tenor", "Bas")
             else -> return lines
         }
-        return lines.mapIndexed { i, l -> l.copy(name = "${names[i]} · ${l.name}") }
+        return lines.mapIndexed { i, l -> l.copy(name = "${names[i]}, ${l.name}") }
     }
 }
