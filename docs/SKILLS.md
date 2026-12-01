@@ -41,7 +41,31 @@ sürümden geldiğini, nerede kullanıldığını ve bunun kanıtını gösterir
 | writing-plans | obra/superpowers @ 22f0b46 | Görev 2'nin DoD'a bağlı iş planı | `PROGRESS.md` |
 | executing-plans | obra/superpowers @ 22f0b46 | Plan adım adım, her adım sonunda commit ve CI | git geçmişi |
 | brainstorming | obra/superpowers @ 22f0b46 | Porte rolü için seçenekler (bağlı çizgi, anahtar, akor oranı) karşılaştırılıp birleştirildi | `docs/KARARLAR.md` K-011 |
-| dispatching-parallel-agents | obra/superpowers @ 22f0b46 | Kullanılmadı: işler ortak dosyalara dokunuyor, paralel ajan gerekmedi | — |
+| dispatching-parallel-agents | obra/superpowers @ 22f0b46 | Görev 2'de kullanılmadı. UYUM denetiminde kullanıldı: kural envanteri, web ve Android skill denetimi üç ayrı ajanda (web ve Android ayrı git çalışma ağaçlarında) | Çalıştırma kayıtları bölümü |
 
 Kurulmayanlar: **Kotlin/kotlin-agent-skills** (içerikleri JPA, AGP 9 göçü ve araç zinciri; bu projeye uygun
 skill yok), **dpconde/claude-android-skill** (rcosteira79 aynı alanı daha kapsamlı karşılıyor).
+
+## Kurulamayan ya da kaynakta bulunmayan skill'ler
+
+| Skill | Durum | Gerekçe |
+|---|---|---|
+| uiux-enhancement (kensaurus, GOREV-2 tablosu) | uygulanamaz: kaynakta yok | Sabitlenen commit'te (088aafc) bu adla bir skill yok. Depoda `commands/uiux.md` bir komut dosyasıdır, skill değildir. Aynı alanı kurulu `audit-uiux-design-system` ve `plan-antislop` karşılıyor. |
+| omr-notes (UYUM görevi listesinde) | uygulanamaz: kaynağı belirtilmemiş | Görev belgelerinde kaynağı verilmemiş ve kurulu depolardan hiçbirinde bu adla skill yok. Kaynak bildirilirse `scripts/skills_kur.sh`'e eklenir. |
+| Kotlin/kotlin-agent-skills | kurulmadı | İçeriği JPA, AGP 9 göçü ve araç zinciri; bu projeye uyan skill yok (Görev 2 kararı). |
+| dpconde/claude-android-skill | kurulmadı | rcosteira79/android-skills aynı alanı daha kapsamlı karşılıyor (GOREV-2 "okuyup daha iyi olanı seç"). |
+| session-start-hook (ortamın kendi skill'i) | uygulanamaz | Ortamın sağladığı skill; SessionStart kancası zaten `.claude/settings.json`'da. |
+
+## Çalıştırma kayıtları (UYUM denetimi)
+
+Her kayıt: skill, tarih, commit, bulgu sayısı, düzeltilen, açık kalan ve gerekçe. Web ve Android arayüz skill'lerinin
+kayıtları `docs/skills-kayit/web.md` ve `docs/skills-kayit/android.md` dosyalarında.
+
+| Skill | Tarih | Commit | Bulgu | Düzeltilen | Açık kalan ve gerekçe |
+|---|---|---|---|---|---|
+| verification-before-completion | 01.12.2026 | ccd7f72 | 2: (1) 2c134b8 mesajı doğrulama eşiği düzeltilmeden ölçülen puanları bildiriyordu (98,7 / 96,2 / 79,3); (2) form okuma 44/45 değeri OCR açıkken ölçülmüştü, son.json'daki eski dosya 41/45 gösteriyordu | 2: koşullar `GERCEK-TEST-SONUCLARI.md`'de yazıldı, bağlayıcı değer son.json; ajan raporları git farkından doğrulanıyor | 0 |
+| systematic-debugging | 01.12.2026 | 02a7faa | 1: tempo doğru verisinde kök neden bulunmadan iki düzeltme denenmişti (tek aday, oran ölçütü) | 1: 1. aşamaya dönüldü, en büyük hata görseli incelendi; kök neden: bağlı notanın girişi aynı perdeli sonraki notaya atanıyordu. Düzeltme sonrası ortanca 318 → 42,8 ms (tek parti) | Kuyruk (%95 528–750 ms, kaçırma %12–21) için 1. aşama sürüyor; tempo "belirsiz" |
+| test-driven-development | 01.12.2026 | bu commit | 4: puanlama sözleşmesi değişiklikleri (sınır bandı, oktav varsayılanı, akort penceresi, rubato paydası) önce kırmızı test yazılmadan yapılmıştı | 4: `PuanlamaSozlesmesiTest` (6 test). Her değişiklik geri alınınca ilgili test kırmızı oldu (M1–M4); ilk rubato testi M4'ü yakalamadı, kısa notalarla yeniden yazıldı ve yakaladı | 0 |
+| dispatching-parallel-agents | 01.12.2026 | — | 0 | — | Bağımsız üç alan (envanter, web, Android) paralel; web ve Android ayrı çalışma ağaçlarında, birleştirmeden önce tam test |
+| writing-plans, executing-plans | 01.12.2026 | 15ed197 | 1: PROGRESS DoD tablosu güncel değildi (EK B7) | 1: tablo artık son.json'dan üretiliyor; uyum_kontrol: surec farkı denetliyor | 0 |
+| brainstorming | 01.12.2026 | — | 0 | — | Yeni özellik tasarımı yok; form düzenleyici (EK §3.1) başlarken uygulanacak |
