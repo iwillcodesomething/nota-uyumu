@@ -4,12 +4,20 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 
 **Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hiçbir partiyle tam tutmayan ölçüde (perde okuma hatası) okunan notaların en yakın olduğu parti esas alınır; hedef %100.
 
-## Son ölçüm: UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır (2026-12-01 11:24)
+## Son ölçüm: J'entends: ölçü uzunluğu tek portenin hatasına uymaz (2026-12-01 13:33)
 
 | Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |
 |---|---|---|---|---|---|---|---|---|---|
-| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %100.0 | 17.5 sn |
-| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-20 | %97.7 | S 95, A 100, T 100, B 96 | 0 | 4 | %100.0 | 50.4 sn |
+| jentends_le_moulin | piyanolu | 12 | 1-20,86-97 | %100.0 | S 100, A 100, D 100 | 0 | 2 | %100.0 | 8.3 sn |
+| 10.s_n_f_c_ok_sesli_koro_10 | koro | 1 | tümü | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 9.2 sn |
+| Viva-La-Vida | piyanolu | 11 | 12-43 | %99.1 | SA 99, Bar 99 | 0 | 2 | %100.0 | 16.2 sn |
+| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %100.0 | 5.6 sn |
+| Derik_Sac__n_O_rmezler_Acapella | koro | 6 | yok | — | 4 ses partisi okundu | — | 2 | — | 9.7 sn |
+| Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1 | koro | 4 | yok | — | 4 ses partisi okundu | — | 0 | — | 4.8 sn |
+| k_z_lc_klar_oldu_mu_1 | koro | 3 | 1-26 | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 10.5 sn |
+| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-32 | %98.7 | S 98, A 100, T 100, B 97 | 0 | 4 | %100.0 | 12.3 sn |
+| Jennifer-Lucy-Cook-Time | piyanolu | 20 | yok | — | 4 ses partisi okundu | — | 2 | — | 7.8 sn |
+| Ad_Astra_2_1 | piyanolu | 16 | yok | — | 4 ses partisi okundu | — | 2 | — | 11.6 sn |
 
 ## Geçmiş (önce / sonra)
 
@@ -35,6 +43,12 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 | 2026-12-01 06:24 | G3 başlangıç | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
 | 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Bisiklet_SSATB | %98.9 | 0 | %100.0 |
 | 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | jentends_le_moulin | %100.0 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | 10.s_n_f_c_ok_sesli_koro_10 | %100.0 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | Viva-La-Vida | %99.1 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | Bisiklet_SSATB | %98.9 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | k_z_lc_klar_oldu_mu_1 | %100.0 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %98.7 | 0 | %100.0 |
 
 ## Ses envanteri
 
@@ -59,9 +73,9 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 
 | Eser | Kayıt sayısı | Parti: duyulmayan oran (kapsanan nota) |
 |---|---|---|
-| Bisiklet_SSATB | 4 | Soprano · 1. porte %3.2 (125), Mezzosoprano · 2. porte %2.6 (114), Alto · 3. porte %3.3 (122), Tenor · 4. porte %23.7 (207), Bas · 5. porte %0.8 (128) |
-| jentends_le_moulin | 3 | 2. porte %12.8 (296), 3. porte %13.0 (322) |
-| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %19.3 (150), Alto · 2. porte %12.8 (94), Bas · 4. porte %18.1 (155) |
+| Bisiklet_SSATB | 4 | Soprano, 1. porte %3.2 (125), Mezzosoprano, 2. porte %2.6 (114), Alto, 3. porte %3.3 (122), Tenor, 4. porte %23.7 (207), Bas, 5. porte %0.8 (128) |
+| jentends_le_moulin | 3 | Solo, 1. porte %50.0 (22), 2. porte %7.8 (296), 3. porte %6.5 (322) |
+| k_z_lc_klar_oldu_mu_1 | 3 | Soprano, 1. porte %21.3 (150), Alto, 2. porte %12.8 (94), Bas, 4. porte %18.1 (155) |
 
 **b) Elle düzeltme yükü.** "Eser Hazırla" akışı başsız: PDF → OMR → kayıtla eşleme → öneriler. Doğru notanın kapsadığı ölçülerde okunan her nota doğru notayla karşılaştırılır. *Tek dokunuş*: uygulamanın önerisi doğru perde; *otomatik*: kayıt bütün partiyi oktav kaydırarak düzeltti; *elle*: öneri yok/yanlış, eksik ya da fazla nota. Hedef: elle ≤ %1.
 
