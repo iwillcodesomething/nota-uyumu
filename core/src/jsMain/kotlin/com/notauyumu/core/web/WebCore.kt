@@ -197,6 +197,7 @@ class Calisma(
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,
+            "puanGosterilir" to r.puanGosterilir,
         ))
     }
 }

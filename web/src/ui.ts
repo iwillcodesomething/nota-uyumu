@@ -17,7 +17,7 @@ interface Ozet {
 interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
   zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null; egilimMetni: string | null
-  sesliOran: number; notaSayisi: number; degerlendirilenOran?: number
+  sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
 }
 
 let ayarlar: Ayarlar = { ...db.VARSAYILAN_AYARLAR }
@@ -507,6 +507,10 @@ async function calis(dinle: boolean) {
 async function sonucHesapla(calisma: Calisma, bitisAni: number) {
   const s = secim!
   const r = JSON.parse(calisma.degerlendir(bitisAni)) as Rapor
+  if (r.puanGosterilir === false) {
+    bildir(`Notaların yalnız %${Math.round((r.degerlendirilenOran ?? 0) * 100)}'i hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`)
+    return void eserEkrani()
+  }
   sonRapor = r
   sonYeniRekor = false
   const tumu = s.ilk === 1 && s.son === s.ozet.olculer.length

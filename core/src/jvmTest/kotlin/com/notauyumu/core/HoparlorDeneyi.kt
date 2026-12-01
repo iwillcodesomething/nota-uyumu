@@ -195,9 +195,9 @@ object HoparlorDeneyi {
         if (System.getenv("DETAY") == "1") {
             val dogruNotalar = rap.notes.filter { it.evaluated && hatalar[parti.notes.indexOf(it.note)].dogru == true }
             val tz = temizRap.notes.associateBy { it.note }
-            rap.notes.filter { it.evaluated && hatalar[parti.notes.indexOf(it.note)] == Hata.OKTAV && it.accuracy < 0.5 }.forEach { nr ->
+            rap.notes.filter { it.evaluated && ((hatalar[parti.notes.indexOf(it.note)] == Hata.OKTAV && it.accuracy < 0.5) || (hatalar[parti.notes.indexOf(it.note)].dogru == false && it.accuracy >= 0.5)) }.forEach { nr ->
                 val t = temizRap.notes.first { it.note == nr.note }
-                println("OKTAVY ${parti.name} midi=${nr.note.midi} ses=%.2f dogru=%.2f sapma=%s | temiz ses=%.2f dogru=%.2f".format(nr.voicedRatio, nr.accuracy, nr.meanCents?.toInt(), t.voicedRatio, t.accuracy))
+                println("OKTAVY ${parti.name} ${hatalar[parti.notes.indexOf(nr.note)]} midi=${nr.note.midi} ses=%.2f dogru=%.2f sapma=%s | temiz ses=%.2f dogru=%.2f sapma=%s".format(nr.voicedRatio, nr.accuracy, nr.meanCents?.toInt(), t.voicedRatio, t.accuracy, t.meanCents?.toInt()))
             }
             dogruNotalar.forEach { nr -> println("SESLI hop=%.2f/%.2f temiz=%.2f/%.2f".format(nr.voicedRatio, nr.accuracy, tz[nr.note]!!.voicedRatio, tz[nr.note]!!.accuracy)) }
         }

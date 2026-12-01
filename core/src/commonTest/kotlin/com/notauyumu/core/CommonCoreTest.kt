@@ -166,6 +166,23 @@ class CommonCoreTest {
     }
 
     @Test
+    fun hoparlordeNotalarinCogunluguDegerlendirilemezsePuanGosterilmez() {
+        val s = score()
+        val bass = s.lines[1]
+        // Önce yarısından fazlası güvenilmez (hoparlör), sonra tamamı güvenilir
+        fun perform(guvenilmezKadar: Double) = (0 until 400).map { i ->
+            val t = i * 0.01
+            val target = bass.notes.firstOrNull { t >= it.startSec && t < it.endSec }
+            PitchSample(t, target?.midi?.toDouble(), guvenilir = t >= s.durationSec * guvenilmezKadar)
+        }
+        val az = Scorer.evaluate(bass, s.measures, perform(0.8), ScoringSettings())
+        assertTrue(az.evaluatedRatio < 0.5, "oran ${az.evaluatedRatio}")
+        assertTrue(!az.puanGosterilir)
+        val tam = Scorer.evaluate(bass, s.measures, perform(0.0), ScoringSettings())
+        assertTrue(tam.puanGosterilir)
+    }
+
+    @Test
     fun perfectSingingScoresHigh_wrongSingingScoresLow() {
         val s = score()
         val bass = s.lines[1]
