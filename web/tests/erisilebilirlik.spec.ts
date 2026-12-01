@@ -94,7 +94,7 @@ test('klavye: parti oklarla seçilir, ayar değişince odak ve kaydırma yeri ko
   await expect(page.getByRole('radio', { name: /Bas/ })).toBeFocused()
   await expect(page.getByRole('radio', { name: /Soprano/ })).toHaveAttribute('tabindex', '-1')
   // Tolerans düğmesi: ekran yeniden çizilir, odak aynı düğmede, sayfa başa sıçramaz
-  const titiz = page.getByRole('button', { name: /Titiz/ })
+  const titiz = page.getByRole('button', { name: /Rahat/ }) // Görev 4: seçenekler Normal (±25) ve Rahat (±40)
   await titiz.scrollIntoViewIfNeeded()
   const once = await page.evaluate(() => window.scrollY)
   await titiz.focus()
