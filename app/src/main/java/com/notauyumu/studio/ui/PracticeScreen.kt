@@ -48,6 +48,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -90,6 +91,7 @@ fun PracticeScreen(vm: AppViewModel) {
             Spacer(Modifier.width(16.dp))
         }
         FrameProgress(vm, s)
+        if (s.esliksiz) VurusGostergesi(vm, s)
         PianoRoll(vm, s, Modifier.weight(1f).fillMaxWidth())
         Hud(vm, s)
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
@@ -112,10 +114,52 @@ private fun durumMetni(vm: AppViewModel, s: SessionView): String {
     val durum = vm.hoparlorDurumu
     val temel = when {
         vm.mode != Mode.SING -> if (bpm > 0) stringResource(R.string.pratik_dinliyorsun_tempo, bpm) else stringResource(R.string.pratik_dinliyorsun)
+        s.esliksiz -> return if (bpm > 0) stringResource(R.string.pratik_esliksiz_tempo, bpm) else stringResource(R.string.pratik_esliksiz)
         s.speakerMode -> return if (durum != null) stringResource(R.string.pratik_hoparlor_durum, durum) else stringResource(R.string.pratik_hoparlor)
         else -> if (bpm > 0) stringResource(R.string.pratik_soyluyorsun_tempo, bpm) else stringResource(R.string.pratik_soyluyorsun)
     }
     return if (durum != null) stringResource(R.string.pratik_durum_ekli, temel, durum) else temel
+}
+
+/**
+ * Eşliksiz söylerken tempo (K-024): ölçüdeki her vuruş için bir nokta, ilk vuruş büyük. Gelen vuruşta nokta yanıp
+ * söner. Hareket azaltma açıksa (sistem animasyonları kapalı) yanıp sönme yok: o anki vuruş sabit dolu gösterilir
+ * ve yanında "Vuruş 2 / 4" yazar.
+ */
+@Composable
+private fun VurusGostergesi(vm: AppViewModel, s: SessionView) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val hareketAz = remember {
+        runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
+    }
+    val sablon = stringResource(R.string.vurus_metni)
+    val metin by remember(s) { derivedStateOf { vm.frame; s.vurus()?.first?.let { sablon.format(it.sira, it.sayi) } ?: "" } }
+    val aciklama = stringResource(R.string.vurus_gostergesi)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.weight(1f).height(32.dp).semantics { contentDescription = aciklama }) {
+            vm.frame // her karede yeniden çiz
+            val v = s.vurus()
+            val sayi = v?.first?.sayi ?: s.vuruslar.firstOrNull()?.sayi ?: 4
+            val aralik = 40.dp.toPx()
+            val bas = size.width / 2 - aralik * (sayi - 1) / 2
+            for (i in 1..sayi) {
+                val c = Offset(bas + (i - 1) * aralik, size.height / 2)
+                val r = (if (i == 1) 12.dp else 8.dp).toPx()
+                val simdiki = v != null && v.first.sira == i
+                val parlak = when {
+                    !simdiki -> 0f
+                    hareketAz -> 1f
+                    else -> (1f - (v!!.second / 0.3).toFloat()).coerceIn(0.25f, 1f)
+                }
+                drawCircle(Palette.Line, r, c)
+                if (parlak > 0f) drawCircle(Palette.Accent.copy(alpha = parlak), r, c)
+            }
+        }
+        if (hareketAz) Text(metin, style = MaterialTheme.typography.labelLarge, color = Palette.Text, modifier = Modifier.padding(start = 12.dp))
+    }
 }
 
 /**

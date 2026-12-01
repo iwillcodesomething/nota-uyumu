@@ -120,3 +120,20 @@ export async function sahteMikrofon(page: Page, kaydirma = 0) {
     }
   }, kaydirma)
 }
+
+/**
+ * Söyle (K-024): tarayıcıda her seferinde "Kulaklık takılı mı?" sorulur. [yol] 'kulaklik': Kulaklık tak → Başla
+ * (tam eşlik); 'esliksiz': Eşliksiz söyle (başlangıç notası, sonra sessizlik).
+ */
+export async function soyle(page: Page, yol: 'kulaklik' | 'esliksiz' = 'kulaklik', dugme = 'Söyle') {
+  await page.getByRole('button', { name: dugme, exact: true }).click()
+  const soru = page.getByRole('dialog', { name: 'Kulaklık takılı mı?' })
+  if (yol === 'esliksiz') return soru.getByRole('button', { name: 'Eşliksiz söyle', exact: true }).click()
+  await soru.getByRole('button', { name: 'Kulaklık tak', exact: true }).click()
+  await soru.getByRole('button', { name: 'Başla', exact: true }).click()
+}
+
+/** Deneysel hoparlör modunu açar (K-024; arayüzde yok, yalnız ölçüm ve bu testler için). */
+export async function deneyselHoparlor(page: Page) {
+  await page.addInitScript(() => { try { localStorage.setItem('nu-hoparlor-deneysel', '1') } catch { /* */ } })
+}
