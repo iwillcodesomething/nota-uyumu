@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+import { cokEserliPaket, kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
 
 async function paketAc(page: import('@playwright/test').Page) {
   await page.goto('./')
@@ -298,4 +298,30 @@ test('form: tekrar ve dolaplar gösterilir, puanlama çalınma sırasıyla yapı
 test('formu olmayan eserde form bölümü görünmez', async ({ page }) => {
   await paketAc(page)
   await expect(page.getByRole('heading', { name: 'Tekrarlar ve dönüşler' })).toHaveCount(0)
+})
+
+test('çok eserli paket: eserler kitaplıkta listelenir, her biri kendi partileriyle açılır; yeniden açınca çoğalmaz ve son parti hatırlanır', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'Bahar Konseri.notauyumu', mimeType: 'application/octet-stream', buffer: cokEserliPaket() })
+  await expect(page.locator('#bildirim')).toContainText('Bahar Konseri')
+  await expect(page.getByRole('button', { name: /Test Korali/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /İkinci Eser/ })).toBeVisible()
+  await page.getByRole('button', { name: /İkinci Eser/ }).click()
+  await expect(page.getByRole('heading', { name: 'İkinci Eser' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Alto/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Soprano/ })).toHaveCount(0)
+  // Öbür eser: iki parti; Bas seçilir (son parti kaydedilir)
+  await page.goto('./')
+  await page.getByRole('button', { name: /Test Korali/ }).click()
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await expect(page.getByRole('radio', { name: /Bas/ })).toHaveAttribute('aria-checked', 'true')
+  // Aynı paket yeniden açılır (koriste paket iki kez gelmiş): eserler çoğalmaz
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'Bahar Konseri.notauyumu', mimeType: 'application/octet-stream', buffer: cokEserliPaket() })
+  await expect(page.getByRole('button', { name: /Test Korali/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /İkinci Eser/ })).toHaveCount(1)
+  // Tarayıcı kapatılıp açılır gibi: sayfa yeniden yüklenir; eserler ve son seçilen parti kalır
+  await page.reload()
+  await page.getByRole('button', { name: /Test Korali/ }).click()
+  await expect(page.getByRole('radio', { name: /Bas/ })).toHaveAttribute('aria-checked', 'true')
 })
