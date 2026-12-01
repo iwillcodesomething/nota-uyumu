@@ -177,3 +177,11 @@ Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş 
 | K_z_lc_k_-_Soprano.m4a | gürültülü oda | %78 (78) | %16 (%0) | %62 | 32.0 | hayır (2.9) |
 
 **Bu deney geçerli bir ölçüm sayılmaz.** Kulaklıklı temel ölçümde bile korist 38–39 puan alıyor, doğru söylenen notaların yalnız %55–57'si doğru sayılıyor: Kızılcık'taki hizalama sorunu hem koristin hem hoparlörden çalan gerilmiş kayıtların zamanını bozuyor; hedefi bilen değerlendirici yanlış anda yanlış perdeleri dışlıyor. Gerçek kayıtla hoparlör ölçümü, iyi hizalanan ayrı parti kayıtlarıyla (ör. Bisiklet'in her partisinin tek başına kaydı) yinelenmeli. Ürünün hoparlör kararları sentetik deneye dayanıyor (`docs/HOPARLOR.md`).
+
+## Ölçüm koşulları ve çelişen sayılar (UYUM #63, 01.12.2026)
+
+Görev 3 sırasında bazı commit mesajlarında ve belgelerde farklı koşullarda ölçülmüş sayılar geçti. Güncel ve bağlayıcı değerler yalnız `docs/olcumler/son.json`'dakilerdir (`PROGRESS.md` tablosu oradan üretilir).
+
+- **Form işaretleri:** 44/45 (%97,8) Tesseract OCR açıkken ölçülür (D.S., Fine, Coda yazıları). OCR kapalıyken (`OCR=0`) 41/45 (%91,1). Fark yalnız yazılı işaretlerdedir. Uygulamada OCR yok (K-018 sonrası karar bekliyor); okunamayan işaret form düzenleyiciyle düzeltilir.
+- **Doğru söylenmiş kayıt puanı:** 2c134b8 mesajındaki değerler (Alto 98,7, Bas 96,2, Soprano 79,3) hakemin ilk, fazla sıkı eşiğiyle ölçüldü. O eşik temiz kayıtta notaların %75'ini "belirsiz" sayıp ölçümden çıkarıyordu. Eşik düzeltildikten sonra (son.json): Alto 89,8, Bas 66,7, Soprano 59,9. Bu değerler daha çok notayı kapsıyor ve geçerli olan bunlar.
+- **Tempo:** EK §1.2'nin yeni doğru veri yöntemi henüz güvenilir değil. Mutlak hata ortancası 249–318 ms çıkıyor ama işaretli ortanca 12–66 ms; bu da seçilen "doğru" başlangıçların gürültülü olduğunu gösteriyor. Bu sayılar bir iddia değildir; son.json'da "belirsiz" diye işaretlidir.

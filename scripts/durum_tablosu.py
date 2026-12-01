@@ -42,7 +42,7 @@ def bicim(m):
 
 
 def tuttu(m):
-    if m.get("karar") == "belirsiz":
+    if str(m.get("karar") or "").startswith("belirsiz"):
         return False
     return m["deger"] >= m["hedef"] if m["yon"] == "en_az" else m["deger"] <= m["hedef"]
 
