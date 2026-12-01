@@ -1,7 +1,7 @@
 {
  "tarih": "2026-12-01",
- "commit": "2a1ec16",
- "etiket": "G3-EK başlangıç",
+ "commit": "14b07cb",
+ "etiket": "tempo: aynı perdeli komşu penceresi",
  "olcutler": {
   "form_isaret": {
    "deger": 97.8,
@@ -101,79 +101,79 @@
    "n": 523
   },
   "tempo_tek_medyan": {
-   "deger": 318.4,
+   "deger": 42.8,
    "hedef": 60,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 5.0,
    "dod": "5",
    "ga": [
-    245.130507,
-    409.224642
+    37.946368,
+    50.466564
    ],
-   "n": 380,
+   "n": 578,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tek_p95": {
-   "deger": 942.6,
+   "deger": 528.5,
    "hedef": 150,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 10.0,
    "dod": "5",
    "ga": [
-    917.567529,
-    974.511719
+    443.780056,
+    594.02327
    ],
-   "n": 380,
+   "n": 578,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tek_kacirma": {
-   "deger": 51.58,
+   "deger": 11.59,
    "hedef": 2,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "5",
-   "n": 380,
+   "n": 578,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tutti_medyan": {
-   "deger": 249.5,
+   "deger": 55.0,
    "hedef": 60,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 5.0,
    "dod": "5",
    "ga": [
-    205.786625,
-    293.31974
+    47.990546,
+    64.703267
    ],
-   "n": 863,
+   "n": 1076,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tutti_p95": {
-   "deger": 937.7,
+   "deger": 749.5,
    "hedef": 150,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 10.0,
    "dod": "5",
    "ga": [
-    905.826187,
-    968.469333
+    668.823591,
+    825.678984
    ],
-   "n": 863,
+   "n": 1076,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tutti_kacirma": {
-   "deger": 46.58,
+   "deger": 21.28,
    "hedef": 2,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "5",
-   "n": 863,
+   "n": 1076,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_az_dogru_veri": {

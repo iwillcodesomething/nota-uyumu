@@ -69,8 +69,14 @@ class TempoGercekTest {
             for (l in o.eser.lines.filter { it.id in duyulan }) {
                 val notalar = l.notes.distinctBy { it.chordGroup }.sortedBy { it.startSec }
                 notaSayisi += notalar.size
-                val adaylar = notalar.map { n ->
-                    val c = spek.yukselis(n.midi, n.startSec - PENCERE, n.startSec + PENCERE).mapNotNull { (t, g) ->
+                val adaylar = notalar.mapIndexed { i, n ->
+                    // Kök neden (systematic-debugging, Bisiklet Bas görseli): bağlı söylenen notanın kendi girişi perdeye özgü
+                    // yükseliş vermez, aynı perdeli bir sonraki notanın (nefesten sonra) girişi verir ve ona atanırdı. Pencere,
+                    // aynı perdeli en yakın komşu notaya olan uzaklığın yarısıyla sınırlanır: bir aday iki aynı perdeli notaya ait olamaz.
+                    val komsu = (notalar.subList(0, i).lastOrNull { it.midi == n.midi }?.let { n.startSec - it.startSec } ?: 99.0)
+                        .coerceAtMost(notalar.subList(i + 1, notalar.size).firstOrNull { it.midi == n.midi }?.let { it.startSec - n.startSec } ?: 99.0)
+                    val w = minOf(PENCERE, komsu / 2)
+                    val c = spek.yukselis(n.midi, n.startSec - w, n.startSec + w).mapNotNull { (t, g) ->
                         val a = enYakin(zayifTepe, t) ?: return@mapNotNull null
                         if (abs(a - t) <= 0.03) TempoOlcum.Aday(a, g) else null
                     }
