@@ -7,6 +7,7 @@ import { PaketHatasi, paketiAc } from './paket'
 import { MikrofonIzniYok, Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 import { M, olcuAraligi } from './metinler'
+import { onayGeriAl, onayIste, onayVar } from './onay'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -155,15 +156,25 @@ export async function kitaplik() {
       <ol class="adimlar">${(ios() ? M.kitaplik.adimlarIos : M.kitaplik.adimlarAndroid).map((a) => `<li>${a}</li>`).join('')}</ol>
       ${!standalone() ? `<p>${ios() ? M.kitaplik.anaEkranIos : M.kitaplik.anaEkranDiger} ${M.kitaplik.anaEkranSonra}</p>` : ''}
     </details>
-    <p class="gizlilik">${M.kitaplik.gizlilik}</p>
+    <p class="gizlilik">${M.kitaplik.gizlilik}${onayVar() ? ` <a href="#" id="onay-geri">${M.onay.geriAl}</a>` : ''}</p>
     <p class="gizlilik">${M.kitaplik.acikKaynak} <a href="${KAYNAK}" target="_blank" rel="noopener">${M.kitaplik.kaynakKodu}</a>, <a href="#" id="lisanslar">${M.kitaplik.lisanslar}</a></p>
     <p class="gizlilik">${M.kitaplik.surum(__SURUM__)} <a href="#" id="yenilikler">${M.kitaplik.yenilikler}</a>, <a href="#" id="sorun">${M.kitaplik.sorunBildir}</a></p>
   `)
-  on('#paket-sec', 'change', async (ev) => {
-    const f = (ev.target as HTMLInputElement).files?.[0]
-    if (f) await paketYukle(f)
+  // KVKK: onay yoksa dosya seçici açılmadan önce sorulur
+  on('label[for="paket-sec"]', 'click', (e) => {
+    if (onayVar()) return
+    e.preventDefault()
+    void onayli().then((ok) => { if (ok) document.querySelector<HTMLInputElement>('#paket-sec')?.click() })
   })
+  on('#paket-sec', 'change', async (ev) => {
+    const girdi = ev.target as HTMLInputElement
+    const f = girdi.files?.[0]
+    if (f) await paketYukle(f)
+    girdi.value = ''
+  })
+  on('#onay-geri', 'click', (e) => { e.preventDefault(); onayGeriAl(); bildir(M.onay.geriAlindi); void kitaplik() })
   on('#ornek', 'click', async () => {
+    if (!(await onayli())) return
     try {
       const r = await fetch('./ornek.nuk')
       if (!r.ok) throw new Error()
@@ -195,6 +206,10 @@ function metinPenceresi(baslik: string, metin: string, ek = '') {
   return d
 }
 
+/** KVKK onayı (onay.ts): paket açma, dinleme ve mikrofon bu kapıdan geçer. */
+const onayli = () => onayIste(gizlilikGoster)
+function gizlilikGoster() { metinPenceresi(M.onay.gizlilikBasligi, `${M.kitaplik.gizlilik}\n\n${M.onay.gizlilikEk}`) }
+
 function yenilikleriGoster() { metinPenceresi(M.kitaplik.yenilikler, yeniliklerMetni) }
 
 function sorunRaporu(eserSayisi: number): string {
@@ -222,6 +237,7 @@ async function sorunBildir(eserSayisi: number) {
 }
 
 export async function paketYukle(f: File) {
+  if (!(await onayli())) return
   try {
     // Büyük paketlerde (kayıtlı) açma birkaç saniye sürer; dokunuşun karşılıksız kalmadığı görünsün
     if (f.size > 2_000_000) bildir(M.paket.aciliyor)
@@ -367,6 +383,7 @@ async function eserEkrani() {
   aralik('#eslik', (v) => { ayarlar.eslik = v })
   aralik('#gecikme', (v) => { ayarlar.gecikmeMs = v })
   on('#gecikme-olc', 'click', async () => {
+    if (!(await onayli())) return
     const d = $<HTMLButtonElement>('#gecikme-olc'); d.disabled = true; d.textContent = E.dinliyor
     try {
       const ms = await gecikmeOlc()
@@ -421,6 +438,7 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
 }
 
 async function calis(dinle: boolean) {
+  if (!(await onayli())) return
   const s = secim!
   // Hazırlık (kayıt çözme, esnetme) birkaç saniye sürebilir: düğmeler kilitlenir, basılan "Hazırlanıyor…" der.
   // Böylece ikinci dokunuş ikinci bir oturum başlatmaz.
@@ -697,6 +715,8 @@ export async function baslat() {
   // Kitaplık çizilmeden önce bakılır: ilk açılışta kullanıcı hemen paket açarsa Yenilikler o eserin üstüne çıkmasın
   const eserVardi = (await db.eserler().catch(() => [])).length > 0
   await kitaplik()
+  // KVKK: ilk açılışta bir kez bilgilendirme ve onay; vazgeçilirse ilk işlemde yeniden sorulur
+  if (!onayVar()) { await onayli(); void kitaplik() }
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {

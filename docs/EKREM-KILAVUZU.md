@@ -82,13 +82,42 @@ Eser sayfası → paylaş → **Yalnızca bu eseri MusicXML olarak paylaş**. Do
 
 Koristler söyledikten sonra **Sonucumu şefe gönder**'e dokunur. Gruba bir görsel kart gelir: eser, parti, yüzde, en zor 3 ölçü ve tarih. Ses kaydı gönderilmez; kayıt koristin telefonundan çıkmaz.
 
+## Puanlama: ±25 cent
+
+Sürüm 2.5'ten itibaren varsayılan perde payı ±25 cent, yani koro hocalarının kullandığı pay. Ayarlarda daha geniş bir seçenek var: **Rahat (±40)**. 80 cent ve üstü sapma hiçbir ayarda yeşil görünmez.
+
+Uygulama artık notayı kare kare değil, bütün olarak puanlar. Her notanın girişini ve çıkışını (kayarak girme, sonraki notaya geçiş) atar, tutulan kısmın orta perdesine bakar; vibrato ortalamaya girer, ceza almaz. Bağlı notalar ve aynı perdede bağlı söylenen notalar tek nota sayılır.
+
+Kızılcıklar ve Bisiklet'te önce ve sonra:
+
+<!-- ana oturum dolduracak: Kızılcıklar (3 kayıt) ve Bisiklet Bas için ±25 ve ±40'ta puan, haksız ceza, hata yakalama, bölünmüş nota sayısı (önce/sonra) -->
+
+## Kulaklıksız çalışma: Eşliksiz söyle
+
+Hoparlörle söylerken puan verilmiyor. Telefon hoparlörden çaldığı sesi de duyuyordu, bu yüzden S25+'taki denemende puan anlamsız çıktı.
+
+Kulaklık takılı değilse **Söyle**'ye basınca iki seçenek çıkar:
+
+- **Kulaklık tak**: kulaklığı takıp her zamanki gibi eşlikle söylersin.
+- **Eşliksiz söyle**: başlangıç notası çalar, sonra telefon tamamen susar. Tempo ekranda yanıp sönen bir vuruşla verilir. Korist yalnız kendi sesini duyar ve normal puanlanır.
+
+Koristlere "puan için kulaklık tak, yoksa eşliksiz söyle" demen yeter.
+
+## Tempo: kayıtlı eser %100 çalar
+
+Çalışma kaydı eklediğin eser **Orijinal tempo, %100** ile açılır. Dinlerken ve söylerken ekranda hangi tempo ve hızda çaldığı yazar; %100'den farklıysa bunu görürsün.
+
+Kızılcıklar'ın "çok yavaş" çalmasının nedeni:
+
+<!-- ana oturum dolduracak: "çok yavaş" hatasının kök nedeni ve çözümü (B), kayıt süresi ile %100 çalma süresi ölçümü -->
+
 ## Sık karşılaşılan durumlar
 
 | Durum | Ne yapmalı |
 |---|---|
 | "Bu kayıt seçili notaya benzemiyor" | Yanlış eserin kaydı seçilmiş olabilir. Doğru kaydı seç. Kayıt çok gürültülüyse başka bir kayıt dene. |
 | Bir partinin tamamı oktav kaymış | Kayıtla eşleştirince çoğu zaman kendiliğinden düzelir. Düzelmezse düzeltme ekranında o partinin notalarını tek tek **Oktav** ile kaydır. |
-| Tempo yanlış | Kayıt eklediysen tempo kayıttan gelir. Eklemediysen eser sayfasında "Notadaki tempo" kutusundan ayarla. |
+| Tempo yanlış | Kayıt eklediysen tempo kayıttan gelir; eser %100 hızla açılır ve çalarken ekranda tempo ile hız yazar. Orada %100 görmüyorsan tempo sürgüsünü %100'e getir. Eklemediysen eser sayfasında "Notadaki tempo" kutusundan ayarla. |
 | Elle yazılmış nota | Okunmaz. Bilgisayarda MuseScore'a girip MusicXML olarak dışa aktar, uygulamada **Aç** ile aç. |
 | Piyano bir ses partisi gibi listede | Düzeltme ekranında o partiyi seç, **Bu porte piyano eşliği**. |
 | Uygulamada bir şey ters gitti | Kitaplığın altındaki **Açık kaynak…** satırı → **Sorun bildir** → WhatsApp'tan bana gönder. Sürüm, telefon modeli ve son hata iletileri gider; ses kaydı gitmez. |
@@ -96,4 +125,6 @@ Koristler söyledikten sonra **Sonucumu şefe gönder**'e dokunur. Gruba bir gö
 
 ## iPhone kullanan koristler
 
-Onlar uygulama yüklemez; tarayıcıdan açar: `https://iwillcodesomething.github.io/nota-uyumu/`. Paketi WhatsApp'tan "Dosyalar'a Kaydet" ile kaydedip orada **Koro Paketi aç** derler. Ayrıntı: `docs/KORISTLER-ICIN.md` (gruba yapıştırabilirsin).
+Onlar uygulama yüklemez; tarayıcıdan açar: `https://iwillcodesomething.github.io/nota-uyumu/`. Paketi WhatsApp'tan "Dosyalar'a Kaydet" ile kaydedip orada **Koro Paketi aç** derler.
+
+Web sayfası ilk açılışta **Başlamadan önce** penceresini gösterir: sayfa GitHub'da durduğu için açanın IP adresi GitHub'ın yurt dışındaki sunucularında kayda geçebilir, ses kayıtları ve nota dosyaları telefondan çıkmaz. Korist **Anladım, devam et**'e dokunmadan paket açamaz, dinleyemez, mikrofon açılmaz. Onay yalnız o telefonun tarayıcısında saklanır; kitaplığın altındaki **Gizlilik onayını geri al** ile geri alınır. Ayrıntı: `docs/KORISTLER-ICIN.md` (gruba yapıştırabilirsin).

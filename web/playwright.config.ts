@@ -8,6 +8,15 @@ const chromium = {
   },
 }
 
+/**
+ * KVKK onayı (src/onay.ts) bütün testlerde önceden verilmiş sayılır; testler onay penceresine takılmaz.
+ * Onayın kendisini sınayan tests/onay.spec.ts bu ön onayı kaldırır (test.use({ storageState: ONAYSIZ })).
+ */
+const ONAYLI = {
+  cookies: [],
+  origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'kvkk-onay', value: '1' }] }],
+}
+
 // Uçtan uca testler üretim derlemesi (vite preview) üzerinde koşar: service worker ve çevrimdışı çalışma da sınanır.
 export default defineConfig({
   testDir: './tests',
@@ -17,6 +26,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173/',
     locale: 'tr-TR',
+    storageState: ONAYLI,
   },
   projects: [
     { name: 'masaustu', use: { ...devices['Desktop Chrome'], ...chromium } },
