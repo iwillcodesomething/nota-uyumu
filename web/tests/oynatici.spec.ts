@@ -270,3 +270,32 @@ test('ayrı parti kayıtları: dinlerken her parti kendi kaydından, hoparlörle
   await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari), { timeout: 15_000 }).toEqual(['p0-v1'])
 })
+
+test('form: tekrar ve dolaplar gösterilir, puanlama çalınma sırasıyla yapılır', async ({ page }) => {
+  // 1–2 tekrar, 2. ölçü 1. dolap, 3. ölçü 2. dolap: çalınma sırası 1, 2, 1, 3, 4
+  const nota = JSON.parse(testNotasi())
+  nota.form = { tekrarBas: [], tekrarSon: [2], dolaplar: [[2, 1], [3, 2]], segno: null, coda: null, codayaGit: null, ds: null, dc: null, fine: null, kaynak: 'kullanici' }
+  await sahteMikrofon(page, 0)
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'form.notauyumu', mimeType: 'application/octet-stream', buffer: testPaketi(JSON.stringify(nota)) })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tekrarlar ve dönüşler' })).toBeVisible()
+  await expect(page.locator('#form-metni')).toHaveText('1–2 → 2 kez, dolap 1: 2, dolap 2: 3')
+  await expect(page.locator('#form-yolu')).toHaveText('1–2, 1, 3–4')
+  await expect(page.getByText('Şefin bu formu elle düzeltti.')).toBeVisible()
+  // Yazılı ölçü sayısı 4; ölçü seçimi çalınma sırasındaki 5 geçişi listeler
+  await expect(page.getByText('4 ölçü')).toBeVisible()
+  await expect(page.locator('#son option')).toHaveCount(5)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await gecikmeSifirla(page)
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
+  expect(yuzde).toBeGreaterThanOrEqual(80)
+  await expect(page.locator('.olcu-seridi .olcu')).toHaveCount(5)
+})
+
+test('formu olmayan eserde form bölümü görünmez', async ({ page }) => {
+  await paketAc(page)
+  await expect(page.getByRole('heading', { name: 'Tekrarlar ve dönüşler' })).toHaveCount(0)
+})

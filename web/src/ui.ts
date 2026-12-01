@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, esnet, notaOzeti, perdeAdi } from './core'
+import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, perdeAdi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -15,8 +15,12 @@ const GERI_SIMGESI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 
 interface Ozet {
   baslik: string; besteci: string | null; tempo: number; kayittan: boolean; sure: number
+  /** Notada yazılı ölçü sayısı; olculer çalınma sırasındadır (tekrarlar açılmış). */
+  olcuSayisi?: number
   olculer: string[]; partiler: Array<{ id: string; ad: string; aralik: string; notaSayisi: number; eslik?: boolean }>
 }
+/** Eserin formu (çekirdek formOzeti): sade metin ve çalınma sırası. */
+interface FormOzeti { var: boolean; metin: string; yol: string; kullanici: boolean }
 interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
   zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null; egilimMetni: string | null
@@ -255,10 +259,22 @@ async function eserEkrani() {
   const bpm = Math.round(o.tempo * ayarlar.tempo / 100)
   const sesVar = !!s.eser.ses
   const tumu = s.ilk === 1 && s.son === o.olculer.length
+  const F = M.form
+  const form = JSON.parse(formOzeti(s.eser.nota, JSON.stringify(F.sablon))) as FormOzeti
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
-    <p class="alt">${esc([o.besteci, E.olcuSayisi(o.olculer.length), o.tempo > 0 && !o.kayittan ? E.vurusDk(Math.round(o.tempo)) : null, sureMetni(o.sure)].filter(Boolean).join(', '))}</p>
+    <p class="alt">${esc([o.besteci, E.olcuSayisi(o.olcuSayisi ?? o.olculer.length), o.tempo > 0 && !o.kayittan ? E.vurusDk(Math.round(o.tempo)) : null, sureMetni(o.sure)].filter(Boolean).join(', '))}</p>
+    ${form.var ? `<section class="form" aria-labelledby="form-baslik">
+      <h2 class="ara" id="form-baslik">${F.baslik}</h2>
+      <div class="bolum">
+        <p id="form-metni">${esc(form.metin)}</p>
+        ${form.kullanici ? `<p class="alt">${F.senDuzelttin}</p>` : ''}
+        <p class="alan">${F.calmaSirasi}</p>
+        <p id="form-yolu">${esc(form.yol)}</p>
+        <p class="alt">${F.aciklama}</p>
+      </div>
+    </section>` : ''}
     <h2 class="ara">${E.partin}</h2>
     <div class="liste" role="radiogroup" aria-label="${E.parti}">
       ${o.partiler.filter((p) => !p.eslik).map((p) => {
