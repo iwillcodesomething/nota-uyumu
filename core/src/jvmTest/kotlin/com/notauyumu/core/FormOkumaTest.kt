@@ -17,6 +17,7 @@ class FormOkumaTest {
     fun formIsaretleriOkunur() {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
+        if (System.getenv("FORM_AYRINTI") == "1") com.notauyumu.core.omr.FormIsaretBulucu.ayrinti = { if (it.startsWith("İŞARET")) println("FORMAYR $it") }
         val eserler = GercekSesTest().eserleriOku(ozel)
         val dogruDir = File(ozel, "dogru/form")
         val sonuc = ArrayList<Map<String, Any?>>()

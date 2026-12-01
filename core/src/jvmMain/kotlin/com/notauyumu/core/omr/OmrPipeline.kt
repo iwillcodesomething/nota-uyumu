@@ -30,10 +30,10 @@ object OmrPipeline {
         }
         val systems = ArrayList<List<List<OmrSymbol>>>()
         val layouts = ArrayList<List<StaffLayout>>()
-        val sistemUstleri = ArrayList<Pair<GrayImage, Staff>>()
+        val sistemUstleri = ArrayList<Pair<GrayImage, List<Staff>>>()
         prepared.forEachIndexed { pi, (page, staves, sys) ->
             for (system in sys) {
-                sistemUstleri += page to system.first()
+                sistemUstleri += page to system
                 layouts += StaffFinder.layout(page, system)
                 systems += system.map { st ->
                     progress(0.1f + 0.88f * done / total, "Sayfa ${pi + 1}: porte ${done + 1} / $total okunuyor${eta()}")
@@ -52,19 +52,24 @@ object OmrPipeline {
     }
 
     /** Simge ve metin işaretlerini (segno, Coda, D.S./D.C., Fine) bulup formun tekrar/dolap bilgisine ekler. */
-    fun formIsaretleriEkle(score: com.notauyumu.core.Score, sistemler: List<Pair<GrayImage, Staff>>, olcuSayilari: List<Int>, metin: FormIsaretBulucu.MetinOkuyucu?): com.notauyumu.core.Score {
+    fun formIsaretleriEkle(score: com.notauyumu.core.Score, sistemler: List<Pair<GrayImage, List<Staff>>>, olcuSayilari: List<Int>, metin: FormIsaretBulucu.MetinOkuyucu?): com.notauyumu.core.Score {
         if (sistemler.size != olcuSayilari.size) return score
         val bulunan = ArrayList<Pair<Int, FormIsaretBulucu.Isaret>>() // (mutlak ölçü 1 tabanlı, işaret)
         var bas = 0
         for ((i, sp) in sistemler.withIndex()) {
-            FormIsaretBulucu.sistemde(sp.first, sp.second, olcuSayilari[i], metin).forEach { bulunan += (bas + it.olcu + 1) to it }
+            val uz = (bas until bas + olcuSayilari[i]).map { score.measures.getOrNull(it)?.quarters ?: 4.0 }
+            FormIsaretBulucu.sistemde(sp.first, sp.second, uz, metin).forEach {
+                bulunan += (bas + it.olcu + 1) to it
+                FormIsaretBulucu.ayrinti?.invoke("İŞARET ölçü=${bas + it.olcu + 1} ${it.tur} ${it.ozellik}")
+            }
             bas += olcuSayilari[i]
         }
         if (bulunan.isEmpty()) return score
         val n = score.measures.size
         var segno: Int? = null; var ds: Int? = null; var dc: Int? = null; var fine: Int? = null; var codayaGit: Int? = null; var coda: Int? = null
         for ((m, isr) in bulunan) when (isr.tur) {
-            FormIsaretBulucu.Tur.SEGNO -> if (isr.sonda && segno != null && m > segno!!) ds = ds ?: m else if (segno == null) segno = m
+            // Simgeler çizgiye oturur: m = çizgiden başlayan ölçü. İlk segno hedef, sonraki D.S. (çizgiden önceki ölçü)
+            FormIsaretBulucu.Tur.SEGNO -> if (segno == null) segno = m else if (m - 1 > segno!!) ds = ds ?: (m - 1)
             FormIsaretBulucu.Tur.DS -> ds = m
             FormIsaretBulucu.Tur.DC -> dc = m
             FormIsaretBulucu.Tur.FINE -> fine = m
@@ -76,25 +81,42 @@ object OmrPipeline {
         val dolap = HashMap(score.form?.dolaplar ?: emptyMap())
         val parantez = bulunan.filter { it.second.tur == FormIsaretBulucu.Tur.DOLAP }
             .map { (m, isr) -> m to (m + isr.olcuSon - isr.olcu) }.distinct().sortedBy { it.first }
-        var no = 0; var onceki = -10
+        // Öncül: dolap yalnız bir tekrar sonunun üstünde (1. dolap) ya da hemen ardında (2. dolap) olur
+        val sonlar = score.form?.tekrarSon ?: emptySet()
         for ((a, b) in parantez) {
-            no = if (a == onceki + 1) no + 1 else 1
+            // Numara yapıdan: tekrar sonunu içeren parantez 1. dolap, tekrar sonunun hemen ardındaki 2. dolap
+            val no = when {
+                (a..b).any { it in sonlar } -> 1
+                (a - 1) in sonlar -> 2
+                else -> continue
+            }
             if ((a..b).none { dolap.containsKey(it) }) for (m in a..b) dolap[m] = no
-            onceki = b
+            // 2. dolap bulunduysa 1. dolap, hemen önceki tekrar sonu ölçüsüdür
+            if (no == 2 && !dolap.containsKey(a - 1)) dolap[a - 1] = 1
         }
         // Coda simgeleri: biri "Coda'ya git" (ölçü başındaysa önceki ölçünün sonundan), sonuncusu Coda'nın başı
-        val codalar = bulunan.filter { it.second.tur == FormIsaretBulucu.Tur.CODA_SIMGE }.sortedBy { it.first }
+        val gitMetinleri = bulunan.filter { it.second.tur == FormIsaretBulucu.Tur.CODAYA_GIT }.map { it.first }
+        // "To Coda" metninin yanındaki ⊕ o metne aittir (Coda'nın başı değildir)
+        val codalar = bulunan.filter { it.second.tur == FormIsaretBulucu.Tur.CODA_SIMGE && gitMetinleri.none { g -> kotlin.math.abs(g - it.first) <= 1 } }.sortedBy { it.first }
         if (codalar.size >= 2) {
-            val ilk = codalar.first(); val son = codalar.last()
-            if (codayaGit == null) codayaGit = if (ilk.second.sonda) ilk.first else ilk.first - 1
-            if (coda == null) coda = son.first
+            if (codayaGit == null) codayaGit = codalar.first().first - 1
+            if (coda == null) coda = codalar.last().first
         } else if (codalar.size == 1) {
-            val c = codalar.single()
-            if (codayaGit != null && coda == null) coda = c.first
-            else if (codayaGit == null && coda != null) codayaGit = if (c.second.sonda) c.first else c.first - 1
-            else if (coda == null) coda = c.first
+            val c = codalar.single().first
+            if (coda == null && codayaGit != null && c > codayaGit!!) coda = c
+            else if (codayaGit == null && coda != null && c < coda!!) codayaGit = c - 1
+            else if (coda == null) coda = c
         }
+        // Dolap numaraları yapıdan (homr'un ve görüntünün): tekrar sonundaki 1, hemen ardındaki 2
+        for (m in dolap.keys.toList()) {
+            when { m in sonlar -> dolap[m] = 1; (m - 1) in sonlar -> { dolap[m] = 2; if (!dolap.containsKey(m - 1)) dolap[m - 1] = 1 } }
+        }
+        // D.S. metni okunamadıysa: segno ve Coda birlikteyse D.S. Coda'dan hemen önceki ölçüdedir ("D.S. al Coda")
+        if (ds == null && segno != null && coda != null && coda!! > segno!! + 2) ds = coda!! - 1
         fun gecerli(x: Int?) = x?.takeIf { it in 1..n }
+        // Öncül: D.S. yoksa segno ve "Coda'ya git" anlamsızdır; D.S./D.C. yoksa Coda da (yalnız başlık metni olabilir)
+        if (ds == null) segno = null
+        if (ds == null && dc == null) { codayaGit = null; coda = null; fine = null }
         val f0 = score.form ?: com.notauyumu.core.Form()
         val f = f0.copy(dolaplar = dolap, segno = gecerli(segno), dsOlcu = gecerli(ds), dcOlcu = gecerli(dc), fine = gecerli(fine), codayaGit = gecerli(codayaGit), coda = gecerli(coda))
         return score.copy(form = f.takeIf { !it.bos })
