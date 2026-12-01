@@ -1,0 +1,241 @@
+// Web oynatıcının bütün arayüz metinleri (tek kaynak; docs/UYUM-GOREVI.md §3 "Metin").
+// Kurallar docs/TASARIM.md §3: sade Türkçe, tekil "sen" dili, ünlem yok, " · " yok, "♩" yok, büyük harfli etiket yok.
+// tests/metinler.spec.ts bu dosyayı bu kurallara göre denetler. Kotlin çekirdeğinden gelen iletiler (paket
+// doğrulama, hoparlör durumu, perde eğilimi) core/ içindedir; Android ile ortak oldukları için orada kalır.
+//
+// Bu modül DOM'a dokunmaz: hem tarayıcıda hem vite.config.ts ve testlerde (Node) içe aktarılır.
+
+/** Sayının okunuşunun son kelimesi (0–100 ve üstü için yeterli; ek seçimi yalnız son kelimeye bağlı). */
+function sonKelime(n: number): string {
+  const birler = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz']
+  const onlar = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan']
+  n = Math.abs(Math.round(n))
+  if (n === 0) return 'sıfır'
+  if (n % 1000 === 0) return 'bin'
+  if (n % 100 === 0) return 'yüz'
+  if (n % 10 !== 0) return birler[n % 10]
+  return onlar[(n % 100) / 10]
+}
+
+const KALIN = 'aıou'
+function sonUnlu(s: string): string {
+  for (let i = s.length - 1; i >= 0; i--) if ('aeıioöuü'.includes(s[i])) return s[i]
+  return 'e'
+}
+
+/** "%40'ı", "%6'sı", "%85'i": yüzde + iyelik eki (notaların yüzde kırkı). */
+export function yuzdeIyelik(n: number): string {
+  const k = sonKelime(n), u = sonUnlu(k)
+  const dort = KALIN.includes(u) ? (u === 'a' || u === 'ı' ? 'ı' : 'u') : (u === 'e' || u === 'i' ? 'i' : 'ü')
+  const unluyleBiter = 'aeıioöuü'.includes(k[k.length - 1])
+  return `%${n}'${unluyleBiter ? 's' : ''}${dort}`
+}
+
+/** "%40'ında", "%6'sında": yüzde + iyelik + bulunma eki (notaların yüzde kırkında). */
+export function yuzdeIyelikBulunma(n: number): string {
+  const i = yuzdeIyelik(n)
+  return i + ('ıu'.includes(i[i.length - 1]) ? 'nda' : 'nde')
+}
+
+/** "%50'den", "%40'tan", "%3'ten": yüzde + ayrılma eki. */
+export function yuzdeAyrilma(n: number): string {
+  const k = sonKelime(n), u = sonUnlu(k)
+  const sert = 'fstkçşhp'.includes(k[k.length - 1])
+  return `%${n}'${sert ? 't' : 'd'}${KALIN.includes(u) ? 'an' : 'en'}`
+}
+
+/** "3. ölçü", "3–6. ölçüler" */
+export const olcuAdi = (etiket: string) => `${etiket}. ölçü`
+export const olcuAraligi = (ilk: string, son: string) => (ilk === son ? olcuAdi(ilk) : `${ilk}–${son}. ölçüler`)
+
+export const M = {
+  uygulama: {
+    ad: 'Nota Uyumu',
+    aciklama: "Koro partini çalış: Koro Paketi'ni aç, partini dinle, söyle, nerede kaydığını gör.",
+    sayfaAciklamasi: "Koro partini çalış: Koro Paketi'ni aç, partini dinle, söyle, nerede kaydığını gör. Kaydın telefonundan çıkmaz.",
+    lisansBasligi: (kaynak: string) => `Nota Uyumu, GNU AGPL-3.0\nKaynak kodu: ${kaynak}\n\n`,
+  },
+  genel: {
+    beklenmeyenHata: 'Beklenmeyen bir hata oldu. Sayfayı yenileyip yeniden dene.',
+    kapat: 'Kapat',
+    kapali: 'Kapalı',
+    hazirlaniyor: 'Hazırlanıyor…',
+    yeniSurum: 'Yeni sürüm hazır. Bir sonraki açılışta ya da sayfayı yenileyince gelir.',
+    depolamaYok: 'Bu tarayıcı eserleri saklayamıyor. Özel pencere açıksa normal pencerede dene.',
+  },
+  kitaplik: {
+    altBaslik: 'Partini dinle, söyle, nerede kaydığını gör.',
+    paketAc: 'Koro Paketi aç',
+    dosyaSecEtiketi: 'Koro Paketi dosyası seç',
+    dosyaIpucu: 'Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.',
+    eserlerin: 'Eserlerin',
+    bosOrnekli: 'Henüz eser yok. Bir Koro Paketi aç ya da örnek eserle dene.',
+    bos: 'Henüz eser yok. Bir Koro Paketi aç.',
+    ornekAc: 'Örnek eseri aç',
+    ornekYok: 'Örnek eser açılamadı. İnternete bağlanınca yeniden dene.',
+    nasilAcarim: 'Gruptan gelen dosyayı nasıl açarım?',
+    adimlarIos: [
+      `WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyaya dokun. "Önizleme yok" görmen normal.`,
+      `Sağ üstteki paylaş simgesine dokun, listeden <b>Dosyalar'a Kaydet</b>'i seç, <b>Kaydet</b> de.`,
+      `Bu sayfaya dön, <b>Koro Paketi aç</b>'a dokun. Açılan pencerede <b>Göz At</b>'a geç, dosyayı İndirilenler ya da iPhone'umda altında bul ve dokun.`,
+    ],
+    adimlarAndroid: [
+      `WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyayı indir.`,
+      `Bu sayfada <b>Koro Paketi aç</b>'a dokun, İndirilenler'den ya da WhatsApp klasöründen dosyayı seç.`,
+      `Telefonunda Nota Uyumu uygulaması yüklüyse dosyaya dokunup doğrudan "Nota Uyumu ile aç" da diyebilirsin.`,
+    ],
+    anaEkranIos: `Safari'de paylaş simgesinden Ana Ekrana Ekle'yi seç.`,
+    anaEkranDiger: `Tarayıcı menüsünden Ana ekrana ekle'yi seç.`,
+    anaEkranSonra: 'Bir kez açtıktan sonra internet olmadan da çalışır.',
+    anaEkranaEkle: 'Ana ekrana ekle',
+    anaEkranaEkleNot: 'Ana ekrandan açınca internet olmadan da çalışır.',
+    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır.',
+    acikKaynak: 'Açık kaynak, GNU AGPL-3.0.',
+    kaynakKodu: 'Kaynak kodu',
+    lisanslar: 'lisanslar',
+    surum: (s: string) => `Sürüm ${s}.`,
+    yenilikler: 'Yenilikler',
+    sorunBildir: 'sorun bildir',
+    lisansBasligi: 'Açık kaynak lisanslar',
+    lisansOkunamadi: 'Lisans metni okunamadı. İnternete bağlanınca yeniden dene.',
+  },
+  rapor: {
+    baslik: 'Sorun raporu',
+    paylasimBasligi: 'Nota Uyumu sorun raporu',
+    ilkSatir: 'Nota Uyumu sorun raporu (web)',
+    tarih: (t: string) => `Tarih: ${t}`,
+    surum: (s: string) => `Sürüm: ${s}`,
+    tarayici: (s: string) => `Tarayıcı: ${s}`,
+    ekran: (ekran: string, w: number, h: number, eser: number, anaEkran: boolean) =>
+      `Ekran: ${ekran}, ${w}×${h}, kitaplıkta ${eser} eser, ${anaEkran ? 'ana ekrandan' : 'tarayıcıdan'}`,
+    sonIletiler: 'Son iletiler:',
+    yok: '(yok)',
+    neYapiyordun: 'Ne yapıyordun? (buraya bir iki cümle yaz)',
+    hata: (m: string) => `Hata: ${m}`,
+    sesGirmez: 'Ses kaydın bu rapora girmez.',
+    paylas: 'Paylaş',
+    panoya: `Rapor panoya kopyalandı. WhatsApp'a yapıştırabilirsin.`,
+  },
+  paket: {
+    acildi: (baslik: string, sayi: number) => (sayi === 1 ? `${baslik} açıldı.` : `${baslik} açıldı: ${sayi} eser.`),
+    aciliyor: 'Paket açılıyor…',
+    acilamadi: 'Paket açılamadı. Dosya bozuk olabilir; şeften yeniden göndermesini iste.',
+    yerYok: 'Telefonda yer kalmadı. Kullanmadığın eserleri sil, sonra paketi yeniden aç.',
+    paketDegil: 'Bu dosya bir Koro Paketi değil. Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.',
+    cokBuyuk: 'Paket çok büyük (300 MB üstü). Şeften daha küçük bir paket iste.',
+    eksikInmis: 'Paket açılamadı. Dosya eksik inmiş olabilir; WhatsApp\'tan yeniden indir.',
+    manifestYok: 'Bu dosya bir Koro Paketi değil (paket.json yok).',
+    notaEksik: (baslik: string) => `Pakette "${baslik}" notası eksik. Şeften paketi yeniden göndermesini iste.`,
+  },
+  eser: {
+    bulunamadi: 'Eser bu cihazda yok. Paketi yeniden aç.',
+    geri: 'Eserlere dön',
+    olcuSayisi: (n: number) => `${n} ölçü`,
+    vurusDk: (n: number) => `${n} vuruş/dk`,
+    partin: 'Partin',
+    parti: 'Parti',
+    enIyi: 'en iyi',
+    partiAltSatiri: (aralik: string, nota: number) => `${aralik}, ${nota} nota`,
+    calisma: 'Çalışma',
+    tempo: 'Tempo',
+    tempoKayittaki: 'kayıttaki gibi',
+    tempoKaydin: (t: number) => `kaydın %${t} hızı`,
+    tempoDegeri: (t: number, bpm: number | null) => `%${t}${bpm !== null ? `, ${bpm} vuruş/dk` : ''}`,
+    kayittanNot: 'Notalar ve puanlama çalışma sesinin zamanlamasını izler, yavaşlamalar ve duraklamalar dâhil.',
+    dokunTempo: 'Tempoyu dokunarak ver',
+    dokunDevam: (n: number) => `Dokunmaya devam et (${n})`,
+    dokunSonuc: (bpm: number, t: number) => `${bpm} vuruş/dk, tempo %${t}`,
+    olculer: 'Ölçüler',
+    olculerHepsi: (ilk: string, son: string) => `hepsi, ${ilk}–${son}`,
+    olculerAralik: (ilk: string, son: string) => `${ilk}–${son}`,
+    ilkOlcu: 'İlk ölçü',
+    sonOlcu: 'Son ölçü',
+    titizlik: 'Ne kadar titiz?',
+    toleranslar: [[50, 'Rahat'], [35, 'Normal'], [20, 'Titiz']] as Array<[number, string]>,
+    tolerans: (ad: string, cent: number) => `${ad}, ±${cent} cent`,
+    ses: 'Ses',
+    kendiPartin: 'Kendi partin',
+    digerPartiler: 'Diğer partiler',
+    piyano: 'Piyano eşliği',
+    calismaSesi: 'Çalışma sesi',
+    calismaSesiHiz: (t: number) => `, %${t} hızda, perdesi korunur`,
+    duzey: (g: number) => `%${Math.round(g * 100)}`,
+    metronom: 'Metronom',
+    oktav: 'Oktav farkını affet (ör. erkek, kadın partisini çalışırken)',
+    kulaklik: 'Kulaklık takılı',
+    kulaklikNot: 'Kulaklık yoksa söylerken kendi partin çalmaz; mikrofon yalnız seni duysun. Kablolu kulaklıkla ölçüm daha doğru olur.',
+    gecikmeAyari: 'Gecikme ayarı',
+    gecikme: 'Gecikme',
+    ms: (n: number) => `${n} ms`,
+    gecikmeOlcNot: `Kulaklığı çıkar, telefonu sessiz bir odada bırak ve Gecikmeyi ölç'e dokun. Birkaç saniye kısa bipler çalar, mikrofon onları ne kadar geç duyduğunu ölçer.`,
+    gecikmeOlc: 'Gecikmeyi ölç',
+    dinliyor: 'Dinliyor…',
+    gecikmeElleNot: 'Çizgin notalardan hep sonra geliyorsa artır, önce geliyorsa azalt. Bluetooth kulaklıkta çoğu zaman 250–350 ms uyar.',
+    gecikmeOlculemedi: 'Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene.',
+    gecikmeOlculdu: (ms: number) => `Gecikme ${ms} ms ölçüldü ve ayarlandı.`,
+    gecikmeIzin: 'Ölçüm için mikrofon izni gerekli. Adres çubuğundaki kilit simgesinden mikrofona izin ver.',
+    sil: 'Eseri bu cihazdan sil',
+    silOnay: (baslik: string) => `${baslik} bu cihazdan silinsin mi? En iyi sonuçların da silinir.`,
+    silindi: 'Eser silindi.',
+    dinle: 'Dinle',
+    soyle: 'Söyle',
+  },
+  calisma: {
+    geri: 'Durdur ve geri dön',
+    dinliyorsun: 'Dinliyorsun',
+    soyluyorsun: 'Söylüyorsun',
+    hiz: (t: number) => `, %${t} hız`,
+    porte: 'Kayan porte: hedef notalar ve senin sesin',
+    kendiOnde: 'Kendi partin önde çalıyor.',
+    hoparlorAyar: 'Hoparlör modu: ses ayarlanıyor… Kısa bir tarama sesi duyacaksın.',
+    hoparlorDurum: (durum: string) => `Hoparlör modu: ${durum}. Kendi partin çalmaz.`,
+    durdur: 'Durdur',
+    bitir: 'Bitir',
+    olcu: (etiket: string) => olcuAdi(etiket),
+    sesBaslamadi: 'Ses başlatılamadı. Sayfayı yenileyip yeniden dene.',
+    eslikAcilamadi: 'Çalışma sesi bu tarayıcıda açılamadı; yerine notalardan üretilen ses çalacak.',
+    esnetiliyor: (t: number) => `Çalışma sesi %${t} hıza ayarlanıyor…`,
+    mikIzinYok: 'Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin ver, sonra yeniden dene.',
+    mikYok: 'Mikrofon bulunamadı. Kulaklığın mikrofonunu tak ya da telefonun kendi mikrofonunu dene.',
+    mikDesteklenmiyor: 'Bu tarayıcı mikrofonu desteklemiyor. Telefonda Chrome ya da Safari ile aç.',
+    baslatilamadi: 'Başlatılamadı. Sayfayı yenileyip yeniden dene.',
+    gizlendi: 'Başka uygulamaya geçtiğin için söyleme durdu, mikrofon kapandı.',
+    puanYok: 'Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.',
+    kisaKayit: 'Değerlendirmek için biraz daha uzun söyle.',
+    sesYoluDegisti: 'Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)',
+  },
+  sonuc: {
+    geri: 'Esere dön',
+    genel: 'Genel sonuç: ',
+    hukum: (a: number) => (a >= 0.9 ? 'Temiz söyledin.' : a >= 0.75 ? 'İyi gidiyor.' : a >= 0.55 ? 'Yerine oturuyor.' : 'Bu bölüme biraz daha zaman ver.'),
+    temizOlcu: (toplam: number, temiz: number) => `${toplam} ölçünün ${temiz} tanesinde perde yerindeydi.`,
+    enIyi: 'Bu partideki en iyi sonucun.',
+    puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
+    kismen: (disarida: number, icerde: number) =>
+      `Hoparlör yüzünden notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı. Tam değerlendirme için kulaklık tak.`,
+    azDuyuldu: (oran: number) => `Mikrofon seni notaların yalnız ${yuzdeIyelikBulunma(oran)} duydu. Telefonu biraz yaklaştır ya da daha gür söyle.`,
+    olculer: 'Ölçüler',
+    olcuEtiketi: (etiket: string, yuzde: number) => `${olcuAdi(etiket)}: yüzde ${yuzde}. Yalnız bu ölçüyü çalış`,
+    olcuIpucu: 'Bir ölçüye dokun, yalnız onu çalış.',
+    zorYerler: (aralik: string) => `Zor yerleri çalış: ${aralik}`,
+    gonder: 'Sonucumu şefe gönder',
+    gonderNot: 'Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.',
+    tekrar: 'Tekrar söyle',
+    paylasimMetni: (eser: string, parti: string, yuzde: number, zor: string[]) =>
+      `${eser}, ${parti}: %${yuzde}` + (zor.length ? `. Zorlandığım ölçüler: ${zor.join(', ')}` : ''),
+    kartIndirildi: `Sonuç kartı indirildi. WhatsApp'tan gönderebilirsin.`,
+  },
+  kart: {
+    ust: 'Nota Uyumu',
+    dogruPerdede: 'doğru perdede',
+    zorOlculer: 'En çok zorlandığım ölçüler',
+    zorYok: 'Zorlandığım ölçü yok',
+    egilimPes: (c: number) => `Genelde ${c} cent pes`,
+    egilimTiz: (c: number) => `Genelde ${c} cent tiz`,
+    egilimDengede: 'Perde dengede',
+    cizilemedi: 'Sonuç kartı çizilemedi. Sayfayı yenileyip yeniden dene.',
+  },
+  ses: {
+    olculemedi: (asama: string, kod: string) => `Gecikme ölçülemedi. Sayfayı yenileyip yeniden dene. (Ayrıntı: ${asama}, ${kod})`,
+  },
+} as const
