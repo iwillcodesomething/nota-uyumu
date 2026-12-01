@@ -64,6 +64,9 @@ class LoadedPiece(val entry: PieceEntry, val score: Score) {
     var backing: BackingTrack? = null
     /** Perdesi korunarak esnetilmiş kayıtlar (tempo yüzdesi → kayıt). */
     val stretched = HashMap<Int, BackingTrack>()
+    /** Ek görev 3 §4: ayrı parti kayıtları (%100) ve tempo yüzdesine göre esnetilmişleri. */
+    var partiKayitlari: List<BackingTrack>? = null
+    val partiEsnetilmis = HashMap<Int, List<BackingTrack>>()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -202,20 +205,87 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Açık nota için referans kaydı: kayıt notaya eşlenir, yeni "· kayıtla" eseri açılır. */
+    /** Analiz edilmiş, onay bekleyen kayıt (özet penceresi açık). */
+    var kayitTaslagi by mutableStateOf<com.notauyumu.studio.data.Library.KayitTaslagi?>(null)
+
+    /**
+     * Açık nota için referans kaydı (Ek görev 3 §1.5): kayıt çözümlenir ve notaya eşlenir; özet ("Bas partisi,
+     * ölçü 1–64, notadan 1 yarım ses yüksek") gösterilir. Kullanıcı onaylarsa ya da düzeltirse yeni "· kayıtla" eseri açılır.
+     */
     fun importAligned(uri: Uri) {
         val p = piece ?: return
+        kayitIsi("Kayıt notayla eşleştiriliyor") {
+            val rep = ilerleme(); library.analyzeRecording(p.entry.id, uri) { f, label -> rep(f, label) }
+        }
+    }
+
+    /** Özette partiler ya da ton farkı yanlışsa: kullanıcının seçimiyle yeniden eşle. */
+    fun kayitDuzelt(partiler: List<String>, yarimSes: Int) {
+        val t = kayitTaslagi ?: return
+        kayitIsi("Seçimine göre yeniden eşleştiriliyor") { library.reanalyze(t, partiler, yarimSes) }
+    }
+
+    /** Parti kayıtları değişince ekran yeniden sorar. */
+    var partiKayitSurumu by mutableStateOf(0)
+
+    fun partiKaydiVar(): Boolean = piece?.let { library.hasPartRecordings(it.entry.id) } == true
+
+    /** Ek görev 3 §4: bir partinin ayrı kaydı (parti kendiliğinden bulunur, kayıt eserin zamanına oturtulur). */
+    fun partiKaydiEkle(uri: Uri) {
+        val p = piece ?: return
         if (importProgress != null) return
-        importTitle = "Kayıt notayla eşleştiriliyor"
+        importTitle = "Parti kaydı ekleniyor"
         importProgress = 0f to "Başlıyor"
         viewModelScope.launch {
             try {
-                val entry = withContext(Dispatchers.Default) {
-                    val rep = ilerleme(); library.importAligned(p.entry.id, uri) { f, label -> rep(f, label) }
+                val (_, metin) = withContext(Dispatchers.Default) {
+                    val rep = ilerleme(); library.addPartRecording(p.entry.id, uri, null) { f, l -> rep(f, l) }
                 }
+                p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+                message = metin
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+            } catch (e: ScoreFormatException) {
+                message = e.message
+            } catch (e: Throwable) {
+                message = "Parti kaydı eklenemedi: ${e.message ?: e.javaClass.simpleName}"
+            } finally { importProgress = null }
+        }
+    }
+
+    fun partiKayitlariniSil() {
+        val p = piece ?: return
+        library.deletePartRecordings(p.entry.id)
+        p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+        message = "Parti kayıtları kaldırıldı."
+    }
+
+    fun kayitVazgec() { kayitTaslagi = null }
+
+    fun kayitOnayla() {
+        val t = kayitTaslagi ?: return
+        kayitTaslagi = null
+        importTitle = "Kayıt ekleniyor"
+        importProgress = 0.95f to "Kaydediliyor"
+        viewModelScope.launch {
+            try {
+                val entry = withContext(Dispatchers.Default) { library.commitAligned(t) }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
+            } catch (e: Throwable) {
+                message = "Kayıt eklenemedi: ${e.message ?: e.javaClass.simpleName}"
+            } finally { importProgress = null }
+        }
+    }
+
+    private fun kayitIsi(baslik: String, is_: suspend () -> com.notauyumu.studio.data.Library.KayitTaslagi) {
+        if (importProgress != null) return
+        importTitle = baslik
+        importProgress = 0f to "Başlıyor"
+        viewModelScope.launch {
+            try {
+                kayitTaslagi = withContext(Dispatchers.Default) { is_() }
             } catch (e: Iptal) {
                 message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
@@ -361,16 +431,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
         val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || headphonesConnected())
         val pct = prefs.tempoPercent
-        if (wantsBacking && pct != 100 && p.stretched[pct] == null && library.hasBacking(p.entry.id)) {
+        val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
+        val tuttiGerek = wantsBacking && pct != 100 && p.stretched[pct] == null && library.hasBacking(p.entry.id)
+        val partiGerek = partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null
+        if (tuttiGerek || partiGerek) {
             if (busy) return
             busy = true
             viewModelScope.launch {
                 try {
-                    val st = withContext(Dispatchers.Default) {
-                        val orig = p.backing ?: library.backing(p.entry.id)!!.also { p.backing = it }
-                        BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+                    withContext(Dispatchers.Default) {
+                        if (tuttiGerek) {
+                            val orig = p.backing ?: library.backing(p.entry.id)!!.also { p.backing = it }
+                            p.stretched[pct] = BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+                        }
+                        if (partiGerek) p.partiEsnetilmis[pct] = partiler.map { b ->
+                            BackingTrack(com.notauyumu.core.TimeStretch.stretch(b.samples, b.sampleRate, pct / 100.0), b.sampleRate, b.lineId)
+                        }
                     }
-                    p.stretched[pct] = st
                 } catch (e: Throwable) {
                     message = "Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak."
                 } finally { busy = false }
@@ -404,12 +481,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val useBacking = p.score.fromRecording && prefs.backingGain > 0f && !speaker
         val backing = if (!useBacking) null else if (prefs.tempoPercent == 100) (p.backing ?: library.backing(p.entry.id).also { p.backing = it })
             else p.stretched[prefs.tempoPercent]
-        val finalMix = if (backing != null) mix.copy(backingGain = prefs.backingGain, metronome = false) else mix.copy(metronome = mix.metronome && !p.score.fromRecording)
-        val arrangement = ArrangementBuilder.build(scaled, line.id, finalMix, from, until)
+        // Ek görev 3 §4: ayrı parti kayıtları. Kaydı olan partinin sentezi susar, partinin kendi kaydı çalar.
+        // Dinlerken ve kulaklıkla söylerken kendi partinin kaydı da çalar; hoparlörle söylerken kendi kaydın çalmaz.
+        val partiTum = (if (prefs.tempoPercent == 100) p.partiKayitlari else p.partiEsnetilmis[prefs.tempoPercent]).orEmpty()
+        val partiCal = partiTum.filter { !(speaker && it.lineId == line.id) }.map { b ->
+            BackingTrack(b.samples, b.sampleRate, b.lineId, if (b.lineId == line.id) mix.ownGain / 0.9f else mix.othersGain / 0.9f)
+        }
+        val kayitliPartiler = partiTum.mapNotNull { it.lineId }.toSet()
+        val anyBacking = backing != null || partiCal.isNotEmpty()
+        val finalMix0 = if (anyBacking) mix.copy(backingGain = if (backing != null) prefs.backingGain else maxOf(prefs.backingGain, 0.7f), metronome = false) else mix.copy(metronome = mix.metronome && !p.score.fromRecording)
+        val finalMix = if (line.id in kayitliPartiler) finalMix0.copy(ownGain = 0f) else finalMix0
+        // Sentez: kaydı olan öbür partiler susturulur (hoparlör değerlendiricisi çalan perdeleri yine tam düzenlemeden bilir)
+        val calinan = if (kayitliPartiler.isEmpty()) scaled else scaled.copy(lines = scaled.lines.map { l -> if (l.id != line.id && l.id in kayitliPartiler) l.copy(notes = emptyList()) else l })
+        val arrangement = ArrangementBuilder.build(calinan, line.id, finalMix, from, until)
+        val tamDuzen = if (calinan === scaled) arrangement else ArrangementBuilder.build(scaled, line.id, finalMix.copy(ownGain = 0f), from, until)
         // Hoparlörle söyleme: kalibrasyon + hedefi bilen değerlendirme (çalan olaylar eser zamanına çevrilir)
         val hoparlor = if (speaker) com.notauyumu.studio.audio.HoparlorAyari(sLine,
-            arrangement.events.map { it.copy(startSec = it.startSec + arrangement.scoreOffsetSec) }) else null
-        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor)
+            tamDuzen.events.map { it.copy(startSec = it.startSec + tamDuzen.scoreOffsetSec) }, gercekKayit = partiCal.isNotEmpty()) else null
+        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor, partiKayitlari = partiCal)
         eng.ham = hamMikrofon()
         engine = eng
         if (m == Mode.SING) yolIzle(eng)

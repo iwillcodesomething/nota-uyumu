@@ -26,7 +26,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * Verilirse oturum kısa bir kalibrasyon sweep'iyle başlar ve mikrofon hedefi bilen zincirle (HoparlorDegerlendirici)
  * değerlendirilir. Kalibrasyon kulaklık algılarsa olağan zincire dönülür.
  */
-class HoparlorAyari(val parti: VoiceLine, val calan: List<SynthEvent>)
+/** [gercekKayit]: öbür partilerden en az biri gerçek kayıttan çalıyor (tasarlanmış sentez tınısı varsayılmaz). */
+class HoparlorAyari(val parti: VoiceLine, val calan: List<SynthEvent>, val gercekKayit: Boolean = false)
 
 /**
  * Bir çalışma oturumu: sentezlenmiş eşliği çalar, istenirse aynı anda mikrofonu dinler.
@@ -44,6 +45,8 @@ class PracticeEngine(
     private val backingFrom: Double = 0.0,
     private val backingUntil: Double = Double.MAX_VALUE,
     private val hoparlor: HoparlorAyari? = null,
+    /** Ek görev 3 §4: ayrı parti kayıtları (her biri kendi ses düzeyiyle). */
+    private val partiKayitlari: List<BackingTrack> = emptyList(),
 ) {
     companion object {
         const val OUT_RATE = 44100
@@ -131,7 +134,7 @@ class PracticeEngine(
 
     private fun playLoop(t: AudioTrack) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-        val renderer = SynthRenderer(OUT_RATE, arrangement, mix, backing, backingFrom, backingUntil)
+        val renderer = SynthRenderer(OUT_RATE, arrangement, mix, backing, backingFrom, backingUntil, partiKayitlari)
         val buf = FloatArray(1024)
         var more = true
         try {
@@ -198,7 +201,7 @@ class PracticeEngine(
             puanYok = k.puanYok
             hoparlorDurumu = k.ekranDurumu
             if (k.kulaklik) return false
-            val d = HoparlorDegerlendirici(kalSr, k, hp.parti, hp.calan, baslangicSn = arrangement.scoreOffsetSec - kalSn)
+            val d = HoparlorDegerlendirici(kalSr, k, hp.parti, hp.calan, baslangicSn = arrangement.scoreOffsetSec - kalSn, hoparlorTinisi = !hp.gercekKayit)
             degerlendirici = d
             d.isle(kayit, refOku(0, kayit.size)).forEach { samples.add(it) }
             mikSayac = kayit.size.toLong()

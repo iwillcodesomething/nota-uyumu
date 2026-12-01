@@ -78,6 +78,7 @@ class Calisma(
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents)
 
     private var sonDuzen: com.notauyumu.core.Arrangement? = null
+    private var gercekKayit = false
     private var degerlendirici: com.notauyumu.core.hoparlor.HoparlorDegerlendirici? = null
 
     /**
@@ -92,7 +93,7 @@ class Calisma(
         val arr = sonDuzen
         if (!k.kulaklik && arr != null) {
             val calan = arr.events.map { it.copy(startSec = it.startSec + arr.scoreOffsetSec) }
-            degerlendirici = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, k, line, calan, baslangicSn)
+            degerlendirici = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, k, line, calan, baslangicSn, hoparlorTinisi = !gercekKayit)
         }
         return Json.write(linkedMapOf("kulaklik" to k.kulaklik, "durum" to durum, "puanYok" to puanYok, "gecikmeSn" to k.gecikmeSn))
     }
@@ -115,15 +116,21 @@ class Calisma(
      * Eşliği tek seferde üretir (mono, [sampleRate]). [kendi]/[diger] 0..1 ses düzeyleri. Kendi partin kapalıysa
      * ön sayımda yalnızca başlangıç notası verilir.
      */
-    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double, hoparlor: Boolean = false): FloatArray {
-        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim, accompanimentGain = piyano.toFloat(), hoparlorTinisi = hoparlor)
-        val arr = ArrangementBuilder.build(score, lineId, mix, baslangic, bitis)
-        sonDuzen = arr
+    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double, hoparlor: Boolean = false, kayitliPartiler: Array<String> = emptyArray()): FloatArray {
+        val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim, accompanimentGain = piyano.toFloat(), hoparlorTinisi = hoparlor && kayitliPartiler.isEmpty())
+        // Ek görev 3 §4: gerçek kaydı olan partilerin sentezi susar (kendi partin dâhil: kendi kaydın çalar);
+        // hoparlör değerlendiricisi çalan perdeleri yine tam düzenlemeden bilir.
+        val kayitli = kayitliPartiler.toSet()
+        val calinan = if (kayitli.isEmpty()) score else score.copy(lines = score.lines.map { l -> if (l.id != lineId && l.id in kayitli) l.copy(notes = emptyList()) else l })
+        val calMix = if (lineId in kayitli) mix.copy(ownGain = 0f) else mix
+        val arr = ArrangementBuilder.build(calinan, lineId, calMix, baslangic, bitis)
+        sonDuzen = if (kayitli.isEmpty()) arr else ArrangementBuilder.build(score, lineId, calMix.copy(ownGain = if (hoparlor) 0f else calMix.ownGain), baslangic, bitis)
+        gercekKayit = kayitli.isNotEmpty()
         oynatmaKaymasi = arr.scoreOffsetSec
         onSayimSn = arr.countInSec
         val total = (arr.lengthSec * sampleRate).toInt().coerceAtLeast(1)
         val out = FloatArray(total)
-        val r = SynthRenderer(sampleRate, arr, mix)
+        val r = SynthRenderer(sampleRate, arr, calMix)
         val block = FloatArray(4096)
         var pos = 0
         while (pos < total) {

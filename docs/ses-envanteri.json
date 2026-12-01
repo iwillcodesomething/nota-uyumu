@@ -1,0 +1,629 @@
+{
+ "kayitlar": [
+  {
+   "kayit": "Bisiklet_Alto_C_al_s_ma.wav",
+   "sure": 137.899,
+   "ornekleme": 32000,
+   "kanal": 2,
+   "eser": "Bisiklet_SSATB",
+   "maliyet": 0.118,
+   "ikinciMaliyet": 0.35,
+   "tur": "tutti, bir parti öne çıkarılmış",
+   "partiler": [
+    "Alto · 3. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "7",
+   "sonOlcu": "77",
+   "tamami": false,
+   "tekrar": 0,
+   "yol": "7–77",
+   "tempo": 132.3,
+   "tempoDegisimleri": [
+    {
+     "bas": "30",
+     "bit": "30",
+     "tur": "fermata/duraklama",
+     "oran": 0.569713
+    },
+    {
+     "bas": "34",
+     "bit": "41",
+     "tur": "yavaşlama",
+     "oran": 0.830095
+    },
+    {
+     "bas": "54",
+     "bit": "55",
+     "tur": "hızlanma",
+     "oran": 1.349569
+    },
+    {
+     "bas": "65",
+     "bit": "65",
+     "tur": "fermata/duraklama",
+     "oran": 0.577031
+    },
+    {
+     "bas": "68",
+     "bit": "77",
+     "tur": "yavaşlama",
+     "oran": 0.82488
+    }
+   ],
+   "aciklanmayan": 0.008,
+   "uyum": {
+    "Soprano · 1. porte": 0.73,
+    "Mezzosoprano · 2. porte": 0.73,
+    "Alto · 3. porte": 0.96,
+    "Tenor · 4. porte": 0.73,
+    "Bas · 5. porte": 0.77
+   }
+  },
+  {
+   "kayit": "Bisiklet_Bass_yeni.wav",
+   "sure": 161.109,
+   "ornekleme": 32000,
+   "kanal": 2,
+   "eser": "Bisiklet_SSATB",
+   "maliyet": 0.047,
+   "ikinciMaliyet": 0.2,
+   "tur": "tek parti",
+   "partiler": [
+    "Bas · 5. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "1",
+   "sonOlcu": "75",
+   "tamami": false,
+   "tekrar": 0,
+   "yol": "1–75",
+   "tempo": 116.4,
+   "tempoDegisimleri": [
+    {
+     "bas": "1",
+     "bit": "6",
+     "tur": "yavaşlama",
+     "oran": 0.535017
+    },
+    {
+     "bas": "8",
+     "bit": "9",
+     "tur": "hızlanma",
+     "oran": 1.546013
+    },
+    {
+     "bas": "15",
+     "bit": "19",
+     "tur": "hızlanma",
+     "oran": 1.472217
+    },
+    {
+     "bas": "27",
+     "bit": "30",
+     "tur": "hızlanma",
+     "oran": 1.250712
+    },
+    {
+     "bas": "39",
+     "bit": "40",
+     "tur": "hızlanma",
+     "oran": 1.255287
+    },
+    {
+     "bas": "41",
+     "bit": "42",
+     "tur": "yavaşlama",
+     "oran": 0.77583
+    },
+    {
+     "bas": "43",
+     "bit": "44",
+     "tur": "hızlanma",
+     "oran": 1.531861
+    },
+    {
+     "bas": "48",
+     "bit": "52",
+     "tur": "hızlanma",
+     "oran": 1.549636
+    },
+    {
+     "bas": "53",
+     "bit": "54",
+     "tur": "yavaşlama",
+     "oran": 0.795397
+    },
+    {
+     "bas": "58",
+     "bit": "64",
+     "tur": "hızlanma",
+     "oran": 1.163529
+    },
+    {
+     "bas": "74",
+     "bit": "75",
+     "tur": "yavaşlama",
+     "oran": 0.390627
+    }
+   ],
+   "aciklanmayan": 0.025,
+   "uyum": {
+    "Soprano · 1. porte": 0.02,
+    "Mezzosoprano · 2. porte": 0.04,
+    "Alto · 3. porte": 0.21,
+    "Tenor · 4. porte": 0.43,
+    "Bas · 5. porte": 0.98
+   }
+  },
+  {
+   "kayit": "Bisiklet_Mezzo_C_al_s_ma.wav",
+   "sure": 137.899,
+   "ornekleme": 32000,
+   "kanal": 2,
+   "eser": "Bisiklet_SSATB",
+   "maliyet": 0.143,
+   "ikinciMaliyet": 0.304,
+   "tur": "tutti, bir parti öne çıkarılmış",
+   "partiler": [
+    "Mezzosoprano · 2. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "7",
+   "sonOlcu": "77",
+   "tamami": false,
+   "tekrar": 0,
+   "yol": "7–77",
+   "tempo": 131.4,
+   "tempoDegisimleri": [
+    {
+     "bas": "7",
+     "bit": "7",
+     "tur": "fermata/duraklama",
+     "oran": 0.516895
+    },
+    {
+     "bas": "30",
+     "bit": "30",
+     "tur": "fermata/duraklama",
+     "oran": 0.559567
+    },
+    {
+     "bas": "31",
+     "bit": "32",
+     "tur": "hızlanma",
+     "oran": 1.242235
+    },
+    {
+     "bas": "34",
+     "bit": "40",
+     "tur": "yavaşlama",
+     "oran": 0.82656
+    },
+    {
+     "bas": "65",
+     "bit": "65",
+     "tur": "fermata/duraklama",
+     "oran": 0.57935
+    },
+    {
+     "bas": "66",
+     "bit": "67",
+     "tur": "hızlanma",
+     "oran": 1.24444
+    },
+    {
+     "bas": "71",
+     "bit": "77",
+     "tur": "yavaşlama",
+     "oran": 0.814498
+    },
+    {
+     "bas": "77",
+     "bit": "77",
+     "tur": "fermata/duraklama",
+     "oran": 0.346121
+    }
+   ],
+   "aciklanmayan": 0.009,
+   "uyum": {
+    "Soprano · 1. porte": 0.71,
+    "Mezzosoprano · 2. porte": 0.96,
+    "Alto · 3. porte": 0.81,
+    "Tenor · 4. porte": 0.77,
+    "Bas · 5. porte": 0.69
+   }
+  },
+  {
+   "kayit": "Bisiklet_Soprano_C_al_s_ma.wav",
+   "sure": 137.899,
+   "ornekleme": 32000,
+   "kanal": 2,
+   "eser": "Bisiklet_SSATB",
+   "maliyet": 0.136,
+   "ikinciMaliyet": 0.299,
+   "tur": "tutti, bir parti öne çıkarılmış",
+   "partiler": [
+    "Soprano · 1. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "7",
+   "sonOlcu": "77",
+   "tamami": false,
+   "tekrar": 0,
+   "yol": "7–77",
+   "tempo": 129.5,
+   "tempoDegisimleri": [
+    {
+     "bas": "11",
+     "bit": "13",
+     "tur": "hızlanma",
+     "oran": 1.190918
+    },
+    {
+     "bas": "22",
+     "bit": "22",
+     "tur": "fermata/duraklama",
+     "oran": 0.560028
+    },
+    {
+     "bas": "22",
+     "bit": "27",
+     "tur": "hızlanma",
+     "oran": 1.260465
+    },
+    {
+     "bas": "34",
+     "bit": "40",
+     "tur": "yavaşlama",
+     "oran": 0.841821
+    }
+   ],
+   "aciklanmayan": 0.004,
+   "uyum": {
+    "Soprano · 1. porte": 0.95,
+    "Mezzosoprano · 2. porte": 0.88,
+    "Alto · 3. porte": 0.79,
+    "Tenor · 4. porte": 0.72,
+    "Bas · 5. porte": 0.75
+   }
+  },
+  {
+   "kayit": "J_etends_le_moulin_-_Alto_Bas.m4a",
+   "sure": 130.324,
+   "ornekleme": 48000,
+   "kanal": 1,
+   "eser": "jentends_le_moulin",
+   "maliyet": 0.212,
+   "ikinciMaliyet": 0.406,
+   "tur": "birkaç parti",
+   "partiler": [
+    "2. porte",
+    "3. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "1",
+   "sonOlcu": "97",
+   "tamami": false,
+   "tekrar": 1,
+   "yol": "1–6, 10–29, 57–83, 57–97",
+   "tempo": 97.4,
+   "tempoDegisimleri": [
+    {
+     "bas": "2",
+     "bit": "4",
+     "tur": "yavaşlama",
+     "oran": 0.745613
+    },
+    {
+     "bas": "11",
+     "bit": "12",
+     "tur": "yavaşlama",
+     "oran": 0.719261
+    },
+    {
+     "bas": "66",
+     "bit": "68",
+     "tur": "hızlanma",
+     "oran": 1.447936
+    },
+    {
+     "bas": "67",
+     "bit": "68",
+     "tur": "hızlanma",
+     "oran": 1.827508
+    },
+    {
+     "bas": "73",
+     "bit": "75",
+     "tur": "hızlanma",
+     "oran": 1.381457
+    },
+    {
+     "bas": "73",
+     "bit": "74",
+     "tur": "hızlanma",
+     "oran": 1.680257
+    },
+    {
+     "bas": "86",
+     "bit": "92",
+     "tur": "hızlanma",
+     "oran": 1.398387
+    }
+   ],
+   "aciklanmayan": 0.137,
+   "uyum": {
+    "Solo · 1. porte": 0.27,
+    "2. porte": 0.62,
+    "3. porte": 0.82,
+    "Piyano · sağ el": 0.44,
+    "Piyano · sol el": 0.22
+   }
+  },
+  {
+   "kayit": "Jentends_le_moulin_soprano-tenor.m4a",
+   "sure": 129.749,
+   "ornekleme": 48000,
+   "kanal": 1,
+   "eser": "jentends_le_moulin",
+   "maliyet": 0.247,
+   "ikinciMaliyet": 0.414,
+   "tur": "tek parti",
+   "partiler": [
+    "2. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "9",
+   "sonOlcu": "95",
+   "tamami": false,
+   "tekrar": 3,
+   "yol": "9–17, 10–44, 72–90, 63–95, 32–34",
+   "tempo": 102.8,
+   "tempoDegisimleri": [
+    {
+     "bas": "29",
+     "bit": "40",
+     "tur": "hızlanma",
+     "oran": 1.512226
+    },
+    {
+     "bas": "72",
+     "bit": "74",
+     "tur": "hızlanma",
+     "oran": 1.303355
+    },
+    {
+     "bas": "73",
+     "bit": "74",
+     "tur": "hızlanma",
+     "oran": 1.407263
+    },
+    {
+     "bas": "84",
+     "bit": "90",
+     "tur": "hızlanma",
+     "oran": 1.447625
+    },
+    {
+     "bas": "87",
+     "bit": "93",
+     "tur": "hızlanma",
+     "oran": 1.343932
+    },
+    {
+     "bas": "68",
+     "bit": "70",
+     "tur": "hızlanma",
+     "oran": 1.288432
+    },
+    {
+     "bas": "95",
+     "bit": "95",
+     "tur": "fermata/duraklama",
+     "oran": 0.443856
+    }
+   ],
+   "aciklanmayan": 0.174,
+   "uyum": {
+    "Solo · 1. porte": 0.05,
+    "2. porte": 0.72,
+    "3. porte": 0.16,
+    "Piyano · sağ el": 0.18,
+    "Piyano · sol el": 0.07
+   }
+  },
+  {
+   "kayit": "K_z_lc_k_-_Alto.m4a",
+   "sure": 134.334,
+   "ornekleme": 48000,
+   "kanal": 1,
+   "eser": "k_z_lc_klar_oldu_mu_1",
+   "maliyet": 0.217,
+   "ikinciMaliyet": 0.338,
+   "tur": "tek parti",
+   "partiler": [
+    "Alto · 2. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "1",
+   "sonOlcu": "23",
+   "tamami": false,
+   "tekrar": 6,
+   "yol": "1–13, 6–18, 14–18, 6–13, 6–18, 14–16, 20–23, 1",
+   "tempo": 136.8,
+   "tempoDegisimleri": [
+    {
+     "bas": "1",
+     "bit": "5",
+     "tur": "yavaşlama",
+     "oran": 0.65225
+    },
+    {
+     "bas": "21",
+     "bit": "1",
+     "tur": "yavaşlama",
+     "oran": 0.634468
+    }
+   ],
+   "aciklanmayan": 0.067,
+   "uyum": {
+    "Soprano · 1. porte": 0.16,
+    "Alto · 2. porte": 0.88,
+    "Tenor · 3. porte": 0.05,
+    "Bas · 4. porte": 0
+   }
+  },
+  {
+   "kayit": "K_z_lc_k_-_Soprano.m4a",
+   "sure": 133.225,
+   "ornekleme": 48000,
+   "kanal": 1,
+   "eser": "k_z_lc_klar_oldu_mu_1",
+   "maliyet": 0.209,
+   "ikinciMaliyet": 0.365,
+   "tur": "tek parti",
+   "partiler": [
+    "Soprano · 1. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "1",
+   "sonOlcu": "25",
+   "tamami": false,
+   "tekrar": 7,
+   "yol": "1–4, 3–13, 6–18, 14–18, 6–13, 6–18, 14–17, 21–25, 18",
+   "tempo": 140.9,
+   "tempoDegisimleri": [
+    {
+     "bas": "5",
+     "bit": "6",
+     "tur": "yavaşlama",
+     "oran": 0.769255
+    },
+    {
+     "bas": "21",
+     "bit": "23",
+     "tur": "yavaşlama",
+     "oran": 0.60913
+    }
+   ],
+   "aciklanmayan": 0.031,
+   "uyum": {
+    "Soprano · 1. porte": 0.76,
+    "Alto · 2. porte": 0.15,
+    "Tenor · 3. porte": 0.05,
+    "Bas · 4. porte": 0.01
+   }
+  },
+  {
+   "kayit": "K_z_lc_klar_Bass_F_rat.mp3",
+   "sure": 124.512,
+   "ornekleme": 48000,
+   "kanal": 2,
+   "eser": "k_z_lc_klar_oldu_mu_1",
+   "maliyet": 0.311,
+   "ikinciMaliyet": 0.453,
+   "tur": "tek parti",
+   "partiler": [
+    "Bas · 4. porte"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "1",
+   "sonOlcu": "23",
+   "tamami": false,
+   "tekrar": 6,
+   "yol": "1–4, 1–3, 5–13, 6–17, 13–17, 6–13, 6–23, 4–5",
+   "tempo": 145.8,
+   "tempoDegisimleri": [
+    {
+     "bas": "6",
+     "bit": "6",
+     "tur": "fermata/duraklama",
+     "oran": 0.547805
+    },
+    {
+     "bas": "18",
+     "bit": "4",
+     "tur": "yavaşlama",
+     "oran": 0.695137
+    }
+   ],
+   "aciklanmayan": 0.05,
+   "uyum": {
+    "Soprano · 1. porte": 0.03,
+    "Alto · 2. porte": 0.01,
+    "Tenor · 3. porte": 0.09,
+    "Bas · 4. porte": 0.66
+   }
+  },
+  {
+   "kayit": "jentends_le_moulin.mp3",
+   "sure": 132.415,
+   "ornekleme": 44100,
+   "kanal": 2,
+   "eser": "jentends_le_moulin",
+   "maliyet": 0.159,
+   "ikinciMaliyet": 0.342,
+   "tur": "parti + piyano",
+   "partiler": [
+    "2. porte",
+    "3. porte",
+    "Piyano · sağ el",
+    "Piyano · sol el"
+   ],
+   "yarimSes": 0,
+   "ilkOlcu": "1",
+   "sonOlcu": "95",
+   "tamami": false,
+   "tekrar": 0,
+   "yol": "1–95",
+   "tempo": 93.8,
+   "tempoDegisimleri": [
+    {
+     "bas": "6",
+     "bit": "12",
+     "tur": "hızlanma",
+     "oran": 1.591913
+    },
+    {
+     "bas": "31",
+     "bit": "40",
+     "tur": "hızlanma",
+     "oran": 1.615004
+    },
+    {
+     "bas": "45",
+     "bit": "50",
+     "tur": "hızlanma",
+     "oran": 1.563962
+    },
+    {
+     "bas": "67",
+     "bit": "68",
+     "tur": "hızlanma",
+     "oran": 1.748266
+    },
+    {
+     "bas": "73",
+     "bit": "75",
+     "tur": "hızlanma",
+     "oran": 1.423205
+    },
+    {
+     "bas": "92",
+     "bit": "95",
+     "tur": "yavaşlama",
+     "oran": 0.809175
+    }
+   ],
+   "aciklanmayan": 0.203,
+   "uyum": {
+    "Solo · 1. porte": 0.2,
+    "2. porte": 0.71,
+    "3. porte": 0.73,
+    "Piyano · sağ el": 0.83,
+    "Piyano · sol el": 0.8
+   }
+  }
+ ]
+}
