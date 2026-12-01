@@ -50,7 +50,7 @@ class TempoGercekTest {
             val ad = k["kayit"] as String
             if (yalniz != null && ad !in yalniz) continue
             val eserAd = k["eser"] as String
-            val score = ScoreCodec.decode(File(ozel, "cikti/skor/$eserAd.json").readText())
+            val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
             val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
             val o = KayitAnalizi.analiz(score, act) ?: continue
             val partiler = o.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }

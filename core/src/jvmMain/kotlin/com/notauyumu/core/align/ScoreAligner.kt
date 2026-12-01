@@ -129,7 +129,7 @@ object ScoreAligner {
     }
 
     /** Formuna göre açılmış eserde bölüm sınırında yeniden başlama/atlama cezası (Görev 3 A; ölçümle ayarlanır). */
-    @JvmStatic var formSicramaCezasi = 15.0f
+    @JvmStatic var formSicramaCezasi = 25.0f
 
     /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
     @JvmStatic var jumpPenalty = 8.0f

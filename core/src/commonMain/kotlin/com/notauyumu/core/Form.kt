@@ -32,7 +32,11 @@ data class Form(
      * Formu çalınma sırasına açar: dönen liste ölçü sıralarıdır (tekrarlanan ölçüler birden çok kez). Tutarsız formda
      * (ör. sonsuz döngü) her ölçü en çok 6 kez geçer.
      */
-    fun ac(olcuSayisi: Int): List<Int> {
+    /**
+     * [donusteTekrar]: D.S./D.C. sonrası tekrarlar da alınır (koroların yaygın yorumu); "Coda'ya git" o bölümün son
+     * geçişinde uygulanır. Kayıt hangi yorumla söylendiyse hizalama ikisini de dener.
+     */
+    fun ac(olcuSayisi: Int, donusteTekrar: Boolean = false): List<Int> {
         val out = ArrayList<Int>()
         var i = 1
         var bolumBas = 1
@@ -45,13 +49,13 @@ data class Form(
             if (i in tekrarBas && !(gecis > 1 && i == bolumBas)) { bolumBas = i; gecis = 1 }
             val d = dolaplar[i]
             if (d != null) {
-                val istenen = if (donuldu) sonDolapBolumde(i) else gecis
+                val istenen = if (donuldu && !donusteTekrar) sonDolapBolumde(i) else gecis
                 if (d != istenen) { i++; continue }
             }
             out += i
             if (donuldu && fine == i) break
-            if (donuldu && codayaGit == i && coda != null) { i = coda; continue }
-            if (i in tekrarSon && !donuldu) {
+            if (donuldu && codayaGit == i && coda != null && (!donusteTekrar || sonGecis(i, bolumBas, gecis))) { i = coda; continue }
+            if (i in tekrarSon && (!donuldu || donusteTekrar)) {
                 val dolapSayisi = dolapSayisiBolumde(bolumBas, i).coerceAtLeast(2)
                 if (gecis < dolapSayisi && gecis < sonDolap.coerceAtLeast(2)) { gecis++; i = bolumBas; continue }
                 gecis = 1; bolumBas = i + 1
@@ -61,6 +65,13 @@ data class Form(
             i++
         }
         return out
+    }
+
+    /** [olcu] bölümün son geçişinde mi (bölümün ilerisinde tekrar sonu yoksa ya da geçiş sayısı dolduysa). */
+    private fun sonGecis(olcu: Int, bolumBas: Int, gecis: Int): Boolean {
+        val son = tekrarSon.filter { it >= olcu }.minOrNull() ?: return true
+        if (tekrarBas.any { it in (olcu + 1)..son }) return true
+        return gecis >= dolapSayisiBolumde(bolumBas, son).coerceAtLeast(2)
     }
 
     /**
@@ -138,10 +149,10 @@ data class Form(
  * dizilir. Ölçü etiketleri korunur (aynı ölçünün her geçişi aynı etiketi taşır); dönen eserin formu yoktur.
  * Formu yoksa ya da form tekrar içermiyorsa eser olduğu gibi döner.
  */
-fun Score.formaGoreAc(): Score {
+fun Score.formaGoreAc(donusteTekrar: Boolean = false): Score {
     val f = form ?: return this
     if (f.bos) return this
-    val sira = f.ac(measures.size)
+    val sira = f.ac(measures.size, donusteTekrar)
     if (sira == (1..measures.size).toList()) return copy(form = null)
     val olcuNotalari = lines.associate { l -> l.id to l.notes.groupBy { it.measureIndex } }
     val yeniOlcu = ArrayList<Measure>()

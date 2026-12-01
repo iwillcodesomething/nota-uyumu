@@ -180,15 +180,16 @@ object Scorer {
                 group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false) }
                 continue
             }
-            var hits = 0; var voiced = 0; var signed = 0.0
+            var hits = 0; var voiced = 0; var signed = 0.0; var atlanan = 0
             val sapmalar = ArrayList<Double>()
             for (p in window) {
                 val m = p.midi ?: continue
                 if (s.timingToleranceSec > 0) {
                     fun near(g: List<Note>?) = g != null && g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents } &&
                         group.none { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
-                    if (p.timeSec < ref.startSec + s.timingToleranceSec && near(prev)) continue
-                    if (p.timeSec > ref.endSec - s.timingToleranceSec && near(next)) continue
+                    // Rubato payındaki ölçüm değerlendirme dışıdır: ne sesli ne sessiz sayılır (paydadan da çıkar)
+                    if (p.timeSec < ref.startSec + s.timingToleranceSec && near(prev)) { atlanan++; continue }
+                    if (p.timeSec > ref.endSec - s.timingToleranceSec && near(next)) { atlanan++; continue }
                 }
                 voiced++
                 val nearest = group.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }
@@ -197,7 +198,7 @@ object Scorer {
                 sapmalar += c - offsetAt(p.timeSec)
                 if (abs(c - offsetAt(p.timeSec)) <= s.toleranceCents) hits++
             }
-            val acc = if (s.notaDuzeyinde) notaPuani(sapmalar, window.size, s)
+            val acc = if (s.notaDuzeyinde) notaPuani(sapmalar, window.size - atlanan, s)
                 else hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
             val mean = if (voiced > 0) signed / voiced else null
             allSigned += signed; allSignedN += voiced

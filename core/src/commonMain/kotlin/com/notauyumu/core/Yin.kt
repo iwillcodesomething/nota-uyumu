@@ -13,6 +13,11 @@ class YinDetector(
     private val minFreq: Double = 60.0,
     private val maxFreq: Double = 1300.0,
 ) {
+    companion object {
+        /** Alt harmonik (periyot katı) denetimi; ölçüm karşılaştırması için kapatılabilir. */
+        var altHarmonikDenetimi = true
+    }
+
     private val maxTau = minOf(windowSize / 2, (sampleRate / minFreq).toInt() + 2)
     private val minTau = maxOf(2, (sampleRate / maxFreq).toInt())
     private val diff = DoubleArray(maxTau + 1)
@@ -60,6 +65,17 @@ class YinDetector(
             for (t in minTau..maxTau) if (diff[t] < diff[best]) best = t
             if (diff[best] > 0.35) return Result(0.0, 0.0, rms)
             found = best
+        }
+        // Alt harmonik denetimi (Görev 3 A): bulunan periyodun 1/k'sında (k = 5…2) neredeyse aynı derinlikte bir
+        // çukur varsa asıl periyot odur. Bazı seslerde (ör. sıkıştırılmış kayıt, nefesli ton) asıl periyodun çukuru
+        // eşiğin biraz üstünde kalır ve 2–5 katı seçilirdi: perde 1–2,5 oktav pes ölçülürdü.
+        if (altHarmonikDenetimi) for (k in 5 downTo 2) {
+            val hedef = found.toDouble() / k
+            if (hedef < minTau) continue
+            val a = maxOf(minTau, (hedef - 2).toInt()); val b = minOf(maxTau, (hedef + 2).toInt() + 1)
+            var t = a
+            for (x in a..b) if (diff[x] < diff[t]) t = x
+            if (diff[t] <= maxOf(threshold * 1.6, diff[found] + 0.08)) { found = t; break }
         }
         // Parabolik iyileştirme
         val betterTau = if (found in 1 until maxTau) {

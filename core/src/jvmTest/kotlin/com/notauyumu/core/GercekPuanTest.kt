@@ -39,8 +39,9 @@ class GercekPuanTest {
         val tumHatalar = HashMap<String, IntArray>() // tür → [yakalanan, toplam]
         for (k in kayitlar) {
             val ad = k["kayit"] as String
+            if (System.getenv("GERCEK_KAYIT")?.split(',')?.contains(ad) == false) continue
             val eserAd = k["eser"] as String
-            val score = ScoreCodec.decode(File(ozel, "cikti/skor/$eserAd.json").readText())
+            val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
             val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
             val o = KayitAnalizi.analiz(score, act) ?: continue
             if (o.tur != KayitAnalizi.Tur.TEK_PARTI || o.aciklanmayan >= KayitAnalizi.FARKLI_DUZENLEME) {
@@ -67,6 +68,13 @@ class GercekPuanTest {
                     else -> "diğer"
                 }
                 nedenler[neden] = (nedenler[neden] ?: 0) + 1
+                if (System.getenv("PUAN_DETAY") == "1") {
+                    val med = s.sorted().getOrNull(s.size / 2)
+                    val olc = o.eser.measures[nr.note.measureIndex - 1]
+                    val orta = (nr.note.startSec + nr.note.endSec) / 2
+                    val obur = o.eser.lines.filter { it.id != line.id }.flatMap { l -> l.notes.filter { it.startSec <= orta && it.endSec > orta }.map { "${l.name.take(4)}:${Pitch.name(it.midi)}" } }
+                    println("PUANDETAY ${ad.take(14)} ölçü ${olc.label} (${nr.note.measureIndex}) t=%.2f yazılı=${Pitch.name(nr.note.midi)} ölçülen=${med?.let { "%+.0f c".format(it) } ?: "-"} sesli=%.2f doğru=%.2f neden=$neden öbür=$obur".format(nr.note.startSec, nr.voicedRatio, nr.accuracy))
+                }
             }
             println("PUAN $ad (${line.name}): ${"%.1f".format(rap.overall * 100)} puan, ${rap.notes.size} nota, ceza alan ${nedenler.values.sum()}: $nedenler")
             // §3.4: "orijinal tempo" uçtan uca: kayıt perde korunarak yavaşlatılır, nota (kayan şerit, sentez, puanlama aynı
@@ -116,7 +124,9 @@ class GercekPuanTest {
 
     /** Uygulamanın perde ölçümü (Android ile aynı ayarlar). */
     private fun olc(x: FloatArray): List<PitchSample> {
-        val pt = PitchTracker(sr)
+        val ayar = System.getenv("YIN_AYAR")?.split(',')?.map { it.toInt() }
+        val guven = System.getenv("YIN_GUVEN")?.toDoubleOrNull() ?: 0.75
+        val pt = if (ayar != null) PitchTracker(sr, ayar[0], ayar[1], ayar[2], guven) else PitchTracker(sr, guven = guven)
         val o = pt.push(x)
         return List(o.size / 2) { i -> PitchSample((o[2 * i] - pt.windowSec * sr / 2) / sr, o[2 * i + 1].takeIf { !it.isNaN() }) }
     }
