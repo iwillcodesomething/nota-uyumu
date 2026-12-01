@@ -43,6 +43,7 @@ class TempoGercekTest {
         @Suppress("UNCHECKED_CAST")
         val kayitlar = (Json.parse(analiz.readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
         val gorsel = File(ozel, "cikti/tempo").apply { mkdirs() }
+        GercekSesTest.ortamAyarlari()
         System.getenv("PENCERE")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.refineWindow = it }
         System.getenv("TEPE")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.refineMinPeak = it }
         val toplu = ArrayList<Double>(); val topluTek = ArrayList<Double>(); val topluCok = ArrayList<Double>()
@@ -64,8 +65,22 @@ class TempoGercekTest {
             // A) ile 30 ms içinde uyuşan adaylar nota sırasına uydurulur (TempoOlcum.eslestir); arama penceresi
             // uygulamanın nota zamanının ±PENCERE sn'si (kaçırma eşiği 300 ms'nin üstünde: kaçırmalar görünür kalır).
             val spek = Spektrum(ses)
+            // EK görev 4 (kuyruk): büyük hatalı notaların incelemesinde (TEMPOKARAR) tek partili kayıtlarda 71 notanın 38'inde
+            // notanın perdesi yalnız uygulamanın zamanında baskındı, yalnız doğru cevapta baskın olan 4'tü: kuyruğun çoğu doğru
+            // cevap yönteminin hatasıydı (aday, notanın perdesinin hiç baskın olmadığı bir yükselişti). Aday, girişten sonraki
+            // kısa aralıkta notanın perdesi komşu perdelerden (±1..7 yarım ses) baskın değilse kabul edilmez.
+            // Uygulamanın zamanı kullanılmaz (yanlılık yok).
+            val hakemSpek = Hakem(ses, sr)
+            fun baskin(midi: Int, t0: Double, t1: Double): Double {
+                val y = hakemSpek.belirginlik(midi, t0, t1)
+                val e = (-7..7).filter { it != 0 }.maxOf { hakemSpek.belirginlik(midi + it, t0, t1) }
+                return if (e > 0) y / e else 0.0
+            }
+            val baskinlikSarti = System.getenv("TEMPO_BASKIN") != "0"
             val dogruNota = HashMap<Note, Double>()
             var notaSayisi = 0
+            // Kayıtta duyulan bütün notalar (perde yükselişini başka bir partinin aynı perdeli notası da verebilir)
+            val duyulanNotalar = o.eser.lines.filter { it.id in duyulan }.flatMap { l -> l.notes.distinctBy { it.chordGroup } }
             for (l in o.eser.lines.filter { it.id in duyulan }) {
                 val notalar = l.notes.distinctBy { it.chordGroup }.sortedBy { it.startSec }
                 notaSayisi += notalar.size
@@ -73,18 +88,43 @@ class TempoGercekTest {
                     // Kök neden (systematic-debugging, Bisiklet Bas görseli): bağlı söylenen notanın kendi girişi perdeye özgü
                     // yükseliş vermez, aynı perdeli bir sonraki notanın (nefesten sonra) girişi verir ve ona atanırdı. Pencere,
                     // aynı perdeli en yakın komşu notaya olan uzaklığın yarısıyla sınırlanır: bir aday iki aynı perdeli notaya ait olamaz.
-                    val komsu = (notalar.subList(0, i).lastOrNull { it.midi == n.midi }?.let { n.startSec - it.startSec } ?: 99.0)
-                        .coerceAtMost(notalar.subList(i + 1, notalar.size).firstOrNull { it.midi == n.midi }?.let { it.startSec - n.startSec } ?: 99.0)
+                    // EK görev 4 (kuyruk, TEMPODETAY incelemesi): çok partili kayıtta yükseliş başka bir partinin aynı perdeli
+                    // (ya da 2. harmoniği bu perdeye düşen, bir oktav pes) notasından da gelir; komşu bütün duyulan partilerde aranır.
+                    val komsu = TempoOlcum.komsuUzaklik(n, if (System.getenv("TEMPO_TEK_HAT") == "1") notalar else duyulanNotalar)
                     val w = minOf(PENCERE, komsu / 2)
                     val c = spek.yukselis(n.midi, n.startSec - w, n.startSec + w).mapNotNull { (t, g) ->
                         val a = enYakin(zayifTepe, t) ?: return@mapNotNull null
-                        if (abs(a - t) <= 0.03) TempoOlcum.Aday(a, g) else null
+                        if (abs(a - t) > 0.03) return@mapNotNull null
+                        if (baskinlikSarti && baskin(n.midi, a + 0.02, a + n.durationSec.coerceIn(0.08, 0.3)) < 1.0) return@mapNotNull null
+                        TempoOlcum.Aday(a, g)
                     }
                     // Tek belirgin aday yoksa nota belirsizdir: uygulamanın zamanına yakınlık seçim ölçütü değildir (yanlılık olmasın)
                     val enb = c.maxOfOrNull { it.guc } ?: 0.0
                     if (c.count { it.guc >= 0.6 * enb } == 1) c.filter { it.guc >= 0.6 * enb } else emptyList()
                 }
                 TempoOlcum.eslestir(adaylar).forEachIndexed { i, t -> if (t != null) dogruNota[notalar[i]] = t }
+                if (System.getenv("TEMPO_DETAY") == "1") {
+                    // Notanın perdesi o aralıkta baskın mı: yazılı perdenin harmonik toplamı / ±1..7 yarım sesteki en büyüğü
+                    var uygHakli = 0; var dogruHakli = 0; var ikisi = 0; var hicbiri = 0
+                    for (n in notalar) {
+                        val t = dogruNota[n] ?: continue
+                        if (abs(n.startSec - t) < 0.3) continue
+                        val d = minOf(n.durationSec, 0.3).coerceAtLeast(0.08)
+                        val bu = baskin(n.midi, n.startSec + 0.02, n.startSec + d); val bd = baskin(n.midi, t + 0.02, t + d)
+                        when { bu >= 1.0 && bd >= 1.0 -> ikisi++; bu >= 1.0 -> uygHakli++; bd >= 1.0 -> dogruHakli++; else -> hicbiri++ }
+                    }
+                    println("TEMPOKARAR $ad ${l.name.take(10)}: büyük hatalı notalarda perde baskın olan an — yalnız uygulamanın zamanında $uygHakli, yalnız doğru cevapta $dogruHakli, ikisinde $ikisi, hiçbirinde $hicbiri")
+                }
+                if (System.getenv("TEMPO_DETAY") == "1") {
+                    // İnceleme: büyük hatalı notaların komşuları ve bütün yükseliş adayları (pencere ±1,5 sn)
+                    for ((i, n) in notalar.withIndex()) {
+                        val t = dogruNota[n] ?: continue
+                        if (abs(n.startSec - t) < 0.3) continue
+                        val c = spek.yukselis(n.midi, n.startSec - 1.5, n.startSec + 1.5).joinToString(" ") { (x, g) -> "%.2f/%.1f".format(x, g) }
+                        val kom = (maxOf(0, i - 2)..minOf(notalar.size - 1, i + 2)).joinToString(" ") { j -> "${if (j == i) "*" else ""}${Pitch.name(notalar[j].midi)}@%.2f-%.2f".format(notalar[j].startSec, notalar[j].endSec) }
+                        println("TEMPODETAY $ad ${l.name.take(8)} ölçü ${o.eser.measures.getOrNull(n.measureIndex - 1)?.label} uyg=%.2f doğru=%.2f hata=%+.0f ms | komşular: $kom | adaylar: $c".format(n.startSec, t, (n.startSec - t) * 1000))
+                    }
+                }
             }
             val bolumler = TempoOlcum.bolumSec(o.eser) + ("tum" to o.eser.measures.indices)
             val tekParti = o.tur == KayitAnalizi.Tur.TEK_PARTI || o.tur == KayitAnalizi.Tur.BIRKAC_PARTI
