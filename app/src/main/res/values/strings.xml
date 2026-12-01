@@ -1,4 +1,367 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!--
+  Android arayüz metinlerinin tek kaynağı (UYUM-GOREVI §3 Metin). Kurallar docs/TASARIM.md §3: sade Türkçe, tekil
+  "sen" hitabı, ünlem yok, " · " ve "♩" yok, büyük harfli etiket yok, karne dili yok. Çekirdekte (core/) üretilen
+  metinler (ör. perde eğilimi, kayıt özeti) orada kalır.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Nota Uyumu</string>
+
+    <!-- Ortak -->
+    <string name="vazgec">Vazgeç</string>
+    <string name="kapat">Kapat</string>
+    <string name="ac">Aç</string>
+    <string name="tamam">Tamam</string>
+    <string name="geri">Geri</string>
+    <string name="paylas">Paylaş</string>
+    <string name="sil">Sil</string>
+    <string name="kaydet">Kaydet</string>
+    <string name="yenilikler">Yenilikler</string>
+    <string name="bos_deger">—</string>
+    <string name="yuzde">%%%1$d</string>
+    <string name="vazgecildi">Vazgeçildi; hiçbir şey kaydedilmedi.</string>
+    <string name="paylasma_acilamadi">Paylaşma ekranı açılamadı. Telefonda WhatsApp ya da başka bir paylaşım uygulaması olmalı.</string>
+
+    <!-- Kitaplık -->
+    <string name="kitaplik_alt_baslik">Partini dinle, söyle, nerede kaydığını gör.</string>
+    <string name="kitaplik_ac">Koro Paketi, PDF ya da MusicXML aç</string>
+    <string name="kitaplik_fotograf_cek">Fotoğraf çek</string>
+    <string name="kitaplik_galeriden">Galeriden</string>
+    <string name="kitaplik_ses_kaydindan">Ses kaydından parti çıkar</string>
+    <string name="kitaplik_eserlerin">Eserlerin</string>
+    <string name="kitaplik_lisans_satiri">Açık kaynak (GNU AGPL-3.0). Nota okuma homr, ses çözümleme Basic Pitch. Lisanslar ve kaynak kodu</string>
+    <string name="gruptan_baslik">Gruptan gelen dosyayı nasıl açarım?</string>
+    <string name="gruptan_adimlar">1. WhatsApp\'ta adı .notauyumu (eski paketlerde .nuk) ile biten dosyaya dokun. İnmemişse önce indirme okuna dokun.\n2. \"Birlikte aç\" listesinden Nota Uyumu\'nu seç. Listede yoksa \"Diğer uygulamalar\"a bak.\n3. Uygulama açılır ve eserleri kitaplığa ekler. Aynı paketi yeniden açarsan eser güncellenir, en iyi sonuçların kalır.\n\nOlmazsa dosyanın yanındaki üç noktadan \"Kaydet\" de, sonra burada \"Koro Paketi, PDF ya da MusicXML aç\"a dokun ve İndirilenler\'den dosyayı seç.</string>
+    <string name="yardim_baslik">Hangi notalar okunur</string>
+    <string name="yardim_metni">• PDF nota (yayınevi ya da MuseScore çıktısı) ve MusicXML dosyaları.\n• Notanın fotoğrafı: sayfayı düz bir yere koy, gölge düşürmeden ve tamamı görünecek biçimde yukarıdan çek.\n• Nota telefonda okunur. Elle yazılmış notalar ve çok kıvrık sayfalar hatalı okunabilir; şarkı sözleri okunmaz.</string>
+    <string name="kayit_turu_baslik">Kayıtta ne var?</string>
+    <string name="kayit_turu_tek">Tek parti</string>
+    <string name="kayit_turu_tek_aciklama">Yalnız bir ses (ör. şefin gönderdiği alto kaydı). En doğru sonucu bu verir.</string>
+    <string name="kayit_turu_tutti">Tutti</string>
+    <string name="kayit_turu_tutti_aciklama">Bütün koro birlikte. Uygulama sesleri perdelerine ve sürekliliklerine göre ayırır. Notası varsa eserin sayfasındaki \"Kayıtla eşleştir\" çok daha doğru sonuç verir.</string>
+    <string name="kayit_turu_kac_ses">Kaç ses var?</string>
+    <string name="kayit_turu_oto">Oto</string>
+    <string name="kayit_turu_oto_aciklama">Uygulama ses sayısını kayıttan tahmin eder.</string>
+    <string name="kayit_turu_5_ses">5 ses: Soprano, Mezzosoprano, Alto, Tenor, Bas</string>
+    <string name="kayit_turu_4_ses">4 ses: Soprano, Alto, Tenor, Bas</string>
+    <string name="kayit_turu_telefonda">Kaydı telefon çözümler; internet gerekmez.</string>
+    <string name="cozumle">Çözümle</string>
+    <string name="ilerleme_etiketi">%1$s… %%%2$d</string>
+    <string name="ilerleme_uzun_surer">Uzun kayıtta ve çok sayfalı notada birkaç dakika sürebilir. İnternet gerekmez.</string>
+    <string name="hakkinda">Hakkında</string>
+    <string name="hakkinda_metni">Sürüm %1$s\n\nNota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\nNota okuma: homr, AGPL-3.0, https://github.com/liebharc/homr (model ağırlıkları DeepScoresV2, OpenScore Lieder, GrandStaff ve PDMX verileriyle eğitildi)\n\nBasic Pitch, Spotify AB (Apache License 2.0)\nhttps://github.com/spotify/basic-pitch\n\n</string>
+    <string name="hakkinda_onnx">\n\nONNX Runtime, Microsoft (MIT License)\n\n</string>
+    <string name="hakkinda_okunamadi">Lisans metni okunamadı.</string>
+    <string name="sorun_bildir">Sorun bildir</string>
+    <string name="eser_hazirla">Eser hazırla</string>
+    <string name="eser_hazirla_aciklama">Şef ya da hazırlayan kişi için. Sırayla PDF ya da fotoğraf seç, çalışma sesini seç, notaları kontrol et, Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.</string>
+    <string name="gizlilik_notu">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider.</string>
+
+    <!-- Eser ekranı -->
+    <string name="mikrofon_izni_soyle">Söylemek için mikrofon izni gerekiyor. Söyle\'ye yeniden bas ve izin ver.</string>
+    <string name="mikrofon_izni_olcum">Gecikmeyi ölçmek için mikrofon izni gerekiyor.</string>
+    <string name="notayi_duzelt">Notayı düzelt</string>
+    <string name="eseri_sil">Eseri sil</string>
+    <plurals name="bolum_sayisi">
+        <item quantity="one">%d bölüm</item>
+        <item quantity="other">%d bölüm</item>
+    </plurals>
+    <plurals name="olcu_sayisi">
+        <item quantity="one">%d ölçü</item>
+        <item quantity="other">%d ölçü</item>
+    </plurals>
+    <plurals name="parti_ozeti">
+        <item quantity="one">%1$s, %2$d nota</item>
+        <item quantity="other">%1$s, %2$d nota</item>
+    </plurals>
+    <string name="vurus_dk">%1$d vuruş/dk</string>
+    <string name="omr_notu">Bu nota otomatik okundu. Tempo işareti okunamaz; notadaki değeri aşağıya gir. Bazı notalar hatalı olabilir.</string>
+    <string name="notadaki_tempo">Notadaki tempo (vuruş/dk)</string>
+    <string name="tempo_azalt">Tempoyu 5 azalt</string>
+    <string name="tempo_artir">Tempoyu 5 artır</string>
+    <string name="eslesmis_notu">Notalar partisyondan, zamanlama kayıttan. Kayıt eşlik olarak çalar. Uyum yüzdesi düşük olan partide nota okuma hatası olabilir.</string>
+    <string name="kayittan_notu">Partiler ses kaydından çıkarıldı; seslerin kesiştiği yerlerde nota eksik ya da yanlış olabilir. Partisyon varsa onu ekleyip bu kayıtla eşleştir, partiler daha doğru olur.</string>
+    <string name="kayit_sec">Kayıt seç</string>
+    <string name="kayitla_eslestir">Kayıtla eşleştir</string>
+    <string name="kayitla_eslestir_aciklama">Eserin bir kaydını seç; notalar kaydın temposuna oturur, kayıt eşlik olarak çalar. Kayıt başka tonda ya da ortadan başlıyor olabilir.</string>
+    <string name="parti_kaydi_sec">Parti kaydı seç</string>
+    <string name="parti_kaydi_ekle">Parti kaydı ekle</string>
+    <string name="parti_kaydi_var">Bu eserde ayrı parti kayıtları var: dinlerken her parti kendi kaydından çalar. Başka bir partinin kaydını da ekleyebilirsin.</string>
+    <string name="parti_kaydi_aciklama">Bir partinin ayrı kaydını seç (ör. yalnız Bas). Uygulama hangi parti olduğunu bulur, kaydı eserin zamanına oturtur; dinlerken o parti gerçek kayıttan çalar.</string>
+    <string name="parti_kayitlarini_kaldir">Parti kayıtlarını kaldır</string>
+    <string name="bolum_partin">Partin</string>
+    <string name="bolum_calisma">Çalışma</string>
+    <string name="bolum_ses">Ses</string>
+    <string name="piyano_esligi_notu">Piyano eşliği de okundu. Söylenecek partiler arasında yer almaz; aşağıdaki Ses bölümünden açıp kısabilirsin.</string>
+    <string name="tempo">Tempo</string>
+    <string name="orijinal_tempo">Orijinal tempo</string>
+    <string name="orijinal_tempo_yuzde">Orijinal tempo, %%%1$d hız</string>
+    <string name="tempo_yuzde_vurus">%%%1$d, %2$d vuruş/dk</string>
+    <string name="kayit_zamanlamasi_notu">Notalar, şerit ve puanlama çalışma sesindeki zamanlamayı izler; yavaşlamalar ve duraklamalar dâhil.</string>
+    <string name="bolumler">Bölümler</string>
+    <string name="olculer">Ölçüler</string>
+    <string name="aralik_tumu">Tümü (%1$s–%2$s)</string>
+    <string name="aralik">%1$s–%2$s</string>
+    <string name="degerlendirme">Değerlendirme</string>
+    <string name="tolerans_payi">±%1$d cent payı</string>
+    <string name="tolerans_rahat">Rahat</string>
+    <string name="tolerans_normal">Normal</string>
+    <string name="tolerans_titiz">Titiz</string>
+    <string name="kendi_partin">Kendi partin</string>
+    <string name="diger_partiler">Diğer partiler</string>
+    <string name="piyano_esligi">Piyano eşliği</string>
+    <string name="calisma_sesi">Çalışma sesi</string>
+    <string name="kayit_yavaslar">Kayıt %%%1$d hıza yavaşlar; perdesi değişmez.</string>
+    <string name="metronom">Metronom</string>
+    <string name="oktav_affet">Oktav farkını affet (ör. erkek, kadın partisini çalışırken)</string>
+    <string name="gelismis">Gelişmiş ayarlar</string>
+    <string name="gelismis_gizle">Gelişmiş ayarları gizle</string>
+    <string name="gecikme_telafisi">Gecikme telafisi</string>
+    <string name="milisaniye">%1$d ms</string>
+    <string name="gecikme_aciklama">Kulaklığı çıkar, telefonu sessiz bir odada masaya koy ve Gecikmeyi ölç\'e dokun: 6 saniye kısa bipler çalar, mikrofon ne kadar geç duyduğunu ölçer. Bluetooth kulaklıkla çalışacaksan elle artır (genelde 250–350 ms).</string>
+    <string name="dinliyor">Dinliyor…</string>
+    <string name="gecikmeyi_olc">Gecikmeyi ölç</string>
+    <string name="kulaklik_ipucu">Kablolu kulaklıkla mikrofon yalnız seni duyar; ölçüm daha doğru olur.</string>
+    <string name="dinle">Dinle</string>
+    <string name="soyle">Söyle</string>
+    <string name="silme_baslik">Eser silinsin mi?</string>
+    <string name="silme_metni">\"%1$s\" ve en iyi sonuçların bu telefondan silinir.</string>
+    <string name="duzeltilmis_eslesme">Düzeltilmiş eşleşme</string>
+    <string name="bu_kayit">Bu kayıt</string>
+    <string name="kayit_ozeti">Kayıt özeti: %1$s</string>
+    <string name="kayit_ozeti_duzelt">Yanlışsa düzelt: kayıtta hangi partiler var?</string>
+    <string name="kayitta_duyulan">%1$s (kayıtta duyulan %%%2$d)</string>
+    <string name="ton_farki">Ton farkı</string>
+    <string name="yarim_ses_pes">Yarım ses pes</string>
+    <string name="yarim_ses_tiz">Yarım ses tiz</string>
+    <string name="ton_ayni">notayla aynı tonda</string>
+    <string name="ton_yuksek">notadan %1$d yarım ses yüksek</string>
+    <string name="ton_pes">notadan %1$d yarım ses pes</string>
+    <string name="yeniden_esle">Seçimime göre yeniden eşle</string>
+    <string name="dogru_ekle">Doğru, ekle</string>
+    <string name="kapali">Kapalı</string>
+    <string name="en_iyi">en iyi</string>
+    <string name="hazirla_adim">Eser hazırla, %1$d. adım (4 adımdan)</string>
+    <string name="hazirla_adim2">Nota okundu. Şimdi bu eserin çalışma sesini seç (ör. şefin gönderdiği bas kaydı). Uygulama notayı kayda oturtur, tempoyu ve tonu düzeltir, hatalı notaları işaretler.</string>
+    <string name="calisma_sesini_sec">Çalışma sesini seç</string>
+    <string name="ses_yok_gec">Ses yok, geç</string>
+    <string name="hazirla_adim3">Notaları kontrol et: kırmızı notalar çalışma sesinde duyulmuyor.</string>
+    <string name="duzeltme_ekranini_ac">Düzeltme ekranını aç</string>
+    <string name="hazirla_adim4">Hazır. Koro Paketi olarak paylaş ve koro WhatsApp grubuna gönder.</string>
+    <string name="koro_paketi_paylas">Koro Paketi olarak paylaş</string>
+    <string name="paylas_aciklama">Koristler Koro Paketini tek dokunuşla açar (Android uygulaması ya da iPhone\'da web oynatıcı). Dosyayı WhatsApp grubuna sen gönderirsin; uygulama paketi başka bir yere yüklemez.</string>
+    <string name="paket_adi">Paket adı (ör. Bahar Konseri)</string>
+    <string name="pakete_girecek">Pakete girecek eserler</string>
+    <string name="calisma_sesini_ekle">Çalışma sesini de ekle (dosya 4 dakikada yaklaşık 1,5 MB büyür)</string>
+    <string name="musicxml_paylas">Yalnız bu eseri MusicXML olarak paylaş (MuseScore için)</string>
+    <string name="koro_paketi_olustur">Koro Paketi oluştur</string>
+    <string name="dokunmaya_devam">Dokunmaya devam et: %1$d vuruş/dk</string>
+    <string name="tempoyu_dokunarak">Tempoyu dokunarak ver</string>
+
+    <!-- Söyleme ekranı -->
+    <string name="pratik_dinliyorsun">Dinliyorsun</string>
+    <string name="pratik_dinliyorsun_tempo">Dinliyorsun, %1$d vuruş/dk</string>
+    <string name="pratik_soyluyorsun">Söylüyorsun</string>
+    <string name="pratik_soyluyorsun_tempo">Söylüyorsun, %1$d vuruş/dk</string>
+    <string name="pratik_hoparlor">Hoparlör modu. Kendi partin çalmaz.</string>
+    <string name="pratik_hoparlor_durum">Hoparlör modu: %1$s. Kendi partin çalmaz.</string>
+    <string name="pratik_durum_ekli">%1$s. %2$s</string>
+    <string name="pratik_olcu">Ölçü %1$s</string>
+    <string name="pratik_bolum">Bölüm %1$s</string>
+    <string name="bitir_degerlendir">Bitir ve değerlendir</string>
+    <string name="durdur">Durdur</string>
+    <string name="pratik_hazirlan">Hazırlan…</string>
+    <string name="pratik_dinle_sayim">Dinle…</string>
+    <string name="hedef">Hedef</string>
+    <string name="sen">Sen</string>
+    <string name="cent">%1$s cent</string>
+    <string name="once_dinle">Önce dinle, sonra Söyle\'ye bas.</string>
+    <string name="pes">pes</string>
+    <string name="tiz">tiz</string>
+    <string name="ses_ayarlaniyor">Ses ayarlanıyor…</string>
+    <string name="ses_yolu_degisti">Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)</string>
+    <string name="ses_calinamadi">Ses çalınamadı. Başka bir uygulama sesi kullanıyorsa kapatıp yeniden dene.</string>
+    <string name="ses_kesildi">Ses kesildi. Yeniden başlat; sürerse telefonu yeniden başlat.</string>
+    <string name="mikrofon_acilamadi">Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir; onu kapatıp yeniden dene.</string>
+    <string name="mikrofon_kesildi">Mikrofon kesildi. Başka bir uygulama mikrofonu alıyorsa kapatıp yeniden dene.</string>
+
+    <!-- Sonuç ekranı -->
+    <string name="hukum_temiz">Temiz söyledin.</string>
+    <string name="hukum_iyi">İyi gidiyor.</string>
+    <string name="hukum_oturuyor">Yerine oturuyor.</string>
+    <string name="hukum_zaman_ver">Bu bölüme biraz daha zaman ver.</string>
+    <string name="en_iyi_sonucun">Bu partideki en iyi sonucun.</string>
+    <string name="hoparlor_degerlendirilemedi">Hoparlör yüzünden notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı. Tam değerlendirme için kulaklık tak.</string>
+    <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
+    <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
+    <string name="bu_bolumu_calis">Bu bölümü çalış</string>
+    <string name="olcuye_dokun">Bir ölçüye dokunarak yalnız onu çalışabilirsin.</string>
+    <string name="bolume_dokun">Bir bölüme dokunarak yalnız onu çalışabilirsin.</string>
+    <string name="zor_yer_olcu">Zor yerleri çalış: %1$s. ölçü</string>
+    <string name="zor_yer_olculer">Zor yerleri çalış: %1$s–%2$s. ölçüler</string>
+    <string name="zor_yer_bolum">Zor yerleri çalış: %1$s. bölüm</string>
+    <string name="zor_yer_bolumler">Zor yerleri çalış: %1$s–%2$s. bölümler</string>
+    <string name="sonucu_gonder">Sonucumu şefe gönder</string>
+    <string name="sonuc_paylasim_notu">Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.</string>
+    <string name="csv_aktar" tools:ignore="Typos">Nota nota ayrıntıyı dışa aktar (CSV)</string>
+    <string name="tekrar_soyle">Tekrar söyle</string>
+
+    <!-- Düzeltme ekranı -->
+    <string name="geri_al">Geri al</string>
+    <string name="parti_sorunlu">%1$s (%2$d)</string>
+    <string name="porte_ses_partisi">Bu porte piyano değil, ses partisi</string>
+    <string name="porte_piyano">Bu porte piyano eşliği</string>
+    <string name="duzelt_ipucu_sessiz">Bir notaya dokun, sonra alttaki düğmelerle düzelt. Çalışma sesi eklenmediği için kayıtla karşılaştırma yok.</string>
+    <string name="duzelt_hepsi_duyuluyor">Bu partideki notaların hepsi çalışma sesinde duyuluyor.</string>
+    <string name="duzelt_kirmizi">Kırmızı notalar çalışma sesinde duyulmuyor (%1$d nota). Öneri varsa tek dokunuşla uygula.</string>
+    <string name="sonraki_kirmizi">Sonraki kırmızı notaya git</string>
+    <string name="secili_nota">%1$s, %2$s, %3$s. ölçü</string>
+    <string name="vurus_sayisi">%1$s vuruş</string>
+    <string name="kayitta_var">kayıtta var</string>
+    <string name="kayitta_yok">kayıtta yok</string>
+    <string name="oneri_uygula">Kayıtta %1$s duyuluyor, uygula</string>
+    <string name="arac_yarim_pes">Yarım pes</string>
+    <string name="arac_yarim_pes_aciklama">Yarım ses pes yap</string>
+    <string name="arac_yarim_tiz">Yarım tiz</string>
+    <string name="arac_yarim_tiz_aciklama">Yarım ses tiz yap</string>
+    <string name="arac_oktav_pes">Oktav pes</string>
+    <string name="arac_oktav_pes_aciklama">Bir oktav pes yap</string>
+    <string name="arac_oktav_tiz">Oktav tiz</string>
+    <string name="arac_oktav_tiz_aciklama">Bir oktav tiz yap</string>
+    <string name="arac_sure_yarim">Süre yarı</string>
+    <string name="arac_sure_yarim_aciklama">Süreyi yarıya indir</string>
+    <string name="arac_sure_bucuk">Süre 1,5 kat</string>
+    <string name="arac_sure_bucuk_aciklama">Süreyi bir buçuk katına çıkar</string>
+    <string name="arac_sure_iki">Süre 2 kat</string>
+    <string name="arac_sure_iki_aciklama">Süreyi iki katına çıkar</string>
+    <string name="arac_sonrasina_ekle">Sonrasına ekle</string>
+    <string name="arac_sonrasina_ekle_aciklama">Bu notadan sonra yeni nota ekle</string>
+    <string name="notayi_sil">Notayı sil</string>
+    <string name="duzeltme_kaydet_baslik">Düzeltmeler kaydedilsin mi?</string>
+    <string name="duzeltme_kaydet_metni">Kaydetmezsen yaptığın değişiklikler kaybolur.</string>
+    <string name="kaydetme">Kaydetme</string>
+    <string name="nota_ekle">Nota ekle</string>
+
+    <!-- Uzun işler: pencere başlığı ve aşama -->
+    <string name="baslik_nota_okunuyor">Nota okunuyor</string>
+    <string name="baslik_kayit_cozumleniyor">Kayıt çözümleniyor</string>
+    <string name="baslik_kayit_eslestiriliyor">Kayıt notayla eşleştiriliyor</string>
+    <string name="baslik_yeniden_eslestiriliyor">Seçimine göre yeniden eşleştiriliyor</string>
+    <string name="baslik_parti_kaydi_ekleniyor">Parti kaydı ekleniyor</string>
+    <string name="baslik_kayit_ekleniyor">Kayıt ekleniyor</string>
+    <string name="baslik_paket_hazirlaniyor">Koro Paketi hazırlanıyor</string>
+    <string name="asama_basliyor">Başlıyor</string>
+    <string name="asama_sayfalar_aciliyor">Sayfalar açılıyor</string>
+    <string name="asama_pdf_sayfalari">PDF sayfaları açılıyor</string>
+    <string name="asama_fotograf_aciliyor">%1$d. fotoğraf açılıyor</string>
+    <string name="asama_kaydediliyor">Kaydediliyor</string>
+    <string name="asama_partiler_ayriliyor">Partiler ayrılıyor</string>
+    <string name="asama_hazir">Hazır</string>
+    <string name="asama_kayit_okunuyor">Kayıt okunuyor</string>
+    <string name="asama_notalar_cikariliyor">Notalar çıkarılıyor</string>
+    <string name="asama_kayit_partiye_esleniyor">Kayıt partiye eşleniyor</string>
+    <string name="asama_ortak_zaman">Ortak zamana oturtuluyor</string>
+    <string name="asama_kayit_notaya_esleniyor">Kayıt notayla eşleştiriliyor</string>
+    <string name="asama_partiler_karsilastiriliyor">Partiler kayıtla karşılaştırılıyor</string>
+    <string name="asama_nota_okuyucu_hazirlaniyor">Nota okuyucu hazırlanıyor</string>
+    <string name="asama_eser_hazirlaniyor">\"%1$s\" hazırlanıyor</string>
+    <string name="asama_calisma_sesi_sikistiriliyor">Çalışma sesi sıkıştırılıyor</string>
+    <string name="asama_parti_kayitlari_sikistiriliyor">Parti kayıtları sıkıştırılıyor</string>
+
+    <!-- İletiler -->
+    <string name="fotograftan_okunan_nota">Fotoğraftan okunan nota</string>
+    <string name="bellek_yetmedi">Telefonun belleği yetmedi. Daha az sayfayla dene.</string>
+    <string name="nota_okunamadi">Nota okunamadı: %1$s</string>
+    <string name="kayit_cozumlenemedi">Kayıt çözümlenemedi: %1$s</string>
+    <string name="parti_kaydi_eklenemedi">Parti kaydı eklenemedi: %1$s</string>
+    <string name="parti_kayitlari_kaldirildi">Parti kayıtları kaldırıldı.</string>
+    <string name="kayit_eklenemedi">Kayıt eklenemedi: %1$s</string>
+    <string name="eslestirme_yapilamadi">Eşleştirme yapılamadı: %1$s</string>
+    <string name="dosya_acilamadi">Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.</string>
+    <string name="eser_acilamadi">Eser açılamadı. Eseri silip paketi yeniden açmayı dene.</string>
+    <string name="gecikme_olculemedi">Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene.</string>
+    <string name="gecikme_olculdu">Gecikme %1$d ms ölçüldü ve ayarlandı (%3$d bipten %2$d tanesi duyuldu).</string>
+    <string name="yavaslatilamadi">Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak.</string>
+    <string name="puan_verilemedi">Bu ortamda puan verilemedi; kulaklık tak.</string>
+    <string name="daha_uzun_soyle">Değerlendirmek için biraz daha uzun söyle.</string>
+    <string name="hoparlor_puan_yok">Hoparlör yüzünden notaların yalnız %%%1$d kadarı güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.</string>
+    <string name="ornek_duzeltilemez">Örnek eser düzeltilemez.</string>
+    <string name="duzeltilecek_nota_yok">Eserde düzeltilecek nota yok.</string>
+    <string name="taslak_geri_geldi">Kaydedilmemiş düzeltmelerin geri geldi.</string>
+    <string name="duzeltmeler_kaydedildi">Düzeltmeler kaydedildi.</string>
+    <string name="kaydedilemedi">Kaydedilemedi: %1$s</string>
+    <string name="paket_hazirlanamadi">Paket hazırlanamadı: %1$s</string>
+    <string name="musicxml_yazilamadi">MusicXML yazılamadı.</string>
+    <string name="kart_hazirlanamadi">Kart hazırlanamadı.</string>
+
+    <!-- Paylaşım metinleri -->
+    <string name="paket_paylasim_metni">%1$s: Nota Uyumu çalışma paketi. Notalar ve çalışma sesi içinde.\n\nAndroid: Nota Uyumu yüklü değilse bir kez yükle: https://github.com/iwillcodesomething/nota-uyumu/releases/latest (NotaUyumu.apk). Sonra bu dosyaya dokun, \"Nota Uyumu\" ile aç.\n\niPhone: Dosyaya dokun, sağ üstteki paylaş simgesinden \"Dosyalar\'a Kaydet\" de. Sonra https://iwillcodesomething.github.io/nota-uyumu/ adresini aç, \"Koro Paketi aç\"a dokun ve kaydettiğin dosyayı seç.</string>
+    <string name="musicxml_paylasim_metni">%1$s, MusicXML (MuseScore ile açılır)</string>
+    <string name="csv_paylasim_metni" tools:ignore="Typos">Nota Uyumu nota nota sonuç: %1$s</string>
+    <string name="olcu_araligi">Ölçü %1$s–%2$s</string>
+    <string name="sonuc_paylasim">%1$s, %2$s: %%%3$d</string>
+    <string name="sonuc_paylasim_zor">%1$s, %2$s: %%%3$d. Zorlandığım ölçüler: %4$s</string>
+
+    <!-- Sonuç kartı (şefe giden görsel) -->
+    <string name="kart_dogru_perdede">doğru perdede</string>
+    <string name="kart_zor_olculer">En çok zorlandığın ölçüler</string>
+    <string name="kart_zor_olcu_yok">Zorlandığın ölçü yok</string>
+    <string name="kart_olcu">%1$s. ölçü</string>
+    <string name="kart_egilim_pes">Genelde %1$d cent pes</string>
+    <string name="kart_egilim_tiz">Genelde %1$d cent tiz</string>
+    <string name="kart_perde_dengede">Perde dengede</string>
+
+    <!-- Kitaplık verisi: eser alt satırı, kaynak etiketleri (eser dosyasına da yazılır) -->
+    <string name="ornek_eser_alt">Örnek eser, 4 ses</string>
+    <string name="ses_kaydi">Ses kaydı</string>
+    <string name="adsiz_eser">Adsız eser</string>
+    <string name="kaynak_ses_tek">Ses kaydından, tek parti</string>
+    <string name="kaynak_ses_tutti">Ses kaydından, bütün koro</string>
+    <string name="kaynak_pdf_fotograf">PDF ya da fotoğraftan okundu</string>
+    <string name="kaynak_koro_paketi">Koro Paketi, %1$s</string>
+    <string name="eser_kayitla">%1$s, kayıtla</string>
+    <string name="parti_uyum">%1$s, uyum %%%2$d</string>
+    <string name="parti_uyum_oktav">%1$s, uyum %%%2$d, oktav düzeltildi</string>
+    <string name="parti">Parti</string>
+    <string name="parti_kaydi_adi">%1$s kaydı</string>
+    <string name="parti_kaydi_eklendi">%1$s kaydı eklendi: %2$s</string>
+
+    <!-- Dosya ve kayıt hataları: ne oldu, ne yapmalı -->
+    <string name="kayitta_nota_yok">Kayıtta nota bulunamadı. Daha net ya da daha yüksek sesli bir kayıt dene.</string>
+    <string name="kayittan_parti_yok">Kayıttan parti çıkarılamadı. Daha net bir kayıt dene.</string>
+    <string name="kayit_notayla_eslesmedi">Kayıt bu notayla eşleştirilemedi. Doğru eseri ve kaydı seçtiğinden emin ol.</string>
+    <string name="kayit_notayla_eslesmedi_uzun">Kayıt bu notayla eşleştirilemedi: kayıtta müzik bulunamadı ya da kayıt notadan çok daha uzun.</string>
+    <string name="tek_parti_degil">Bu kayıt tek bir parti değil (%1$s). Bütün koro kaydını \"Kayıtla eşleştir\" ile ekle.</string>
+    <string name="kayit_partiye_eslesmedi">Kayıt bu partiye eşleştirilemedi.</string>
+    <string name="partiye_benzemiyor">Bu kayıt seçili partiye benzemiyor (uyumsuzluk %%%1$d).</string>
+    <string name="secimle_eslesmedi">Bu seçimle kayıt notaya eşleştirilemedi. Başka parti ya da ton farkı seç.</string>
+    <string name="notaya_benzemiyor_yuzde">Bu kayıt seçili notaya benzemiyor (uyumsuzluk %%%1$d). Doğru eseri ve kaydı seçtiğinden emin ol.</string>
+    <string name="notaya_benzemiyor">Bu kayıt seçili notaya benzemiyor. Doğru eseri ve kaydı seçtiğinden emin ol.</string>
+    <string name="kayit_cok_kisa_bolum">Kayıt notanın çok kısa bir bölümüne denk geliyor.</string>
+    <string name="dosya_cok_buyuk">Dosya çok büyük (20 MB üstü).</string>
+    <string name="paket_acilamadi">Paket açılamadı. Şeften paketi yeniden göndermesini iste.</string>
+    <string name="pakette_eser_yok">Pakette söylenebilecek eser yok.</string>
+    <string name="eser_secilmedi">Paylaşılacak eser seçilmedi.</string>
+    <string name="pdf_acilamadi">PDF açılamadı. Dosyayı yeniden indirip tekrar dene.</string>
+    <string name="pdf_sifreli">PDF açılamadı; dosya şifreli ya da bozuk olabilir.</string>
+    <string name="pdf_cok_uzun">PDF çok uzun (en fazla %1$d sayfa).</string>
+    <string name="fotograf_acilamadi">Fotoğraf açılamadı. Galeriden yeniden seç ya da yeni fotoğraf çek.</string>
+    <string name="ses_dosyasi_acilamadi">Ses dosyası açılamadı. MP3, M4A ya da WAV dosyası seç.</string>
+    <string name="dosyada_ses_yok">Dosyada ses bulunamadı.</string>
+    <string name="kayit_cok_uzun">Kayıt çok uzun (en fazla %1$d dakika).</string>
+    <string name="ses_bicimi_cozulemiyor">Bu ses biçimi telefonda çözülemiyor. MP3, M4A ya da WAV dene.</string>
+    <string name="kayit_cok_kisa">Kayıt çok kısa.</string>
+
+    <!-- Sorun raporu (kullanıcı paylaşır) -->
+    <string name="rapor_baslik">Nota Uyumu sorun raporu</string>
+    <string name="rapor_tarih">Tarih: %1$s</string>
+    <string name="rapor_surum">Sürüm: %1$s (%2$d)</string>
+    <string name="rapor_cihaz">Cihaz: %1$s %2$s, Android %3$s (API %4$d)</string>
+    <string name="rapor_bellek">Bellek: en çok %1$d MB, kullanılan %2$d MB</string>
+    <string name="rapor_ekran">Ekran: %1$s, kitaplıkta %2$d eser</string>
+    <string name="rapor_son_iletiler">Son iletiler:</string>
+    <string name="rapor_yok">(yok)</string>
+    <string name="rapor_son_cokme">Son çökme:</string>
+    <string name="rapor_ne_yapiyordun">Ne yapıyordun? (buraya bir iki cümle yaz)</string>
+
 </resources>

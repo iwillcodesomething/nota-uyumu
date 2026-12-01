@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Undo
@@ -45,11 +45,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Pitch
 import com.notauyumu.core.align.ScoreAligner
@@ -77,35 +84,35 @@ fun EditScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (ed.dirty) confirmLeave = true else vm.closeEditor(save = false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
-            Text("Notayı düzelt", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            IconButton(onClick = { vm.undoEdit() }, enabled = ed.undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Outlined.Undo, "Geri al") }
+            IconButton(onClick = { if (ed.dirty) confirmLeave = true else vm.closeEditor(save = false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
+            Text(stringResource(R.string.notayi_duzelt), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
+            IconButton(onClick = { vm.undoEdit() }, enabled = ed.undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.geri_al)) }
             Button(
-                onClick = { vm.closeEditor(save = true) }, shape = RoundedCornerShape(12.dp),
+                onClick = { vm.closeEditor(save = true) }, shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
                 modifier = Modifier.padding(end = 8.dp),
-            ) { Text("Kaydet") }
+            ) { Text(stringResource(R.string.kaydet)) }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             score.lines.forEach { l ->
                 val sel = l.id == line.id
                 val bad = ed.hints[l.id]?.count { it.support < ScoreAligner.SUPPORT_OK } ?: 0
                 Text(
-                    l.name.substringBefore(" · uyum") + if (bad > 0) "  ($bad)" else "",
+                    partiAdi(l.name).let { ad -> if (bad > 0) stringResource(R.string.parti_sorunlu, ad, bad) else ad },
                     style = MaterialTheme.typography.labelLarge,
                     color = if (sel) Palette.OnAccent else Palette.Text,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) Palette.Accent else Palette.Surface)
-                        .clickable { ed.lineId = l.id; ed.selected = null }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(if (sel) Palette.Accent else Palette.Surface)
+                        .selectable(selected = sel, role = Role.Tab) { ed.lineId = l.id; ed.selected = null }.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
         TextButton(onClick = { vm.toggleAccompaniment() }, modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(if (line.accompaniment) "Bu porte piyano değil, ses partisi" else "Bu porte piyano eşliği", color = Palette.Accent)
+            Text(stringResource(if (line.accompaniment) R.string.porte_ses_partisi else R.string.porte_piyano), color = Palette.Accent)
         }
         Text(
-            if (ed.act == null) "Bir notaya dokun, sonra alttaki düğmelerle düzelt. (Çalışma sesi eklenmediği için kayıtla karşılaştırma yok.)"
-            else if (problems.isEmpty()) "Bu partideki notaların hepsi çalışma sesinde duyuluyor."
-            else "Kırmızı notalar çalışma sesinde duyulmuyor (${problems.size} nota). Öneri varsa tek dokunuşla uygula.",
+            if (ed.act == null) stringResource(R.string.duzelt_ipucu_sessiz)
+            else if (problems.isEmpty()) stringResource(R.string.duzelt_hepsi_duyuluyor)
+            else stringResource(R.string.duzelt_kirmizi, problems.size),
             style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
@@ -117,7 +124,7 @@ fun EditScreen(vm: AppViewModel) {
                 scope.launch { listState.animateScrollToItem((line.notes[next].measureIndex - 1).coerceAtLeast(0)) }
             },
             modifier = Modifier.padding(horizontal = 8.dp),
-        ) { Text("Sonraki kırmızı notaya git", color = Palette.Accent) }
+        ) { Text(stringResource(R.string.sonraki_kirmizi), color = Palette.Accent) }
 
         LazyColumn(Modifier.weight(1f), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(score.measures, key = { i, _ -> i }) { mi, m ->
@@ -138,29 +145,29 @@ fun EditScreen(vm: AppViewModel) {
             Column(Modifier.fillMaxWidth().background(Palette.SurfaceHigh).padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val beats = note.durationSec / ScoreEditor.beatSec(score, note)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${Pitch.name(note.midi)}, ${formatBeats(beats)}, ${score.measures.getOrNull(note.measureIndex - 1)?.label ?: note.measureIndex}. ölçü", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    if (hint != null) Text(if (hint.support >= ScoreAligner.SUPPORT_OK) "kayıtta var" else "kayıtta yok", color = if (hint.support >= ScoreAligner.SUPPORT_OK) Palette.Hit else Palette.Miss, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.secili_nota, Pitch.name(note.midi), formatBeats(beats), score.measures.getOrNull(note.measureIndex - 1)?.label ?: note.measureIndex.toString()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    if (hint != null) Text(stringResource(if (hint.support >= ScoreAligner.SUPPORT_OK) R.string.kayitta_var else R.string.kayitta_yok), color = if (hint.support >= ScoreAligner.SUPPORT_OK) Palette.Hit else Palette.Miss, style = MaterialTheme.typography.labelMedium)
                 }
                 hint?.suggestion?.let { sug ->
                     Button(
-                        onClick = { vm.edit { s -> ScoreEditor.shift(s, sel, sug - note.midi) } }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                        onClick = { vm.edit { s -> ScoreEditor.shift(s, sel, sug - note.midi) } }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Palette.Hit, contentColor = Palette.OnAccent),
-                    ) { Text("Kayıtta ${Pitch.name(sug)} duyuluyor — uygula") }
+                    ) { Text(stringResource(R.string.oneri_uygula, Pitch.name(sug))) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToolButton("½ ses ↓", "Yarım ses aşağı") { vm.edit { s -> ScoreEditor.shift(s, sel, -1) } }
-                    ToolButton("½ ses ↑", "Yarım ses yukarı") { vm.edit { s -> ScoreEditor.shift(s, sel, +1) } }
-                    ToolButton("Oktav ↓", "Bir oktav aşağı") { vm.edit { s -> ScoreEditor.shift(s, sel, -12) } }
-                    ToolButton("Oktav ↑", "Bir oktav yukarı") { vm.edit { s -> ScoreEditor.shift(s, sel, +12) } }
+                    ToolButton(stringResource(R.string.arac_yarim_pes), stringResource(R.string.arac_yarim_pes_aciklama)) { vm.edit { s -> ScoreEditor.shift(s, sel, -1) } }
+                    ToolButton(stringResource(R.string.arac_yarim_tiz), stringResource(R.string.arac_yarim_tiz_aciklama)) { vm.edit { s -> ScoreEditor.shift(s, sel, +1) } }
+                    ToolButton(stringResource(R.string.arac_oktav_pes), stringResource(R.string.arac_oktav_pes_aciklama)) { vm.edit { s -> ScoreEditor.shift(s, sel, -12) } }
+                    ToolButton(stringResource(R.string.arac_oktav_tiz), stringResource(R.string.arac_oktav_tiz_aciklama)) { vm.edit { s -> ScoreEditor.shift(s, sel, +12) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToolButton("Süre ÷2", "Süreyi yarıya indir") { vm.edit { s -> ScoreEditor.scaleDuration(s, sel, 0.5) } }
-                    ToolButton("Süre ×1,5", "Süreyi bir buçuk katına çıkar") { vm.edit { s -> ScoreEditor.scaleDuration(s, sel, 1.5) } }
-                    ToolButton("Süre ×2", "Süreyi iki katına çıkar") { vm.edit { s -> ScoreEditor.scaleDuration(s, sel, 2.0) } }
+                    ToolButton(stringResource(R.string.arac_sure_yarim), stringResource(R.string.arac_sure_yarim_aciklama)) { vm.edit { s -> ScoreEditor.scaleDuration(s, sel, 0.5) } }
+                    ToolButton(stringResource(R.string.arac_sure_bucuk), stringResource(R.string.arac_sure_bucuk_aciklama)) { vm.edit { s -> ScoreEditor.scaleDuration(s, sel, 1.5) } }
+                    ToolButton(stringResource(R.string.arac_sure_iki), stringResource(R.string.arac_sure_iki_aciklama)) { vm.edit { s -> ScoreEditor.scaleDuration(s, sel, 2.0) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    ToolButton("Sonrasına ekle", "Bu notadan sonra yeni nota ekle") { vm.editInsert { s -> ScoreEditor.insertAfter(s, sel) } }
-                    ToolButton("Sil", "Notayı sil", danger = true) { vm.edit { s -> ScoreEditor.delete(s, sel) }; ed.selected = null }
+                    ToolButton(stringResource(R.string.arac_sonrasina_ekle), stringResource(R.string.arac_sonrasina_ekle_aciklama)) { vm.editInsert { s -> ScoreEditor.insertAfter(s, sel) } }
+                    ToolButton(stringResource(R.string.sil), stringResource(R.string.notayi_sil), danger = true) { vm.edit { s -> ScoreEditor.delete(s, sel) }; ed.selected = null }
                 }
             }
         }
@@ -168,28 +175,35 @@ fun EditScreen(vm: AppViewModel) {
 
     if (confirmLeave) AlertDialog(
         onDismissRequest = { confirmLeave = false },
-        title = { Text("Düzeltmeler kaydedilsin mi?") },
-        text = { Text("Kaydetmezsen yaptığın değişiklikler kaybolur.") },
-        confirmButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = true) }) { Text("Kaydet", color = Palette.Accent) } },
-        dismissButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = false) }) { Text("Kaydetme", color = Palette.Miss) } },
+        title = { Text(stringResource(R.string.duzeltme_kaydet_baslik)) },
+        text = { Text(stringResource(R.string.duzeltme_kaydet_metni)) },
+        confirmButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = true) }) { Text(stringResource(R.string.kaydet), color = Palette.Accent) } },
+        dismissButton = { TextButton(onClick = { confirmLeave = false; vm.closeEditor(save = false) }) { Text(stringResource(R.string.kaydetme), color = Palette.Miss) } },
         containerColor = Palette.SurfaceHigh,
     )
 }
 
+@Composable
 private fun formatBeats(b: Double): String {
     val r = (b * 4).roundToInt() / 4.0
     val txt = if (abs(r - r.roundToInt()) < 1e-6) "${r.roundToInt()}" else r.toString().replace('.', ',')
-    return "$txt vuruş"
+    return stringResource(R.string.vurus_sayisi, txt)
 }
+
+/**
+ * Parti adı, kayıtla eşleşmede eklenen uyum bilgisi olmadan. Yeni biçim "Bas, uyum %85"; eski kayıtlarda
+ * "Bas · uyum %85" kalmış olabilir, ikisi de kabul edilir.
+ */
+internal fun partiAdi(ad: String): String = ad.substringBefore(", uyum %").substringBefore(" · uyum")
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.ToolButton(label: String, description: String, danger: Boolean = false, onClick: () -> Unit) {
     Text(
         label, style = MaterialTheme.typography.labelLarge, color = if (danger) Palette.Miss else Palette.Text,
-        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Palette.Surface)
-            .border(1.dp, Palette.Line, RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(Palette.Surface)
+            .border(1.dp, Palette.Line, MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
 }
@@ -202,10 +216,10 @@ private fun MeasureRow(
     onSelect: (Int) -> Unit, onAdd: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(10.dp)) {
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Ölçü $label", style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.weight(1f))
-            if (notes.isEmpty()) TextButton(onClick = onAdd) { Text("Nota ekle", color = Palette.Accent) }
+            Text(stringResource(R.string.pratik_olcu, label), style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.weight(1f))
+            if (notes.isEmpty()) TextButton(onClick = onAdd) { Text(stringResource(R.string.nota_ekle), color = Palette.Accent) }
         }
         Spacer(Modifier.height(4.dp))
         val span = (endSec - startSec).coerceAtLeast(1e-3)

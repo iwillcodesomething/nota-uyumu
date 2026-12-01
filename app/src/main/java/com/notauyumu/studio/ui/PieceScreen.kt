@@ -1,6 +1,12 @@
 package com.notauyumu.studio.ui
 
 import androidx.compose.ui.semantics.heading
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.semantics.contentDescription
 
 import androidx.compose.ui.semantics.semantics
@@ -16,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectableGroup
 
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -26,6 +33,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -77,6 +84,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 import androidx.core.content.ContextCompat
 import com.notauyumu.core.VoiceLine
 import kotlin.math.roundToInt
@@ -97,10 +107,10 @@ fun PieceScreen(vm: AppViewModel) {
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.startSession(Mode.SING) else vm.message = "Söyleme modu için mikrofon izni gerekli."
+        if (ok) vm.startSession(Mode.SING) else vm.message = context.getString(R.string.mikrofon_izni_soyle)
     }
     val micPermissionLatency = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.gecikmeOlc() else vm.message = "Ölçüm için mikrofon izni gerekli."
+        if (ok) vm.gecikmeOlc() else vm.message = context.getString(R.string.mikrofon_izni_olcum)
     }
     fun measureLatency() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.gecikmeOlc()
@@ -113,11 +123,11 @@ fun PieceScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
+            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
             Spacer(Modifier.weight(1f))
-            if (!piece.entry.isDemo) IconButton(onClick = { vm.openEditor() }) { Icon(Icons.Outlined.Edit, "Notayı düzelt", tint = Palette.Muted) }
-            IconButton(onClick = { showShare = true }) { Icon(Icons.Outlined.Share, "Paylaş", tint = Palette.Muted) }
-            if (!piece.entry.isDemo) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, "Sil", tint = Palette.Muted) }
+            if (!piece.entry.isDemo) IconButton(onClick = { vm.openEditor() }) { Icon(Icons.Outlined.Edit, stringResource(R.string.notayi_duzelt), tint = Palette.Muted) }
+            IconButton(onClick = { showShare = true }) { Icon(Icons.Outlined.Share, stringResource(R.string.paylas), tint = Palette.Muted) }
+            if (!piece.entry.isDemo) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.eseri_sil), tint = Palette.Muted) }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -130,65 +140,66 @@ fun PieceScreen(vm: AppViewModel) {
             val aligned = rec && score.composer?.startsWith(com.notauyumu.studio.data.Library.ALIGNED_LABEL) == true
             Text(
                 (if (aligned) listOfNotNull(score.composer, minutes)
-                else if (rec) listOfNotNull(score.composer, "${score.measures.size} bölüm", minutes)
-                else listOfNotNull(score.composer, "${score.measures.size} ölçü", "${score.tempoBpm.roundToInt()} vuruş/dk", minutes)).joinToString(", "),
+                else if (rec) listOfNotNull(score.composer, pluralStringResource(R.plurals.bolum_sayisi, score.measures.size, score.measures.size), minutes)
+                else listOfNotNull(score.composer, pluralStringResource(R.plurals.olcu_sayisi, score.measures.size, score.measures.size), stringResource(R.string.vurus_dk, score.tempoBpm.roundToInt()), minutes)).joinToString(", "),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
 
             if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL) {
                 Text(
-                    "Bu nota otomatik okundu. Tempo işareti okunamaz; notadaki değeri aşağıya gir. Bazı notalar hatalı olabilir.",
+                    stringResource(R.string.omr_notu),
                     style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    Text("Notadaki tempo (vuruş/dk)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Text(stringResource(R.string.notadaki_tempo), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val bpm = score.tempoBpm.roundToInt()
-                    TextButton(onClick = { vm.setBaseTempo(bpm - 5) }) { Text("−5", color = Palette.Accent) }
+                    val azalt = stringResource(R.string.tempo_azalt)
+                    val artir = stringResource(R.string.tempo_artir)
+                    TextButton(onClick = { vm.setBaseTempo(bpm - 5) }, modifier = Modifier.semantics { contentDescription = azalt }) { Text("−5", color = Palette.Accent) }
                     Text("$bpm", style = MaterialTheme.typography.titleLarge, color = Palette.Accent)
-                    TextButton(onClick = { vm.setBaseTempo(bpm + 5) }) { Text("+5", color = Palette.Accent) }
+                    TextButton(onClick = { vm.setBaseTempo(bpm + 5) }, modifier = Modifier.semantics { contentDescription = artir }) { Text("+5", color = Palette.Accent) }
                 }
                 TapTempoButton { vm.setBaseTempo(it) }
             }
             if (aligned) Text(
-                "Notalar partisyondan, zamanlama kayıttan. Kayıt eşlik olarak çalar. Uyum yüzdesi düşük olan partide nota okuma hatası olabilir.",
+                stringResource(R.string.eslesmis_notu),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             ) else if (rec) Text(
-                "Partiler ses kaydından çıkarıldı; seslerin kesiştiği yerlerde nota eksik ya da yanlış olabilir. Partisyon varsa onu ekleyip bu kayıtla eşleştir, partiler daha doğru olur.",
+                stringResource(R.string.kayittan_notu),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
             if (!rec) Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .clickable(onClickLabel = "Kayıt seç") { referencePicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = stringResource(R.string.kayit_sec)) { referencePicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
             ) {
                 Icon(Icons.Outlined.Headphones, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Kayıtla eşleştir", style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+                    Text(stringResource(R.string.kayitla_eslestir), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                     Text(
-                        "Eserin bir kaydını seç; notalar kaydın temposuna oturur, kayıt eşlik olarak çalar. Kayıt başka tonda ya da ortadan başlıyor olabilir.",
+                        stringResource(R.string.kayitla_eslestir_aciklama),
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
                 }
             }
             if (!piece.entry.isDemo) Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .clickable(onClickLabel = "Parti kaydı seç") { partiPicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = stringResource(R.string.parti_kaydi_sec)) { partiPicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
             ) {
                 Icon(Icons.Outlined.Mic, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Parti kaydı ekle", style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+                    Text(stringResource(R.string.parti_kaydi_ekle), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                     Text(
-                        if (partiVar) "Bu eserde ayrı parti kayıtları var: dinlerken her parti kendi kaydından çalar. Başka bir partinin kaydını da ekleyebilirsin."
-                        else "Bir partinin ayrı kaydını seç (ör. yalnız Bas). Uygulama hangi parti olduğunu bulur, kaydı eserin zamanına oturtur; dinlerken o parti gerçek kayıttan çalar.",
+                        stringResource(if (partiVar) R.string.parti_kaydi_var else R.string.parti_kaydi_aciklama),
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
                 }
             }
-            if (partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text("Parti kayıtlarını kaldır") }
-            SectionLabel("Partin")
+            if (partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text(stringResource(R.string.parti_kayitlarini_kaldir)) }
+            SectionLabel(stringResource(R.string.bolum_partin))
             Column(Modifier.fillMaxWidth().selectableGroup()) {
                 HorizontalDivider(color = Palette.Line)
                 score.voices.forEach { line ->
@@ -196,15 +207,15 @@ fun PieceScreen(vm: AppViewModel) {
                 }
             }
             if (score.hasAccompaniment) Text(
-                "Piyano eşliği de okundu. Söylenecek partiler arasında değil; aşağıdaki Ses bölümünden açıp kısabilirsin.",
+                stringResource(R.string.piyano_esligi_notu),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
 
-            SectionLabel("Çalışma")
-            SettingCard {
+            SectionLabel(stringResource(R.string.bolum_calisma))
+            SettingCard(Modifier.fillMaxWidth()) {
                 val bpm = (score.tempoBpm * p.tempoPercent / 100).roundToInt()
-                LabeledValue("Tempo", if (rec) (if (p.tempoPercent == 100) "Orijinal tempo" else "Orijinal tempo × %${p.tempoPercent}") else "%${p.tempoPercent}, $bpm vuruş/dk")
-                if (rec) Text("Notalar, şerit ve puanlama çalışma sesindeki zamanlamayı izler; yavaşlamalar ve duraklamalar dâhil.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                LabeledValue(stringResource(R.string.tempo), if (rec) (if (p.tempoPercent == 100) stringResource(R.string.orijinal_tempo) else stringResource(R.string.orijinal_tempo_yuzde, p.tempoPercent)) else stringResource(R.string.tempo_yuzde_vurus, p.tempoPercent, bpm))
+                if (rec) Text(stringResource(R.string.kayit_zamanlamasi_notu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 Slider(
                     value = p.tempoPercent.toFloat(), onValueChange = { vm.updatePrefs(p.copy(tempoPercent = (it / 5).roundToInt() * 5)) },
                     valueRange = 40f..130f, steps = 17, colors = sliderColors(),
@@ -213,7 +224,7 @@ fun PieceScreen(vm: AppViewModel) {
                     val r = vm.range
                     val first = score.measures[r.first - 1].label
                     val last = score.measures[r.last - 1].label
-                    LabeledValue(if (rec && !aligned) "Bölümler" else "Ölçüler", if (r.first == 1 && r.last == score.measures.size) "Tümü ($first–$last)" else "$first – $last")
+                    LabeledValue(stringResource(if (rec && !aligned) R.string.bolumler else R.string.olculer), if (r.first == 1 && r.last == score.measures.size) stringResource(R.string.aralik_tumu, first, last) else stringResource(R.string.aralik, first, last))
                     RangeSlider(
                         value = r.first.toFloat()..r.last.toFloat(),
                         onValueChange = { vm.selectRange(it.start.roundToInt()..it.endInclusive.roundToInt()) },
@@ -222,8 +233,8 @@ fun PieceScreen(vm: AppViewModel) {
                         colors = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent, inactiveTrackColor = Palette.Line, activeTickColor = Palette.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Palette.Line),
                     )
                 }
-                LabeledValue("Değerlendirme", "")
-                val options = listOf(50 to "Rahat", 35 to "Normal", 20 to "Titiz")
+                LabeledValue(stringResource(R.string.degerlendirme), stringResource(R.string.tolerans_payi, p.toleranceCents))
+                val options = listOf(50 to stringResource(R.string.tolerans_rahat), 35 to stringResource(R.string.tolerans_normal), 20 to stringResource(R.string.tolerans_titiz))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (c, label) ->
                         SegmentedButton(
@@ -231,55 +242,60 @@ fun PieceScreen(vm: AppViewModel) {
                             onClick = { vm.updatePrefs(p.copy(toleranceCents = c)) },
                             shape = SegmentedButtonDefaults.itemShape(i, options.size),
                             colors = SegmentedButtonDefaults.colors(activeContainerColor = Palette.Accent.copy(alpha = 0.18f), activeContentColor = Palette.Accent, inactiveContainerColor = Palette.Surface),
-                        ) { Text("$label ±$c¢") }
+                        ) { Text(label, maxLines = 1) }
                     }
                 }
             }
 
-            SectionLabel("Ses")
-            SettingCard {
-                LabeledValue("Kendi partin", gainLabel(p.ownGain))
+            SectionLabel(stringResource(R.string.bolum_ses))
+            SettingCard(Modifier.fillMaxWidth()) {
+                LabeledValue(stringResource(R.string.kendi_partin), gainLabel(p.ownGain))
                 Slider(p.ownGain, { vm.updatePrefs(p.copy(ownGain = it)) }, colors = sliderColors())
-                LabeledValue("Diğer partiler", gainLabel(p.othersGain))
+                LabeledValue(stringResource(R.string.diger_partiler), gainLabel(p.othersGain))
                 Slider(p.othersGain, { vm.updatePrefs(p.copy(othersGain = it)) }, colors = sliderColors())
                 if (score.hasAccompaniment) {
-                    LabeledValue("Piyano eşliği", gainLabel(p.accompanimentGain))
+                    LabeledValue(stringResource(R.string.piyano_esligi), gainLabel(p.accompanimentGain))
                     Slider(p.accompanimentGain, { vm.updatePrefs(p.copy(accompanimentGain = it)) }, colors = sliderColors())
                 }
                 if (rec) {
-                    LabeledValue("Çalışma sesi", gainLabel(p.backingGain))
+                    LabeledValue(stringResource(R.string.calisma_sesi), gainLabel(p.backingGain))
                     Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors())
-                    if (p.tempoPercent != 100) Text("Kayıt %${p.tempoPercent} hıza yavaşlatılır; perdesi değişmez.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-                } else SwitchRow("Metronom", p.metronome) { vm.updatePrefs(p.copy(metronome = it)) }
-                SwitchRow("Oktav farkını affet (ör. erkek, kadın partisini çalışırken)", p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
-                TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "Gelişmiş ayarları gizle" else "Gelişmiş ayarlar", color = Palette.Muted) }
-                if (showAdvanced) {
-                    LabeledValue("Gecikme telafisi", "${p.latencyMs} ms")
+                    if (p.tempoPercent != 100) Text(stringResource(R.string.kayit_yavaslar, p.tempoPercent), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                } else SwitchRow(stringResource(R.string.metronom), p.metronome) { vm.updatePrefs(p.copy(metronome = it)) }
+                SwitchRow(stringResource(R.string.oktav_affet), p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
+                TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(stringResource(if (showAdvanced) R.string.gelismis_gizle else R.string.gelismis), color = Palette.Muted) }
+                AnimatedVisibility(
+                    showAdvanced,
+                    enter = expandVertically(tween(Hareket.KISA, easing = Hareket.Girer)) + fadeIn(tween(Hareket.KISA)),
+                    exit = shrinkVertically(tween(Hareket.KISA, easing = Hareket.Cikar)) + fadeOut(tween(Hareket.KISA)),
+                    label = "gelismis",
+                ) { Column {
+                    LabeledValue(stringResource(R.string.gecikme_telafisi), stringResource(R.string.milisaniye, p.latencyMs))
                     Slider(p.latencyMs.toFloat(), { vm.updatePrefs(p.copy(latencyMs = (it / 10).roundToInt() * 10)) }, valueRange = 0f..400f, colors = sliderColors())
                     Text(
-                        "Kulaklığı çıkar, telefonu sessiz bir odada masaya koy ve Ölç'e dokun: 6 saniye kısa bipler çalar, mikrofon ne kadar geç duyduğunu ölçer. Bluetooth kulaklıkla çalışacaksan elle artır (genelde 250–350 ms).",
+                        stringResource(R.string.gecikme_aciklama),
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
                     OutlinedButton(onClick = { measureLatency() }, enabled = !vm.gecikmeOlculuyor) {
-                        Text(if (vm.gecikmeOlculuyor) "Dinliyor…" else "Gecikmeyi ölç")
+                        Text(stringResource(if (vm.gecikmeOlculuyor) R.string.dinliyor else R.string.gecikmeyi_olc))
                     }
-                }
+                } }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Icon(Icons.Outlined.Headphones, null, tint = Palette.Muted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Kablolu kulaklıkla mikrofon yalnız seni duyar; ölçüm daha doğru olur.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(stringResource(R.string.kulaklik_ipucu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
             Spacer(Modifier.height(8.dp))
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Dinle")
+            OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small) {
+                Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.dinle))
             }
             Button(
-                onClick = { sing() }, modifier = Modifier.weight(1.4f).height(56.dp), shape = RoundedCornerShape(16.dp),
+                onClick = { sing() }, modifier = Modifier.weight(1.4f).height(56.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
-            ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(6.dp)); Text("Söyle", style = MaterialTheme.typography.labelLarge) }
+            ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.soyle), style = MaterialTheme.typography.labelLarge) }
         }
     }
 
@@ -287,10 +303,10 @@ fun PieceScreen(vm: AppViewModel) {
 
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Eser silinsin mi?") },
-        text = { Text("“${score.title}” ve kayıtlı skorları bu telefondan silinecek.") },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; vm.deletePiece(piece.entry) }) { Text("Sil", color = Palette.Miss) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Vazgeç") } },
+        title = { Text(stringResource(R.string.silme_baslik)) },
+        text = { Text(stringResource(R.string.silme_metni, score.title)) },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; vm.deletePiece(piece.entry) }) { Text(stringResource(R.string.sil), color = Palette.Miss) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.vazgec)) } },
     )
 }
 
@@ -306,61 +322,68 @@ private fun KayitOzetiDialog(vm: AppViewModel, t: com.notauyumu.studio.data.Libr
     val degisti = secili.toSet() != varsayilan || yarim != t.ozet.yarimSes
     AlertDialog(
         onDismissRequest = vm::kayitVazgec,
-        title = { Text(if (t.duzeltildi) "Düzeltilmiş eşleşme" else "Bu kayıt") },
+        title = { Text(stringResource(if (t.duzeltildi) R.string.duzeltilmis_eslesme else R.string.bu_kayit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t.metin + ".", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { contentDescription = "Kayıt özeti: ${t.metin}" })
-                Text("Yanlışsa düzelt: kayıtta hangi partiler var?", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                val ozetEtiketi = stringResource(R.string.kayit_ozeti, t.metin)
+                Text(t.metin + ".", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { contentDescription = ozetEtiketi })
+                Text(stringResource(R.string.kayit_ozeti_duzelt), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 t.score.lines.forEach { l ->
                     val pct = ((t.ozet.uyum[l.id] ?: 0.0) * 100).roundToInt()
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { if (l.id in secili) secili.remove(l.id) else secili.add(l.id) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(l.id in secili, { c -> if (c) secili.add(l.id) else secili.remove(l.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
-                        Text("${l.name}  (kayıtta duyulan %$pct)", style = MaterialTheme.typography.bodyLarge)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(l.id in secili, role = Role.Checkbox) { c -> if (c) secili.add(l.id) else secili.remove(l.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(l.id in secili, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                        Text(stringResource(R.string.kayitta_duyulan, l.name, pct), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                Text("Ton farkı", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(stringResource(R.string.ton_farki), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { yarim = (yarim - 1).coerceAtLeast(-6) }, modifier = Modifier.semantics { contentDescription = "Yarım ses pes" }) { Text("−") }
+                    val pesEtiketi = stringResource(R.string.yarim_ses_pes)
+                    val tizEtiketi = stringResource(R.string.yarim_ses_tiz)
+                    OutlinedButton(onClick = { yarim = (yarim - 1).coerceAtLeast(-6) }, modifier = Modifier.semantics { contentDescription = pesEtiketi }) { Text("−") }
                     Text(
-                        when { yarim == 0 -> "notayla aynı tonda"; yarim > 0 -> "notadan $yarim yarım ses yüksek"; else -> "notadan ${-yarim} yarım ses pes" },
+                        when { yarim == 0 -> stringResource(R.string.ton_ayni); yarim > 0 -> stringResource(R.string.ton_yuksek, yarim); else -> stringResource(R.string.ton_pes, -yarim) },
                         style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                     )
-                    OutlinedButton(onClick = { yarim = (yarim + 1).coerceAtMost(6) }, modifier = Modifier.semantics { contentDescription = "Yarım ses tiz" }) { Text("+") }
+                    OutlinedButton(onClick = { yarim = (yarim + 1).coerceAtMost(6) }, modifier = Modifier.semantics { contentDescription = tizEtiketi }) { Text("+") }
                 }
             }
         },
         confirmButton = {
-            if (degisti) Button(onClick = { vm.kayitDuzelt(secili.toList(), yarim) }, enabled = secili.isNotEmpty()) { Text("Seçimime göre yeniden eşle") }
-            else Button(onClick = vm::kayitOnayla) { Text("Doğru, ekle") }
+            if (degisti) Button(onClick = { vm.kayitDuzelt(secili.toList(), yarim) }, enabled = secili.isNotEmpty()) { Text(stringResource(R.string.yeniden_esle)) }
+            else Button(onClick = vm::kayitOnayla) { Text(stringResource(R.string.dogru_ekle)) }
         },
-        dismissButton = { TextButton(onClick = vm::kayitVazgec) { Text("Vazgeç") } },
+        dismissButton = { TextButton(onClick = vm::kayitVazgec) { Text(stringResource(R.string.vazgec)) } },
     )
 }
 
-private fun gainLabel(g: Float) = if (g <= 0.01f) "Kapalı" else "%${(g * 100).roundToInt()}"
+@Composable
+private fun gainLabel(g: Float) = if (g <= 0.01f) stringResource(R.string.kapali) else stringResource(R.string.yuzde, (g * 100).roundToInt())
 
 @Composable
 private fun sliderColors() = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent, inactiveTrackColor = Palette.Line, activeTickColor = Palette.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Palette.Line)
 
 @Composable
-private fun SettingCard(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface).padding(horizontal = 16.dp, vertical = 12.dp)) { content() }
+private fun SettingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
 }
 
 @Composable
-private fun LabeledValue(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LabeledValue(label: String, value: String?, modifier: Modifier = Modifier) {
+    // Değer yoksa (ör. yalnız başlık) sağdaki metin hiç çizilmez
+    Row(modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.Accent)
+        if (value != null) {
+            Spacer(Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.Accent)
+        }
     }
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun SwitchRow(label: String, checked: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
+        Switch(checked, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
     }
 }
 
@@ -380,11 +403,11 @@ private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: 
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(line.name, style = MaterialTheme.typography.titleMedium, color = if (selected) Palette.Accent else Palette.Text)
-                Text("${line.rangeLabel}, ${line.notes.size} nota", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(pluralStringResource(R.plurals.parti_ozeti, line.notes.size, line.rangeLabel, line.notes.size), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
             if (best != null) Column(horizontalAlignment = Alignment.End) {
-                Text("%${(best * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
-                Text("en iyi", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(stringResource(R.string.yuzde, (best * 100).roundToInt()), style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
+                Text(stringResource(R.string.en_iyi), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             }
         }
         HorizontalDivider(color = Palette.Line)
@@ -395,29 +418,29 @@ private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: 
 @Composable
 private fun PrepareBanner(step: Int, demo: Boolean, onAudio: () -> Unit, onSkipAudio: () -> Unit, onEdit: () -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Accent.copy(alpha = 0.12f))
-            .border(1.dp, Palette.Accent, RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Accent.copy(alpha = 0.12f))
+            .border(1.dp, Palette.Accent, MaterialTheme.shapes.medium).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Eser hazırla, ${step.coerceIn(2, 4)}. adım (4 adımdan)", style = MaterialTheme.typography.labelLarge, color = Palette.Accent, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Kapat", color = Palette.Muted) }
+            Text(stringResource(R.string.hazirla_adim, step.coerceIn(2, 4)), style = MaterialTheme.typography.labelLarge, color = Palette.Accent, modifier = Modifier.weight(1f))
+            TextButton(onClick = onClose) { Text(stringResource(R.string.kapat), color = Palette.Muted) }
         }
         when {
             step <= 2 -> {
-                Text("Nota okundu. Şimdi bu eserin çalışma sesini seç (ör. şefin gönderdiği bas kaydı). Nota kayda oturtulur, tempo ve ton düzelir, hatalı notalar işaretlenir.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.hazirla_adim2), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onAudio, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text("Çalışma sesini seç") }
-                    TextButton(onClick = onSkipAudio) { Text("Ses yok, geç", color = Palette.Muted) }
+                    Button(onClick = onAudio, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text(stringResource(R.string.calisma_sesini_sec)) }
+                    TextButton(onClick = onSkipAudio) { Text(stringResource(R.string.ses_yok_gec), color = Palette.Muted) }
                 }
             }
             step == 3 -> {
-                Text("Notaları kontrol et: kırmızı notalar çalışma sesinde duyulmuyor.", style = MaterialTheme.typography.bodyMedium)
-                if (!demo) Button(onClick = onEdit, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text("Düzeltme ekranını aç") }
+                Text(stringResource(R.string.hazirla_adim3), style = MaterialTheme.typography.bodyMedium)
+                if (!demo) Button(onClick = onEdit, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text(stringResource(R.string.duzeltme_ekranini_ac)) }
             }
             else -> {
-                Text("Hazır. Koro Paketi olarak paylaş; koro WhatsApp grubuna gönder.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onShare, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text("Koro Paketi olarak paylaş") }
+                Text(stringResource(R.string.hazirla_adim4), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = onShare, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text(stringResource(R.string.koro_paketi_paylas)) }
             }
         }
     }
@@ -432,31 +455,31 @@ private fun ShareDialog(vm: AppViewModel, current: PieceEntry, onDismiss: () -> 
     val anyAudio = chosen.any { vm.hasBacking(it) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Paylaş") },
+        title = { Text(stringResource(R.string.paylas)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Koro Paketi: koristler tek dokunuşla açar (Android uygulaması ya da iPhone'da web oynatıcı). Hiçbir yere yüklenmez; dosyayı WhatsApp grubuna sen gönderirsin.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-                OutlinedTextField(title, { title = it }, label = { Text("Paket adı (ör. Bahar Konseri)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("Pakete girecek eserler", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(stringResource(R.string.paylas_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.paket_adi)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.pakete_girecek), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 vm.entries.forEach { e ->
-                    Row(Modifier.fillMaxWidth().clickable { if (e.id in chosen) chosen.remove(e.id) else chosen.add(e.id) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(e.id in chosen, { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(e.id in chosen, role = Role.Checkbox) { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(e.id in chosen, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
                         Text(e.title, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                if (anyAudio) Row(Modifier.fillMaxWidth().clickable { withAudio = !withAudio }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(withAudio, { withAudio = it }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
-                    Text("Çalışma sesini de ekle (dosya büyür, ~1,5 MB / 4 dk)", style = MaterialTheme.typography.bodyMedium)
+                if (anyAudio) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(withAudio, role = Role.Checkbox) { withAudio = it }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(withAudio, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                    Text(stringResource(R.string.calisma_sesini_ekle), style = MaterialTheme.typography.bodyMedium)
                 }
-                TextButton(onClick = { onDismiss(); vm.shareMusicXml() }) { Text("Yalnızca bu eseri MusicXML olarak paylaş (MuseScore için)", color = Palette.Muted) }
+                TextButton(onClick = { onDismiss(); vm.shareMusicXml() }) { Text(stringResource(R.string.musicxml_paylas), color = Palette.Muted) }
             }
         },
         confirmButton = {
             TextButton(onClick = { onDismiss(); vm.sharePackage(vm.entries.map { it.id }.filter { it in chosen }, title, withAudio) }, enabled = chosen.isNotEmpty()) {
-                Text("Koro Paketi oluştur", color = Palette.Accent)
+                Text(stringResource(R.string.koro_paketi_olustur), color = Palette.Accent)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vazgec)) } },
         containerColor = Palette.SurfaceHigh,
     )
 }
@@ -471,6 +494,6 @@ private fun TapTempoButton(onTempo: (Int) -> Unit) {
             val bpm = tap.tap(System.nanoTime() / 1e9)
             if (bpm != null) { shown = bpm.roundToInt(); onTempo(bpm.roundToInt()) }
         },
-        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
-    ) { Text(shown?.let { "Dokunmaya devam et: $it vuruş/dk" } ?: "Tempoyu dokunarak ver") }
+        modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small,
+    ) { Text(shown?.let { stringResource(R.string.dokunmaya_devam, it) } ?: stringResource(R.string.tempoyu_dokunarak)) }
 }
