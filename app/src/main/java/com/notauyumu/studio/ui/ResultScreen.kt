@@ -50,6 +50,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 import com.notauyumu.core.PerformanceReport
 import com.notauyumu.core.Score
 import com.notauyumu.core.Scorer
@@ -87,7 +90,7 @@ private fun ResultContent(
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
             Text(r.lineName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Column(
@@ -104,26 +107,27 @@ private fun ResultContent(
                     drawArc(Palette.accuracy(r.overall), 135f, 270f * anim.value, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%$pct", style = MaterialTheme.typography.displaySmall)
-                    Text(verdict(r.overall), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    Text(stringResource(R.string.yuzde, pct), style = MaterialTheme.typography.displaySmall)
+                    Text(stringResource(verdict(r.overall)), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
-            if (newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
+            if (newRecord) Text(stringResource(R.string.en_iyi_sonucun), color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
             Insight(Scorer.tendencyText(r.tendencyCents), Modifier.fillMaxWidth())
-            if (r.evaluatedRatio < 0.999) Insight("Hoparlör yüzünden notaların %${(100 - r.evaluatedRatio * 100).roundToInt()}'i güvenle değerlendirilemedi (gri). Puan yalnız değerlendirilen %${(r.evaluatedRatio * 100).roundToInt()}'ten hesaplandı. Tam değerlendirme için kulaklık tak.", Modifier.fillMaxWidth())
-            if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnız %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.", Modifier.fillMaxWidth())
+            if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
+            if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
 
             if (r.measures.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
-                    SectionLabel(if (score.fromRecording) "Bölümler" else "Ölçüler")
+                    SectionLabel(stringResource(if (score.fromRecording) R.string.bolumler else R.string.olculer))
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         r.measures.forEach { m ->
+                            val calisEtiketi = stringResource(if (score.fromRecording) R.string.bu_bolumu_calis else R.string.bu_olcuyu_calis)
                             Column(
                                 Modifier.width(48.dp).clip(MaterialTheme.shapes.small)
                                     .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
-                                    .clickable(onClickLabel = "Bu ölçüyü çalış", role = Role.Button) { onPracticeMeasures(m.measureIndex..m.measureIndex) }
+                                    .clickable(onClickLabel = calisEtiketi, role = Role.Button) { onPracticeMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -133,7 +137,7 @@ private fun ResultContent(
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(if (score.fromRecording) "Bir bölüme dokunarak yalnızca onu çalışabilirsin." else "Bir ölçüye dokunarak yalnızca onu çalışabilirsin.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    Text(stringResource(if (score.fromRecording) R.string.bolume_dokun else R.string.olcuye_dokun), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
 
@@ -141,32 +145,35 @@ private fun ResultContent(
             if (weak.isNotEmpty()) {
                 val lo = weak.minOf { it.measureIndex }
                 val hi = weak.maxOf { it.measureIndex }
-                val unit = if (score.fromRecording) "bölüm" else "ölçü"
-                val label = if (lo == hi) "${weak.first().label}. $unit" else "${score.measures[lo - 1].label}–${score.measures[hi - 1].label}. ${unit}ler"
+                val label = when {
+                    lo == hi -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, weak.first().label)
+                    else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, score.measures[lo - 1].label, score.measures[hi - 1].label)
+                }
                 OutlinedButton(onClick = { onPracticeMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
-                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zor yerleri çalış: $label")
+                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(label)
                 }
             }
             OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
-                Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
+                Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
-            Text("Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            TextButton(onClick = onExportCsv) { Text("Nota nota ayrıntıyı dışa aktar (CSV)", color = Palette.Muted) }
+            Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            TextButton(onClick = onExportCsv) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
             Spacer(Modifier.height(8.dp))
         }
         Button(
             onClick = onSingAgain,
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
-        ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text("Tekrar söyle", style = MaterialTheme.typography.labelLarge) }
+        ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tekrar_soyle), style = MaterialTheme.typography.labelLarge) }
     }
 }
 
+@StringRes
 private fun verdict(a: Double) = when {
-    a >= 0.9 -> "Temiz söyledin."
-    a >= 0.75 -> "İyi gidiyor."
-    a >= 0.55 -> "Yerine oturuyor."
-    else -> "Bu bölüme biraz daha zaman ver."
+    a >= 0.9 -> R.string.hukum_temiz
+    a >= 0.75 -> R.string.hukum_iyi
+    a >= 0.55 -> R.string.hukum_oturuyor
+    else -> R.string.hukum_zaman_ver
 }
 
 @Composable
