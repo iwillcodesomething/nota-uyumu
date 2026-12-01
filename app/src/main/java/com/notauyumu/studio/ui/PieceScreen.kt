@@ -368,7 +368,7 @@ private fun SettingCard(modifier: Modifier = Modifier, content: @Composable Colu
 }
 
 @Composable
-private fun LabeledValue(label: String, value: String? = null, modifier: Modifier = Modifier) {
+private fun LabeledValue(label: String, value: String?, modifier: Modifier = Modifier) {
     // Değer yoksa (ör. yalnız başlık) sağdaki metin hiç çizilmez
     Row(modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge)

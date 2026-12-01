@@ -1,6 +1,7 @@
 package com.notauyumu.studio.audio
 
 import android.content.Context
+import com.notauyumu.studio.R
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -21,21 +22,21 @@ object AudioDecoder {
         try {
             ex.setDataSource(uri.path!!)
         } catch (e: Exception) {
-            throw ScoreFormatException("Ses dosyası açılamadı. MP3, M4A ya da WAV dosyası seç.")
+            throw ScoreFormatException(context.getString(R.string.ses_dosyasi_acilamadi))
         }
         try {
             val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-                ?: throw ScoreFormatException("Dosyada ses bulunamadı.")
+                ?: throw ScoreFormatException(context.getString(R.string.dosyada_ses_yok))
             ex.selectTrack(track)
             val format = ex.getTrackFormat(track)
             val mime = format.getString(MediaFormat.KEY_MIME)!!
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
-            if (durationUs > MAX_SECONDS * 1_000_000L) throw ScoreFormatException("Kayıt çok uzun (en fazla 12 dakika).")
+            if (durationUs > MAX_SECONDS * 1_000_000L) throw ScoreFormatException(context.getString(R.string.kayit_cok_uzun, MAX_SECONDS / 60))
             var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var floatPcm = false
 
-            val codec = try { MediaCodec.createDecoderByType(mime) } catch (e: Exception) { throw ScoreFormatException("Bu ses biçimi telefonda çözülemiyor.") }
+            val codec = try { MediaCodec.createDecoderByType(mime) } catch (e: Exception) { throw ScoreFormatException(context.getString(R.string.ses_bicimi_cozulemiyor)) }
             codec.configure(format, null, null, 0)
             codec.start()
             val out = FloatList()
@@ -87,7 +88,7 @@ object AudioDecoder {
                 runCatching { codec.stop() }
                 codec.release()
             }
-            if (out.size < rate) throw ScoreFormatException("Kayıt çok kısa.")
+            if (out.size < rate) throw ScoreFormatException(context.getString(R.string.kayit_cok_kisa))
             return resample(out.toArray(), rate, TARGET_RATE)
         } finally {
             ex.release()

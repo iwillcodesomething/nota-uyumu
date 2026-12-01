@@ -70,6 +70,8 @@ android {
             "ContentDescription", "ClickableViewAccessibility", "KeyboardInaccessibleWidget", "LabelFor",
             "GetContentDescriptionOverride", "HardcodedText", "SetTextI18n",
         )
+        // Türkçede sayıdan sonra ad tekil kalır ("3 ölçü"); çoğul kaynağı gerekmez
+        disable += "PluralsCandidate"
         abortOnError = true
         checkReleaseBuilds = false
     }
