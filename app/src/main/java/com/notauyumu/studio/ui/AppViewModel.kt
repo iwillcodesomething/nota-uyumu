@@ -180,8 +180,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var importTitle by mutableStateOf(m(R.string.baslik_kayit_cozumleniyor)); private set
 
     /** PDF ya da fotoğraf(lar)dan nota okur; tamamen telefonda. */
+    /** PDF'in metin katmanından tempo (en çok 64 MB okunur); bulunamazsa null. */
+    private fun pdfTempo(ctx: Application, uri: Uri): com.notauyumu.core.PdfTempo.Sonuc? = runCatching {
+        ctx.contentResolver.openInputStream(uri)?.use { inp ->
+            val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(65536)
+            while (true) { val n = inp.read(buf); if (n < 0) break; out.write(buf, 0, n); if (out.size() > 64 shl 20) return@runCatching null }
+            com.notauyumu.core.PdfTempo.oku(out.toByteArray())
+        }
+    }.getOrNull()
+
     fun importScanned(uris: List<Uri>, kind: PageLoader.Kind = PageLoader.Kind.IMAGE) {
         if (uris.isEmpty() || importProgress != null) return
+        var okunanTempo: Double? = null
         importTitle = m(R.string.baslik_nota_okunuyor)
         importProgress = 0f to m(R.string.asama_sayfalar_aciliyor)
         viewModelScope.launch {
@@ -192,12 +202,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, m(R.string.asama_pdf_sayfalari)) }
                     else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, m(R.string.asama_fotograf_aciliyor, i + 1)); PageLoader.image(ctx, u) }
                     val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: m(R.string.fotograftan_okunan_nota)
-                    library.importScanned(title, pages) { f, label -> report(0.05f + f * 0.95f, label) }
+                    val e = library.importScanned(title, pages) { f, label -> report(0.05f + f * 0.95f, label) }
+                    // UYUM #186: PDF'in metin katmanındaki tempo işareti ("♩ = 112", "Andante"); taranmış PDF'te yoktur
+                    if (kind == PageLoader.Kind.PDF) pdfTempo(ctx, uris.first())?.let { t -> library.setBaseTempo(e.id, t.bpm); okunanTempo = t.bpm }
+                    e
                 }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) prepareStep = 2
                 openPiece(entry)
+                okunanTempo?.let { message = m(R.string.tempo_pdften_okundu, it.roundToInt()) }
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
