@@ -31,6 +31,7 @@ ADLAR = {
     "form_isaret": "Doğru okunan işaret", "form_fazla": "Fazladan okunan işaret",
     "yol_ortusme_en_dusuk": "En düşük ölçü yolu örtüşmesi", "hata_yakalama": "Yakalanan hata",
     "sinir_gosterim": "Sarı ya da kırmızı gösterilen sınır sapması",
+    "hata_yakalama_payli": "Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c)", "sinir_gosterim_payli": "Sınır sapması gösterimi (10 cent payla, 45–70 c)",
     "tempo_tek_medyan": "Tek parti, ortanca hata", "tempo_tek_p95": "Tek parti, %95 hata", "tempo_tek_kacirma": "Tek parti, kaçırma",
     "tempo_tutti_medyan": "Tutti, ortanca hata", "tempo_tutti_p95": "Tutti, %95 hata", "tempo_tutti_kacirma": "Tutti, kaçırma",
     "tempo_az_dogru_veri": "150'den az doğru başlangıcı olan kayıt",
