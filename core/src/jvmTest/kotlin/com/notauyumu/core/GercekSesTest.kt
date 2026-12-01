@@ -1,0 +1,110 @@
+package com.notauyumu.core
+
+import com.notauyumu.core.OmrLogicTest.Companion.loadGray
+import com.notauyumu.core.align.ActivationStore
+import com.notauyumu.core.align.KayitAnalizi
+import com.notauyumu.core.align.ScoreAligner
+import com.notauyumu.core.omr.HomrModel
+import com.notauyumu.core.omr.OmrPipeline
+import com.notauyumu.core.paket.Json
+import com.notauyumu.core.paket.ScoreCodec
+import com.notauyumu.core.transcribe.BasicPitch
+import com.notauyumu.core.transcribe.OrtBasicPitchModel
+import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/**
+ * Ek görev 3 §1: gerçek çalışma kayıtlarının içerikle eşleştirilmesi ve otomatik özeti. Yerel; telifli
+ * dosyalar testdata-ozel/ altında, git dışında. GERCEK_SES=1 değilse hiçbir şey yapmaz.
+ *
+ * - Eserler: testdata-ozel/cikti/sayfalar/<eser>/sayfa-*.png (scripts/gercek_olcum.py hazırlar) uygulamanın OMR
+ *   hattıyla okunur; sonuç testdata-ozel/cikti/skor/<eser>.json önbelleğine yazılır.
+ * - Kayıtlar: testdata-ozel/ses/<kayıt> ffmpeg ile 22,05 kHz mono'ya çevrilir, Basic Pitch etkinlikleri
+ *   testdata-ozel/cikti/act/<kayıt>.act önbelleğine yazılır.
+ * - Her kayıt × her eser için eşleme maliyeti; en iyi eşleşmede [KayitAnalizi] özeti.
+ *   Çıktı: testdata-ozel/cikti/ses-analiz.json (yalnız sayılar ve dosya adları).
+ */
+class GercekSesTest {
+    private val kok = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory }
+
+    @Test
+    fun kayitlariEslestirVeOzetle() {
+        if (System.getenv("GERCEK_SES") != "1") return
+        val ozel = kok ?: return
+        val sesDir = File(ozel, "ses")
+        val kayitlar = sesDir.listFiles { f -> f.extension.lowercase() in setOf("wav", "m4a", "mp3", "aac", "flac", "ogg") }!!.sorted()
+        val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
+        val eserler = eserleriOku(ozel)
+        val etkinlik = kayitlar.filter { yalniz == null || it.name in yalniz }.associate { it.name to etkinlikler(ozel, it) }
+        val sonuc = ArrayList<Map<String, Any?>>()
+        for ((ad, act) in etkinlik) {
+            val maliyet = eserler.mapValues { (_, s) -> ScoreAligner.alignAnyKey(s, act)?.alignment?.cost ?: 9.0 }
+            val sirali = maliyet.entries.sortedBy { it.value }
+            val (enIyi, m1) = sirali.first()
+            val m2 = sirali.getOrNull(1)?.value ?: 9.0
+            println("SES $ad eşleşme: " + sirali.take(3).joinToString { "${it.key}=%.3f".format(it.value) })
+            val o = KayitAnalizi.analiz(eserler.getValue(enIyi), act)
+            val r = linkedMapOf<String, Any?>("kayit" to ad, "sure" to BasicPitch.frameToTime(act.nFrames - 1), "eser" to enIyi,
+                "maliyet" to m1, "ikinciMaliyet" to m2, "fark" to m2 - m1, "maliyetler" to maliyet)
+            if (o != null) {
+                val adlar = eserler.getValue(enIyi).lines.associate { it.id to it.name }
+                r["tur"] = o.tur.ad
+                r["partiler"] = o.partiler.map { adlar[it] }
+                r["uyum"] = o.uyum.mapKeys { adlar[it.key] ?: it.key }
+                r["yarimSes"] = o.yarimSes
+                r["ilkOlcu"] = o.ilkOlcu; r["sonOlcu"] = o.sonOlcu; r["tamami"] = o.tamami; r["tekrar"] = o.tekrar
+                r["tempo"] = o.tempo
+                r["tempoDegisimleri"] = o.tempoDegisimleri.map { linkedMapOf("bas" to it.olcuBas, "bit" to it.olcuBit, "tur" to it.tur, "oran" to it.oran) }
+                r["ozet"] = o.metin(adlar)
+                println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f".format(it.value) })
+            }
+            sonuc += r
+        }
+        File(ozel, "cikti/ses-analiz.json").writeText(Json.write(mapOf("kayitlar" to sonuc)))
+    }
+
+    /** OMR sonuçları (önbellekli). */
+    private fun eserleriOku(ozel: File): Map<String, Score> {
+        val sayfalar = File(ozel, "cikti/sayfalar")
+        val onbellek = File(ozel, "cikti/skor").apply { mkdirs() }
+        val dirs = sayfalar.listFiles { f -> f.isDirectory && f.name != "cikti" }!!.sorted().filter { d -> d.listFiles { f -> f.extension == "png" }!!.isNotEmpty() }
+        val eksik = dirs.filter { !File(onbellek, "${it.name}.json").exists() }
+        if (eksik.isNotEmpty()) {
+            fun f(n: String) = listOf("../app/src/main/assets/homr/$n", "app/src/main/assets/homr/$n").map(::File).first { it.exists() }.path
+            HomrModel(f("encoder.onnx"), f("decoder.onnx")).use { m ->
+                for (d in eksik) {
+                    val pages = d.listFiles { x -> x.extension == "png" }!!.sorted()
+                    val s = runCatching { OmrPipeline.read(d.name, pages.map { loadGray(it) }, OmrPipeline.Reader { m.read(it) }) }.getOrNull() ?: continue
+                    File(onbellek, "${d.name}.json").writeText(ScoreCodec.encode(s))
+                    println("SES eser okundu ${d.name}: ${s.lines.size} parti, ${s.measures.size} ölçü")
+                }
+            }
+        }
+        return dirs.mapNotNull { d -> File(onbellek, "${d.name}.json").takeIf { it.exists() }?.let { d.name to ScoreCodec.decode(it.readText()) } }.toMap()
+    }
+
+    /** Kaydın Basic Pitch etkinlikleri (önbellekli). */
+    private fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {
+        val onbellek = File(ozel, "cikti/act").apply { mkdirs() }
+        val f = File(onbellek, "${kayit.name}.act")
+        if (f.exists()) return ActivationStore.decode(f.readBytes())
+        val ses = coz(kayit)
+        val model = listOf("../app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/basic-pitch/nmp.onnx").map(::File).first { it.exists() }
+        val act = OrtBasicPitchModel(model.readBytes()).use { BasicPitch.run(it, ses) }
+        f.writeBytes(ActivationStore.encode(act))
+        return act
+    }
+
+    companion object {
+        /** ffmpeg ile 22,05 kHz mono float. */
+        fun coz(kayit: File, sr: Int = BasicPitch.SAMPLE_RATE): FloatArray {
+            val p = ProcessBuilder("ffmpeg", "-v", "error", "-i", kayit.path, "-ac", "1", "-ar", "$sr", "-f", "f32le", "-")
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+            val b = p.inputStream.readBytes(); p.waitFor()
+            val fb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+            return FloatArray(fb.remaining()).also { fb.get(it) }
+        }
+    }
+}
