@@ -1,4 +1,4 @@
-# Koro Paketi biçimi (`.nuk`) — sürüm 1
+# Koro Paketi biçimi (`.notauyumu` (eski: `.nuk`)) — sürüm 1
 
 Koro Paketi, bir ya da birden çok eserin **hazırlanmış** hâlini tek dosyada taşır. Şef ya da hazırlayan kişi paketi bir kez üretir, koro WhatsApp grubuna atar; koristler Android uygulamasında ya da web oynatıcıda açar. Paket hiçbir sunucuya yüklenmez.
 
@@ -91,6 +91,8 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 - `olculer[]`: sırası ölçü sırasıdır (1 tabanlı). `etiket` notada yazan numaradır (anakruz için `"0"`, tekrarlar açıldıysa aynı etiket birden çok kez geçebilir). `ceyrek`: ölçünün çeyrek nota cinsinden uzunluğu (4/4 → 4, 6/8 → 3; bilinmiyorsa 0).
 - `partiler[].notalar[]`: `[midi, başlangıç_sn, süre_sn, ölçü_sırası, akor_grubu, söz?]`. Aynı `akor_grubu` aynı anda başlayan akor notalarıdır. `söz` isteğe bağlıdır; hece tireleri metnin içinde tutulur (`"a-"`, `"-ma"`).
 - `kayittan: true` ise eser bir ses kaydına göre zamanlanmıştır (ör. "nota + kayıt" hizalaması).
+- **Tempo haritası:** ayrı bir alan değildir; `olculer[].baslangic/bitis/vuruslar` ve nota başlangıçları kaydın gerçek zamanlamasını (rubato, ritardando, fermata, tekrarlar açılmış) taşır. Ölçüler eşit uzunlukta değilse okuyucu tempoyu bunlardan çıkarır; "Orijinal tempo" bu zamanların kendisidir. Yöntem: `docs/KARARLAR.md` K-013.
+- **Eşlik (piyano):** `partiler[].parti` değeri `"Piyano"` olan parti eşliktir: söylenecek partiler listesinde gösterilmez, puanlanmaz, ayrı ses düzeyiyle çalar. Piyanonun iki eli ayrı parti olabilir (`"ad": "Piyano · sağ el"`). Eski okuyucular bunu sıradan bir parti olarak görür; içerik bozulmaz.
 
 ## Uyumluluk kuralları
 
@@ -104,3 +106,5 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 | Sürüm | Tarih | Değişiklik |
 |-------|-------|------------|
 | 1 | 30.11.2026 | İlk sürüm. |
+| 1 (ek 2) | 30.11.2026 | Uzantı `.notauyumu` oldu (WhatsApp türü okunaklı gösterir). İçerik aynı; okuyucular uzantıya bakmaz, `.nuk` açılmaya devam eder. |
+| 1 (ek) | 30.11.2026 | Eşlik rolü (`parti: "Piyano"`) ve tempo haritasının ölçü/vuruş zamanlarıyla taşınması belgelendi. Biçim değişmedi; eski paketler açılır. |

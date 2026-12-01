@@ -1,5 +1,7 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.material3.TextButton
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -38,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -80,21 +83,22 @@ fun ResultScreen(vm: AppViewModel) {
                     Text(verdict(r.overall), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
-            if (vm.newRecord) Text("Bu parti için yeni en iyi skorun!", color = Palette.Amber, style = MaterialTheme.typography.titleMedium)
+            if (vm.newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
             Insight(Scorer.tendencyText(r.tendencyCents))
-            if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnızca %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.")
+            if (r.evaluatedRatio < 0.999) Insight("Hoparlör yüzünden notaların %${(100 - r.evaluatedRatio * 100).roundToInt()}'i güvenle değerlendirilemedi (gri). Puan yalnız değerlendirilen %${(r.evaluatedRatio * 100).roundToInt()}'ten hesaplandı. Tam değerlendirme için kulaklık tak.")
+            if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnız %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.")
 
             if (r.measures.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
-                    SectionLabel(if (piece.score.fromRecording) "Bölüm bölüm" else "Ölçü ölçü")
+                    SectionLabel(if (piece.score.fromRecording) "Bölümler" else "Ölçüler")
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         r.measures.forEach { m ->
                             Column(
                                 Modifier.width(46.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(Palette.accuracy(m.accuracy).copy(alpha = 0.22f))
-                                    .clickable { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
+                                    .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
+                                    .clickable(onClickLabel = "Bu ölçüyü çalış") { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -115,28 +119,29 @@ fun ResultScreen(vm: AppViewModel) {
                 val unit = if (piece.score.fromRecording) "bölüm" else "ölçü"
                 val label = if (lo == hi) "${weak.first().label}. $unit" else "${piece.score.measures[lo - 1].label}–${piece.score.measures[hi - 1].label}. ${unit}ler"
                 OutlinedButton(onClick = { vm.practiceMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zorlandığın yeri çalış: $label")
+                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zor yerleri çalış: $label")
                 }
             }
             OutlinedButton(onClick = { vm.shareResult() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
             }
-            Text("Yalnızca sonuç kartı gönderilir; ses kaydın telefonundan çıkmaz.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            Text("Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            TextButton(onClick = { vm.ayrintiyiPaylas() }) { Text("Nota nota ayrıntıyı dışa aktar (CSV)", color = Palette.Muted) }
             Spacer(Modifier.height(8.dp))
         }
         Button(
             onClick = { vm.startSession(Mode.SING) },
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink),
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
         ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text("Tekrar söyle", style = MaterialTheme.typography.labelLarge) }
     }
 }
 
 private fun verdict(a: Double) = when {
-    a >= 0.9 -> "Harika"
-    a >= 0.75 -> "Çok iyi"
-    a >= 0.55 -> "Gelişiyor"
-    else -> "Biraz daha çalışalım"
+    a >= 0.9 -> "Temiz söyledin."
+    a >= 0.75 -> "İyi gidiyor."
+    a >= 0.55 -> "Yerine oturuyor."
+    else -> "Bu bölüme biraz daha zaman ver."
 }
 
 @Composable

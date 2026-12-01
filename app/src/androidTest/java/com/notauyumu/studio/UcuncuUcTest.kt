@@ -152,4 +152,97 @@ class UcuncuUcTest {
         log("eşleştirme: ${e.composer}; " + r.lines.joinToString { it.name })
         assertTrue(r.measures.size >= 2)
     }
+
+    // ---------------- Görev 2 senaryoları
+
+    @Test fun t09_koroPaketiGidisDonus() {
+        val pkt = timed("Koro Paketi oluşturma") { lib.exportPackage(listOf(Library.DEMO_ID), "Deneme", withAudio = false) }
+        val e = timed("Koro Paketi açma") { lib.import(Uri.fromFile(pkt)) }
+        val a = demo(); val b = lib.load(e.id)
+        log("paket: ${pkt.length()} bayt, partiler ${b.lines.map { it.name }}")
+        assertEquals(a.lines.map { it.notes.size }, b.lines.map { it.notes.size })
+        lib.delete(e.id)
+    }
+
+    @Test fun t10_perdeBozulmadanYavaslatma() {
+        val ses = render(demo())
+        val uzun = FloatArray(ses.size * 8) { ses[it % ses.size] } // ~3,5 dk
+        val out = timed("yavaşlatma %50 (${uzun.size / 22050} sn ses)") { com.notauyumu.core.TimeStretch.stretch(uzun, 22050, 0.5) }
+        assertTrue(out.size in (uzun.size * 1.95).toInt()..(uzun.size * 2.05).toInt())
+    }
+
+    @Test fun t11_gecikmeOlcumZinciriCalisir() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
+        val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
+        val e = PracticeEngine(ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec), mix, listenToMic = true, latencySec = 0.0)
+        e.start()
+        val t0 = System.currentTimeMillis()
+        while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
+        e.stop()
+        val r = com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
+        // Emülatörün mikrofonu hoparlörü duymaz: sonuç beklenmez, ama zincir hatasız çalışmalı ve örnek üretmeli
+        log("gecikme ölçümü: ${e.samples.size} örnek, sonuç ${r?.gecikmeMs ?: "yok"} ms, hata=${e.failure}")
+        assertEquals(null, e.failure)
+        assertTrue(e.samples.size > 100)
+    }
+
+    @Test fun t12_duzeltmeTaslagiVePiyanoRolu() {
+        val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "Taslak", withAudio = false)
+        val e = lib.import(Uri.fromFile(pkt))
+        val s = lib.load(e.id)
+        val bas = s.lines.last()
+        // Bas partisini eşlik (piyano) say: söylenecek partilerden çıkmalı, kaydedip açınca da öyle kalmalı
+        val d = com.notauyumu.core.edit.ScoreEditor.setAccompaniment(s, bas.id, true)
+        lib.saveDraft(e.id, d)
+        val geri = lib.loadDraft(e.id)!!
+        assertTrue(geri.hasAccompaniment)
+        assertEquals(s.lines.size - 1, geri.voices.size)
+        lib.saveEdited(e.id, geri); lib.deleteDraft(e.id)
+        assertEquals(null, lib.loadDraft(e.id))
+        assertEquals(s.lines.size - 1, lib.load(e.id).voices.size)
+        log("taslak + piyano rolü tamam: ${lib.load(e.id).voices.map { it.name }}")
+        lib.delete(e.id)
+    }
+
+    /** WhatsApp'ın yaptığı gibi: paket bir content:// adresiyle, tür bilgisi octet-stream olarak gelir. */
+    @Test fun t13_whatsappPaketiAcilir() {
+        val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "WhatsApp Deneme", withAudio = false)
+        assertTrue("uzantı ${pkt.name}", pkt.name.endsWith(".notauyumu"))
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", pkt)
+        val pm = ctx.packageManager
+        fun bizimMi(i: android.content.Intent) = pm.queryIntentActivities(i, 0).any { it.activityInfo.packageName == ctx.packageName }
+        val view = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/octet-stream").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/octet-stream").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        val zip = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, "application/zip")
+        assertTrue("VIEW octet-stream bize gelmiyor", bizimMi(view))
+        assertTrue("SEND octet-stream bize gelmiyor", bizimMi(send))
+        assertTrue("VIEW zip bize gelmiyor", bizimMi(zip))
+        val once = lib.entries().size
+        view.setClassName(ctx, MainActivity::class.java.name).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<MainActivity>(view).use {
+            val t0 = System.currentTimeMillis()
+            while (lib.entries().size == once && System.currentTimeMillis() - t0 < 10_000) Thread.sleep(200)
+        }
+        val yeni = lib.entries().filter { it.title == "Isınma Korali" && !it.isDemo }
+        log("WhatsApp benzeri açılış: kitaplık $once → ${lib.entries().size}")
+        assertTrue("paket kitaplığa eklenmedi", yeni.isNotEmpty())
+        yeni.forEach { lib.delete(it.id) }
+    }
+
+    /** 2.8: hoparlör modu değerlendiricisinin cihazdaki işlemci yükü. */
+    @Test fun t14_hoparlorDegerlendiricisiCihazda() {
+        val s = demo(); val parti = s.lines[0]
+        val sr = 22050
+        val ses = render(s, sr).let { x -> FloatArray(30 * sr) { x[it % x.size] } }
+        val kal = com.notauyumu.core.hoparlor.Kalibrasyon.coz(com.notauyumu.core.hoparlor.Kalibrasyon.sinyal(sr).let { x -> FloatArray(x.size + sr / 4) { if (it >= 2600 && it - 2600 < x.size) x[it - 2600] * 0.3f else 0f } }, sr)
+        val mix = MixSettings(ownGain = 0f, othersGain = 0.2f, metronome = false, countIn = false, startingPitch = false, hoparlorTinisi = true)
+        val d = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, kal, parti, ArrangementBuilder.build(s, parti.id, mix, 0.0, s.durationSec).events, 0.0)
+        val t0 = System.currentTimeMillis()
+        var i = 0
+        while (i < ses.size) { val e = minOf(ses.size, i + 512); d.isle(ses.copyOfRange(i, e), ses.copyOfRange(i, e)); i = e }
+        val ms = System.currentTimeMillis() - t0
+        log("hoparlör değerlendirici: 30 sn ses $ms ms (gerçek zaman oranı %.3f), kalibrasyon gecikmesi %.3f sn".format(ms / 30000.0, kal.gecikmeSn))
+        assertTrue("gerçek zaman oranı ${ms / 30000.0}", ms < 30000 * 0.5)
+    }
 }

@@ -1,7 +1,7 @@
 package com.notauyumu.core.paket
 
 /**
- * Koro Paketi (.nuk) içeriği. Tek bir zip dosyası; kökünde `paket.json` (bu manifest) bulunur.
+ * Koro Paketi (.notauyumu; eski adı .nuk) içeriği. Tek bir zip dosyası; kökünde `paket.json` (bu manifest) bulunur.
  * Biçim tanımı ve sürüm kuralları: docs/PAKET-BICIMI.md.
  */
 data class PaketManifest(
@@ -54,7 +54,13 @@ object KoroPaketi {
     const val FORMAT = "nota-uyumu-koro-paketi"
     const val VERSION = 1
     const val MANIFEST = "paket.json"
-    const val EXTENSION = "nuk"
+    /**
+     * Dosya uzantısı. WhatsApp belge balonunda uzantıyı tür etiketi olarak gösterir; "NOTAUYUMU" koriste dosyanın
+     * neyle açılacağını söyler ("NUK" söylemiyordu). İçerik aynı; eski `.nuk` dosyaları açılmaya devam eder.
+     */
+    const val EXTENSION = "notauyumu"
+    /** Önceki sürümlerin ürettiği uzantılar; açılır, üretilmez. */
+    val ESKI_UZANTILAR = listOf("nuk")
     const val MIME = "application/x-nota-uyumu-paket"
 
     fun encodeManifest(m: PaketManifest): String = Json.write(linkedMapOf(

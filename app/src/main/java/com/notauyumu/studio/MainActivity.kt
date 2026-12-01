@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.notauyumu.studio.data.SorunRaporu.kur(applicationContext)
         enableEdgeToEdge()
         if (savedInstanceState == null) handleIntent(intent)
         setContent { NotaUyumuTheme { App(vm) } }

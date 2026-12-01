@@ -57,6 +57,8 @@ data class PracticePrefs(
     val metronome: Boolean = true,
     val latencyMs: Int = 120,
     val backingGain: Float = 0.7f,
+    /** Okunan piyano eşliğinin düzeyi. */
+    val accompanimentGain: Float = 0.3f,
 )
 
 /**
@@ -86,7 +88,7 @@ class Library(private val context: Context) {
         return list.sortedWith(compareBy<PieceEntry> { it.isDemo }.thenByDescending { it.addedAt })
     }
 
-    private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", "Örnek eser · 4 ses", listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
+    private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", "Örnek eser, 4 ses", listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
 
     fun load(id: String): Score {
         if (id != DEMO_ID && File(dir, "$id.json").exists()) {
@@ -129,7 +131,7 @@ class Library(private val context: Context) {
         File(dir, "$id.json").writeText(writeRecordingScore(score).toString())
         writePcm(id, audio)
         val o = JSONObject()
-            .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) "Ses kaydı · tek parti" else "Ses kaydı · tutti")
+            .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) "Ses kaydından, tek parti" else "Ses kaydından, bütün koro")
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", true)
         prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
         progress(1f, "Hazır")
@@ -171,7 +173,8 @@ class Library(private val context: Context) {
             ?: throw ScoreFormatException("Kayıt bu notayla eşleştirilemedi: kayıtta müzik bulunamadı ya da kayıt notadan çok daha uzun.")
         val al = match.alignment
         if (al.cost > 0.28) throw ScoreFormatException("Bu kayıt seçili notaya benzemiyor (uyumsuzluk %${(al.cost * 100).roundToInt()}). Doğru eseri ve kaydı seçtiğinden emin ol.")
-        val retimed = ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), al)
+        // Kaba hizalama + nota başlangıçlarını kayıttaki başlangıçlara oturtma (tempo haritası; rubato, fermata)
+        val retimed = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), al), act)
         if (retimed.measures.size < 2) throw ScoreFormatException("Kayıt notanın çok kısa bir bölümüne denk geliyor.")
         // Tekrarlar doğaldır, ama dakikada 6'dan fazla sıçrama kaydın bu notaya ait olmadığını gösterir
         val jumps = retimed.measures.map { it.label.toIntOrNull() }.zipWithNext().count { (a, b) -> a != null && b != null && b != a + 1 }
@@ -276,7 +279,7 @@ class Library(private val context: Context) {
     /** Dosyayı okur, doğrular ve kitaplığa ekler. Geçersizse [ScoreFormatException] fırlatır. */
     fun import(uri: Uri): PieceEntry {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw ScoreFormatException("Dosya açılamadı.")
+            ?: throw ScoreFormatException("Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.")
         if (isPackage(bytes)) return importPackage(bytes).first()
         if (bytes.size > 20 * 1024 * 1024) throw ScoreFormatException("Dosya çok büyük (20 MB üstü).")
         val name = displayName(uri)?.substringBeforeLast('.') ?: "Adsız eser"
@@ -336,13 +339,14 @@ class Library(private val context: Context) {
             metronome = prefs.getBoolean("metronome", d.metronome),
             latencyMs = prefs.getInt("latency", d.latencyMs),
             backingGain = prefs.getFloat("backing", d.backingGain),
+            accompanimentGain = prefs.getFloat("acc", d.accompanimentGain),
         )
     }
 
     fun savePrefs(p: PracticePrefs) {
         prefs.edit().putInt("tempo", p.tempoPercent).putInt("tolerance", p.toleranceCents)
             .putBoolean("octave", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
-            .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).apply()
+            .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).putFloat("acc", p.accompanimentGain).apply()
     }
 
     // ------------------------------------------------------------ Koro Paketi, düzeltme, dışa aktarma
@@ -362,10 +366,10 @@ class Library(private val context: Context) {
      * (eser id'si korunur, kişinin en iyi skorları kalır).
      */
     fun importPackage(bytes: ByteArray): List<PieceEntry> {
-        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) { throw ScoreFormatException(e.message ?: "Paket açılamadı.") }
+        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) { throw ScoreFormatException(e.message ?: "Paket açılamadı. Şeften paketi yeniden göndermesini iste.") }
         val out = ArrayList<PieceEntry>()
         for (e in pkg.manifest.pieces) {
-            val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: "Paket açılamadı.") }
+            val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: "Paket açılamadı. Şeften paketi yeniden göndermesini iste.") }
             if (score.lines.isEmpty()) continue
             val id = "nuk-" + e.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
             File(dir, "$id.json").writeText(ScoreCodec.encode(score))
@@ -452,6 +456,17 @@ class Library(private val context: Context) {
     }
 
     /** Düzeltilmiş notayı kaydeder; parti adları kitaplık özetinde de güncellenir. */
+    /** Düzeltme taslağı (kaydedilmemiş düzeltmeler); uygulama beklenmedik kapanırsa düzeltme ekranı buradan sürer. */
+    fun saveDraft(id: String, score: Score) {
+        if (id == DEMO_ID) return
+        val f = File(dir, "$id.taslak.json"); val tmp = File(dir, "$id.taslak.tmp")
+        tmp.writeText(ScoreCodec.encode(score)); tmp.renameTo(f)
+    }
+
+    fun loadDraft(id: String): Score? = File(dir, "$id.taslak.json").takeIf { it.exists() }?.let { runCatching { ScoreCodec.decode(it.readText()) }.getOrNull() }
+
+    fun deleteDraft(id: String) { File(dir, "$id.taslak.json").delete() }
+
     fun saveEdited(id: String, score: Score) {
         require(id != DEMO_ID)
         File(dir, "$id.json").writeText(ScoreCodec.encode(score))

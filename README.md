@@ -4,7 +4,7 @@ Koristler için parti çalışma uygulaması. Partini seç, söyle; uygulama per
 
 - **Android uygulaması:** eser hazırlama (PDF/fotoğraf okuma, çalışma sesiyle eşleştirme, nota düzeltme) ve çalışma. [Son sürüm](https://github.com/iwillcodesomething/nota-uyumu/releases/latest)
 - **Web oynatıcı (iPhone ve diğer cihazlar):** https://iwillcodesomething.github.io/nota-uyumu/ — Koro Paketi'ni açar, dinletir, söyletir, puanlar. Ana ekrana eklenir, internetsiz çalışır.
-- **Koro Paketi (`.nuk`):** Bir kişi eseri bir kez hazırlar, tek dosya olarak WhatsApp grubuna atar; herkes hazır hâlini açar. Biçim: [`docs/PAKET-BICIMI.md`](docs/PAKET-BICIMI.md).
+- **Koro Paketi (`.notauyumu`, eski `.nuk`):** Bir kişi eseri bir kez hazırlar, tek dosya olarak WhatsApp grubuna atar; herkes hazır hâlini açar. Biçim: [`docs/PAKET-BICIMI.md`](docs/PAKET-BICIMI.md).
 
 Sunucu yok, maliyet yok. Ses kayıtları telefondan çıkmaz.
 
@@ -19,11 +19,15 @@ Bu sürüm sıfırdan yazıldı. Önceki sürümün fikri korundu; kod, arayüz 
 - **Dinle:** Kendi partin öne çıkar, diğer partiler kısık çalar; ses düzeyleri ayarlanabilir.
 - **Söyle:** Kayan nota şeridinde hedef notalar ve senin perde çizgin yan yana görünür (yeşil: doğru, sarı: yakın, kırmızı: uzak). Alttaki gösterge kaç cent pes/tiz olduğunu söyler.
 - **Değerlendirme:** Genel yüzde, ölçü ölçü sonuç, genel pes/tiz eğilimi; zorlandığın ölçüleri tek dokunuşla döngüye alma; parti başına en iyi skor.
-- **Çalışma ayarları:** Tempo (%40–130), ölçü aralığı, tolerans (Rahat ±50¢ / Normal ±35¢ / Titiz ±20¢), metronom, oktav farkını yoksayma, gecikme telafisi.
+- **Çalışma ayarları:** Tempo (%40–130; çalışma sesi perdesi bozulmadan yavaşlar), dokunarak tempo verme, ölçü aralığı, tolerans (Rahat ±50¢ / Normal ±35¢ / Titiz ±20¢), metronom, oktav farkını yoksayma, gecikme telafisi (otomatik ölçülebilir).
+- **Piyanolu eserler:** Piyano porteleri kendiliğinden ayrılır; eşlik isteğe bağlı, kısık sesle çalar ve puana girmez.
+- **Orijinal tempo:** Çalışma sesiyle eşleştirilmiş eserde notalar kaydın gerçek zamanlamasını (rubato, fermata) izler.
 - **Örnek eser:** Uygulamayla gelen 4 sesli "Isınma Korali".
 
 - **PDF ve fotoğraftan nota okuma:** homr'un nota okuma modeli telefonda çalışır (internet gerekmez). Telefonla çekilmiş fotoğraflarda ışık dengelenir, eğiklik düzeltilir ve kıvrık porteler düzleştirilir. Şarkı sözleri ve tempo okunmaz; elle yazılmış notalar desteklenmez.
 - **Ses kaydından parti çıkarma:** Spotify'ın Basic Pitch modeliyle tek parti ya da tutti (2–4 ses) kayıtları notaya çevrilir.
+
+Sürüm notları: [`app/src/main/assets/yenilikler.txt`](app/src/main/assets/yenilikler.txt) (uygulama içinde "Yenilikler"). Tasarım: [`docs/TASARIM.md`](docs/TASARIM.md). Ölçümler: [`docs/GERCEK-TEST-SONUCLARI.md`](docs/GERCEK-TEST-SONUCLARI.md), [`docs/PERFORMANS.md`](docs/PERFORMANS.md).
 
 ## Lisans
 

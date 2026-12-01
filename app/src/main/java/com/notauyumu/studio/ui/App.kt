@@ -1,5 +1,9 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.foundation.layout.heightIn
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -24,7 +28,10 @@ import androidx.compose.ui.unit.dp
 fun App(vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(vm.message) {
-        vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
+        vm.message?.let {
+            vm.iletiGecmisi.addLast(it); if (vm.iletiGecmisi.size > 15) vm.iletiGecmisi.removeFirst()
+            snackbar.showSnackbar(it); vm.message = null
+        }
     }
     BackHandler(enabled = vm.screen != Screen.Library) { vm.back() }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -39,7 +46,21 @@ fun App(vm: AppViewModel) {
                 .putExtra(android.content.Intent.EXTRA_TEXT, req.text)
                 .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             context.startActivity(android.content.Intent.createChooser(send, "Paylaş"))
-        }.onFailure { vm.message = "Paylaşım açılamadı." }
+        }.onFailure { vm.message = "Paylaşma ekranı açılamadı. Telefonda WhatsApp ya da başka bir paylaşım uygulaması olmalı." }
+    }
+
+    vm.yenilikler?.let { metin ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { vm.yenilikler = null },
+            title = { androidx.compose.material3.Text("Yenilikler") },
+            text = {
+                androidx.compose.foundation.layout.Column(Modifier.heightIn(max = 460.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    androidx.compose.material3.Text(metin, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.yenilikler = null }) { androidx.compose.material3.Text("Tamam") } },
+            containerColor = Palette.SurfaceHigh,
+        )
     }
 
     Surface(Modifier.fillMaxSize(), color = Palette.Ink) {

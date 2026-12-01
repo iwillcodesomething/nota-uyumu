@@ -148,44 +148,6 @@ object OmrScoreBuilder {
         return counts.mapValues { (_, m) -> m.maxBy { it.value }.key }
     }
 
-    /**
-     * Sistemlerdeki portelerin hangi partiye ait olduğunu belirler ve anahtar hatalarını düzeltir.
-     * Tam sistemlerde (en sık porte sayısı) j. porte j. partidir. Eksik sistemlerde (ör. yalnızca piyano
-     * girişi ya da susan partilerin gizlendiği sistemler) porteler, sırası korunarak anahtarı ve ses aralığı
-     * en çok benzeyen partilere eşlenir.
-     */
-    private fun assignParts(systems: List<List<List<OmrSymbol>>>, partCount: Int): List<List<Pair<Int, List<OmrSymbol>>>> {
-        val full = systems.filter { it.size == partCount }
-        val clefs = List(partCount) { pi -> full.mapNotNull { clefOf(it[pi]) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
-        val keys = List(partCount) { pi -> keyOf(full.map { it[pi] }.filter { clefOf(it) == clefs[pi] }) }
-        val medians = List(partCount) { pi ->
-            val ms = full.map { it[pi] }.filter { clefOf(it) == clefs[pi] }.mapNotNull { medianPitch(it) }.sorted()
-            if (ms.isEmpty()) null else ms[ms.size / 2]
-        }
-        return systems.map { sys ->
-            val mapping: List<Int> = if (sys.size == partCount) sys.indices.toList() else if (sys.size > partCount) sys.indices.map { minOf(it, partCount - 1) } else {
-                // Sırayı koruyan en ucuz eşleme (parti sayısı küçük: tüm seçimler denenir)
-                var best: List<Int> = sys.indices.toList(); var bestCost = Double.MAX_VALUE
-                fun rec(i: Int, from: Int, acc: List<Int>, cost: Double) {
-                    if (cost >= bestCost) return
-                    if (i == sys.size) { best = acc; bestCost = cost; return }
-                    for (p in from..partCount - (sys.size - i)) {
-                        val c = (if (clefs[p] != null && clefOf(sys[i]) != null && clefs[p]!!.removeSuffix("_8vb") != clefOf(sys[i])!!.removeSuffix("_8vb")) 10.0 else 0.0) +
-                            (medianPitch(sys[i])?.let { m -> medians[p]?.let { kotlin.math.abs(m - it) / 6.0 } } ?: 0.0)
-                        rec(i + 1, p + 1, acc + p, cost + c)
-                    }
-                }
-                rec(0, 0, emptyList(), 0.0)
-                best
-            }
-            sys.indices.map { i ->
-                val pi = mapping[i]
-                val exp = clefs[pi]
-                pi to if (exp != null && sys.size == partCount) withClef(sys[i], exp, keys[pi]) else sys[i]
-            }
-        }
-    }
-
     private fun splitMerged(f: List<StaffMeasure>, ref: List<StaffMeasure>): List<StaffMeasure> {
         val out = ArrayList<StaffMeasure>()
         var j = 0
@@ -201,15 +163,184 @@ object OmrScoreBuilder {
         return out
     }
 
-    fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM): Score {
+    /** Porteyi rol kararı için özetleyen bilgiler. */
+    private class StaffInfo(val symbols: List<OmrSymbol>, val layout: StaffLayout?) {
+        val clef: String? = clefOf(symbols)
+        val median: Double? = medianPitch(symbols)
+        val notes: Int = symbols.count { it.rhythm.startsWith("note_") && it.position != "lower" && it.position != "lower2" }
+        /** Nota başlangıçlarının akorlu olanlarının payı. */
+        val chordShare: Double = run {
+            var onsets = 0; var chords = 0; var prevChord = false
+            for (x in symbols) {
+                if (x.rhythm == "chord") { if (!prevChord) chords++; prevChord = true }
+                else if (x.rhythm.startsWith("note_")) { onsets++; prevChord = false }
+            }
+            if (onsets == 0) 0.0 else (chords.toDouble() / onsets).coerceAtMost(1.0)
+        }
+        val treble get() = clef?.startsWith("clef_G2") == true
+        val bass get() = clef?.startsWith("clef_F4") == true
+    }
+
+    private const val CONN = 0.15
+
+    /**
+     * Sistemin altındaki piyano portelerinin sayısı (0, 2 ya da 4). Piyano ikilisi: sistemin altında, kendi
+     * içinde ölçü çizgileriyle bağlı ama üstündeki porteye bağlı olmayan iki porte; ya da düzen bilgisi yoksa
+     * sol + fa anahtarlı, akorlu alt ikili. Bütün sistem ölçü çizgileriyle tek parça bağlıysa a cappella koro baskısıdır.
+     */
+    private fun pianoStaves(sys: List<StaffInfo>): Int {
+        val n = sys.size
+        if (n < 3) return 0
+        fun conn(i: Int) = sys[i].layout?.connectedBelow ?: 0.0
+        fun pairAt(i: Int): Boolean {
+            if (i < 1) return false
+            val a = sys[i]; val b = sys[i + 1]
+            val joined = conn(i) >= CONN && conn(i - 1) < CONN
+            val looks = (a.treble || a.bass) && b.bass && maxOf(a.chordShare, b.chordShare) >= 0.3
+            // Tek parça bağlı sistemde (a cappella) alt ikili yalnız çok akorluysa piyanodur
+            val wholeJoined = (0 until n - 1).all { conn(it) >= CONN }
+            return if (wholeJoined) looks && maxOf(a.chordShare, b.chordShare) >= 0.5 && a.layout != null && b.layout != null && minOf(a.chordShare, b.chordShare) >= 0.2
+            else joined || looks
+        }
+        if (!pairAt(n - 2)) return 0
+        // Dört elle piyano: üstünde ikinci, kendi başına bağlı bir ikili
+        if (n >= 6 && conn(n - 4) >= CONN && conn(n - 5) < CONN && conn(n - 3) < CONN) return 4
+        return 2
+    }
+
+    /**
+     * Ses portelerini sistemler boyunca partilere eşler. En sık görülen ses portesi sayısındaki sistemler ana
+     * partileri tanımlar (perde aralığı, anahtar, akor yoğunluğu). Diğer sistemlerde porteler sıraları korunarak
+     * en çok benzeyen ana partilere verilir (dinamik programlama): daha az porteli sistemlerde (boş porteleri
+     * gizlenmiş) bazı partiler yoktur; daha çok porteli sistemlerde artan porteler (sonradan eklenen solo, küçük
+     * grup) "ek parti" olur ve ana partilerin arasındaki yerlerine göre adlandırılır.
+     * Dönen: (toplam parti sayısı, sistem başına porte → parti, ek parti mi).
+     */
+    private fun mapVoices(vocal: List<List<StaffInfo>>): Triple<Int, List<List<Int>>, List<Boolean>> {
+        val counts = vocal.map { it.size }.filter { it > 0 }
+        if (counts.isEmpty()) return Triple(0, vocal.map { emptyList() }, emptyList())
+        // En sık sayı; eşitlikte büyük olan (ör. eşit sayıda 2'li ve 3'lü sistem varsa 3)
+        val m = counts.groupingBy { it }.eachCount().entries.sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenByDescending { it.key }).first().key
+        val full = vocal.filter { it.size == m }
+        fun med(xs: List<Double>) = xs.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
+        fun base(c: String?) = c?.removeSuffix("_8vb")?.removeSuffix("_8va")
+        val pClef = List(m) { p -> full.mapNotNull { base(it[p].clef) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
+        val pMed = List(m) { p -> med(full.mapNotNull { it[p].median }) }
+        val pChord = List(m) { p -> full.map { it[p].chordShare }.average() }
+        fun cost(p: Int, st: StaffInfo): Double {
+            var c = 0.0
+            val cl = base(st.clef)
+            if (pClef[p] != null && cl != null && pClef[p] != cl) c += 10.0
+            val a = st.median; val b = pMed[p]
+            if (a != null && b != null) c += kotlin.math.abs(a - b) / 6.0
+            if (st.notes > 0) c += 1.5 * kotlin.math.abs(st.chordShare - pChord[p])
+            return c
+        }
+        /**
+         * Porte i → ana parti (ya da ek porte; -1-j: j. ana partiden önce). Sıra korunur. Ek porte pahalıdır;
+         * ancak önceki sistemde aynı aralıkta ek porte varsa (solo porte sürüyor) ucuzdur: süreklilik.
+         */
+        fun align(sys: List<StaffInfo>, prevGaps: Set<Int>): IntArray {
+            val n = sys.size
+            val inf = Double.MAX_VALUE / 4
+            fun extraCost(gap: Int) = if (gap in prevGaps) 1.0 else 4.0
+            val skipCost = 0.5
+            val d = Array(n + 1) { DoubleArray(m + 1) { inf } }
+            val back = Array(n + 1) { IntArray(m + 1) }
+            d[0][0] = 0.0
+            for (i in 0..n) for (j in 0..m) {
+                if (i == 0 && j == 0) continue
+                var best = inf; var how = -1
+                if (i > 0 && j > 0 && d[i - 1][j - 1] < inf) { val c = d[i - 1][j - 1] + cost(j - 1, sys[i - 1]); if (c < best) { best = c; how = 1 } }
+                if (j > 0 && d[i][j - 1] < inf) { val c = d[i][j - 1] + skipCost; if (c < best) { best = c; how = 2 } }  // parti bu sistemde yok
+                if (i > 0 && d[i - 1][j] < inf) { val c = d[i - 1][j] + extraCost(j); if (c < best) { best = c; how = 3 } } // ek porte
+                d[i][j] = best; back[i][j] = how
+            }
+            val out = IntArray(n) { -1 }
+            var i = n; var j = m
+            while (i > 0 || j > 0) when (back[i][j]) {
+                1 -> { out[i - 1] = j - 1; i--; j-- }
+                2 -> j--
+                else -> { out[i - 1] = -1 - j; i-- } // ek porte: j ana partiden sonra gelir (-1-j ile kodlanır)
+            }
+            return out
+        }
+        val raw = ArrayList<IntArray>()
+        var prevGaps = emptySet<Int>()
+        for (sys in vocal) {
+            val r = if (sys.size == m) IntArray(m) { k -> k } else if (sys.isEmpty()) IntArray(0) else align(sys, prevGaps)
+            raw += r
+            if (sys.isNotEmpty()) prevGaps = r.filter { it < 0 }.map { -1 - it }.toSet()
+        }
+        if (System.getenv("OMR_DEBUG") != null) {
+            println("mapVoices m=$m pClef=$pClef pMed=$pMed pChord=${pChord.map { "%.2f".format(it) }}")
+            vocal.forEachIndexed { si, sys -> println("  s$si ${sys.map { "${it.clef}/${it.median}/${"%.2f".format(it.chordShare)}/${it.notes}" }} -> ${raw[si].toList()}") }
+        }
+        // Ek porteler: aynı aralıktaki (j) ve aynı sıradaki ek porteler aynı ek partidir
+        val extraSlots = sortedSetOf<Pair<Int, Int>>(compareBy({ it.first }, { it.second }))
+        val keyed = raw.map { arr ->
+            var lastGap = Int.MIN_VALUE; var nth = 0
+            arr.map { v -> if (v >= 0) { lastGap = Int.MIN_VALUE; v to -1 } else { val gap = -1 - v; nth = if (gap == lastGap) nth + 1 else 0; lastGap = gap; extraSlots += gap to nth; -1 to (gap * 100 + nth) } }
+        }
+        // Son sıra: her j aralığındaki ek partiler, j. ana partiden önce
+        val order = ArrayList<Pair<Boolean, Int>>() // (ek mi, ana parti no ya da aralık kodu)
+        for (j in 0..m) {
+            extraSlots.filter { it.first == j }.forEach { order += true to (it.first * 100 + it.second) }
+            if (j < m) order += false to j
+        }
+        val index = order.withIndex().associate { (i, v) -> v to i }
+        val maps = keyed.map { list -> list.map { (core, code) -> if (core >= 0) index.getValue(false to core) else index.getValue(true to code) } }
+        return Triple(order.size, maps, order.map { it.first })
+    }
+
+    fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM, layouts: List<List<StaffLayout>>? = null): Score {
         val secPerQ = 60.0 / bpm
-        val partCount = systems.groupingBy { it.size }.eachCount().maxByOrNull { it.value }?.key ?: 0
-        val assigned = assignParts(systems, partCount)
+        val infos = systems.mapIndexed { si, sys -> sys.mapIndexed { k, st -> StaffInfo(st, layouts?.getOrNull(si)?.getOrNull(k)) } }
+        // 1) Piyano porteleri. Yalnız iki porteli sistemler (giriş, ara bölüm) başka sistemlerde piyano
+        //    bulunduysa ve anahtarlar/akorlar piyanoya benziyorsa piyanodur.
+        val pianoCounts = infos.map { pianoStaves(it) }.toMutableList()
+        val pianoPiece = pianoCounts.any { it > 0 }
+        infos.forEachIndexed { si, sys ->
+            if (pianoCounts[si] == 0 && pianoPiece && sys.size in 1..2 && infos.any { it.size >= 3 }) {
+                val pianoLike = sys.size == 2 && (sys[0].treble || sys[0].bass) && sys[1].bass &&
+                    (maxOf(sys[0].chordShare, sys[1].chordShare) >= 0.2 || (sys[0].layout?.connectedBelow ?: 0.0) >= CONN)
+                if (pianoLike) pianoCounts[si] = 2
+            }
+        }
+        val pianoParts = pianoCounts.maxOrNull() ?: 0
+        // 2) Ses porteleri → partiler
+        val vocal = infos.mapIndexed { si, sys -> sys.subList(0, sys.size - pianoCounts[si]) }
+        val (vocalCount, vocalMaps, extraParts) = mapVoices(vocal)
+        // Kayıp anahtar düzeltmesi: partinin çoğunluk anahtarına göre (yalnız tam sistemlerde)
+        // Partinin bütün sistemlerdeki portelerinden çoğunluk anahtarı ve donanım
+        val staffOf = List(vocalCount) { p -> vocal.indices.flatMap { si -> vocal[si].indices.filter { vocalMaps[si][it] == p }.map { vocal[si][it] } } }
+        val clefs = List(vocalCount) { p ->
+            val c = staffOf[p].mapNotNull { it.clef }.groupingBy { it }.eachCount()
+            c.maxByOrNull { it.value }?.takeIf { it.value >= 0.6 * c.values.sum() }?.key
+        }
+        val keys = List(vocalCount) { p -> keyOf(staffOf[p].map { it.symbols }.filter { clefOf(it) == clefs[p] }) }
+        val partCount = vocalCount + pianoParts
+        val assigned: List<List<Pair<Int, List<OmrSymbol>>>> = infos.mapIndexed { si, sys ->
+            val v = vocal[si]
+            val vm = vocalMaps[si]
+            val pianoHere = pianoCounts[si]
+            sys.indices.map { k ->
+                if (k < v.size) {
+                    val p = vm[k]
+                    val exp = clefs.getOrNull(p)
+                    p to (if (exp != null && staffOf[p].size >= 3) withClef(sys[k].symbols, exp, keys[p]) else sys[k].symbols)
+                } else {
+                    // Piyano alttan sayılır: en alttaki sol el. Dört elle eserde yalnız bir ikili varsa II sayılır.
+                    val fromBottom = sys.size - 1 - k
+                    (vocalCount + pianoParts - 1 - fromBottom) to sys[k].symbols
+                }
+            }
+        }
         val partEvents = List(partCount) { ArrayList<Pair<Double, Ev>>() } // (mutlak çeyrek başlangıç, olay)
         val measures = ArrayList<Measure>()
         var globalQ = 0.0
         var compoundAny = false
-        for (system in assigned) {
+        for ((si, system) in assigned.withIndex()) {
             val parsed = system.map { parseStaff(it.second) }
             compoundAny = compoundAny || parsed.any { it.compound }
             val count = parsed.maxOfOrNull { p -> p.measures.sumOf { maxOf(1, it.empty) } } ?: 0
@@ -218,7 +349,12 @@ object OmrScoreBuilder {
             // Bir portede ölçü çizgisi kaçırıldıysa (fotoğraf/tarama) iki ölçü tek ölçü gibi okunur ve o
             // portenin sonraki bütün ölçüleri kayar: en çok ölçülü porteye göre birleşik ölçüler bölünür.
             val ref = flat0.maxBy { it.size }
-            val flat = flat0.map { f -> if (f.size >= ref.size) f else splitMerged(f, ref) }
+            val flat1 = flat0.map { f -> if (f.size >= ref.size) f else splitMerged(f, ref) }
+            // Sistemin ortasından başlayan porte (sonradan eklenen solo/ossia): ölçüleri sağdan hizalanır
+            val flat = flat1.mapIndexed { k, f ->
+                val late = (infos[si][k].layout?.startUnits ?: 0.0) >= 4.0
+                if (late && f.size < count) List(count - f.size) { StaffMeasure() } + f else f
+            }
             val lengths = DoubleArray(count) { j -> flat.maxOf { f -> f.getOrNull(j)?.lengthQ ?: 0.0 } }
             val fallback = lengths.filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 4.0
             for (j in 0 until count) {
@@ -237,7 +373,7 @@ object OmrScoreBuilder {
 
         // Sekizlik sol anahtarı (tenor) modelce her zaman tanınmaz: koro düzeninde alttaki parti
         // üsttekinden belirgin biçimde yüksek çıkıyorsa yazılı perdesi bir oktav yukarıdadır.
-        for (pi in 1 until partCount) {
+        for (pi in 1 until vocalCount) {
             val above = partEvents[pi - 1].map { it.second.midi }.sorted()
             val here = partEvents[pi].map { it.second.midi }.sorted()
             if (above.isEmpty() || here.isEmpty()) continue
@@ -247,16 +383,8 @@ object OmrScoreBuilder {
             }
         }
 
-        // Piyano eşliği: 5+ portelik sistemlerde en alttaki sol + fa anahtarlı porte çifti, çoğunlukla
-        // akorlu ya da yalnız başına (giriş/ara) sistemlerde görünüyorsa piyanodur; koro partisi sayılmaz.
-        val full = systems.filter { it.size == partCount }
-        val partClefs = List(partCount) { pi -> full.mapNotNull { clefOf(it[pi]) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
-        val chordShares = partEvents.map { evs -> val g = evs.groupBy { it.first }; if (g.isEmpty()) 0.0 else g.values.count { it.size >= 2 }.toDouble() / g.size }
-        val pianoAlone = systems.any { it.size == 2 } && partCount >= 4
-        val piano = partCount >= 5 && partClefs[partCount - 2] == "clef_G2" && partClefs[partCount - 1] == "clef_F4" &&
-            (chordShares[partCount - 2] >= 0.3 || chordShares[partCount - 1] >= 0.3 || pianoAlone)
-        val vocalCount = if (piano) partCount - 2 else partCount
-
+        val piano = pianoParts > 0
+        val extra = extraParts
         var group = 0
         val lines = ArrayList<VoiceLine>()
         val pianoLines = ArrayList<VoiceLine>()
@@ -265,11 +393,14 @@ object OmrScoreBuilder {
             if (evs.isEmpty()) return@forEachIndexed
             val groups = evs.groupBy { it.first }.toSortedMap()
             val chordShare = groups.values.count { it.size >= 2 }.toDouble() / groups.size
-            val partName = "${pi + 1}. porte"
+            val partName = if (extra.getOrElse(pi) { false }) "Solo · ${pi + 1}. porte" else "${pi + 1}. porte"
             if (pi >= vocalCount) {
                 val notes = ArrayList<Note>()
                 for ((q, g) in groups) { group++; g.forEach { (_, e) -> notes += Note(e.midi, q * secPerQ, e.durQ * secPerQ, measureOf(q), null, group) } }
-                pianoLines += VoiceLine("omr-piano-$pi", if (pi == partCount - 2) "Piyano · sağ el" else "Piyano · sol el", "Piyano", notes)
+                val k = pi - vocalCount
+                val hand = if ((pianoParts - 1 - k) % 2 == 1) "sağ el" else "sol el"
+                val name = if (pianoParts > 2) "Piyano ${if (k < 2) "I" else "II"} · $hand" else "Piyano · $hand"
+                pianoLines += VoiceLine("omr-piano-$pi", name, "Piyano", notes)
                 return@forEachIndexed
             }
             if (chordShare >= 0.3) {
@@ -287,7 +418,9 @@ object OmrScoreBuilder {
                 lines += VoiceLine("omr-$pi", partName, partName, notes)
             }
         }
-        return Score(title, SOURCE_LABEL, choirNames(lines) + pianoLines, measures, bpm)
+        val core = lines.filter { !it.partName.startsWith("Solo") }
+        val named = choirNames(core).iterator()
+        return Score(title, SOURCE_LABEL, lines.map { if (it.partName.startsWith("Solo")) it else named.next() } + pianoLines, measures, bpm)
     }
 
     /**

@@ -2,7 +2,8 @@ name: Cihaz testi (emülatör)
 
 on:
   push:
-    branches: [pdf-okuma]
+    branches: [pdf-okuma, 'ccr-*']
+    paths: ['app/src/androidTest/**', '.github/workflows/cihaz-testi.yml']
   workflow_dispatch:
 
 jobs:

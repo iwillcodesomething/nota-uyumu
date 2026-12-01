@@ -43,14 +43,14 @@ object PageLoader {
         val dir = java.io.File(context.cacheDir, "import").apply { mkdirs() }
         val f = java.io.File(dir, name)
         val input = try { context.contentResolver.openInputStream(uri) } catch (e: Exception) { null }
-            ?: throw ScoreFormatException("Dosya açılamadı.")
+            ?: throw ScoreFormatException("Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.")
         input.use { i -> f.outputStream().use { i.copyTo(it, 1 shl 16) } }
         return Uri.fromFile(f)
     }
 
     fun pdfPages(context: Context, uri0: Uri, progress: (Float) -> Unit = {}): List<GrayImage> {
         val uri = localCopy(context, uri0, "import.pdf")
-        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw ScoreFormatException("PDF açılamadı.")
+        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw ScoreFormatException("PDF açılamadı. Dosyayı yeniden indirip tekrar dene.")
         return pfd.use { fd ->
             val renderer = try { PdfRenderer(fd) } catch (e: Exception) { throw ScoreFormatException("PDF açılamadı; dosya şifreli ya da bozuk olabilir.") }
             renderer.use { r ->
@@ -86,7 +86,7 @@ object PageLoader {
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2
             val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-                ?: throw ScoreFormatException("Fotoğraf açılamadı.")
+                ?: throw ScoreFormatException("Fotoğraf açılamadı. Galeriden yeniden seç ya da yeni fotoğraf çek.")
             val rotation = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
             if (rotation == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
         }

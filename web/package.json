@@ -1,7 +1,7 @@
 {
   "name": "nota-uyumu-web",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.3.0",
   "description": "Nota Uyumu web oynatıcı: Koro Paketi'ni tarayıcıda açar, dinletir, söyletir, puanlar. Sunucu yok.",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "axe-core": "4.10.3",
     "typescript": "5.9.3",
     "vite": "8.3.8"
   }

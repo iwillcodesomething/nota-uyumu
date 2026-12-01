@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+import { kayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
 
 async function paketAc(page: import('@playwright/test').Page) {
   await page.goto('./')
@@ -44,7 +44,7 @@ test('bozuk ya da yabancı dosya anlaşılır bir mesajla reddedilir', async ({ 
 
 test('dinleme başlar, ilerler ve durdurulur', async ({ page }) => {
   await paketAc(page)
-  await page.getByRole('button', { name: '▶ Dinle' }).click()
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
   await expect.poll(async () => page.locator('#ilerleme').evaluate((e) => parseFloat((e as HTMLElement).style.width)), { timeout: 15_000 }).toBeGreaterThan(5)
   await page.getByRole('button', { name: 'Durdur', exact: true }).click()
@@ -56,11 +56,11 @@ test('doğru söyleyen sahte mikrofon yüksek puan alır; sonuç kartı paylaş�
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: '🎤 Söyle' }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
-  const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeGreaterThanOrEqual(80)
-  await expect(page.getByText('yeni en iyi skorun')).toBeVisible()
+  await expect(page.getByText('en iyi sonucun')).toBeVisible()
   // Paylaşım: başsız tarayıcıda Web Share yok → görsel indirilir
   const indirme = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Sonucumu şefe gönder' }).click()
@@ -72,11 +72,11 @@ test('yanlış perdeden söyleyen sahte mikrofon düşük puan alır ve zor öl�
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: '🎤 Söyle' }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
-  const yuzde = Number((await page.locator('#yuzde').innerText()).replace('%', ''))
+  const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeLessThan(30)
-  await page.getByRole('button', { name: /Zorlandığın yeri çalış/ }).click()
+  await page.getByRole('button', { name: /Zor yerleri çalış/ }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
 })
 
@@ -88,8 +88,166 @@ test('ilk açılıştan sonra çevrimdışı çalışır ve ana ekrana eklenebil
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.reload() // service worker sayfayı denetlesin
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  // Playwright'ın Linux WebKit'i, service worker'lı sayfayı çevrimdışı yenilerken iç hata veriyor (tarayıcı
+  // değil, test aracının sınırı). Orada denetleyici kontrolüyle yetinilir; çevrimdışı açılış Chromium'da sınanır.
+  if (test.info().project.name === 'iphone') return
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Nota Uyumu' })).toBeVisible()
   await context.setOffline(false)
+})
+
+test('çalışma sesi %70 tempoda perdesi korunarak yavaşlatılır ve nota şeridiyle birlikte çalar', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'k.nuk', mimeType: 'application/octet-stream', buffer: kayitliTestPaketi() })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('#tempo')!; r.value = '70'; r.dispatchEvent(new Event('change')) })
+  await expect(page.locator('label[for=eslik] .deger')).toContainText('perdesi korunur')
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  // 8 sn'lik kayıt %70 hızda ≈ 11,4 sn
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuEslikSure?: number }).__nuEslikSure ?? 0), { timeout: 15_000 }).toBeGreaterThan(11)
+  const sure = await page.evaluate(() => (window as unknown as { __nuEslikSure: number }).__nuEslikSure)
+  expect(sure).toBeLessThan(11.8)
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
+})
+
+test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı içermez', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'Yenilikler' }).click()
+  await expect(page.locator('dialog')).toContainText('Piyanolu partisyonlar')
+  await page.locator('dialog').getByRole('button', { name: 'Kapat' }).click()
+  await page.getByRole('link', { name: 'sorun bildir' }).click()
+  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.3.0')
+  await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
+})
+
+test('gecikme otomatik ölçülür: mikrofon bipleri 200 ms geç duyunca ayar ~200 ms olur', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>
+    // WebKit'te sayfa açılırken navigator.mediaDevices örneğine atama kalıcı olmuyor; prototipe tanımlanır
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
+      const ctx = w.__nuSesBaglami as AudioContext
+      const d = ctx.createMediaStreamDestination()
+      // Uygulamanın çaldığı her 880 Hz bip, "odada" 200 ms sonra mikrofona ulaşır
+      const asil = OscillatorNode.prototype.start
+      OscillatorNode.prototype.start = function (when?: number) {
+        asil.call(this, when)
+        if (Math.abs(this.frequency.value - 880) < 1 && !(this as unknown as { yanki?: boolean }).yanki) {
+          const o = ctx.createOscillator(); (o as unknown as { yanki: boolean }).yanki = true
+          const g = ctx.createGain(); g.gain.value = 0.4
+          o.frequency.value = 880; o.connect(g); g.connect(d)
+          asil.call(o, (when ?? 0) + 0.2); o.stop((when ?? 0) + 0.5)
+        }
+      }
+      return d.stream
+    } })
+  })
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'k.nuk', mimeType: 'application/octet-stream', buffer: kayitliTestPaketi() })
+  page.on('console', (m) => console.log('TARAYICI', test.info().project.name, m.type(), m.text()))
+  page.on('pageerror', (e) => console.log('TARAYICI_HATA', test.info().project.name, e.message))
+  console.log('GUM', test.info().project.name, await page.evaluate(() => navigator.mediaDevices.getUserMedia.toString().slice(0, 60)))
+  await page.getByText('Gecikme ayarı').click()
+  await page.getByRole('button', { name: 'Gecikmeyi ölç' }).click()
+  await expect(page.locator('#bildirim')).toContainText('ölçüldü', { timeout: 20_000 })
+  const ms = Number(await page.locator('#gecikme').inputValue())
+  expect(ms).toBeGreaterThanOrEqual(150)
+  expect(ms).toBeLessThanOrEqual(260)
+})
+
+test('Koro Paketi her uzantıyla açılır: .notauyumu, eski .nuk, iPhone Dosyalar (tür bilgisi boş) ve WhatsApp (octet-stream)', async ({ page }) => {
+  await page.goto('./')
+  for (const [ad, tur] of [['Bahar Konseri.notauyumu', ''], ['Bahar Konseri.nuk', 'application/octet-stream'], ['WhatsApp Document 2026-11-30.zip', 'application/zip']] as const) {
+    await page.locator('#paket-sec').setInputFiles({ name: ad, mimeType: tur, buffer: testPaketi() })
+    await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+    await page.locator('#geri').click()
+  }
+  // Aynı paket üç kez açıldı: eser çoğalmaz
+  await expect(page.locator('.eser')).toHaveCount(1)
+  await page.getByText('Gruptan gelen dosyayı nasıl açarım?').click()
+  await expect(page.locator('ol.adimlar')).toContainText('Koro Paketi aç')
+})
+
+/**
+ * Hoparlör modu (kulaklık yok) uçtan uca: sahte mikrofon, uygulamanın hoparlöre verdiği her sesi 120 ms gecikme ve
+ * zayıflamayla "odadan" duyar (kalibrasyon sweep'i dâhil). Korist de duyduğuyla senkron, 120 ms geç ve harmonikli
+ * bir sesle doğru söyler. Beklenen: kalibrasyon hoparlörü bulur ("Hoparlör modu"), puan yüksek; aynı korist yarım ses
+ * kaydırınca puan düşük (yanlışı doğru sayma yok).
+ */
+async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: number) {
+  await page.addInitScript((k) => {
+    const w = window as unknown as Record<string, any>
+    const asil = AudioNode.prototype.connect as (...a: unknown[]) => unknown
+    // Oda: hoparlöre (destination) bağlanan her düğüm, sayfa açılışından itibaren, ayrıca 120 ms gecikmeli ve
+    // zayıflatılmış olarak sahte mikrofona gider (kalibrasyon sweep'i dâhil)
+    function oda(c: BaseAudioContext) {
+      if (!w.__nuOda) {
+        const dest = (c as AudioContext).createMediaStreamDestination()
+        const gecikme = c.createDelay(1); gecikme.delayTime.value = 0.12
+        const g = c.createGain(); g.gain.value = 0.25
+        asil.call(gecikme, g); asil.call(g, dest)
+        w.__nuOda = { dest, gecikme }
+      }
+      return w.__nuOda
+    }
+    ;(AudioNode.prototype as unknown as { connect: unknown }).connect = function (this: AudioNode, hedef: unknown, ...r: unknown[]) {
+      const sonuc = asil.call(this, hedef, ...r)
+      if (hedef instanceof AudioDestinationNode) asil.call(this, oda(this.context).gecikme)
+      return sonuc
+    }
+    Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
+      const c: AudioContext = w.__nuSesBaglami
+      const { dest } = oda(c)
+      // Korist: harmonikli ses (1/k, 10 harmonik)
+      const re = new Float32Array(11), im = new Float32Array(11)
+      for (let i = 1; i <= 10; i++) im[i] = 1 / i
+      const osc = c.createOscillator(); osc.setPeriodicWave(c.createPeriodicWave(re, im))
+      const g = c.createGain(); g.gain.value = 0
+      asil.call(osc, g); asil.call(g, dest); osc.start()
+      w.__nuSahte = { osc, g }
+      return dest.stream
+    } })
+    w.__nuTestBasladi = (b: { t0: number; kayma: number; notalar: number[]; dinle: boolean }) => {
+      if (b.dinle || !w.__nuSahte) return
+      const { osc, g } = w.__nuSahte
+      for (let i = 0; i < b.notalar.length; i += 4) {
+        const st = b.notalar[i], du = b.notalar[i + 1], m = b.notalar[i + 2] + k
+        const t = b.t0 + (st - b.kayma) + 0.12
+        osc.frequency.setValueAtTime(440 * Math.pow(2, (m - 69) / 12), t)
+        g.gain.setValueAtTime(0.15, t + 0.01)
+        g.gain.setValueAtTime(0, t + du - 0.03)
+      }
+    }
+  }, kaydirma)
+}
+
+for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 0, 'yuksek'], ['yarım ses kayan düşük puan alır', 1, 'dusuk']] as const) {
+  test(`hoparlör modu (kulaklık yok): korist ${ad}`, async ({ page }) => {
+    await hoparlorluOda(page, kaydirma)
+    await paketAc(page)
+    await page.getByRole('radio', { name: /Bas/ }).click()
+    await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+    await expect(page.locator('#durum')).toContainText('Hoparlör modu: Hazır', { timeout: 15_000 })
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 40_000 })
+    const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
+    if (beklenen === 'yuksek') expect(yuzde).toBeGreaterThanOrEqual(85)
+    else expect(yuzde).toBeLessThanOrEqual(15)
+    // 2.8: değerlendirme gerçek zamandan belirgin hızlı (sayfa iş parçacığında, işlem/ses oranı)
+    const yuk = await page.evaluate(() => (window as unknown as { __nuHoparlorYuk: { ms: number; sn: number } }).__nuHoparlorYuk)
+    console.log(`HOPARLOR_WEB_YUK oran=${(yuk.ms / 1000 / yuk.sn).toFixed(4)} ses=${yuk.sn.toFixed(1)} sn`)
+    expect(yuk.ms / 1000 / yuk.sn).toBeLessThan(0.25)
+  })
+}
+
+test('söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
+  await hoparlorluOda(page, 0)
+  await paketAc(page)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect(page.locator('#durum')).toContainText('Hoparlör modu: Hazır', { timeout: 15_000 })
+  await page.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event('devicechange')))
+  await expect(page.locator('#durum')).toContainText('Ses yolu değişti')
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser', { timeout: 40_000 })
+  await expect(page.getByText('Ses yolu değişti: puan için baştan başlat')).toBeVisible()
 })
