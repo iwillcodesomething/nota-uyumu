@@ -24,16 +24,17 @@ class PuanlamaSozlesmesiTest {
 
     @Test
     fun toleransIcindeTamPuan() {
-        val r = puan(soyle { 30.0 })
-        assertTrue(r.notes.all { it.accuracy == 1.0 }, "30 cent: ${r.notes.map { it.accuracy }}")
+        // Görev 4: varsayılan tolerans ±25
+        val r = puan(soyle { 20.0 })
+        assertTrue(r.notes.all { it.accuracy == 1.0 }, "20 cent: ${r.notes.map { it.accuracy }}")
     }
 
     @Test
     fun sinirdakiNotaYanlisSayilmazAmaTamPuanAlmaz() {
-        // 60 cent: 35–80 sınır bandı, nota puanı 0,5 ile 1 arasında (sarı)
-        val r = puan(soyle { 60.0 })
-        assertTrue(r.notes.all { it.accuracy >= 0.5 && it.accuracy < 1.0 }, "60 cent: ${r.notes.map { it.accuracy }}")
-        assertEquals(Grade.NEAR, Scorer.grade(60.6, listOf(60), ScoringSettings()))
+        // 40 cent: ±25'te 25–57 sınır bandı, nota puanı 0,5 ile 1 arasında (sarı)
+        val r = puan(soyle { 40.0 })
+        assertTrue(r.notes.all { it.accuracy >= 0.5 && it.accuracy < 1.0 }, "40 cent: ${r.notes.map { it.accuracy }}")
+        assertEquals(Grade.NEAR, Scorer.grade(60.4, listOf(60), ScoringSettings()))
     }
 
     @Test

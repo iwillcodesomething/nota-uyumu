@@ -341,3 +341,20 @@ Elenen olasılıklar: "Kayıtla eşleştir" yolu (Eser hazırla 2. adım) doğru
 Bisiklet bas kaydı 102 ölçünün 75'ini söylüyor; kalan ölçüleri uygulama kayıtsız, sentezle çalar. Sentetik denemede (Isınma Korali bas partisi 1,6 kat hızlı) önce gerilmiş kayıt asıl kaydın 1,475 katı sürüyordu, sonra oran 1,000; şeritteki nota başları kayıttakilerle medyanda 6 ms farklı.
 
 Emülatörde "Dinle"nin gerçek zamanlı ölçümü: `UcuncuUcTest.t18_dinleKayitHizindaCalar` (eser zamanı duvar saatiyle aynı hızda, çalma süresi kayıt süresine eşit, ikisi de ±%1). Yerelde emülatör yok; test derleniyor, CI'da çalıştırılacak.
+
+## Görev 4 A: ±25 cent, nota (birim) düzeyinde merkez perde, bölme (01.12.2026)
+
+Kızılcıklar (3 kayıt) ve Bisiklet Bas, hakemin doğruladığı notalarda (`GercekPuanTest`, `TOL=25` ve `TOL=40`, OMR önbelleği `skor-g3j`). Önce: v2.4.211 puanlaması (kare kare değil ama nota nota, sabit 120 ms atak ve 150 ms rubato payı, aynı perdeli ardışık notalar ayrı). <!-- olcum-disi: parametre değerleri --> Sonra: puanlama birimleri, geçişler ve aykırı ölçümler atılmış merkez perde, oranlı zamanlama payı.
+
+| Kayıt | Puan ±25 | Puan ±40 | Haksız ceza ±25 | Haksız ceza ±40 | Yeşil dışı ±25 | Bölünmüş nota |
+|---|---|---|---|---|---|---|
+| Bisiklet Bas (temiz) | 99,3 → 99,9 | 99,5 → 100 | %1,6 → %0,0 | %1,6 → %0,0 | %11,4 → %1,6 | 73 → 0 |
+| Kızılcıklar Alto | 85,5 → 92,0 | 90,2 → 95,1 | %11,2 → %3,4 | %7,8 → %2,6 | %38,8 → %25,7 | 182 → 0 |
+| Kızılcıklar Soprano | 57,0 → 61,1 | 61,1 → 64,1 | %35,8 → %27,6 | %32,8 → %26,8 | %67,2 → %65,3 | 154 → 0 |
+| Kızılcıklar Bas | 57,0 → 65,6 | 67,4 → 76,0 | %37,0 → %23,4 | %29,2 → %17,8 | %69,4 → %61,3 | 174 → 0 |
+
+- Aynı perdeli ardışık nota çiftleri: Bisiklet 73 (36'sı ölçü çizgisini aşıyor, yani OMR'nin kaybettiği bağ adayı), Kızılcıklar 182, 154, 175. Hepsi artık tek birim. OMR modeli bağ bilgisini tahmin ediyor (`out_slurs`) ama `HomrModel` bu çıktıyı kullanmıyor; görüntüden bağ doğrulaması yapılmadı, puanlama aynı perdeli ardışık notaları zaten birleştirdiği için gerekmedi.
+- Hata yakalama (yeni ölçüt: hata birime eklenir): ±25'te 80 c ve üstü %98,5 (538/546), 10 c ölçüm payıyla (≥ 90 c) %99,0 (509/514); ±40'ta %97,8 ve %98,7. Bisiklet'te bütün hata türleri %100. Kaçanlar Kızılcıklar'da: arka plandaki partiler kayıtta doğru perdeyi tutuyor.
+- Ölçer belirsizliği (±100 c kaydırmada ölçülen merkezin beklenenden farkı, std): Bisiklet 1,8–2,1 c (hedef ≤ 5 c), Kızılcıklar Alto 11 c, Bas 24–28 c, Soprano 235–261 c (ölçer arka plandaki partilere kayıyor).
+- Ara denemeler: (1) aykırı ölçüm atılmadan: Bisiklet haksız ceza %2,4 (ölçü 63'teki üç Re3 tek birim; ortadaki notada ölçer bir oktav aşağı kaydı ve birimin ortalamasını çekti). (2) Hata ekleme birimi kullanılırken arka plan kuralı yalnız ilk notaya bakıyordu: hata yakalama %96,9; kural birimin bütün notalarına uygulanınca düzeldi.
+- Kızılcıklar'da haksız ceza ≤ %2 tutmuyor (ENGEL, PROGRESS): Görev 3'teki neden (arka plandaki öbür partiler, arka plan oranı 0,28–0,48) sürüyor. Temiz kayıtta (Bisiklet) şart tutuyor.

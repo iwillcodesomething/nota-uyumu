@@ -2,30 +2,38 @@
 
 > Görev 3 EK §1.4. Bu belge ürünün bir notayı nasıl değerlendirdiğini tanımlar. Testler ona bağlıdır: `GercekPuanTest` (gerçek kayıtlar), `CommonCoreTest`, `AudioCoreTest`. Kod: `core/.../Scoring.kt` (`ScoringSettings`, `Scorer.notaPuani`).
 
-## Bir nota nasıl değerlendirilir
+## Bir nota nasıl değerlendirilir (v2.5, Görev 4)
 
-1. Notanın başındaki kısa atak payı (notanın %20'si, en çok 120 ms) ve sonundaki 40 ms değerlendirilmez.
-2. Kalan sürede mikrofonun ölçtüğü perdelerin **medyanı** alınır. Vibratonun uçları ceza getirmez, çünkü kulak da vibratolu sesi orta perdesinde duyar.
-3. Şarkıcının genel akort kayması (son ±6 saniyede) düşülür. Kayma yalnız tolerans içindeki (±35 cent) ölçümlerden hesaplanır ve en çok ±45 cent olabilir (Karar #3).
-4. Rubato payı: notanın ilk ve son 150 ms'sinde önceki ya da sonraki notanın perdesinde kalan ölçümler sayılmaz. Bu ölçümler ne doğru ne yanlış sayılır.
-5. Notanın en az %60'ı sesliyse sessiz anlar (ünsüz, nefes) hata sayılmaz. Daha azı sesliyse eksik kısım puanı orantılı düşürür.
+1. **Puanlama birimi.** Notalar tek tek değil, birim olarak puanlanır. Bir birim şunları bir arada tutar:
+   - aralıksız ardışık aynı perdeli notalar (bağ ve legato zinciri; OMR bağı okuyamasa da, ölçü çizgisini aşanlar dâhil),
+   - 150 ms'den kısa notalar (tek başına güvenilir ölçülemez; komşusuyla birleşir),
+   - söz varsa aynı heceye düşen notalar (melizma).
+   Birimdeki bütün notalar aynı sonucu (aynı rengi) alır. Kod: `Scorer.birimler`.
+2. Birimin başındaki kısa atak payı (birimin %20'si, en çok 120 ms) ve sonundaki 40 ms değerlendirilmez.
+3. **Merkez perde.** Kalan süredeki ölçümlerden baştaki ve sondaki geçişler (portamento: birimin ortancasından 50 centten uzak ölçümler) atılır. Aradaki aykırı ölçümler (ortancadan 100 centten uzak; ölçerin kısa oktav ya da harmonik sıçramaları) de atılır. Kalanların uçlardan %10 kırpılmış ortalaması birimin merkez perdesidir: vibrato ortalanır. Birim bu tek değerle puanlanır; kare kare isabet oranı kullanılmaz. Birimin tamamı bir oktav kaymışsa ortanca da oradadır, oktav hatası yine yakalanır (K-018).
+4. Şarkıcının genel akort kayması (son ±6 saniyede) düşülür. Kayma yalnız tolerans içindeki ölçümlerden hesaplanır ve en çok ±45 cent olabilir (Karar #3).
+5. Zamanlama (rubato) payı birimin uzunluğuyla orantılıdır: sürenin %25'i, en az 50 ms, en çok 150 ms. Bu payda önceki ya da sonraki birimin perdesinde kalan ölçümler sayılmaz.
+6. Birimin en az %60'ı sesliyse sessiz anlar (ünsüz, nefes) hata sayılmaz. Daha azı sesliyse eksik kısım puanı orantılı düşürür.
 
 ## Sapma sınıfları
 
-| Sapma (medyan, akort kayması düşülmüş) | Sınıf | Ürün davranışı | Nota puanı | Hedef |
-|---|---|---|---|---|
-| ≤ 35 cent | Doğru | yeşil | 1 | haksız ceza ≤ %1 |
-| 35–80 cent | Sınır | sarı, "biraz pes/tiz" | 1'den 0,5'e doğrusal | ayrıca raporlanır; sarı ya da kırmızı gösterilme oranı ≥ %90 |
-| ≥ 80 cent, yanlış nota | Hata | kırmızı | 0 | ≥ %99 yakalanır |
-| Oktav farkı | Oktav | varsayılan: hata, "bir oktav aşağıda söyledin" (K-018). "Oktav farkını affet" açıksa doğru sayılır | 0 (affet açıksa 1) | varsayılan ayarda ≥ %99 yakalanır |
+Tolerans koro hocalarının standardına göre varsayılan **±25 cent**; ayarlardan "Rahat (±40)" seçilebilir. Kırmızı eşiği toleransla ölçeklenir (tolerans × 80/35), ama hiçbir ayarda 80 centi aşmaz.
 
-- **Yanlış sayılma:** nota puanı < 0,5. **Tam doğru (yeşil):** nota puanı 1. Sınırdaki bir nota yanlış sayılmaz ama tam puan da almaz.
-- Canlı gösterge aynı eşikleri kullanır: `Scorer.grade` (≤ 35 yeşil, < 80 sarı, ≥ 80 kırmızı).
-- Eser puanı, değerlendirilen notaların süreyle ağırlıklı ortalamasıdır (× 100).
+| Sapma (merkez perde, akort kayması düşülmüş) | ±25 (Normal, varsayılan) | ±40 (Rahat) | Nota puanı |
+|---|---|---|---|
+| Doğru (yeşil) | ≤ 25 cent | ≤ 40 cent | 1 |
+| Sınır (sarı, "biraz pes/tiz") | 25–57 cent | 40–80 cent | 1'den 0,5'e doğrusal |
+| Hata (kırmızı) | ≥ 57 cent | ≥ 80 cent | 0 |
+| Oktav farkı | varsayılan hata (K-018); "Oktav farkını affet" açıksa doğru | aynı | 0 (affet açıksa 1) |
+
+- **80 cent ve üstü hiçbir ayarda yeşil gösterilmez** (tolerans, oktav affı ve akort kayması ayarlarının bütün birleşimlerinde; test: `PuanlamaBirimTest.seksenCentVeUstuHicbirAyardaYesilDegil`, canlı gösterge dâhil).
+- **Yanlış sayılma:** nota puanı < 0,5. **Tam doğru (yeşil):** nota puanı 1.
+- Canlı gösterge aynı eşikleri kullanır (`Scorer.grade`).
+- Eser puanı, değerlendirilen birimlerin süreyle ağırlıklı ortalamasıdır (× 100).
 
 ## Puan verilmeyen durumlar
 
-- Hoparlörle çalışmada kalibrasyon gürültülü oda ya da "yüksek ses + yankılı salon" bulursa o oturumda puan verilmez (K-017, `docs/HOPARLOR.md`).
+- Hoparlörle puanlama kapalı (K-024). Kulaklık yoksa "Eşliksiz söyle": başlangıç notasından sonra uygulama susar, mikrofon yalnız koristi duyar ve normal puanlanır. Eski hoparlör modu yalnız deneysel bayrakla açılır (`docs/HOPARLOR.md`).
 - Hizalama güveni düşük ölçüler puana katılmaz ve nota şeridinde gri görünür: "Kayıt burada notaya tam oturmadı" (GOREV-3-EK §2.1, DoD 8). Güven, kayıtla hazırlanan eserde ölçü başına hesaplanır (`align.HizalamaGuveni`, eşik `OlcuGuveni.ESIK` = 0,88; ölçüm `docs/olcumler/guven.json`). Sonuçta "değerlendirilen ölçü oranı" yazar (`PerformanceReport.degerlendirilenOlcuOrani`). Çalışılan aralıktaki bir bölümün (iki form sıçraması arası) yarısından çoğu güvensizse uygulama kaydı ve formu kontrol etmeyi önerir. Hoparlör oranı (`evaluatedRatio`) bundan ayrıdır: güvensiz ölçüler puanın gösterilmesini engellemez.
 - Notanın %40'ından fazlası güvenle değerlendirilemiyorsa (hoparlör sesi baskın) nota "değerlendirilemedi" sayılır.
 
@@ -34,11 +42,10 @@
 - **Referans:** parti kayıtları "doğru söylenmiş" sayılmadan önce nota nota hakemden geçer (`Hakem`, EK §1.3). Hakem kayıtta yazılı perdenin harmonik enerjisine bakar ve perde ölçerden bağımsızdır. Puan yalnız kaydın notaya uyduğu doğrulanmış notalarda hesaplanır. Kaydı söyleyenin farklı söylediği notalar (`KAYIT_SAPMASI`) ölçümden çıkarılır ve sayıları raporlanır.
 - **Hata ekleme:** doğrulanmış ve doğru sayılan notalara kaydın kendisinde bölgesel perde kaydırma uygulanır (süre korunur). Türler: ±40, ±60 cent (sınır); ±100, ±200, ±300 cent ve diyatonik yanlış nota (hata); ±1200 cent (oktav).
 
-## Ölçüm belirsizliği ve hata yakalama ölçütü (karar bekliyor)
+## Ölçüm belirsizliği ve hata yakalama ölçütü (karar verildi, Görev 4 §0.1)
 
-Ölçer bir notanın sapmasını yaklaşık ±10 cent belirsizlikle bulur (gerçek kayıtlarda, aynı nota hata eklenmeden ve eklendikten sonra ölçülerek görüldü; kaydırma aracının kendisi 1 centten iyi doğrulandı: `KaydirmaDogrulukTest`). Bu yüzden 80 centlik çizginin hemen üstündeki notaların bir kısmı sarı görünür. Ürünün eşikleri değişmez. Hata yakalama ölçütünün iki tanımı da raporlanır:
+Ölçer, tutulan bir notanın merkez perdesini temiz kayıtta yaklaşık 2 centlik belirsizlikle bulur (Bisiklet Bas, ±100 centlik kaydırmada ölçülen merkezin beklenenden farkının standart sapması 1,8–2,1 c; hedef ≤ 5 c). Öbür partilerin de duyulduğu alıştırma kayıtlarında belirsizlik büyür (Kızılcıklar Alto 11 c), çünkü ölçer arka plandaki seslere kayabilir.
 
-- 80 cent ve üstü (sözleşmenin harfiyen tanımı),
-- 90 cent ve üstü (10 centlik ölçüm payıyla; sınır için 45–70 cent).
+Hata yakalama ölçütü için **10 centlik ölçüm payı kabul edildi** (Ekrem, 01.12.2026): DoD'a esas olan, 90 cent ve üstü hataların yakalanma oranıdır; sınır için 45–70 cent. Ürünün eşikleri bundan etkilenmez ve 80 cent ve üstü hiçbir ayarda yeşil gösterilmez. Harfiyen tanım (80 cent ve üstü) da her ölçümde ayrıca raporlanır.
 
-Hangisinin DoD'a esas olacağı Ekrem'in kararıdır (PROGRESS, "EKREM'İN KARARI GEREKİYOR"). Hata ekleme testinde, kayıtta öbür partiler de duyulduğu için notada aynı anda aynı perdeyi söyleyen başka parti olan notalar kullanılmaz: arka plandaki ses doğru perdeyi kayıtta tutar ve eklenen hata ölçülemez.
+Hata ekleme testinde hata, notanın birimine (bağ, legato, melizma) uygulanır; birim tek nota sayılır. Kayıtta öbür partiler de duyulduğu için, birimin herhangi bir notasında aynı anda aynı perdeyi söyleyen başka parti varsa o birim kullanılmaz.
