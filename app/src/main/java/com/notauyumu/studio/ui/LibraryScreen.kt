@@ -133,15 +133,21 @@ fun LibraryScreen(vm: AppViewModel) {
                 Text(stringResource(R.string.kitaplik_ac), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { takePhoto() }, modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
+            // Büyük yazıda iki düğme yan yana sığmaz (kelime bölünür): alt alta
+            val buyukYazi = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+            val fotoDugme: @Composable (Modifier) -> Unit = { m ->
+                OutlinedButton(onClick = { takePhoto() }, modifier = m.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
                     Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_fotograf_cek))
                 }
+            }
+            val galeriDugme: @Composable (Modifier) -> Unit = { m ->
                 OutlinedButton(
                     onClick = { gallery.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
+                    modifier = m.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
                 ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_galeriden)) }
             }
+            if (buyukYazi) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { fotoDugme(Modifier.fillMaxWidth()); galeriDugme(Modifier.fillMaxWidth()) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { fotoDugme(Modifier.weight(1f)); galeriDugme(Modifier.weight(1f)) }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = { audioPicker.launch(arrayOf("audio/*")) },
