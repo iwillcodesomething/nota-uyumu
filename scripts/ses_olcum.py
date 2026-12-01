@@ -135,3 +135,49 @@ def olc(eserler_haritasi):
 if __name__ == "__main__":
     from gercek_olcum import ESERLER
     print(json.dumps(olc(ESERLER), ensure_ascii=False, indent=1))
+
+
+# ---------------------------------------------------------------- §3, §5, §6 özetleri (yalnız sayılar)
+
+EK3_JSON = os.path.join(KOK, "docs", "ek3-olcumler.json")
+
+
+def _p(x, q):
+    x = sorted(x)
+    return x[int((len(x) - 1) * q)] if x else None
+
+
+def ozetle():
+    """testdata-ozel/cikti/{tempo-gercek,puan-gercek,hoparlor-gercek}.json → docs/ek3-olcumler.json (yalnız sayılar ve dosya adları)."""
+    out = {}
+    c = os.path.join(OZEL, "cikti")
+    an = {}
+    if os.path.exists(os.path.join(c, "ses-analiz.json")):
+        an = {k["kayit"]: k for k in json.load(open(os.path.join(c, "ses-analiz.json")))["kayitlar"]}
+    t = os.path.join(c, "tempo-gercek.json")
+    if os.path.exists(t):
+        kay, gr = [], {}
+        for k in json.load(open(t))["kayitlar"]:
+            farkli = (an.get(k["kayit"], {}).get("aciklanmayan") or 0) >= 0.12
+            grup = "tek/birkaç parti" if k["tekParti"] else "tutti/piyanolu"
+            satir = {"kayit": k["kayit"], "grup": grup, "farkliDuzenleme": farkli, "bolumler": []}
+            for b in k["bolumler"]:
+                h = b["hatalar"]
+                satir["bolumler"].append({"tur": b["tur"], "olcu": b["olcu"], "n": len(h), "medyan": _p(h, .5), "p95": _p(h, .95),
+                                          "ellimsIcinde": (sum(1 for x in h if x <= 50) / len(h)) if h else None,
+                                          "fermataSonrasiMedyan": _p(b["sonra"], .5) if b.get("sonra") else None})
+                for anahtar in [(b["tur"], grup), (b["tur"], "hepsi")] + ([(b["tur"], grup + ", aynı düzenleme")] if not farkli else []):
+                    gr.setdefault(anahtar, []).extend(h)
+                if b.get("sonra"):
+                    gr.setdefault(("fermata sonrası", "hepsi"), []).extend(b["sonra"])
+            kay.append(satir)
+        out["tempo"] = {"kayitlar": kay, "toplu": [{"bolum": a, "grup": g, "n": len(h), "medyan": _p(h, .5), "p95": _p(h, .95),
+                                                     "ellimsIcinde": sum(1 for x in h if x <= 50) / len(h) if h else None} for (a, g), h in sorted(gr.items())]}
+    p = os.path.join(c, "puan-gercek.json")
+    if os.path.exists(p):
+        out["puan"] = json.load(open(p))
+    h = os.path.join(c, "hoparlor-gercek.json")
+    if os.path.exists(h):
+        out["hoparlor"] = json.load(open(h))["satirlar"]
+    json.dump(out, open(EK3_JSON, "w"), ensure_ascii=False, indent=1)
+    return out
