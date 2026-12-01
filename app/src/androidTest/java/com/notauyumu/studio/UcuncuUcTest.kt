@@ -186,11 +186,54 @@ class UcuncuUcTest {
         assertEquals(parti.id, bulunan)
         val k = lib.partRecordings(Library.DEMO_ID).single()
         assertEquals(parti.id, k.lineId)
-        assertTrue("süre ${k.samples.size / 22050.0} / ${s.durationSec}", kotlin.math.abs(k.samples.size / 22050.0 - s.durationSec) < 1.5)
+        // Görev 4 B: ilk parti kaydı ekseni kurar; kayıt gerilmez, eser kaydın zamanını izler
+        val calinan = lib.calinacak(Library.DEMO_ID).first
+        val kayitSn = k.samples.size / 22050.0
+        assertTrue("süre ${calinan.durationSec} / $kayitSn", kotlin.math.abs(calinan.durationSec - kayitSn) < 0.01 * kayitSn + 0.05)
         val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "Parti", withAudio = true)
         val e = lib.import(Uri.fromFile(pkt))
         assertEquals(listOf(parti.id), lib.partRecordings(e.id).map { it.lineId })
         lib.delete(e.id); lib.deletePartRecordings(Library.DEMO_ID)
+    }
+
+    /**
+     * Görev 4 B (DoD 5): Ekrem'in akışı, notanın temposu kayıttan farklıyken (Kızılcıklar: nota 90, kayıt ~146). Bas
+     * kaydı 1,6 kat hızlı eklenir, "Dinle" (kayıt + sentez, %100) gerçek zamanla çalınır: eser zamanı duvar saatiyle aynı
+     * hızda ilerlemeli (±%1), çalma süresi kayıt süresine eşit olmalı (±%1, ses çıkışı gecikmesi payıyla).
+     */
+    @Test fun t18_dinleKayitHizindaCalar() {
+        lib.deletePartRecordings(Library.DEMO_ID)
+        val s = demo()
+        val parti = s.lines[3]
+        val f = wav("bas-hizli.wav", render(s.copy(lines = listOf(parti)).scaled(1.6)))
+        timed("bas kaydı ekleme") { lib.addPartRecording(Library.DEMO_ID, Uri.fromFile(f), parti.id) { _, _ -> } }
+        try {
+            val (score, _) = lib.calinacak(Library.DEMO_ID)
+            val kayitlar = lib.partRecordings(Library.DEMO_ID)
+            val kayitSn = kayitlar.single().samples.size / 22050.0
+            val from = score.measures.first().startSec; val until = score.measures.last().endSec
+            val mix = MixSettings(ownGain = 0.9f, backingGain = 0.7f, metronome = false, countIn = true)
+            // Dinle: kaydı olan bas partisinin sentezi susar (AppViewModel.beginSession gibi)
+            val arr = ArrangementBuilder.build(score.copy(lines = score.lines.map { if (it.id == parti.id) it.copy(notes = emptyList()) else it }), s.lines[0].id, mix, from, until)
+            val e = PracticeEngine(arr, mix, listenToMic = false, latencySec = 0.0, backingFrom = from, backingUntil = until, partiKayitlari = kayitlar)
+            val t0 = System.nanoTime()
+            e.start()
+            Thread.sleep((arr.countInSec * 1000).toLong() + 2000)
+            val a0 = e.scoreTimeSec(); val w0 = System.nanoTime()
+            Thread.sleep(((until - from) * 1000).toLong() - 4000)
+            val a1 = e.scoreTimeSec(); val w1 = System.nanoTime()
+            while (!e.finished && System.nanoTime() - t0 < ((arr.lengthSec + 5) * 1e9).toLong()) Thread.sleep(20)
+            val toplam = (System.nanoTime() - t0) / 1e9
+            e.stop()
+            val hiz = (a1 - a0) / ((w1 - w0) / 1e9)
+            val calma = toplam - arr.countInSec - 0.3
+            log("dinle: eser ${score.tempoBpm.toInt()} vuruş/dk, kayıt %.2f sn, eser %.2f sn, çalma %.2f sn (oran %.4f), eser zamanı hızı ×%.4f, hata=${e.failure}"
+                .format(kayitSn, until - from, calma, calma / kayitSn, hiz))
+            assertEquals(null, e.failure)
+            assertEquals(1.0, (until - from) / kayitSn, 0.01)
+            assertEquals(1.0, hiz, 0.01)
+            assertEquals(kayitSn, calma, 0.01 * kayitSn + 0.4)
+        } finally { lib.deletePartRecordings(Library.DEMO_ID) }
     }
 
     @Test fun t09_koroPaketiGidisDonus() {
