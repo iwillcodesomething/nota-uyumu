@@ -47,7 +47,7 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i b7fb15f (2026-12-01)._
 **EK §1 durumu (2c134b8 sonrası):**
 - Puan (hakemle doğrulanmış notalar): Bisiklet Bas 99,5; Kızılcık Alto 89,8, Bas 66,7, Soprano 59,9. Hakeme göre notaların çoğu kayıtta doğru söyleniyor (Soprano 366/397); düşük puan ölçerin arka plandaki öbür partilere kaymasından ("ölçer alt/üst harmoniğe kaydı" ve "kısa/ünsüz"). Sonraki iş: perde ölçerin çok sesli arka planda dayanıklılığı.
 - Hata yakalama (PUANLAMA.md sınıfları): hata %98,3 (hedef 99), oktav %99,4, sınırda sarı/kırmızı %92,5.
-- Tempo doğru verisi: kök neden (bağlı notanın girişi aynı perdeli sonraki notaya atanıyordu) giderildi (02a7faa). Ortanca tek parti 42,8 ms, tutti 55 ms; %95 tek parti 528,5 ms, tutti 749,5 ms; kaçırma %11,59 / %21,28. Kuyruk incelenecek; yöntem bitene kadar tempo "belirsiz" (son.json).
+- Tempo doğru verisi: iki kök neden giderildi (aynı perdeli komşu, perde baskınlığı); güncel sayılar aşağıdaki J'entends bloğunda ve son.json'da. Tempo "belirsiz".
 - Hoparlör (gerçek kayıt) hâlâ geçersiz: kulaklık referansı düşük (Alto 54, Soprano 39), çünkü puanlama sorunu önce çözülmeli (EK §4.2 sırası).
 
 **EK §2.2–2.4, J'entends (dal `jentends`; OMR önbelleği `SKOR_DIZIN=skor-g3j`, ölçü uzunluğu düzeltmesinden sonra yeniden okundu):**
