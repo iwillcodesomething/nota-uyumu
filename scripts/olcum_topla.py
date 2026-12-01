@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Görev 3 EK §1.1: bütün gerçek ölçümleri tek dosyada topla, önceki en iyiyle karşılaştır.
 
-Girdi: testdata-ozel/cikti/{form-okuma,ses-analiz,tempo-gercek,puan-gercek,hoparlor-gercek}.json
+Girdi: testdata-ozel/cikti/{form-okuma,ses-analiz,tempo-gercek,puan-gercek,hoparlor-gercek,guven}.json
        (yerel testlerin çıktıları; yalnız sayılar ve dosya adları içerir).
 Çıktı: docs/olcumler/son.json (repoya girer: yalnız sayılar ve dosya adları).
 En iyi: docs/olcumler/en-iyi.json. Bir ölçüt en iyiden toleransın ötesinde kötüleşirse çıkış kodu 1 ve hangi
@@ -85,7 +85,32 @@ def topla():
             o["hoparlor_kacirma_en_kotu"] = olcut(round(100 * max(r["yanlisDogru"] for r in pv), 1), 1, "en_cok", "%", 0.5, "7")
             o["hoparlor_kapsama_en_dusuk"] = olcut(round(100 * min(r["kapsama"] for r in pv), 1), 90, "en_az", "%", 1.0, "7")
             o["hoparlor_puan_farki_en_kotu"] = olcut(round(max(r["puanFarki"] for r in pv), 1), 5, "en_cok", "puan", 0.5, "7")
+    g = oku("guven.json") or oku_docs("guven.json")
+    if g and g.get("secilen"):
+        sec, cv, kay = g["secilen"], g.get("caprazDogrulama", {}), g.get("kaynaklar", {})
+        gy = kay.get("gercek-yanlis", {})
+        o["hizalama_guveni_yanlis_guvenilir"] = olcut(round(100 * sec["yanlisGuvenilirOrani"], 2), 1, "en_cok", "%", 0.2, "8",
+                                                    esik=sec["esik"], n=g["n"]["yanlis"],
+                                                    capraz_dogrulama=round(100 * cv.get("yanlisGuvenilirOrani", 0), 2),
+                                                    gercek_yanlis=f"{gy.get('guvenilir', 0)}/{gy.get('n', 0)}",
+                                                    ayrinti="yanlış hizalanmış ölçülerin çoğu bilerek bozulmuş (yapay); gerçek olanlar ayrıca yazılı")
+        # Örneklem içi değer tutsa da çapraz doğrulama ya da yalnız gerçek yanlış hizalanmış ölçüler hedefi aşıyorsa "tuttu" denmez
+        m = o["hizalama_guveni_yanlis_guvenilir"]
+        gercek_oran = 100.0 * gy.get("guvenilir", 0) / max(1, gy.get("n", 0))
+        if m["capraz_dogrulama"] > m["hedef"] or gercek_oran > m["hedef"]:
+            m["karar"] = (f"belirsiz: çapraz doğrulamada %{m['capraz_dogrulama']:g}, gerçek yanlış hizalanmış "
+                          f"{gy.get('n', 0)} ölçünün {gy.get('guvenilir', 0)} tanesi güvenilir").replace(".", ",")
+        o["hizalama_guveni_kapsama"] = olcut(round(100 * sec["kapsama"], 1), 0, "en_az", "%", 1.0, "8", rapor=True,
+                                           n=g["n"]["dogru"], capraz_dogrulama=round(100 * cv.get("kapsama", 0), 1))
     return o
+
+
+def oku_docs(ad):
+    p = os.path.join(OLCUM, ad)
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def tuttu(m):
