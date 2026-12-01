@@ -318,6 +318,8 @@ fun PieceScreen(vm: AppViewModel) {
         }
     }
 
+    vm.soyleSorusu?.let { SoyleSorusuDialog(vm, it) }
+
     if (showShare) ShareDialog(vm, piece.entry, onDismiss = { showShare = false })
 
     if (confirmDelete) AlertDialog(
@@ -326,6 +328,41 @@ fun PieceScreen(vm: AppViewModel) {
         text = { Text(stringResource(R.string.silme_metni, score.title)) },
         confirmButton = { TextButton(onClick = { confirmDelete = false; vm.deletePiece(piece.entry) }) { Text(stringResource(R.string.sil), color = Palette.Miss) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.vazgec)) } },
+    )
+}
+
+/**
+ * K-024: kulaklık takılı değilken (ya da anlaşılamadığında) Söyle iki yol sunar: kulaklık tak (algılanınca başlar)
+ * ya da eşliksiz söyle (başlangıç notası, sonra sessizlik ve görsel vuruş).
+ */
+@Composable
+private fun SoyleSorusuDialog(vm: AppViewModel, soru: SoyleSorusu) {
+    AlertDialog(
+        onDismissRequest = vm::soyleSorusunuKapat,
+        title = { Text(stringResource(if (soru.belirsiz) R.string.soyle_soru_baslik_belirsiz else R.string.soyle_soru_baslik)) },
+        text = {
+            Column {
+                Text(stringResource(if (soru.bekliyor) R.string.kulaklik_bekleniyor else R.string.soyle_soru_metni), style = MaterialTheme.typography.bodyLarge)
+                if (!soru.bekliyor) {
+                    Spacer(Modifier.height(8.dp))
+                    SwitchRow(stringResource(R.string.esliksiz_akor), vm.esliksizAkor) { vm.esliksizAkorAyarla(it) }
+                }
+            }
+        },
+        confirmButton = {
+            if (soru.bekliyor) Button(
+                onClick = { vm.soyleSecildi(SoyleYolu.KULAKLIK) }, modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+            ) { Text(stringResource(R.string.basla)) }
+            else Button(
+                onClick = { vm.soyleSecildi(SoyleYolu.ESLIKSIZ) }, modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+            ) { Text(stringResource(R.string.esliksiz_soyle)) }
+        },
+        dismissButton = {
+            if (soru.bekliyor) TextButton(onClick = vm::soyleSorusunuKapat, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.vazgec)) }
+            else OutlinedButton(onClick = vm::kulaklikTak, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.kulaklik_tak)) }
+        },
     )
 }
 
