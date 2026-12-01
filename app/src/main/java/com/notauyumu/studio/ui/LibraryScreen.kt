@@ -322,7 +322,9 @@ private fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             context.getString(R.string.hakkinda_metni, vm.surum) +
                 context.assets.open("basic-pitch/NOTICE.txt").bufferedReader().readText() +
                 context.getString(R.string.hakkinda_onnx) +
-                context.assets.open("basic-pitch/LICENSE.txt").bufferedReader().readText()
+                context.assets.open("basic-pitch/LICENSE.txt").bufferedReader().readText() +
+                context.getString(R.string.hakkinda_diger) +
+                context.assets.open("lisans/OFL-atkinson.txt").bufferedReader().readText()
         }.getOrDefault(context.getString(R.string.hakkinda_okunamadi))
     }
     AlertDialog(

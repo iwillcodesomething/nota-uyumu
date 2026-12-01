@@ -21,6 +21,8 @@ done
 export GERCEK_SES=1 SKOR_DIZIN="${SKOR_DIZIN:-skor-g3e}"
 GUNLUK=testdata-ozel/cikti/tam-olcum.log; : > "$GUNLUK"
 kos() { echo "== $1"; ./gradlew :core:jvmTest --tests "*$1*" --rerun -i >> "$GUNLUK" 2>&1 || { echo "$1 başarısız (ayrıntı: $GUNLUK)"; exit 1; }; }
+echo "== Sentetik testler (çekirdek JVM ve JS)"
+./gradlew :core:jvmTest :core:jsTest >> "$GUNLUK" 2>&1 || { echo "Sentetik testler başarısız (ayrıntı: $GUNLUK)"; exit 1; }
 [ "$OMR" = 1 ] && python3 scripts/gercek_olcum.py --etiket "${ETIKET:-tam ölçüm}"
 [ "$HIZLI" = 1 ] || kos GercekSesTest
 kos FormOkumaTest
