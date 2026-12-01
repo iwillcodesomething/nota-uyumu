@@ -28,13 +28,13 @@
 | E1 | **Ek görev 1 — .nuk akışı** (`docs/GOREV-2-EK.md` §1): WhatsApp (Android, `application/octet-stream`) ve iPhone (Safari, Dosyalar, PWA) yolunda paket uçtan uca açılır; okunaklı uzantı, eski .nuk açılmaya devam eder; "Gruptan gelen dosyayı nasıl açarım" yardımı; emülatör + WebKit testi | | **yapıldı** (K-016): `.notauyumu`, eski `.nuk` açılır, yardım (Android + web), paylaşım metni; Playwright 3 uzantı testi, emülatör WhatsApp intent testi (t13) |
 | E2 | **Ek görev 2 — hoparlörle puanlama** (§2): katmanlar 2.1–2.6; değerlendirilen notalarda haksız ceza ≤ %1, yanlışı doğru sayma ≤ %1, puan farkı medyan ≤ 2 / %95 ≤ 5, kapsama ≥ %90 (unison/oktav hariç); her katman için ayrı önce/sonra; iki telefonlu test dosyası + CIHAZ-KONTROL adımları + sonucu dışa aktarma; güvenilmezse puan yok | | **yapıldı** (`docs/HOPARLOR.md`, K-017): ürün zinciri 2.1+2.2+2.3+2.5; gerçekçi koristte puan verilen tüm koşullarda hedefler tutuyor (haksız ceza ≤ %0,1, yanlışı doğru sayma %0, fark 0,3 / 3,0, kapsama %100); gürültülü ortam, yankılı salon + yüksek ses, ses yolu değişimi, değerlendirilen < %50 → puan yok (2.9); zorlama karışımında yanlışı doğru sayma %1,8–2,1 ve fark %95 6–8 (akort affı, Ekrem'in kararı #3); 2.4 yazıldı/ölçüldü, ürüne bağlanmadı; iki telefonlu test D1–D9 + CSV (işlemci yükü dâhil) |
 | E3 | Ek görev raporu (§3): .nuk değişikliği ve hoparlör güvenilirliği sade dille | | başlamadı |
-| G3.1 | **Ek görev 3** (`docs/GOREV-2-EK3.md`) — ses envanteri: manifest (SHA-256, süre, hız, kanal), her ses PDF'iyle içerikten eşleşti; tür, parti(ler), ton farkı, kapsanan ölçüler, tempo; uygulamada otomatik özet + düzeltme | | başlamadı (PR + APK sonrası) |
-| G3.2 | Ölçüm düzeneği: eserin tamamında kayıtla uyum; başsız "Eser hazırla" ile elle düzeltme yükü **≤ %1**; doğru nota her eserde **≥ 32 ölçü** | | başlamadı |
-| G3.3 | Tempo (DoD 4) gerçek kayıtla: her kayıtta ≥ 3 bölüm (düz, rit./accel., fermata), çapraz doğrulanmış başlangıçlar; medyan ≤ 60 ms, %95 ≤ 150 ms; tek parti ve tutti ayrı; orijinal tempo %50/70/100 uçtan uca | | başlamadı |
-| G3.4 | Ayrı parti kayıtları: her kayıt kendi partisine hizalı, pakette parti kayıtları (geriye uyumlu), dinlemede kendi parti gerçek kayıttan, hoparlörde kendi kayıt hariç; ortak zaman ekseni | | başlamadı |
-| G3.5 | Puanlama gerçek kayıtla: doğru kayıt **≥ 95 puan**; enjekte hataların **≥ %99**'u yanlış sayılır; haksız ceza nedenleri sınıflı | | başlamadı |
-| G3.6 | Hoparlör deneyine gerçek kayıtlar (çalan: tutti/piyano/diğer partiler; korist: parti kaydı + hatalı kopyalar) | | başlamadı |
-| G3.7 | Rapor (sade dille) | | başlamadı |
+| G3.1 | **Ek görev 3** (`docs/GOREV-2-EK3.md`) — ses envanteri: manifest (SHA-256, süre, hız, kanal), her ses PDF'iyle içerikten eşleşti; tür, parti(ler), ton farkı, kapsanan ölçüler, tempo; uygulamada otomatik özet + düzeltme | **yapıldı**: 10 kayıt içerikten doğru esere eşleşti (en yakın rakip farkı ≥ 0,11); tür (tek parti / birkaç parti / öne çıkarılmış partili çalışma kaydı / parti + piyano), partiler, ton farkı, ölçü yolu, tempo değişimleri, farklı düzenleme uyarısı; uygulamada özet + parti/ton düzeltme penceresi (JVM + emülatör testi). Tablo: GERCEK-TEST-SONUCLARI "Ses envanteri" |
+| G3.2 | Ölçüm düzeneği: eserin tamamında kayıtla uyum; başsız "Eser hazırla" ile elle düzeltme yükü **≤ %1**; doğru nota her eserde **≥ 32 ölçü** | **yapıldı**: elle düzeltme Bisiklet %0,95 (3/316), J'entends %0 (0/202), Kızılcık %0 (0/517); doğru nota Bisiklet 1–32, J'entends 1–20+86–97, Kızılcık 1–26 (eserin tamamı; sayfalar gözle incelendi, iki OMR hatası bulundu). Eserin tamamında kayıtla uyum tablosu |
+| G3.3 | Tempo (DoD 4) gerçek kayıtla: her kayıtta ≥ 3 bölüm (düz, rit./accel., fermata), çapraz doğrulanmış başlangıçlar; medyan ≤ 60 ms, %95 ≤ 150 ms; tek parti ve tutti ayrı; orijinal tempo %50/70/100 uçtan uca | **kısmen**: medyan 22 ms (hedef ≤ 60 ✓), %95 tutti/piyanolu 163 ms, tek partili 500 ms (✗); fermata sonrası 17 ms. İyileştirme: başlangıç oturtma eşiği 0,3 → 0,5 (ölçümle); pencere denemeleri geri alındı. Kalan: çok tekrarlı (Kızılcık) kayıtlarda hizalama kayıyor (ENGEL). Orijinal tempo %100/70/50: Bisiklet Bas 99,0 / 99,1 / 99,1 puan |
+| G3.4 | Ayrı parti kayıtları: her kayıt kendi partisine hizalı, pakette parti kayıtları (geriye uyumlu), dinlemede kendi parti gerçek kayıttan, hoparlörde kendi kayıt hariç; ortak zaman ekseni | **yapıldı**: ParcaKaydi (partisine eşle, ölçü ölçü ortak eksene ger; sentetik doğrulama medyan 5 ms); Android: parti kaydı ekle/kaldır, dinlerken her parti kendi kaydından, hoparlörde kendi kayıt hariç, kaydı olan partinin sentezi susar; paket (biçim değişmedi) dışa/içe; web oynatıcı aynı kurallarla; testler: emülatör t16, Playwright |
+| G3.5 | Puanlama gerçek kayıtla: doğru kayıt **≥ 95 puan**; enjekte hataların **≥ %99**'u yanlış sayılır; haksız ceza nedenleri sınıflı | **kısmen**: temiz hizalanan kayıtta (Bisiklet Bas) 99,0 puan ✓, yarım ses/yanlış nota %100 yakalandı ✓ (oktav ürün kuralıyla affedilir; af kapalıyken 39/40). Kızılcık kayıtları 58–66 puan: hizalama sınırı (kanıt raporda). Haksız ceza nedenleri sınıflandı |
+| G3.6 | Hoparlör deneyine gerçek kayıtlar (çalan: tutti/piyano/diğer partiler; korist: parti kaydı + hatalı kopyalar) | **denendi, geçerli değil**: Kızılcık parti kayıtlarıyla deney koşuldu; kulaklıklı temel ölçüm bile 38 puan (hizalama sorunu), karşılaştırma zemini yok. İyi hizalanan ayrı parti kayıtlarıyla yinelenmeli |
+| G3.7 | Rapor (sade dille) | **yapıldı**: son rapor (sohbette) ve GERCEK-TEST-SONUCLARI |
 | 9 | Belgeler | | KARARLAR, OMR-ARASTIRMA, PAKET-BICIMI, THIRD_PARTY_NOTICES, kılavuzlar güncellenecek |
 
 ## Koro v1 (tamamlandı) — özet
@@ -43,7 +43,7 @@ PR #4 ve #5 ile `main`'e girdi; v2.2.38 imzalı APK yayımlandı. Koro Paketi (`
 
 ## Aktif iş
 
-E2 bitti. Sıradaki: PR → main, imzalı APK; sonra Ek görev 3.
+E2 ve Ek görev 3 bitti (bkz. G3). Sıradaki: PR → main, imzalı APK.
 
 ## Sıradaki adımlar
 
@@ -53,7 +53,7 @@ E2 bitti. Sıradaki: PR → main, imzalı APK; sonra Ek görev 3.
 
 ## Açık sorunlar / ENGEL
 
-- **ENGEL (tempo, DoD 4):** ölçüm şimdilik sentetik; Ekrem 10 kayıt verdi (`testdata-ozel/ses/`), gerçek ölçüm Ek görev 3'te.
+- **ENGEL (tempo, DoD 4, %95):** gerçek kayıtta medyan 22 ms tuttu; %95 tek partili kayıtlarda tutmuyor. Neden: kıtaları dolap ve D.S. ile çok tekrarlayan kayıtlarda (Kızılcık) ölçü yolu yer yer kayıyor; 3 deneme (pencere 0,08/0,25, eşik 0,2/0,5) ölçüldü, yalnız eşik 0,5 iyileştirdi. Sonraki: OMR'den tekrar/dolap/D.S. işaretlerini okuyup sıçramaları yalnız oralara izin vermek (SONRAKI-ADIMLAR).
 - **ENGEL (hoparlör, açık veri setleri):** Dagstuhl ChoirSet / Choral Singing Dataset / ESMUC indirilemiyor (zenodo 403). Gerçek kayıtlarla deney Ek görev 3 §6'da.
 - **ENGEL (hoparlör, zorlama karışımı):** yanlışı doğru sayma %1,8–2,1, puan farkı %95 6–8; 3 deneme ölçüldü ve geri alındı (`docs/HOPARLOR.md`). Neden puanlamanın akort affı; karar #3.
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.

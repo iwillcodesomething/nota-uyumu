@@ -18,130 +18,46 @@
    "tamami": false,
    "tekrar": 0,
    "yol": "7–77",
-   "tempo": 130.9,
+   "tempo": 132.3,
    "tempoDegisimleri": [
-    {
-     "bas": "7",
-     "bit": "7",
-     "tur": "yavaşlama",
-     "oran": 0.709677
-    },
-    {
-     "bas": "14",
-     "bit": "14",
-     "tur": "hızlanma",
-     "oran": 1.235955
-    },
     {
      "bas": "30",
      "bit": "30",
      "tur": "fermata/duraklama",
-     "oran": 0.595238
+     "oran": 0.569713
     },
     {
-     "bas": "31",
-     "bit": "31",
-     "tur": "hızlanma",
-     "oran": 1.375
-    },
-    {
-     "bas": "33",
-     "bit": "33",
-     "tur": "yavaşlama",
-     "oran": 0.820896
-    },
-    {
-     "bas": "35",
-     "bit": "37",
-     "tur": "yavaşlama",
-     "oran": 0.821139
-    },
-    {
-     "bas": "40",
+     "bas": "34",
      "bit": "41",
      "tur": "yavaşlama",
-     "oran": 0.767949
-    },
-    {
-     "bas": "43",
-     "bit": "43",
-     "tur": "hızlanma",
-     "oran": 1.208791
-    },
-    {
-     "bas": "46",
-     "bit": "46",
-     "tur": "hızlanma",
-     "oran": 1.157895
-    },
-    {
-     "bas": "49",
-     "bit": "50",
-     "tur": "hızlanma",
-     "oran": 1.266448
-    },
-    {
-     "bas": "51",
-     "bit": "51",
-     "tur": "yavaşlama",
-     "oran": 0.723684
-    },
-    {
-     "bas": "52",
-     "bit": "52",
-     "tur": "hızlanma",
-     "oran": 1.195652
+     "oran": 0.830095
     },
     {
      "bas": "54",
      "bit": "55",
      "tur": "hızlanma",
-     "oran": 1.324074
-    },
-    {
-     "bas": "56",
-     "bit": "56",
-     "tur": "yavaşlama",
-     "oran": 0.69797
+     "oran": 1.349569
     },
     {
      "bas": "65",
      "bit": "65",
      "tur": "fermata/duraklama",
-     "oran": 0.582011
-    },
-    {
-     "bas": "66",
-     "bit": "67",
-     "tur": "hızlanma",
-     "oran": 1.33667
+     "oran": 0.577031
     },
     {
      "bas": "68",
-     "bit": "68",
-     "tur": "yavaşlama",
-     "oran": 0.752394
-    },
-    {
-     "bas": "70",
-     "bit": "72",
-     "tur": "yavaşlama",
-     "oran": 0.816125
-    },
-    {
-     "bas": "75",
      "bit": "77",
      "tur": "yavaşlama",
-     "oran": 0.635451
+     "oran": 0.82488
     }
    ],
-   "aciklanmayan": 0.01,
+   "aciklanmayan": 0.008,
    "uyum": {
-    "Soprano · 1. porte": 0.76,
-    "Mezzosoprano · 2. porte": 0.74,
+    "Soprano · 1. porte": 0.73,
+    "Mezzosoprano · 2. porte": 0.73,
     "Alto · 3. porte": 0.96,
     "Tenor · 4. porte": 0.73,
-    "Bas · 5. porte": 0.78
+    "Bas · 5. porte": 0.77
    }
   },
   {
@@ -162,177 +78,81 @@
    "tamami": false,
    "tekrar": 0,
    "yol": "1–75",
-   "tempo": 119.0,
+   "tempo": 116.4,
    "tempoDegisimleri": [
     {
      "bas": "1",
      "bit": "6",
      "tur": "yavaşlama",
-     "oran": 0.509964
+     "oran": 0.535017
     },
     {
      "bas": "8",
      "bit": "9",
      "tur": "hızlanma",
-     "oran": 1.5125
+     "oran": 1.546013
     },
     {
-     "bas": "11",
-     "bit": "11",
-     "tur": "yavaşlama",
-     "oran": 0.775641
-    },
-    {
-     "bas": "12",
-     "bit": "12",
-     "tur": "hızlanma",
-     "oran": 1.5125
-    },
-    {
-     "bas": "14",
-     "bit": "14",
-     "tur": "hızlanma",
-     "oran": 1.227181
-    },
-    {
-     "bas": "16",
-     "bit": "18",
-     "tur": "hızlanma",
-     "oran": 1.477326
-    },
-    {
-     "bas": "19",
+     "bas": "15",
      "bit": "19",
-     "tur": "yavaşlama",
-     "oran": 0.780645
-    },
-    {
-     "bas": "20",
-     "bit": "20",
      "tur": "hızlanma",
-     "oran": 1.512501
+     "oran": 1.472217
     },
     {
-     "bas": "22",
-     "bit": "22",
-     "tur": "hızlanma",
-     "oran": 1.5125
-    },
-    {
-     "bas": "24",
-     "bit": "24",
-     "tur": "hızlanma",
-     "oran": 1.5125
-    },
-    {
-     "bas": "26",
-     "bit": "26",
-     "tur": "hızlanma",
-     "oran": 1.512501
-    },
-    {
-     "bas": "29",
+     "bas": "27",
      "bit": "30",
      "tur": "hızlanma",
-     "oran": 1.349793
-    },
-    {
-     "bas": "31",
-     "bit": "31",
-     "tur": "yavaşlama",
-     "oran": 0.765823
+     "oran": 1.250712
     },
     {
      "bas": "39",
      "bit": "40",
      "tur": "hızlanma",
-     "oran": 1.343629
+     "oran": 1.255287
     },
     {
      "bas": "41",
      "bit": "42",
      "tur": "yavaşlama",
-     "oran": 0.763475
+     "oran": 0.77583
     },
     {
      "bas": "43",
      "bit": "44",
      "tur": "hızlanma",
-     "oran": 1.5125
+     "oran": 1.531861
     },
     {
-     "bas": "46",
-     "bit": "46",
-     "tur": "yavaşlama",
-     "oran": 0.765823
-    },
-    {
-     "bas": "47",
-     "bit": "47",
-     "tur": "hızlanma",
-     "oran": 1.512501
-    },
-    {
-     "bas": "49",
+     "bas": "48",
      "bit": "52",
      "tur": "hızlanma",
-     "oran": 1.490258
+     "oran": 1.549636
     },
     {
      "bas": "53",
      "bit": "54",
      "tur": "yavaşlama",
-     "oran": 0.763475
+     "oran": 0.795397
     },
     {
-     "bas": "55",
-     "bit": "55",
-     "tur": "hızlanma",
-     "oran": 1.5125
-    },
-    {
-     "bas": "56",
-     "bit": "56",
-     "tur": "yavaşlama",
-     "oran": 0.844972
-    },
-    {
-     "bas": "57",
-     "bit": "57",
-     "tur": "hızlanma",
-     "oran": 1.276371
-    },
-    {
-     "bas": "59",
-     "bit": "59",
-     "tur": "hızlanma",
-     "oran": 1.163462
-    },
-    {
-     "bas": "61",
+     "bas": "58",
      "bit": "64",
      "tur": "hızlanma",
-     "oran": 1.259361
-    },
-    {
-     "bas": "66",
-     "bit": "66",
-     "tur": "yavaşlama",
-     "oran": 0.770701
+     "oran": 1.163529
     },
     {
      "bas": "74",
      "bit": "75",
      "tur": "yavaşlama",
-     "oran": 0.380155
+     "oran": 0.390627
     }
    ],
    "aciklanmayan": 0.025,
    "uyum": {
-    "Soprano · 1. porte": 0.01,
+    "Soprano · 1. porte": 0.02,
     "Mezzosoprano · 2. porte": 0.04,
-    "Alto · 3. porte": 0.22,
-    "Tenor · 4. porte": 0.42,
+    "Alto · 3. porte": 0.21,
+    "Tenor · 4. porte": 0.43,
     "Bas · 5. porte": 0.98
    }
   },
@@ -354,136 +174,64 @@
    "tamami": false,
    "tekrar": 0,
    "yol": "7–77",
-   "tempo": 127.4,
+   "tempo": 131.4,
    "tempoDegisimleri": [
     {
      "bas": "7",
      "bit": "7",
      "tur": "fermata/duraklama",
-     "oran": 0.533019
-    },
-    {
-     "bas": "12",
-     "bit": "12",
-     "tur": "hızlanma",
-     "oran": 1.361445
-    },
-    {
-     "bas": "14",
-     "bit": "14",
-     "tur": "hızlanma",
-     "oran": 1.25
-    },
-    {
-     "bas": "16",
-     "bit": "16",
-     "tur": "hızlanma",
-     "oran": 1.224268
-    },
-    {
-     "bas": "23",
-     "bit": "23",
-     "tur": "hızlanma",
-     "oran": 1.266816
-    },
-    {
-     "bas": "25",
-     "bit": "25",
-     "tur": "hızlanma",
-     "oran": 1.153061
-    },
-    {
-     "bas": "28",
-     "bit": "28",
-     "tur": "hızlanma",
-     "oran": 1.189473
+     "oran": 0.516895
     },
     {
      "bas": "30",
      "bit": "30",
      "tur": "fermata/duraklama",
-     "oran": 0.57653
+     "oran": 0.559567
     },
     {
      "bas": "31",
      "bit": "32",
      "tur": "hızlanma",
-     "oran": 1.354143
+     "oran": 1.242235
     },
     {
      "bas": "34",
-     "bit": "35",
+     "bit": "40",
      "tur": "yavaşlama",
-     "oran": 0.829879
-    },
-    {
-     "bas": "38",
-     "bit": "39",
-     "tur": "yavaşlama",
-     "oran": 0.80226
-    },
-    {
-     "bas": "49",
-     "bit": "49",
-     "tur": "hızlanma",
-     "oran": 1.189473
-    },
-    {
-     "bas": "51",
-     "bit": "51",
-     "tur": "hızlanma",
-     "oran": 1.364734
-    },
-    {
-     "bas": "55",
-     "bit": "55",
-     "tur": "hızlanma",
-     "oran": 1.310904
-    },
-    {
-     "bas": "61",
-     "bit": "61",
-     "tur": "hızlanma",
-     "oran": 1.228261
+     "oran": 0.82656
     },
     {
      "bas": "65",
      "bit": "65",
      "tur": "fermata/duraklama",
-     "oran": 0.553922
+     "oran": 0.57935
     },
     {
      "bas": "66",
      "bit": "67",
      "tur": "hızlanma",
-     "oran": 1.383708
+     "oran": 1.24444
     },
     {
-     "bas": "70",
-     "bit": "72",
+     "bas": "71",
+     "bit": "77",
      "tur": "yavaşlama",
-     "oran": 0.780032
-    },
-    {
-     "bas": "74",
-     "bit": "74",
-     "tur": "yavaşlama",
-     "oran": 0.810617
+     "oran": 0.814498
     },
     {
      "bas": "77",
      "bit": "77",
      "tur": "fermata/duraklama",
-     "oran": 0.356917
+     "oran": 0.346121
     }
    ],
-   "aciklanmayan": 0.011,
+   "aciklanmayan": 0.009,
    "uyum": {
-    "Soprano · 1. porte": 0.73,
+    "Soprano · 1. porte": 0.71,
     "Mezzosoprano · 2. porte": 0.96,
-    "Alto · 3. porte": 0.8,
-    "Tenor · 4. porte": 0.75,
-    "Bas · 5. porte": 0.67
+    "Alto · 3. porte": 0.81,
+    "Tenor · 4. porte": 0.77,
+    "Bas · 5. porte": 0.69
    }
   },
   {
@@ -504,164 +252,38 @@
    "tamami": false,
    "tekrar": 0,
    "yol": "7–77",
-   "tempo": 127.4,
+   "tempo": 129.5,
    "tempoDegisimleri": [
     {
-     "bas": "7",
-     "bit": "7",
-     "tur": "yavaşlama",
-     "oran": 0.729032
-    },
-    {
-     "bas": "10",
-     "bit": "10",
-     "tur": "yavaşlama",
-     "oran": 0.821221
-    },
-    {
      "bas": "11",
-     "bit": "11",
+     "bit": "13",
      "tur": "hızlanma",
-     "oran": 1.4125
-    },
-    {
-     "bas": "13",
-     "bit": "14",
-     "tur": "hızlanma",
-     "oran": 1.224305
-    },
-    {
-     "bas": "15",
-     "bit": "15",
-     "tur": "yavaşlama",
-     "oran": 0.824818
-    },
-    {
-     "bas": "16",
-     "bit": "16",
-     "tur": "hızlanma",
-     "oran": 1.222944
-    },
-    {
-     "bas": "21",
-     "bit": "21",
-     "tur": "hızlanma",
-     "oran": 1.160164
+     "oran": 1.190918
     },
     {
      "bas": "22",
      "bit": "22",
      "tur": "fermata/duraklama",
-     "oran": 0.58977
+     "oran": 0.560028
     },
     {
-     "bas": "23",
-     "bit": "26",
+     "bas": "22",
+     "bit": "27",
      "tur": "hızlanma",
-     "oran": 1.376791
+     "oran": 1.260465
     },
     {
-     "bas": "28",
-     "bit": "28",
-     "tur": "hızlanma",
-     "oran": 1.189474
-    },
-    {
-     "bas": "30",
-     "bit": "30",
+     "bas": "34",
+     "bit": "40",
      "tur": "yavaşlama",
-     "oran": 0.705809
-    },
-    {
-     "bas": "31",
-     "bit": "31",
-     "tur": "hızlanma",
-     "oran": 1.346841
-    },
-    {
-     "bas": "35",
-     "bit": "35",
-     "tur": "yavaşlama",
-     "oran": 0.847077
-    },
-    {
-     "bas": "38",
-     "bit": "39",
-     "tur": "yavaşlama",
-     "oran": 0.816294
-    },
-    {
-     "bas": "50",
-     "bit": "50",
-     "tur": "yavaşlama",
-     "oran": 0.824818
-    },
-    {
-     "bas": "51",
-     "bit": "51",
-     "tur": "hızlanma",
-     "oran": 1.4125
-    },
-    {
-     "bas": "54",
-     "bit": "54",
-     "tur": "hızlanma",
-     "oran": 1.317016
-    },
-    {
-     "bas": "56",
-     "bit": "56",
-     "tur": "hızlanma",
-     "oran": 1.153062
-    },
-    {
-     "bas": "61",
-     "bit": "61",
-     "tur": "hızlanma",
-     "oran": 1.189474
-    },
-    {
-     "bas": "65",
-     "bit": "65",
-     "tur": "yavaşlama",
-     "oran": 0.753836
-    },
-    {
-     "bas": "66",
-     "bit": "66",
-     "tur": "hızlanma",
-     "oran": 1.37637
-    },
-    {
-     "bas": "69",
-     "bit": "69",
-     "tur": "yavaşlama",
-     "oran": 0.843284
-    },
-    {
-     "bas": "71",
-     "bit": "71",
-     "tur": "yavaşlama",
-     "oran": 0.823615
-    },
-    {
-     "bas": "73",
-     "bit": "73",
-     "tur": "yavaşlama",
-     "oran": 0.840774
-    },
-    {
-     "bas": "75",
-     "bit": "77",
-     "tur": "yavaşlama",
-     "oran": 0.684686
+     "oran": 0.841821
     }
    ],
-   "aciklanmayan": 0.005,
+   "aciklanmayan": 0.004,
    "uyum": {
     "Soprano · 1. porte": 0.95,
-    "Mezzosoprano · 2. porte": 0.86,
-    "Alto · 3. porte": 0.78,
+    "Mezzosoprano · 2. porte": 0.88,
+    "Alto · 3. porte": 0.79,
     "Tenor · 4. porte": 0.72,
     "Bas · 5. porte": 0.75
    }
@@ -685,112 +307,58 @@
    "tamami": false,
    "tekrar": 1,
    "yol": "1–6, 10–29, 57–83, 57–97",
-   "tempo": 99.7,
+   "tempo": 97.4,
    "tempoDegisimleri": [
     {
      "bas": "2",
-     "bit": "3",
+     "bit": "4",
      "tur": "yavaşlama",
-     "oran": 0.708333
-    },
-    {
-     "bas": "5",
-     "bit": "5",
-     "tur": "yavaşlama",
-     "oran": 0.708333
+     "oran": 0.745613
     },
     {
      "bas": "11",
      "bit": "12",
      "tur": "yavaşlama",
-     "oran": 0.631556
-    },
-    {
-     "bas": "13",
-     "bit": "13",
-     "tur": "hızlanma",
-     "oran": 1.314071
-    },
-    {
-     "bas": "57",
-     "bit": "57",
-     "tur": "hızlanma",
-     "oran": 1.284444
-    },
-    {
-     "bas": "58",
-     "bit": "58",
-     "tur": "yavaşlama",
-     "oran": 0.74677
+     "oran": 0.719261
     },
     {
      "bas": "66",
-     "bit": "69",
+     "bit": "68",
      "tur": "hızlanma",
-     "oran": 1.414724
-    },
-    {
-     "bas": "73",
-     "bit": "75",
-     "tur": "hızlanma",
-     "oran": 1.405076
+     "oran": 1.447936
     },
     {
      "bas": "67",
-     "bit": "69",
+     "bit": "68",
      "tur": "hızlanma",
-     "oran": 1.590644
+     "oran": 1.827508
     },
     {
      "bas": "73",
      "bit": "75",
      "tur": "hızlanma",
-     "oran": 1.459242
+     "oran": 1.381457
     },
     {
-     "bas": "83",
-     "bit": "83",
-     "tur": "yavaşlama",
-     "oran": 0.82808
-    },
-    {
-     "bas": "84",
-     "bit": "84",
+     "bas": "73",
+     "bit": "74",
      "tur": "hızlanma",
-     "oran": 1.220345
-    },
-    {
-     "bas": "85",
-     "bit": "85",
-     "tur": "yavaşlama",
-     "oran": 0.790796
+     "oran": 1.680257
     },
     {
      "bas": "86",
      "bit": "92",
      "tur": "hızlanma",
-     "oran": 1.422794
-    },
-    {
-     "bas": "95",
-     "bit": "95",
-     "tur": "fermata/duraklama",
-     "oran": 0.463141
-    },
-    {
-     "bas": "97",
-     "bit": "97",
-     "tur": "yavaşlama",
-     "oran": 0.69205
+     "oran": 1.398387
     }
    ],
-   "aciklanmayan": 0.153,
+   "aciklanmayan": 0.137,
    "uyum": {
     "Solo · 1. porte": 0.27,
-    "2. porte": 0.61,
-    "3. porte": 0.84,
-    "Piyano · sağ el": 0.41,
-    "Piyano · sol el": 0.25
+    "2. porte": 0.62,
+    "3. porte": 0.82,
+    "Piyano · sağ el": 0.44,
+    "Piyano · sol el": 0.22
    }
   },
   {
@@ -811,159 +379,57 @@
    "tamami": false,
    "tekrar": 3,
    "yol": "9–17, 10–44, 72–90, 63–95, 32–34",
-   "tempo": 103.9,
+   "tempo": 102.8,
    "tempoDegisimleri": [
     {
-     "bas": "11",
-     "bit": "11",
-     "tur": "yavaşlama",
-     "oran": 0.687302
-    },
-    {
-     "bas": "12",
-     "bit": "12",
-     "tur": "hızlanma",
-     "oran": 1.27086
-    },
-    {
-     "bas": "14",
-     "bit": "14",
-     "tur": "hızlanma",
-     "oran": 1.587667
-    },
-    {
-     "bas": "15",
-     "bit": "15",
-     "tur": "yavaşlama",
-     "oran": 0.650516
-    },
-    {
-     "bas": "16",
-     "bit": "16",
-     "tur": "hızlanma",
-     "oran": 1.77641
-    },
-    {
-     "bas": "17",
-     "bit": "17",
-     "tur": "fermata/duraklama",
-     "oran": 0.584641
-    },
-    {
-     "bas": "11",
-     "bit": "11",
-     "tur": "hızlanma",
-     "oran": 1.212885
-    },
-    {
-     "bas": "13",
-     "bit": "13",
-     "tur": "hızlanma",
-     "oran": 1.365315
-    },
-    {
-     "bas": "24",
-     "bit": "24",
-     "tur": "yavaşlama",
-     "oran": 0.824762
-    },
-    {
      "bas": "29",
-     "bit": "31",
-     "tur": "hızlanma",
-     "oran": 1.539859
-    },
-    {
-     "bas": "33",
      "bit": "40",
      "tur": "hızlanma",
-     "oran": 1.563719
+     "oran": 1.512226
     },
     {
-     "bas": "44",
-     "bit": "44",
+     "bas": "72",
+     "bit": "74",
      "tur": "hızlanma",
-     "oran": 1.154667
+     "oran": 1.303355
     },
     {
      "bas": "73",
      "bit": "74",
      "tur": "hızlanma",
-     "oran": 1.362117
-    },
-    {
-     "bas": "80",
-     "bit": "80",
-     "tur": "yavaşlama",
-     "oran": 0.824762
+     "oran": 1.407263
     },
     {
      "bas": "84",
-     "bit": "85",
-     "tur": "hızlanma",
-     "oran": 1.811938
-    },
-    {
-     "bas": "87",
      "bit": "90",
      "tur": "hızlanma",
-     "oran": 1.426161
-    },
-    {
-     "bas": "67",
-     "bit": "70",
-     "tur": "hızlanma",
-     "oran": 1.37048
-    },
-    {
-     "bas": "73",
-     "bit": "74",
-     "tur": "hızlanma",
-     "oran": 1.397744
-    },
-    {
-     "bas": "83",
-     "bit": "83",
-     "tur": "yavaşlama",
-     "oran": 0.760559
-    },
-    {
-     "bas": "84",
-     "bit": "84",
-     "tur": "hızlanma",
-     "oran": 1.801608
+     "oran": 1.447625
     },
     {
      "bas": "87",
      "bit": "93",
      "tur": "hızlanma",
-     "oran": 1.413906
+     "oran": 1.343932
+    },
+    {
+     "bas": "68",
+     "bit": "70",
+     "tur": "hızlanma",
+     "oran": 1.288432
     },
     {
      "bas": "95",
      "bit": "95",
      "tur": "fermata/duraklama",
-     "oran": 0.444103
-    },
-    {
-     "bas": "32",
-     "bit": "32",
-     "tur": "hızlanma",
-     "oran": 1.554359
-    },
-    {
-     "bas": "34",
-     "bit": "34",
-     "tur": "yavaşlama",
-     "oran": 0.778392
+     "oran": 0.443856
     }
    ],
-   "aciklanmayan": 0.191,
+   "aciklanmayan": 0.174,
    "uyum": {
-    "Solo · 1. porte": 0.01,
+    "Solo · 1. porte": 0.05,
     "2. porte": 0.72,
     "3. porte": 0.16,
-    "Piyano · sağ el": 0.19,
+    "Piyano · sağ el": 0.18,
     "Piyano · sol el": 0.07
    }
   },
@@ -985,67 +451,25 @@
    "tamami": false,
    "tekrar": 6,
    "yol": "1–13, 6–18, 14–18, 6–13, 6–18, 14–16, 20–23, 1",
-   "tempo": 137.3,
+   "tempo": 136.8,
    "tempoDegisimleri": [
     {
      "bas": "1",
      "bit": "5",
      "tur": "yavaşlama",
-     "oran": 0.596706
-    },
-    {
-     "bas": "8",
-     "bit": "8",
-     "tur": "hızlanma",
-     "oran": 1.160112
-    },
-    {
-     "bas": "12",
-     "bit": "12",
-     "tur": "hızlanma",
-     "oran": 1.161744
-    },
-    {
-     "bas": "6",
-     "bit": "6",
-     "tur": "hızlanma",
-     "oran": 1.18
-    },
-    {
-     "bas": "8",
-     "bit": "8",
-     "tur": "hızlanma",
-     "oran": 1.160112
-    },
-    {
-     "bas": "12",
-     "bit": "12",
-     "tur": "hızlanma",
-     "oran": 1.325311
-    },
-    {
-     "bas": "13",
-     "bit": "13",
-     "tur": "yavaşlama",
-     "oran": 0.815802
-    },
-    {
-     "bas": "18",
-     "bit": "18",
-     "tur": "hızlanma",
-     "oran": 1.181688
+     "oran": 0.65225
     },
     {
      "bas": "21",
      "bit": "1",
      "tur": "yavaşlama",
-     "oran": 0.544706
+     "oran": 0.634468
     }
    ],
-   "aciklanmayan": 0.075,
+   "aciklanmayan": 0.067,
    "uyum": {
-    "Soprano · 1. porte": 0.15,
-    "Alto · 2. porte": 0.87,
+    "Soprano · 1. porte": 0.16,
+    "Alto · 2. porte": 0.88,
     "Tenor · 3. porte": 0.05,
     "Bas · 4. porte": 0
    }
@@ -1068,58 +492,22 @@
    "tamami": false,
    "tekrar": 7,
    "yol": "1–4, 3–13, 6–18, 14–18, 6–13, 6–18, 14–17, 21–25, 18",
-   "tempo": 141.8,
+   "tempo": 140.9,
    "tempoDegisimleri": [
     {
      "bas": "5",
      "bit": "6",
      "tur": "yavaşlama",
-     "oran": 0.719048
+     "oran": 0.769255
     },
     {
-     "bas": "8",
-     "bit": "8",
-     "tur": "hızlanma",
-     "oran": 1.150288
-    },
-    {
-     "bas": "18",
-     "bit": "18",
-     "tur": "yavaşlama",
-     "oran": 0.840382
-    },
-    {
-     "bas": "8",
-     "bit": "8",
-     "tur": "hızlanma",
-     "oran": 1.150288
-    },
-    {
-     "bas": "9",
-     "bit": "9",
-     "tur": "yavaşlama",
-     "oran": 0.757179
-    },
-    {
-     "bas": "10",
-     "bit": "10",
-     "tur": "hızlanma",
-     "oran": 1.171917
-    },
-    {
-     "bas": "17",
+     "bas": "21",
      "bit": "23",
      "tur": "yavaşlama",
-     "oran": 0.633061
-    },
-    {
-     "bas": "18",
-     "bit": "18",
-     "tur": "yavaşlama",
-     "oran": 0.846384
+     "oran": 0.60913
     }
    ],
-   "aciklanmayan": 0.033,
+   "aciklanmayan": 0.031,
    "uyum": {
     "Soprano · 1. porte": 0.76,
     "Alto · 2. porte": 0.15,
@@ -1145,63 +533,27 @@
    "tamami": false,
    "tekrar": 6,
    "yol": "1–4, 1–3, 5–13, 6–17, 13–17, 6–13, 6–23, 4–5",
-   "tempo": 147.5,
+   "tempo": 145.8,
    "tempoDegisimleri": [
     {
      "bas": "6",
      "bit": "6",
-     "tur": "hızlanma",
-     "oran": 1.194639
-    },
-    {
-     "bas": "6",
-     "bit": "6",
      "tur": "fermata/duraklama",
-     "oran": 0.527806
-    },
-    {
-     "bas": "8",
-     "bit": "8",
-     "tur": "hızlanma",
-     "oran": 1.225534
-    },
-    {
-     "bas": "8",
-     "bit": "8",
-     "tur": "hızlanma",
-     "oran": 1.179466
-    },
-    {
-     "bas": "17",
-     "bit": "17",
-     "tur": "hızlanma",
-     "oran": 1.164185
+     "oran": 0.547805
     },
     {
      "bas": "18",
-     "bit": "19",
-     "tur": "yavaşlama",
-     "oran": 0.535947
-    },
-    {
-     "bas": "20",
-     "bit": "20",
-     "tur": "hızlanma",
-     "oran": 1.200234
-    },
-    {
-     "bas": "21",
      "bit": "4",
      "tur": "yavaşlama",
-     "oran": 0.66309
+     "oran": 0.695137
     }
    ],
-   "aciklanmayan": 0.049,
+   "aciklanmayan": 0.05,
    "uyum": {
     "Soprano · 1. porte": 0.03,
     "Alto · 2. porte": 0.01,
-    "Tenor · 3. porte": 0.08,
-    "Bas · 4. porte": 0.68
+    "Tenor · 3. porte": 0.09,
+    "Bas · 4. porte": 0.66
    }
   },
   {
@@ -1225,124 +577,52 @@
    "tamami": false,
    "tekrar": 0,
    "yol": "1–95",
-   "tempo": 94.9,
+   "tempo": 93.8,
    "tempoDegisimleri": [
     {
-     "bas": "5",
-     "bit": "5",
-     "tur": "yavaşlama",
-     "oran": 0.834065
-    },
-    {
      "bas": "6",
-     "bit": "11",
+     "bit": "12",
      "tur": "hızlanma",
-     "oran": 1.706905
-    },
-    {
-     "bas": "13",
-     "bit": "13",
-     "tur": "hızlanma",
-     "oran": 1.306818
-    },
-    {
-     "bas": "15",
-     "bit": "15",
-     "tur": "hızlanma",
-     "oran": 1.153495
-    },
-    {
-     "bas": "16",
-     "bit": "16",
-     "tur": "yavaşlama",
-     "oran": 0.849944
+     "oran": 1.591913
     },
     {
      "bas": "31",
      "bit": "40",
      "tur": "hızlanma",
-     "oran": 1.616596
-    },
-    {
-     "bas": "44",
-     "bit": "44",
-     "tur": "yavaşlama",
-     "oran": 0.83315
+     "oran": 1.615004
     },
     {
      "bas": "45",
-     "bit": "49",
+     "bit": "50",
      "tur": "hızlanma",
-     "oran": 1.711579
-    },
-    {
-     "bas": "63",
-     "bit": "63",
-     "tur": "yavaşlama",
-     "oran": 0.825
-    },
-    {
-     "bas": "64",
-     "bit": "64",
-     "tur": "hızlanma",
-     "oran": 1.174921
-    },
-    {
-     "bas": "66",
-     "bit": "66",
-     "tur": "yavaşlama",
-     "oran": 0.834066
+     "oran": 1.563962
     },
     {
      "bas": "67",
      "bit": "68",
      "tur": "hızlanma",
-     "oran": 1.830283
-    },
-    {
-     "bas": "71",
-     "bit": "71",
-     "tur": "yavaşlama",
-     "oran": 0.826797
+     "oran": 1.748266
     },
     {
      "bas": "73",
      "bit": "75",
      "tur": "hızlanma",
-     "oran": 1.408156
+     "oran": 1.423205
     },
     {
-     "bas": "85",
-     "bit": "85",
-     "tur": "yavaşlama",
-     "oran": 0.845212
-    },
-    {
-     "bas": "87",
-     "bit": "87",
-     "tur": "hızlanma",
-     "oran": 1.553368
-    },
-    {
-     "bas": "91",
-     "bit": "91",
-     "tur": "yavaşlama",
-     "oran": 0.818974
-    },
-    {
-     "bas": "93",
+     "bas": "92",
      "bit": "95",
      "tur": "yavaşlama",
-     "oran": 0.725311
+     "oran": 0.809175
     }
    ],
-   "aciklanmayan": 0.248,
+   "aciklanmayan": 0.203,
    "uyum": {
-    "Solo · 1. porte": 0.19,
-    "2. porte": 0.73,
-    "3. porte": 0.74,
-    "Piyano · sağ el": 0.75,
-    "Piyano · sol el": 0.79
+    "Solo · 1. porte": 0.2,
+    "2. porte": 0.71,
+    "3. porte": 0.73,
+    "Piyano · sağ el": 0.83,
+    "Piyano · sol el": 0.8
    }
   }
  ]
