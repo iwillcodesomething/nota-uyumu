@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,6 +46,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.notauyumu.core.Scorer
 import kotlin.math.roundToInt
@@ -63,7 +65,7 @@ fun ResultScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
-            Text(r.lineName, style = MaterialTheme.typography.titleMedium)
+            Text(r.lineName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -96,9 +98,9 @@ fun ResultScreen(vm: AppViewModel) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         r.measures.forEach { m ->
                             Column(
-                                Modifier.width(46.dp).clip(RoundedCornerShape(10.dp))
+                                Modifier.width(48.dp).clip(MaterialTheme.shapes.small)
                                     .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
-                                    .clickable(onClickLabel = "Bu ölçüyü çalış") { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
+                                    .clickable(onClickLabel = "Bu ölçüyü çalış", role = Role.Button) { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -118,11 +120,11 @@ fun ResultScreen(vm: AppViewModel) {
                 val hi = weak.maxOf { it.measureIndex }
                 val unit = if (piece.score.fromRecording) "bölüm" else "ölçü"
                 val label = if (lo == hi) "${weak.first().label}. $unit" else "${piece.score.measures[lo - 1].label}–${piece.score.measures[hi - 1].label}. ${unit}ler"
-                OutlinedButton(onClick = { vm.practiceMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
+                OutlinedButton(onClick = { vm.practiceMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
                     Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zor yerleri çalış: $label")
                 }
             }
-            OutlinedButton(onClick = { vm.shareResult() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
+            OutlinedButton(onClick = { vm.shareResult() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
             }
             Text("Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
@@ -131,7 +133,7 @@ fun ResultScreen(vm: AppViewModel) {
         }
         Button(
             onClick = { vm.startSession(Mode.SING) },
-            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
         ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text("Tekrar söyle", style = MaterialTheme.typography.labelLarge) }
     }
@@ -149,7 +151,7 @@ private fun Insight(text: String?) {
     if (text == null) return
     Text(
         text,
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(14.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(14.dp),
         style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start,
     )
 }
