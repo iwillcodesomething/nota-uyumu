@@ -248,6 +248,12 @@ def surec():
             hata("surec", "PROGRESS.md DoD tablosu docs/olcumler/son.json ile tutarsız (python3 scripts/durum_tablosu.py çalıştır)")
     else:
         hata("surec", "PROGRESS.md'de otomatik DoD tablosu işaretleri ya da docs/olcumler/son.json yok")
+    # Küçük ve sık commit (UYUM #41): tek commit'te 40'tan fazla dosya uyarı (birleştirme commit'leri hariç)
+    if taban := os.environ.get("UYUM_ESKI"):
+        for h in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD").split():
+            n = len([x for x in git("show", "--name-only", "--format=", h).splitlines() if x.strip()])
+            if n > 40:
+                uyari("surec", f"büyük commit {h[:7]}: {n} dosya (bir commit bir konu)")
     # Ölçüt değiştiren commit mesajında önce → sonra
     taban = os.environ.get("UYUM_ESKI")
     if taban:

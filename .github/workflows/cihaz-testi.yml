@@ -4,6 +4,8 @@ on:
   push:
     branches: [pdf-okuma, 'ccr-*']
     paths: ['app/src/androidTest/**', '.github/workflows/cihaz-testi.yml']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:

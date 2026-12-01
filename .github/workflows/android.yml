@@ -31,6 +31,8 @@ jobs:
           UYUM_ESKI: ${{ github.event_name == 'push' && !startsWith(github.event.before, '0000000') && github.event.before || '' }}
           UYUM_ZORLA_ITILDI: ${{ github.event_name == 'push' && github.event.forced && github.ref == 'refs/heads/main' }}
         run: scripts/uyum_kontrol.sh
+      - name: Kontrast denetimi (WCAG AA, iki tema)
+        run: python3 scripts/kontrast.py
 
   build:
     needs: uyum
@@ -183,7 +185,7 @@ jobs:
         run: |
           set -u
           adres="${ADRES%/}/"
-          for yol in "" "manifest.webmanifest" "sw.js"; do
+          for yol in "" "manifest.webmanifest" "sw.js" "ornek.nuk"; do
             ok=0
             for deneme in 1 2 3 4 5 6 7 8 9 10; do
               kod=$(curl -s -o /tmp/govde -w '%{http_code}' "${adres}${yol}?v=${GITHUB_SHA}" || echo 000)

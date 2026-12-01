@@ -26,6 +26,30 @@ DOD = [
 ]
 
 
+# Ölçüt anahtarlarının sade adları (UYUM #96: Ekrem'e giden tabloda teknik ad yok)
+ADLAR = {
+    "form_isaret": "Doğru okunan işaret", "form_fazla": "Fazladan okunan işaret",
+    "yol_ortusme_en_dusuk": "En düşük ölçü yolu örtüşmesi", "hata_yakalama": "Yakalanan hata",
+    "sinir_gosterim": "Sarı ya da kırmızı gösterilen sınır sapması",
+    "tempo_tek_medyan": "Tek parti, ortanca hata", "tempo_tek_p95": "Tek parti, %95 hata", "tempo_tek_kacirma": "Tek parti, kaçırma",
+    "tempo_tutti_medyan": "Tutti, ortanca hata", "tempo_tutti_p95": "Tutti, %95 hata", "tempo_tutti_kacirma": "Tutti, kaçırma",
+    "tempo_az_dogru_veri": "150'den az doğru başlangıcı olan kayıt",
+    "hoparlor_haksiz_en_kotu": "En kötü haksız ceza", "hoparlor_kacirma_en_kotu": "En kötü hata kaçırma",
+    "hoparlor_kapsama_en_dusuk": "En düşük kapsama", "hoparlor_puan_farki_en_kotu": "En büyük puan farkı",
+    "hizalama_guveni_yanlis_guvenilir": "Yanlış hizalanıp güvenilir sayılan ölçü", "hizalama_guveni_kapsama": "Güvenilir sayılan ölçü",
+}
+
+
+KAYIT_ADLARI = {"K_z_lc_k_-_Alto.m4a": "Kızılcıklar, Alto", "K_z_lc_k_-_Soprano.m4a": "Kızılcıklar, Soprano",
+                "K_z_lc_klar_Bass_F_rat.mp3": "Kızılcıklar, Bas", "Bisiklet_Bass_yeni.wav": "Bisiklet, Bas"}
+
+
+def sade_ad(k):
+    if k.startswith("puan:"):
+        return KAYIT_ADLARI.get(k[5:], k[5:].rsplit(".", 1)[0].replace("_", " "))
+    return ADLAR.get(k, k)
+
+
 def yukle(ad, bos):
     p = os.path.join(OLCUM, ad)
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else bos
@@ -36,6 +60,8 @@ def bicim(m):
         return "—"
     v = m["deger"]
     s = f"{v:g} {m['birim']}".replace(".", ",")
+    if m.get("ga"):  # güven aralığı (UYUM #69)
+        s += f" [güven aralığı {m['ga'][0]:.0f}–{m['ga'][1]:.0f}]"
     if m.get("karar") and m["karar"] != "tuttu":
         s += f" ({m['karar']})"
     return s
@@ -55,8 +81,8 @@ def main():
     for no, ad, hedef in DOD:
         ms = {k: m for k, m in son["olcutler"].items() if m.get("dod") == no}
         if ms:
-            son_s = "; ".join(f"{k}: {bicim(m)}" for k, m in ms.items())
-            bas_s = "; ".join(f"{k}: {bicim(bas['olcutler'].get(k))}" for k in ms)
+            son_s = "; ".join(f"{sade_ad(k)}: {bicim(m)}" for k, m in ms.items())
+            bas_s = "; ".join(f"{sade_ad(k)}: {bicim(bas['olcutler'].get(k))}" for k in ms)
             durum = "✓" if all(tuttu(m) for m in ms.values()) else "✗"
             if no in elle:
                 durum += " " + elle[no]
