@@ -68,6 +68,8 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 14b07cb (2026-12-01)._
 
 ## EKREM'İN KARARI GEREKİYOR
 
+- **Web oynatıcı ve KVKK (docs/GIZLILIK-PLANI.md G1):** Sayfayı açanın IP adresi GitHub Pages (ABD) kayıtlarına düşüyor; gizlilik metnine bu yazıldı. Bunun KVKK'da açık rıza gerektiren bir "yurt dışına aktarım" sayılıp sayılmadığını bir hukukçuya sormak isteyebilirsin. Gerekirse seçenek: web oynatıcıyı Türkiye'de ücretsiz bir barındırmaya taşımak (0 TL kuralıyla seçenek az) ya da ilk açılışta tek cümlelik onay.
+
 1. **Gerçek dosyalarla CI (isteğe bağlı):** private repo + `OZEL_TEST_TOKEN` secret'ı; eklenmezse gerçek ölçüm yerelde.
 
 ## EKREM'İN YAPMASI GEREKENLER
