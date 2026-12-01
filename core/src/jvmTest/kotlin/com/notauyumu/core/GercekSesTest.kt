@@ -131,7 +131,8 @@ class GercekSesTest {
             HomrModel(f("encoder.onnx"), f("decoder.onnx")).use { m ->
                 for (d in eksik) {
                     val pages = d.listFiles { x -> x.extension == "png" }!!.sorted()
-                    val s = runCatching { OmrPipeline.read(d.name, pages.map { loadGray(it) }, OmrPipeline.Reader { m.read(it) }) }.getOrNull() ?: continue
+                    val ocr = if (System.getenv("OCR") == "0") null else TesseractOkuyucu
+                    val s = runCatching { OmrPipeline.read(d.name, pages.map { loadGray(it) }, onbellekliOkuyucu(ozel, m), metin = ocr) }.getOrNull() ?: continue
                     File(onbellek, "${d.name}.json").writeText(ScoreCodec.encode(s))
                     println("SES eser okundu ${d.name}: ${s.lines.size} parti, ${s.measures.size} ölçü")
                 }
@@ -142,6 +143,38 @@ class GercekSesTest {
 
     /** Kaydın Basic Pitch etkinlikleri: nota ve başlangıç olasılıkları (önbellekli; ActivationStore yalnız notayı sakladığı için başlangıç ayrı dosyada). */
     private fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations = Companion.etkinlikler(ozel, kayit)
+
+    /** homr çıktısı porte görüntüsü başına önbellekte (aynı görüntü → aynı semboller); deneme döngülerini hızlandırır. */
+    private fun onbellekliOkuyucu(ozel: File, m: HomrModel): OmrPipeline.Reader {
+        val dir = File(ozel, "cikti/homr-onbellek").apply { mkdirs() }
+        return OmrPipeline.Reader { img ->
+            val h = java.security.MessageDigest.getInstance("SHA-1").digest(img.pixels + byteArrayOf(img.width.toByte(), (img.width shr 8).toByte())).joinToString("") { "%02x".format(it) }
+            val f = File(dir, "$h.json")
+            if (f.exists()) {
+                @Suppress("UNCHECKED_CAST")
+                (Json.parse(f.readText()) as List<List<String>>).map { com.notauyumu.core.omr.OmrSymbol(it[0], it[1], it[2], it[3]) }
+            } else m.read(img).also { sy -> f.writeText(Json.write(sy.map { listOf(it.rhythm, it.pitch, it.lift, it.position) })) }
+        }
+    }
+
+    /** Tesseract (tur + ita) komut satırı; sözcükler ve kutuları (TSV). Görev 3 A: form metinleri. */
+    object TesseractOkuyucu : com.notauyumu.core.omr.FormIsaretBulucu.MetinOkuyucu {
+        override fun oku(img: com.notauyumu.core.omr.GrayImage): List<com.notauyumu.core.omr.FormIsaretBulucu.Kelime> {
+            val bi = java.awt.image.BufferedImage(img.width, img.height, java.awt.image.BufferedImage.TYPE_BYTE_GRAY)
+            for (y in 0 until img.height) for (x in 0 until img.width) { val v = img[x, y]; bi.raster.setSample(x, y, 0, v) }
+            val tmp = File.createTempFile("form-ocr", ".png"); javax.imageio.ImageIO.write(bi, "png", tmp)
+            return try {
+                val p = ProcessBuilder("tesseract", tmp.path, "stdout", "-l", "tur+ita", "--psm", "11", "tsv").redirectErrorStream(false).start()
+                val out = p.inputStream.bufferedReader().readLines(); p.waitFor()
+                out.drop(1).mapNotNull { l ->
+                    val c = l.split('\t'); if (c.size < 12) return@mapNotNull null
+                    val conf = c[10].toDoubleOrNull() ?: -1.0; val t = c[11].trim()
+                    if (t.isEmpty() || conf < 30) null
+                    else com.notauyumu.core.omr.FormIsaretBulucu.Kelime(t, c[6].toInt(), c[7].toInt(), c[6].toInt() + c[8].toInt(), c[7].toInt() + c[9].toInt())
+                }
+            } catch (e: Exception) { emptyList() } finally { tmp.delete() }
+        }
+    }
 
     companion object {
         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {

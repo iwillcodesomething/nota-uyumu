@@ -73,7 +73,7 @@ object OmrScoreBuilder {
                 r == "repeatStart" -> { close(); cur.tekrarBas = true }
                 r == "repeatEnd" -> { cur.tekrarSon = true; close() }
                 r == "repeatEndStart" -> { cur.tekrarSon = true; close(); cur.tekrarBas = true }
-                r == "voltaStart" -> { if (!dolapta) dolapNo++; dolapta = true; dolapBitiyor = false }
+                r == "voltaStart" -> { dolapNo++; dolapta = true; dolapBitiyor = false }
                 r == "voltaStop" || r == "voltaDiscontinue" -> dolapBitiyor = true
                 r == "barline" || r == "doublebarline" || r == "bolddoublebarline" || r.startsWith("repeat") -> close()
                 r.startsWith("clef_") -> clefOct = when { r.endsWith("_8vb") -> -1; r.endsWith("_8va") -> 1; else -> 0 }
@@ -307,7 +307,8 @@ object OmrScoreBuilder {
         return Triple(order.size, maps, order.map { it.first })
     }
 
-    fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM, layouts: List<List<StaffLayout>>? = null): Score {
+    /** [sistemOlculeri]: verilirse her sistemin ölçü sayısı (sırayla) eklenir; form işaretlerini ölçüye çevirmek için. */
+    fun build(title: String, systems: List<List<List<OmrSymbol>>>, bpm: Double = DEFAULT_BPM, layouts: List<List<StaffLayout>>? = null, sistemOlculeri: MutableList<Int>? = null): Score {
         val secPerQ = 60.0 / bpm
         val infos = systems.mapIndexed { si, sys -> sys.mapIndexed { k, st -> StaffInfo(st, layouts?.getOrNull(si)?.getOrNull(k)) } }
         // 1) Piyano porteleri. Yalnız iki porteli sistemler (giriş, ara bölüm) başka sistemlerde piyano
@@ -370,6 +371,7 @@ object OmrScoreBuilder {
                 val late = (infos[si][k].layout?.startUnits ?: 0.0) >= 4.0
                 if (late && f.size < count) List(count - f.size) { StaffMeasure() } + f else f
             }
+            sistemOlculeri?.add(count)
             val lengths = DoubleArray(count) { j -> flat.maxOf { f -> f.getOrNull(j)?.lengthQ ?: 0.0 } }
             val fallback = lengths.filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 4.0
             for (j in 0 until count) {
