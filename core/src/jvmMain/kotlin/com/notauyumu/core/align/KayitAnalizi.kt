@@ -1,6 +1,7 @@
 package com.notauyumu.core.align
 
 import com.notauyumu.core.Score
+import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.transcribe.BasicPitch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -42,6 +43,9 @@ object KayitAnalizi {
         /** Kullanıcı düzeltmesi: kayıt notadan bu kadar yarım ses yüksek. */
         zorlaYarimSes: Int? = null,
     ): Eslesme? {
+        // Görev 3 A: form biliniyorsa kayıt formuna göre açılmış esere eşlenir; sıçramalar yalnız bölüm sınırlarında
+        val formaGore = score.form?.bos == false
+        @Suppress("NAME_SHADOWING") val score = score.formaGoreAc()
         val sesler = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }
         val adaylar = LinkedHashSet<List<String>>()
         adaylar += score.lines.map { it.id }
@@ -53,7 +57,7 @@ object KayitAnalizi {
         var en: Eslesme? = null
         for (a in adaylar) {
             val alt = score.copy(lines = score.lines.filter { it.id in a })
-            val m = (if (zorlaYarimSes != null) ScoreAligner.alignKey(alt, act, zorlaYarimSes, time) else ScoreAligner.alignAnyKey(alt, act, time)) ?: continue
+            val m = (if (zorlaYarimSes != null) ScoreAligner.alignKey(alt, act, zorlaYarimSes, time, formaGore) else ScoreAligner.alignAnyKey(alt, act, time, formaGore)) ?: continue
             if (en == null || m.alignment.cost < en.maliyet) en = Eslesme(m.alignment.cost, a, m)
         }
         return en
@@ -117,7 +121,9 @@ object KayitAnalizi {
     ): Ozet? {
         val e = es ?: eslesme(score, act, time, zorlaPartiler, zorlaYarimSes) ?: return null
         val match = e.match
-        val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), match.alignment), act, time)
+        // Eşleme formuna göre açılmış esere yapıldı; zamanlama da onun üstüne kurulur
+        val acik = score.formaGoreAc()
+        val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time)
         val uyum = ScoreAligner.agreement(eser, act, time)
         val guc = ScoreAligner.meanSupport(eser, act, time)
         val varolan = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else score.lines.filter { (uyum[it.id] ?: 0.0) >= VAR }

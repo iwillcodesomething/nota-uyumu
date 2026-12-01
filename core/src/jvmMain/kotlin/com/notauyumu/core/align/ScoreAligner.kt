@@ -107,16 +107,29 @@ object ScoreAligner {
         align(scoreChroma(score), recordingChroma(act, time), MeasureFrames.of(score, 1))
 
     /** Ölçü başlangıç/bitiş dilimleri (tekrar sıçramaları yalnızca ölçü sınırlarında yapılır). */
-    class MeasureFrames(val starts: IntArray, val ends: IntArray) {
+    /**
+     * [kaynak]/[hedef]: sıçramanın çıkabileceği ölçü sonları / varabileceği ölçü başları (null: hepsi). [ceza]: bu
+     * sıçramaların cezası (null: [jumpPenalty]). Görev 3 A: formuna göre açılmış eserde yalnız bölüm sınırları.
+     */
+    class MeasureFrames(val starts: IntArray, val ends: IntArray, val kaynak: BooleanArray? = null, val hedef: BooleanArray? = null, val ceza: Float? = null) {
         companion object {
-            fun of(score: Score, pool: Int): MeasureFrames? {
+            fun of(score: Score, pool: Int, formaGore: Boolean = false): MeasureFrames? {
                 if (score.measures.size < 2) return null
                 val st = score.measures.map { (it.startSec / STEP / pool).roundToInt() }
                 val en = score.measures.map { maxOf((it.endSec / STEP / pool).roundToInt() - 1, 0) }
-                return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray())
+                if (!formaGore) return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray())
+                // Açılmış eserde bölüm sınırı: ardışık iki ölçünün özgün sırası art arda değil (tekrar, dolap, D.S. sıçraması)
+                val asil = score.measures.map { it.label.toIntOrNull() ?: Int.MIN_VALUE }
+                val n = asil.size
+                val bolumSonu = BooleanArray(n) { i -> i == n - 1 || asil[i + 1] != asil[i] + 1 }
+                val bolumBasi = BooleanArray(n) { i -> i == 0 || asil[i] != asil[i - 1] + 1 }
+                return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray(), bolumSonu, bolumBasi, formSicramaCezasi)
             }
         }
     }
+
+    /** Formuna göre açılmış eserde bölüm sınırında yeniden başlama/atlama cezası (Görev 3 A; ölçümle ayarlanır). */
+    @JvmStatic var formSicramaCezasi = 15.0f
 
     /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
     @JvmStatic var jumpPenalty = 8.0f
@@ -132,7 +145,7 @@ object ScoreAligner {
      * Kayıt notadan farklı tonda söylenmiş olabilir (koroların sık yaptığı gibi): 12 aktarım kaba
      * çözünürlükte denenir, en iyisi tam çözünürlükte eşlenir.
      */
-    fun alignAnyKey(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Match? {
+    fun alignAnyKey(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, formaGore: Boolean = false): Match? {
         val sc = scoreChroma(score)
         val rec = recordingChroma(act, time)
         fun pool(a: Array<DoubleArray>, k: Int) = Array((a.size + k - 1) / k) { i ->
@@ -142,16 +155,16 @@ object ScoreAligner {
         val recC = pool(rec, 4)
         var bestK = 0; var bestCost = Double.MAX_VALUE
         for (k in -6..5) {
-            val c = align(scC, rotate(recC, -k), MeasureFrames.of(score, 4))?.cost ?: continue
+            val c = align(scC, rotate(recC, -k), MeasureFrames.of(score, 4, formaGore))?.cost ?: continue
             if (c < bestCost) { bestCost = c; bestK = k }
         }
-        val al = align(sc, rotate(rec, -bestK), MeasureFrames.of(score, 1)) ?: return null
+        val al = align(sc, rotate(rec, -bestK), MeasureFrames.of(score, 1, formaGore)) ?: return null
         return Match(al, bestK)
     }
 
     /** Ton farkı bilinen (ör. kullanıcının düzelttiği) kayıt için eşleme: kayıt notadan [semitones] yüksek. */
-    fun alignKey(score: Score, act: BasicPitch.Activations, semitones: Int, time: (Int) -> Double = BasicPitch::frameToTime): Match? {
-        val al = align(scoreChroma(score), rotate(recordingChroma(act, time), -semitones), MeasureFrames.of(score, 1)) ?: return null
+    fun alignKey(score: Score, act: BasicPitch.Activations, semitones: Int, time: (Int) -> Double = BasicPitch::frameToTime, formaGore: Boolean = false): Match? {
+        val al = align(scoreChroma(score), rotate(recordingChroma(act, time), -semitones), MeasureFrames.of(score, 1, formaGore)) ?: return null
         return Match(al, semitones)
     }
 
@@ -188,12 +201,18 @@ object ScoreAligner {
         var prev = FloatArray(m) { cost(0, it) } // serbest başlangıç
         val back = Array(n) { ByteArray(m) }
         val jumpFrom = IntArray(n) { -1 }
-        val isStart = BooleanArray(m).also { a -> mf?.starts?.forEach { if (it in 0 until m) a[it] = true } }
+        val isStart = BooleanArray(m).also { a -> mf?.starts?.forEachIndexed { k, it -> if (it in 0 until m && (mf.hedef == null || mf.hedef[k])) a[it] = true } }
         for (i in 1 until n) {
             val cur = FloatArray(m) { inf }
             // Tekrar: önceki dilimde herhangi bir ölçünün sonundaysa herhangi bir ölçünün başına sıçrayabilir
             var jumpBase = inf
-            if (mf != null) for (e in mf.ends) if (e in 0 until m && prev[e] + jumpPenalty < jumpBase) { jumpBase = prev[e] + jumpPenalty; jumpFrom[i] = e }
+            if (mf != null) {
+                val ceza = mf.ceza ?: jumpPenalty
+                for ((k, e) in mf.ends.withIndex()) {
+                    if (mf.kaynak != null && !mf.kaynak[k]) continue
+                    if (e in 0 until m && prev[e] + ceza < jumpBase) { jumpBase = prev[e] + ceza; jumpFrom[i] = e }
+                }
+            }
             for (j in 0 until m) {
                 // Her kayıt dilimi tam bir kez ücretlendirilir → toplam/n = ortalama uyumsuzluk
                 val c = cost(i, j)

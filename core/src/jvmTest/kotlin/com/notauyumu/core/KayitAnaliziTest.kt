@@ -40,6 +40,19 @@ class KayitAnaliziTest {
         assertTrue(kotlin.math.abs(gerilmis.size.toDouble() / BasicPitch.SAMPLE_RATE - eser.durationSec) < 1.5)
     }
 
+    /** Görev 3 A: form biliniyorsa tekrarlı kayıt doğru ölçü yoluyla eşlenir. */
+    @Test
+    fun tekrarliKayitFormaGoreEslenir() {
+        val form = Form(tekrarSon = setOf(4))
+        val formlu = eser.copy(form = form)
+        val dogruYol = form.ac(eser.measures.size).map { "$it" }
+        val act = cal(formlu.formaGoreAc())
+        val o = KayitAnalizi.analiz(formlu, act)!!
+        val yol = o.eser.measures.map { it.label }
+        println("FORMYOL doğru=$dogruYol okunan=$yol")
+        assertEquals(dogruYol, yol)
+    }
+
     private fun cal(s: Score): BasicPitch.Activations {
         val mix = MixSettings(ownGain = 0.9f, othersGain = 0.9f, metronome = false, countIn = false, startingPitch = false)
         val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
