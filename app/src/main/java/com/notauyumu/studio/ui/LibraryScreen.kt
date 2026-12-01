@@ -299,7 +299,7 @@ private fun ChoiceRow(title: String, body: String, selected: Boolean, onClick: (
 internal fun ImportProgressDialog(title: String, fraction: Float, label: String, onCancel: () -> Unit) {
     // Uzun okumalarda ekran kapanıp uygulama arka plana düşmesin
     val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
+    androidx.compose.runtime.DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),

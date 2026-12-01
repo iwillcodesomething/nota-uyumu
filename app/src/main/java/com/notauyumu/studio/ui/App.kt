@@ -30,11 +30,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun App(vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
+    // İleti kalıcı durum: gösterildikten sonra arayüz siler (geçmişe yazmak görünüm modelinin işi)
     LaunchedEffect(vm.message) {
-        vm.message?.let {
-            vm.iletiGecmisi.addLast(it); if (vm.iletiGecmisi.size > 15) vm.iletiGecmisi.removeFirst()
-            snackbar.showSnackbar(it); vm.message = null
-        }
+        vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
     }
     BackHandler(enabled = vm.screen != Screen.Library) { vm.back() }
     val context = androidx.compose.ui.platform.LocalContext.current

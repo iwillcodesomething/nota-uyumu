@@ -50,14 +50,36 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.notauyumu.core.PerformanceReport
+import com.notauyumu.core.Score
 import com.notauyumu.core.Scorer
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Bağlantı: görünüm modelinden durumu okur, olayları ona iletir. Çizim [ResultContent]'te. */
 @Composable
 fun ResultScreen(vm: AppViewModel) {
     val r = vm.report ?: return
     val piece = vm.piece ?: return
+    ResultContent(
+        r = r, score = piece.score, newRecord = vm.newRecord,
+        onBack = vm::back, onPracticeMeasures = vm::practiceMeasures, onShareResult = vm::shareResult,
+        onExportCsv = vm::ayrintiyiPaylas, onSingAgain = { vm.startSession(Mode.SING) },
+    )
+}
+
+/** Sonuç ekranının çizimi: yalnız değişmez veri ve olay geri çağrıları alır (örnek veriyle çizilebilir, test edilebilir). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResultContent(
+    r: PerformanceReport,
+    score: Score,
+    newRecord: Boolean,
+    onBack: () -> Unit,
+    onPracticeMeasures: (IntRange) -> Unit,
+    onShareResult: () -> Unit,
+    onExportCsv: () -> Unit,
+    onSingAgain: () -> Unit,
+) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
     // Halka sıfırdan dolar (giriş hareketi); değer yalnız Canvas çiziminde okunur, ekran her karede yeniden oluşturulmaz
@@ -65,7 +87,7 @@ fun ResultScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
             Text(r.lineName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Column(
@@ -86,7 +108,7 @@ fun ResultScreen(vm: AppViewModel) {
                     Text(verdict(r.overall), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
-            if (vm.newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
+            if (newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
             Insight(Scorer.tendencyText(r.tendencyCents), Modifier.fillMaxWidth())
             if (r.evaluatedRatio < 0.999) Insight("Hoparlör yüzünden notaların %${(100 - r.evaluatedRatio * 100).roundToInt()}'i güvenle değerlendirilemedi (gri). Puan yalnız değerlendirilen %${(r.evaluatedRatio * 100).roundToInt()}'ten hesaplandı. Tam değerlendirme için kulaklık tak.", Modifier.fillMaxWidth())
@@ -94,14 +116,14 @@ fun ResultScreen(vm: AppViewModel) {
 
             if (r.measures.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
-                    SectionLabel(if (piece.score.fromRecording) "Bölümler" else "Ölçüler")
+                    SectionLabel(if (score.fromRecording) "Bölümler" else "Ölçüler")
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         r.measures.forEach { m ->
                             Column(
                                 Modifier.width(48.dp).clip(MaterialTheme.shapes.small)
                                     .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
-                                    .clickable(onClickLabel = "Bu ölçüyü çalış", role = Role.Button) { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
+                                    .clickable(onClickLabel = "Bu ölçüyü çalış", role = Role.Button) { onPracticeMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -111,7 +133,7 @@ fun ResultScreen(vm: AppViewModel) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(if (piece.score.fromRecording) "Bir bölüme dokunarak yalnızca onu çalışabilirsin." else "Bir ölçüye dokunarak yalnızca onu çalışabilirsin.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    Text(if (score.fromRecording) "Bir bölüme dokunarak yalnızca onu çalışabilirsin." else "Bir ölçüye dokunarak yalnızca onu çalışabilirsin.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
 
@@ -119,21 +141,21 @@ fun ResultScreen(vm: AppViewModel) {
             if (weak.isNotEmpty()) {
                 val lo = weak.minOf { it.measureIndex }
                 val hi = weak.maxOf { it.measureIndex }
-                val unit = if (piece.score.fromRecording) "bölüm" else "ölçü"
-                val label = if (lo == hi) "${weak.first().label}. $unit" else "${piece.score.measures[lo - 1].label}–${piece.score.measures[hi - 1].label}. ${unit}ler"
-                OutlinedButton(onClick = { vm.practiceMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
+                val unit = if (score.fromRecording) "bölüm" else "ölçü"
+                val label = if (lo == hi) "${weak.first().label}. $unit" else "${score.measures[lo - 1].label}–${score.measures[hi - 1].label}. ${unit}ler"
+                OutlinedButton(onClick = { onPracticeMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
                     Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zor yerleri çalış: $label")
                 }
             }
-            OutlinedButton(onClick = { vm.shareResult() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
+            OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
             }
             Text("Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            TextButton(onClick = { vm.ayrintiyiPaylas() }) { Text("Nota nota ayrıntıyı dışa aktar (CSV)", color = Palette.Muted) }
+            TextButton(onClick = onExportCsv) { Text("Nota nota ayrıntıyı dışa aktar (CSV)", color = Palette.Muted) }
             Spacer(Modifier.height(8.dp))
         }
         Button(
-            onClick = { vm.startSession(Mode.SING) },
+            onClick = onSingAgain,
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
         ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text("Tekrar söyle", style = MaterialTheme.typography.labelLarge) }
