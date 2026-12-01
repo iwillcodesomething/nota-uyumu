@@ -3,7 +3,6 @@ package com.notauyumu.core
 import com.notauyumu.core.OmrLogicTest.Companion.loadGray
 import com.notauyumu.core.align.ActivationStore
 import com.notauyumu.core.align.KayitAnalizi
-import com.notauyumu.core.align.ScoreAligner
 import com.notauyumu.core.omr.HomrModel
 import com.notauyumu.core.omr.OmrPipeline
 import com.notauyumu.core.paket.Json
@@ -40,12 +39,13 @@ class GercekSesTest {
         val etkinlik = kayitlar.filter { yalniz == null || it.name in yalniz }.associate { it.name to etkinlikler(ozel, it) }
         val sonuc = ArrayList<Map<String, Any?>>()
         for ((ad, act) in etkinlik) {
-            val maliyet = eserler.mapValues { (_, s) -> ScoreAligner.alignAnyKey(s, act)?.alignment?.cost ?: 9.0 }
+            val es = eserler.mapValues { (_, s) -> KayitAnalizi.eslesme(s, act) }
+            val maliyet = es.mapValues { it.value?.maliyet ?: 9.0 }
             val sirali = maliyet.entries.sortedBy { it.value }
             val (enIyi, m1) = sirali.first()
             val m2 = sirali.getOrNull(1)?.value ?: 9.0
             println("SES $ad eşleşme: " + sirali.take(3).joinToString { "${it.key}=%.3f".format(it.value) })
-            val o = KayitAnalizi.analiz(eserler.getValue(enIyi), act)
+            val o = KayitAnalizi.analiz(eserler.getValue(enIyi), act, es = es.getValue(enIyi))
             val r = linkedMapOf<String, Any?>("kayit" to ad, "sure" to BasicPitch.frameToTime(act.nFrames - 1), "eser" to enIyi,
                 "maliyet" to m1, "ikinciMaliyet" to m2, "fark" to m2 - m1, "maliyetler" to maliyet)
             if (o != null) {
@@ -53,12 +53,14 @@ class GercekSesTest {
                 r["tur"] = o.tur.ad
                 r["partiler"] = o.partiler.map { adlar[it] }
                 r["uyum"] = o.uyum.mapKeys { adlar[it.key] ?: it.key }
+                r["guc"] = o.guc.mapKeys { adlar[it.key] ?: it.key }
+                r["altKume"] = es.getValue(enIyi)!!.altKume.map { adlar[it] }
                 r["yarimSes"] = o.yarimSes
                 r["ilkOlcu"] = o.ilkOlcu; r["sonOlcu"] = o.sonOlcu; r["tamami"] = o.tamami; r["tekrar"] = o.tekrar
                 r["tempo"] = o.tempo
                 r["tempoDegisimleri"] = o.tempoDegisimleri.map { linkedMapOf("bas" to it.olcuBas, "bit" to it.olcuBit, "tur" to it.tur, "oran" to it.oran) }
                 r["ozet"] = o.metin(adlar)
-                println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f".format(it.value) })
+                println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f/%.2f".format(it.value, o.guc[it.key]) } + " | eşlenen: " + es.getValue(enIyi)!!.altKume.joinToString { adlar[it] ?: it })
             }
             sonuc += r
         }
