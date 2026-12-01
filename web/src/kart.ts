@@ -7,6 +7,8 @@ export interface KartBilgisi {
   zor: Array<{ etiket: string; dogruluk: number }>
   egilim: string | null
   tarih: Date
+  /** Değerlendirilen ölçü oranı (0..1); 1 ya da yoksa yazılmaz (GOREV-3-EK §2.1). */
+  olcuOrani?: number
 }
 
 import { M, olcuAdi } from './metinler'
@@ -47,6 +49,7 @@ export function kartCiz(k: KartBilgisi): HTMLCanvasElement {
     yaz(olcuAdi(m.etiket), 90 + i * colW, 900, `700 48px ${yazi}`, T.metin)
     yaz(`%${Math.round(m.dogruluk * 100)}`, 90 + i * colW, 960, `400 40px ${yazi}`, renk(m.dogruluk))
   })
+  if (k.olcuOrani != null && k.olcuOrani < 0.999) yaz(M.kart.olcuOrani(Math.round(k.olcuOrani * 100)), 90, 1090, `400 34px ${yazi}`, T.soluk)
   if (k.egilim) yaz(k.egilim, 90, 1150, `400 34px ${yazi}`, T.soluk)
   yaz(k.tarih.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 90, 1210, `400 34px ${yazi}`, T.soluk)
   return c
