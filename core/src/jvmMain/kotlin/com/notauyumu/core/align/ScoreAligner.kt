@@ -119,7 +119,7 @@ object ScoreAligner {
     }
 
     /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
-    @JvmStatic var jumpPenalty = 5.0f
+    @JvmStatic var jumpPenalty = 8.0f
 
     /** Eşleşme ve kaydın notaya göre aktarımı (yarım ses; kayıt notadan [semitones] yüksek). */
     class Match(val alignment: Alignment, val semitones: Int)

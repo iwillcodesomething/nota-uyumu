@@ -32,6 +32,7 @@ class GercekSesTest {
     fun kayitlariEslestirVeOzetle() {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = kok ?: return
+        System.getenv("SICRAMA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.jumpPenalty = it }
         val sesDir = File(ozel, "ses")
         val kayitlar = sesDir.listFiles { f -> f.extension.lowercase() in setOf("wav", "m4a", "mp3", "aac", "flac", "ogg") }!!.sorted()
         val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
@@ -58,8 +59,15 @@ class GercekSesTest {
                 r["yarimSes"] = o.yarimSes
                 r["ilkOlcu"] = o.ilkOlcu; r["sonOlcu"] = o.sonOlcu; r["tamami"] = o.tamami; r["tekrar"] = o.tekrar
                 r["tempo"] = o.tempo
+                r["aciklanmayan"] = o.aciklanmayan
                 r["tempoDegisimleri"] = o.tempoDegisimleri.map { linkedMapOf("bas" to it.olcuBas, "bit" to it.olcuBit, "tur" to it.tur, "oran" to it.oran) }
                 r["ozet"] = o.metin(adlar)
+                // Ölçü yolu: ardışık ölçü dizileri (ör. "1–34, 25–60")
+                val et = o.eser.measures.map { it.label }
+                val yol = ArrayList<String>(); var bas = 0
+                for (i in 1..et.size) if (i == et.size || et[i].toIntOrNull() != et[i - 1].toIntOrNull()?.plus(1)) { yol += if (bas == i - 1) et[bas] else "${et[bas]}–${et[i - 1]}"; bas = i }
+                r["yol"] = yol.joinToString(", ")
+                println("SES $ad yol: ${r["yol"]} (${o.eser.measures.size} ölçü, %.0f–%.0f sn)".format(o.eser.measures.first().startSec, o.eser.measures.last().endSec))
                 println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f/%.2f".format(it.value, o.guc[it.key]) } + " | eşlenen: " + es.getValue(enIyi)!!.altKume.joinToString { adlar[it] ?: it })
             }
             sonuc += r
