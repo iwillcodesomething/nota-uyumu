@@ -366,4 +366,55 @@
     <string name="rapor_son_cokme">Son çökme:</string>
     <string name="rapor_ne_yapiyordun">Ne yapıyordun? (buraya bir iki cümle yaz)</string>
 
+    <!-- Form düzenleyici (Görev 3 A.3) -->
+    <string name="form_satiri">Tekrarlar ve dönüşler</string>
+    <string name="formu_duzelt">Formu düzelt</string>
+    <string name="form_ipucu">Nota okunurken bulunan tekrar ve dönüş işaretleri bunlar. Eksik ya da yanlış olan varsa ölçüye dokun, işareti seç.</string>
+    <string name="form_sen_duzelttin">Bu formu sen düzelttin.</string>
+    <string name="form_calma_sirasi">Çalınma sırası</string>
+    <string name="form_calma_sirasi_aciklama">Dinlerken ve söylerken ölçüler bu sırayla gelir.</string>
+    <string name="form_donuste_tekrar">D.S. ya da D.C. sonrasında tekrarları yeniden al</string>
+    <string name="form_donuste_tekrar_aciklama">Kapalıyken dönüşte tekrarlar atlanır ve son dolap çalınır. Basılı notaların çoğu böyle ister; korun başka söylüyorsa aç.</string>
+    <string name="form_olcu_sec">Bir ölçüye dokun, o ölçüdeki işaretleri değiştir.</string>
+    <string name="form_secili_olcu">%1$s. ölçüdeki işaretler</string>
+    <string name="form_isaret_yok">işaret yok</string>
+    <string name="form_olcu_aciklama">%1$s. ölçü, %2$s</string>
+    <string name="form_tekrar_basi">Tekrar başı</string>
+    <string name="form_tekrar_sonu">Tekrar sonu</string>
+    <string name="form_segno">Segno</string>
+    <string name="form_coda">Coda burada başlar</string>
+    <string name="form_codaya_git">Coda\'ya git</string>
+    <string name="form_ds">D.S., segnoya dön</string>
+    <string name="form_dc">D.C., başa dön</string>
+    <string name="form_fine">Fine, burada biter</string>
+    <string name="form_dolap">Dolap</string>
+    <string name="form_dolap_yok">Yok</string>
+    <string name="form_dolap_yok_aciklama">Bu ölçü dolap değil</string>
+    <string name="form_dolap_no">%1$d. dolap</string>
+    <string name="form_sorunlar">Kaydetmeden önce bunları düzelt:</string>
+    <string name="form_kaydedildi">Form kaydedildi. Dinlerken ve söylerken yeni sıra kullanılır.</string>
+    <string name="form_parti_kayitlari_kalkti">Form kaydedildi. Parti kayıtları eski sıraya göre yerleşmişti, kaldırıldı; yeniden ekle.</string>
+    <string name="form_kaydet_baslik">Form kaydedilsin mi?</string>
+    <string name="form_ornek_degismez">Örnek eserin formu değiştirilemez.</string>
+    <!-- Form metni kalıpları (çekirdekteki Form.metin bunlarla kurar) -->
+    <string name="form_metin_tekrar_yok">Tekrar yok</string>
+    <string name="form_metin_kez">%1$s → %2$s kez</string>
+    <string name="form_metin_dolap">dolap %1$s: %2$s</string>
+    <string name="form_metin_ds">D.S. (%1$s)</string>
+    <string name="form_metin_dc">D.C. (%1$s)</string>
+    <string name="form_metin_al_coda">" al Coda (%1$s → %2$s)"</string>
+    <string name="form_metin_al_fine">" al Fine (%1$s)"</string>
+    <string name="form_metin_donuste">dönüşte tekrarlar alınır</string>
+    <string name="form_metin_ayirici">"; "</string>
+    <!-- Form denetimi: %1$s ölçü numarası -->
+    <string name="form_sorun_olcu_disi">%1$s. ölçü bu eserde yok. Oradaki işareti kaldır.</string>
+    <string name="form_sorun_tekrar_sonu_yok">%1$s. ölçüde tekrar başı var ama ardından tekrar sonu yok. Tekrar sonu, tekrar başından sonra gelmeli.</string>
+    <string name="form_sorun_dolap_tekrarsiz">%1$s. ölçüde dolap var ama dolabın içinde ya da hemen önünde tekrar sonu yok.</string>
+    <string name="form_sorun_ds_segnosuz">%1$s. ölçüde D.S. var ama segno yok. Dönülecek ölçüye segno koy.</string>
+    <string name="form_sorun_ds_ve_dc">Bir eserde hem D.S. hem D.C. olamaz. %1$s. ölçüdeki D.C.\'yi ya da D.S.\'yi kaldır.</string>
+    <string name="form_sorun_codaya_git_codasiz">%1$s. ölçüde Coda\'ya git var ama Coda yok. Coda\'nın başladığı ölçüyü işaretle.</string>
+    <string name="form_sorun_coda_once">Coda (%1$s. ölçü), Coda\'ya git işaretinden sonra gelmeli.</string>
+    <string name="form_sorun_donus_yok">%1$s. ölçüdeki Coda\'ya git ya da Fine yalnız D.S. ya da D.C. ile çalışır. Dönüş işaretini ekle ya da bunu kaldır.</string>
+    <string name="form_sorun_segno_sonra">Segno (%1$s. ölçü), D.S.\'den önce gelmeli.</string>
+
 </resources>

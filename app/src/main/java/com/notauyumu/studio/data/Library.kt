@@ -9,6 +9,7 @@ import com.notauyumu.core.Measure
 import com.notauyumu.core.MusicXmlParser
 import com.notauyumu.core.Note
 import com.notauyumu.core.Score
+import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.ScoreFormatException
 import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.align.ActivationStore
@@ -206,7 +207,8 @@ class Library(private val context: Context) {
                 throw ScoreFormatException(context.getString(R.string.tek_parti_degil, o.metin(score.lines.associate { it.id to it.name })))
             parti = o.partiler.single()
         }
-        val e = com.notauyumu.core.align.ParcaKaydi.esle(score, score, act, parti)
+        // Ortak eksen: eserin çalındığı sıra (form açılmış; kayda göre zamanlanmış eserde zaten açık)
+        val e = com.notauyumu.core.align.ParcaKaydi.esle(score.formaGoreAc(), score, act, parti)
             ?: throw ScoreFormatException(context.getString(R.string.kayit_partiye_eslesmedi))
         if (e.ozet.maliyet > 0.32) throw ScoreFormatException(context.getString(R.string.partiye_benzemiyor, (e.ozet.maliyet * 100).roundToInt()))
         progress(0.96f, context.getString(R.string.asama_ortak_zaman))
