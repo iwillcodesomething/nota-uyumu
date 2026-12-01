@@ -75,7 +75,7 @@ class Calisma(
     val bitis: Double = score.measures[last - 1].endSec
     private val settings = ScoringSettings(toleransCent, oktavAffet)
     private val samples = ArrayList<PitchSample>()
-    private val tuning = TuningTracker(maxCents = settings.maxTuningCents)
+    private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
 
     private var sonDuzen: com.notauyumu.core.Arrangement? = null
     private var gercekKayit = false

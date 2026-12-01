@@ -249,7 +249,7 @@ async function eserEkrani() {
       ${sesVar ? `<label class="alan" for="eslik">Çalışma sesi <span class="deger">${duzey(ayarlar.eslik)}${ayarlar.tempo !== 100 ? `, %${ayarlar.tempo} hızda, perdesi korunur` : ''}</span></label>
       <input id="eslik" type="range" min="0" max="1" step="0.05" value="${ayarlar.eslik}">` : ''}
       ${!o.kayittan ? anahtar('metronom', 'Metronom', ayarlar.metronom) : ''}
-      ${anahtar('oktav', 'Oktav farkını hata sayma', ayarlar.oktavAffet)}
+      ${anahtar('oktav', 'Oktav farkını affet (ör. erkek, kadın partisini çalışırken)', ayarlar.oktavAffet)}
       ${anahtar('kulaklik', 'Kulaklık takılı', ayarlar.kulaklik)}
       <p class="alt">Kulaklık yoksa söylerken kendi partin çalmaz; mikrofon yalnız seni duysun. Kablolu kulaklıkla ölçüm daha doğru olur.</p>
       <details><summary>Gecikme ayarı</summary>
@@ -589,7 +589,9 @@ function hukum(a: number) { return a >= 0.9 ? 'Temiz söyledin.' : a >= 0.75 ? '
 // ------------------------------------------------------------------ başlangıç
 
 export async function baslat() {
-  ayarlar = { ...db.VARSAYILAN_AYARLAR, ...(await db.oku<Partial<Ayarlar>>('ayarlar', {})) }
+  const kayitli = await db.oku<Partial<Ayarlar>>('ayarlar', {})
+  if ((kayitli.ayarSurumu ?? 1) < 2) delete kayitli.oktavAffet // K-018: oktav varsayılanı artık "hata"
+  ayarlar = { ...db.VARSAYILAN_AYARLAR, ...kayitli, ayarSurumu: 2 }
   await kitaplik()
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)

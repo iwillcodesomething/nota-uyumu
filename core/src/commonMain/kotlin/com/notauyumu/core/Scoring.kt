@@ -14,8 +14,13 @@ enum class Grade { HIT, NEAR, MISS, SILENT }
 data class ScoringSettings(
     /** Doğru kabul edilen sapma (cent). */
     val toleranceCents: Double = 35.0,
-    /** Oktav farkını hata sayma. */
-    val forgiveOctave: Boolean = true,
+    /**
+     * Oktav farkını affet. Varsayılan: hayır (K-018): koroda parti kendi oktavında söylenir; affetmek yanlış öğrenmeye
+     * yol açar. Ayarlardan açılabilir (ör. erkek, kadın partisini çalışırken).
+     */
+    val forgiveOctave: Boolean = false,
+    /** Bu sapmadan (cent) itibaren nota yanlış sayılır (kırmızı). Tolerans ile bu değer arası "sınır"dır (sarı). docs/PUANLAMA.md. */
+    val hataCent: Double = 80.0,
     /**
      * Bir notanın bu kadarı sesliyse sessiz anlar (ünsüzler, nefes, perde ölçülemeyen kısa anlar) hata
      * sayılmaz; puan yalnızca sesli ölçümlerden hesaplanır. Daha azı sesliyse eksik kısım hata sayılır.
@@ -28,6 +33,8 @@ data class ScoringSettings(
      */
     val adaptTuning: Boolean = true,
     val maxTuningCents: Double = 45.0,
+    /** Akort kayması yalnız hedefe bu kadar (cent) yakın ölçümlerden hesaplanır (Karar #3: tolerans içi; eskiden 60). */
+    val akortKabulCent: Double = 35.0,
     /**
      * Rubato toleransı (sn): şarkıcı notaya biraz geç girer ya da bir sonrakine biraz erken geçerse, notanın
      * başındaki bu süre içinde bir önceki notanın, sonundaki bu süre içinde bir sonraki notanın perdesinde
@@ -41,13 +48,13 @@ data class ScoringSettings(
 )
 
 /**
- * Şarkıcının o anki akort kaymasını izler: hedefe yakın (±60 cent; tam yarım ses yanlışlar sayılmaz) sesli ölçümlerin son [windowSec]
+ * Şarkıcının o anki akort kaymasını izler: hedefe yakın (tolerans içi ±35 cent, Karar #3) sesli ölçümlerin son [windowSec]
  * saniyedeki medyanı, ±[maxCents] ile sınırlı.
  */
-class TuningTracker(private val windowSec: Double = 6.0, private val maxCents: Double = 45.0) {
+class TuningTracker(private val windowSec: Double = 6.0, private val maxCents: Double = 45.0, private val kabulCent: Double = 35.0) {
     private val buf = ArrayDeque<Pair<Double, Double>>()
     fun push(timeSec: Double, cents: Double) {
-        if (kotlin.math.abs(cents) > 60) return
+        if (kotlin.math.abs(cents) > kabulCent) return
         buf.addLast(timeSec to cents)
         while (buf.isNotEmpty() && buf.first().first < timeSec - windowSec) buf.removeFirst()
     }
@@ -68,6 +75,8 @@ data class NoteResult(
     val voicedRatio: Double,
     /** false: nota güvenle değerlendirilemedi (hoparlör); puana ve ölçü sonucuna katılmaz, arayüzde gri. */
     val evaluated: Boolean = true,
+    /** Kararın dayandığı medyan sapma (cent, akort kayması düşülmüş, işaretli); ses yoksa null. docs/PUANLAMA.md. */
+    val medyanSapma: Double? = null,
 )
 
 data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)
@@ -104,7 +113,7 @@ object Scorer {
         val err = targets.minOf { abs(Pitch.centsOff(sungMidi, it, s.forgiveOctave) - tuningCents) }
         return when {
             err <= s.toleranceCents -> Grade.HIT
-            err <= s.toleranceCents * 2 -> Grade.NEAR
+            err < s.hataCent -> Grade.NEAR
             else -> Grade.MISS
         }
     }
@@ -143,7 +152,7 @@ object Scorer {
                 val tg = targetsAt(line, p.timeSec)
                 if (tg.isEmpty()) continue
                 val best = tg.map { Pitch.centsOff(m, it.midi, s.forgiveOctave) }.minBy { abs(it) }
-                if (abs(best) <= 60) devs += p.timeSec to best
+                if (abs(best) <= s.akortKabulCent) devs += p.timeSec to best
             }
             val times = devs.map { it.first }.toDoubleArray()
             val cache = HashMap<Long, Double>()
@@ -204,7 +213,8 @@ object Scorer {
             allSigned += signed; allSignedN += voiced
             totalWindow += window.size; totalVoiced += voiced
             weighted += acc * ref.durationSec; totalWeight += ref.durationSec
-            group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size) }
+            val medyan = if (sapmalar.isEmpty()) null else sapmalar.sorted()[sapmalar.size / 2]
+            group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size, medyanSapma = medyan) }
         }
 
         val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
@@ -233,10 +243,12 @@ object Scorer {
     private fun notaPuani(sapmalar: List<Double>, pencere: Int, s: ScoringSettings): Double {
         if (sapmalar.isEmpty()) return 0.0
         val m = abs(sapmalar.sorted()[sapmalar.size / 2])
+        // Sözleşme (docs/PUANLAMA.md): ≤ tolerans doğru (1); tolerans–hataCent sınır: 1'den 0,5'e doğrusal (sarı);
+        // ≥ hataCent yanlış (0, kırmızı). Karar eşiği 0,5: sınırdaki nota yanlış sayılmaz ama tam puan da almaz.
         val perde = when {
             m <= s.toleranceCents -> 1.0
-            m >= 2 * s.toleranceCents -> 0.0
-            else -> 1.0 - (m - s.toleranceCents) / s.toleranceCents
+            m >= s.hataCent -> 0.0
+            else -> 1.0 - 0.5 * (m - s.toleranceCents) / (s.hataCent - s.toleranceCents)
         }
         val ses = minOf(1.0, sapmalar.size / maxOf(1.0, s.minVoiced * pencere))
         return perde * ses

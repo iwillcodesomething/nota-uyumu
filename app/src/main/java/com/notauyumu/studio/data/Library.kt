@@ -51,7 +51,7 @@ data class PieceEntry(
 data class PracticePrefs(
     val tempoPercent: Int = 100,
     val toleranceCents: Int = 35,
-    val forgiveOctave: Boolean = true,
+    val forgiveOctave: Boolean = false,
     val ownGain: Float = 0.9f,
     val othersGain: Float = 0.35f,
     val metronome: Boolean = true,
@@ -408,7 +408,7 @@ class Library(private val context: Context) {
         return PracticePrefs(
             tempoPercent = prefs.getInt("tempo", d.tempoPercent),
             toleranceCents = prefs.getInt("tolerance", d.toleranceCents),
-            forgiveOctave = prefs.getBoolean("octave", d.forgiveOctave),
+            forgiveOctave = prefs.getBoolean("octave2", d.forgiveOctave), // K-018: eski "octave" (varsayılan affet) okunmaz
             ownGain = prefs.getFloat("own", d.ownGain),
             othersGain = prefs.getFloat("others", d.othersGain),
             metronome = prefs.getBoolean("metronome", d.metronome),
@@ -420,7 +420,7 @@ class Library(private val context: Context) {
 
     fun savePrefs(p: PracticePrefs) {
         prefs.edit().putInt("tempo", p.tempoPercent).putInt("tolerance", p.toleranceCents)
-            .putBoolean("octave", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
+            .putBoolean("octave2", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
             .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).putFloat("acc", p.accompanimentGain).apply()
     }
 
