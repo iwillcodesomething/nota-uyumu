@@ -1,4 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android arayüz metinlerinin tek kaynağı (UYUM-GOREVI §3 Metin). Kurallar docs/TASARIM.md §3: sade Türkçe, tekil
+  "sen" hitabı, ünlem yok, " · " ve "♩" yok, büyük harfli etiket yok, karne dili yok. Çekirdekte (core/) üretilen
+  metinler (ör. perde eğilimi, kayıt özeti) orada kalır.
+-->
 <resources>
     <string name="app_name">Nota Uyumu</string>
+
+    <!-- Ortak -->
+    <string name="vazgec">Vazgeç</string>
+    <string name="kapat">Kapat</string>
+    <string name="ac">Aç</string>
+    <string name="tamam">Tamam</string>
+    <string name="geri">Geri</string>
+    <string name="paylas">Paylaş</string>
+    <string name="sil">Sil</string>
+    <string name="kaydet">Kaydet</string>
+    <string name="yenilikler">Yenilikler</string>
+    <string name="bos_deger">—</string>
+    <string name="yuzde">%%%1$d</string>
+    <string name="vazgecildi">Vazgeçildi; hiçbir şey kaydedilmedi.</string>
+    <string name="paylasma_acilamadi">Paylaşma ekranı açılamadı. Telefonda WhatsApp ya da başka bir paylaşım uygulaması olmalı.</string>
+
+    <!-- Kitaplık -->
+    <string name="kitaplik_alt_baslik">Partini dinle, söyle, nerede kaydığını gör.</string>
+    <string name="kitaplik_ac">Koro Paketi, PDF ya da MusicXML aç</string>
+    <string name="kitaplik_fotograf_cek">Fotoğraf çek</string>
+    <string name="kitaplik_galeriden">Galeriden</string>
+    <string name="kitaplik_ses_kaydindan">Ses kaydından parti çıkar</string>
+    <string name="kitaplik_eserlerin">Eserlerin</string>
+    <string name="kitaplik_lisans_satiri">Açık kaynak (GNU AGPL-3.0). Nota okuma homr, ses çözümleme Basic Pitch. Lisanslar ve kaynak kodu</string>
+    <string name="gruptan_baslik">Gruptan gelen dosyayı nasıl açarım?</string>
+    <string name="gruptan_adimlar">1. WhatsApp\'ta adı .notauyumu (eski paketlerde .nuk) ile biten dosyaya dokun. İnmemişse önce indirme okuna dokun.\n2. \"Birlikte aç\" listesinden Nota Uyumu\'nu seç. Listede yoksa \"Diğer uygulamalar\"a bak.\n3. Uygulama açılır ve eserleri kitaplığa ekler. Aynı paketi yeniden açarsan eser güncellenir, en iyi sonuçların kalır.\n\nOlmazsa dosyanın yanındaki üç noktadan \"Kaydet\" de, sonra burada \"Koro Paketi, PDF ya da MusicXML aç\"a dokun ve İndirilenler\'den dosyayı seç.</string>
+    <string name="yardim_baslik">Hangi notalar okunur</string>
+    <string name="yardim_metni">• PDF nota (yayınevi ya da MuseScore çıktısı) ve MusicXML dosyaları.\n• Notanın fotoğrafı: sayfayı düz bir yere koy, gölge düşürmeden ve tamamı görünecek biçimde yukarıdan çek.\n• Nota telefonda okunur. Elle yazılmış notalar ve çok kıvrık sayfalar hatalı okunabilir; şarkı sözleri okunmaz.</string>
+    <string name="kayit_turu_baslik">Kayıtta ne var?</string>
+    <string name="kayit_turu_tek">Tek parti</string>
+    <string name="kayit_turu_tek_aciklama">Yalnız bir ses (ör. şefin gönderdiği alto kaydı). En doğru sonucu bu verir.</string>
+    <string name="kayit_turu_tutti">Tutti</string>
+    <string name="kayit_turu_tutti_aciklama">Bütün koro birlikte. Uygulama sesleri perdelerine ve sürekliliklerine göre ayırır. Notası varsa eserin sayfasındaki \"Kayıtla eşleştir\" çok daha doğru sonuç verir.</string>
+    <string name="kayit_turu_kac_ses">Kaç ses var?</string>
+    <string name="kayit_turu_oto">Oto</string>
+    <string name="kayit_turu_oto_aciklama">Uygulama ses sayısını kayıttan tahmin eder.</string>
+    <string name="kayit_turu_5_ses">5 ses: Soprano, Mezzosoprano, Alto, Tenor, Bas</string>
+    <string name="kayit_turu_4_ses">4 ses: Soprano, Alto, Tenor, Bas</string>
+    <string name="kayit_turu_telefonda">Kaydı telefon çözümler; internet gerekmez.</string>
+    <string name="cozumle">Çözümle</string>
+    <string name="ilerleme_etiketi">%1$s… %%%2$d</string>
+    <string name="ilerleme_uzun_surer">Uzun kayıtta ve çok sayfalı notada birkaç dakika sürebilir. İnternet gerekmez.</string>
+    <string name="hakkinda">Hakkında</string>
+    <string name="hakkinda_metni">Sürüm %1$s\n\nNota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\nNota okuma: homr, AGPL-3.0, https://github.com/liebharc/homr (model ağırlıkları DeepScoresV2, OpenScore Lieder, GrandStaff ve PDMX verileriyle eğitildi)\n\nBasic Pitch, Spotify AB (Apache License 2.0)\nhttps://github.com/spotify/basic-pitch\n\n</string>
+    <string name="hakkinda_onnx">\n\nONNX Runtime, Microsoft (MIT License)\n\n</string>
+    <string name="hakkinda_okunamadi">Lisans metni okunamadı.</string>
+    <string name="sorun_bildir">Sorun bildir</string>
+    <string name="eser_hazirla">Eser hazırla</string>
+    <string name="eser_hazirla_aciklama">Şef ya da hazırlayan kişi için. Sırayla PDF ya da fotoğraf seç, çalışma sesini seç, notaları kontrol et, Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.</string>
+    <string name="gizlilik_notu">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider.</string>
+<!--DEVAM-->
 </resources>
