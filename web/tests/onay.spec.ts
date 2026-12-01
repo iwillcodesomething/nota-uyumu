@@ -143,6 +143,10 @@ test('onay geri alınınca dinleme, söyleme ve gecikme ölçümü yeniden sorar
   // Onay verilince istenen işlem sürer: söyleme başlar, mikrofon açılır
   await page.getByRole('button', { name: 'Söyle', exact: true }).click()
   await onayla(page)
+  // K-024: onaydan sonra Söyle sorusu gelir (kulaklık ya da eşliksiz)
+  const soru = page.getByRole('dialog', { name: 'Kulaklık takılı mı?' })
+  await soru.getByRole('button', { name: 'Kulaklık tak', exact: true }).click()
+  await soru.getByRole('button', { name: 'Başla', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
   await expect.poll(() => mikSayisi(page)).toBe(1)
   // Bir sonraki açılışta yeniden sorulmaz
