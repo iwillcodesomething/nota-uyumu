@@ -74,4 +74,4 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 14b07cb (2026-12-01)._
 
 1. Pages: kod tarafında ayar gerekmiyor (son yayın başarılı). Sayfa yine açılmazsa: Settings → Pages → Build and deployment → Source: "GitHub Actions" seçili olmalı.
 2. Gerçek cihaz testleri: `docs/CIHAZ-KONTROL.md` D1–D9 (20 dakikalık plan §G'de hazırlanacak).
-3. **`main` dalını koru** (UYUM #162; şu an korumasız, GitHub API "Branch not protected" diyor): github.com/iwillcodesomething/nota-uyumu → **Settings** → soldaki **Branches** → **Add branch ruleset** (ya da "Add classic branch protection rule") → Ruleset name: `main`, Enforcement status: **Active** → **Target branches** → **Add target** → **Include default branch** → kurallardan **Restrict deletions**, **Block force pushes** ve **Require status checks to pass** işaretle → **Add checks** ile `uyum` ve `build` seç → en altta **Create**.
+3. ~~`main` dalını koru~~ Yapıldı (01.12.2026): "main koruması" kural seti etkin; silme ve zorla itme yasak, `uyum` ve `build` kontrolleri ve PR zorunlu (GitHub API ile doğrulandı).
