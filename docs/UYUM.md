@@ -25,16 +25,16 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
 | Git ve sürüm süreci | 24 | 23 | 0 | 0 | 1 | 8 |
-| Ölçüm ve iddia | 33 | 29 | 4 | 0 | 0 | 15 |
+| Ölçüm ve iddia | 33 | 30 | 3 | 0 | 0 | 15 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 6 | 0 | 0 | 0 | 3 |
 | Test ve CI | 17 | 16 | 1 | 0 | 0 | 4 |
-| Belgeler ve raporlama | 22 | 20 | 2 | 0 | 0 | 9 |
+| Belgeler ve raporlama | 22 | 22 | 0 | 0 | 0 | 9 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
 | Ürün işlevi (Definition of Done maddeleri) | 50 | 39 | 6 | 2 | 3 | 8 |
-| **Toplam** | **217** | **198** | **13** | **2** | **4** | **63** |
+| **Toplam** | **217** | **201** | **10** | **2** | **4** | **63** |
 
-Toplam 217 kural: 198 ✓, 13 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 201 ✓, 10 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -148,7 +148,7 @@ Toplam 217 kural: 198 ✓, 13 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63
 | 83 | Hata ekleme testi yeni sınıflarla: ±40/±60 (sınır), ±100/±200/±300 + diyatonik (hata), ±1200 (oktav); yalnız doğrulanmış notalara. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:110-134`; `son.json` `hata_yakalama` (hata 1097/1116, oktav 159/160), `sinir_gosterim` n=523. |
 | 84 | Hizalama güven eşiği ölçümle (doğru/yanlış hizalı ölçü etiketleri, ROC) seçilir. | G3E §2.1 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 8. Lojistik model, ROC (testdata-ozel/cikti/guven.json), eşik 0,88; docs/olcumler/guven.json. Düzeltildi: 69f4c0d. |
 | 85 | Hoparlör: her katman için ayrı önce/sonra (yalnız 2.1, +2.4, +2.5, hepsi). | G2E §2.7d | elle | ✓ | `docs/HOPARLOR.md` katman tablosu (17658eb). |
-| 86 | Hoparlör deneyi gerçek kayıtlarla (EK3 §6), hizalama/hakem düzeldikten sonra yinelenir; puan verilmeyen koşullar ayrıca listelenir. | G2E3 §6; G3 §4.3; G3E §4.2 | elle | kısmi | f5f6ca6'deki deneme geçersiz (B6); PROGRESS DoD 7. Bisiklet gerçek korist + sentez hoparlör deneyi kuruldu (HoparlorGercekTest); K-022 ile yanlışı doğru %0 (gerçek ve sentetik); haksız ceza orta/yüksek seste ENGEL. Kızılcıklar arka planlı (DoD 3 ENGEL). |
+| 86 | Hoparlör deneyi gerçek kayıtlarla (EK3 §6), hizalama/hakem düzeldikten sonra yinelenir; puan verilmeyen koşullar ayrıca listelenir. | G2E3 §6; G3 §4.3; G3E §4.2 | elle | ✓ | f5f6ca6'deki deneme geçersiz (B6); PROGRESS DoD 7. Bisiklet gerçek korist + sentez hoparlör deneyi kuruldu (HoparlorGercekTest); K-022 ile yanlışı doğru %0 (gerçek ve sentetik); haksız ceza orta/yüksek seste ENGEL. Kızılcıklar arka planlı (DoD 3 ENGEL). Bisiklet gerçek korist + hoparlör deneyi hakem sonrası yinelendi (HoparlorGercekTest); puan verilmeyen koşullar ayrı tabloda (GERCEK-TEST-SONUCLARI 'Puan kapısı', K-023) |
 | 87 | Kendi yankı silicimiz (2.4) zorlu koşullarda ölçülür; artırmıyorsa gerekçe ölçümle yazılır, kod deneysel bayrakta kalır. | G3 §4.2; G3E §4.3 | elle | ✓ | PROGRESS "Sıradaki adımlar" 4. HOPARLOR.md: K-022 ayarlarıyla 2.4 + 2.5 ölçüldü; puan verilen koşul sayısını artırmıyor, gürültülü odada haksız %0,4; bağlanmadı (K-017). Düzeltildi: e693d85. |
 | 88 | Bisiklet ve J'entends sonuçları gerilemez. | G3 §1.6; G3E §2.2 | uyum_kontrol: iddia (en-iyi.json) | ✓ | `GERCEK-TEST-SONUCLARI.md`: Bisiklet koro doğruluğu %99,3 → %98,9, parti eşleme %98,7 → %98,1 (A3 → G3 başlangıç). Doğru nota 1–32'ye genişlediği için kapsam değişti (49e2e54) ama belgede açıklanmamış. Bisiklet 0.993 → 0.989 kapsam değişikliğinden (1-16 → 1-32; Alto 31. ölçü yeni kapsamda), GERCEK-TEST-SONUCLARI 'Bisiklet koro doğruluğu ve kapsam'. Gerileme denetimi: olcum_topla en iyi değerle. Düzeltildi: a2d1cb1. |
 | 89 | OMR araştırması: bulgular `docs/OMR-ARASTIRMA.md`'ye, her iddia ölçümle. | G1 §4 | elle | ✓ | `OMR-ARASTIRMA.md` §1–8; `omr-olcum.yml`. |
@@ -237,8 +237,8 @@ Toplam 217 kural: 198 ✓, 13 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63
 | 152 | `docs/SKILLS.md`: her skill için commit SHA, kullanıldığı yer, somut kanıt. | G2 §0.5 | elle | ✓ | `SKILLS.md` tablo (24 skill). Eksik skill'ler #61'de. |
 | 153 | Görev belgeleri repoya eklenir. | G2 giriş; G2E3 giriş; G3 giriş; G3E giriş | `git ls-files docs/GOREV*` | ✓ | Altı görev belgesi ve `UYUM-GOREVI.md` (39a5976) izleniyor. |
 | 154 | Ek görev maddeleri `PROGRESS.md` DoD'una yazılır. | G2E başlık; G2E3 giriş | elle | ✓ | 392238f PROGRESS (E1, E2, G3.x satırları). |
-| 155 | Kural envanteri `docs/UYUM.md` ve Ekrem'e sade özet (kaç kural, kaçı ✓, kaçı düzeltildi, kaçı açık). | UG §1, §5 | elle | kısmi | Bu belge; özet raporu ve düzeltmeler bekliyor. |
-| 156 | Son raporlar Türkçe, kısa, teknik terimsiz; G1 §9, G2 §7, G2E §3, G2E3 §7, G3 §10, G3E §9 içerikleriyle (önce/sonra, linkler, 5 adım, sınırlamalar, Ekrem'in yapacakları, 3 öneri). | G1 §9 … G3E §9 | elle | kısmi | Görev 3 son raporu henüz yazılmadı. docs/RAPOR-G3.md yazıldı (sade, önce/sonra, referans güvenilirliği, puan verilmeyen durumlar, linkler, tutmayanlar); web kanıtı main birleştirmesinden sonra eklenecek. |
+| 155 | Kural envanteri `docs/UYUM.md` ve Ekrem'e sade özet (kaç kural, kaçı ✓, kaçı düzeltildi, kaçı açık). | UG §1, §5 | elle | ✓ | Bu belge; özet raporu ve düzeltmeler bekliyor. docs/UYUM.md (217 kural) + RAPOR-G3 'Kurallara uyum' sade özeti: 201 ✓, 10 kısmi, 2 ✗, 4 açık, 63 düzeltildi |
+| 156 | Son raporlar Türkçe, kısa, teknik terimsiz; G1 §9, G2 §7, G2E §3, G2E3 §7, G3 §10, G3E §9 içerikleriyle (önce/sonra, linkler, 5 adım, sınırlamalar, Ekrem'in yapacakları, 3 öneri). | G1 §9 … G3E §9 | elle | ✓ | Görev 3 son raporu henüz yazılmadı. docs/RAPOR-G3.md yazıldı (sade, önce/sonra, referans güvenilirliği, puan verilmeyen durumlar, linkler, tutmayanlar); web kanıtı main birleştirmesinden sonra eklenecek. docs/RAPOR-G3.md: önce/sonra, referans güvenilirliği, puan verilmeyen durumlar, linkler, 5 adım, tutmayanlar, Ekrem'in kararları ve yapacakları, 3 öneri, uyum özeti; HOPARLOR-RAPORU.md sade |
 | 157 | `KARARLAR.md`'ye Görev 3 kararları eklenir. | G3 §8.1 | elle | ✓ | K-018 eklendi; form okuma, hakem ve güven eşiği kararları bekliyor. K-019 (form: telefonda yazı okuma yok, düzenleyici), K-020 (hakem); güven eşiği ve form düzenleyici kararları ajan işleriyle eklenecek. Düzeltildi: 5aaa940. |
 | 158 | Belgelerdeki dosya ve betik adları gerçek adlarla aynı. | UG §3 Süreç (dolaylı) | uyum_kontrol: surec | ✓ | `PROGRESS.md` "Aktif iş" ve çalışma kopyasındaki `android.yml` `scripts/uyum_kontrol.sh` diyor; çalışma kopyasında yalnız `scripts/uyum_kontrol.py` var (sarmalayıcı `.sh` yoksa CI işi kırılır). `OMR-ARASTIRMA.md:25` silinmek üzere olan `fotograf.jpg`'ye atıf yapıyor. Tek ad: scripts/uyum_kontrol.sh (sarmalayıcı) + .py; OMR-ARASTIRMA fotograf atfı güncel. Düzeltildi: ccd7f72. |
 
