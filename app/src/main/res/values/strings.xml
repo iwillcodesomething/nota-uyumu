@@ -241,5 +241,74 @@
     <string name="duzeltme_kaydet_metni">Kaydetmezsen yaptığın değişiklikler kaybolur.</string>
     <string name="kaydetme">Kaydetme</string>
     <string name="nota_ekle">Nota ekle</string>
+
+    <!-- Uzun işler: pencere başlığı ve aşama -->
+    <string name="baslik_nota_okunuyor">Nota okunuyor</string>
+    <string name="baslik_kayit_cozumleniyor">Kayıt çözümleniyor</string>
+    <string name="baslik_kayit_eslestiriliyor">Kayıt notayla eşleştiriliyor</string>
+    <string name="baslik_yeniden_eslestiriliyor">Seçimine göre yeniden eşleştiriliyor</string>
+    <string name="baslik_parti_kaydi_ekleniyor">Parti kaydı ekleniyor</string>
+    <string name="baslik_kayit_ekleniyor">Kayıt ekleniyor</string>
+    <string name="baslik_paket_hazirlaniyor">Koro Paketi hazırlanıyor</string>
+    <string name="asama_basliyor">Başlıyor</string>
+    <string name="asama_sayfalar_aciliyor">Sayfalar açılıyor</string>
+    <string name="asama_pdf_sayfalari">PDF sayfaları açılıyor</string>
+    <string name="asama_fotograf_aciliyor">%1$d. fotoğraf açılıyor</string>
+    <string name="asama_kaydediliyor">Kaydediliyor</string>
+    <string name="asama_partiler_ayriliyor">Partiler ayrılıyor</string>
+    <string name="asama_hazir">Hazır</string>
+    <string name="asama_kayit_okunuyor">Kayıt okunuyor</string>
+    <string name="asama_notalar_cikariliyor">Notalar çıkarılıyor</string>
+    <string name="asama_kayit_partiye_esleniyor">Kayıt partiye eşleniyor</string>
+    <string name="asama_ortak_zaman">Ortak zamana oturtuluyor</string>
+    <string name="asama_kayit_notaya_esleniyor">Kayıt notayla eşleştiriliyor</string>
+    <string name="asama_partiler_karsilastiriliyor">Partiler kayıtla karşılaştırılıyor</string>
+    <string name="asama_nota_okuyucu_hazirlaniyor">Nota okuyucu hazırlanıyor</string>
+    <string name="asama_eser_hazirlaniyor">\"%1$s\" hazırlanıyor</string>
+    <string name="asama_calisma_sesi_sikistiriliyor">Çalışma sesi sıkıştırılıyor</string>
+    <string name="asama_parti_kayitlari_sikistiriliyor">Parti kayıtları sıkıştırılıyor</string>
+
+    <!-- İletiler -->
+    <string name="fotograftan_okunan_nota">Fotoğraftan okunan nota</string>
+    <string name="bellek_yetmedi">Telefonun belleği yetmedi. Daha az sayfayla dene.</string>
+    <string name="nota_okunamadi">Nota okunamadı: %1$s</string>
+    <string name="kayit_cozumlenemedi">Kayıt çözümlenemedi: %1$s</string>
+    <string name="parti_kaydi_eklenemedi">Parti kaydı eklenemedi: %1$s</string>
+    <string name="parti_kayitlari_kaldirildi">Parti kayıtları kaldırıldı.</string>
+    <string name="kayit_eklenemedi">Kayıt eklenemedi: %1$s</string>
+    <string name="eslestirme_yapilamadi">Eşleştirme yapılamadı: %1$s</string>
+    <string name="dosya_acilamadi">Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.</string>
+    <string name="eser_acilamadi">Eser açılamadı. Eseri silip paketi yeniden açmayı dene.</string>
+    <string name="gecikme_olculemedi">Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene.</string>
+    <string name="gecikme_olculdu">Gecikme %1$d ms ölçüldü ve ayarlandı (%3$d bipten %2$d tanesi duyuldu).</string>
+    <string name="yavaslatilamadi">Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak.</string>
+    <string name="puan_verilemedi">Bu ortamda puan verilemedi; kulaklık tak.</string>
+    <string name="daha_uzun_soyle">Değerlendirmek için biraz daha uzun söyle.</string>
+    <string name="hoparlor_puan_yok">Hoparlör yüzünden notaların yalnız %%%1$d kadarı güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.</string>
+    <string name="ornek_duzeltilemez">Örnek eser düzeltilemez.</string>
+    <string name="duzeltilecek_nota_yok">Eserde düzeltilecek nota yok.</string>
+    <string name="taslak_geri_geldi">Kaydedilmemiş düzeltmelerin geri geldi.</string>
+    <string name="duzeltmeler_kaydedildi">Düzeltmeler kaydedildi.</string>
+    <string name="kaydedilemedi">Kaydedilemedi: %1$s</string>
+    <string name="paket_hazirlanamadi">Paket hazırlanamadı: %1$s</string>
+    <string name="musicxml_yazilamadi">MusicXML yazılamadı.</string>
+    <string name="kart_hazirlanamadi">Kart hazırlanamadı.</string>
+
+    <!-- Paylaşım metinleri -->
+    <string name="paket_paylasim_metni">%1$s: Nota Uyumu çalışma paketi. Notalar ve çalışma sesi içinde.\n\nAndroid: Nota Uyumu yüklü değilse bir kez yükle: https://github.com/iwillcodesomething/nota-uyumu/releases/latest (NotaUyumu.apk). Sonra bu dosyaya dokun, \"Nota Uyumu\" ile aç.\n\niPhone: Dosyaya dokun, sağ üstteki paylaş simgesinden \"Dosyalar\'a Kaydet\" de. Sonra https://iwillcodesomething.github.io/nota-uyumu/ adresini aç, \"Koro Paketi aç\"a dokun ve kaydettiğin dosyayı seç.</string>
+    <string name="musicxml_paylasim_metni">%1$s, MusicXML (MuseScore ile açılır)</string>
+    <string name="csv_paylasim_metni">Nota Uyumu nota nota sonuç: %1$s</string>
+    <string name="olcu_araligi">Ölçü %1$s–%2$s</string>
+    <string name="sonuc_paylasim">%1$s, %2$s: %%%3$d</string>
+    <string name="sonuc_paylasim_zor">%1$s, %2$s: %%%3$d. Zorlandığım ölçüler: %4$s</string>
+
+    <!-- Sonuç kartı (şefe giden görsel) -->
+    <string name="kart_dogru_perdede">doğru perdede</string>
+    <string name="kart_zor_olculer">En çok zorlandığın ölçüler</string>
+    <string name="kart_zor_olcu_yok">Zorlandığın ölçü yok</string>
+    <string name="kart_olcu">%1$s. ölçü</string>
+    <string name="kart_egilim_pes">Genelde %1$d cent pes</string>
+    <string name="kart_egilim_tiz">Genelde %1$d cent tiz</string>
+    <string name="kart_perde_dengede">Perde dengede</string>
 <!--DEVAM-->
 </resources>

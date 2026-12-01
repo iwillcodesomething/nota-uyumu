@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
+import com.notauyumu.studio.R
 import androidx.lifecycle.viewModelScope
 import com.notauyumu.core.ArrangementBuilder
 import com.notauyumu.core.BackingTrack
@@ -73,6 +75,9 @@ class LoadedPiece(val entry: PieceEntry, val score: Score) {
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val library = Library(app)
 
+    /** Arayüz metni strings.xml'den (tek kaynak). */
+    private fun m(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
     var screen by mutableStateOf<Screen>(Screen.Library); private set
     var entries by mutableStateOf(library.entries()); private set
     private var ileti by mutableStateOf<String?>(null)
@@ -122,7 +127,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var engine: PracticeEngine? = null
     /** Hoparlör modu kalibrasyon durumu (söyleme ekranında gösterilir). */
-    val hoparlorDurumu: String? get() = engine?.hoparlorDurumu
+    val hoparlorDurumu: String? get() = engine?.let { e -> e.hoparlorDurumuKaynak?.let { m(it) } ?: e.hoparlorDurumu }
 
     // --- düzeltme, paylaşım, eser hazırlama ---
     var editor by mutableStateOf<EditorState?>(null); private set
@@ -153,21 +158,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** İçe aktarma penceresinin başlığı. */
-    var importTitle by mutableStateOf("Kayıt çözümleniyor"); private set
+    var importTitle by mutableStateOf(m(R.string.baslik_kayit_cozumleniyor)); private set
 
     /** PDF ya da fotoğraf(lar)dan nota okur; tamamen telefonda. */
     fun importScanned(uris: List<Uri>, kind: PageLoader.Kind = PageLoader.Kind.IMAGE) {
         if (uris.isEmpty() || importProgress != null) return
-        importTitle = "Nota okunuyor"
-        importProgress = 0f to "Sayfalar açılıyor"
+        importTitle = m(R.string.baslik_nota_okunuyor)
+        importProgress = 0f to m(R.string.asama_sayfalar_aciliyor)
         viewModelScope.launch {
             try {
                 val ctx = getApplication<Application>()
                 val entry = withContext(Dispatchers.Default) {
                     val report = ilerleme()
-                    val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, "PDF sayfaları açılıyor") }
-                    else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, "Fotoğraf ${i + 1} açılıyor"); PageLoader.image(ctx, u) }
-                    val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: "Fotoğraftan okunan nota"
+                    val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, m(R.string.asama_pdf_sayfalari)) }
+                    else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, m(R.string.asama_fotograf_aciliyor, i + 1)); PageLoader.image(ctx, u) }
+                    val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: m(R.string.fotograftan_okunan_nota)
                     library.importScanned(title, pages) { f, label -> report(0.05f + f * 0.95f, label) }
                 }
                 entries = library.entries()
@@ -175,13 +180,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (prepareStep != null) prepareStep = 2
                 openPiece(entry)
             } catch (e: Iptal) {
-                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+                message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: OutOfMemoryError) {
-                message = "Telefonun belleği yetmedi. Daha az sayfayla deneyin."
+                message = m(R.string.bellek_yetmedi)
             } catch (e: Throwable) {
-                message = "Nota okunamadı: ${e.message ?: e.javaClass.simpleName}"
+                message = m(R.string.nota_okunamadi, e.message ?: e.javaClass.simpleName)
             } finally {
                 importProgress = null
             }
@@ -189,10 +194,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importRecording(uri: Uri, kind: Library.RecordingKind, voices: Int) {
-        importTitle = "Kayıt çözümleniyor"
+        importTitle = m(R.string.baslik_kayit_cozumleniyor)
         pendingAudio = null
         if (importProgress != null) return
-        importProgress = 0f to "Başlıyor"
+        importProgress = 0f to m(R.string.asama_basliyor)
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) {
@@ -202,11 +207,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 importProgress = null
                 openPiece(entry)
             } catch (e: Iptal) {
-                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+                message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = "Kayıt çözümlenemedi: ${e.message ?: e.javaClass.simpleName}"
+                message = m(R.string.kayit_cozumlenemedi, e.message ?: e.javaClass.simpleName)
             } finally {
                 importProgress = null
             }
@@ -222,7 +227,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun importAligned(uri: Uri) {
         val p = piece ?: return
-        kayitIsi("Kayıt notayla eşleştiriliyor") {
+        kayitIsi(m(R.string.baslik_kayit_eslestiriliyor)) {
             val rep = ilerleme(); library.analyzeRecording(p.entry.id, uri) { f, label -> rep(f, label) }
         }
     }
@@ -230,7 +235,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Özette partiler ya da ton farkı yanlışsa: kullanıcının seçimiyle yeniden eşle. */
     fun kayitDuzelt(partiler: List<String>, yarimSes: Int) {
         val t = kayitTaslagi ?: return
-        kayitIsi("Seçimine göre yeniden eşleştiriliyor") { library.reanalyze(t, partiler, yarimSes) }
+        kayitIsi(m(R.string.baslik_yeniden_eslestiriliyor)) { library.reanalyze(t, partiler, yarimSes) }
     }
 
     /** Parti kayıtları değişince ekran yeniden sorar. */
@@ -242,8 +247,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun partiKaydiEkle(uri: Uri) {
         val p = piece ?: return
         if (importProgress != null) return
-        importTitle = "Parti kaydı ekleniyor"
-        importProgress = 0f to "Başlıyor"
+        importTitle = m(R.string.baslik_parti_kaydi_ekleniyor)
+        importProgress = 0f to m(R.string.asama_basliyor)
         viewModelScope.launch {
             try {
                 val (_, metin) = withContext(Dispatchers.Default) {
@@ -252,11 +257,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
                 message = metin
             } catch (e: Iptal) {
-                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+                message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = "Parti kaydı eklenemedi: ${e.message ?: e.javaClass.simpleName}"
+                message = m(R.string.parti_kaydi_eklenemedi, e.message ?: e.javaClass.simpleName)
             } finally { importProgress = null }
         }
     }
@@ -265,7 +270,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         library.deletePartRecordings(p.entry.id)
         p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
-        message = "Parti kayıtları kaldırıldı."
+        message = m(R.string.parti_kayitlari_kaldirildi)
     }
 
     fun kayitVazgec() { kayitTaslagi = null }
@@ -273,8 +278,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun kayitOnayla() {
         val t = kayitTaslagi ?: return
         kayitTaslagi = null
-        importTitle = "Kayıt ekleniyor"
-        importProgress = 0.95f to "Kaydediliyor"
+        importTitle = m(R.string.baslik_kayit_ekleniyor)
+        importProgress = 0.95f to m(R.string.asama_kaydediliyor)
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) { library.commitAligned(t) }
@@ -282,7 +287,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 importProgress = null
                 if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
             } catch (e: Throwable) {
-                message = "Kayıt eklenemedi: ${e.message ?: e.javaClass.simpleName}"
+                message = m(R.string.kayit_eklenemedi, e.message ?: e.javaClass.simpleName)
             } finally { importProgress = null }
         }
     }
@@ -290,16 +295,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun kayitIsi(baslik: String, is_: suspend () -> com.notauyumu.studio.data.Library.KayitTaslagi) {
         if (importProgress != null) return
         importTitle = baslik
-        importProgress = 0f to "Başlıyor"
+        importProgress = 0f to m(R.string.asama_basliyor)
         viewModelScope.launch {
             try {
                 kayitTaslagi = withContext(Dispatchers.Default) { is_() }
             } catch (e: Iptal) {
-                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+                message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = "Eşleştirme yapılamadı: ${e.message ?: e.javaClass.simpleName}"
+                message = m(R.string.eslestirme_yapilamadi, e.message ?: e.javaClass.simpleName)
             } finally {
                 importProgress = null
             }
@@ -319,11 +324,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 entries = library.entries()
                 openPiece(entry)
             } catch (e: Iptal) {
-                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+                message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Exception) {
-                message = "Dosya açılamadı. Dosyayı yeniden indirip tekrar dene."
+                message = m(R.string.dosya_acilamadi)
             } finally {
                 busy = false
             }
@@ -343,7 +348,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 range = 1..score.measures.size
                 screen = Screen.Piece
             } catch (e: Exception) {
-                message = (e as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
+                message = (e as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
             } finally {
                 busy = false
             }
@@ -375,13 +380,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Paketle birlikte gruba giden açıklama: dosyanın ne olduğu ve iki platformda nasıl açılacağı, adım adım. */
-    private fun paylasimMetni(ad: String) = """
-        |🎶 $ad: Nota Uyumu çalışma paketi. Notalar ve çalışma sesi içinde.
-        |
-        |Android: Nota Uyumu yüklü değilse bir kez yükle: https://github.com/iwillcodesomething/nota-uyumu/releases/latest (NotaUyumu.apk). Sonra bu dosyaya dokun, "Nota Uyumu" ile aç.
-        |
-        |iPhone: Dosyaya dokun, sağ üstteki paylaş simgesinden "Dosyalar'a Kaydet" de. Sonra https://iwillcodesomething.github.io/nota-uyumu/ adresini aç, "Koro Paketi aç"a dokun ve kaydettiğin dosyayı seç.
-    """.trimMargin()
+    private fun paylasimMetni(ad: String) = m(R.string.paket_paylasim_metni, ad)
 
     fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p) }
 
@@ -402,13 +401,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val t0 = System.currentTimeMillis()
                     while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
                     e.stop()
-                    e.failure?.let { throw ScoreFormatException(it) }
+                    e.failure?.let { throw ScoreFormatException(m(it)) }
                     com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
                 }
-                if (sonuc == null) message = "Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene."
+                if (sonuc == null) message = m(R.string.gecikme_olculemedi)
                 else {
                     updatePrefs(prefs.copy(latencyMs = (sonuc.gecikmeMs / 10.0).roundToInt() * 10))
-                    message = "Gecikme ${sonuc.gecikmeMs} ms ölçüldü ve ayarlandı (${sonuc.duyulanBip}/${com.notauyumu.core.GecikmeOlcumu.BIP_SAYISI} bip)."
+                    message = m(R.string.gecikme_olculdu, sonuc.gecikmeMs, sonuc.duyulanBip, com.notauyumu.core.GecikmeOlcumu.BIP_SAYISI)
                 }
             } catch (x: ScoreFormatException) {
                 message = x.message
@@ -457,7 +456,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
                 } catch (e: Throwable) {
-                    message = "Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak."
+                    message = m(R.string.yavaslatilamadi)
                 } finally { busy = false }
                 beginSession(m)
             }
@@ -527,7 +526,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val p = eng.samples.poll() ?: break
             s.add(p)
         }
-        eng.failure?.let { message = it; stopSession(abandon = true); return }
+        eng.failure?.let { message = m(it); stopSession(abandon = true); return }
         frame++
         if (eng.finished) stopSession(abandon = false)
     }
@@ -538,12 +537,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val wasSing = mode == Mode.SING
         val puanYok = engine?.puanYok == true
         sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) + (engine?.islemciOrani?.let { o -> " islemci_orani=%.4f cihaz=%s".format(java.util.Locale.ROOT, o, android.os.Build.MODEL) } ?: "") }
-        val durum = engine?.hoparlorDurumu
+        val durum = hoparlorDurumu
         stopEngine()
-        if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: "Bu ortamda puan verilemedi; kulaklık tak."; return }
+        if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: m(R.string.puan_verilemedi); return }
         if (s == null || abandon || !wasSing) { screen = Screen.Piece; return }
         val until = minOf(s.until, s.now)
-        if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = "Değerlendirmek için biraz daha uzun söyle."; return }
+        if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = m(R.string.daha_uzun_soyle); return }
         busy = true
         viewModelScope.launch {
             val r = withContext(Dispatchers.Default) {
@@ -551,7 +550,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (!r.puanGosterilir) {
                 busy = false; screen = Screen.Piece
-                message = "Notaların yalnız %${(r.evaluatedRatio * 100).toInt()}'i hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak."
+                message = m(R.string.hoparlor_puan_yok, (r.evaluatedRatio * 100).toInt())
                 return@launch
             }
             val p = piece
@@ -567,20 +566,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openEditor(entry: PieceEntry? = piece?.entry) {
         val e = entry ?: return
-        if (e.isDemo) { message = "Örnek eser düzeltilemez."; return }
+        if (e.isDemo) { message = m(R.string.ornek_duzeltilemez); return }
         viewModelScope.launch {
             busy = true
             try {
                 val (raw, act) = withContext(Dispatchers.IO) { library.load(e.id) to library.activations(e.id) }
                 val taslak = withContext(Dispatchers.IO) { library.loadDraft(e.id) }
-                if (raw.lines.isEmpty()) { message = "Eserde düzeltilecek nota yok."; return@launch }
+                if (raw.lines.isEmpty()) { message = m(R.string.duzeltilecek_nota_yok); return@launch }
                 editor = EditorState(e, taslak ?: raw, act).also {
-                    if (taslak != null) { it.dirty = true; it.undo.addLast(raw); message = "Kaydedilmemiş düzeltmelerin geri geldi." }
+                    if (taslak != null) { it.dirty = true; it.undo.addLast(raw); message = m(R.string.taslak_geri_geldi) }
                     refreshHints(it)
                 }
                 screen = Screen.Edit
             } catch (x: Exception) {
-                message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
+                message = (x as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
             } finally { busy = false }
         }
     }
@@ -656,9 +655,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     editor = null
                     if (prepareStep != null) prepareStep = 4
                     openPiece(entries.firstOrNull { it.id == ed.entry.id } ?: ed.entry)
-                    message = "Düzeltmeler kaydedildi."
+                    message = m(R.string.duzeltmeler_kaydedildi)
                 } catch (x: Exception) {
-                    message = "Kaydedilemedi: ${x.message ?: x.javaClass.simpleName}"
+                    message = m(R.string.kaydedilemedi, x.message ?: x.javaClass.simpleName)
                 } finally { busy = false }
             }
         } else {
@@ -674,8 +673,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Seçilen eserleri Koro Paketi olarak paylaşır. */
     fun sharePackage(ids: List<String>, title: String, withAudio: Boolean) {
         if (importProgress != null || ids.isEmpty()) return
-        importTitle = "Koro Paketi hazırlanıyor"
-        importProgress = 0f to "Başlıyor"
+        importTitle = m(R.string.baslik_paket_hazirlaniyor)
+        importProgress = 0f to m(R.string.asama_basliyor)
         viewModelScope.launch {
             try {
                 val f = withContext(Dispatchers.Default) {
@@ -685,11 +684,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     paylasimMetni(f.nameWithoutExtension))
                 if (prepareStep == 4) prepareStep = null
             } catch (e: Iptal) {
-                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
+                message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = "Paket hazırlanamadı: ${e.message ?: e.javaClass.simpleName}"
+                message = m(R.string.paket_hazirlanamadi, e.message ?: e.javaClass.simpleName)
             } finally { importProgress = null }
         }
     }
@@ -699,8 +698,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val f = withContext(Dispatchers.IO) { library.exportMusicXml(p.entry.id) }
-                share = ShareRequest(f, "application/vnd.recordare.musicxml+xml", "${p.score.title} — MusicXML (MuseScore ile açılabilir)")
-            } catch (e: Exception) { message = "MusicXML yazılamadı." }
+                share = ShareRequest(f, "application/vnd.recordare.musicxml+xml", m(R.string.musicxml_paylasim_metni, p.score.title))
+            } catch (e: Exception) { message = m(R.string.musicxml_yazilamadi) }
         }
     }
 
@@ -717,7 +716,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"}")
         }
         val f = java.io.File(java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }, "sonuc-ayrinti.csv").apply { writeText(csv) }
-        share = ShareRequest(f, "text/csv", "Nota Uyumu nota nota sonuç: ${p.score.title}")
+        share = ShareRequest(f, "text/csv", m(R.string.csv_paylasim_metni, p.score.title))
     }
     private var sonKalibrasyon: String? = null
 
@@ -726,16 +725,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         val line = p.score.lines.firstOrNull { it.id == lineId }?.name ?: r.lineName
         val full = range == 1..p.score.measures.size
-        val rangeLabel = if (full) null else "Ölçü ${p.score.measures[range.first - 1].label}–${p.score.measures[range.last - 1].label}"
+        val rangeLabel = if (full) null else m(R.string.olcu_araligi, p.score.measures[range.first - 1].label, p.score.measures[range.last - 1].label)
         viewModelScope.launch {
             try {
                 val f = withContext(Dispatchers.Default) {
-                    ShareCard.save(getApplication(), ShareCard.render(p.score.title, line, r, rangeLabel))
+                    ShareCard.save(getApplication(), ShareCard.render(getApplication(), p.score.title, line, r, rangeLabel))
                 }
                 val weak = r.weakestMeasures(3).joinToString(", ") { it.label }
                 share = ShareRequest(f, "image/png",
-                    "${p.score.title}, $line: %${(r.overall * 100).roundToInt()}" + if (weak.isNotEmpty()) ". Zorlandığım ölçüler: $weak" else "")
-            } catch (e: Exception) { message = "Kart hazırlanamadı." }
+                    if (weak.isNotEmpty()) m(R.string.sonuc_paylasim_zor, p.score.title, line, (r.overall * 100).roundToInt(), weak) else m(R.string.sonuc_paylasim, p.score.title, line, (r.overall * 100).roundToInt()))
+            } catch (e: Exception) { message = m(R.string.kart_hazirlanamadi) }
         }
     }
 
