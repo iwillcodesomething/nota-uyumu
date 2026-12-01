@@ -152,11 +152,27 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Depo ayarlarında Pages kaynağı "GitHub Actions" seçilene kadar bu adım başarısız olur; APK yayınını engellemesin.
-    continue-on-error: true
+    # APK ve sürüm build işinde yayınlanır; bu işin başarısızlığı onları etkilemez ama görünür olmalı (duman testi).
     environment:
       name: github-pages
       url: ${{ steps.yayin.outputs.page_url }}
     steps:
       - id: yayin
         uses: actions/deploy-pages@v4
+      - name: Duman testi (sayfa 200, manifest ve service worker yerinde)
+        env:
+          ADRES: ${{ steps.yayin.outputs.page_url }}
+        run: |
+          set -u
+          adres="${ADRES%/}/"
+          for yol in "" "manifest.webmanifest" "sw.js"; do
+            ok=0
+            for deneme in 1 2 3 4 5 6 7 8 9 10; do
+              kod=$(curl -s -o /tmp/govde -w '%{http_code}' "${adres}${yol}?v=${GITHUB_SHA}" || echo 000)
+              if [ "$kod" = "200" ]; then ok=1; break; fi
+              echo "${adres}${yol} → $kod (deneme $deneme), 15 sn bekleniyor"; sleep 15
+            done
+            [ $ok = 1 ] || { echo "::error::${adres}${yol} 200 dönmedi (son kod $kod)"; exit 1; }
+            echo "${adres}${yol} → 200"
+          done
+          curl -s "${adres}" | grep -q 'manifest.webmanifest' || { echo "::error::index.html manifest bağlantısı yok"; exit 1; }
