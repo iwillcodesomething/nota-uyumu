@@ -170,9 +170,13 @@ class Calisma(
         gercekKayit = kayitli.isNotEmpty()
         oynatmaKaymasi = arr.scoreOffsetSec
         onSayimSn = arr.countInSec
+        return cal(sampleRate, arr, calMix)
+    }
+
+    private fun cal(sampleRate: Int, arr: com.notauyumu.core.Arrangement, mix: MixSettings): FloatArray {
         val total = (arr.lengthSec * sampleRate).toInt().coerceAtLeast(1)
         val out = FloatArray(total)
-        val r = SynthRenderer(sampleRate, arr, calMix)
+        val r = SynthRenderer(sampleRate, arr, mix)
         val block = FloatArray(4096)
         var pos = 0
         while (pos < total) {
@@ -182,6 +186,35 @@ class Calisma(
             pos += n
         }
         return out
+    }
+
+    /**
+     * Eşliksiz söyle (K-024): yalnız ön sayımda kendi partinin ilk notası ([akor]: öbür partilerin o andaki notalarıyla),
+     * sonra eserin sonuna kadar sessizlik. Puanlama kulaklıklı yolla aynıdır.
+     */
+    fun esliksizKarisim(sampleRate: Int, akor: Boolean): FloatArray {
+        val arr = com.notauyumu.core.Esliksiz.duzen(score, lineId, baslangic, bitis, akor)
+        sonDuzen = null
+        gercekKayit = false
+        oynatmaKaymasi = arr.scoreOffsetSec
+        onSayimSn = arr.countInSec
+        esliksizSessizlik = arr.scoreOffsetSec + com.notauyumu.core.Esliksiz.sessizlikBaslangici(arr)
+        return cal(sampleRate, arr, com.notauyumu.core.Esliksiz.MIX)
+    }
+
+    /** Eşliksiz oturumda çıkışın tamamen sustuğu eser saniyesi (karışım üretilmeden önce NaN). */
+    var esliksizSessizlik: Double = Double.NaN; private set
+
+    /**
+     * Görsel vuruşlar (eşliksiz söyle): ön sayım ve aralıktaki vuruşlar, [t, ölçüdeki sırası, ölçüdeki vuruş sayısı,
+     * ön sayım 1/0] dörtlüleri (eser zamanı). Karışım üretildikten sonra çağrılmalıdır (ön sayım süresi).
+     */
+    fun vuruslar(): DoubleArray {
+        val out = ArrayList<Double>()
+        for (v in com.notauyumu.core.Esliksiz.vuruslar(score, baslangic, bitis, onSayimSn)) {
+            out += v.t; out += v.sira.toDouble(); out += v.sayi.toDouble(); out += if (v.onSayim) 1.0 else 0.0
+        }
+        return out.toDoubleArray()
     }
 
     /** Partinin çizim için notaları: [başlangıç, süre, midi, ölçü sırası] dörtlüleri (düz dizi). */
