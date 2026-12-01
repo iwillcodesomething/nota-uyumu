@@ -30,11 +30,11 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Erişilebilirlik | 6 | 1 | 5 | 0 | 0 | 0 |
 | Test ve CI | 17 | 10 | 6 | 0 | 1 | 0 |
 | Belgeler ve raporlama | 22 | 12 | 7 | 0 | 3 | 1 |
-| Limit ve kesinti planı | 9 | 7 | 2 | 0 | 0 | 0 |
+| Limit ve kesinti planı | 9 | 8 | 1 | 0 | 0 | 1 |
 | Ürün işlevi (Definition of Done maddeleri) | 50 | 30 | 5 | 1 | 14 | 0 |
-| **Toplam** | **217** | **138** | **45** | **3** | **31** | **8** |
+| **Toplam** | **217** | **139** | **44** | **3** | **31** | **9** |
 
-Toplam 217 kural: 138 ✓, 45 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 8. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 139 ✓, 44 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 9. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -249,7 +249,7 @@ Toplam 217 kural: 138 ✓, 45 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 8
 | 159 | `PROGRESS.md` var: DoD listesi, aktif milestone, tamamlananlar, sıradaki 3 somut adım, açık sorunlar/ENGEL, "EKREM'İN KARARI GEREKİYOR". | G1 §6.1 | uyum_kontrol: surec (başlıklar var mı) | ✓ | `PROGRESS.md` bölümleri: DoD, Tamamlandı, Aktif iş, Sıradaki adımlar, Açık sorunlar / ENGEL, EKREM'İN KARARI GEREKİYOR. |
 | 160 | `PROGRESS.md` bağlamsız yeni oturumun devam edebileceği kadar açık. | G1 §6.1 | elle | ✓ | "Oturum başlangıcı" 1–4 (skill, test dosyaları, ölçüm, derleme). |
 | 161 | Görev 3'te `PROGRESS.md` temizlenir: eskimiş satırlar atılır, önceki görevler kısa "Tamamlandı" özetine iner, DoD eklenir. | G3 §0.3; G2 giriş | elle | kısmi | a89937d; "Tamamlandı" özeti var. Eskimiş satır: DoD üstündeki "Betik hazır olana dek elle tutulur" notu. |
-| 162 | `main` force-push'a karşı korunur (limit/kesinti güvencesi). | G1 §1 (dolaylı) | GitHub ayarı | kısmi | GitHub API: `main` "Branch not protected". Ayar Ekrem'de (bkz. düzeltme planı). Adımlar PROGRESS 'EKREM'İN YAPMASI GEREKENLER' 3'te; CI uyum işi main'e zorla itmede hata verir. Ayar Ekrem'de. |
+| 162 | `main` force-push'a karşı korunur (limit/kesinti güvencesi). | G1 §1 (dolaylı) | GitHub ayarı | ✓ | GitHub API: `main` "Branch not protected". Ayar Ekrem'de (bkz. düzeltme planı). Adımlar PROGRESS 'EKREM'İN YAPMASI GEREKENLER' 3'te; CI uyum işi main'e zorla itmede hata verir. Ayar Ekrem'de. Ekrem 'main koruması' kural setini açtı (id 28470718, etkin): silme ve zorla itme yasak, uyum ve build kontrolleri ile PR zorunlu; GitHub API ile doğrulandı. Düzeltildi: 01.12.2026. |
 | 163 | Zamanlama aracı varsa limit sıfırlanmasından sonrası için "PROGRESS.md'yi oku, devam et" hatırlatıcısı kurulur. | G1 §6.3; G3 §0.3 | elle (zamanlanmış görev listesi) | ✓ | Zamanlanmış görev "Görev 3 devam hatırlatıcısı" (01.12.2026 10:21 UTC, bu oturuma bağlı): "PROGRESS.md'yi oku … kaldığın yerden sürdür". |
 | 164 | `PROGRESS.md` "Oturum başlangıcı"nda gerçek dosyaların nereden geri alınacağı yazılır. | G2E3 §1.1 | elle | ✓ | `PROGRESS.md` madde 2, 2b. |
 | 165 | `testdata-ozel/` geri yüklenir, manifest SHA-256 ile doğrulanır; eksik varsa PROGRESS'te sorulur. | G3 §0.2 | elle | ✓ | `testdata-ozel/ses/` 10 kayıt + `manifest.json`; 10 PDF. |
