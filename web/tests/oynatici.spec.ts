@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { kayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+import { kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
 
 async function paketAc(page: import('@playwright/test').Page) {
   await page.goto('./')
@@ -250,4 +250,23 @@ test('söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu otu
   await expect(page.locator('#durum')).toContainText('Ses yolu değişti')
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser', { timeout: 40_000 })
   await expect(page.getByText('Ses yolu değişti: puan için baştan başlat')).toBeVisible()
+})
+
+test('ayrı parti kayıtları: dinlerken her parti kendi kaydından, hoparlörle söylerken kendi kaydın hariç çalar', async ({ page }) => {
+  await sahteMikrofon(page, 0)
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'p.notauyumu', mimeType: 'application/octet-stream', buffer: partiKayitliTestPaketi() })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari?.slice().sort())).toEqual(['p0-v1', 'p1-v1'])
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+  // Kulaklık yok (hoparlör modu): kendi partinin (Bas) kaydı çalmaz
+  await page.evaluate(() => { (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari = undefined })
+  const kulaklik = page.locator('#kulaklik')
+  if (await kulaklik.isChecked()) await kulaklik.uncheck()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari), { timeout: 15_000 }).toEqual(['p0-v1'])
 })

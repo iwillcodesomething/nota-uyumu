@@ -13,6 +13,8 @@ export interface EserKaydi {
   sesGruplari: string[]
   /** Eşlik kaydı (nota bu kayda göre zamanlanmış). */
   ses?: { veri: ArrayBuffer; tur: string; kayma: number }
+  /** Ek görev 3 §4: ayrı parti kayıtları (eserin zaman ekseninde). */
+  partiSesleri?: Array<{ parti: string; veri: ArrayBuffer; tur: string; kayma: number }>
   eklenme: number
 }
 

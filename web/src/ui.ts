@@ -358,6 +358,19 @@ async function calis(dinle: boolean) {
       if (ayarlar.tempo !== 100) eslik = await esnetilmis(s.eser.id, eslik, ayarlar.tempo)
     } catch { bildir('Çalışma sesi bu tarayıcıda açılamadı; yerine notalardan üretilen ses çalacak.') }
   }
+  // Ek görev 3 §4: ayrı parti kayıtları. Dinlerken ve kulaklıkla söylerken kendi partin de kendi kaydından çalar;
+  // hoparlörle söylerken kendi kaydın çalmaz, öbür partiler gerçek kayıtlarından çalar.
+  const partiKayitlari: Array<{ parti: string; buf: AudioBuffer; duzey: number; kayma: number }> = []
+  for (const p of s.eser.partiSesleri ?? []) {
+    if (hoparlor && p.parti === s.parti) continue
+    try {
+      let buf = await sesCoz(p.veri)
+      if (ayarlar.tempo !== 100) buf = await esnetilmis(`${s.eser.id}#${p.parti}`, buf, ayarlar.tempo)
+      const kendisi = p.parti === s.parti
+      const duzey = kendisi ? (dinle ? Math.max(ayarlar.kendi, 0.6) : ayarlar.kendi) : (hoparlor ? ayarlar.diger * 0.6 : ayarlar.diger)
+      partiKayitlari.push({ parti: p.parti, buf, duzey, kayma: p.kayma * 100 / ayarlar.tempo })
+    } catch { /* bu kayıt açılamazsa o parti sentezle çalar */ }
+  }
   const canli: Canli[] = []
   let puanYok = false
   let puanNedeni = ''
@@ -368,9 +381,10 @@ async function calis(dinle: boolean) {
     calisma, dinle,
     kendi: dinle ? Math.max(ayarlar.kendi, 0.6) : hoparlor ? 0 : ayarlar.kendi,
     diger: hoparlor ? ayarlar.diger * 0.6 : ayarlar.diger,
-    metronom: ayarlar.metronom && !s.ozet.kayittan && !eslik,
+    metronom: ayarlar.metronom && !s.ozet.kayittan && !eslik && !partiKayitlari.length,
     piyano: ayarlar.piyano,
     eslik, eslikDuzeyi: ayarlar.eslik, eslikKayma: (s.eser.ses?.kayma ?? 0) * 100 / ayarlar.tempo,
+    partiKayitlari,
     gecikmeSn: ayarlar.gecikmeMs / 1000,
     hoparlor,
     hoparlorDurumu: (durum, yok) => {
