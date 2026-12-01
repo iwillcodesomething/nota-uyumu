@@ -25,16 +25,16 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
 | Git ve sürüm süreci | 24 | 23 | 0 | 0 | 1 | 8 |
-| Ölçüm ve iddia | 33 | 28 | 4 | 0 | 1 | 14 |
+| Ölçüm ve iddia | 33 | 29 | 4 | 0 | 0 | 15 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
-| Erişilebilirlik | 6 | 4 | 2 | 0 | 0 | 3 |
+| Erişilebilirlik | 6 | 6 | 0 | 0 | 0 | 3 |
 | Test ve CI | 17 | 14 | 3 | 0 | 0 | 4 |
-| Belgeler ve raporlama | 22 | 19 | 1 | 0 | 2 | 8 |
+| Belgeler ve raporlama | 22 | 20 | 2 | 0 | 0 | 9 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 37 | 7 | 2 | 4 | 7 |
-| **Toplam** | **217** | **190** | **17** | **2** | **8** | **60** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 38 | 7 | 2 | 3 | 8 |
+| **Toplam** | **217** | **195** | **16** | **2** | **4** | **63** |
 
-Toplam 217 kural: 190 ✓, 17 kısmi, 2 ✗, 8 açık. Denetimde düzeltilen: 60. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 195 ✓, 16 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -188,8 +188,8 @@ Toplam 217 kural: 190 ✓, 17 kısmi, 2 ✗, 8 açık. Denetimde düzeltilen: 60
 |---|---|---|---|---|---|
 | 114 | Her etkileşimli öğede ekran okuyucu etiketi (TalkBack/VoiceOver). | G2 §4.5; UG §3 Erişilebilirlik | uyum_kontrol: erisilebilirlik | ✓ | Android: bütün `IconButton`'lar etiketli (`PieceScreen.kt:116-120`, `EditScreen.kt:80-82`, `ResultScreen.kt:65`); başlıklara `heading()`. Web: axe 0 ihlal (ce48fd9). Otomatik kontrol CI'da yok. Android lint: ContentDescription, LabelFor vb. hata; web: axe (wcag22aa) ve erişilebilir ad testi. Düzeltildi: 452c3d3. |
 | 115 | Kontrast oranları (prova salonunda okunaklı). | G2 §0.6.2, §4.5; UG §3 | uyum_kontrol: erisilebilirlik | ✓ | `scripts/kontrast.py` (eşik tutmazsa 1); `TASARIM.md` §5 karo 4,16 → 4,52:1. CI'da çalışmıyor. scripts/kontrast.py CI uyum işinde (eşik tutmazsa kırmızı). Düzeltildi: 46ce7d9. |
-| 116 | Dokunma hedefi boyutu. | UG §3 | uyum_kontrol: erisilebilirlik | kısmi | Web 24 px anahtarlar (WCAG 2.5.8, ce48fd9). Android için otomatik denetim yok. |
-| 117 | Büyük yazı desteği. | G2 §4.5 | elle | kısmi | `TASARIM.md:176` metinler `MaterialTheme.typography` (sp) üzerinden; büyük yazı ayarıyla ekran denemesi kaydı yok. |
+| 116 | Dokunma hedefi boyutu. | UG §3 | uyum_kontrol: erisilebilirlik | ✓ | Web 24 px anahtarlar (WCAG 2.5.8, ce48fd9). Android için otomatik denetim yok. Web 24 px (ce48fd9); Android: EkranGoruntuleriTest 48 dp denetimi normal, karanlık ve %200 yazıda; CI 46679583422 (a781f85) üç liste de boş |
+| 117 | Büyük yazı desteği. | G2 §4.5 | elle | ✓ | `TASARIM.md:176` metinler `MaterialTheme.typography` (sp) üzerinden; büyük yazı ayarıyla ekran denemesi kaydı yok. Android ekranlarBuyukYazi (fontScale 2,0) CI 46679583422 yeşil, düğmeler alt alta (a781f85); web buyuk-yazi.spec.ts |
 | 118 | audit-ux ve audit-accessibility ile denetim, değişiklikten sonra yeniden denetim. | G2 §0.6.4 | elle | ✓ | `TASARIM.md` §4, §5, §6. |
 | 119 | Erişilebilirlik kontrolü otomatik ve CI'da zorunlu (Android lint + axe/Playwright). | UG §3 | uyum_kontrol: erisilebilirlik | ✓ | Commit edilmiş `android.yml`'de yok. Çalışma kopyasında `:app:lintDebug` adımı eklendi (commit edilmedi); axe (`web/tests/erisilebilirlik.mjs`) ve kontrast betiği CI'da yok. CI: uyum işi zorunlu, :app:lintDebug adımı, Playwright içinde axe testi (erisilebilirlik.spec.ts); 452c3d3 çalışmasında yeşil. Düzeltildi: 452c3d3. |
 
