@@ -42,9 +42,10 @@ button, .dugme { font: inherit; color: inherit; cursor: pointer; border: 0; back
 
 /* Ayar bölümleri */
 .bolum { border-top: 1px solid var(--cizgi); padding-top: var(--b1); }
-label.alan { display: flex; justify-content: space-between; gap: var(--b2); margin: var(--b3) 0 var(--b0); font: var(--etiket); }
+label.alan, p.alan { display: flex; justify-content: space-between; gap: var(--b2); margin: var(--b3) 0 var(--b0); font: var(--etiket); }
 .deger { color: var(--soluk); font: var(--kucuk); }
-input[type=range] { width: 100%; accent-color: var(--vurgu); height: 32px; }
+/* 44 px dokunma hedefi; sürgü izi tarayıcının kendisi */
+input[type=range] { width: 100%; accent-color: var(--vurgu); height: 44px; margin: 0; }
 select { font: var(--govde); background: var(--yuzey); color: var(--metin); border: 1.5px solid var(--cizgi); border-radius: var(--kose-denetim); padding: var(--b1); width: 100%; min-height: 44px; }
 .iki { display: flex; gap: var(--b2); align-items: center; }
 .iki > * { flex: 1; }
@@ -84,6 +85,8 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 .olcu small { color: var(--soluk); font: var(--kucuk); font-size: 12px; }
 .not-kutusu { border-left: 3px solid var(--vurgu); padding: var(--b1) var(--b2); margin: var(--b3) 0; }
 .gizlilik { color: var(--soluk); font: var(--kucuk); }
+/* Alt bilgi bağlantıları cümle içinde ama parmakla da rahat basılsın: 44 px yükseklik */
+.gizlilik a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 var(--b0); margin: 0 calc(-1 * var(--b0)); }
 
 /* Bildirim: alt eylem çubuğunun hemen üstünde; başlığı ve düğmeleri örtmez */
 #bildirim { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); background: var(--metin); color: var(--zemin); padding: var(--b2) var(--b3); border-radius: var(--kose-denetim); max-width: min(92vw, 520px); font: var(--kucuk); opacity: 0; pointer-events: none; transition: opacity var(--hareket), transform var(--hareket); z-index: 10; }
@@ -93,4 +96,6 @@ dialog::backdrop { background: rgba(0, 0, 0, .5); }
 pre.lisans { white-space: pre-wrap; font: var(--kucuk); max-height: 60vh; overflow: auto; }
 .gorunmez { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 :focus-visible { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+/* Ekran değişince odak başlığa taşınır (ekran okuyucu için); başlık etkileşimli değil, halka gösterilmez */
+h1[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
