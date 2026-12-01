@@ -56,6 +56,7 @@ import androidx.compose.material3.OutlinedTextField
 import com.notauyumu.studio.data.PieceEntry
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -141,7 +142,7 @@ fun PieceScreen(vm: AppViewModel) {
             Text(
                 (if (aligned) listOfNotNull(score.composer, minutes)
                 else if (rec) listOfNotNull(score.composer, pluralStringResource(R.plurals.bolum_sayisi, score.measures.size, score.measures.size), minutes)
-                else listOfNotNull(score.composer, pluralStringResource(R.plurals.olcu_sayisi, score.measures.size, score.measures.size), stringResource(R.string.vurus_dk, score.tempoBpm.roundToInt()), minutes)).joinToString(", "),
+                else listOfNotNull(score.composer, pluralStringResource(R.plurals.olcu_sayisi, piece.yazili.measures.size, piece.yazili.measures.size), stringResource(R.string.vurus_dk, score.tempoBpm.roundToInt()), minutes)).joinToString(", "),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
 
@@ -181,6 +182,24 @@ fun PieceScreen(vm: AppViewModel) {
                         stringResource(R.string.kayitla_eslestir_aciklama),
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
+                }
+            }
+            // Görev 3 A.3: tekrar ve dönüş işaretleri (form); kayda göre zamanlanmış eserde ölçüler zaten kayıttaki sırada
+            if (!rec) {
+                val formMetni = (piece.yazili.form ?: com.notauyumu.core.Form()).metin(piece.yazili.measures.map { it.label }, formMetinleri())
+                val satir = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = (if (piece.entry.isDemo) satir else satir.clickable(onClickLabel = stringResource(R.string.formu_duzelt)) { vm.formuAc() })
+                        .heightIn(min = 48.dp).padding(vertical = 8.dp),
+                ) {
+                    Icon(Icons.Outlined.Repeat, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.form_satiri), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+                        Text(formMetni, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    }
+                    if (!piece.entry.isDemo) Text(stringResource(R.string.formu_duzelt), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                 }
             }
             if (!piece.entry.isDemo) Row(

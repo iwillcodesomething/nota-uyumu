@@ -21,6 +21,7 @@ import com.notauyumu.core.Pitch
 import com.notauyumu.core.PitchSample
 import com.notauyumu.core.Score
 import com.notauyumu.core.ScoreFormatException
+import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.Scorer
 import com.notauyumu.core.ScoringSettings
 import com.notauyumu.core.TuningTracker
@@ -42,6 +43,7 @@ sealed interface Screen {
     data object Practice : Screen
     data object Result : Screen
     data object Edit : Screen
+    data object Form : Screen
 }
 
 /** Paylaşılacak dosya: arayüz bunu sistem paylaşım penceresiyle açar (WhatsApp vb.). */
@@ -58,12 +60,29 @@ class EditorState(val entry: PieceEntry, initial: Score, val act: com.notauyumu.
     val line: VoiceLine get() = score.lines.first { it.id == lineId }
 }
 
+/** Form düzenleyicinin durumu (Görev 3 A.3). Her işlem yeni bir Form üretir; geri alma yığını tutulur. */
+class FormDuzenState(val entry: PieceEntry, olcuEtiketleri: List<String>, ilk: com.notauyumu.core.Form) {
+    val etiketler: List<String> = olcuEtiketleri
+    var form by mutableStateOf(ilk)
+    var secili by mutableStateOf<Int?>(null)
+    var dirty by mutableStateOf(false)
+    /** Değişiklik varken geri tuşuna basıldı: kaydet/kaydetme sorusu. */
+    var cikisSor by mutableStateOf(false)
+    val undo = ArrayDeque<com.notauyumu.core.Form>()
+    val sorunlar: List<com.notauyumu.core.FormDuzenleyici.Sorun> get() = com.notauyumu.core.FormDuzenleyici.denetle(form, etiketler.size)
+    val calmaSirasi: List<Int> get() = com.notauyumu.core.FormDuzenleyici.calmaSirasi(form, etiketler.size)
+}
+
 enum class Mode { LISTEN, SING }
 
 /** Çizim için zenginleştirilmiş canlı ölçüm. [shownMidi] oktav katlaması uygulanmış perdedir. */
 data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Grade)
 
-class LoadedPiece(val entry: PieceEntry, val score: Score) {
+/**
+ * [score]: çalınacak hâli (form açılmış: tekrarlar, dolaplar, D.S./D.C. sırasıyla); [yazili]: notada yazıldığı sırayla
+ * (form düzenleyici ve ölçü sayısı için).
+ */
+class LoadedPiece(val entry: PieceEntry, val score: Score, val yazili: Score = score) {
     var backing: BackingTrack? = null
     /** Perdesi korunarak esnetilmiş kayıtlar (tempo yüzdesi → kayıt). */
     val stretched = HashMap<Int, BackingTrack>()
@@ -341,8 +360,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val raw = withContext(Dispatchers.IO) { library.load(entry.id) }
                 val override = library.baseTempo(entry.id)
-                val score = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
-                piece = LoadedPiece(entry, score)
+                val yazili = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
+                // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır
+                val score = yazili.formaGoreAc()
+                piece = LoadedPiece(entry, score, yazili)
                 val last = library.lastLine(entry.id)
                 lineId = score.voices.firstOrNull { it.id == last }?.id ?: (score.voices.firstOrNull() ?: score.lines.first()).id
                 range = 1..score.measures.size
@@ -376,7 +397,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (p.score.tempoBpm <= 0) return
         val clamped = bpm.coerceIn(30, 240).toDouble()
         library.setBaseTempo(p.entry.id, clamped)
-        piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
+        piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm), p.yazili.scaled(clamped / p.yazili.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
     }
 
     /** Paketle birlikte gruba giden açıklama: dosyanın ne olduğu ve iki platformda nasıl açılacağı, adım adım. */
@@ -428,6 +449,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Screen.Practice -> stopSession(abandon = true)
             Screen.Result -> screen = Screen.Piece
             Screen.Edit -> closeEditor(save = false)
+            Screen.Form -> formDuzen?.let { if (it.dirty) it.cikisSor = true else formuKapat(kaydet = false) }
             Screen.Piece -> { screen = Screen.Library; prepareStep = null }
             Screen.Library -> Unit
         }
@@ -665,6 +687,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (save && prepareStep != null) prepareStep = 4
             screen = Screen.Piece
             if (piece?.entry?.id != ed.entry.id) openPiece(ed.entry)
+        }
+    }
+
+    // ---------------------------------------------------------------- form düzenleyici (Görev 3 A.3)
+
+    var formDuzen by mutableStateOf<FormDuzenState?>(null); private set
+
+    /** Açık eserin formunu düzenlemeye açar. Kayda göre zamanlanmış eserde ölçüler zaten kayıttaki sırada olduğu için açılmaz. */
+    fun formuAc() {
+        val p = piece ?: return
+        if (p.entry.isDemo) { message = m(R.string.form_ornek_degismez); return }
+        if (p.yazili.fromRecording) return
+        formDuzen = FormDuzenState(p.entry, p.yazili.measures.map { it.label }, p.yazili.form ?: com.notauyumu.core.Form())
+        screen = Screen.Form
+    }
+
+    fun formDegistir(op: (com.notauyumu.core.Form) -> com.notauyumu.core.Form) {
+        val d = formDuzen ?: return
+        val yeni = op(d.form)
+        if (yeni == d.form) return
+        d.undo.addLast(d.form); if (d.undo.size > 200) d.undo.removeFirst()
+        d.form = yeni; d.dirty = true
+    }
+
+    fun formGeriAl() {
+        val d = formDuzen ?: return
+        d.form = d.undo.removeLastOrNull() ?: return
+        d.dirty = d.undo.isNotEmpty()
+    }
+
+    /**
+     * Formu kaydeder (kaynak "kullanici"; Koro Paketi'ne de bu form gider) ve eseri yeni sırayla yeniden açar. Parti
+     * kayıtları eski çalınma sırasına göre yerleştirildiği için kaldırılır.
+     */
+    fun formuKapat(kaydet: Boolean) {
+        val d = formDuzen ?: return
+        d.cikisSor = false
+        if (!kaydet || !d.dirty || d.sorunlar.isNotEmpty()) {
+            if (kaydet && d.sorunlar.isNotEmpty()) return
+            formDuzen = null; screen = Screen.Piece; return
+        }
+        viewModelScope.launch {
+            busy = true
+            try {
+                val partiVardi = withContext(Dispatchers.IO) {
+                    val raw = library.load(d.entry.id)
+                    val f = d.form.copy(kaynak = com.notauyumu.core.Form.KAYNAK_KULLANICI)
+                    library.saveEdited(d.entry.id, raw.copy(form = f))
+                    library.hasPartRecordings(d.entry.id).also { if (it) library.deletePartRecordings(d.entry.id) }
+                }
+                if (partiVardi) partiKayitSurumu++
+                formDuzen = null
+                entries = library.entries()
+                openPiece(entries.firstOrNull { it.id == d.entry.id } ?: d.entry)
+                message = m(if (partiVardi) R.string.form_parti_kayitlari_kalkti else R.string.form_kaydedildi)
+            } catch (x: Exception) {
+                message = m(R.string.kaydedilemedi, x.message ?: x.javaClass.simpleName)
+            } finally { busy = false }
         }
     }
 
