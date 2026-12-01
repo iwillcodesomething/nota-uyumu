@@ -1,5 +1,8 @@
 Sürüm 2.3
 
+Kulaklıksız söyleme
+Kulaklık takmadan da puan alabilirsin. Söylerken senin partin hoparlörden çalmaz, öbür partiler çalar. Başta kısa bir "tarama" sesi duyarsın: uygulama odayı ve telefonun sesini ölçer. Telefonun öbür partilerle aynı perdeden çaldığı birkaç nota gri görünür ve puana katılmaz. Ortam çok gürültülüyse ya da ses çok yüksek ve oda yankılıysa puan vermez, "Puan için kulaklık tak ya da sesi kıs" der.
+
 Paket dosyasının adı değişti
 Şefin gruba attığı dosya artık NOTAUYUMU türünde görünüyor; ne olduğu ve nasıl açılacağı dosyayla birlikte yazıyor. Eski .nuk dosyaları da açılıyor. Kitaplıkta "Gruptan gelen dosyayı nasıl açarım?" bölümü var.
 
