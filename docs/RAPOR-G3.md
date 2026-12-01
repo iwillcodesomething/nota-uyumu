@@ -98,9 +98,9 @@ Görev belgelerindeki bütün kurallar tek tek çıkarıldı: 217 kural (`docs/U
 | | Sayı |
 |---|---|
 | Tutan | 204 |
-| Kısmen tutan | 7 |
+| Kısmen tutan | 8 |
 | Tutmayan (engel, nedeni belgeli) | 2 |
-| Henüz denenemeyen (gerçek cihaz gerekiyor) | 4 |
+| Henüz denenemeyen (gerçek cihaz gerekiyor) | 3 |
 | Denetim sırasında düzeltilen | 63 |
 
 Telif, gizlilik, maliyet, lisans, metin ve erişilebilirlik kurallarının hepsi tutuyor. Tutmayan ikisi: Kızılcıklar kayıtlarında 95 puan ve kulaklıksız söylemede haksız ceza hedefi (nedenleri yukarıda). Kısmen tutanların çoğu ölçüm hedefleri (tempo, J'entends) ve ancak birleştirme ya da cihaz testinden sonra kapanabilecek maddeler. Uyum kontrolü her gönderimde otomatik çalışıyor; kırmızıysa APK yayımlanmıyor.
