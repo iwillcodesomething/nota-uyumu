@@ -43,3 +43,21 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 | K_z_lc_k_-_Soprano.m4a | 133 sn | 48000 Hz, 1 kanal | k_z_lc_klar_oldu_mu_1 | 0.209 (0.365) | tek parti | Soprano · 1. porte | aynı | 1–4, 3–13, 6–18, 14–18, 6–13, 6–18, 14–17, 21–25, 18 | 142 | 5–6 yavaşlama ×0.72; 8–8 hızlanma ×1.15; 18–18 yavaşlama ×0.84; 8–8 hızlanma ×1.15; +4 | %3 |
 | K_z_lc_klar_Bass_F_rat.mp3 | 125 sn | 48000 Hz, 2 kanal | k_z_lc_klar_oldu_mu_1 | 0.311 (0.453) | tek parti | Bas · 4. porte | aynı | 1–4, 1–3, 5–13, 6–17, 13–17, 6–13, 6–23, 4–5 | 148 | 6–6 hızlanma ×1.19; 6–6 fermata/duraklama ×0.53; 8–8 hızlanma ×1.23; 8–8 hızlanma ×1.18; +4 | %5 |
 | jentends_le_moulin.mp3 | 132 sn | 44100 Hz, 2 kanal | jentends_le_moulin | 0.159 (0.342) | parti + piyano | 2. porte, 3. porte, Piyano · sağ el, Piyano · sol el | aynı | 1–95 | 95 | 5–5 yavaşlama ×0.83; 6–11 hızlanma ×1.71; 13–13 hızlanma ×1.31; 15–15 hızlanma ×1.15; +14 | %25 |
+
+## Kayıtla ölçümler (Ek görev 3 §2)
+
+**a) Eserin tamamında kayıtla uyum.** Partinin bulunduğu kayıtlarda duyulmayan (düzeltme ekranında kırmızı) nota oranı; doğru notası olmayan ölçüler dâhil, kaydın kapsadığı bütün notalar. Partinin yalnız başka partilerin çalışma kaydında arkada duyulduğu durumlarda (ör. Bisiklet tenor) oran yüksek çıkar; bu OMR hatası değildir. Kızılcıklar'da kırmızı notaların hepsi sayfada tek tek incelendi: nota sayfayla aynı, kayıtta farklı söylenmiş ya da zayıf duyuluyor (OMR hatası yok). Bisiklet 17–32'de kırmızı işaretlenen iki nota gerçek OMR hatasıydı (31. ölçü MS ve A: bağla uzayan natürel nota diyezli okundu).
+
+| Eser | Kayıt sayısı | Parti: duyulmayan oran (kapsanan nota) |
+|---|---|---|
+| Bisiklet_SSATB | 4 | Soprano · 1. porte %3.2 (125), Mezzosoprano · 2. porte %2.6 (114), Alto · 3. porte %3.3 (122), Tenor · 4. porte %22.7 (207), Bas · 5. porte %0.8 (128) |
+| jentends_le_moulin | 3 | 2. porte %9.1 (296), 3. porte %12.1 (322) |
+| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %19.1 (136), Alto · 2. porte %5.6 (90), Bas · 4. porte %19.0 (142) |
+
+**b) Elle düzeltme yükü.** "Eser Hazırla" akışı başsız: PDF → OMR → kayıtla eşleme → öneriler. Doğru notanın kapsadığı ölçülerde okunan her nota doğru notayla karşılaştırılır. *Tek dokunuş*: uygulamanın önerisi doğru perde; *otomatik*: kayıt bütün partiyi oktav kaydırarak düzeltti; *elle*: öneri yok/yanlış, eksik ya da fazla nota. Hedef: elle ≤ %1.
+
+| Eser | Doğru nota ölçüleri | Nota | Doğru okunan | Tek dokunuş | Otomatik | Elle | Elle oranı |
+|---|---|---|---|---|---|---|---|
+| Bisiklet_SSATB | 1-32 | 316 | 313 | 0 | 0 | 3 | %0.95 |
+| jentends_le_moulin | 1-20,86-97 | 202 | 202 | 0 | 0 | 0 | %0.00 |
+| k_z_lc_klar_oldu_mu_1 | 1-26 | 517 | 517 | 0 | 0 | 0 | %0.00 |

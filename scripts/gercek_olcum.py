@@ -194,7 +194,36 @@ def rapor_yaz(gecmis):
             if "koro_dogruluk" in s:
                 L.append(f"| {k['tarih']} | {k['etiket']} | {e} | {yuzde(s['koro_dogruluk'])} | {s['fazla_ses_partisi']} | {yuzde(s['parti_esleme'])} |")
     L += ses_envanteri()
+    L += kayitla_olcumler()
     open(RAPOR, "w", encoding="utf-8").write("\n".join(L) + "\n")
+
+
+def kayitla_olcumler():
+    """Ek görev 3 §2a–b: kayıtlı eserlerde eserin tamamında kayıtla uyum ve elle düzeltme yükü (scripts/ses_olcum.py)."""
+    import ses_olcum
+    r = ses_olcum.olc(ESERLER)
+    if not r:
+        return []
+    L = ["", "## Kayıtla ölçümler (Ek görev 3 §2)", "",
+         "**a) Eserin tamamında kayıtla uyum.** Partinin bulunduğu kayıtlarda duyulmayan (düzeltme ekranında kırmızı) nota oranı; "
+         "doğru notası olmayan ölçüler dâhil, kaydın kapsadığı bütün notalar. Partinin yalnız başka partilerin çalışma kaydında arkada "
+         "duyulduğu durumlarda (ör. Bisiklet tenor) oran yüksek çıkar; bu OMR hatası değildir. Kızılcıklar'da kırmızı notaların hepsi "
+         "sayfada tek tek incelendi: nota sayfayla aynı, kayıtta farklı söylenmiş ya da zayıf duyuluyor (OMR hatası yok). Bisiklet 17–32'de "
+         "kırmızı işaretlenen iki nota gerçek OMR hatasıydı (31. ölçü MS ve A: bağla uzayan natürel nota diyezli okundu).", "",
+         "| Eser | Kayıt sayısı | Parti: duyulmayan oran (kapsanan nota) |", "|---|---|---|"]
+    for e, x in r.items():
+        u = ", ".join(f"{p} %{o * 100:.1f} ({n})" for p, (o, n) in x["uyum"].items())
+        L.append(f"| {e} | {len(x['kayitlar'])} | {u} |")
+    L += ["", "**b) Elle düzeltme yükü.** \"Eser Hazırla\" akışı başsız: PDF → OMR → kayıtla eşleme → öneriler. Doğru notanın "
+          "kapsadığı ölçülerde okunan her nota doğru notayla karşılaştırılır. *Tek dokunuş*: uygulamanın önerisi doğru perde; "
+          "*otomatik*: kayıt bütün partiyi oktav kaydırarak düzeltti; *elle*: öneri yok/yanlış, eksik ya da fazla nota. Hedef: elle ≤ %1.", "",
+         "| Eser | Doğru nota ölçüleri | Nota | Doğru okunan | Tek dokunuş | Otomatik | Elle | Elle oranı |", "|---|---|---|---|---|---|---|---|"]
+    for e, x in r.items():
+        y = x.get("yuk")
+        if not y:
+            continue
+        L.append(f"| {e} | {y['aralik']} | {y['toplam']} | {y['dogru']} | {y['tek_dokunus']} | {y['otomatik']} | {y['elle']} | %{100 * y['elle'] / max(1, y['toplam']):.2f} |")
+    return L
 
 
 def ses_envanteri():
