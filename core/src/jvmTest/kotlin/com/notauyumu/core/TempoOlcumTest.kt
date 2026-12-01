@@ -28,6 +28,18 @@ class TempoOlcumTest {
     }
 
     @Test
+    fun komsuBaskaPartideVeOktavPesteDeAranir() {
+        val n = Note(64, 10.0, 0.5, 1, null, 1)
+        val ayniAn = Note(64, 10.0, 0.5, 1, null, 2) // başka partide unison: aynı giriş, komşu sayılmaz
+        val baska = Note(64, 10.6, 0.5, 1, null, 3)
+        val oktavPes = Note(52, 9.8, 0.5, 1, null, 4)
+        val ilgisiz = Note(67, 10.1, 0.5, 1, null, 5)
+        assertEquals(0.2, TempoOlcum.komsuUzaklik(n, listOf(n, ayniAn, baska, oktavPes, ilgisiz)), 1e-9)
+        assertEquals(0.6, TempoOlcum.komsuUzaklik(n, listOf(n, ayniAn, baska, ilgisiz)), 1e-9)
+        assertEquals(99.0, TempoOlcum.komsuUzaklik(n, listOf(n, ayniAn)), 1e-9)
+    }
+
+    @Test
     fun eslestirmeSiraliVeBelirsizNullOlur() {
         val a = TempoOlcum.eslestir(listOf(
             listOf(TempoOlcum.Aday(1.0, 1.0), TempoOlcum.Aday(2.1, 0.5)),

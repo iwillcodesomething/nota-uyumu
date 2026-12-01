@@ -34,6 +34,7 @@ class GercekSesTest {
         val ozel = kok ?: return
         System.getenv("SICRAMA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.jumpPenalty = it }
         System.getenv("FORM_CEZA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.formSicramaCezasi = it }
+        ortamAyarlari()
         val sesDir = File(ozel, "ses")
         val kayitlar = sesDir.listFiles { f -> f.extension.lowercase() in setOf("wav", "m4a", "mp3", "aac", "flac", "ogg") }!!.sorted()
         val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
@@ -63,6 +64,9 @@ class GercekSesTest {
                 r["aciklanmayan"] = o.aciklanmayan
                 r["tempoDegisimleri"] = o.tempoDegisimleri.map { linkedMapOf("bas" to it.olcuBas, "bit" to it.olcuBit, "tur" to it.tur, "oran" to it.oran) }
                 r["ozet"] = o.metin(adlar)
+                r["tempoSicrama"] = o.sicramalar.size
+                r["tempoSicramalari"] = o.sicramalar.map { "${it.olcuBas}→${it.olcuBit} ×%.2f".format(it.oran) }
+                r["ikizler"] = o.ikizler.map { linkedMapOf("parti" to adlar[it.parti], "kayma" to it.kayma, "uyum" to it.uyum, "oran" to it.oran, "ad" to it.ad, "ikizAd" to it.ikizAd) }
                 // Ölçü yolu: ardışık ölçü dizileri (ör. "1–34, 25–60")
                 val et = o.eser.measures.map { it.label }
                 val yol = ArrayList<String>(); var bas = 0
@@ -80,6 +84,7 @@ class GercekSesTest {
                     r["yolOrtusme"] = ortu
                     println("SES $ad yol örtüşmesi: %${"%.1f".format(ortu * 100)} (${hedef.size} ölçü)")
                 }
+                println("SES $ad tempo sıçraması (> ×${KayitAnalizi.SICRAMA}): ${o.sicramalar.size} ${r["tempoSicramalari"]}")
                 println("SES $ad yol: ${r["yol"]} (${o.eser.measures.size} ölçü, %.0f–%.0f sn)".format(o.eser.measures.first().startSec, o.eser.measures.last().endSec))
                 println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f/%.2f".format(it.value, o.guc[it.key]) } + " | eşlenen: " + es.getValue(enIyi)!!.altKume.joinToString { adlar[it] ?: it })
             }
@@ -196,6 +201,12 @@ class GercekSesTest {
     }
 
     companion object {
+        /** Deneme ayarları (ölçümle seçmek için): TEMPO_DUZGUN (EK §2.2 düzgünlük cezası, 0 kapalı), SINIR_PENCERE. */
+        fun ortamAyarlari() {
+            System.getenv("TEMPO_DUZGUN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.tempoDuzgunluk = it }
+            System.getenv("SINIR_PENCERE")?.toIntOrNull()?.let { com.notauyumu.core.align.ScoreAligner.sinirPenceresi = it }
+        }
+
         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {
             val onbellek = File(ozel, "cikti/act").apply { mkdirs() }
             val f = File(onbellek, "${kayit.name}.act"); val fo = File(onbellek, "${kayit.name}.onset")

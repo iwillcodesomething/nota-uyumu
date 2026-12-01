@@ -37,6 +37,14 @@ object TempoOlcum {
     }
 
     /**
+     * [n]'nin perdeye özgü yükselişini verebilecek en yakın başka notaya uzaklık (sn): aynı perdeli ya da bir oktav pes
+     * (2. harmoniği [n]'nin perdesinde) notalar, [n] ile aynı anda başlayanlar (unison/oktav akor) hariç. Yoksa 99.
+     */
+    fun komsuUzaklik(n: Note, notalar: List<Note>): Double =
+        notalar.filter { it !== n && (it.midi == n.midi || it.midi == n.midi - 12) && abs(it.startSec - n.startSec) > 0.03 }
+            .minOfOrNull { abs(it.startSec - n.startSec) } ?: 99.0
+
+    /**
      * Tempo ölçümü için ölçü aralıkları. Aralık yalnız notadaki numarası ardışık giden ölçüleri kapsar: form açılımında
      * (tekrar, D.S.) sıçrama noktasını aşan aralık "81–61" gibi ters etiket verir ve iki ayrı yeri karıştırır (EK B3).
      * Türler: düz (8 ölçü), değişim (yavaşlama/hızlanma), fermata (önce 1, sonra 2 ölçü).

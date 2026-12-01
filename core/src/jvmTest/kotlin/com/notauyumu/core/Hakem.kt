@@ -115,11 +115,14 @@ class Hakem(private val ses: FloatArray, private val sr: Int) {
                 val s = satir.trim()
                 if (s.startsWith("#") || s.isEmpty()) continue
                 if (s.startsWith("olcu:")) { bas = s.substringAfter(':').trim().substringBefore('-').trim().toIntOrNull() ?: 1; continue }
-                val ad = s.substringBefore(':', "")
-                if (ad.isEmpty() || ad.contains(' ') || ad in setOf("zaman", "tempo")) continue
+                val ad0 = s.substringBefore(':', "")
+                if (ad0.isEmpty() || ad0.contains(' ') || ad0 in setOf("zaman", "tempo")) continue
+                // "S@86: …" partinin 86. ölçüden başlayan devamı (önceden "S@86" ayrı bir parti sanılıyordu, devam okunmuyordu)
+                val ad = ad0.substringBefore('@')
+                val b = ad0.substringAfter('@', "").toIntOrNull() ?: bas
                 val olculer = s.substringAfter(':').split('|')
-                out[ad.uppercase()] = olculer.mapIndexed { i, o ->
-                    "${bas + i}" to o.trim().split(Regex("\\s+")).filter { it.isNotEmpty() && !it.startsWith("r/") }.mapNotNull { perde(it.substringBefore('/')) }
+                out[ad.uppercase()] = (out[ad.uppercase()] ?: emptyMap()) + olculer.mapIndexed { i, o ->
+                    "${b + i}" to o.trim().split(Regex("\\s+")).filter { it.isNotEmpty() && !it.startsWith("r/") }.mapNotNull { perde(it.substringBefore('/')) }
                 }.toMap()
             }
             return out

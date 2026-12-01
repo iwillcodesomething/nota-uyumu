@@ -97,6 +97,20 @@ class OmrLogicTest {
     }
 
     @Test
+    fun builder_olcuUzunluguTekPortenınHatasinaUymaz() {
+        // 2/4: üst portede tam sus (4 çeyrek okunur) ve olağan ölçü; alt portede ikinci ölçünün ritmi yanlış okunmuş (3 çeyrek)
+        val ust = listOf(sym("clef_G2"), sym("rest_1"), sym("barline"), sym("note_4", "C5", "_"), sym("note_4", "D5", "_"), sym("barline"))
+        val alt = listOf(sym("clef_G2"), sym("note_4", "E4", "_"), sym("note_4", "F4", "_"), sym("barline"), sym("note_4", "G4", "_"), sym("note_2", "A4", "_"), sym("barline"))
+        val s = OmrScoreBuilder.build("T", listOf(listOf(ust, alt)), bpm = 60.0)
+        assertEquals(listOf(2.0, 2.0), s.measures.map { it.quarters })
+        assertEquals(2.0, s.measures[1].startSec, 1e-9)
+        // Taşan portenin notaları ölçüye sığdırılır: sonraki ölçüye geçmez
+        val altNotalar = s.lines.first { l -> l.notes.any { it.midi == 69 } }.notes
+        assertEquals(listOf(0.0, 1.0, 2.0, 2.667), altNotalar.map { Math.round(it.startSec * 1000) / 1000.0 })
+        assertEquals(2, altNotalar.last().measureIndex)
+    }
+
+    @Test
     fun builder_closedScoreSplitsVoicesAndAlignsSystems() {
         // Sistem 1: üstte S+A (akorlar), altta T+B; sistem 2: devam
         fun chord(d: String, hi: String, lo: String) = listOf(sym("note_$d", hi, "_"), sym("chord"), sym("note_$d", lo, "_"))

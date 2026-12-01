@@ -40,6 +40,7 @@ class GercekPuanTest {
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
         @Suppress("UNCHECKED_CAST")
         val kayitlar = (Json.parse(File(ozel, "cikti/ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
+        GercekSesTest.ortamAyarlari()
         val sonuc = ArrayList<Map<String, Any?>>()
         val tumHatalar = HashMap<String, IntArray>() // tür → [yakalanan, toplam]
         val tumSiniflar = LinkedHashMap<String, IntArray>() // hata/sınır/oktav → [kırmızı, toplam, sarı/kırmızı]

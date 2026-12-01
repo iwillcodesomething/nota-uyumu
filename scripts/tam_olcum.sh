@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -d testdata-ozel ] || { echo "testdata-ozel yok: gerçek ölçüm yapılamaz (PROGRESS.md 'Oturum başlangıcı' 2–2b)"; exit 2; }
-export GERCEK_SES=1 SKOR_DIZIN="${SKOR_DIZIN:-skor-g3e}"
+export GERCEK_SES=1 SKOR_DIZIN="${SKOR_DIZIN:-skor-g3j}"
 GUNLUK=testdata-ozel/cikti/tam-olcum.log; : > "$GUNLUK"
 kos() { echo "== $1"; ./gradlew :core:jvmTest --tests "*$1*" --rerun -i >> "$GUNLUK" 2>&1 || { echo "$1 başarısız (ayrıntı: $GUNLUK)"; exit 1; }; }
 echo "== Sentetik testler (çekirdek JVM ve JS)"
