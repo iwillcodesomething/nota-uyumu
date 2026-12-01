@@ -29,13 +29,20 @@ class HoparlorGercekTest {
     @Test
     fun gercekKayitlarlaHoparlorDeneyi() {
         if (System.getenv("GERCEK_SES") != "1") return
+        System.getenv("HP_TABAN")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.tabanDb = it }
+        System.getenv("HP_BUTUNLUK")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.butunluk = it }
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
-        val eserAd = "k_z_lc_klar_oldu_mu_1"
+        // EK §4.2: önce Bisiklet (arka plansız tek parti kaydı; hoparlör öbür partileri notadan sentezler, uygulamanın
+        // hoparlör modu gibi), Kızılcıklar ancak puanlama sorunu çözülünce (HOP_SENARYO=kizilcik).
+        val senaryo = System.getenv("HOP_SENARYO") ?: "bisiklet"
+        val eserAd = if (senaryo == "bisiklet") "Bisiklet_SSATB" else "k_z_lc_klar_oldu_mu_1"
         val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
-        val kayitlar = mapOf("K_z_lc_k_-_Soprano.m4a" to "Soprano", "K_z_lc_k_-_Alto.m4a" to "Alto", "K_z_lc_klar_Bass_F_rat.mp3" to "Bas")
+        val kayitlar = if (senaryo == "bisiklet") mapOf("Bisiklet_Bass_yeni.wav" to "Bas")
+            else mapOf("K_z_lc_k_-_Soprano.m4a" to "Soprano", "K_z_lc_k_-_Alto.m4a" to "Alto", "K_z_lc_klar_Bass_F_rat.mp3" to "Bas")
         fun parti(ad: String) = score.lines.first { it.name.startsWith(ad) }.id
         val sonuc = ArrayList<Map<String, Any?>>()
-        for (koristAd in listOf("K_z_lc_k_-_Alto.m4a", "K_z_lc_k_-_Soprano.m4a")) {
+        val koristler = if (senaryo == "bisiklet") listOf("Bisiklet_Bass_yeni.wav") else listOf("K_z_lc_k_-_Alto.m4a", "K_z_lc_k_-_Soprano.m4a")
+        for (koristAd in koristler) {
             val koristParti = parti(kayitlar.getValue(koristAd))
             val koristAct = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$koristAd"))
             val o = KayitAnalizi.analiz(score, koristAct, zorlaPartiler = listOf(koristParti)) ?: continue
@@ -44,19 +51,32 @@ class HoparlorGercekTest {
             val korist = GercekSesTest.coz(File(ozel, "ses/$koristAd"))
             // Öbür partiler: kendi kayıtları koristin eksenine gerilir
             val calan = FloatArray(korist.size)
-            for ((ad, p) in kayitlar) {
-                if (ad == koristAd) continue
-                val e = ParcaKaydi.esle(eser, score, GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad")), parti(p)) ?: continue
-                val g = ParcaKaydi.ger(GercekSesTest.coz(File(ozel, "ses/$ad")), sr, e)
-                for (i in calan.indices) if (i < g.size) calan[i] += g[i]
+            val calanIdler: Set<String>
+            if (senaryo == "bisiklet") {
+                // Öbür partiler notadan sentezlenir (kaydın zamanlamasıyla; kendi parti çalmaz)
+                val mix = MixSettings(ownGain = 0f, othersGain = 0.9f, metronome = false, countIn = false, startingPitch = false)
+                val arr = ArrangementBuilder.build(eser, koristParti, mix, 0.0, eser.durationSec)
+                val r = SynthRenderer(sr, arr, mix)
+                val buf = FloatArray(1024); var k = 0
+                while (r.render(buf) && k < calan.size) { for (v in buf) { if (k < calan.size) calan[k++] = v } }
+                calanIdler = eser.lines.filter { it.id != koristParti && it.partName != VoiceLine.ACCOMPANIMENT }.map { it.id }.toSet()
+            } else {
+                for ((ad, p) in kayitlar) {
+                    if (ad == koristAd) continue
+                    val e = ParcaKaydi.esle(eser, score, GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad")), parti(p)) ?: continue
+                    val g = ParcaKaydi.ger(GercekSesTest.coz(File(ozel, "ses/$ad")), sr, e)
+                    for (i in calan.indices) if (i < g.size) calan[i] += g[i]
+                }
+                calanIdler = eser.lines.filter { it.id != koristParti && kayitlar.values.any { v -> it.name.startsWith(v) } }.map { it.id }.toSet()
             }
-            val calanIdler = eser.lines.filter { it.id != koristParti && kayitlar.values.any { v -> it.name.startsWith(v) } }.map { it.id }.toSet()
+            // Yalnız hakemin doğruladığı notalar (EK §4.2: korist = §1.3'te doğrulanmış notalar)
+            val dogrulanmis = Hakem(korist, sr).siniflandir(line, eser.measures, null).filter { it.sinif == Hakem.Sinif.UYUYOR }.map { it.nota.chordGroup }.toSet()
             val calanOlaylar = eser.lines.filter { it.id in calanIdler }.flatMap { l -> l.notes.map { SynthEvent(it.startSec, it.durationSec, it.midi, SoundKind.OTHER) } }
             val calanEser = eser.copy(lines = eser.lines.filter { it.id == koristParti || it.id in calanIdler })
             // Hata planı: notaların ~%40'ı hatalı (dört tür eşit)
             val rnd = Random(7)
             val turler = listOf(0.0, 100.0, -100.0, 300.0)
-            val hata = line.notes.associateWith { n -> if (n.durationSec < 0.2 || rnd.nextDouble() < 0.6) 0.0 else turler[1 + rnd.nextInt(3)] }
+            val hata = line.notes.filter { it.chordGroup in dogrulanmis }.associateWith { n -> if (n.durationSec < 0.2 || rnd.nextDouble() < 0.6) 0.0 else turler[1 + rnd.nextInt(3)] }
             val soylenen = korist.copyOf()
             for ((n, c) in hata) if (c != 0.0) kaydir(soylenen, n.startSec, n.endSec, c)
             // Kulaklık (temiz) kararı
@@ -74,6 +94,7 @@ class HoparlorGercekTest {
                 val mik = FloatArray(soylenen.size) { ((if (it >= d) soylenen[it - d] else 0f) + yanki[it] * ky + rr.nextGaussian() * gurultu).toFloat() }
                 val (kal, _) = HoparlorDeneyi.kalibreKayitla(k, h, ky, rr)
                 val deg = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, kal, line, calanOlaylar, 0.0, hoparlorTinisi = false)
+                if (System.getenv("HOP_DETAY") == "1") com.notauyumu.core.hoparlor.HedefliPerdeSebep.sayac = sortedMapOf()
                 val ornek = ArrayList<PitchSample>()
                 var i = 0
                 while (i < mik.size) { val e = minOf(mik.size, i + 1024); ornek += deg.isle(mik.copyOfRange(i, e), calan.copyOfRange(i, e)); i = e }
@@ -87,7 +108,15 @@ class HoparlorGercekTest {
                     if (!nr.evaluated) continue
                     val karar = nr.accuracy >= 0.5
                     if (c == 0.0) {
-                        if (temizKarar[nr.note] == true) { dogruN++; if (!karar) haksiz++ }
+                        if (temizKarar[nr.note] == true) { dogruN++; if (!karar) haksiz++
+                            if (!karar && System.getenv("HOP_DETAY") == "1" && k.ad.startsWith("sessiz")) {
+                                val n = nr.note
+                                val obur = calanEser.lines.filter { it.id != koristParti }.flatMap { l -> l.notes.filter { it.startSec < n.endSec && it.endSec > n.startSec }.map { Pitch.name(it.midi) } }
+                                val olcum = ornek.filter { it.timeSec >= n.startSec && it.timeSec < n.endSec }
+                                val sesli = olcum.mapNotNull { it.midi }
+                                println("HOPDETAY t=%.2f yazılı=${Pitch.name(n.midi)} medyan=${nr.medyanSapma?.let { "%+.0f".format(it) }} ölçüm=${olcum.size} sesli=${sesli.size} güvenilir=${olcum.count { it.guvenilir }} değerlendirilen=${nr.evaluated} puan=%.2f ölçülen=${sesli.sorted().getOrNull(sesli.size / 2)?.let { Pitch.name(Math.round(it).toInt()) }} öbür=$obur".format(n.startSec, nr.accuracy))
+                            }
+                        }
                     } else {
                         yanlisN++; if (karar) yanlisDogru++
                         if (temizKarar[nr.note] == false) { yanlisTemizYanlis++; if (karar) yanlisHop++ }
@@ -102,6 +131,7 @@ class HoparlorGercekTest {
                     "haksiz" to haksiz.toDouble() / maxOf(1, dogruN), "dogruNota" to dogruN,
                     "yanlisDogru" to yanlisDogru.toDouble() / maxOf(1, yanlisN), "yanlisDogruHoparlor" to yanlisHop.toDouble() / maxOf(1, yanlisTemizYanlis), "yanlisNota" to yanlisN,
                     "kapsama" to kapsamaD.toDouble() / maxOf(1, kapsamaN), "puanFarki" to abs(rap.overall * 100 - temizAyni))
+                com.notauyumu.core.hoparlor.HedefliPerdeSebep.sayac?.let { println("HOPSEBEP ${k.ad}: $it") }
                 println("HOPGERCEK $koristAd | ${k.ad} | haksız %.1f%% (${dogruN}) | yanlışı doğru %.1f%% (hoparlör kaynaklı %.1f%%, ${yanlisN}) | kapsama %.0f%% | puan farkı %.1f | ürün puan veriyor: ${!kal.puanYok}".format(
                     100.0 * haksiz / maxOf(1, dogruN), 100.0 * yanlisDogru / maxOf(1, yanlisN), 100.0 * yanlisHop / maxOf(1, yanlisTemizYanlis), 100.0 * kapsamaD / maxOf(1, kapsamaN), abs(rap.overall * 100 - temizAyni)))
                 sonuc += satir

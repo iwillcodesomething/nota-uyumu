@@ -209,3 +209,16 @@ Hakem, kayıttaki her notayı yazılı nota ile karşılaştırır (K-020). Puan
 | Kızılcıklar, Bas | 410 | 359 | 15 | 26 | 0 | 10 |
 
 Örnek: Kızılcıklar Bas kaydında 410 notadan 15'i notadan farklı söylenmiş. Okuma hatası (OMR) hiç yok; Kızılcıklar'ın doğru notası sayfadan gözle doğrulandı. "Hizalama kaymış" notalar güven puanının gri gösterdiği ölçülerde toplanıyor.
+
+## Hoparlörle puanlama, gerçek korist sesiyle (EK §4.2, Bisiklet; devam ediyor)
+
+Kurulum: korist gerçek Bisiklet Bas kaydı (arka plansız, hakemle doğrulanmış notalar); hoparlör öbür dört partiyi notadan sentezler (uygulamanın hoparlör modu), kaydın zamanlamasıyla. Oda, yankı ve gürültü modeli sentetik deneyle aynı. Notaların yaklaşık %40'ına ±100 ya da +300 cent hata eklenir; kulaklıkla aynı kararla karşılaştırılır.
+
+Bulgu (systematic-debugging): haksız ceza alan notalarda ölçülen perde doğru (sapma −6 … +20 cent), ama değerlendirici karelerin çoğunu "ses yok" sayıyor. Nedeni sayaçla bulundu: harmonik kanıt eşiği (tabana göre 15 dB) ve alt harmonik bütünlüğü (%75) sentetik korist sesine göre seçilmişti; gerçek bas sesinin alt harmonikleri zayıf.
+
+| Ayar | Sessiz oda, kısık | Oda, orta | Oda, yüksek | Yankılı salon, orta | Yanlışı doğru sayma |
+|---|---|---|---|---|---|
+| 15 dB, %75 (ürün) | haksız %16,7 | %28,6 | %59,4 | %42,9 | %0 |
+| 10 dB, %50 | %2,7 | %14,3 | %38,9 | %13,9 | %0 |
+
+Not sayısı koşul başına 35–37 (bir nota yaklaşık 3 puan). Hedef (haksız ≤ %1) hiçbir koşulda henüz tutmuyor; ayar sentetik deneyde gerilemezse ürüne alınacak, kalan fark yüksek seste yankı tahmininin fazla temkinli olmasından.
