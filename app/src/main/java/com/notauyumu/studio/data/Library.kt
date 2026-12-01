@@ -152,10 +152,57 @@ class Library(private val context: Context) {
         return audio to act
     }
 
-    private fun writePcm(id: String, audio: FloatArray) {
+    private fun writePcm(id: String, audio: FloatArray) = pcmYaz(File(dir, "$id.pcm"), audio)
+
+    private fun pcmYaz(f: File, audio: FloatArray) {
         val pcm = ByteBuffer.allocate(audio.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (v in audio) pcm.putShort((v.coerceIn(-1f, 1f) * 32767).toInt().toShort())
-        File(dir, "$id.pcm").writeBytes(pcm.array())
+        f.writeBytes(pcm.array())
+    }
+
+    private fun pcmOku(f: File): FloatArray {
+        val sb = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        return FloatArray(sb.remaining()) { sb.get() / 32768f }
+    }
+
+    // ---------------------------------------------------------------- Ek görev 3 §4: parti kayıtları
+
+    private fun partiDosyasi(id: String, lineId: String) = File(dir, "$id.parti-${lineId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }}.pcm")
+
+    /** Eserin ayrı parti kayıtları (eserin zaman eksenine gerilmiş); parti id'si → kayıt. */
+    fun partRecordings(id: String): List<BackingTrack> {
+        val score = runCatching { load(id) }.getOrNull() ?: return emptyList()
+        return score.lines.mapNotNull { l -> partiDosyasi(id, l.id).takeIf { it.exists() }?.let { BackingTrack(pcmOku(it), AudioDecoder.TARGET_RATE, l.id) } }
+    }
+
+    fun hasPartRecordings(id: String) = runCatching { load(id) }.getOrNull()?.lines?.any { partiDosyasi(id, it.id).exists() } == true
+
+    fun deletePartRecordings(id: String) { runCatching { load(id) }.getOrNull()?.lines?.forEach { partiDosyasi(id, it.id).delete() } }
+
+    /**
+     * Bir partinin ayrı kaydı: kayıt yalnız o partiye eşlenir ve ölçü ölçü, perde bozulmadan eserin zaman eksenine
+     * gerilir (eser bir kayda göre zamanlandıysa o kaydın eksenine). [lineId] null ise partiyi kayıt analizi bulur;
+     * kayıt tek parti değilse hata verir. Dönen: (parti id'si, kullanıcıya gösterilecek özet).
+     */
+    fun addPartRecording(id: String, uri: Uri, lineId: String?, progress: (Float, String) -> Unit): Pair<String, String> {
+        val score = load(id)
+        val (audio, act) = transcribe(uri, progress)
+        progress(0.92f, "Kayıt partiye eşleniyor")
+        var parti = lineId
+        if (parti == null) {
+            val o = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
+                ?: throw ScoreFormatException("Kayıt bu notayla eşleştirilemedi.")
+            if (o.tur != com.notauyumu.core.align.KayitAnalizi.Tur.TEK_PARTI || o.partiler.size != 1)
+                throw ScoreFormatException("Bu kayıt tek bir parti değil (${o.metin(score.lines.associate { it.id to it.name })}). Bütün koro kaydını \"Kayıtla eşleştir\" ile ekle.")
+            parti = o.partiler.single()
+        }
+        val e = com.notauyumu.core.align.ParcaKaydi.esle(score, score, act, parti)
+            ?: throw ScoreFormatException("Kayıt bu partiye eşleştirilemedi.")
+        if (e.ozet.maliyet > 0.32) throw ScoreFormatException("Bu kayıt seçili partiye benzemiyor (uyumsuzluk %${(e.ozet.maliyet * 100).roundToInt()}).")
+        progress(0.96f, "Ortak zamana oturtuluyor")
+        pcmYaz(partiDosyasi(id, parti), com.notauyumu.core.align.ParcaKaydi.ger(audio, AudioDecoder.TARGET_RATE, e))
+        val ad = score.lines.first { it.id == parti }.name
+        return parti to "$ad kaydı eklendi: ${e.ozet.metin(score.lines.associate { it.id to it.name })}"
     }
 
     /** Kayıt seçildi, analiz edildi, henüz kaydedilmedi: kullanıcı özeti görür ve gerekirse düzeltir (Ek görev 3 §1.5). */
@@ -327,7 +374,7 @@ class Library(private val context: Context) {
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         val out = JSONArray()
         for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != id) out.put(arr.getJSONObject(i))
-        File(dir, id).delete(); File(dir, "$id.json").delete(); File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
+        deletePartRecordings(id); File(dir, id).delete(); File(dir, "$id.json").delete(); File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
         val best = JSONObject(prefs.getString("best", "{}"))
         best.keys().asSequence().toList().filter { it.startsWith("$id|") }.forEach { best.remove(it) }
         prefs.edit().putString("pieces", out.toString()).putString("best", best.toString()).apply()
@@ -402,10 +449,25 @@ class Library(private val context: Context) {
             val id = "nuk-" + e.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
             File(dir, "$id.json").writeText(ScoreCodec.encode(score))
             File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
+            // Ek görev 3 §4: parti kayıtları (eserin zaman ekseninde)
+            deletePartRecordings(id)
+            // Partisiz (tutti) eşlik yoksa eski biçimdeki gibi ilk kayıt eşlik olur; o kayıt ayrıca parti kaydı yazılmaz
+            val anaEslik = e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING && it.lineId == null }
+                ?: e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING }
+            val partiSesleri = e.audio.filter { it.role == PaketSes.ROLE_BACKING && it.lineId != null && it !== anaEslik && score.lines.any { l -> l.id == it.lineId } }
+            for (a in partiSesleri) {
+                val data = pkg.files[a.path] ?: continue
+                val tmp = File(context.cacheDir, "paket-parti.${if (a.mime.contains("ogg")) "ogg" else "m4a"}")
+                tmp.writeBytes(data)
+                runCatching {
+                    val pcm = AudioDecoder.decode(context, Uri.fromFile(tmp)) {}
+                    val off = (a.offsetSec * AudioDecoder.TARGET_RATE).toInt()
+                    pcmYaz(partiDosyasi(id, a.lineId!!), if (off > 0) FloatArray(off) + pcm else pcm)
+                }
+                tmp.delete()
+            }
             // Nota bu kayda göre zamanlanmışsa eşlik olarak kullanılır
-            (e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING && it.lineId == null }
-                ?: e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING })
-                ?.let { a ->
+            anaEslik?.let { a ->
                     val data = pkg.files[a.path] ?: return@let
                     val tmp = File(context.cacheDir, "paket-ses.${if (a.mime.contains("ogg")) "ogg" else "m4a"}")
                     tmp.writeBytes(data)
@@ -464,6 +526,15 @@ class Library(private val context: Context) {
                 AacEncoder.encode(backing(id)!!.samples, AudioDecoder.TARGET_RATE, tmp)
                 files[ap] = tmp.readBytes(); tmp.delete()
                 audio += PaketSes(ap, "audio/mp4", "Çalışma sesi", null, PaketSes.ROLE_BACKING, 0.0)
+            }
+            // Ek görev 3 §4: ayrı parti kayıtları (eserin zaman ekseninde; eski okuyucular yalnız ilk eşliği kullanır)
+            if (withAudio) partRecordings(id).forEachIndexed { k, b ->
+                progress((i + 0.7f) / ids.size, "Parti kayıtları sıkıştırılıyor")
+                val ap = KoroPaketi.audioPathFor(i, k + 1, "m4a")
+                val tmp = File(context.cacheDir, "paket-parti-out.m4a")
+                AacEncoder.encode(b.samples, AudioDecoder.TARGET_RATE, tmp)
+                files[ap] = tmp.readBytes(); tmp.delete()
+                audio += PaketSes(ap, "audio/mp4", "${score.lines.firstOrNull { it.id == b.lineId }?.name ?: "Parti"} kaydı", b.lineId, PaketSes.ROLE_BACKING, 0.0)
             }
             pieces += PaketEser(id, score.title, score.composer, score.tempoBpm, score.lines.map { it.name }, sp, xp, audio)
         }

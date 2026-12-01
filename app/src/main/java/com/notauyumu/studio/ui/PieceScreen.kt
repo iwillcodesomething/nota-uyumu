@@ -91,6 +91,8 @@ fun PieceScreen(vm: AppViewModel) {
     var showAdvanced by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
+    val partiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.partiKaydiEkle(uri) }
+    val partiVar = remember(piece.entry.id, vm.partiKayitSurumu) { vm.partiKaydiVar() }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
 
@@ -169,6 +171,23 @@ fun PieceScreen(vm: AppViewModel) {
                     )
                 }
             }
+            if (!piece.entry.isDemo) Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = "Parti kaydı seç") { partiPicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
+            ) {
+                Icon(Icons.Outlined.Mic, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Parti kaydı ekle", style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+                    Text(
+                        if (partiVar) "Bu eserde ayrı parti kayıtları var: dinlerken her parti kendi kaydından çalar. Başka bir partinin kaydını da ekleyebilirsin."
+                        else "Bir partinin ayrı kaydını seç (ör. yalnız Bas). Uygulama hangi parti olduğunu bulur, kaydı eserin zamanına oturtur; dinlerken o parti gerçek kayıttan çalar.",
+                        style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                    )
+                }
+            }
+            if (partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text("Parti kayıtlarını kaldır") }
             SectionLabel("Partin")
             Column(Modifier.fillMaxWidth().selectableGroup()) {
                 HorizontalDivider(color = Palette.Line)

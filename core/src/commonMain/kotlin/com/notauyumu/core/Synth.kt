@@ -36,7 +36,11 @@ data class MixSettings(
 )
 
 /** Eserle aynı zaman çizgisindeki özgün ses kaydı (mono). */
-class BackingTrack(val samples: FloatArray, val sampleRate: Int)
+/**
+ * Eserin zaman ekseninde çalınacak kayıt. [lineId]: parti kaydıysa partinin id'si (tutti/eşlik: null); [gain]: bu
+ * kaydın göreli ses düzeyi (MixSettings.backingGain ile çarpılır).
+ */
+class BackingTrack(val samples: FloatArray, val sampleRate: Int, val lineId: String? = null, val gain: Float = 1f)
 
 object ArrangementBuilder {
     fun build(score: Score, lineId: String, mix: MixSettings, fromSec: Double, untilSec: Double): Arrangement {
@@ -94,7 +98,10 @@ class SynthRenderer(
     /** Kayıt yalnızca bu eser aralığında çalınır. */
     private val backingFrom: Double = 0.0,
     private val backingUntil: Double = Double.MAX_VALUE,
+    /** Ek kayıtlar (Ek görev 3 §4: ayrı parti kayıtları), her biri kendi ses düzeyiyle. */
+    extraBackings: List<BackingTrack> = emptyList(),
 ) {
+    private val kayitlar: List<BackingTrack> = listOfNotNull(backing) + extraBackings
     private class Voice(val ev: SynthEvent, val startFrame: Long, val endFrame: Long, val freq: Double, val gain: Float) {
         var phase = 0.0
     }
@@ -153,15 +160,17 @@ class SynthRenderer(
             }
             if (stopFrame <= blockEnd) it.remove()
         }
-        if (backing != null && mix.backingGain > 0f) {
+        if (mix.backingGain > 0f) for (b in kayitlar) {
+            val g = mix.backingGain * b.gain
+            if (g <= 0f) continue
             for (i in 0 until n) {
                 val scoreT = (framePosition + i).toDouble() / sampleRate + arrangement.scoreOffsetSec
                 if (scoreT < backingFrom || scoreT >= backingUntil) continue
-                val pos = scoreT * backing.sampleRate
+                val pos = scoreT * b.sampleRate
                 val k = pos.toInt()
-                if (k < 0 || k + 1 >= backing.samples.size) continue
+                if (k < 0 || k + 1 >= b.samples.size) continue
                 val frac = (pos - k).toFloat()
-                out[i] += (backing.samples[k] * (1 - frac) + backing.samples[k + 1] * frac) * mix.backingGain
+                out[i] += (b.samples[k] * (1 - frac) + b.samples[k + 1] * frac) * g
             }
         }
         for (i in 0 until n) out[i] = tanh(out[i].toDouble()).toFloat()
