@@ -4,7 +4,7 @@
   "sen" hitabı, ünlem yok, " · " ve "♩" yok, büyük harfli etiket yok, karne dili yok. Çekirdekte (core/) üretilen
   metinler (ör. perde eğilimi, kayıt özeti) orada kalır.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Nota Uyumu</string>
 
     <!-- Ortak -->
@@ -203,7 +203,7 @@
     <string name="zor_yer_bolumler">Zor yerleri çalış: %1$s–%2$s. bölümler</string>
     <string name="sonucu_gonder">Sonucumu şefe gönder</string>
     <string name="sonuc_paylasim_notu">Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.</string>
-    <string name="csv_aktar">Nota nota ayrıntıyı dışa aktar (CSV)</string>
+    <string name="csv_aktar" tools:ignore="Typos">Nota nota ayrıntıyı dışa aktar (CSV)</string>
     <string name="tekrar_soyle">Tekrar söyle</string>
 
     <!-- Düzeltme ekranı -->
@@ -297,7 +297,7 @@
     <!-- Paylaşım metinleri -->
     <string name="paket_paylasim_metni">%1$s: Nota Uyumu çalışma paketi. Notalar ve çalışma sesi içinde.\n\nAndroid: Nota Uyumu yüklü değilse bir kez yükle: https://github.com/iwillcodesomething/nota-uyumu/releases/latest (NotaUyumu.apk). Sonra bu dosyaya dokun, \"Nota Uyumu\" ile aç.\n\niPhone: Dosyaya dokun, sağ üstteki paylaş simgesinden \"Dosyalar\'a Kaydet\" de. Sonra https://iwillcodesomething.github.io/nota-uyumu/ adresini aç, \"Koro Paketi aç\"a dokun ve kaydettiğin dosyayı seç.</string>
     <string name="musicxml_paylasim_metni">%1$s, MusicXML (MuseScore ile açılır)</string>
-    <string name="csv_paylasim_metni">Nota Uyumu nota nota sonuç: %1$s</string>
+    <string name="csv_paylasim_metni" tools:ignore="Typos">Nota Uyumu nota nota sonuç: %1$s</string>
     <string name="olcu_araligi">Ölçü %1$s–%2$s</string>
     <string name="sonuc_paylasim">%1$s, %2$s: %%%3$d</string>
     <string name="sonuc_paylasim_zor">%1$s, %2$s: %%%3$d. Zorlandığım ölçüler: %4$s</string>
@@ -310,5 +310,58 @@
     <string name="kart_egilim_pes">Genelde %1$d cent pes</string>
     <string name="kart_egilim_tiz">Genelde %1$d cent tiz</string>
     <string name="kart_perde_dengede">Perde dengede</string>
-<!--DEVAM-->
+
+    <!-- Kitaplık verisi: eser alt satırı, kaynak etiketleri (eser dosyasına da yazılır) -->
+    <string name="ornek_eser_alt">Örnek eser, 4 ses</string>
+    <string name="ses_kaydi">Ses kaydı</string>
+    <string name="adsiz_eser">Adsız eser</string>
+    <string name="kaynak_ses_tek">Ses kaydından, tek parti</string>
+    <string name="kaynak_ses_tutti">Ses kaydından, bütün koro</string>
+    <string name="kaynak_pdf_fotograf">PDF ya da fotoğraftan okundu</string>
+    <string name="kaynak_koro_paketi">Koro Paketi, %1$s</string>
+    <string name="eser_kayitla">%1$s, kayıtla</string>
+    <string name="parti_uyum">%1$s, uyum %%%2$d</string>
+    <string name="parti_uyum_oktav">%1$s, uyum %%%2$d, oktav düzeltildi</string>
+    <string name="parti">Parti</string>
+    <string name="parti_kaydi_adi">%1$s kaydı</string>
+    <string name="parti_kaydi_eklendi">%1$s kaydı eklendi: %2$s</string>
+
+    <!-- Dosya ve kayıt hataları: ne oldu, ne yapmalı -->
+    <string name="kayitta_nota_yok">Kayıtta nota bulunamadı. Daha net ya da daha yüksek sesli bir kayıt dene.</string>
+    <string name="kayittan_parti_yok">Kayıttan parti çıkarılamadı. Daha net bir kayıt dene.</string>
+    <string name="kayit_notayla_eslesmedi">Kayıt bu notayla eşleştirilemedi. Doğru eseri ve kaydı seçtiğinden emin ol.</string>
+    <string name="kayit_notayla_eslesmedi_uzun">Kayıt bu notayla eşleştirilemedi: kayıtta müzik bulunamadı ya da kayıt notadan çok daha uzun.</string>
+    <string name="tek_parti_degil">Bu kayıt tek bir parti değil (%1$s). Bütün koro kaydını \"Kayıtla eşleştir\" ile ekle.</string>
+    <string name="kayit_partiye_eslesmedi">Kayıt bu partiye eşleştirilemedi.</string>
+    <string name="partiye_benzemiyor">Bu kayıt seçili partiye benzemiyor (uyumsuzluk %%%1$d).</string>
+    <string name="secimle_eslesmedi">Bu seçimle kayıt notaya eşleştirilemedi. Başka parti ya da ton farkı seç.</string>
+    <string name="notaya_benzemiyor_yuzde">Bu kayıt seçili notaya benzemiyor (uyumsuzluk %%%1$d). Doğru eseri ve kaydı seçtiğinden emin ol.</string>
+    <string name="notaya_benzemiyor">Bu kayıt seçili notaya benzemiyor. Doğru eseri ve kaydı seçtiğinden emin ol.</string>
+    <string name="kayit_cok_kisa_bolum">Kayıt notanın çok kısa bir bölümüne denk geliyor.</string>
+    <string name="dosya_cok_buyuk">Dosya çok büyük (20 MB üstü).</string>
+    <string name="paket_acilamadi">Paket açılamadı. Şeften paketi yeniden göndermesini iste.</string>
+    <string name="pakette_eser_yok">Pakette söylenebilecek eser yok.</string>
+    <string name="eser_secilmedi">Paylaşılacak eser seçilmedi.</string>
+    <string name="pdf_acilamadi">PDF açılamadı. Dosyayı yeniden indirip tekrar dene.</string>
+    <string name="pdf_sifreli">PDF açılamadı; dosya şifreli ya da bozuk olabilir.</string>
+    <string name="pdf_cok_uzun">PDF çok uzun (en fazla %1$d sayfa).</string>
+    <string name="fotograf_acilamadi">Fotoğraf açılamadı. Galeriden yeniden seç ya da yeni fotoğraf çek.</string>
+    <string name="ses_dosyasi_acilamadi">Ses dosyası açılamadı. MP3, M4A ya da WAV dosyası seç.</string>
+    <string name="dosyada_ses_yok">Dosyada ses bulunamadı.</string>
+    <string name="kayit_cok_uzun">Kayıt çok uzun (en fazla %1$d dakika).</string>
+    <string name="ses_bicimi_cozulemiyor">Bu ses biçimi telefonda çözülemiyor. MP3, M4A ya da WAV dene.</string>
+    <string name="kayit_cok_kisa">Kayıt çok kısa.</string>
+
+    <!-- Sorun raporu (kullanıcı paylaşır) -->
+    <string name="rapor_baslik">Nota Uyumu sorun raporu</string>
+    <string name="rapor_tarih">Tarih: %1$s</string>
+    <string name="rapor_surum">Sürüm: %1$s (%2$d)</string>
+    <string name="rapor_cihaz">Cihaz: %1$s %2$s, Android %3$s (API %4$d)</string>
+    <string name="rapor_bellek">Bellek: en çok %1$d MB, kullanılan %2$d MB</string>
+    <string name="rapor_ekran">Ekran: %1$s, kitaplıkta %2$d eser</string>
+    <string name="rapor_son_iletiler">Son iletiler:</string>
+    <string name="rapor_yok">(yok)</string>
+    <string name="rapor_son_cokme">Son çökme:</string>
+    <string name="rapor_ne_yapiyordun">Ne yapıyordun? (buraya bir iki cümle yaz)</string>
+
 </resources>
