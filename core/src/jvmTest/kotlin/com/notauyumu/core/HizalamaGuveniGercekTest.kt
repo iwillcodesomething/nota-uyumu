@@ -56,10 +56,8 @@ class HizalamaGuveniGercekTest {
             val score = eserler[eserAdi[ad] ?: continue] ?: continue
             val act = GercekSesTest.etkinlikler(ozel, kf)
             val o = KayitAnalizi.analiz(score, act) ?: continue
-            // Formuna göre açılmış eser (D.S. varsa iki yorumdan kayda uyanı: eşlemenin ölçü sayısına göre)
-            val acik = listOf(score.formaGoreAc(false), score.formaGoreAc(true)).minBy { a -> kotlin.math.abs(a.measures.size - o.eser.measures.size) }
-            val asil = com.notauyumu.core.align.ScoreAligner.transpose(acik, o.yarimSes)
-            val duyulan = score.lines.filter { (o.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet()
+            val asil = HizalamaGuveni.asilEser(score, o)
+            val duyulan = HizalamaGuveni.duyulanPartiler(score, o) ?: score.lines.map { it.id }.toSet()
             val yolDosyasi = File(ozel, "dogru/yol/$ad.txt")
             if (!yolDosyasi.exists()) {
                 // Doğru yolu olmayan kayıt (J'entends): yalnız güvenilir pay raporlanır
@@ -92,12 +90,12 @@ class HizalamaGuveniGercekTest {
                             // ikinci kıtası) etiket yanlış ama puanlama doğru notalarla yapılır; yanlış sayılmaz.
                             val k1 = eslesen.filter { it < k }.max(); val j = ciftler.getValue(k1) + (k - k1)
                             val j2 = ciftler.getValue(eslesen.filter { it > k }.min())
-                            val asil = hedef.getOrNull(j)?.takeIf { j < j2 }
-                            val a = etiketSira[asil]; val b = etiketSira[m.label]
+                            val asilEtiket = hedef.getOrNull(j)?.takeIf { j < j2 }
+                            val a = etiketSira[asilEtiket]; val b = etiketSira[m.label]
                             val u = if (a != null && b != null) uyusmazlik(score, score.measures[a - 1].let { it.startSec to it.endSec }, score, score.measures[b - 1].let { it.startSec to it.endSec }, sesler) else 1.0
                             when {
                                 u >= YANLIS -> { ornekler += Ornek(x.vektor(), false, ad, "gercek"); gYanlis++
-                                    if (System.getenv("GUVEN_AYRINTI") == "1") println("GÜVEN-AYRINTI $ad sıra ${m.index} bulunan ${m.label} asıl $asil uyuşmazlık %.2f ".format(u) +
+                                    if (System.getenv("GUVEN_AYRINTI") == "1") println("GÜVEN-AYRINTI $ad sıra ${m.index} bulunan ${m.label} asıl $asilEtiket uyuşmazlık %.2f ".format(u) +
                                         sesler.joinToString { id -> "$id=%.2f".format(uyusmazlik(score, score.measures[a!! - 1].let { it.startSec to it.endSec }, score, score.measures[b!! - 1].let { it.startSec to it.endSec }, setOf(id))) } +
                                         " özellik " + x.vektor().joinToString(" ") { "%.2f".format(it) }) }
                                 u <= ZARARSIZ -> esdeger++
