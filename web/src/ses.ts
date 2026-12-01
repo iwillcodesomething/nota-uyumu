@@ -18,6 +18,8 @@ export interface OturumSecenekleri {
   eslik?: AudioBuffer | null
   eslikDuzeyi: number
   eslikKayma: number
+  /** Ek görev 3 §4: ayrı parti kayıtları; her biri kendi ses düzeyiyle (eser zamanında, kayma: kaydın başladığı eser saniyesi). */
+  partiKayitlari?: Array<{ parti: string; buf: AudioBuffer; duzey: number; kayma: number }>
   gecikmeSn: number
   olcum?: (t: number, midi: number, guvenilir?: boolean) => void
   /** Hoparlörle söyleme (kulaklık yok): kalibrasyon + hedefi bilen değerlendirme (docs/GOREV-2-EK.md §2). */
@@ -135,7 +137,8 @@ export class Oturum {
     const c = await sesHazirla()
     sesOturumu(this.s.dinle ? 'playback' : 'play-and-record')
     const hop = !this.s.dinle && !!this.s.hoparlor
-    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop)
+    const kayitli = (this.s.partiKayitlari ?? []).map((k) => k.parti)
+    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop, kayitli)
     this.pcm = pcm
     if (hop) {
       // Kalibrasyon sweep'i eşlikten hemen önce çalar; mikrofon aynı ses bağlamının saatine göre eksene yerleşir
@@ -162,6 +165,17 @@ export class Oturum {
     sentez.onended = () => { this.bitti = true }
     this.kaynaklar.push(sentez)
     ;(window as unknown as { __nuEslikSure?: number }).__nuEslikSure = this.s.eslik?.duration ?? 0
+    ;(window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari = (this.s.partiKayitlari ?? []).filter((k) => k.duzey > 0).map((k) => k.parti)
+    for (const k of this.s.partiKayitlari ?? []) {
+      if (k.duzey <= 0) continue
+      const g = c.createGain(); g.gain.value = k.duzey; g.connect(c.destination)
+      const e = c.createBufferSource(); e.buffer = k.buf; e.connect(g)
+      const konum = this.kayma - k.kayma
+      const sure = Math.max(0, this.s.calisma.bitis - Math.max(this.kayma, k.kayma))
+      if (konum >= 0) e.start(this.t0, konum, sure)
+      else e.start(this.t0 - konum, 0, sure)
+      this.kaynaklar.push(e)
+    }
     if (this.s.eslik && this.s.eslikDuzeyi > 0) {
       const g = c.createGain(); g.gain.value = this.s.eslikDuzeyi; g.connect(c.destination)
       const e = c.createBufferSource(); e.buffer = this.s.eslik; e.connect(g)

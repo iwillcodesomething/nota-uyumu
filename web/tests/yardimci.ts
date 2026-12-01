@@ -44,6 +44,26 @@ export function kayitliTestPaketi(): Buffer {
   return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(JSON.stringify(nota)), 'eserler/1/ses-1.wav': wav(ses, hiz) }))
 }
 
+/** Ek görev 3 §4: her partinin ayrı kaydı olan paket (tutti yok). */
+export function partiKayitliTestPaketi(): Buffer {
+  const hiz = 22050
+  const ton = (midiler: number[]) => {
+    const x = new Float32Array(hiz * 8)
+    for (let i = 0; i < x.length; i++) { const f = 440 * Math.pow(2, (midiler[Math.min(3, Math.floor(i / hiz / 2))] - 69) / 12); x[i] = 0.2 * Math.sin(2 * Math.PI * f * i / hiz) }
+    return x
+  }
+  const manifest = {
+    bicim: 'nota-uyumu-koro-paketi', surum: 1, baslik: 'Parti Kayıtlı',
+    eserler: [{ id: 'parti-kayitli', baslik: 'Parti Kayıtlı', besteci: null, tempo: 120, sesGruplari: ['Soprano', 'Bas'], nota: 'eserler/1/nota.json',
+      sesler: [
+        { dosya: 'eserler/1/ses-1.wav', tur: 'audio/wav', ad: 'Soprano kaydı', parti: 'p0-v1', rol: 'eslik', kayma: 0 },
+        { dosya: 'eserler/1/ses-2.wav', tur: 'audio/wav', ad: 'Bas kaydı', parti: 'p1-v1', rol: 'eslik', kayma: 0 },
+      ], sayfalar: [] }],
+  }
+  return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(testNotasi()),
+    'eserler/1/ses-1.wav': wav(ton([72, 74, 76, 77]), hiz), 'eserler/1/ses-2.wav': wav(ton([48, 50, 52, 53]), hiz) }))
+}
+
 export function testPaketi(nota = testNotasi()): Buffer {
   const manifest = {
     bicim: 'nota-uyumu-koro-paketi', surum: 1, uygulama: 'test', olusturma: '2026-11-30T00:00:00Z', baslik: 'Test Konseri',

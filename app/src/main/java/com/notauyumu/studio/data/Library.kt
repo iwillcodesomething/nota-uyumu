@@ -451,9 +451,10 @@ class Library(private val context: Context) {
             File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
             // Ek görev 3 §4: parti kayıtları (eserin zaman ekseninde)
             deletePartRecordings(id)
-            // Partisiz (tutti) eşlik yoksa eski biçimdeki gibi ilk kayıt eşlik olur; o kayıt ayrıca parti kaydı yazılmaz
-            val anaEslik = e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING && it.lineId == null }
-                ?: e.audio.firstOrNull { it.role == PaketSes.ROLE_BACKING }
+            // Ana eşlik: partisiz (tutti) kayıt; yoksa, nota bir kayda göre zamanlanmışsa ve tek eşlik kaydı varsa (eski
+            // biçim) o. Öbür durumlarda partili kayıtların hepsi parti kaydıdır.
+            val eslikler = e.audio.filter { it.role == PaketSes.ROLE_BACKING }
+            val anaEslik = eslikler.firstOrNull { it.lineId == null } ?: eslikler.singleOrNull()?.takeIf { score.fromRecording }
             val partiSesleri = e.audio.filter { it.role == PaketSes.ROLE_BACKING && it.lineId != null && it !== anaEslik && score.lines.any { l -> l.id == it.lineId } }
             for (a in partiSesleri) {
                 val data = pkg.files[a.path] ?: continue
