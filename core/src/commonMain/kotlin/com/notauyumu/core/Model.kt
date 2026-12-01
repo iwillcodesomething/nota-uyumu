@@ -23,6 +23,10 @@ data class Score(
         measures.lastOrNull { it.startSec <= timeSec + 1e-6 } ?: measures.firstOrNull()
 
     /** Tempo çarpanını (ör. 0.75 = %75) uygular. */
+    /** Söylenebilecek partiler (eşlik hariç). */
+    val voices: List<VoiceLine> get() = lines.filter { !it.accompaniment }
+    val hasAccompaniment: Boolean get() = lines.any { it.accompaniment }
+
     fun scaled(factor: Double): Score {
         require(factor > 0)
         val k = 1.0 / factor
@@ -44,6 +48,13 @@ data class VoiceLine(
     val lowestMidi: Int get() = notes.minOfOrNull { it.midi } ?: 60
     val highestMidi: Int get() = notes.maxOfOrNull { it.midi } ?: 72
     val rangeLabel: String get() = "${Pitch.name(lowestMidi)} – ${Pitch.name(highestMidi)}"
+    /** Eşlik partisi (ör. okunan piyano): söylenmez, puanlanmaz; isteğe bağlı eşlik olarak çalınır. */
+    val accompaniment: Boolean get() = partName == ACCOMPANIMENT
+
+    companion object {
+        /** Eşlik partilerinin parti adı (nota.json'da "parti" alanı). */
+        const val ACCOMPANIMENT = "Piyano"
+    }
 }
 
 data class Note(

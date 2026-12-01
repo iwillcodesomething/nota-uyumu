@@ -77,7 +77,7 @@ jobs:
       - name: Web uçtan uca testleri (Playwright)
         working-directory: web
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           npm run test:e2e
 
       - name: Playwright raporu
@@ -130,17 +130,18 @@ jobs:
         if: env.SIGNED == '1' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.2.${{ github.run_number }}
-          name: Nota Uyumu 2.2.${{ github.run_number }}
+          tag_name: v2.3.${{ github.run_number }}
+          name: Nota Uyumu 2.3.${{ github.run_number }}
           files: NotaUyumu.apk
-          generate_release_notes: true
+          # Türkçe sürüm notları: uygulamadaki "Yenilikler" ile aynı metin
+          body_path: app/src/main/assets/yenilikler.txt
 
       - name: Ön sürüm (deneme dalı)
         if: env.SIGNED == '1' && github.ref == 'refs/heads/pdf-okuma'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.2.0-deneme.${{ github.run_number }}
-          name: Nota Uyumu 2.2 · deneme ${{ github.run_number }}
+          tag_name: v2.3.0-deneme.${{ github.run_number }}
+          name: Nota Uyumu 2.3, deneme ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk

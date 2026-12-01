@@ -1,5 +1,21 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.ui.semantics.heading
+
+import androidx.compose.ui.semantics.semantics
+
+import androidx.compose.foundation.layout.Box
+
+import androidx.compose.foundation.layout.heightIn
+
+import androidx.compose.material3.HorizontalDivider
+
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.foundation.selection.selectableGroup
+
+import androidx.compose.foundation.selection.selectable
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,10 +90,17 @@ fun PieceScreen(vm: AppViewModel) {
     var showAdvanced by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
-    vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label) }
+    vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.startSession(Mode.SING) else vm.message = "Söyleme modu için mikrofon izni gerekli."
+    }
+    val micPermissionLatency = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) vm.gecikmeOlc() else vm.message = "Ölçüm için mikrofon izni gerekli."
+    }
+    fun measureLatency() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.gecikmeOlc()
+        else micPermissionLatency.launch(Manifest.permission.RECORD_AUDIO)
     }
     fun sing() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startSession(Mode.SING)
@@ -97,14 +120,14 @@ fun PieceScreen(vm: AppViewModel) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             vm.prepareStep?.let { step -> PrepareBanner(step, piece.entry.isDemo, onAudio = { referencePicker.launch(arrayOf("audio/*")) }, onSkipAudio = { vm.prepareStep = 3; vm.openEditor() }, onEdit = { vm.openEditor() }, onShare = { showShare = true }, onClose = { vm.prepareStep = null }) }
-            Text(score.title, style = MaterialTheme.typography.headlineSmall)
+            Text(score.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             val minutes = score.durationSec.roundToInt().let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }
             val rec = score.fromRecording
             val aligned = rec && score.composer?.startsWith(com.notauyumu.studio.data.Library.ALIGNED_LABEL) == true
             Text(
                 (if (aligned) listOfNotNull(score.composer, minutes)
                 else if (rec) listOfNotNull(score.composer, "${score.measures.size} bölüm", minutes)
-                else listOfNotNull(score.composer, "${score.measures.size} ölçü", "♩ = ${score.tempoBpm.roundToInt()}", minutes)).joinToString("  ·  "),
+                else listOfNotNull(score.composer, "${score.measures.size} ölçü", "${score.tempoBpm.roundToInt()} vuruş/dk", minutes)).joinToString(", "),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
 
@@ -114,44 +137,53 @@ fun PieceScreen(vm: AppViewModel) {
                     style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    Text("Notadaki tempo  ♩ =", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text("Notadaki tempo (vuruş/dk)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val bpm = score.tempoBpm.roundToInt()
-                    TextButton(onClick = { vm.setBaseTempo(bpm - 5) }) { Text("−5", color = Palette.Amber) }
-                    Text("$bpm", style = MaterialTheme.typography.titleLarge, color = Palette.Amber)
-                    TextButton(onClick = { vm.setBaseTempo(bpm + 5) }) { Text("+5", color = Palette.Amber) }
+                    TextButton(onClick = { vm.setBaseTempo(bpm - 5) }) { Text("−5", color = Palette.Accent) }
+                    Text("$bpm", style = MaterialTheme.typography.titleLarge, color = Palette.Accent)
+                    TextButton(onClick = { vm.setBaseTempo(bpm + 5) }) { Text("+5", color = Palette.Accent) }
                 }
+                TapTempoButton { vm.setBaseTempo(it) }
             }
             if (aligned) Text(
-                "Partiler notadan, zamanlama kayıttan geliyor: kayıt eşlik olarak senkron çalar. Uyum yüzdesi, notadaki seslerin kayıtta ne kadarının duyulduğunu gösterir; düşükse o partide nota okuma hatası olabilir.",
+                "Notalar partisyondan, zamanlama kayıttan. Kayıt eşlik olarak çalar. Uyum yüzdesi düşük olan partide nota okuma hatası olabilir.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             ) else if (rec) Text(
-                "Bu partiler ses kaydından otomatik çıkarıldı. Bazı notalar eksik ya da hatalı olabilir; özellikle seslerin birbirinin üstüne/altına geçtiği yerlerde. Eserin notası varsa notayı ekleyip orada \"Referans kaydıyla eşleştir\"i kullan: partiler notadan gelir, çok daha doğru olur.",
+                "Partiler ses kaydından çıkarıldı; seslerin kesiştiği yerlerde nota eksik ya da yanlış olabilir. Partisyon varsa onu ekleyip bu kayıtla eşleştir, partiler daha doğru olur.",
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
             if (!rec) Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface)
-                    .clickable { referencePicker.launch(arrayOf("audio/*")) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = "Kayıt seç") { referencePicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
             ) {
-                Icon(Icons.Outlined.Headphones, null, tint = Palette.Amber, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.Headphones, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Referans kaydıyla eşleştir", style = MaterialTheme.typography.bodyLarge)
+                    Text("Kayıtla eşleştir", style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                     Text(
-                        "Bu eserin bir kaydını seç: nota kayda oturtulur, kayıt eşlik olarak çalar, partilerin kayıtla uyumu gösterilir. Kayıt eserin ortasından başlayabilir, farklı tempoda ya da tonda olabilir.",
+                        "Eserin bir kaydını seç; notalar kaydın temposuna oturur, kayıt eşlik olarak çalar. Kayıt başka tonda ya da ortadan başlıyor olabilir.",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
                 }
             }
-            SectionLabel("Partini seç")
-            score.lines.forEach { line ->
-                LineRow(line, selected = line.id == vm.lineId, best = vm.best(line.id)) { vm.selectLine(line.id) }
+            SectionLabel("Partin")
+            Column(Modifier.fillMaxWidth().selectableGroup()) {
+                HorizontalDivider(color = Palette.Line)
+                score.voices.forEach { line ->
+                    LineRow(line, selected = line.id == vm.lineId, best = vm.best(line.id)) { vm.selectLine(line.id) }
+                }
             }
+            if (score.hasAccompaniment) Text(
+                "Piyano eşliği de okundu. Söylenecek partiler arasında değil; aşağıdaki Ses bölümünden açıp kısabilirsin.",
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+            )
 
             SectionLabel("Çalışma")
             SettingCard {
                 val bpm = (score.tempoBpm * p.tempoPercent / 100).roundToInt()
-                LabeledValue("Tempo", if (rec) "%${p.tempoPercent}" else "%${p.tempoPercent}  ·  ♩ = $bpm")
+                LabeledValue("Tempo", if (rec) (if (p.tempoPercent == 100) "Orijinal tempo" else "Orijinal tempo × %${p.tempoPercent}") else "%${p.tempoPercent}, $bpm vuruş/dk")
+                if (rec) Text("Notalar, şerit ve puanlama çalışma sesindeki zamanlamayı izler; yavaşlamalar ve duraklamalar dâhil.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 Slider(
                     value = p.tempoPercent.toFloat(), onValueChange = { vm.updatePrefs(p.copy(tempoPercent = (it / 5).roundToInt() * 5)) },
                     valueRange = 40f..130f, steps = 17, colors = sliderColors(),
@@ -166,7 +198,7 @@ fun PieceScreen(vm: AppViewModel) {
                         onValueChange = { vm.selectRange(it.start.roundToInt()..it.endInclusive.roundToInt()) },
                         valueRange = 1f..score.measures.size.toFloat(),
                         steps = (score.measures.size - 2).coerceAtLeast(0),
-                        colors = SliderDefaults.colors(thumbColor = Palette.Amber, activeTrackColor = Palette.Amber, inactiveTrackColor = Palette.Line, activeTickColor = Palette.Ink.copy(alpha = 0.3f), inactiveTickColor = Palette.Line),
+                        colors = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent, inactiveTrackColor = Palette.Line, activeTickColor = Palette.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Palette.Line),
                     )
                 }
                 LabeledValue("Değerlendirme", "")
@@ -177,7 +209,7 @@ fun PieceScreen(vm: AppViewModel) {
                             selected = p.toleranceCents == c,
                             onClick = { vm.updatePrefs(p.copy(toleranceCents = c)) },
                             shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                            colors = SegmentedButtonDefaults.colors(activeContainerColor = Palette.Amber.copy(alpha = 0.18f), activeContentColor = Palette.Amber, inactiveContainerColor = Palette.Surface),
+                            colors = SegmentedButtonDefaults.colors(activeContainerColor = Palette.Accent.copy(alpha = 0.18f), activeContentColor = Palette.Accent, inactiveContainerColor = Palette.Surface),
                         ) { Text("$label ±$c¢") }
                     }
                 }
@@ -189,9 +221,14 @@ fun PieceScreen(vm: AppViewModel) {
                 Slider(p.ownGain, { vm.updatePrefs(p.copy(ownGain = it)) }, colors = sliderColors())
                 LabeledValue("Diğer partiler", gainLabel(p.othersGain))
                 Slider(p.othersGain, { vm.updatePrefs(p.copy(othersGain = it)) }, colors = sliderColors())
+                if (score.hasAccompaniment) {
+                    LabeledValue("Piyano eşliği", gainLabel(p.accompanimentGain))
+                    Slider(p.accompanimentGain, { vm.updatePrefs(p.copy(accompanimentGain = it)) }, colors = sliderColors())
+                }
                 if (rec) {
-                    LabeledValue("Orijinal kayıt", if (p.tempoPercent != 100) "yalnız %100 tempoda" else gainLabel(p.backingGain))
-                    Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors(), enabled = p.tempoPercent == 100)
+                    LabeledValue("Çalışma sesi", gainLabel(p.backingGain))
+                    Slider(p.backingGain, { vm.updatePrefs(p.copy(backingGain = it)) }, colors = sliderColors())
+                    if (p.tempoPercent != 100) Text("Kayıt %${p.tempoPercent} hıza yavaşlatılır; perdesi değişmez.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 } else SwitchRow("Metronom", p.metronome) { vm.updatePrefs(p.copy(metronome = it)) }
                 SwitchRow("Oktav farkını hata sayma", p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
                 TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "Gelişmiş ayarları gizle" else "Gelişmiş ayarlar", color = Palette.Muted) }
@@ -199,15 +236,18 @@ fun PieceScreen(vm: AppViewModel) {
                     LabeledValue("Gecikme telafisi", "${p.latencyMs} ms")
                     Slider(p.latencyMs.toFloat(), { vm.updatePrefs(p.copy(latencyMs = (it / 10).roundToInt() * 10)) }, valueRange = 0f..400f, colors = sliderColors())
                     Text(
-                        "Sesin hep notadan geç başlıyor gibi görünüyorsa artır, erken görünüyorsa azalt. Bluetooth kulaklıkta genelde 250–350 ms gerekir.",
+                        "Kulaklığı çıkar, telefonu sessiz bir odada masaya koy ve Ölç'e dokun: 6 saniye kısa bipler çalar, mikrofon ne kadar geç duyduğunu ölçer. Bluetooth kulaklıkla çalışacaksan elle artır (genelde 250–350 ms).",
                         style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                     )
+                    OutlinedButton(onClick = { measureLatency() }, enabled = !vm.gecikmeOlculuyor) {
+                        Text(if (vm.gecikmeOlculuyor) "Dinliyor…" else "Gecikmeyi ölç")
+                    }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Icon(Icons.Outlined.Headphones, null, tint = Palette.Muted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Kablolu kulaklıkla çalışırsan uygulama yalnızca seni duyar; sonuçlar çok daha doğru olur.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text("Kablolu kulaklıkla mikrofon yalnız seni duyar; ölçüm daha doğru olur.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -217,7 +257,7 @@ fun PieceScreen(vm: AppViewModel) {
             }
             Button(
                 onClick = { sing() }, modifier = Modifier.weight(1.4f).height(56.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(6.dp)); Text("Söyle", style = MaterialTheme.typography.labelLarge) }
         }
     }
@@ -236,7 +276,7 @@ fun PieceScreen(vm: AppViewModel) {
 private fun gainLabel(g: Float) = if (g <= 0.01f) "Kapalı" else "%${(g * 100).roundToInt()}"
 
 @Composable
-private fun sliderColors() = SliderDefaults.colors(thumbColor = Palette.Amber, activeTrackColor = Palette.Amber, inactiveTrackColor = Palette.Line, activeTickColor = Palette.Ink.copy(alpha = 0.3f), inactiveTickColor = Palette.Line)
+private fun sliderColors() = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent, inactiveTrackColor = Palette.Line, activeTickColor = Palette.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Palette.Line)
 
 @Composable
 private fun SettingCard(content: @Composable () -> Unit) {
@@ -248,7 +288,7 @@ private fun LabeledValue(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.Amber)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.Accent)
     }
 }
 
@@ -256,33 +296,34 @@ private fun LabeledValue(label: String, value: String) {
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Amber, checkedThumbColor = Palette.Ink))
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
     }
 }
 
 @Composable
 private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(if (selected) Palette.Amber.copy(alpha = 0.10f) else Palette.Surface)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Amber else Palette.Line, shape)
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(
-            Modifier.size(12.dp).clip(CircleShape)
-                .background(if (selected) Palette.Amber else Palette.Line)
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(line.name, style = MaterialTheme.typography.titleMedium)
-            Text("${line.rangeLabel}  ·  ${line.notes.size} nota", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+    // Kart yerine çizgiyle ayrılmış satır; seçim yalnız renkle değil, dolu işaret ve vurgu rengiyle (web ile aynı)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(22.dp).border(2.dp, if (selected) Palette.Accent else Palette.Line, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(Palette.Accent)) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(line.name, style = MaterialTheme.typography.titleMedium, color = if (selected) Palette.Accent else Palette.Text)
+                Text("${line.rangeLabel}, ${line.notes.size} nota", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+            }
+            if (best != null) Column(horizontalAlignment = Alignment.End) {
+                Text("%${(best * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
+                Text("en iyi", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            }
         }
-        if (best != null) Column(horizontalAlignment = Alignment.End) {
-            Text("%${(best * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
-            Text("en iyi", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-        }
+        HorizontalDivider(color = Palette.Line)
     }
 }
 
@@ -290,29 +331,29 @@ private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: 
 @Composable
 private fun PrepareBanner(step: Int, demo: Boolean, onAudio: () -> Unit, onSkipAudio: () -> Unit, onEdit: () -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Amber.copy(alpha = 0.12f))
-            .border(1.dp, Palette.Amber, RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Accent.copy(alpha = 0.12f))
+            .border(1.dp, Palette.Accent, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Eser hazırla · adım ${step.coerceIn(2, 4)} / 4", style = MaterialTheme.typography.labelLarge, color = Palette.Amber, modifier = Modifier.weight(1f))
+            Text("Eser hazırla, ${step.coerceIn(2, 4)}. adım (4 adımdan)", style = MaterialTheme.typography.labelLarge, color = Palette.Accent, modifier = Modifier.weight(1f))
             TextButton(onClick = onClose) { Text("Kapat", color = Palette.Muted) }
         }
         when {
             step <= 2 -> {
                 Text("Nota okundu. Şimdi bu eserin çalışma sesini seç (ör. şefin gönderdiği bas kaydı). Nota kayda oturtulur, tempo ve ton düzelir, hatalı notalar işaretlenir.", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onAudio, colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink)) { Text("Çalışma sesini seç") }
+                    Button(onClick = onAudio, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text("Çalışma sesini seç") }
                     TextButton(onClick = onSkipAudio) { Text("Ses yok, geç", color = Palette.Muted) }
                 }
             }
             step == 3 -> {
                 Text("Notaları kontrol et: kırmızı notalar çalışma sesinde duyulmuyor.", style = MaterialTheme.typography.bodyMedium)
-                if (!demo) Button(onClick = onEdit, colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink)) { Text("Düzeltme ekranını aç") }
+                if (!demo) Button(onClick = onEdit, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text("Düzeltme ekranını aç") }
             }
             else -> {
                 Text("Hazır. Koro Paketi olarak paylaş; koro WhatsApp grubuna gönder.", style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onShare, colors = ButtonDefaults.buttonColors(containerColor = Palette.Amber, contentColor = Palette.Ink)) { Text("Koro Paketi olarak paylaş") }
+                Button(onClick = onShare, colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent)) { Text("Koro Paketi olarak paylaş") }
             }
         }
     }
@@ -335,12 +376,12 @@ private fun ShareDialog(vm: AppViewModel, current: PieceEntry, onDismiss: () -> 
                 Text("Pakete girecek eserler", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 vm.entries.forEach { e ->
                     Row(Modifier.fillMaxWidth().clickable { if (e.id in chosen) chosen.remove(e.id) else chosen.add(e.id) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(e.id in chosen, { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Amber, checkmarkColor = Palette.Ink))
+                        Checkbox(e.id in chosen, { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
                         Text(e.title, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 if (anyAudio) Row(Modifier.fillMaxWidth().clickable { withAudio = !withAudio }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(withAudio, { withAudio = it }, colors = CheckboxDefaults.colors(checkedColor = Palette.Amber, checkmarkColor = Palette.Ink))
+                    Checkbox(withAudio, { withAudio = it }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
                     Text("Çalışma sesini de ekle (dosya büyür, ~1,5 MB / 4 dk)", style = MaterialTheme.typography.bodyMedium)
                 }
                 TextButton(onClick = { onDismiss(); vm.shareMusicXml() }) { Text("Yalnızca bu eseri MusicXML olarak paylaş (MuseScore için)", color = Palette.Muted) }
@@ -348,10 +389,24 @@ private fun ShareDialog(vm: AppViewModel, current: PieceEntry, onDismiss: () -> 
         },
         confirmButton = {
             TextButton(onClick = { onDismiss(); vm.sharePackage(vm.entries.map { it.id }.filter { it in chosen }, title, withAudio) }, enabled = chosen.isNotEmpty()) {
-                Text("Koro Paketi oluştur", color = Palette.Amber)
+                Text("Koro Paketi oluştur", color = Palette.Accent)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
         containerColor = Palette.SurfaceHigh,
     )
+}
+
+/** Dokunarak tempo verme: vuruşlara en az 3 kez dokun; ♩/dk eserin temposu olur. */
+@Composable
+private fun TapTempoButton(onTempo: (Int) -> Unit) {
+    val tap = remember { com.notauyumu.core.TapTempo() }
+    var shown by remember { mutableStateOf<Int?>(null) }
+    OutlinedButton(
+        onClick = {
+            val bpm = tap.tap(System.nanoTime() / 1e9)
+            if (bpm != null) { shown = bpm.roundToInt(); onTempo(bpm.roundToInt()) }
+        },
+        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
+    ) { Text(shown?.let { "Dokunmaya devam et: $it vuruş/dk" } ?: "Tempoyu dokunarak ver") }
 }

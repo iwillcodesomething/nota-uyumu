@@ -26,10 +26,11 @@ export interface Ayarlar {
   metronom: boolean
   gecikmeMs: number
   kulaklik: boolean
+  piyano: number
 }
 
 export const VARSAYILAN_AYARLAR: Ayarlar = {
-  tempo: 100, tolerans: 35, oktavAffet: true, kendi: 0.9, diger: 0.35, eslik: 0.7, metronom: true, gecikmeMs: 150, kulaklik: false,
+  tempo: 100, tolerans: 35, oktavAffet: true, kendi: 0.9, diger: 0.35, eslik: 0.7, metronom: true, gecikmeMs: 150, kulaklik: false, piyano: 0.3,
 }
 
 const DB_ADI = 'nota-uyumu'

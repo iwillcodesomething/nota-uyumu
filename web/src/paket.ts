@@ -1,4 +1,4 @@
-// Koro Paketi (.nuk) okuyucu. Biçim: docs/PAKET-BICIMI.md. Doğrulama Kotlin çekirdeğinde (paketBilgisi, notaOzeti).
+// Koro Paketi (.notauyumu; eski .nuk) okuyucu. Uzantıya bakılmaz, içerik (zip + paket.json) denetlenir. Biçim: docs/PAKET-BICIMI.md. Doğrulama Kotlin çekirdeğinde (paketBilgisi, notaOzeti).
 import { unzipSync, strFromU8 } from 'fflate'
 import { paketBilgisi, notaOzeti } from './core'
 import type { EserKaydi } from './db'
@@ -22,7 +22,7 @@ function kotlinMesaji(e: unknown): string {
 
 /** Paketi açar, doğrular ve kaydedilmeye hazır eser kayıtlarını döner. */
 export function paketiAc(veri: Uint8Array): { baslik: string; eserler: EserKaydi[] } {
-  if (veri.length < 4 || veri[0] !== 0x50 || veri[1] !== 0x4b) throw new PaketHatasi('Bu dosya bir Koro Paketi değil.')
+  if (veri.length < 4 || veri[0] !== 0x50 || veri[1] !== 0x4b) throw new PaketHatasi('Bu dosya bir Koro Paketi değil. Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.')
   let dosyalar: Record<string, Uint8Array>
   let toplam = 0
   try {

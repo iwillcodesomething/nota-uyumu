@@ -7,6 +7,8 @@ import com.notauyumu.core.transcribe.BasicPitch
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -336,6 +338,70 @@ object ScoreAligner {
             l.copy(notes = notes)
         }
         return score.copy(lines = lines, measures = measures, fromRecording = true)
+    }
+
+    // ---------- Tempo haritası inceltme ----------
+
+    /**
+     * Hizalamadan sonra nota başlangıçlarını kayıttaki gerçek başlangıçlara oturtur (DoD 4: medyan ≤ 60 ms).
+     * Her nota için Basic Pitch'in o perdedeki başlangıç olasılığının ±[window] sn içindeki tepesi aranır;
+     * aynı anda başlayan notaların düzeltmelerinin medyanı bir "çapa" olur. Çapalar zamanda sıralı (monoton)
+     * tutulur ve bütün zamanlama (notalar, ölçüler, vuruşlar) çapalardan geçen parçalı doğrusal eğriyle yeniden
+     * haritalanır. Böylece rubato, ritardando ve fermata sonrası kayma giderilir; tempo haritası ölçü/vuruş
+     * zamanlarında saklanır (docs/PAKET-BICIMI.md).
+     */
+    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = 0.15, minPeak: Float = 0.3f): Score {
+        if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
+        val fi = frameIndex(act, time)
+        val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
+        // Başlangıç zamanı → düzeltmeler
+        val groups = java.util.TreeMap<Long, MutableList<Double>>()
+        for (l in retimed.lines) for (n in l.notes) {
+            val p = n.midi - BasicPitch.MIDI_OFFSET
+            if (p !in 0 until BasicPitch.N_PITCH) continue
+            val a = fi(n.startSec - window).coerceAtLeast(0); val b = fi(n.startSec + window).coerceAtMost(act.nFrames - 1)
+            var best = -1; var bv = 0f
+            for (f in a..b) { val v = act.onset[f][p]; if (v > bv) { bv = v; best = f } }
+            if (best < 0 || bv < minPeak) continue
+            // Tepenin alt-kare konumu (parabolik)
+            var tf = best.toDouble()
+            if (best in 1 until act.nFrames - 1) {
+                val y0 = act.onset[best - 1][p]; val y1 = act.onset[best][p]; val y2 = act.onset[best + 1][p]
+                val den = (y0 - 2 * y1 + y2).toDouble()
+                if (abs(den) > 1e-9) tf += (0.5 * (y0 - y2) / den).coerceIn(-0.5, 0.5)
+            }
+            groups.getOrPut((n.startSec * 1000).roundToLong()) { ArrayList() } += tf / fps - n.startSec
+        }
+        // Aday çapalar: grup medyanı
+        val cand = groups.map { (ms, cs) -> cs.sort(); ms / 1000.0 to ms / 1000.0 + cs[cs.size / 2] }
+        // Çapalar: hem eser hem kayıt zamanında artan en uzun zincir (DP). Açgözlü seçimde yanlış tepeye oturmuş
+        // tek bir çapa sonraki doğru çapaları da düşürebiliyordu; zincir onu atlar, fermata gibi gerçek sıçramaları korur.
+        // Eşitlikte toplam düzeltmesi küçük olan zincir seçilir.
+        val n = cand.size
+        val len = IntArray(n) { 1 }; val prev = IntArray(n) { -1 }; val cost = DoubleArray(n) { abs(cand[it].second - cand[it].first) }
+        for (j in 0 until n) for (i in 0 until j) {
+            if (cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03) {
+                val c = cost[i] + abs(cand[j].second - cand[j].first)
+                if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
+            }
+        }
+        val anchors = ArrayList<Pair<Double, Double>>()
+        var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
+        while (k >= 0) { anchors += cand[k]; k = prev[k] }
+        anchors.reverse()
+        if (anchors.size < 2) return retimed
+        fun map(t: Double): Double {
+            if (t <= anchors.first().first) return t + (anchors.first().second - anchors.first().first)
+            if (t >= anchors.last().first) return t + (anchors.last().second - anchors.last().first)
+            var lo = 0; var hi = anchors.size - 1
+            while (hi - lo > 1) { val mid = (lo + hi) / 2; if (anchors[mid].first <= t) lo = mid else hi = mid }
+            val (a0, b0) = anchors[lo]; val (a1, b1) = anchors[hi]
+            return b0 + (t - a0) / (a1 - a0) * (b1 - b0)
+        }
+        return retimed.copy(
+            lines = retimed.lines.map { l -> l.copy(notes = l.notes.map { n -> val s0 = map(n.startSec); n.copy(startSec = s0, durationSec = max(0.05, map(n.endSec) - s0)) }) },
+            measures = retimed.measures.map { m -> m.copy(startSec = map(m.startSec), endSec = map(m.endSec), beats = m.beats.map { map(it) }) },
+        )
     }
 
     // ---------- Uyum ve düzeltme ----------

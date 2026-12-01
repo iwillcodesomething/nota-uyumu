@@ -11,3 +11,5 @@ Sıra, koroya katkısına göredir.
 7. **Play Store / versionCode:** Sürüm kodunu CI çalışma numarasından üretmek; imza anahtarıyla Play Store'a yükleme.
 8. **Şef paneli ve sunucu:** v1'de kasıtlı olarak yok (maliyet 0 TL, KVKK).
 9. **Web'de nota hazırlama:** Basic Pitch'in tarayıcı sürümü (`@spotify/basic-pitch`) ile iPhone'dan da kayıt eşleştirme.
+10. **Android tasarım artıkları (android-ux "Kısmi"):** ekranlardaki satır içi köşe yarıçaplarını `MaterialTheme.shapes`'e taşımak; doğru/yakın/uzak ve porte renklerini `CompositionLocal` ile vermek; tablette içerik genişliğini ~640 dp ile sınırlamak.
+11. **Kayan portenin ekran okuyucu karşılığı:** canvas yerine (ya da yanında) "şu an: Mi5, hedefin 60 cent üstündesin" gibi seyrek, kısa canlı bölge duyurusu.

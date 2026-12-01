@@ -2,8 +2,12 @@ package com.notauyumu.core
 
 import kotlin.math.abs
 
-/** Mikrofondan gelen tek bir ölçüm. [midi] null ise o anda ses yok. Zaman eser zamanıdır. */
-data class PitchSample(val timeSec: Double, val midi: Double?)
+/**
+ * Mikrofondan gelen tek bir ölçüm. [midi] null ise o anda ses yok. Zaman eser zamanıdır.
+ * [guvenilir] false: o an güvenle değerlendirilemedi (ör. hoparlörden aynı perde çalıyor); tahmin edilmez,
+ * puana katılmaz.
+ */
+data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true)
 
 enum class Grade { HIT, NEAR, MISS, SILENT }
 
@@ -24,6 +28,16 @@ data class ScoringSettings(
      */
     val adaptTuning: Boolean = true,
     val maxTuningCents: Double = 45.0,
+    /**
+     * Rubato toleransı (sn): şarkıcı notaya biraz geç girer ya da bir sonrakine biraz erken geçerse, notanın
+     * başındaki bu süre içinde bir önceki notanın, sonundaki bu süre içinde bir sonraki notanın perdesinde
+     * kalan ölçümler hata sayılmaz (değerlendirme dışı).
+     */
+    val timingToleranceSec: Double = 0.15,
+    /** Notanın en az bu kadarı güvenle değerlendirilebilmeli; yoksa nota "değerlendirilemedi" sayılır. */
+    val minEvaluated: Double = 0.6,
+    /** Nota düzeyinde karar (medyan sapma); false: eski kare oranı yöntemi. */
+    val notaDuzeyinde: Boolean = true,
 )
 
 /**
@@ -52,6 +66,8 @@ data class NoteResult(
     val meanCents: Double?,
     /** Notanın ne kadarında ses vardı. */
     val voicedRatio: Double,
+    /** false: nota güvenle değerlendirilemedi (hoparlör); puana ve ölçü sonucuna katılmaz, arayüzde gri. */
+    val evaluated: Boolean = true,
 )
 
 data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)
@@ -64,7 +80,17 @@ data class PerformanceReport(
     /** Bütün sesli ölçümlerin ortalama işaretli sapması: genel pes/tiz eğilimi. */
     val tendencyCents: Double?,
     val voicedRatio: Double,
+    /** Güvenle değerlendirilen notaların oranı (süre ağırlıklı); kulaklıkla 1. */
+    val evaluatedRatio: Double = 1.0,
 ) {
+    /**
+     * 2.9: puan gösterilebilir mi. Hoparlörde notaların yarısından azı güvenle değerlendirildiyse (ör. eserin çoğu
+     * çalan partilerle unison) birkaç notadan çıkan puan güvenilmez; gösterilmez.
+     */
+    val puanGosterilir: Boolean get() = evaluatedRatio >= MIN_DEGERLENDIRILEN_ORAN
+
+    companion object { const val MIN_DEGERLENDIRILEN_ORAN = 0.5 }
+
     fun weakestMeasures(count: Int = 3): List<MeasureResult> =
         measures.filter { it.accuracy < 0.85 }.sortedBy { it.accuracy }.take(count).sortedBy { it.measureIndex }
 }
@@ -104,6 +130,7 @@ object Scorer {
         val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
 
         val results = ArrayList<NoteResult>()
+        var allWeight = 0.0
         var allSigned = 0.0; var allSignedN = 0
         var totalWeight = 0.0; var weighted = 0.0
         var totalWindow = 0; var totalVoiced = 0
@@ -135,24 +162,43 @@ object Scorer {
             ::off
         }
 
-        for (group in groups) {
+        for ((gi, group) in groups.withIndex()) {
             val ref = group.first()
+            // Komşu notalar (rubato toleransı için): aynı partide hemen önceki ve sonraki nota grubu
+            val prev = groups.getOrNull(gi - 1)?.takeIf { ref.startSec - it.first().endSec < 0.3 }
+            val next = groups.getOrNull(gi + 1)?.takeIf { it.first().startSec - ref.endSec < 0.3 }
             // Atak payı: notanın ilk %20'si (en fazla 120 ms) ve son 40 ms değerlendirilmez.
             val grace = minOf(0.12, ref.durationSec * 0.2)
             val from = ref.startSec + grace
             val to = ref.endSec - minOf(0.04, ref.durationSec * 0.1)
-            val window = samplesBetween(samples, from, to)
-            if (window.isEmpty()) continue // çok kısa nota: değerlendirme dışı
+            val window0 = samplesBetween(samples, from, to)
+            if (window0.isEmpty()) continue // çok kısa nota: değerlendirme dışı
+            // Güvenle değerlendirilemeyen anlar atılır; kalan pay eşiğin altındaysa nota değerlendirilmez.
+            val window = window0.filter { it.guvenilir }
+            allWeight += ref.durationSec
+            if (window.size < s.minEvaluated * window0.size || window.isEmpty()) {
+                group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false) }
+                continue
+            }
             var hits = 0; var voiced = 0; var signed = 0.0
+            val sapmalar = ArrayList<Double>()
             for (p in window) {
                 val m = p.midi ?: continue
+                if (s.timingToleranceSec > 0) {
+                    fun near(g: List<Note>?) = g != null && g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents } &&
+                        group.none { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
+                    if (p.timeSec < ref.startSec + s.timingToleranceSec && near(prev)) continue
+                    if (p.timeSec > ref.endSec - s.timingToleranceSec && near(next)) continue
+                }
                 voiced++
                 val nearest = group.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }
                 val c = Pitch.centsOff(m, nearest.midi, s.forgiveOctave)
                 signed += c
+                sapmalar += c - offsetAt(p.timeSec)
                 if (abs(c - offsetAt(p.timeSec)) <= s.toleranceCents) hits++
             }
-            val acc = hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
+            val acc = if (s.notaDuzeyinde) notaPuani(sapmalar, window.size, s)
+                else hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
             val mean = if (voiced > 0) signed / voiced else null
             allSigned += signed; allSignedN += voiced
             totalWindow += window.size; totalVoiced += voiced
@@ -160,7 +206,7 @@ object Scorer {
             group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size) }
         }
 
-        val measureResults = results.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
+        val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
             val byGroup = rs.distinctBy { it.note.chordGroup }
             val w = byGroup.sumOf { it.note.durationSec }
             val a = if (w > 0) byGroup.sumOf { it.accuracy * it.note.durationSec } / w else 0.0
@@ -174,7 +220,25 @@ object Scorer {
             measures = measureResults,
             tendencyCents = if (allSignedN >= 10) allSigned / allSignedN else null,
             voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,
+            evaluatedRatio = if (allWeight > 0) totalWeight / allWeight else 1.0,
         )
+    }
+
+    /**
+     * Nota düzeyinde puan (docs/GOREV-2-EK.md §2.5): notanın sesli karelerinin medyan sapması tolerans içindeyse
+     * nota doğrudur (1); tolerans ile iki katı arasında doğrusal azalır; ötesi 0. Kulak vibratolu sesi orta perdesinde
+     * duyar: vibratonun uçları ceza getirmez. Notanın söylenmeyen kısmı puanı orantılı düşürür.
+     */
+    private fun notaPuani(sapmalar: List<Double>, pencere: Int, s: ScoringSettings): Double {
+        if (sapmalar.isEmpty()) return 0.0
+        val m = abs(sapmalar.sorted()[sapmalar.size / 2])
+        val perde = when {
+            m <= s.toleranceCents -> 1.0
+            m >= 2 * s.toleranceCents -> 0.0
+            else -> 1.0 - (m - s.toleranceCents) / s.toleranceCents
+        }
+        val ses = minOf(1.0, sapmalar.size / maxOf(1.0, s.minVoiced * pencere))
+        return perde * ses
     }
 
     /** [key]'den büyük ya da eşit ilk elemanın sırası (sıralı dizi). */
@@ -197,8 +261,8 @@ object Scorer {
     /** Kullanıcıya gösterilecek kısa yorum. */
     fun tendencyText(cents: Double?): String? = when {
         cents == null -> null
-        cents <= -12 -> "Genel olarak yaklaşık ${(-cents).toInt()} cent pes söylüyorsun. Notalara biraz yukarıdan yaklaşmayı dene."
-        cents >= 12 -> "Genel olarak yaklaşık ${cents.toInt()} cent tiz söylüyorsun. Sesi biraz gevşetmeyi dene."
-        else -> "Perde eğilimin dengeli; ne pes ne tiz kalıyorsun."
+        cents <= -12 -> "Genelde ${(-cents).toInt()} cent pes kalıyorsun. Notaya biraz yukarıdan yaklaş."
+        cents >= 12 -> "Genelde ${cents.toInt()} cent tiz kalıyorsun. Sesi biraz gevşet."
+        else -> "Perden dengede; ne pes ne tiz."
     }
 }

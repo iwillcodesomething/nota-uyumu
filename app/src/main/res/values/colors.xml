@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ink">#FF12141A</color>
-    <color name="amber">#FFF2B544</color>
+    <!-- tasarim/tokens.json ile aynı (pencere arka planı: açılışta beyaz/siyah çakma olmasın) -->
+    <color name="ink">#FFF6F7F9</color>
+    <color name="amber">#FF2A55B8</color>
 </resources>

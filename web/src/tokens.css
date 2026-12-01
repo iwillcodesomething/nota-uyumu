@@ -1,0 +1,68 @@
+/* Üretildi: scripts/tasarim_uret.py — elle değiştirme; tasarim/tokens.json'u düzenle. */
+@font-face { font-family: 'Atkinson'; src: url('./yazi/atkinson-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Atkinson'; src: url('./yazi/atkinson-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Atkinson'; src: url('./yazi/atkinson-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --zemin: #F6F7F9;
+  --yuzey: #FFFFFF;
+  --yuzey2: #ECEFF4;
+  --cizgi: #D5DAE3;
+  --metin: #1B2130;
+  --soluk: #566074;
+  --vurgu: #2A55B8;
+  --vurgu-ustu: #FFFFFF;
+  --dogru: #1C7C54;
+  --yakin: #9A5F06;
+  --uzak: #C0392B;
+  --hedef: #A3ACBD;
+  --porte: #E1E5EC;
+  color-scheme: light dark;
+  --yazi: 'Atkinson', system-ui, sans-serif;
+  --baslik: 700 28px/34px var(--yazi);
+  --altbaslik: 600 20px/26px var(--yazi);
+  --govde: 400 16px/24px var(--yazi);
+  --kucuk: 400 14px/20px var(--yazi);
+  --etiket: 600 14px/20px var(--yazi);
+  --sayi: 700 44px/48px var(--yazi);
+  --b0: 4px;
+  --b1: 8px;
+  --b2: 12px;
+  --b3: 16px;
+  --b4: 24px;
+  --b5: 32px;
+  --kose-denetim: 10px;
+  --kose-panel: 14px;
+  --hareket: 150ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="aydinlik"]) {
+    --zemin: #14181F;
+    --yuzey: #1C212B;
+    --yuzey2: #262C38;
+    --cizgi: #353C4B;
+    --metin: #E9ECF1;
+    --soluk: #A3ABBB;
+    --vurgu: #8FB0F7;
+    --vurgu-ustu: #0F1830;
+    --dogru: #5BC79A;
+    --yakin: #E2B45C;
+    --uzak: #F08A7E;
+    --hedef: #6F788C;
+    --porte: #2A303C;
+  }
+}
+:root[data-tema="karanlik"] {
+  --zemin: #14181F;
+  --yuzey: #1C212B;
+  --yuzey2: #262C38;
+  --cizgi: #353C4B;
+  --metin: #E9ECF1;
+  --soluk: #A3ABBB;
+  --vurgu: #8FB0F7;
+  --vurgu-ustu: #0F1830;
+  --dogru: #5BC79A;
+  --yakin: #E2B45C;
+  --uzak: #F08A7E;
+  --hedef: #6F788C;
+  --porte: #2A303C;
+}

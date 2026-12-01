@@ -21,7 +21,7 @@ object AudioDecoder {
         try {
             ex.setDataSource(uri.path!!)
         } catch (e: Exception) {
-            throw ScoreFormatException("Ses dosyası açılamadı.")
+            throw ScoreFormatException("Ses dosyası açılamadı. MP3, M4A ya da WAV dosyası seç.")
         }
         try {
             val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }

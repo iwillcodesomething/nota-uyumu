@@ -107,6 +107,24 @@ class CommonCoreTest {
         assertNull(ScoreEditor.note(s, Ref("b", 9)))
     }
 
+    @Test
+    fun accompanimentRoleIsNotSungAndPlaysAtItsOwnLevel() {
+        val s0 = score()
+        val s = ScoreEditor.setAccompaniment(s0, "s", true)
+        assertTrue(s.lines[0].accompaniment)
+        assertEquals(listOf("b"), s.voices.map { it.id })
+        assertTrue(s.hasAccompaniment)
+        // Paket biçiminde rol korunur
+        assertTrue(ScoreCodec.decode(ScoreCodec.encode(s)).lines[0].accompaniment)
+        val on = ArrangementBuilder.build(s, "b", MixSettings(accompanimentGain = 0.5f), 0.0, s.durationSec)
+        assertEquals(3, on.events.count { it.kind == SoundKind.ACCOMPANIMENT })
+        val off = ArrangementBuilder.build(s, "b", MixSettings(accompanimentGain = 0f), 0.0, s.durationSec)
+        assertEquals(0, off.events.count { it.kind == SoundKind.ACCOMPANIMENT })
+        // Geri ses partisi yapılabilir
+        val back = ScoreEditor.setAccompaniment(s, "s", false, "Soprano")
+        assertEquals("Soprano", back.lines[0].name); assertTrue(!back.lines[0].accompaniment)
+    }
+
     private fun sine(freq: Double, rate: Int, seconds: Double): FloatArray =
         FloatArray((rate * seconds).toInt()) { (0.3 * sin(2 * PI * freq * it / rate)).toFloat() }
 
@@ -119,6 +137,49 @@ class CommonCoreTest {
         assertTrue(midis.all { abs(it - 57.0) < 0.2 }, "ölçülen: $midis")
         val silent = t.push(FloatArray(24000))
         assertTrue((1 until silent.size step 2).map { silent[it] }.takeLast(3).all { it.isNaN() })
+    }
+
+    @Test
+    fun timeStretchKeepsPitchAndScalesDuration() {
+        val rate = 22050
+        // 1 sn La3 (57), 1 sn Do4 (60); hafif harmonikli, ses gibi
+        fun tone(m: Double, sec: Double) = FloatArray((rate * sec).toInt()) { i ->
+            val f = Pitch.midiToFreq(m); val t = i.toDouble() / rate
+            (0.3 * sin(2 * PI * f * t) + 0.1 * sin(4 * PI * f * t)).toFloat()
+        }
+        val input = tone(57.0, 1.0) + tone(60.0, 1.0)
+        for (speed in listOf(0.5, 0.75)) {
+            val out = TimeStretch.stretch(input, rate, speed)
+            assertEquals(input.size / speed, out.size.toDouble(), 2.0)
+            val tr = PitchTracker(rate)
+            val m = tr.push(out)
+            fun midiAt(sec: Double): Double {
+                val idx = (sec * rate).toInt()
+                return (0 until m.size step 2).map { m[it].toInt() to m[it + 1] }.filter { !it.second.isNaN() }.minBy { kotlin.math.abs(it.first - idx) }.second
+            }
+            val first = 0.5 / speed; val second = 1.5 / speed
+            assertEquals(57.0, midiAt(first), 0.15, "hız $speed, ilk nota")
+            assertEquals(60.0, midiAt(second), 0.15, "hız $speed, ikinci nota")
+        }
+        // Hız 1: aynı ses
+        assertEquals(input.size, TimeStretch.stretch(input, rate, 1.0).size)
+    }
+
+    @Test
+    fun hoparlordeNotalarinCogunluguDegerlendirilemezsePuanGosterilmez() {
+        val s = score()
+        val bass = s.lines[1]
+        // Önce yarısından fazlası güvenilmez (hoparlör), sonra tamamı güvenilir
+        fun perform(guvenilmezKadar: Double) = (0 until 400).map { i ->
+            val t = i * 0.01
+            val target = bass.notes.firstOrNull { t >= it.startSec && t < it.endSec }
+            PitchSample(t, target?.midi?.toDouble(), guvenilir = t >= s.durationSec * guvenilmezKadar)
+        }
+        val az = Scorer.evaluate(bass, s.measures, perform(0.8), ScoringSettings())
+        assertTrue(az.evaluatedRatio < 0.5, "oran ${az.evaluatedRatio}")
+        assertTrue(!az.puanGosterilir)
+        val tam = Scorer.evaluate(bass, s.measures, perform(0.0), ScoringSettings())
+        assertTrue(tam.puanGosterilir)
     }
 
     @Test
@@ -135,6 +196,37 @@ class CommonCoreTest {
         val bad = Scorer.evaluate(bass, s.measures, perform(1.0), ScoringSettings(adaptTuning = false))
         assertTrue(bad.overall < 0.1, "kötü: ${bad.overall}")
         assertEquals(listOf(1, 2), bad.weakestMeasures().map { it.measureIndex })
+    }
+
+    @Test
+    fun lateEntryWithinRubatoToleranceIsNotAPitchError() {
+        val s = score()
+        val bass = s.lines[1]
+        // Şarkıcı her notaya 140 ms geç geçiyor (önceki notada kalıyor): perde hatası sayılmamalı
+        fun perform(lag: Double) = (0 until 400).map { i ->
+            val t = i * 0.01
+            val target = bass.notes.firstOrNull { t - lag >= it.startSec && t - lag < it.endSec } ?: bass.notes.first()
+            PitchSample(t, target.midi.toDouble())
+        }
+        val late = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false))
+        assertTrue(late.overall > 0.95, "geç giriş: ${late.overall}")
+        // Kare oranı yönteminde rubato toleransının etkisi görünür; nota düzeyinde medyan karar zaten dayanıklıdır
+        val lateKare = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false, notaDuzeyinde = false))
+        val strict = Scorer.evaluate(bass, s.measures, perform(0.14), ScoringSettings(adaptTuning = false, timingToleranceSec = 0.0, notaDuzeyinde = false))
+        assertTrue(strict.overall < lateKare.overall, "toleranssız daha düşük olmalı: ${strict.overall}")
+        // Tolerans yanlış perdeyi affetmez
+        val wrong = (0 until 400).map { i -> PitchSample(i * 0.01, 41.0) }
+        assertTrue(Scorer.evaluate(bass, s.measures, wrong, ScoringSettings(adaptTuning = false)).overall < 0.1)
+    }
+
+    @Test
+    fun tapTempoUsesMedianIntervalAndResetsAfterPause() {
+        val t = TapTempo()
+        assertNull(t.tap(0.0)); assertNull(t.tap(0.5))
+        assertEquals(120.0, t.tap(1.0)!!, 1e-9)
+        assertEquals(120.0, t.tap(1.62)!!, 1e-9) // tek sapma medyanı bozmaz
+        assertNull(t.tap(10.0)) // uzun ara: yeniden başlar
+        assertEquals(1, t.count)
     }
 
     @Test

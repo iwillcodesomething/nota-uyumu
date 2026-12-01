@@ -28,12 +28,21 @@ Hazırlık: koronun bir PDF notası + en az bir parti çalışma sesi (ör. bas)
 
 | # | Adım | Beklenen | Sonuç |
 |---|------|----------|-------|
-| B1 | WhatsApp'ta paket dosyasına dokun → **Nota Uyumu ile aç** | Uygulama açılır, eser(ler) kitaplığa eklenir | |
+| B1 | WhatsApp'ta türü NOTAUYUMU olan dosyaya dokun → **Birlikte aç** → **Nota Uyumu** | Uygulama açılır, eser(ler) kitaplığa eklenir. Nota Uyumu listede yoksa not et (hangi WhatsApp sürümü) | |
+| B1b | Eski bir `.nuk` paketi | Aynı biçimde açılır | |
 | B2 | Aynı paketi ikinci kez aç | Eserler çoğalmaz, güncellenir; en iyi skorlar kalır | |
 | B3 | Partini seç → **Dinle** | Kendi partin öne çıkar; çalışma sesi notayla eş zamanlı çalar | |
 | B4 | Kulaklık tak → **Söyle** | Canlı perde şeridi, cent göstergesi; sonunda yüzde | |
 | B5 | Sonuç → **Sonucumu şefe gönder** | Kart görseli WhatsApp'a gider: eser, parti, yüzde, en zor 3 ölçü, tarih | |
 | B6 | Uçak modunda uygulamayı aç ve söyle | İnternetsiz çalışır | |
+
+| B7 | Piyanolu bir eseri (ör. J'entends) aç → partiler | Piyano listede değil; altta "Piyano eşliği de okundu" notu; Ses bölümünde **Piyano eşliği** kaydırıcısı | |
+| B8 | Piyano eşliği kaydırıcısını aç → **Dinle** | Piyano kısık sesle çalar; **Söyle** sonucunda piyano puana girmez | |
+| B9 | Çalışma sesli bir eser → Tempo **%70** → **Dinle** | Kayıt yavaşlar, ses kalınlaşmaz; notalar kayıtla birlikte akar | |
+| B10 | Kayıtla eşleştirilmiş eser → Tempo satırı | "Orijinal tempo" yazar; ritardando ve fermatalarda şerit kayıtla birlikte yavaşlar | |
+| B11 | Kulaklığı çıkar, sessiz oda → Gelişmiş ayarlar → **Gecikmeyi ölç** | Yaklaşık 7 sn bip; "Gecikme … ms ölçüldü" (S25+ için beklenen 80–200 ms). Değeri not et | |
+| B12 | Uygulamayı güncelledikten sonra ilk açılış | **Yenilikler** penceresi bir kez çıkar | |
+| B13 | Hakkında → **Sorun bildir** | Paylaşım ekranında sürüm, model ve son iletiler; ses kaydı yok | |
 
 ## C. Korist — iPhone Safari (web oynatıcı)
 
@@ -43,13 +52,15 @@ Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
 |---|------|----------|-------|
 | C1 | Safari'de adresi aç | Kitaplık ekranı; "Ana ekrana ekle" ipucu | |
 | C2 | Paylaş → **Ana Ekrana Ekle** → simgeden aç | Tam ekran açılır, adres çubuğu yok | |
-| C3 | WhatsApp'ta paket → paylaş → **Dosyalar'a Kaydet**; uygulamada **Koro Paketi aç** → dosyayı seç | Eser(ler) açılır | |
+| C3 | WhatsApp'ta NOTAUYUMU dosyası → paylaş → **Dosyalar'a Kaydet**; uygulamada **Koro Paketi aç** → **Göz At** → dosyayı seç | Dosya gri değil, seçilebilir; eser(ler) açılır | |
 | C4 | Partini seç → **Dinle** | Ses dokunuştan hemen sonra başlar; kendi partin önde. Sessize alma anahtarı açıkken de ses gelmeli (gelmiyorsa not et) | |
 | C5 | Kulaklık tak, "Kulaklık takılı"yı aç → **Söyle** | Mikrofon izni sorulur (ilk sefer); şerit ve cent göstergesi canlı | |
 | C6 | Söyle bitince | Yüzde, ölçü ölçü sonuç, zor ölçüler; bir ölçüye dokununca o ölçü seçilir | |
 | C7 | **Sonucumu şefe gönder** | iOS paylaşım sayfası açılır, kart WhatsApp'a gider | |
 | C8 | Uçak modu → simgeden aç → eseri dinle/söyle | Çalışır | |
-| C9 | Gecikme: Söyle sırasında çizgin notalardan hep sonra mı? | Gelişmiş ayarlar → Gecikme telafisi ile düzelt; bulduğun değeri not et (AirPods: genelde 250–350 ms) | |
+| C9 | Kulaklığı çıkar → Gecikme ayarı → **Gecikmeyi ölç** | "Gecikme … ms ölçüldü"; değeri not et. AirPods'la çalışacaksan elle artır (genelde 250–350 ms) | |
+| C10 | Tempo **%70** → **Dinle** (çalışma sesli eser) | Kayıt yavaşlar, ses kalınlaşmaz | |
+| C11 | Alttaki **Yenilikler** ve **sorun bildir** bağlantıları | Yenilikler metni; rapor paylaşım sayfası (ya da panoya kopyalandı) | |
 
 ## iOS dikkat noktaları (bilinen)
 
@@ -59,3 +70,27 @@ Adres: `https://iwillcodesomething.github.io/nota-uyumu/`
 - **Mikrofon izni** site başına sorulur; ana ekrana eklenmiş uygulama ile Safari ayrı izin isteyebilir.
 - **Depolama:** Safari, uzun süre (7 gün) açılmayan sitelerin verisini silebilir; ana ekrana eklenen uygulamada bu kural uygulanmaz. Bu yüzden koristlere **ana ekrana ekle** önerilir. Uygulama ayrıca kalıcı depolama ister (`navigator.storage.persist`).
 - **Bluetooth gecikmesi:** AirPods ve benzerlerinde 200–350 ms gecikme olur; gecikme telafisi ayarı bunun için var.
+
+## D. Hoparlörle puanlama: iki telefonlu test (Ekrem)
+
+Amaç: kulaklık olmadan, telefon hoparlöründen öbür partiler çalarken koristin sesinin doğru değerlendirildiğini
+gerçek cihazla ölçmek. Perdeleri ve hataları bilinen bir "test koristi" dosyası kullanılır.
+
+Gerekenler: Telefon A (Nota Uyumu yüklü, kulaklık **takılı değil**), Telefon B (herhangi bir telefon, müzik
+çalabilen), `docs/cihaz-testi/test-koristi-soprano.wav` (B'ye WhatsApp'la gönder), `docs/cihaz-testi/beklenen.md`.
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| D1 | A'yı masaya koy, B'yi A'nın 30–50 cm yanına, hoparlörü A'ya dönük koy. Sessiz bir oda | | |
+| D2 | A: Kitaplık → Isınma Korali → Soprano → **Söyle** | Önce kısa bir "tarama" sesi (yaklaşık 2 sn), sonra "Hoparlör modu: Hazır" yazar, ön sayım başlar | |
+| D3 | A'nın ön sayımının **ilk vuruşunda** B'de dosyayı oynat | B'deki "korist" A'nın çaldığı öbür partilerle birlikte söyler | |
+| D4 | Bitince A'da sonuç ekranı → **Nota nota ayrıntıyı dışa aktar (CSV)** → bana gönder | CSV'de her nota için "değerlendirildi" ve "puan" | |
+| D5 | Aynısını A'nın ses düzeyi orta ve en yüksekte tekrarla (D2–D4), bir de yankılı bir odada | Ses çok yüksekse "Ses yüksek, biraz kıs" yazabilir | |
+| D6 | A'ya kablolu kulaklık tak, D2'yi tekrarla | "Kulaklık algılandı"; olağan değerlendirme | |
+| D7 | Kulaklıksız D2'yi başlat; şarkı sürerken kulaklığı tak (ya da Bluetooth kulaklığı bağla) | Durum satırı "Ses yolu değişti: puan için baştan başlat" olur; bitince puan yerine bu mesaj çıkar | |
+| D8 | Gürültülü bir ortamda (TV ya da sohbet açık) D2–D3 | "Ortam gürültülü: puan için kulaklık tak"; bitince puan gösterilmez | |
+| D9 | D2–D4'ü orta seviye bir Android'de de tekrarla (varsa) | CSV'nin ilk satırında `islemci_orani` ve `cihaz` yazar: işlemci yükü (0,05 = sesin %5'i kadar işlem süresi) | |
+
+Değerlendirme: `beklenen.md`'deki ✓ notalar "puan ≥ 0,5", ✗ notalar "puan < 0,5" olmalı (değerlendirilmeyenler
+hariç). CSV'nin ilk satırı kalibrasyonu (gecikme, yankı, oda, bozulma, gürültü) ve işlemci yükünü içerir; ses
+kaydı içermez. Sonuçları gönderince eşikleri gerçek veriye göre ayarlayacağım.

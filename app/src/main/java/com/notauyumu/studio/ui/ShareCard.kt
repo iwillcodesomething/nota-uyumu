@@ -25,13 +25,14 @@ object ShareCard {
     fun render(pieceTitle: String, lineName: String, report: PerformanceReport, rangeLabel: String?, date: Date = Date()): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(0xFF12141A.toInt())
+        val k = AydinlikRenkler
+        c.drawColor(k.zemin.toArgb())
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val serif = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        val serif = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         val sans = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         val sansBold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        val amber = 0xFFF2B544.toInt(); val text = 0xFFF1EEE7.toInt(); val muted = 0xFF9CA1AE.toInt()
-        val surface = 0xFF1B1E26.toInt()
+        val amber = k.vurgu.toArgb(); val text = k.metin.toArgb(); val muted = k.soluk.toArgb()
+        val surface = k.yuzey.toArgb()
 
         fun t(s: String, x: Float, y: Float, size: Float, color: Int, tf: Typeface, align: Paint.Align = Paint.Align.LEFT) {
             p.textSize = size; p.color = color; p.typeface = tf; p.textAlign = align; p.style = Paint.Style.FILL
@@ -45,16 +46,17 @@ object ShareCard {
             return s.take(k) + "…"
         }
 
-        t("NOTA UYUMU", 80f, 130f, 34f, amber, sansBold)
+        t("Nota Uyumu", 80f, 130f, 34f, amber, sansBold)
         t(fit(pieceTitle, 66f, serif, W - 160f), 80f, 240f, 66f, text, serif)
-        t(fit(listOfNotNull(lineName, rangeLabel).joinToString("  ·  "), 40f, sans, W - 160f), 80f, 305f, 40f, muted, sans)
+        t(fit(listOfNotNull(lineName, rangeLabel).joinToString(", "), 40f, sans, W - 160f), 80f, 305f, 40f, muted, sans)
 
         // Yüzde halkası
         val pct = (report.overall * 100).roundToInt()
-        val ringColor = Palette.accuracy(report.overall).toArgb()
+        fun acc(a: Double) = (if (a >= 0.8) k.dogru else if (a >= 0.55) k.yakin else k.uzak).toArgb()
+        val ringColor = acc(report.overall)
         val cx = W / 2f; val cy = 620f; val r = 210f
         p.style = Paint.Style.STROKE; p.strokeWidth = 34f; p.strokeCap = Paint.Cap.ROUND
-        p.color = 0xFF323745.toInt(); c.drawCircle(cx, cy, r, p)
+        p.color = k.porte.toArgb(); c.drawCircle(cx, cy, r, p)
         p.color = ringColor; c.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), -90f, 360f * report.overall.toFloat().coerceIn(0f, 1f), false, p)
         t("%$pct", cx, cy + 50f, 150f, text, serif, Paint.Align.CENTER)
         t("doğru perdede", cx, cy + 110f, 36f, muted, sans, Paint.Align.CENTER)
@@ -63,20 +65,22 @@ object ShareCard {
         val weak = report.weakestMeasures(3)
         val boxTop = 920f
         p.style = Paint.Style.FILL; p.color = surface
-        c.drawRoundRect(RectF(80f, boxTop, W - 80f, boxTop + 250f), 36f, 36f, p)
-        t("EN ZOR ÖLÇÜLER", 120f, boxTop + 70f, 30f, muted, sansBold)
+        c.drawRoundRect(RectF(80f, boxTop, W - 80f, boxTop + 250f), 24f, 24f, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 3f; p.color = k.cizgi.toArgb()
+        c.drawRoundRect(RectF(80f, boxTop, W - 80f, boxTop + 250f), 24f, 24f, p); p.style = Paint.Style.FILL
+        t("En çok zorlandığın ölçüler", 120f, boxTop + 70f, 30f, muted, sansBold)
         if (weak.isEmpty()) {
-            t("Zorlanılan ölçü yok", 120f, boxTop + 160f, 48f, text, sans)
+            t("Zorlandığın ölçü yok", 120f, boxTop + 160f, 48f, text, sans)
         } else {
             val colW = (W - 240f) / 3
             weak.forEachIndexed { i, m ->
                 val x = 120f + i * colW
-                t("Ölçü ${m.label}", x, boxTop + 150f, 46f, text, sansBold)
-                t("%${(m.accuracy * 100).roundToInt()}", x, boxTop + 210f, 40f, Palette.accuracy(m.accuracy).toArgb(), sans)
+                t("${m.label}. ölçü", x, boxTop + 150f, 46f, text, sansBold)
+                t("%${(m.accuracy * 100).roundToInt()}", x, boxTop + 210f, 40f, acc(m.accuracy), sans)
             }
         }
         val tendency = report.tendencyCents?.let { cts ->
-            when { cts <= -12 -> "Genel eğilim: ~${(-cts).roundToInt()} cent pes"; cts >= 12 -> "Genel eğilim: ~${cts.roundToInt()} cent tiz"; else -> "Perde eğilimi dengeli" }
+            when { cts <= -12 -> "Genelde ${(-cts).roundToInt()} cent pes"; cts >= 12 -> "Genelde ${cts.roundToInt()} cent tiz"; else -> "Perde dengede" }
         }
         tendency?.let { t(it, 80f, 1240f, 34f, muted, sans) }
         t(SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("tr")).format(date), 80f, 1290f, 34f, muted, sans)

@@ -62,6 +62,8 @@ data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Gr
 
 class LoadedPiece(val entry: PieceEntry, val score: Score) {
     var backing: BackingTrack? = null
+    /** Perdesi korunarak esnetilmiş kayıtlar (tempo yüzdesi → kayıt). */
+    val stretched = HashMap<Int, BackingTrack>()
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -70,6 +72,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf<Screen>(Screen.Library); private set
     var entries by mutableStateOf(library.entries()); private set
     var message by mutableStateOf<String?>(null)
+    /** Sorun raporu için son kullanıcı iletileri (en çok 15). */
+    val iletiGecmisi = ArrayDeque<String>()
+
+    /** Sürüm değiştiyse açılışta bir kez gösterilen "Yenilikler". */
+    var yenilikler by mutableStateOf<String?>(null)
+    val surum: String get() = com.notauyumu.studio.data.SorunRaporu.surum(getApplication()).first
+
+    fun yenilikleriAc() { yenilikler = runCatching { getApplication<Application>().assets.open("yenilikler.txt").bufferedReader().readText() }.getOrNull() }
+
+    private fun yeniliklerKontrol() {
+        val sp = getApplication<Application>().getSharedPreferences("surum", android.content.Context.MODE_PRIVATE)
+        if (sp.getString("gorulen", null) != surum) { yenilikleriAc(); sp.edit().putString("gorulen", surum).apply() }
+    }
+
+    /** Sorun raporunu paylaşma ekranına verir (metin dosyası + metnin kendisi). */
+    fun sorunBildir() {
+        val ctx = getApplication<Application>()
+        val metin = com.notauyumu.studio.data.SorunRaporu.olustur(ctx, iletiGecmisi.toList(), entries.size, screen.javaClass.simpleName)
+        val f = java.io.File(java.io.File(ctx.cacheDir, "paylas").apply { mkdirs() }, "sorun-raporu.txt").apply { writeText(metin) }
+        share = ShareRequest(f, "text/plain", metin)
+    }
     var busy by mutableStateOf(false); private set
 
     var piece by mutableStateOf<LoadedPiece?>(null); private set
@@ -87,10 +110,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var newRecord by mutableStateOf(false); private set
 
     private var engine: PracticeEngine? = null
+    /** Hoparlör modu kalibrasyon durumu (söyleme ekranında gösterilir). */
+    val hoparlorDurumu: String? get() = engine?.hoparlorDurumu
 
     // --- düzeltme, paylaşım, eser hazırlama ---
     var editor by mutableStateOf<EditorState?>(null); private set
     var share by mutableStateOf<ShareRequest?>(null)
+
+    init { yeniliklerKontrol() }
     /** "Eser hazırla" adımı: 1 nota, 2 çalışma sesi, 3 düzeltme, 4 paylaşım. null: akış dışında. */
     var prepareStep by mutableStateOf<Int?>(null)
 
@@ -99,6 +126,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var pendingAudio by mutableStateOf<Uri?>(null)
     /** İçe aktarma sürüyorsa ilerleme (0..1) ve aşama. */
     var importProgress by mutableStateOf<Pair<Float, String>?>(null); private set
+
+    /** Uzun işlemin (nota okuma, kayıt çözümleme, paket) kullanıcı tarafından iptali. */
+    class Iptal : RuntimeException("iptal")
+    @Volatile private var iptalIstendi = false
+    fun cancelImport() { iptalIstendi = true }
+
+    /** İlerleme bildirimi; iptal istendiyse işi bir sonraki adımda durdurur (ilerleme her sayfada/pencerede çağrılır). */
+    private fun ilerleme(): (Float, String) -> Unit {
+        iptalIstendi = false
+        return { f, label ->
+            if (iptalIstendi) throw Iptal()
+            viewModelScope.launch(Dispatchers.Main) { importProgress = f to label }
+        }
+    }
 
     /** İçe aktarma penceresinin başlığı. */
     var importTitle by mutableStateOf("Kayıt çözümleniyor"); private set
@@ -112,7 +153,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val ctx = getApplication<Application>()
                 val entry = withContext(Dispatchers.Default) {
-                    val report: (Float, String) -> Unit = { f, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = f to label } }
+                    val report = ilerleme()
                     val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, "PDF sayfaları açılıyor") }
                     else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, "Fotoğraf ${i + 1} açılıyor"); PageLoader.image(ctx, u) }
                     val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: "Fotoğraftan okunan nota"
@@ -122,6 +163,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 importProgress = null
                 if (prepareStep != null) prepareStep = 2
                 openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: OutOfMemoryError) {
@@ -142,11 +185,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) {
-                    library.importRecording(uri, kind, voices) { f, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = f to label } }
+                    val rep = ilerleme(); library.importRecording(uri, kind, voices) { f, label -> rep(f, label) }
                 }
                 entries = library.entries()
                 importProgress = null
                 openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -166,11 +211,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) {
-                    library.importAligned(p.entry.id, uri) { f, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = f to label } }
+                    val rep = ilerleme(); library.importAligned(p.entry.id, uri) { f, label -> rep(f, label) }
                 }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -193,10 +240,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val entry = withContext(Dispatchers.IO) { library.import(uri) }
                 entries = library.entries()
                 openPiece(entry)
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Exception) {
-                message = "Dosya açılamadı."
+                message = "Dosya açılamadı. Dosyayı yeniden indirip tekrar dene."
             } finally {
                 busy = false
             }
@@ -212,11 +261,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val score = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
                 piece = LoadedPiece(entry, score)
                 val last = library.lastLine(entry.id)
-                lineId = score.lines.firstOrNull { it.id == last }?.id ?: score.lines.first().id
+                lineId = score.voices.firstOrNull { it.id == last }?.id ?: (score.voices.firstOrNull() ?: score.lines.first()).id
                 range = 1..score.measures.size
                 screen = Screen.Piece
             } catch (e: Exception) {
-                message = (e as? ScoreFormatException)?.message ?: "Eser açılamadı."
+                message = (e as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
             } finally {
                 busy = false
             }
@@ -244,10 +293,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (p.score.tempoBpm <= 0) return
         val clamped = bpm.coerceIn(30, 240).toDouble()
         library.setBaseTempo(p.entry.id, clamped)
-        piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm)).also { it.backing = p.backing }
+        piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
     }
 
+    /** Paketle birlikte gruba giden açıklama: dosyanın ne olduğu ve iki platformda nasıl açılacağı, adım adım. */
+    private fun paylasimMetni(ad: String) = """
+        |🎶 $ad: Nota Uyumu çalışma paketi. Notalar ve çalışma sesi içinde.
+        |
+        |Android: Nota Uyumu yüklü değilse bir kez yükle: https://github.com/iwillcodesomething/nota-uyumu/releases/latest (NotaUyumu.apk). Sonra bu dosyaya dokun, "Nota Uyumu" ile aç.
+        |
+        |iPhone: Dosyaya dokun, sağ üstteki paylaş simgesinden "Dosyalar'a Kaydet" de. Sonra https://iwillcodesomething.github.io/nota-uyumu/ adresini aç, "Koro Paketi aç"a dokun ve kaydettiğin dosyayı seç.
+    """.trimMargin()
+
     fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p) }
+
+    var gecikmeOlculuyor by mutableStateOf(false); private set
+
+    /** Otomatik gecikme ölçümü: bipleri çalma motoruyla çal, aynı motorla dinle (bkz. core GecikmeOlcumu). */
+    fun gecikmeOlc() {
+        if (gecikmeOlculuyor || session != null) return
+        gecikmeOlculuyor = true
+        viewModelScope.launch {
+            try {
+                val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
+                val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
+                val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
+                val sonuc = withContext(Dispatchers.Default) {
+                    val e = PracticeEngine(arr, mix, listenToMic = true, latencySec = 0.0)
+                    e.start()
+                    val t0 = System.currentTimeMillis()
+                    while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
+                    e.stop()
+                    e.failure?.let { throw ScoreFormatException(it) }
+                    com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
+                }
+                if (sonuc == null) message = "Ölçülemedi: bipler net duyulmadı. Kulaklığı çıkar, sesi aç, sessiz bir yerde yeniden dene."
+                else {
+                    updatePrefs(prefs.copy(latencyMs = (sonuc.gecikmeMs / 10.0).roundToInt() * 10))
+                    message = "Gecikme ${sonuc.gecikmeMs} ms ölçüldü ve ayarlandı (${sonuc.duyulanBip}/${com.notauyumu.core.GecikmeOlcumu.BIP_SAYISI} bip)."
+                }
+            } catch (x: ScoreFormatException) {
+                message = x.message
+            } finally { gecikmeOlculuyor = false }
+        }
+    }
 
     fun selectRange(r: IntRange) {
         val n = piece?.score?.measures?.size ?: return
@@ -269,6 +358,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startSession(m: Mode) {
         val p = piece ?: return
+        // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
+        val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || headphonesConnected())
+        val pct = prefs.tempoPercent
+        if (wantsBacking && pct != 100 && p.stretched[pct] == null && library.hasBacking(p.entry.id)) {
+            if (busy) return
+            busy = true
+            viewModelScope.launch {
+                try {
+                    val st = withContext(Dispatchers.Default) {
+                        val orig = p.backing ?: library.backing(p.entry.id)!!.also { p.backing = it }
+                        BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+                    }
+                    p.stretched[pct] = st
+                } catch (e: Throwable) {
+                    message = "Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak."
+                } finally { busy = false }
+                beginSession(m)
+            }
+            return
+        }
+        beginSession(m)
+    }
+
+    private fun beginSession(m: Mode) {
+        val p = piece ?: return
         val line = p.score.lines.firstOrNull { it.id == lineId } ?: return
         stopEngine()
         val scaled = p.score.scaled(prefs.tempoPercent / 100.0)
@@ -283,14 +397,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             othersGain = if (speaker) prefs.othersGain * 0.6f else prefs.othersGain,
             metronome = prefs.metronome,
             countIn = true,
+            accompanimentGain = prefs.accompanimentGain,
+            hoparlorTinisi = speaker,
         )
         // Kayıttan çıkarılmış eserde özgün kayıt eşlik eder (yalnızca %100 tempoda; hoparlörde söylerken kapalı)
-        val useBacking = p.score.fromRecording && prefs.tempoPercent == 100 && prefs.backingGain > 0f && !speaker
-        val backing = if (useBacking) (p.backing ?: library.backing(p.entry.id).also { p.backing = it }) else null
+        val useBacking = p.score.fromRecording && prefs.backingGain > 0f && !speaker
+        val backing = if (!useBacking) null else if (prefs.tempoPercent == 100) (p.backing ?: library.backing(p.entry.id).also { p.backing = it })
+            else p.stretched[prefs.tempoPercent]
         val finalMix = if (backing != null) mix.copy(backingGain = prefs.backingGain, metronome = false) else mix.copy(metronome = mix.metronome && !p.score.fromRecording)
         val arrangement = ArrangementBuilder.build(scaled, line.id, finalMix, from, until)
-        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until)
+        // Hoparlörle söyleme: kalibrasyon + hedefi bilen değerlendirme (çalan olaylar eser zamanına çevrilir)
+        val hoparlor = if (speaker) com.notauyumu.studio.audio.HoparlorAyari(sLine,
+            arrangement.events.map { it.copy(startSec = it.startSec + arrangement.scoreOffsetSec) }) else null
+        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor)
+        eng.ham = hamMikrofon()
         engine = eng
+        if (m == Mode.SING) yolIzle(eng)
         mode = m
         report = null
         newRecord = false
@@ -317,14 +439,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun stopSession(abandon: Boolean) {
         val s = session
         val wasSing = mode == Mode.SING
+        val puanYok = engine?.puanYok == true
+        sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) + (engine?.islemciOrani?.let { o -> " islemci_orani=%.4f cihaz=%s".format(java.util.Locale.ROOT, o, android.os.Build.MODEL) } ?: "") }
+        val durum = engine?.hoparlorDurumu
         stopEngine()
+        if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: "Bu ortamda puan verilemedi; kulaklık tak."; return }
         if (s == null || abandon || !wasSing) { screen = Screen.Piece; return }
         val until = minOf(s.until, s.now)
-        if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = "Değerlendirme için biraz daha uzun söylemelisin."; return }
+        if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = "Değerlendirmek için biraz daha uzun söyle."; return }
         busy = true
         viewModelScope.launch {
             val r = withContext(Dispatchers.Default) {
                 Scorer.evaluate(s.line, s.score.measures, s.raw.toList(), s.settings, s.from, until)
+            }
+            if (!r.puanGosterilir) {
+                busy = false; screen = Screen.Piece
+                message = "Notaların yalnız %${(r.evaluatedRatio * 100).toInt()}'i hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak."
+                return@launch
             }
             val p = piece
             newRecord = p != null && r.notes.isNotEmpty() && range == 1..p.score.measures.size &&
@@ -344,11 +475,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             busy = true
             try {
                 val (raw, act) = withContext(Dispatchers.IO) { library.load(e.id) to library.activations(e.id) }
+                val taslak = withContext(Dispatchers.IO) { library.loadDraft(e.id) }
                 if (raw.lines.isEmpty()) { message = "Eserde düzeltilecek nota yok."; return@launch }
-                editor = EditorState(e, raw, act).also { refreshHints(it) }
+                editor = EditorState(e, taslak ?: raw, act).also {
+                    if (taslak != null) { it.dirty = true; it.undo.addLast(raw); message = "Kaydedilmemiş düzeltmelerin geri geldi." }
+                    refreshHints(it)
+                }
                 screen = Screen.Edit
             } catch (x: Exception) {
-                message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı."
+                message = (x as? ScoreFormatException)?.message ?: "Eser açılamadı. Eseri silip paketi yeniden açmayı dene."
             } finally { busy = false }
         }
     }
@@ -370,7 +505,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (after == before) return
         ed.undo.addLast(before); if (ed.undo.size > 200) ed.undo.removeFirst()
         ed.score = after; ed.dirty = true
-        refreshHints(ed)
+        refreshHints(ed); taslakKaydet(ed)
     }
 
     /** Yeni nota ekleyen işlemler: eklenen nota seçilir. */
@@ -379,20 +514,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val (after, ref) = runCatching { op(ed.score) }.getOrNull() ?: return
         ed.undo.addLast(ed.score)
         ed.score = after; ed.selected = ref; ed.dirty = true
-        refreshHints(ed)
+        refreshHints(ed); taslakKaydet(ed)
+    }
+
+    /** Seçili partinin rolünü değiştirir: eşlik (piyano) ya da ses partisi. */
+    fun toggleAccompaniment() {
+        val ed = editor ?: return
+        val l = ed.line
+        edit { s -> com.notauyumu.core.edit.ScoreEditor.setAccompaniment(s, l.id, !l.accompaniment) }
     }
 
     fun undoEdit() {
         val ed = editor ?: return
         val prev = ed.undo.removeLastOrNull() ?: return
         ed.score = prev; ed.dirty = ed.undo.isNotEmpty()
+        taslakKaydet(ed)
         val sel = ed.selected
         if (sel != null && com.notauyumu.core.edit.ScoreEditor.note(prev, sel) == null) ed.selected = null
         refreshHints(ed)
     }
 
+    private var taslakIsi: kotlinx.coroutines.Job? = null
+
+    /** Düzeltmeler her değişiklikten kısa süre sonra taslak olarak yazılır; uygulama kapansa da kaybolmaz. */
+    private fun taslakKaydet(ed: EditorState) {
+        taslakIsi?.cancel()
+        val s = ed.score; val id = ed.entry.id; val kirli = ed.dirty
+        taslakIsi = viewModelScope.launch {
+            kotlinx.coroutines.delay(600)
+            withContext(Dispatchers.IO) { if (kirli) library.saveDraft(id, s) else library.deleteDraft(id) }
+        }
+    }
+
     fun closeEditor(save: Boolean) {
         val ed = editor ?: return
+        taslakIsi?.cancel()
+        viewModelScope.launch(Dispatchers.IO) { library.deleteDraft(ed.entry.id) }
         if (save && ed.dirty) {
             viewModelScope.launch {
                 busy = true
@@ -425,11 +582,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val f = withContext(Dispatchers.Default) {
-                    library.exportPackage(ids, title, withAudio) { fr, label -> viewModelScope.launch(Dispatchers.Main) { importProgress = fr to label } }
+                    val rep = ilerleme(); library.exportPackage(ids, title, withAudio) { fr, label -> rep(fr, label) }
                 }
                 share = ShareRequest(f, "application/octet-stream",
-                    "Koro Paketi: ${f.nameWithoutExtension}. Açmak için dosyaya dokun ve Nota Uyumu ile aç. iPhone'da: web oynatıcıyı aç ve “Paket aç”a dokun.")
+                    paylasimMetni(f.nameWithoutExtension))
                 if (prepareStep == 4) prepareStep = null
+            } catch (e: Iptal) {
+                message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -449,6 +608,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sonuç kartı: eser, parti, yüzde, en zor 3 ölçü, tarih. */
+    /** Nota nota sonuç (CSV): cihaz testinde (docs/CIHAZ-KONTROL.md, hoparlör) beklenen tabloyla karşılaştırmak için. */
+    fun ayrintiyiPaylas() {
+        val r = report ?: return
+        val p = piece ?: return
+        val csv = buildString {
+            appendLine("sira,olcu,nota,degerlendirildi,puan,ortalama_cent")
+            r.notes.forEachIndexed { i, n ->
+                appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""}")
+            }
+            appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"}")
+        }
+        val f = java.io.File(java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }, "sonuc-ayrinti.csv").apply { writeText(csv) }
+        share = ShareRequest(f, "text/csv", "Nota Uyumu nota nota sonuç: ${p.score.title}")
+    }
+    private var sonKalibrasyon: String? = null
+
     fun shareResult() {
         val r = report ?: return
         val p = piece ?: return
@@ -462,16 +637,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val weak = r.weakestMeasures(3).joinToString(", ") { it.label }
                 share = ShareRequest(f, "image/png",
-                    "${p.score.title} · $line: %${(r.overall * 100).roundToInt()}" + if (weak.isNotEmpty()) " · zorlandığım ölçüler: $weak" else "")
+                    "${p.score.title}, $line: %${(r.overall * 100).roundToInt()}" + if (weak.isNotEmpty()) ". Zorlandığım ölçüler: $weak" else "")
             } catch (e: Exception) { message = "Kart hazırlanamadı." }
         }
     }
 
     fun hasBacking(id: String) = library.hasBacking(id)
 
+    // ---------------------------------------------------------------- ekran görüntüsü testleri
+
+    /** Sahte ölçümler: hedef notaları küçük sapmalarla söyleyen şarkıcı (bazı ölçülerde yarım ses yanlış). */
+    private fun ornekOlcumler(score: Score, line: VoiceLine, until: Double): List<PitchSample> {
+        val out = ArrayList<PitchSample>()
+        var t = 0.0
+        while (t < until) {
+            val n = line.notes.firstOrNull { t >= it.startSec && t < it.endSec }
+            val wrong = n != null && n.measureIndex in setOf(3, 6)
+            out += PitchSample(t, n?.let { it.midi + (if (wrong) 0.6 else 0.08 * kotlin.math.sin(t * 7)) })
+            t += 0.023
+        }
+        return out
+    }
+
+    /** Yalnız ekran görüntüsü testleri için: ses motoru olmadan örnek çalışma ekranı. */
+    internal fun ornekCalismaGoster(m: Mode) {
+        val p = piece ?: return
+        val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
+        val until = p.score.measures.last().endSec
+        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        val now = p.score.measures.getOrNull(2)?.startSec?.plus(1.2) ?: 4.0
+        ornekOlcumler(p.score, line, now).forEach { s.add(it) }
+        s.now = now
+        mode = m; session = s; screen = Screen.Practice
+    }
+
+    /** Yalnız ekran görüntüsü testleri için: örnek sonuç ekranı. */
+    internal fun ornekSonucGoster() {
+        val p = piece ?: return
+        val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
+        val until = p.score.measures.last().endSec
+        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        newRecord = true
+        screen = Screen.Result
+    }
+
     fun onAppHidden() { if (screen == Screen.Practice) stopSession(abandon = true) }
 
     fun practiceMeasures(r: IntRange) { selectRange(r); screen = Screen.Piece }
+
+    /** Android'in ham mikrofon kaynağı (AudioSource.UNPROCESSED) bu cihazda destekleniyor mu (2.3). */
+    private fun hamMikrofon(): Boolean = runCatching {
+        val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        am.getProperty(android.media.AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+    }.getOrDefault(false)
 
     private fun headphonesConnected(): Boolean {
         val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -483,7 +701,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in types }
     }
 
-    private fun stopEngine() { engine?.stop(); engine = null }
+    private var yolIzci: android.media.AudioDeviceCallback? = null
+
+    /** Söylerken kulaklık takılır/çıkarılırsa kalibrasyon geçersizleşir (§2.2): motora bildirilir. */
+    private fun yolIzle(eng: com.notauyumu.studio.audio.PracticeEngine) {
+        val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val izci = object : android.media.AudioDeviceCallback() {
+            private var ilk = true // kayıt anında var olan aygıtlar da bildirilir; onlar değişiklik değil
+            private fun cikis(d: Array<out android.media.AudioDeviceInfo>) = d.any { it.isSink }
+            override fun onAudioDevicesAdded(d: Array<out android.media.AudioDeviceInfo>) { if (ilk) { ilk = false; return }; if (cikis(d)) eng.yolDegisti() }
+            override fun onAudioDevicesRemoved(d: Array<out android.media.AudioDeviceInfo>) { if (cikis(d)) eng.yolDegisti() }
+        }
+        runCatching { am.registerAudioDeviceCallback(izci, android.os.Handler(android.os.Looper.getMainLooper())) }.onSuccess { yolIzci = izci }
+    }
+
+    private fun stopEngine() {
+        yolIzci?.let { izci ->
+            val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+            runCatching { am.unregisterAudioDeviceCallback(izci) }
+        }
+        yolIzci = null
+        engine?.stop(); engine = null
+    }
 
     override fun onCleared() { stopEngine() }
 }
