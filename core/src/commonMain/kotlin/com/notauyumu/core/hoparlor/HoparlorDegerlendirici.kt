@@ -27,7 +27,7 @@ class HoparlorDegerlendirici(
     private val baslangicSn: Double = 0.0,
     private val adim: Int = 512,
     private val aec: YankiSiler? = null,
-    kanitDb: Double = 10.0,
+    kanitDb: Double = HedefliPerdeSebep.kanitDb ?: 10.0,
     /** Çalınan sentez hoparlör tınısında mı (temel + 2. harmonik). */
     hoparlorTinisi: Boolean = true,
 ) {

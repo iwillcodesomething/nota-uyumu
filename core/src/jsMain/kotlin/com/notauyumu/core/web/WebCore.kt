@@ -107,7 +107,7 @@ class Calisma(
     private val last = sonOlcu.coerceIn(first, score.measures.size)
     val baslangic: Double = score.measures[first - 1].startSec
     val bitis: Double = score.measures[last - 1].endSec
-    private val settings = ScoringSettings(toleransCent, oktavAffet)
+    private var settings = ScoringSettings(toleransCent, oktavAffet)
     private val samples = ArrayList<PitchSample>()
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
 
@@ -128,6 +128,8 @@ class Calisma(
         if (!k.kulaklik && arr != null) {
             val calan = arr.events.map { it.copy(startSec = it.startSec + arr.scoreOffsetSec) }
             degerlendirici = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, k, line, calan, baslangicSn, hoparlorTinisi = !gercekKayit)
+            // K-022: hoparlörde sert sınır eğrisi (hedefi bilen ölçer büyük sapmaları küçük ölçer)
+            settings = settings.copy(sertSinir = true, hataCent = 2 * settings.toleranceCents)
         }
         return Json.write(linkedMapOf("kulaklik" to k.kulaklik, "durum" to durum, "puanYok" to puanYok, "gecikmeSn" to k.gecikmeSn))
     }

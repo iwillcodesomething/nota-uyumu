@@ -534,7 +534,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mode = m
         report = null
         newRecord = false
-        session = SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave), speaker)
+        session = SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
         screen = Screen.Practice
         eng.start()
     }

@@ -44,6 +44,7 @@ class HoparlorDeneyiTest {
         val tam = System.getenv("HOPARLOR_DENEYI") == "1"
         System.getenv("HP_TABAN")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.tabanDb = it }
         System.getenv("HP_BUTUNLUK")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.butunluk = it }
+        System.getenv("HP_KANIT")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.kanitDb = it }
         if (System.getenv("HOPARLOR_KULAKLIK") == "1") { println(tablo(zincirler(), listOf(Kosul("kulaklık (yankı yok)", koristYankiDb = 80.0)), 6)); return }
         System.getenv("KOSUL")?.toIntOrNull()?.let { println(tablo(zincirler(), listOf(HoparlorDeneyi.KOSULLAR[it]), 6)); return }
         val kosullar = if (tam) HoparlorDeneyi.KOSULLAR + HoparlorDeneyi.KOSULLAR[1].copy(kendiCalar = true) else listOf(HoparlorDeneyi.KOSULLAR[1])
