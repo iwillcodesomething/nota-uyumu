@@ -233,7 +233,7 @@ Toplam 217 kural: 190 ✓, 17 kısmi, 2 ✗, 8 açık. Denetimde düzeltilen: 60
 | 148 | `docs/CIHAZ-TESTI-20DK.md`: S25+, Tab S10+, Mac Safari + iOS Simülatörü, iki cihazlı hoparlör; her adım "şunu yap, şunu gör, sonucu yaz". | G3 §7; G3E §6 | elle | ✓ | Dosya yok (PROGRESS DoD 11). docs/CIHAZ-TESTI-20DK.md yazıldı (şunu yap / şunu görmelisin / sonuç). Düzeltildi: 93de512. |
 | 149 | `docs/PUANLAMA.md` puanlama sözleşmesi. | G3E §1.4 | elle | ✓ | `docs/PUANLAMA.md` (2c134b8). |
 | 150 | Oktav varsayılanı ürün kararı olarak gerekçesiyle `KARARLAR.md`'de. | G3E §1.4 | elle | ✓ | K-018. |
-| 151 | Hoparlör güvenilirlik raporu (E3), sade dille. | G3 §8.2; G3E DoD 11 | elle | açık | `HOPARLOR.md` var; E3 raporu yok. |
+| 151 | Hoparlör güvenilirlik raporu (E3), sade dille. | G3 §8.2; G3E DoD 11 | elle | ✓ | `HOPARLOR.md` var; E3 raporu yok. docs/HOPARLOR-RAPORU.md: sade dille, gerçek ses ve sentetik sonuçlar, ne yapmalı, sıradaki adım. Düzeltildi: UYUM-H. |
 | 152 | `docs/SKILLS.md`: her skill için commit SHA, kullanıldığı yer, somut kanıt. | G2 §0.5 | elle | ✓ | `SKILLS.md` tablo (24 skill). Eksik skill'ler #61'de. |
 | 153 | Görev belgeleri repoya eklenir. | G2 giriş; G2E3 giriş; G3 giriş; G3E giriş | `git ls-files docs/GOREV*` | ✓ | Altı görev belgesi ve `UYUM-GOREVI.md` (39a5976) izleniyor. |
 | 154 | Ek görev maddeleri `PROGRESS.md` DoD'una yazılır. | G2E başlık; G2E3 giriş | elle | ✓ | 392238f PROGRESS (E1, E2, G3.x satırları). |
