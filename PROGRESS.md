@@ -15,7 +15,7 @@
 | 5 | Tempo / hız | kayıt ile %100 çalma ±%1; kayıtlı eserde "Orijinal tempo, %100" görünür | parti kaydı Kızılcıklar ×0,677 hızda | Kızılcıklar 124,40 / 124,48 sn, Bisiklet 160,81 / 161,11 sn; "Kayıttaki tempo, %100" eser ve çalışma ekranında | ✓ (emülatör: CI) |
 | 6 | Hoparlör | puanlama kapalı; "Eşliksiz söyle" Android + web, testli | hoparlörle puan açık | K-024; Eşliksiz söyle (JVM `EsliksizTest`, Playwright `esliksiz.spec.ts`, emülatör t18) | ✓ |
 | 7 | KVKK onayı | web'de çalışır ve testli | yok | `web/src/onay.ts`, `onay.spec.ts` (10 test) | ✓ |
-| 8 | Sürüm | uyum + testler yeşil → PR → main → v2.5 APK + web + duman testi | — | sürüyor | açık |
+| 8 | Sürüm | uyum + testler yeşil → PR → main → v2.5 APK + web + duman testi | — | PR #9 → main (6f35818); v2.5.222 imzalı APK; Pages duman testi: sayfa, manifest, sw.js, ornek.nuk → 200 | ✓ |
 
 - **ENGEL (DoD 2, Kızılcıklar ≤ %2):** Kızılcıklar kayıtlarında öbür partiler arka planda duyuluyor (arka plan oranı 0,28–0,48; temiz Bisiklet 0,16). Ölçer bu seslere kayıyor (ölçer belirsizliği Alto 11 c, Bas 24–28 c, Soprano 235–261 c; Bisiklet 2 c). Denemeler: (1) birim puanlaması ve merkez perde, %35,8 → %27,6 (Soprano); (2) aykırı ölçüm atma; (3) ±40 toleransı, Soprano yine %26,8. Gereken: arka plansız parti kayıtları (`docs/SONRAKI-ADIMLAR.md` 1).
 
@@ -28,7 +28,7 @@
 
 ## Aktif iş
 
-- A, B, C ve D birleştirildi (6beb9d3, 2bd1005, 6e734f8). Tam ölçüm yapıldı; gerilemeler gerekçeli (`gerileme-kabul.json`). Sırada: CI yeşil → PR → main → v2.5.
+- Görev 4 kapandı: v2.5.222 yayımlandı (https://github.com/iwillcodesomething/nota-uyumu/releases/tag/v2.5.222), web https://iwillcodesomething.github.io/nota-uyumu/. Açık kalan: Kızılcıklar haksız ceza (ENGEL), `docs/SONRAKI-ADIMLAR.md`.
 
 ## Oturum başlangıcı (her yeni oturumda)
 
