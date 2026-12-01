@@ -133,6 +133,32 @@ data class PerformanceReport(
 }
 
 object Scorer {
+    /** Birim kuralları (Görev 4): aralıksız sayılan boşluk, tek başına puanlanmayan kısa nota. */
+    const val BITISIK_SN = 0.03
+    const val KISA_NOTA_SN = 0.15
+    /** Zamanlama (rubato) payı: birim süresinin bu oranı, en az [ZAMANLAMA_EN_AZ_SN], en çok ayardaki değer. */
+    const val ZAMANLAMA_ORANI = 0.25
+    const val ZAMANLAMA_EN_AZ_SN = 0.05
+    /** Giriş/çıkış geçişi sayılan sapma: birimin ortancasından bu kadar uzak baştaki ve sondaki ölçümler. */
+    const val GECIS_CENT = 50.0
+
+    /**
+     * Görev 4: puanlama birimleri. Bir birim, birlikte tek nota gibi puanlanan ardışık akor gruplarıdır:
+     * aynı perdeli ve aralıksız ardışık notalar (bağ ve legato zinciri; OMR bağı kaybetse de), 150 ms'den kısa
+     * notalar (tek başına güvenilir ölçülemez, komşusuyla birleşir) ve söz varsa aynı heceye düşen notalar (melizma).
+     */
+    fun birimler(groups: List<List<Note>>, sozVar: Boolean): List<List<List<Note>>> {
+        val out = ArrayList<MutableList<List<Note>>>()
+        for (g in groups) {
+            val son = out.lastOrNull()?.last()
+            val bitisik = son != null && g.first().startSec - son.first().endSec < BITISIK_SN
+            val ayniPerde = son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
+            val kisa = son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
+            val melizma = sozVar && son != null && g.first().lyric == null
+            if (bitisik && (ayniPerde || kisa || melizma)) out.last() += g else out += mutableListOf(g)
+        }
+        return out
+    }
 
     /** Bir anlık ölçümü hedefe göre derecelendirir (canlı renklendirme için). */
     fun grade(sungMidi: Double?, targets: List<Int>, s: ScoringSettings, tuningCents: Double = 0.0): Grade {
@@ -202,58 +228,71 @@ object Scorer {
             ::off
         }
 
-        for ((gi, group) in groups.withIndex()) {
-            val ref = group.first()
-            if (ref.measureIndex in guvensiz) {
-                group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, hizalamaGuvensiz = true) }
+        // Görev 4: puanlama birimleri (bağ, aynı perdeli legato, kısa nota, melizma); her birim tek bir merkez perdeyle
+        val sozVar = notes.count { it.lyric != null } * 2 > notes.size
+        val birimler = birimler(groups, sozVar)
+        for ((bi, birim) in birimler.withIndex()) {
+            val ilk = birim.first().first(); val sonG = birim.last(); val son = sonG.first()
+            val tumNotalar = birim.flatten()
+            val grupNo = if (birim.size > 1) bi else -1
+            if (birim.any { it.first().measureIndex in guvensiz }) {
+                tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, hizalamaGuvensiz = true, grup = grupNo) }
                 continue
             }
-            // Komşu notalar (rubato toleransı için): aynı partide hemen önceki ve sonraki nota grubu
-            val prev = groups.getOrNull(gi - 1)?.takeIf { ref.startSec - it.first().endSec < 0.3 }
-            val next = groups.getOrNull(gi + 1)?.takeIf { it.first().startSec - ref.endSec < 0.3 }
-            // Atak payı: notanın ilk %20'si (en fazla 120 ms) ve son 40 ms değerlendirilmez.
-            val grace = maxOf(minOf(0.12, ref.durationSec * 0.2), ref.durationSec * s.portamentoPay)
-            val from = ref.startSec + grace
-            val to = ref.endSec - maxOf(minOf(0.04, ref.durationSec * 0.1), ref.durationSec * s.portamentoPay)
+            val sure = son.endSec - ilk.startSec
+            // Komşu birimler (rubato payı): önceki birimin son, sonraki birimin ilk perdesi
+            val prev = birimler.getOrNull(bi - 1)?.last()?.takeIf { ilk.startSec - it.first().endSec < 0.3 }
+            val next = birimler.getOrNull(bi + 1)?.first()?.takeIf { it.first().startSec - son.endSec < 0.3 }
+            // Zamanlama payı nota uzunluğuna oranlı; kısa notada da sıfıra inmez
+            val pay = (sure * ZAMANLAMA_ORANI).coerceIn(ZAMANLAMA_EN_AZ_SN, s.timingToleranceSec)
+            val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
+            val from = ilk.startSec + grace
+            val to = son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay)
             val window0 = samplesBetween(samples, from, to)
-            if (window0.isEmpty()) continue // çok kısa nota: değerlendirme dışı
-            // Güvenle değerlendirilemeyen anlar atılır; kalan pay eşiğin altındaysa nota değerlendirilmez.
+            if (window0.isEmpty()) continue // çok kısa birim: değerlendirme dışı
             val window = window0.filter { it.guvenilir }
-            allWeight += ref.durationSec
+            allWeight += sure
             if (window.size < s.minEvaluated * window0.size || window.isEmpty()) {
-                group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false) }
+                tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo) }
                 continue
             }
-            var hits = 0; var voiced = 0; var signed = 0.0; var atlanan = 0
-            val sapmalar = ArrayList<Double>()
+            var voiced = 0; var signed = 0.0; var atlanan = 0; var hits = 0
+            val sapmalar = ArrayList<Pair<Double, Double>>() // (zaman, akort düşülmüş sapma)
             for (p in window) {
                 val m = p.midi ?: continue
+                // O anda çalması gereken üye (birim içinde); iç sınırlarda payı içindeki ölçüm komşu üyeye de sayılabilir
+                val ui = birim.indexOfLast { it.first().startSec <= p.timeSec }.coerceAtLeast(0)
+                val adaylar = buildList {
+                    add(birim[ui])
+                    if (ui > 0 && p.timeSec < birim[ui].first().startSec + pay) add(birim[ui - 1])
+                    if (ui + 1 < birim.size && p.timeSec > birim[ui].first().endSec - pay) add(birim[ui + 1])
+                }.flatten()
                 if (s.timingToleranceSec > 0) {
                     fun near(g: List<Note>?) = g != null && g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents } &&
-                        group.none { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
+                        adaylar.none { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
                     // Rubato payındaki ölçüm değerlendirme dışıdır: ne sesli ne sessiz sayılır (paydadan da çıkar)
-                    if (p.timeSec < ref.startSec + s.timingToleranceSec && near(prev)) { atlanan++; continue }
-                    if (p.timeSec > ref.endSec - s.timingToleranceSec && near(next)) { atlanan++; continue }
+                    if (p.timeSec < ilk.startSec + pay && near(prev)) { atlanan++; continue }
+                    if (p.timeSec > son.endSec - pay && near(next)) { atlanan++; continue }
                 }
                 voiced++
-                val nearest = group.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }
-                val c = Pitch.centsOff(m, nearest.midi, s.forgiveOctave)
+                val c = adaylar.map { Pitch.centsOff(m, it.midi, s.forgiveOctave) }.minBy { abs(it) }
                 signed += c
-                sapmalar += c - offsetAt(p.timeSec)
-                if (abs(c - offsetAt(p.timeSec)) <= s.toleranceCents) hits++
+                val d = c - offsetAt(p.timeSec)
+                sapmalar += p.timeSec to d
+                if (abs(d) <= s.toleranceCents) hits++
             }
             if (s.enAzSesliSn > 0 && window.size >= 2) {
                 val dt = (window.last().timeSec - window.first().timeSec) / (window.size - 1)
-                if (sapmalar.size * dt < s.enAzSesliSn) { group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false) }; continue }
+                if (sapmalar.size * dt < s.enAzSesliSn) { tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo) }; continue }
             }
-            val acc = if (s.notaDuzeyinde) notaPuani(sapmalar, window.size - atlanan, s)
+            val merkez = merkezPerde(sapmalar.map { it.second }, s)
+            val acc = if (s.notaDuzeyinde) notaPuani(merkez, sapmalar.size, window.size - atlanan, s)
                 else hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
             val mean = if (voiced > 0) signed / voiced else null
             allSigned += signed; allSignedN += voiced
             totalWindow += window.size; totalVoiced += voiced
-            weighted += acc * ref.durationSec; totalWeight += ref.durationSec
-            val medyan = if (sapmalar.isEmpty()) null else sapmalar.sorted()[sapmalar.size / 2]
-            group.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size, medyanSapma = medyan) }
+            weighted += acc * sure; totalWeight += sure
+            tumNotalar.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size, medyanSapma = merkez, grup = grupNo) }
         }
 
         val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
@@ -277,22 +316,37 @@ object Scorer {
     }
 
     /**
-     * Nota düzeyinde puan (docs/GOREV-2-EK.md §2.5): notanın sesli karelerinin medyan sapması tolerans içindeyse
-     * nota doğrudur (1); tolerans ile iki katı arasında doğrusal azalır; ötesi 0. Kulak vibratolu sesi orta perdesinde
-     * duyar: vibratonun uçları ceza getirmez. Notanın söylenmeyen kısmı puanı orantılı düşürür.
+     * Görev 4: birimin merkez perdesi (cent, akort düşülmüş, işaretli). Giriş ve çıkış geçişleri (portamento) atılır:
+     * baştan ve sondan, ortancadan [GECIS_CENT]'ten uzak ölçümler. Kalan tutulan kısmın uçlardan %10 kırpılmış
+     * ortalaması alınır: vibrato ortalanır, tek tük yanlış ölçüm etkilemez. Ölçüm yoksa null.
      */
-    private fun notaPuani(sapmalar: List<Double>, pencere: Int, s: ScoringSettings): Double {
-        if (sapmalar.isEmpty()) return 0.0
-        val m = if (s.vibratoOrtalama) abs(sapmalar.average()) else abs(sapmalar.sorted()[sapmalar.size / 2])
-        // Sözleşme (docs/PUANLAMA.md): ≤ tolerans doğru (1); tolerans–hataCent sınır: 1'den 0,5'e doğrusal (sarı);
-        // ≥ hataCent yanlış (0, kırmızı). Karar eşiği 0,5: sınırdaki nota yanlış sayılmaz ama tam puan da almaz.
+    fun merkezPerde(sapmalar: List<Double>, s: ScoringSettings): Double? {
+        if (sapmalar.isEmpty()) return null
+        if (!s.notaDuzeyinde) return sapmalar.sorted()[sapmalar.size / 2]
+        val ortanca = sapmalar.sorted()[sapmalar.size / 2]
+        var a = 0; var b = sapmalar.size
+        while (a < b - 1 && abs(sapmalar[a] - ortanca) > GECIS_CENT) a++
+        while (b - 1 > a && abs(sapmalar[b - 1] - ortanca) > GECIS_CENT) b--
+        val tutulan = sapmalar.subList(a, b).sorted()
+        val k = tutulan.size / 10
+        val orta = tutulan.subList(k, tutulan.size - k)
+        return orta.average()
+    }
+
+    /**
+     * Nota (birim) puanı: merkez perde tolerans içindeyse 1; tolerans ile kırmızı eşiği arasında 1'den 0,5'e doğrusal
+     * (sarı); kırmızı eşiği ve ötesi 0. Notanın söylenmeyen kısmı puanı orantılı düşürür.
+     */
+    private fun notaPuani(merkez: Double?, sesli: Int, pencere: Int, s: ScoringSettings): Double {
+        if (merkez == null) return 0.0
+        val m = abs(merkez)
         val perde = when {
             m <= s.toleranceCents -> 1.0
             s.sertSinir -> (1.0 - (m - s.toleranceCents) / s.toleranceCents).coerceAtLeast(0.0)
             m >= s.hataCent -> 0.0
             else -> 1.0 - 0.5 * (m - s.toleranceCents) / (s.hataCent - s.toleranceCents)
         }
-        val ses = minOf(1.0, sapmalar.size / maxOf(1.0, s.minVoiced * pencere))
+        val ses = minOf(1.0, sesli / maxOf(1.0, s.minVoiced * pencere))
         return perde * ses
     }
 
