@@ -60,7 +60,8 @@ fun ResultScreen(vm: AppViewModel) {
     val piece = vm.piece ?: return
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
-    LaunchedEffect(r) { anim.animateTo(r.overall.toFloat(), tween(900)) }
+    // Halka sıfırdan dolar (giriş hareketi); değer yalnız Canvas çiziminde okunur, ekran her karede yeniden oluşturulmaz
+    LaunchedEffect(r) { anim.animateTo(r.overall.toFloat(), tween(Hareket.DOLUM, easing = Hareket.Vurgulu)) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
