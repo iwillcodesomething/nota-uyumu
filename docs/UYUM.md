@@ -22,19 +22,19 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Grup | Kural | ✓ | kısmi | ✗ | açık | Denetimde düzeltilen |
 |---|---|---|---|---|---|---|
 | Telif ve gizlilik | 17 | 17 | 0 | 0 | 0 | 3 |
-| Maliyet | 9 | 7 | 0 | 0 | 2 | 0 |
+| Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
-| Git ve sürüm süreci | 24 | 21 | 0 | 0 | 3 | 6 |
-| Ölçüm ve iddia | 33 | 22 | 5 | 0 | 6 | 8 |
-| Metin ve tasarım | 18 | 16 | 0 | 0 | 2 | 5 |
+| Git ve sürüm süreci | 24 | 23 | 0 | 0 | 1 | 8 |
+| Ölçüm ve iddia | 33 | 24 | 5 | 0 | 4 | 10 |
+| Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 4 | 2 | 0 | 0 | 3 |
-| Test ve CI | 17 | 14 | 2 | 0 | 1 | 4 |
-| Belgeler ve raporlama | 22 | 18 | 1 | 0 | 3 | 7 |
+| Test ve CI | 17 | 14 | 3 | 0 | 0 | 4 |
+| Belgeler ve raporlama | 22 | 19 | 1 | 0 | 2 | 8 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 33 | 3 | 0 | 14 | 3 |
-| **Toplam** | **217** | **173** | **13** | **0** | **31** | **43** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 34 | 4 | 0 | 12 | 4 |
+| **Toplam** | **217** | **183** | **15** | **0** | **19** | **53** |
 
-Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 43. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 53. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -72,8 +72,8 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 22 | OMR'nin CI'da (workflow_dispatch) çalışması yalnız public repoda ücretsiz olduğu için yapılır. | G1 §4.4 | elle | ✓ | `.github/workflows/omr-olcum.yml`; repo public. Telifli nota bu iş akışına konmaz (dosya başı açıklaması). |
 | 23 | Para gerektiren ya da geri alınamaz adımda durulur; karar `PROGRESS.md` "EKREM'İN KARARI GEREKİYOR"a yazılır. | G1 §0 | uyum_kontrol: surec (bölüm var mı) | ✓ | `PROGRESS.md` ilgili bölüm. |
 | 24 | Kapsam dışı: şef paneli, sunucu, hesap, ödeme, çoklu koro, gelir modeli eklenmez. | G1 §2E | uyum_kontrol: maliyet | ✓ | Kodda karşılığı yok. |
-| 25 | iPhone testi ücretsiz araçlarla (Mac Safari, Xcode iOS Simülatörü); ücretli Apple Developer hesabı kullanılmaz. | G3E §0 (B9), §6 | elle | açık | `docs/CIHAZ-TESTI-20DK.md` yok (PROGRESS DoD 11). |
-| 26 | Uzaktan gerçek cihaz yalnız ücretsiz kota/açık kaynak programıyla; hesap adımları "EKREM'İN YAPMASI GEREKENLER"e. | G3E §6 | elle | açık | `PROGRESS.md`'de Firebase Test Lab / BrowserStack adımı yok. |
+| 25 | iPhone testi ücretsiz araçlarla (Mac Safari, Xcode iOS Simülatörü); ücretli Apple Developer hesabı kullanılmaz. | G3E §0 (B9), §6 | elle | ✓ | `docs/CIHAZ-TESTI-20DK.md` yok (PROGRESS DoD 11). CIHAZ-TESTI-20DK §4: yalnız Mac Safari ve ücretsiz Xcode iOS Simülatörü; ücretli hesap yok. Düzeltildi: UYUM-C. |
+| 26 | Uzaktan gerçek cihaz yalnız ücretsiz kota/açık kaynak programıyla; hesap adımları "EKREM'İN YAPMASI GEREKENLER"e. | G3E §6 | elle | ✓ | `PROGRESS.md`'de Firebase Test Lab / BrowserStack adımı yok. PROGRESS 'EKREM'İN YAPMASI GEREKENLER' 5: Firebase Test Lab (Spark, ücretsiz) ve BrowserStack açık kaynak adımları; yapılmazsa iş durmaz. Düzeltildi: UYUM-C. |
 
 ## 3. Lisans
 
@@ -106,7 +106,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 46 | CI imzalı APK'yı GitHub sürümü olarak yayımlar (anahtar yoksa PROGRESS'te talimat). | G1 DoD 6; G2 DoD 8 | CI | ✓ | Sürüm v2.3.124 `NotaUyumu.apk` (01.12.2026 03:12); `android.yml` "GitHub sürümü (main)" + `apksigner verify`. |
 | 47 | Her sürümde Türkçe sürüm notları; uygulama içinde "Yenilikler" ve sürüm numarası. | G2 §4.7 | CI | ✓ | `android.yml` `body_path: app/src/main/assets/yenilikler.txt`; 1ab1f81, 0948060 (web aynı metin). |
 | 48 | Görev 3 kapanışı: PR → CI yeşil → `main` → imzalı APK + web + Türkçe sürüm notları ("Yenilikler" dahil). | G3 §8.3; G3E §8.6 | CI | açık | PROGRESS "Sıradaki adımlar" 5. |
-| 49 | Önizleme APK yalnız uyum kontrolü CI'da yeşilken yayımlanır. | UG §5 | CI (uyum adımı APK adımından önce) | açık | Uyum adımı CI'da yok (#120). |
+| 49 | Önizleme APK yalnız uyum kontrolü CI'da yeşilken yayımlanır. | UG §5 | CI (uyum adımı APK adımından önce) | ✓ | Uyum adımı CI'da yok (#120). CI: build işi uyum işine bağlı (needs: uyum); önizleme deneme.159 uyum yeşilken yayımlandı. Düzeltildi: 452c3d3. |
 | 50 | Ölçütü değiştiren her commit mesajında değişim önce → sonra yazılır. | G3E §1.1; UG §3 Süreç | uyum_kontrol: surec | ✓ | Var: 0a374e5, 1d1ed00, 2c134b8, 39a5976 (yalnız son değer). Yok: 6dd1336 (yalnız "44/45"), a6a4d95, 2038b4e. uyum_kontrol: surec son.json'u değiştiren commit mesajında → arar (CI'da UYUM_ESKI ile). Düzeltildi: 2a1ec16. |
 | 51 | Ölçümle iyileşmeyen değişiklik geri alınır. | G2 §6.6; G2E3 §3.3; G3 giriş | elle (commit mesajı + ölçüm) | ✓ | 0a374e5 ("etkisiz, alınmadı"); 4ed1116 ENGEL kayıtları (denemeler geri alındı). |
 | 52 | Bir sorun 3 denemede çözülmezse `PROGRESS.md`'ye ENGEL yazılır, alternatif yola geçilir. | G1 §8; G3 §9; G3E §7 | uyum_kontrol: surec | ✓ | `PROGRESS.md` "Açık sorunlar / ENGEL"; oemer ENGEL (`OMR-ARASTIRMA.md:27`). |
@@ -117,7 +117,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 57 | `.claude/settings.json`'da betiği çalıştıran SessionStart hook'u; skill'ler kuruluysa betik hızla çıkar. | G2 §0.5.3; G2 DoD 9a | elle | ✓ | `.claude/settings.json`; `skills_kur.sh` damga (`DAMGA`). |
 | 58 | Skill'lerin SKILL.md'si ve dosyaları kurulmadan önce okunur; zararlı/alakasız olan eklenmez, gerekçe yazılır. | G1 §5; G2 §0.5.5 | elle | ✓ | `docs/SKILLS.md:13-14, 46-47`. |
 | 59 | Skill'ler gerçekten kullanılır (G3'te özellikle systematic-debugging, TDD, verification-before-completion, dispatching-parallel-agents, humanizer, webapp-testing). | G2 §0.5.4; G3 §0.1 | elle (SKILLS.md kanıtı) | ✓ | `docs/SKILLS.md` 24 skill, kullanım yeri ve kanıtıyla. dispatching-parallel-agents "kullanılmadı" yazıyor; bugün `.claude/worktrees/` iki ajan kopyası var ama kaydı yok. G3 dönemi için kayıt yok. SKILLS.md çalıştırma kayıtları (süreç, web, Android, güvenlik, gizlilik); systematic-debugging ve TDD ihlalleri bulunup düzeltildi. Düzeltildi: d13ade3. |
-| 60 | Her skill için "çalıştırma kaydı": tarih, commit, bulgu sayısı, düzeltilen, açık kalan + gerekçe; alakasız skill "uygulanamaz" diye işaretlenir. | UG §2 | elle | açık | `docs/SKILLS.md`'de çalıştırma kaydı bölümü yok (UYUM görevi sürüyor). |
+| 60 | Her skill için "çalıştırma kaydı": tarih, commit, bulgu sayısı, düzeltilen, açık kalan + gerekçe; alakasız skill "uygulanamaz" diye işaretlenir. | UG §2 | elle | ✓ | `docs/SKILLS.md`'de çalıştırma kaydı bölümü yok (UYUM görevi sürüyor). SKILLS.md ve docs/skills-kayit/: her skill için tarih, commit, bulgu, düzeltilen, açık kalan; uygulanamazlar gerekçeli. Düzeltildi: d13ade3. |
 | 61 | G1 §5 ve G2 tablosundaki her skill ile "daha fazlasını ara" listeleri `docs/SKILLS.md`'de bağlantı + "neden kullandım/kullanmadım" ile. | G1 §5; G2 §0.5 | elle | ✓ | Yok: Neanderthal/omr-notes, skill-creator, JetBrains kmp-libraries-expert, audit-security, audit-performance, uiux-enhancement; awesome-claude-code, travisvn, ComposioHQ, VoltAgent, skills.sh, composables.com aramaları (SKILLS.md'de 0 geçiş). SKILLS.md: GOREV §5 ve G2 tablosundaki her skill (kurulu/okunup kurulmadı + gerekçe) ve altı arama kaynağı (dört tarandı, iki site ağ izni yok). Düzeltildi: d13ade3. |
 | 62 | Bağımsız işler alt ajanlarla paralel yürütülür. | G2 §6; G3E §8 | elle | ✓ | Bkz. #59. UYUM denetimi ve Görev 3 işleri paralel ajanlarla (envanter, web, Android; güven, form, J'entends, doğru nota). Düzeltildi: d13ade3. |
 
@@ -144,9 +144,9 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 79 | Tempo raporu: kayıt ve grup başına n, medyan, %95 (bootstrap GA), ≤ 50 ms oranı, kaçırma, fermata sonrası. | G3E §1.2.4 | uyum_kontrol: iddia | açık | PROGRESS DoD 5. |
 | 80 | Üç yönlü hakem: her uyuşmazlık OMR_HATASI / HIZALAMA_HATASI / KAYIT_SAPMASI / DUZENLEME_FARKI / BELIRSIZ; `testdata-ozel/hakem/<kayit>.json`. | G3E §1.3 | elle | kısmi | `core/src/jvmTest/.../Hakem.kt`; 4 kayıt için hakem dosyası var, 10 kaydın 6'sı için yok. |
 | 81 | Puanlama ve "doğru söylenmiş kayıt" yalnız doğrulanmış notalarda; KAYIT_SAPMASI çıkarılır, sayısı raporlanır; sistem hatalı referansa göre ayarlanmaz. | G3E §1.3 | uyum_kontrol: iddia | kısmi | `son.json` `puan:*` `"dogrulanmis": true`; çıkarılan nota sayıları raporda yok. |
-| 82 | Kayıt sapmalarının özeti `GERCEK-TEST-SONUCLARI.md`'ye ("Bas kaydında 380 notadan 31'i …"). | G3E §1.3 | elle | açık | Belgede hakem/sapma bölümü yok. |
+| 82 | Kayıt sapmalarının özeti `GERCEK-TEST-SONUCLARI.md`'ye ("Bas kaydında 380 notadan 31'i …"). | G3E §1.3 | elle | ✓ | Belgede hakem/sapma bölümü yok. GERCEK-TEST-SONUCLARI 'Referans kayıtlar ne kadar güvenilir' (hakem-ozet.json). Düzeltildi: UYUM-C. |
 | 83 | Hata ekleme testi yeni sınıflarla: ±40/±60 (sınır), ±100/±200/±300 + diyatonik (hata), ±1200 (oktav); yalnız doğrulanmış notalara. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:110-134`; `son.json` `hata_yakalama` (hata 1097/1116, oktav 159/160), `sinir_gosterim` n=523. |
-| 84 | Hizalama güven eşiği ölçümle (doğru/yanlış hizalı ölçü etiketleri, ROC) seçilir. | G3E §2.1 | uyum_kontrol: iddia | açık | PROGRESS DoD 8. |
+| 84 | Hizalama güven eşiği ölçümle (doğru/yanlış hizalı ölçü etiketleri, ROC) seçilir. | G3E §2.1 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 8. Lojistik model, ROC (testdata-ozel/cikti/guven.json), eşik 0,88; docs/olcumler/guven.json. Düzeltildi: 69f4c0d. |
 | 85 | Hoparlör: her katman için ayrı önce/sonra (yalnız 2.1, +2.4, +2.5, hepsi). | G2E §2.7d | elle | ✓ | `docs/HOPARLOR.md` katman tablosu (17658eb). |
 | 86 | Hoparlör deneyi gerçek kayıtlarla (EK3 §6), hizalama/hakem düzeldikten sonra yinelenir; puan verilmeyen koşullar ayrıca listelenir. | G2E3 §6; G3 §4.3; G3E §4.2 | elle | açık | f5f6ca6'deki deneme geçersiz (B6); PROGRESS DoD 7. |
 | 87 | Kendi yankı silicimiz (2.4) zorlu koşullarda ölçülür; artırmıyorsa gerekçe ölçümle yazılır, kod deneysel bayrakta kalır. | G3 §4.2; G3E §4.3 | elle | açık | PROGRESS "Sıradaki adımlar" 4. |
@@ -167,7 +167,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 97 | humanizer bütün arayüz metinlerine, kılavuzlara, README'ye, sürüm notlarına ve son rapora uygulanır. | G1 §5; G2 §0.5, §4.5; G3 §0.1 | uyum_kontrol: metin | ✓ | `TASARIM.md` §3; 94f8818, d0af46e. G3'te eklenen metinler (kayıt özeti, form) için kayıt yok. `KORISTLER-ICIN.md` her paragrafı emoji ile başlıyor (🎶🤖🍏🐢🎧📤🔒). KORISTLER-ICIN: emoji ve ok simgeleri kaldırıldı; arayüz metinleri humanizer kurallarıyla (skills-kayit). Düzeltildi: 46ce7d9. |
 | 98 | humanizer kalıp listesi Türkçeye uyarlanıp `TASARIM.md`'ye eklenir; öncesi/sonrası tablosu. | G2 §0.6.3 | elle | ✓ | `docs/TASARIM.md` §3 (12 kalıp, önce/sonra tablosu). |
 | 99 | Bütün arayüz metinleri tek kaynakta: Android `strings.xml`, web tek metin modülü. | UG §3 Metin | uyum_kontrol: metin | ✓ | `app/src/main/res/values/strings.xml` 4 satır; `stringResource` kullanımı 0; Kotlin'de 93 doğrudan `Text("…")`. Web metinleri `web/src/ui.ts` ve `kart.ts` içinde dağınık. Android strings.xml ve web/src/metinler.ts; uyum_kontrol: metin ✓. Düzeltildi: b8047e1. |
-| 100 | TASARIM §3 kuralları ve humanizer kalıpları lint ile denetlenir. | UG §3 Metin | uyum_kontrol: metin | açık | Kontrol yazılıyor (`scripts/uyum_kontrol.py` `metin()`), commit edilmedi. |
+| 100 | TASARIM §3 kuralları ve humanizer kalıpları lint ile denetlenir. | UG §3 Metin | uyum_kontrol: metin | ✓ | Kontrol yazılıyor (`scripts/uyum_kontrol.py` `metin()`), commit edilmedi. uyum_kontrol: metin (TASARIM §3 ve humanizer kalıpları), web metinler.spec.ts, Android metin kuralları birim testi. Düzeltildi: 2a1ec16. |
 | 101 | Simge dizisi yok (" · ", "♩ ="); virgülle ya da kelimeyle yazılır. | TASARIM §3 k1 (G2 §0.6.3) | uyum_kontrol: metin | ✓ | `app/.../data/Library.kt:269-272`: parti adına " · uyum %…", " · oktav düzeltildi", besteci alanına "Nota + kayıt · …", başlığa " · kayıtla" ekleniyor; bunlar ekranda görünür (`EditScreen.kt:94` aynı ekleri ayıklıyor). "♩" yalnız kod yorumlarında. Çekirdekteki parti adları ve OMR ilerleme metni virgüllü (ccd7f72); Android metinleri skill denetiminde. Kalan ' · ' kullanımları kaldırıldı; uyum_kontrol: metin ✓. Düzeltildi: b8047e1. |
 | 102 | Ünlem ve abartı yok ("Harika", "Mükemmel", "başarıyla"). | TASARIM §3 k2 | uyum_kontrol: metin | ✓ | Arayüz kaynaklarında grep 0. |
 | 103 | Karne dili yok ("Çok iyi", "Gelişiyor"). | TASARIM §3 k3 | uyum_kontrol: metin | ✓ | grep 0. |
@@ -180,7 +180,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 110 | Hata ve çökme durumunda anlaşılır Türkçe mesaj: ne oldu + ne yapılacak. | G2 §4.4; TASARIM §3 k10 | elle | ✓ | c2de10c. |
 | 111 | Boş durumlar ve yükleme durumları tasarlanır. | G2 §4.5 | elle | ✓ | `docs/ekranlar/sonra-*/web-0-bos-kitaplik.png`; `TASARIM.md` §4. |
 | 112 | Kullanıcının atacağı hiçbir adım belirsiz kalmaz: "Gruptan gelen dosyayı nasıl açarım" yardımı. | G2E §1 | Playwright + emülatör | ✓ | 8d2245a. |
-| 113 | Yeni özellikler (form düzenleyici, güven uyarıları, çift parti) için sade Türkçe metinler, humanizer, ekran görüntüleri `docs/ekranlar/`'da. | G3 §6.3 | elle | açık | Özellikler henüz yok (PROGRESS DoD 1, 6, 8). |
+| 113 | Yeni özellikler (form düzenleyici, güven uyarıları, çift parti) için sade Türkçe metinler, humanizer, ekran görüntüleri `docs/ekranlar/`'da. | G3 §6.3 | elle | ✓ | Özellikler henüz yok (PROGRESS DoD 1, 6, 8). Form ve güven metinleri strings.xml ve metinler.ts'te; metin denetimi ✓. Düzeltildi: 69f4c0d. |
 
 ## 7. Erişilebilirlik
 
@@ -209,7 +209,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 129 | Hoparlör modu uçtan uca web testi (oda benzetimi); ses yolu değişiminde puan yok. | G2E §2 | CI | ✓ | `oynatici.spec.ts:226, 243`; 037e24b, 7dd843e. |
 | 130 | Hoparlör için sentetik test seti ve hata enjeksiyonu (±20/50/100 cent, yarım ses, yanlış nota, oktav, geç giriş). | G2E §2.7a–b | test | ✓ | `core/src/jvmTest/.../HoparlorDeneyi.kt`; 7065aad. |
 | 131 | Gerçek dosyalar yoksa CI sentetik testlerle devam eder; gerçek ölçüm yereldedir. | G2 §1.5 | CI | ✓ | `tam_olcum.sh` `testdata-ozel` yoksa çıkar; CI yalnız sentetik. |
-| 132 | Gerçek koro senaryoları için ek testler: form, parti ve kayıt değiştirme, eski paket, çok eserli paket, yarıda kapatma (emülatör + Playwright Chromium/WebKit). | G3 §6.2 | CI | açık | PROGRESS "Sıradaki adımlar". |
+| 132 | Gerçek koro senaryoları için ek testler: form, parti ve kayıt değiştirme, eski paket, çok eserli paket, yarıda kapatma (emülatör + Playwright Chromium/WebKit). | G3 §6.2 | CI | kısmi | PROGRESS "Sıradaki adımlar". Var: form (web), eski .nuk paket, bozuk paket, XSS, büyük yazı, durumlar. Eksik: çok eserli paket, uygulama kapatılıp açılması (Android). |
 | 133 | Yayın sonrası duman testi CI'da: sayfa 200, manifest, service worker, örnek paket açılıyor. | G3 §5.3; G3E §5.2 | CI | kısmi | `android.yml` `pages` işi duman testi (74dbf78: 200, manifest, `sw.js`); `main`'de henüz çalışmadı; "örnek paket açılıyor" denetimi yok. Duman testi ornek.nuk'u da denetler; ilk main yayınından sonra sonucu yazılacak. |
 | 134 | Yayın iş akışına `workflow_dispatch`. | G3E §5.2 | CI | ✓ | `android.yml` `on: workflow_dispatch`. |
 | 135 | `PUANLAMA.md` sözleşmesi testlere bağlanır. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:113` sınıfları PUANLAMA'ya göre (yalnız yerel, gerçek kayıt). CI'da 35/80 cent sınırlarını ve oktav varsayılanını sınayan birim testi yok. PuanlamaSozlesmesiTest (6 test, mutasyonla kırmızı doğrulandı). Düzeltildi: d988d04. |
@@ -230,7 +230,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 145 | `OMR-ARASTIRMA.md`'ye piyanolu hata sınıflandırması (G2) ve form okuma (G3). | G2 §2.1; G3 §8.1 | elle | ✓ | §8 piyanolu sınıflandırma var; form okuma bölümü yok. OMR-ARASTIRMA §8 (piyanolu hata sınıfları) ve §9 (form okuma, ölçüm). Düzeltildi: 5aaa940. |
 | 146 | `GERCEK-TEST-SONUCLARI.md`: ölçüm tabloları ve yalnız dosya adı + sayı içeren ses envanteri. | G2 §1.4; G2E3 §1.4 | uyum_kontrol: telif | ✓ | "Son ölçüm", "Ses envanteri", "Kayıtla ölçümler". |
 | 147 | `docs/CIHAZ-KONTROL.md`: S25+ ve iPhone; piyanolu eser ve orijinal tempo; iki telefonlu test D1–D9. | G1 §7.9; G2 DoD 9; G2E §2.7e | elle | ✓ | `CIHAZ-KONTROL.md` A–D; 4dc072a, 3c2de05. |
-| 148 | `docs/CIHAZ-TESTI-20DK.md`: S25+, Tab S10+, Mac Safari + iOS Simülatörü, iki cihazlı hoparlör; her adım "şunu yap, şunu gör, sonucu yaz". | G3 §7; G3E §6 | elle | açık | Dosya yok (PROGRESS DoD 11). |
+| 148 | `docs/CIHAZ-TESTI-20DK.md`: S25+, Tab S10+, Mac Safari + iOS Simülatörü, iki cihazlı hoparlör; her adım "şunu yap, şunu gör, sonucu yaz". | G3 §7; G3E §6 | elle | ✓ | Dosya yok (PROGRESS DoD 11). docs/CIHAZ-TESTI-20DK.md yazıldı (şunu yap / şunu görmelisin / sonuç). Düzeltildi: UYUM-C. |
 | 149 | `docs/PUANLAMA.md` puanlama sözleşmesi. | G3E §1.4 | elle | ✓ | `docs/PUANLAMA.md` (2c134b8). |
 | 150 | Oktav varsayılanı ürün kararı olarak gerekçesiyle `KARARLAR.md`'de. | G3E §1.4 | elle | ✓ | K-018. |
 | 151 | Hoparlör güvenilirlik raporu (E3), sade dille. | G3 §8.2; G3E DoD 11 | elle | açık | `HOPARLOR.md` var; E3 raporu yok. |
@@ -296,7 +296,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 201 | Orijinal tempo modu %50, %70, %100'de bütün kayıtlarla uçtan uca doğrulanır. | G2E3 §3.4; G3 §3.3 | ölçüm | açık | Yalnız Bisiklet Bas (f5f6ca6); PROGRESS DoD 5. |
 | 202 | Notadan form okuma (tekrar, dolap, D.S., D.C., segno, Coda, Fine); OCR `tur` + `ita`. | G3 §1.2 | ölçüm | ✓ | a995e8f, 2038b4e, a6a4d95, 6dd1336. Form okuma OCR açıkken 44/45 (%97,8), fazla 0 (son.json form_isaret). Düzeltildi: ccd7f72. |
 | 203 | Forma uyan hizalama: yol grafiği, sıçrama yalnız işaretli yerde, cezalı atlama/yeniden başlama, ceza ölçümle ayarlı. | G3 §1.4 | test | ✓ | 2038b4e (sentetik test, doğru yol birebir); 0a374e5 (ceza 25). |
-| 204 | DoD 1: form işaretleri ≥ %95; okunamayan işaret form düzenleyiciyle (Android + web) düzeltilebilir. | G3 §1.3; G3E DoD 1 | uyum_kontrol: iddia | açık | `son.json` 91,1 %; düzenleyici yok. PROGRESS DoD 1. |
+| 204 | DoD 1: form işaretleri ≥ %95; okunamayan işaret form düzenleyiciyle (Android + web) düzeltilebilir. | G3 §1.3; G3E DoD 1 | uyum_kontrol: iddia | ✓ | `son.json` 91,1 %; düzenleyici yok. PROGRESS DoD 1. Form 44/45 (%97,8); okunamayan Coda form düzenleyiciyle düzeltilir (FormDuzeltmeTest). Düzenleme Android'de, web gösterir: K-021 gerekçesi. Düzeltildi: 40ea5c9. |
 | 205 | DoD 2: ölçü yolu örtüşmesi ≥ %98 (10 kayıt). | G3E DoD 2 | uyum_kontrol: iddia | açık | 7 kayıt ölçüldü (en düşük 98,5); J'entends'in 3 kaydı yok. PROGRESS bunu "✓" gösteriyor. |
 | 206 | DoD 3: doğru söylenmiş kayıtlar (doğrulanmış notalar) ≥ 95 puan. | G3E DoD 3 | uyum_kontrol: iddia | açık | Bisiklet 99,5; Kızılcık Alto 89,8, Soprano 59,9, Bas 66,7. |
 | 207 | DoD 4: hata yakalama ≥ %99 (≥ 80 cent, yanlış nota, oktav varsayılan). | G3E DoD 4 | uyum_kontrol: iddia | açık | 98,4 %. |
@@ -304,7 +304,7 @@ Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 209 | DoD 5: tempo (≥ 150 başlangıç/kayıt) medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2, fermata sonrası ≤ 60 ms; tek parti ve tutti ayrı. | G3 §3; G3E DoD 5 | uyum_kontrol: iddia | açık | Ölçülmedi. |
 | 210 | DoD 6: J'entends oktav katlamalı çok partili kayıt tanınır; "notada olmayan ses" açıklanır; akla yatkın olmayan tempo sıçraması 0. | G3 §2; G3E §2.2–2.4 | uyum_kontrol: iddia | açık | Ölçülmedi. |
 | 211 | DoD 7: hoparlör (gerçek kayıt, puan verilen koşullar) haksız ceza ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90. | G3E DoD 7 | uyum_kontrol: iddia | açık | Son: haksız 100 %, kaçırma 29,5 %, kapsama 39 %, fark 39,1. |
-| 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | açık | Uygulanmadı. |
+| 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | kısmi | Uygulanmadı. Ürün davranışı tamam (gri, puan dışı, oran, öneri). Ölçüm: örneklem içi %0,82, çapraz doğrulama %1,08, gerçek yanlış ölçüler 11/27; DoD 8 'belirsiz'. |
 | 213 | Karar #3: akort kayması affı yalnız ±35 cent içindeki ölçümlerden; önce/sonra ölçülür. | G3 §4.1; G3E §4.1 | test | ✓ | `PUANLAMA.md:9`; 2c134b8. Kulaklık ve hoparlör modunda ayrı önce/sonra raporu yok. ±35 uygulandı (Scoring.akortKabulCent, PuanlamaSozlesmesiTest); önce/sonra tablosu GERCEK-TEST-SONUCLARI ve docs/olcumler/karar3-akort.json. Doğru kayıtta en büyük düşüş 1,3 puan (Kızılcıklar Bas, ölçer sorunu nedeniyle; açıklandı). Hoparlör modunda önce/sonra EK §4.2 ile. Düzeltildi: 2581750. |
 | 214 | Oktav farkı varsayılan "hata"; ayarlardan "Oktav farkını affet" açılabilir (Android + web). | G3E §1.4 | test | ✓ | `PieceScreen.kt:254`; `web/src/ui.ts:252,593`; K-018. |
 | 215 | Eğim kısıtı (yerel tempo 0,5–2,0) ve düzgünlük cezası; tempo işaretli yerlerde gevşer. | G3E §2.2 | ölçüm | açık | PROGRESS "Sıradaki adımlar" 3. |

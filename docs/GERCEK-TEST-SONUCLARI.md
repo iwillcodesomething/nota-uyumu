@@ -196,3 +196,16 @@ Aynı kayıtlar, aynı hakem, yalnız akort penceresi farklı (kulaklık modu; `
 | Sınır (35–80 cent) sarı ya da kırmızı | 500/547 (%91,4) | 484/523 (%92,5) |
 
 Yorum: dar pencere sınırdaki sapmaları daha iyi gösteriyor ve oktav yakalamayı artırıyor. Doğru kayıtlarda puan en çok 1,3 puan (Kızılcıklar Bas) düştü. GOREV-3'ün "doğru kayıtta düşüş ≤ 1" hedefini yalnız bu kayıt 0,3 puan aşıyor. Bu kaydın düşük puanı zaten ölçerin arka plandaki seslere kaymasından geliyor (K-020). Karar #3 Ekrem tarafından onaylandığı için ±35 kalıyor. Hoparlör modunda önce/sonra ölçümü gerçek kayıtla hoparlör deneyi yeniden kurulunca (EK §4.2) eklenecek.
+
+## Referans kayıtlar ne kadar güvenilir (hakem, UYUM #82)
+
+Hakem, kayıttaki her notayı yazılı nota ile karşılaştırır (K-020). Puan yalnız "uyuyor" notalarda hesaplanır; kaydı söyleyenin farklı söylediği notalar ölçümden çıkarılır.
+
+| Kayıt | Nota | Uyuyor | Kaydı söyleyen farklı söylemiş | Hizalama kaymış | Okuma hatası | Belirsiz |
+|---|---|---|---|---|---|---|
+| Bisiklet, Bas | 126 | 123 | 0 | 2 | 0 | 1 |
+| Kızılcıklar, Alto | 300 | 268 | 15 | 16 | 0 | 1 |
+| Kızılcıklar, Soprano | 397 | 366 | 10 | 15 | 0 | 6 |
+| Kızılcıklar, Bas | 410 | 359 | 15 | 26 | 0 | 10 |
+
+Örnek: Kızılcıklar Bas kaydında 410 notadan 15'i notadan farklı söylenmiş. Okuma hatası (OMR) hiç yok; Kızılcıklar'ın doğru notası sayfadan gözle doğrulandı. "Hizalama kaymış" notalar güven puanının gri gösterdiği ölçülerde toplanıyor.

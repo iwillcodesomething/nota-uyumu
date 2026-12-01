@@ -270,7 +270,7 @@ SAYI = re.compile(r"(?<![\w.,/-])(\d+(?:[.,]\d+)?)\s*(puan|ms|%)|%\s*(\d+(?:[.,]
 def iddia():
     # Kaynaklar: son ölçüm, başlangıç (DoD tablosunun başlangıç sütunu), PDF okuma ölçüm geçmişi
     kaynaklar = []
-    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/gercek-test-gecmisi.json"):
+    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/gercek-test-gecmisi.json"):
         try:
             kaynaklar.append(json.load(open(os.path.join(KOK, k), encoding="utf-8")))
         except FileNotFoundError:
