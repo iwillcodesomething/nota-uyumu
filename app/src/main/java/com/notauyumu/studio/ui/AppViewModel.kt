@@ -288,6 +288,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val rep = ilerleme(); library.addPartRecording(p.entry.id, uri, null) { f, l -> rep(f, l) }
                 }
                 p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+                // Görev 4 B: ilk parti kaydı ortak ekseni kurdu; eser o kaydın zamanını izler
+                val (score, yazili) = withContext(Dispatchers.IO) { library.calinacak(p.entry.id) }
+                if (piece === p) {
+                    piece = LoadedPiece(p.entry, score, yazili).also { it.backing = p.backing }
+                    if (range.last > score.measures.size) range = 1..score.measures.size
+                }
+                if (prefs.tempoPercent != 100) updatePrefs(prefs.copy(tempoPercent = 100))
                 message = metin
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
@@ -303,6 +310,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         library.deletePartRecordings(p.entry.id)
         p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+        // Görev 4 B: eser ilk parti kaydının zamanını izliyorduysa notanın kendi zamanına döner
+        val (score, yazili) = library.calinacak(p.entry.id)
+        piece = LoadedPiece(p.entry, score, yazili).also { it.backing = p.backing }
+        if (range.last > score.measures.size) range = 1..score.measures.size
         message = m(R.string.parti_kayitlari_kaldirildi)
     }
 
@@ -372,12 +383,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             busy = true
             try {
-                val raw = withContext(Dispatchers.IO) { library.load(entry.id) }
-                val override = library.baseTempo(entry.id)
-                val yazili = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
-                // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır
-                val score = yazili.formaGoreAc()
+                // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır (Görev 4 B: parti kaydı eksen
+                // kurduysa o kaydın zamanıyla)
+                val (score, yazili) = withContext(Dispatchers.IO) { library.calinacak(entry.id) }
                 piece = LoadedPiece(entry, score, yazili)
+                // Görev 4 B: kayıtlı eser kayıttaki tempoda, %100 açılır (yavaşlatma ayarı başka eserden kalmasın)
+                if (prefs.tempoPercent != 100 && withContext(Dispatchers.IO) { library.hasRecording(entry.id, yazili) }) updatePrefs(prefs.copy(tempoPercent = 100))
                 val last = library.lastLine(entry.id)
                 lineId = score.voices.firstOrNull { it.id == last }?.id ?: (score.voices.firstOrNull() ?: score.lines.first()).id
                 range = 1..score.measures.size
@@ -405,10 +416,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         piece?.let { library.setLastLine(it.entry.id, id) }
     }
 
+    /** Görev 4 B: hangi tempo ve hızda çalındığı ("Kayıttaki tempo, %100" ya da "%80, 72 vuruş/dk"). */
+    private fun tempoMetni(p: LoadedPiece, yuzde: Int, partiKaydiVar: Boolean): String =
+        if (p.score.fromRecording || partiKaydiVar) m(R.string.kayittaki_tempo_yuzde, yuzde)
+        else m(R.string.tempo_yuzde_vurus, yuzde, (p.score.tempoBpm * yuzde / 100).roundToInt())
+
     /** Notadan okunamayan tempoyu eser için ayarlar (♩/dk). */
     fun setBaseTempo(bpm: Int) {
         val p = piece ?: return
         if (p.score.tempoBpm <= 0) return
+        // Görev 4 B: parti kaydı varsa eser kaydın zamanını izler; tempo elle değişirse kayıtlar eserle kayar
+        if (library.hasPartRecordings(p.entry.id)) return
         val clamped = bpm.coerceIn(30, 240).toDouble()
         library.setBaseTempo(p.entry.id, clamped)
         piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm), p.yazili.scaled(clamped / p.yazili.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
@@ -549,6 +567,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         report = null
         newRecord = false
         session = SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+            .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, partiTum.isNotEmpty()) }
         screen = Screen.Practice
         eng.start()
     }
@@ -931,6 +950,8 @@ class SessionView(
     val speakerMode: Boolean = false,
 ) {
     var now: Double = from - countIn
+    /** Görev 4 B: çalışma ekranında gösterilecek tempo ve hız. */
+    var tempoMetni: String = ""
     val raw = ArrayList<PitchSample>()
     val live = ArrayList<LiveSample>()
     /** Nota başına canlı isabet sayacı: (isabet, toplam). Anahtar: chordGroup. */
