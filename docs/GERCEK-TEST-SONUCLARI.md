@@ -33,16 +33,16 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 
 | Kayıt | Süre | Örnekleme | Eser | Maliyet (ikinci) | Tür | Partiler | Ton farkı | Ölçü yolu | Tempo (♩/dk) | Tempo değişimleri | Notada olmayan ses |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Bisiklet_Alto_C_al_s_ma.wav | 138 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.118 (0.350) | tutti, bir parti öne çıkarılmış | Alto · 3. porte | aynı | 7–77 | 131 | 7–7 yavaşlama ×0.71; 14–14 hızlanma ×1.24; 30–30 fermata/duraklama ×0.60; 31–31 hızlanma ×1.38; +15 | %1 |
-| Bisiklet_Bass_yeni.wav | 161 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.047 (0.200) | tek parti | Bas · 5. porte | aynı | 1–75 | 119 | 1–6 yavaşlama ×0.51; 8–9 hızlanma ×1.51; 11–11 yavaşlama ×0.78; 12–12 hızlanma ×1.51; +23 | %2 |
-| Bisiklet_Mezzo_C_al_s_ma.wav | 138 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.143 (0.304) | tutti, bir parti öne çıkarılmış | Mezzosoprano · 2. porte | aynı | 7–77 | 127 | 7–7 fermata/duraklama ×0.53; 12–12 hızlanma ×1.36; 14–14 hızlanma ×1.25; 16–16 hızlanma ×1.22; +16 | %1 |
-| Bisiklet_Soprano_C_al_s_ma.wav | 138 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.136 (0.299) | tutti, bir parti öne çıkarılmış | Soprano · 1. porte | aynı | 7–77 | 127 | 7–7 yavaşlama ×0.73; 10–10 yavaşlama ×0.82; 11–11 hızlanma ×1.41; 13–14 hızlanma ×1.22; +21 | %0 |
-| J_etends_le_moulin_-_Alto_Bas.m4a | 130 sn | 48000 Hz, 1 kanal | jentends_le_moulin | 0.212 (0.406) | birkaç parti | 2. porte, 3. porte | aynı | 1–6, 10–29, 57–83, 57–97 | 100 | 2–3 yavaşlama ×0.71; 5–5 yavaşlama ×0.71; 11–12 yavaşlama ×0.63; 13–13 hızlanma ×1.31; +12 | %15 |
-| Jentends_le_moulin_soprano-tenor.m4a | 130 sn | 48000 Hz, 1 kanal | jentends_le_moulin | 0.247 (0.414) | tek parti | 2. porte | aynı | 9–17, 10–44, 72–90, 63–95, 32–34 | 104 | 11–11 yavaşlama ×0.69; 12–12 hızlanma ×1.27; 14–14 hızlanma ×1.59; 15–15 yavaşlama ×0.65; +20 | %19 |
-| K_z_lc_k_-_Alto.m4a | 134 sn | 48000 Hz, 1 kanal | k_z_lc_klar_oldu_mu_1 | 0.217 (0.338) | tek parti | Alto · 2. porte | aynı | 1–13, 6–18, 14–18, 6–13, 6–18, 14–16, 20–23, 1 | 137 | 1–5 yavaşlama ×0.60; 8–8 hızlanma ×1.16; 12–12 hızlanma ×1.16; 6–6 hızlanma ×1.18; +5 | %8 |
-| K_z_lc_k_-_Soprano.m4a | 133 sn | 48000 Hz, 1 kanal | k_z_lc_klar_oldu_mu_1 | 0.209 (0.365) | tek parti | Soprano · 1. porte | aynı | 1–4, 3–13, 6–18, 14–18, 6–13, 6–18, 14–17, 21–25, 18 | 142 | 5–6 yavaşlama ×0.72; 8–8 hızlanma ×1.15; 18–18 yavaşlama ×0.84; 8–8 hızlanma ×1.15; +4 | %3 |
-| K_z_lc_klar_Bass_F_rat.mp3 | 125 sn | 48000 Hz, 2 kanal | k_z_lc_klar_oldu_mu_1 | 0.311 (0.453) | tek parti | Bas · 4. porte | aynı | 1–4, 1–3, 5–13, 6–17, 13–17, 6–13, 6–23, 4–5 | 148 | 6–6 hızlanma ×1.19; 6–6 fermata/duraklama ×0.53; 8–8 hızlanma ×1.23; 8–8 hızlanma ×1.18; +4 | %5 |
-| jentends_le_moulin.mp3 | 132 sn | 44100 Hz, 2 kanal | jentends_le_moulin | 0.159 (0.342) | parti + piyano | 2. porte, 3. porte, Piyano · sağ el, Piyano · sol el | aynı | 1–95 | 95 | 5–5 yavaşlama ×0.83; 6–11 hızlanma ×1.71; 13–13 hızlanma ×1.31; 15–15 hızlanma ×1.15; +14 | %25 |
+| Bisiklet_Alto_C_al_s_ma.wav | 138 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.118 (0.350) | tutti, bir parti öne çıkarılmış | Alto · 3. porte | aynı | 7–77 | 132 | 30–30 fermata/duraklama ×0.57; 34–41 yavaşlama ×0.83; 54–55 hızlanma ×1.35; 65–65 fermata/duraklama ×0.58; +1 | %1 |
+| Bisiklet_Bass_yeni.wav | 161 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.047 (0.200) | tek parti | Bas · 5. porte | aynı | 1–75 | 116 | 1–6 yavaşlama ×0.54; 8–9 hızlanma ×1.55; 15–19 hızlanma ×1.47; 27–30 hızlanma ×1.25; +7 | %2 |
+| Bisiklet_Mezzo_C_al_s_ma.wav | 138 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.143 (0.304) | tutti, bir parti öne çıkarılmış | Mezzosoprano · 2. porte | aynı | 7–77 | 131 | 7–7 fermata/duraklama ×0.52; 30–30 fermata/duraklama ×0.56; 31–32 hızlanma ×1.24; 34–40 yavaşlama ×0.83; +4 | %1 |
+| Bisiklet_Soprano_C_al_s_ma.wav | 138 sn | 32000 Hz, 2 kanal | Bisiklet_SSATB | 0.136 (0.299) | tutti, bir parti öne çıkarılmış | Soprano · 1. porte | aynı | 7–77 | 130 | 11–13 hızlanma ×1.19; 22–22 fermata/duraklama ×0.56; 22–27 hızlanma ×1.26; 34–40 yavaşlama ×0.84 | %0 |
+| J_etends_le_moulin_-_Alto_Bas.m4a | 130 sn | 48000 Hz, 1 kanal | jentends_le_moulin | 0.212 (0.406) | birkaç parti | 2. porte, 3. porte | aynı | 1–6, 10–29, 57–83, 57–97 | 97 | 2–4 yavaşlama ×0.75; 11–12 yavaşlama ×0.72; 66–68 hızlanma ×1.45; 67–68 hızlanma ×1.83; +3 | %14 |
+| Jentends_le_moulin_soprano-tenor.m4a | 130 sn | 48000 Hz, 1 kanal | jentends_le_moulin | 0.247 (0.414) | tek parti | 2. porte | aynı | 9–17, 10–44, 72–90, 63–95, 32–34 | 103 | 29–40 hızlanma ×1.51; 72–74 hızlanma ×1.30; 73–74 hızlanma ×1.41; 84–90 hızlanma ×1.45; +3 | %17 |
+| K_z_lc_k_-_Alto.m4a | 134 sn | 48000 Hz, 1 kanal | k_z_lc_klar_oldu_mu_1 | 0.217 (0.338) | tek parti | Alto · 2. porte | aynı | 1–13, 6–18, 14–18, 6–13, 6–18, 14–16, 20–23, 1 | 137 | 1–5 yavaşlama ×0.65; 21–1 yavaşlama ×0.63 | %7 |
+| K_z_lc_k_-_Soprano.m4a | 133 sn | 48000 Hz, 1 kanal | k_z_lc_klar_oldu_mu_1 | 0.209 (0.365) | tek parti | Soprano · 1. porte | aynı | 1–4, 3–13, 6–18, 14–18, 6–13, 6–18, 14–17, 21–25, 18 | 141 | 5–6 yavaşlama ×0.77; 21–23 yavaşlama ×0.61 | %3 |
+| K_z_lc_klar_Bass_F_rat.mp3 | 125 sn | 48000 Hz, 2 kanal | k_z_lc_klar_oldu_mu_1 | 0.311 (0.453) | tek parti | Bas · 4. porte | aynı | 1–4, 1–3, 5–13, 6–17, 13–17, 6–13, 6–23, 4–5 | 146 | 6–6 fermata/duraklama ×0.55; 18–4 yavaşlama ×0.70 | %5 |
+| jentends_le_moulin.mp3 | 132 sn | 44100 Hz, 2 kanal | jentends_le_moulin | 0.159 (0.342) | parti + piyano | 2. porte, 3. porte, Piyano · sağ el, Piyano · sol el | aynı | 1–95 | 94 | 6–12 hızlanma ×1.59; 31–40 hızlanma ×1.62; 45–50 hızlanma ×1.56; 67–68 hızlanma ×1.75; +2 | %20 |
 
 ## Kayıtla ölçümler (Ek görev 3 §2)
 
@@ -50,9 +50,9 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 
 | Eser | Kayıt sayısı | Parti: duyulmayan oran (kapsanan nota) |
 |---|---|---|
-| Bisiklet_SSATB | 4 | Soprano · 1. porte %3.2 (125), Mezzosoprano · 2. porte %2.6 (114), Alto · 3. porte %3.3 (122), Tenor · 4. porte %22.7 (207), Bas · 5. porte %0.8 (128) |
-| jentends_le_moulin | 3 | 2. porte %9.1 (296), 3. porte %12.1 (322) |
-| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %19.1 (136), Alto · 2. porte %5.6 (90), Bas · 4. porte %19.0 (142) |
+| Bisiklet_SSATB | 4 | Soprano · 1. porte %3.2 (125), Mezzosoprano · 2. porte %2.6 (114), Alto · 3. porte %3.3 (122), Tenor · 4. porte %23.7 (207), Bas · 5. porte %0.8 (128) |
+| jentends_le_moulin | 3 | 2. porte %12.8 (296), 3. porte %13.0 (322) |
+| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %21.3 (136), Alto · 2. porte %3.3 (90), Bas · 4. porte %14.1 (142) |
 
 **b) Elle düzeltme yükü.** "Eser Hazırla" akışı başsız: PDF → OMR → kayıtla eşleme → öneriler. Doğru notanın kapsadığı ölçülerde okunan her nota doğru notayla karşılaştırılır. *Tek dokunuş*: uygulamanın önerisi doğru perde; *otomatik*: kayıt bütün partiyi oktav kaydırarak düzeltti; *elle*: öneri yok/yanlış, eksik ya da fazla nota. Hedef: elle ≤ %1.
 
@@ -61,3 +61,104 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 | Bisiklet_SSATB | 1-32 | 316 | 313 | 0 | 0 | 3 | %0.95 |
 | jentends_le_moulin | 1-20,86-97 | 202 | 202 | 0 | 0 | 0 | %0.00 |
 | k_z_lc_klar_oldu_mu_1 | 1-26 | 517 | 517 | 0 | 0 | 0 | %0.00 |
+
+## Tempo haritası gerçek kayıtta (Ek görev 3 §3, DoD 4)
+
+Doğru cevap iki bağımsız yöntemle bulundu ve yalnız ikisinin uyuştuğu anlar sayıldı: spektral akı tepesi ve perde izinde sessizlikten sonra başlayan ses (50 ms içinde). Bağlı (legato) perde geçişleri, kayarak girişler ve vibrato başlangıcı belirsiz kıldığı için doğru cevaba alınmadı. Bölümler tempo haritasından seçildi: düz tempolu 8 ölçü, yavaşlama/hızlanma bölümü, fermata/duraklama ve sonrası; *tüm*: kaydın tamamı. Hata: her doğru başlangıca en yakın nota başlangıcı (en çok 500 ms). Bölüm görüntüleri (spektrogram + işaretler) `testdata-ozel/cikti/tempo/` altında gözle incelendi. Hedef: medyan ≤ 60 ms, %95 ≤ 150 ms.
+
+| Bölüm | Grup | Başlangıç | Medyan | %95 | 50 ms içinde |
+|---|---|---|---|---|---|
+| degisim | hepsi | 17 | 60 ms | 500 ms | %47 |
+| degisim | tek/birkaç parti | 12 | 251 ms | 500 ms | %25 |
+| degisim | tek/birkaç parti, aynı düzenleme | 10 | 106 ms | 500 ms | %30 |
+| degisim | tutti/piyanolu | 5 | 2 ms | 4 ms | %100 |
+| degisim | tutti/piyanolu, aynı düzenleme | 4 | 1 ms | 2 ms | %100 |
+| duz | hepsi | 37 | 19 ms | 251 ms | %65 |
+| duz | tek/birkaç parti | 21 | 13 ms | 251 ms | %76 |
+| duz | tek/birkaç parti, aynı düzenleme | 13 | 12 ms | 71 ms | %69 |
+| duz | tutti/piyanolu | 16 | 28 ms | 160 ms | %50 |
+| duz | tutti/piyanolu, aynı düzenleme | 13 | 60 ms | 160 ms | %38 |
+| fermata | hepsi | 4 | 17 ms | 43 ms | %75 |
+| fermata | tek/birkaç parti | 2 | 17 ms | 17 ms | %50 |
+| fermata | tek/birkaç parti, aynı düzenleme | 0 | — | — | — |
+| fermata | tutti/piyanolu | 2 | 0 ms | 0 ms | %100 |
+| fermata | tutti/piyanolu, aynı düzenleme | 2 | 0 ms | 0 ms | %100 |
+| fermata sonrası | hepsi | 1 | 17 ms | 17 ms | %100 |
+| tum | hepsi | 368 | 22 ms | 500 ms | %68 |
+| tum | tek/birkaç parti | 262 | 29 ms | 500 ms | %63 |
+| tum | tek/birkaç parti, aynı düzenleme | 123 | 35 ms | 500 ms | %58 |
+| tum | tutti/piyanolu | 106 | 9 ms | 163 ms | %80 |
+| tum | tutti/piyanolu, aynı düzenleme | 69 | 17 ms | 216 ms | %74 |
+
+| Kayıt | Grup | Bölüm (ölçü) | Başlangıç | Medyan | %95 | 50 ms içinde |
+|---|---|---|---|---|---|---|
+| Bisiklet_Alto_C_al_s_ma.wav | tutti/piyanolu | duz (21–28) | 8 | 73 ms | 160 ms | %25 |
+| Bisiklet_Alto_C_al_s_ma.wav | tutti/piyanolu | degisim (33–36) | 1 | 1 ms | 1 ms | %100 |
+| Bisiklet_Alto_C_al_s_ma.wav | tutti/piyanolu | fermata (29–32) | 0 | — | — | — |
+| Bisiklet_Alto_C_al_s_ma.wav | tutti/piyanolu | tum (7–77) | 24 | 28 ms | 216 ms | %58 |
+| Bisiklet_Bass_yeni.wav | tek/birkaç parti | duz (66–73) | 1 | 3 ms | 3 ms | %100 |
+| Bisiklet_Bass_yeni.wav | tek/birkaç parti | degisim (1–4) | 1 | 12 ms | 12 ms | %100 |
+| Bisiklet_Bass_yeni.wav | tek/birkaç parti | tum (1–75) | 9 | 12 ms | 431 ms | %56 |
+| Bisiklet_Mezzo_C_al_s_ma.wav | tutti/piyanolu | duz (57–64) | 3 | 3 ms | 3 ms | %67 |
+| Bisiklet_Mezzo_C_al_s_ma.wav | tutti/piyanolu | degisim (30–33) | 3 | 2 ms | 2 ms | %100 |
+| Bisiklet_Mezzo_C_al_s_ma.wav | tutti/piyanolu | fermata (29–32) | 0 | — | — | — |
+| Bisiklet_Mezzo_C_al_s_ma.wav | tutti/piyanolu | tum (7–77) | 23 | 8 ms | 89 ms | %83 |
+| Bisiklet_Soprano_C_al_s_ma.wav | tutti/piyanolu | duz (42–49) | 2 | 6 ms | 6 ms | %50 |
+| Bisiklet_Soprano_C_al_s_ma.wav | tutti/piyanolu | degisim (10–13) | 0 | — | — | — |
+| Bisiklet_Soprano_C_al_s_ma.wav | tutti/piyanolu | fermata (21–24) | 2 | 0 ms | 0 ms | %100 |
+| Bisiklet_Soprano_C_al_s_ma.wav | tutti/piyanolu | tum (7–77) | 22 | 13 ms | 56 ms | %82 |
+| J_etends_le_moulin_-_Alto_Bas.m4a (farklı düzenleme) | tek/birkaç parti | duz (81–61) | 6 | 6 ms | 27 ms | %83 |
+| J_etends_le_moulin_-_Alto_Bas.m4a (farklı düzenleme) | tek/birkaç parti | degisim (1–4) | 2 | 500 ms | 500 ms | %0 |
+| J_etends_le_moulin_-_Alto_Bas.m4a (farklı düzenleme) | tek/birkaç parti | fermata (94–97) | 1 | 500 ms | 500 ms | %0 |
+| J_etends_le_moulin_-_Alto_Bas.m4a (farklı düzenleme) | tek/birkaç parti | tum (1–97) | 63 | 29 ms | 500 ms | %63 |
+| Jentends_le_moulin_soprano-tenor.m4a (farklı düzenleme) | tek/birkaç parti | duz (75–82) | 2 | 19 ms | 19 ms | %100 |
+| Jentends_le_moulin_soprano-tenor.m4a (farklı düzenleme) | tek/birkaç parti | degisim (28–31) | 0 | — | — | — |
+| Jentends_le_moulin_soprano-tenor.m4a (farklı düzenleme) | tek/birkaç parti | fermata (94–33) | 1 | 17 ms | 17 ms | %100 |
+| Jentends_le_moulin_soprano-tenor.m4a (farklı düzenleme) | tek/birkaç parti | tum (9–34) | 76 | 19 ms | 500 ms | %70 |
+| K_z_lc_k_-_Alto.m4a | tek/birkaç parti | duz (13–15) | 3 | 12 ms | 12 ms | %67 |
+| K_z_lc_k_-_Alto.m4a | tek/birkaç parti | degisim (1–4) | 4 | 500 ms | 500 ms | %0 |
+| K_z_lc_k_-_Alto.m4a | tek/birkaç parti | tum (1–1) | 50 | 45 ms | 500 ms | %50 |
+| K_z_lc_k_-_Soprano.m4a | tek/birkaç parti | duz (17–6) | 9 | 13 ms | 64 ms | %67 |
+| K_z_lc_k_-_Soprano.m4a | tek/birkaç parti | degisim (4–7) | 5 | 60 ms | 106 ms | %40 |
+| K_z_lc_k_-_Soprano.m4a | tek/birkaç parti | tum (1–18) | 58 | 27 ms | 244 ms | %64 |
+| K_z_lc_klar_Bass_F_rat.mp3 | tek/birkaç parti | duz (7–6) | 0 | — | — | — |
+| K_z_lc_klar_Bass_F_rat.mp3 | tek/birkaç parti | degisim (17–20) | 0 | — | — | — |
+| K_z_lc_klar_Bass_F_rat.mp3 | tek/birkaç parti | fermata (17–8) | 0 | — | — | — |
+| K_z_lc_klar_Bass_F_rat.mp3 | tek/birkaç parti | tum (1–5) | 6 | 35 ms | 139 ms | %67 |
+| jentends_le_moulin.mp3 (farklı düzenleme) | tutti/piyanolu | duz (17–24) | 3 | 6 ms | 6 ms | %100 |
+| jentends_le_moulin.mp3 (farklı düzenleme) | tutti/piyanolu | degisim (5–8) | 1 | 6 ms | 6 ms | %100 |
+| jentends_le_moulin.mp3 (farklı düzenleme) | tutti/piyanolu | tum (1–95) | 37 | 7 ms | 72 ms | %92 |
+
+## Puanlama gerçek kayıtlarla (Ek görev 3 §5)
+
+Tek partili ve notada olmayan ses içermeyen kayıtlar, uygulamanın puanlama zinciriyle (perde izleyici → puanlayıcı) "korist söylüyormuş gibi" puanlandı. Hata enjeksiyonu: kaydın kendisinde notaların bölgesel olarak perde kaydırılması (süre korunarak). Hedef: doğru kayıt ≥ 95 puan; hatalı notaların ≥ %99'u yanlış sayılsın. ±50 cent tolerans (±35) sınırındadır; oktav, ürünün kuralı gereği affedilir (af kapalıyken ayrıca verildi). *Orijinal tempo*: kayıt perdesi korunarak yavaşlatılıp nota aynı oranla ölçeklendiğinde puan.
+
+| Kayıt | Parti | Puan | Nota | Ceza alan notaların nedeni | %70 tempoda | %50 tempoda | Yakalanan: +100 / −100 / +300 | ±50 | Oktav (af kapalı) |
+|---|---|---|---|---|---|---|---|---|---|
+| Bisiklet_Bass_yeni.wav | Bas · 5. porte | 99.0 | 126 | diğer 1, vibrato 1 | 99.1 | 99.1 | 40/40 / 40/40 / 40/40 | 12/40, 11/40 | 0/40 (39/40) |
+| K_z_lc_k_-_Alto.m4a | Alto · 2. porte | 65.8 | 300 | kısa/ünsüz 3, diğer 6, kayıt notadan farklı 27, akort kayması 3, portamento 10, vibrato 16 | 74.3 | 77.9 | 11/40 / 19/40 / 14/40 | 4/40, 7/40 | 0/40 (16/40) |
+| K_z_lc_k_-_Soprano.m4a | Soprano · 1. porte | 57.8 | 392 | kısa/ünsüz 15, diğer 11, kayıt notadan farklı 40, akort kayması 3, portamento 8, vibrato 32 | 58.4 | 57.7 | 10/40 / 15/40 / 12/40 | 8/40, 4/40 | 1/40 (19/40) |
+| K_z_lc_klar_Bass_F_rat.mp3 | Bas · 4. porte | 58.2 | 380 | kısa/ünsüz 16, diğer 3, kayıt notadan farklı 50, akort kayması 8, portamento 17, vibrato 18 | 67.8 | 68.2 | 16/40 / 14/40 / 10/40 | 8/40, 7/40 | 1/40 (18/40) |
+
+**Kızılcık kayıtları puanlamanın değil hizalamanın sınırını gösteriyor.** Kayıtlar kıtaları dolaplar ve D.S. ile çok kez tekrarlıyor; kaydın notaya zaman eşlemesi yer yer kayıyor (ses envanterindeki ölçü yolu). Kanıt: zaten doğru sayılan notalar bir yarım ses kaydırıldığında bile yalnız %25–48'i yanlış sayılıyor; kaydırılan ses bölgesi puanlanan notayla örtüşmüyor. Sesler temiz (enerjinin %88–94'ü sesin bölgesinde, arka plan yok). Temiz hizalanan Bisiklet Bas kaydında iki hedef de tutuyor.
+
+## Hoparlör deneyi gerçek kayıtlarla (Ek görev 3 §6)
+
+Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş kopyası (+100, −100, +300 cent). Hoparlörden çalan: öbür partilerin gerçek kayıtları, koristin zaman eksenine gerilmiş. Telefon, oda ve kalibrasyon sentetik deneydekiyle aynı. Karşılaştırma: aynı söyleyişin kulaklıkla kararı.
+
+| Korist | Koşul | Haksız ceza | Yanlışı doğru sayma (hoparlör kaynaklı) | Kapsama | Puan farkı | Ürün puan veriyor |
+|---|---|---|---|---|---|---|
+| K_z_lc_k_-_Alto.m4a | sessiz oda, hoparlör kısık | %58 (31) | %3 (%4) | %41 | 7.0 | evet |
+| K_z_lc_k_-_Alto.m4a | oda, hoparlör orta | %100 (27) | %0 (%0) | %39 | 22.1 | evet |
+| K_z_lc_k_-_Alto.m4a | oda, hoparlör yüksek | %100 (27) | %0 (%0) | %39 | 22.2 | evet |
+| K_z_lc_k_-_Alto.m4a | yankılı salon, orta | %100 (27) | %0 (%0) | %39 | 22.1 | evet |
+| K_z_lc_k_-_Alto.m4a | yankılı salon, yüksek | %100 (27) | %0 (%0) | %39 | 22.2 | hayır (2.9) |
+| K_z_lc_k_-_Alto.m4a | gürültülü oda | %100 (27) | %0 (%0) | %39 | 22.1 | hayır (2.9) |
+| K_z_lc_k_-_Soprano.m4a | sessiz oda, hoparlör kısık | %45 (85) | %30 (%10) | %67 | 7.0 | evet |
+| K_z_lc_k_-_Soprano.m4a | oda, hoparlör orta | %68 (78) | %18 (%0) | %62 | 24.8 | evet |
+| K_z_lc_k_-_Soprano.m4a | oda, hoparlör yüksek | %92 (76) | %6 (%0) | %60 | 39.1 | evet |
+| K_z_lc_k_-_Soprano.m4a | yankılı salon, orta | %73 (78) | %18 (%0) | %62 | 29.2 | evet |
+| K_z_lc_k_-_Soprano.m4a | yankılı salon, yüksek | %93 (75) | %0 (%0) | %59 | 39.1 | hayır (2.9) |
+| K_z_lc_k_-_Soprano.m4a | gürültülü oda | %78 (78) | %16 (%0) | %62 | 32.0 | hayır (2.9) |
+
+**Bu deney geçerli bir ölçüm sayılmaz.** Kulaklıklı temel ölçümde bile korist 38–39 puan alıyor, doğru söylenen notaların yalnız %55–57'si doğru sayılıyor: Kızılcık'taki hizalama sorunu hem koristin hem hoparlörden çalan gerilmiş kayıtların zamanını bozuyor; hedefi bilen değerlendirici yanlış anda yanlış perdeleri dışlıyor. Gerçek kayıtla hoparlör ölçümü, iyi hizalanan ayrı parti kayıtlarıyla (ör. Bisiklet'in her partisinin tek başına kaydı) yinelenmeli. Ürünün hoparlör kararları sentetik deneye dayanıyor (`docs/HOPARLOR.md`).

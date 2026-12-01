@@ -265,6 +265,10 @@ def ek3_olcumler():
             ned = ", ".join(f"{a} {b}" for a, b in k["cezaNedenleri"].items()) or "—"
             L.append(f"| {k['kayit']} | {k['parti']} | {k['puan']:.1f} | {k['nota']} | {ned} | {tp.get('70', 0):.1f} | {tp.get('50', 0):.1f} | "
                      f"{f('+100')} / {f('-100')} / {f('+300')} | {f('+50')}, {f('-50')} | {y['oktav'][0]}/{y['oktav'][1]} ({y['oktav'][2]}/{y['oktav'][1]}) |")
+        L += ["", "**Kızılcık kayıtları puanlamanın değil hizalamanın sınırını gösteriyor.** Kayıtlar kıtaları dolaplar ve D.S. ile çok kez "
+              "tekrarlıyor; kaydın notaya zaman eşlemesi yer yer kayıyor (ses envanterindeki ölçü yolu). Kanıt: zaten doğru sayılan notalar "
+              "bir yarım ses kaydırıldığında bile yalnız %25–48'i yanlış sayılıyor; kaydırılan ses bölgesi puanlanan notayla örtüşmüyor. "
+              "Sesler temiz (enerjinin %88–94'ü sesin bölgesinde, arka plan yok). Temiz hizalanan Bisiklet Bas kaydında iki hedef de tutuyor."]
     if "hoparlor" in d:
         L += ["", "## Hoparlör deneyi gerçek kayıtlarla (Ek görev 3 §6)", "",
               "Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş kopyası (+100, −100, +300 cent). Hoparlörden çalan: "
@@ -274,6 +278,11 @@ def ek3_olcumler():
         for r in d["hoparlor"]:
             L.append(f"| {r['korist']} | {r['kosul']} | {pc(r['haksiz'])} ({r['dogruNota']}) | {pc(r['yanlisDogru'])} ({pc(r['yanlisDogruHoparlor'])}) | "
                      f"{pc(r['kapsama'])} | {r['puanFarki']:.1f} | {'hayır (2.9)' if r['puanYok'] else 'evet'} |")
+        L += ["", "**Bu deney geçerli bir ölçüm sayılmaz.** Kulaklıklı temel ölçümde bile korist 38–39 puan alıyor, doğru söylenen notaların "
+              "yalnız %55–57'si doğru sayılıyor: Kızılcık'taki hizalama sorunu hem koristin hem hoparlörden çalan gerilmiş kayıtların zamanını "
+              "bozuyor; hedefi bilen değerlendirici yanlış anda yanlış perdeleri dışlıyor. Gerçek kayıtla hoparlör ölçümü, iyi hizalanan ayrı "
+              "parti kayıtlarıyla (ör. Bisiklet'in her partisinin tek başına kaydı) yinelenmeli. Ürünün hoparlör kararları sentetik deneye dayanıyor "
+              "(`docs/HOPARLOR.md`)."]
     return L
 
 
