@@ -308,4 +308,59 @@ class UcuncuUcTest {
         log("hoparlör değerlendirici: 30 sn ses $ms ms (gerçek zaman oranı %.3f), kalibrasyon gecikmesi %.3f sn".format(ms / 30000.0, kal.gecikmeSn))
         assertTrue("gerçek zaman oranı ${ms / 30000.0}", ms < 30000 * 0.5)
     }
+
+    /**
+     * K-024: Eşliksiz söyle uçtan uca, enjekte sesle. Kulaklık takılı değilken Söyle soru gösterir; "Eşliksiz söyle"
+     * seçilince yalnız başlangıç notası çalar, sonra motor sessiz çalışır. Mikrofon yerine bas partisini doğru söyleyen
+     * enjekte ses verilir; oturum normal puanlanır (sonuç ekranı, yüksek puan).
+     */
+    @Test fun t18_esliksizSoyleUctanUca() {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        ins.uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val app = ctx.applicationContext as android.app.Application
+        lateinit var vm: com.notauyumu.studio.ui.AppViewModel
+        fun <T> ana(f: () -> T): T { var r: T? = null; ins.runOnMainSync { r = f() }; @Suppress("UNCHECKED_CAST") return r as T }
+        fun bekle(sn: Int, kosul: () -> Boolean): Boolean {
+            val t0 = System.currentTimeMillis()
+            while (System.currentTimeMillis() - t0 < sn * 1000L) { if (ana(kosul)) return true; Thread.sleep(50) }
+            return false
+        }
+        ana { vm = com.notauyumu.studio.ui.AppViewModel(app) }
+        ana { vm.openPiece(lib.entries().first { it.id == Library.DEMO_ID }) }
+        assertTrue("eser açılmadı", bekle(15) { vm.screen == com.notauyumu.studio.ui.Screen.Piece })
+        val parti = ana { vm.piece!!.score.voices.last() }
+        ana { vm.selectLine(parti.id); vm.selectRange(1..4); vm.updatePrefs(vm.prefs.copy(tempoPercent = 100, latencyMs = 0)) }
+        var faz = 0.0
+        ana {
+            vm.testMikrofonu = com.notauyumu.studio.audio.MikrofonKaynagi { buf, off, n, t ->
+                for (k in 0 until n) {
+                    val te = t + k / 44100.0
+                    val nota = parti.notes.firstOrNull { te >= it.startSec + 0.02 && te < it.endSec - 0.03 }
+                    val v = if (nota == null) 0.0 else {
+                        faz += 2 * Math.PI * com.notauyumu.core.Pitch.midiToFreq(nota.midi.toDouble()) / 44100
+                        0.25 * (Math.sin(faz) + 0.5 * Math.sin(2 * faz))
+                    }
+                    buf[off + k] = (v * 32767).toInt().toShort()
+                }
+                Thread.sleep(maxOf(1L, n * 1000L / 44100))
+                n
+            }
+        }
+        val durum = ana { vm.kulaklikDurumu() }
+        log("eşliksiz: kulaklık durumu $durum")
+        if (durum == com.notauyumu.core.KulaklikDurumu.TAKILI) ana { vm.startSession(com.notauyumu.studio.ui.Mode.SING, com.notauyumu.studio.ui.SoyleYolu.ESLIKSIZ) }
+        else {
+            ana { vm.startSession(com.notauyumu.studio.ui.Mode.SING) }
+            assertTrue("kulaklık yokken soru gösterilmedi", ana { vm.soyleSorusu != null && vm.screen == com.notauyumu.studio.ui.Screen.Piece })
+            ana { vm.soyleSecildi(com.notauyumu.studio.ui.SoyleYolu.ESLIKSIZ) }
+        }
+        assertTrue("eşliksiz oturum başlamadı", ana { vm.session?.esliksiz == true && vm.screen == com.notauyumu.studio.ui.Screen.Practice })
+        assertTrue("görsel vuruş yok", ana { vm.session!!.vuruslar.isNotEmpty() })
+        // Ekranın kare döngüsünün yerine: tick, oturum bitip sonuç gelene kadar
+        val bitti = bekle(60) { vm.tick(); vm.screen == com.notauyumu.studio.ui.Screen.Result && vm.report != null }
+        val r = ana { vm.report }
+        log("eşliksiz uçtan uca: bitti=$bitti puan=${r?.overall} ileti=${ana { vm.message }}")
+        assertTrue("sonuç ekranı gelmedi", bitti)
+        assertTrue("puan düşük: ${r!!.overall}", r.overall > 0.8)
+    }
 }
