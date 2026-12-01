@@ -2,6 +2,7 @@ package com.notauyumu.core.align
 
 import com.notauyumu.core.OlcuGuveni
 import com.notauyumu.core.Score
+import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.transcribe.BasicPitch
 import kotlin.math.abs
 import kotlin.math.exp
@@ -74,6 +75,30 @@ object HizalamaGuveni {
     ): Score {
         val oz = ozellikler(eser, act, partiler, asil, time)
         return eser.copy(measures = eser.measures.mapIndexed { i, m -> m.copy(guven = oz[i]?.let { (olasilik(it) * 1000).roundToInt() / 1000.0 }) })
+    }
+
+    /**
+     * Uygulamanın kullandığı giriş: kayıt analizinin ([KayitAnalizi.analiz]) sonucunda eserin ([eser], varsayılan
+     * [KayitAnalizi.Ozet.eser]; ör. oktav düzeltmesinden sonraki hâli) ölçülerine güveni yazar. [score]: analize verilen eser.
+     */
+    fun kayitIcin(score: Score, ozet: KayitAnalizi.Ozet, act: BasicPitch.Activations, eser: Score = ozet.eser, time: (Int) -> Double = BasicPitch::frameToTime): Score =
+        isaretle(eser, act, duyulanPartiler(score, ozet), asilEser(score, ozet, eser), time)
+
+    /** Kayıtta duyulan partiler (uyumu [KayitAnalizi.VAR] ve üstü; öne çıkarılmış partili çalışma kaydında hepsi). */
+    fun duyulanPartiler(score: Score, ozet: KayitAnalizi.Ozet): Set<String>? =
+        score.lines.filter { (ozet.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet().ifEmpty { null }
+
+    /**
+     * Formuna göre açılmış, kayıtla aynı tona aktarılmış eser. D.S./D.C.'li eserde iki yorumdan (dönüşte tekrarlı ya da
+     * tekrarsız) eşlemenin ölçü geçişlerini daha çok içereni seçilir.
+     */
+    fun asilEser(score: Score, ozet: KayitAnalizi.Ozet, eser: Score = ozet.eser): Score {
+        val gecisler = eser.measures.zipWithNext().map { (a, b) -> a.label to b.label }
+        val acik = listOf(score.formaGoreAc(false), score.formaGoreAc(true)).maxBy { a ->
+            val izinli = a.measures.zipWithNext().map { (x, y) -> x.label to y.label }.toSet()
+            gecisler.count { it in izinli }
+        }
+        return ScoreAligner.transpose(acik, ozet.yarimSes)
     }
 
     /** Ölçü başına özellikler (ölçü sırasıyla); kayıttaki partilerin notası olmayan ölçüde null. */
