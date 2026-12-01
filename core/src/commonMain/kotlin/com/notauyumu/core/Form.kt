@@ -5,6 +5,7 @@ package com.notauyumu.core
  * ([Measure.index]); dolaplar notada ayrı ölçüdür. Form OMR'den okunur ya da kullanıcı düzeltir ([kaynak]).
  *
  * D.S./D.C. sonrası (geri dönüşte) tekrarlar alınmaz ve dolaplardan sonuncusu çalınır; yaygın baskı kuralı budur.
+ * Kullanıcı form düzenleyicide öbür yorumu seçebilir ([donusteTekrar]).
  */
 data class Form(
     /** Tekrar başı (‖:) olan ölçüler. Tekrar sonuna karşılık tekrar başı yoksa eserin başından tekrarlanır. */
@@ -25,6 +26,11 @@ data class Form(
     /** Geri dönüşte bu ölçüde biter. */
     val fine: Int? = null,
     val kaynak: String = KAYNAK_OMR,
+    /**
+     * D.S./D.C. sonrası tekrarlar yeniden alınır mı. null: bilinmiyor (çalma baskı kuralıyla, hizalama iki yorumu da
+     * dener); true/false: kullanıcı form düzenleyicide seçti.
+     */
+    val donusteTekrar: Boolean? = null,
 ) {
     val bos: Boolean get() = tekrarBas.isEmpty() && tekrarSon.isEmpty() && dolaplar.isEmpty() && segno == null && coda == null && dsOlcu == null && dcOlcu == null && fine == null
 
@@ -92,35 +98,39 @@ data class Form(
         return (a..b).mapNotNull { dolaplar[it] }.maxOrNull() ?: 1
     }
 
-    /** Kullanıcıya gösterilecek kısa metin, ör. "1–16 → 2 kez, dolap 1: 15–16, dolap 2: 17–18; D.S. (24) al Coda (20 → 25)". */
-    fun metin(etiketler: List<String>): String {
-        if (bos) return "Tekrar yok"
+    /**
+     * Kullanıcıya gösterilecek kısa metin, ör. "1–16 → 2 kez, dolap 1: 15–16, dolap 2: 17–18; D.S. (24) al Coda (20 → 25)".
+     * Arayüz kendi metin kaynağındaki kalıpları [s] ile verir (Android strings.xml, web metinler.ts).
+     */
+    fun metin(etiketler: List<String>, s: FormMetinleri = FormMetinleri()): String {
+        if (bos) return s.tekrarYok
         fun e(i: Int) = etiketler.getOrNull(i - 1) ?: "$i"
         fun aralik(a: Int, b: Int) = if (a == b) e(a) else "${e(a)}–${e(b)}"
         val parcalar = ArrayList<String>()
         for (son in tekrarSon.sorted()) {
             val bas = tekrarBas.filter { it <= son }.maxOrNull() ?: 1
-            val sb = StringBuilder("${aralik(bas, son)} → ${dolapSayisiBolumde(bas, son).coerceAtLeast(2)} kez")
+            val sb = StringBuilder(FormMetinleri.doldur(s.kez, aralik(bas, son), "${dolapSayisiBolumde(bas, son).coerceAtLeast(2)}"))
             // Bölüme ait dolaplar: tekrar sonunu içeren ardışık dolap grubu
             if (dolaplar.containsKey(son)) {
                 var a = son; while (dolaplar.containsKey(a - 1)) a--
                 var b = son; while (dolaplar.containsKey(b + 1)) b++
                 val gruplar = (a..b).groupBy { dolaplar.getValue(it) }.entries.sortedBy { it.key }
-                for ((n, olculer) in gruplar) sb.append(", dolap $n: ${aralik(olculer.min(), olculer.max())}")
+                for ((n, olculer) in gruplar) sb.append(", ").append(FormMetinleri.doldur(s.dolap, "$n", aralik(olculer.min(), olculer.max())))
             }
             parcalar += sb.toString()
         }
         val donus = when {
-            dsOlcu != null -> "D.S. (${e(dsOlcu)})"
-            dcOlcu != null -> "D.C. (${e(dcOlcu)})"
+            dsOlcu != null -> FormMetinleri.doldur(s.ds, e(dsOlcu))
+            dcOlcu != null -> FormMetinleri.doldur(s.dc, e(dcOlcu))
             else -> null
         }
         if (donus != null) parcalar += donus + when {
-            codayaGit != null && coda != null -> " al Coda (${e(codayaGit)} → ${e(coda)})"
-            fine != null -> " al Fine (${e(fine)})"
+            codayaGit != null && coda != null -> FormMetinleri.doldur(s.alCoda, e(codayaGit), e(coda))
+            fine != null -> FormMetinleri.doldur(s.alFine, e(fine))
             else -> ""
         }
-        return parcalar.joinToString("; ")
+        if (donus != null && donusteTekrar == true) parcalar += s.donusteTekrarli
+        return parcalar.joinToString(s.ayirici)
     }
 
     fun toMap(): Map<String, Any?> = linkedMapOf(
@@ -128,7 +138,7 @@ data class Form(
         "dolaplar" to dolaplar.entries.sortedBy { it.key }.map { listOf(it.key, it.value) },
         "segno" to segno, "coda" to coda, "codayaGit" to codayaGit, "ds" to dsOlcu, "dc" to dcOlcu, "fine" to fine,
         "kaynak" to kaynak,
-    )
+    ).also { m -> if (donusteTekrar != null) m["donusteTekrar"] = donusteTekrar }
 
     companion object {
         const val KAYNAK_OMR = "omr"
@@ -139,7 +149,34 @@ data class Form(
             fun ints(k: String) = (m[k] as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }?.toSet() ?: emptySet()
             fun int(k: String) = (m[k] as? Number)?.toInt()
             val dolap = (m["dolaplar"] as? List<*>)?.mapNotNull { p -> (p as? List<*>)?.let { (it[0] as Number).toInt() to (it[1] as Number).toInt() } }?.toMap() ?: emptyMap()
-            return Form(ints("tekrarBas"), ints("tekrarSon"), dolap, int("segno"), int("coda"), int("codayaGit"), int("ds"), int("dc"), int("fine"), m["kaynak"] as? String ?: KAYNAK_OMR)
+            return Form(ints("tekrarBas"), ints("tekrarSon"), dolap, int("segno"), int("coda"), int("codayaGit"), int("ds"), int("dc"), int("fine"), m["kaynak"] as? String ?: KAYNAK_OMR, m["donusteTekrar"] as? Boolean)
+        }
+    }
+}
+
+/**
+ * Form metninin kalıpları. Yer tutucular Android biçimindedir (%1$s, %2$s); varsayılanlar çekirdek içi kullanım ve
+ * testler içindir, arayüz kendi metin kaynağından verir.
+ */
+class FormMetinleri(
+    val tekrarYok: String = "Tekrar yok",
+    /** %1$s ölçü aralığı, %2$s kaç kez. */
+    val kez: String = "%1\$s → %2\$s kez",
+    /** %1$s dolap numarası, %2$s ölçü(ler). */
+    val dolap: String = "dolap %1\$s: %2\$s",
+    val ds: String = "D.S. (%1\$s)",
+    val dc: String = "D.C. (%1\$s)",
+    /** %1$s "Coda'ya git" ölçüsü, %2$s Coda'nın ilk ölçüsü. */
+    val alCoda: String = " al Coda (%1\$s → %2\$s)",
+    val alFine: String = " al Fine (%1\$s)",
+    val donusteTekrarli: String = "dönüşte tekrarlar alınır",
+    val ayirici: String = "; ",
+) {
+    companion object {
+        fun doldur(kalip: String, vararg d: String): String {
+            var r = kalip
+            d.forEachIndexed { i, v -> r = r.replace("%${i + 1}\$s", v) }
+            return r
         }
     }
 }
@@ -147,9 +184,10 @@ data class Form(
 /**
  * Eseri formuna göre çalınma sırasına açar (Görev 3 A): tekrarlanan ölçüler ve notaları kopyalanır, zaman art arda
  * dizilir. Ölçü etiketleri korunur (aynı ölçünün her geçişi aynı etiketi taşır); dönen eserin formu yoktur.
- * Formu yoksa ya da form tekrar içermiyorsa eser olduğu gibi döner.
+ * Formu yoksa ya da form tekrar içermiyorsa eser olduğu gibi döner. [donusteTekrar] verilmezse formdaki kullanıcı seçimi
+ * (yoksa baskı kuralı) kullanılır; çalma ve puanlama bu varsayılanla açar.
  */
-fun Score.formaGoreAc(donusteTekrar: Boolean = false): Score {
+fun Score.formaGoreAc(donusteTekrar: Boolean = form?.donusteTekrar ?: false): Score {
     val f = form ?: return this
     if (f.bos) return this
     val sira = f.ac(measures.size, donusteTekrar)
