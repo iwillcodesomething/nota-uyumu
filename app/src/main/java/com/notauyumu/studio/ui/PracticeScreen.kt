@@ -2,6 +2,8 @@ package com.notauyumu.studio.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -272,7 +274,7 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
             Text(durum.soz ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
         }
         if (sing) {
-            Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, durum.varHedef) { vm.frame } }
+            Box(Modifier.weight(1f).heightIn(min = 56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, durum.varHedef) { vm.frame } }
             Column(Modifier.width(84.dp), horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.sen), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 Text(durum.sen ?: stringResource(R.string.bos_deger), style = MaterialTheme.typography.headlineSmall, color = Palette.Text)

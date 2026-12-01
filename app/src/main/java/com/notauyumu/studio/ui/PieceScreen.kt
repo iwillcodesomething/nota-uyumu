@@ -308,11 +308,11 @@ fun PieceScreen(vm: AppViewModel) {
             Spacer(Modifier.height(8.dp))
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small) {
+            OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.dinle))
             }
             Button(
-                onClick = { sing() }, modifier = Modifier.weight(1.4f).height(56.dp), shape = MaterialTheme.shapes.small,
+                onClick = { sing() }, modifier = Modifier.weight(1.4f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.soyle), style = MaterialTheme.typography.labelLarge) }
         }
@@ -513,6 +513,6 @@ private fun TapTempoButton(onTempo: (Int) -> Unit) {
             val bpm = tap.tap(System.nanoTime() / 1e9)
             if (bpm != null) { shown = bpm.roundToInt(); onTempo(bpm.roundToInt()) }
         },
-        modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small,
     ) { Text(shown?.let { stringResource(R.string.dokunmaya_devam, it) } ?: stringResource(R.string.tempoyu_dokunarak)) }
 }

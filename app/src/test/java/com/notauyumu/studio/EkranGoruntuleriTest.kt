@@ -45,6 +45,7 @@ class EkranGoruntuleriTest {
         val yogunluk = ApplicationProvider.getApplicationContext<Application>().resources.displayMetrics.density
         for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) {
             val b = n.touchBoundsInRoot
+            if (b.width <= 0f || b.height <= 0f) continue // ekran dışında (kaydırınca görünür): ölçülemez
             val g = b.width / yogunluk; val y = b.height / yogunluk
             if (g < 47.5f || y < 47.5f) {
                 val ad = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.firstOrNull()
