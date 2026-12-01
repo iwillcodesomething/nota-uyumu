@@ -121,6 +121,10 @@ object ScoreAligner {
     /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
     @JvmStatic var jumpPenalty = 8.0f
 
+    /** Nota başlangıcını kayıttaki başlangıca oturtma: arama penceresi (sn) ve en küçük başlangıç olasılığı. */
+    @JvmStatic var refineWindow = 0.15
+    @JvmStatic var refineMinPeak = 0.3f
+
     /** Eşleşme ve kaydın notaya göre aktarımı (yarım ses; kayıt notadan [semitones] yüksek). */
     class Match(val alignment: Alignment, val semitones: Int)
 
@@ -356,7 +360,7 @@ object ScoreAligner {
      * haritalanır. Böylece rubato, ritardando ve fermata sonrası kayma giderilir; tempo haritası ölçü/vuruş
      * zamanlarında saklanır (docs/PAKET-BICIMI.md).
      */
-    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = 0.15, minPeak: Float = 0.3f): Score {
+    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = refineWindow, minPeak: Float = refineMinPeak): Score {
         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
         val fi = frameIndex(act, time)
         val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
