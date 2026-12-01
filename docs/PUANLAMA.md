@@ -26,7 +26,7 @@
 ## Puan verilmeyen durumlar
 
 - Hoparlörle çalışmada kalibrasyon gürültülü oda ya da "yüksek ses + yankılı salon" bulursa o oturumda puan verilmez (K-017, `docs/HOPARLOR.md`).
-- Hizalama güveni düşük ölçüler puana katılmaz ve nota şeridinde gri görünür (GOREV-3-EK §2.1).
+- Hizalama güveni düşük ölçüler puana katılmaz ve nota şeridinde gri görünür: "Kayıt burada notaya tam oturmadı" (GOREV-3-EK §2.1, DoD 8). Güven, kayıtla hazırlanan eserde ölçü başına hesaplanır (`align.HizalamaGuveni`, eşik `OlcuGuveni.ESIK` = 0,88; ölçüm `docs/olcumler/guven.json`). Sonuçta "değerlendirilen ölçü oranı" yazar (`PerformanceReport.degerlendirilenOlcuOrani`). Çalışılan aralıktaki bir bölümün (iki form sıçraması arası) yarısından çoğu güvensizse uygulama kaydı ve formu kontrol etmeyi önerir. Hoparlör oranı (`evaluatedRatio`) bundan ayrıdır: güvensiz ölçüler puanın gösterilmesini engellemez.
 - Notanın %40'ından fazlası güvenle değerlendirilemiyorsa (hoparlör sesi baskın) nota "değerlendirilemedi" sayılır.
 
 ## Gerçek kayıtla doğrulama nasıl yapılır
