@@ -12,15 +12,15 @@ data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Bo
 enum class Grade { HIT, NEAR, MISS, SILENT }
 
 data class ScoringSettings(
-    /** Doğru kabul edilen sapma (cent). */
-    val toleranceCents: Double = 35.0,
+    /** Doğru kabul edilen sapma (cent). Görev 4: varsayılan ±25 (koro hocalarının standardı); "Rahat" ±40. */
+    val toleranceCents: Double = 25.0,
     /**
      * Oktav farkını affet. Varsayılan: hayır (K-018): koroda parti kendi oktavında söylenir; affetmek yanlış öğrenmeye
      * yol açar. Ayarlardan açılabilir (ör. erkek, kadın partisini çalışırken).
      */
     val forgiveOctave: Boolean = false,
     /** Bu sapmadan (cent) itibaren nota yanlış sayılır (kırmızı). Tolerans ile bu değer arası "sınır"dır (sarı). docs/PUANLAMA.md. */
-    val hataCent: Double = 80.0,
+    val hataCent: Double = 25.0 * 80.0 / 35.0,
     /**
      * Sert sınır eğrisi (hoparlör modu, K-022): tolerans ile iki katı arası doğrusal olarak 0'a iner. Hoparlörde hedefi
      * bilen ölçer büyük sapmaları hedefe doğru küçük ölçer; yumuşak sınır bandı yanlış notaları sarıya düşürür.
@@ -45,7 +45,7 @@ data class ScoringSettings(
     val adaptTuning: Boolean = true,
     val maxTuningCents: Double = 45.0,
     /** Akort kayması yalnız hedefe bu kadar (cent) yakın ölçümlerden hesaplanır (Karar #3: tolerans içi; eskiden 60). */
-    val akortKabulCent: Double = 35.0,
+    val akortKabulCent: Double = 25.0,
     /**
      * Rubato toleransı (sn): şarkıcı notaya biraz geç girer ya da bir sonrakine biraz erken geçerse, notanın
      * başındaki bu süre içinde bir önceki notanın, sonundaki bu süre içinde bir sonraki notanın perdesinde
@@ -248,7 +248,7 @@ object Scorer {
             val prev = birimler.getOrNull(bi - 1)?.last()?.takeIf { ilk.startSec - it.first().endSec < 0.3 }
             val next = birimler.getOrNull(bi + 1)?.first()?.takeIf { it.first().startSec - son.endSec < 0.3 }
             // Zamanlama payı nota uzunluğuna oranlı; kısa notada da sıfıra inmez
-            val pay = (sure * ZAMANLAMA_ORANI).coerceIn(ZAMANLAMA_EN_AZ_SN, s.timingToleranceSec)
+            val pay = if (s.timingToleranceSec <= 0) 0.0 else (sure * ZAMANLAMA_ORANI).coerceIn(minOf(ZAMANLAMA_EN_AZ_SN, s.timingToleranceSec), s.timingToleranceSec)
             val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
             val from = ilk.startSec + grace
             val to = son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay)

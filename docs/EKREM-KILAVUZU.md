@@ -90,7 +90,18 @@ Uygulama artık notayı kare kare değil, bütün olarak puanlar. Her notanın g
 
 Kızılcıklar ve Bisiklet'te önce ve sonra:
 
-<!-- ana oturum dolduracak: Kızılcıklar (3 kayıt) ve Bisiklet Bas için ±25 ve ±40'ta puan, haksız ceza, hata yakalama, bölünmüş nota sayısı (önce/sonra) -->
+Puan, kayıtların notaya uyduğu doğrulanmış notalarda hesaplandı. Haksız ceza, doğru söylenmiş bir notanın yanlış sayılmasıdır.
+
+| Kayıt | Puan ±25 (önce → sonra) | Puan ±40 (önce → sonra) | Haksız ceza ±25 (önce → sonra) | Bölünmüş nota (önce → sonra) |
+|---|---|---|---|---|
+| Bisiklet Bas | 99,3 → 99,9 | 99,5 → 100 | %1,6 → %0 | 73 → 0 |
+| Kızılcıklar Alto | 85,5 → 92,0 | 90,2 → 95,1 | %11,2 → %3,4 | 182 → 0 |
+| Kızılcıklar Soprano | 57,0 → 61,1 | 61,1 → 64,1 | %35,8 → %27,6 | 154 → 0 |
+| Kızılcıklar Bas | 57,0 → 65,6 | 67,4 → 76,0 | %37,0 → %23,4 | 174 → 0 |
+
+Yanlış söylenen notayı yakalama (90 cent ve üstü, 10 centlik ölçüm payıyla): ±25'te %99,0, ±40'ta %98,7.
+
+Kızılcıklar kayıtlarında öbür partiler de arka planda duyuluyor. Uygulama bazen o seslere kayıyor; bu yüzden Kızılcıklar'da haksız ceza hâlâ yüksek. Kulaklıkla söyleyen bir koristte mikrofon yalnız onu duyar; temiz Bisiklet kaydında haksız ceza sıfır.
 
 ## Kulaklıksız çalışma: Eşliksiz söyle
 
@@ -105,11 +116,13 @@ Koristlere "puan için kulaklık tak, yoksa eşliksiz söyle" demen yeter.
 
 ## Tempo: kayıtlı eser %100 çalar
 
-Çalışma kaydı eklediğin eser **Orijinal tempo, %100** ile açılır. Dinlerken ve söylerken ekranda hangi tempo ve hızda çaldığı yazar; %100'den farklıysa bunu görürsün.
+Çalışma kaydı eklediğin eser **Kayıttaki tempo, %100** ile açılır. Dinlerken ve söylerken ekranda hangi tempo ve hızda çaldığı yazar; %100'den farklıysa bunu görürsün.
 
 Kızılcıklar'ın "çok yavaş" çalmasının nedeni:
 
-<!-- ana oturum dolduracak: "çok yavaş" hatasının kök nedeni ve çözümü (B), kayıt süresi ile %100 çalma süresi ölçümü -->
+Kızılcıklar notasında tempo yazmıyor; uygulama bu durumda dakikada 90 vuruş varsayıyordu. Bas kaydının gerçek temposu ise yaklaşık 146 vuruş. "Parti kaydı ekle" kaydı bu 90'lık notaya göre geriyordu: kayıt normal hızının üçte ikisiyle çalıyor, nota şeridi de aynı yavaşlıkta kayıyordu. Ayrıca PDF'ten okunan eserin tekrarları kaydedilirken kayboluyordu ve bir eserde seçilen yavaşlatma oranı başka eserlere de geçiyordu.
+
+Şimdi ilk eklenen parti kaydı eserin zamanını belirler: eser kaydın temposunu izler, kayıt gerilmez. Tekrarlar saklanıyor, kayıtlı eser her açılışta %100 ile açılıyor. Ölçüm: Kızılcıklar'da kayıt 124,40 saniye, uygulamanın %100 çalma süresi 124,48 saniye; Bisiklet'te 160,81 ve 161,11 saniye. İkisi de %1'in içinde.
 
 ## Sık karşılaşılan durumlar
 
