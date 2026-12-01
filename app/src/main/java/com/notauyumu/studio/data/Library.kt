@@ -158,44 +158,71 @@ class Library(private val context: Context) {
         File(dir, "$id.pcm").writeBytes(pcm.array())
     }
 
+    /** Kayıt seçildi, analiz edildi, henüz kaydedilmedi: kullanıcı özeti görür ve gerekirse düzeltir (Ek görev 3 §1.5). */
+    class KayitTaslagi(
+        val scoreId: String,
+        val score: com.notauyumu.core.Score,
+        val audio: FloatArray,
+        val act: com.notauyumu.core.transcribe.BasicPitch.Activations,
+        val ozet: com.notauyumu.core.align.KayitAnalizi.Ozet,
+        /** Kullanıcı düzeltti mi. */
+        val duzeltildi: Boolean = false,
+    ) {
+        val adlar: Map<String, String> get() = score.lines.associate { it.id to it.name }
+        val metin: String get() = ozet.metin(adlar)
+    }
+
     /**
-     * Nota + referans kaydı: kayıt notaya eşlenir (kayıt eserin ortasından başlayabilir, tempo farklı ve
-     * değişken olabilir), nota kaydın zamanına taşınır, kayıt senkron eşlik olur. Notası kayıtla açıkça
-     * oktav farklı çıkan partiler (ör. okunamayan 8vb anahtarı) düzeltilir. Yeni bir eser olarak eklenir.
+     * Nota + referans kaydı, 1. adım: kayıt çözümlenir ve notaya eşlenir (kayıt eserin ortasından başlayabilir, tempo
+     * farklı ve değişken olabilir, farklı tonda ya da tek parti olabilir). Sonuç bir özettir ("Bas partisi, ölçü 1–64,
+     * notadan 1 yarım ses yüksek"); kaydetmek için [commitAligned].
      */
-    fun importAligned(scoreId: String, uri: Uri, progress: (Float, String) -> Unit): PieceEntry {
+    fun analyzeRecording(scoreId: String, uri: Uri, progress: (Float, String) -> Unit): KayitTaslagi {
         val raw = load(scoreId)
         val override = baseTempo(scoreId)
         val score = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
         val (audio, act) = transcribe(uri, progress)
         progress(0.92f, "Kayıt notayla eşleştiriliyor")
-        val match = ScoreAligner.alignAnyKey(score, act)
+        val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
             ?: throw ScoreFormatException("Kayıt bu notayla eşleştirilemedi: kayıtta müzik bulunamadı ya da kayıt notadan çok daha uzun.")
-        val al = match.alignment
-        if (al.cost > 0.28) throw ScoreFormatException("Bu kayıt seçili notaya benzemiyor (uyumsuzluk %${(al.cost * 100).roundToInt()}). Doğru eseri ve kaydı seçtiğinden emin ol.")
-        // Kaba hizalama + nota başlangıçlarını kayıttaki başlangıçlara oturtma (tempo haritası; rubato, fermata)
-        val retimed = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), al), act)
+        denetle(ozet)
+        return KayitTaslagi(scoreId, score, audio, act, ozet)
+    }
+
+    /** Kullanıcının düzeltmesiyle (kayıttaki partiler, ton farkı) yeniden eşleme. */
+    fun reanalyze(t: KayitTaslagi, partiler: List<String>?, yarimSes: Int?): KayitTaslagi {
+        val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(t.score, t.act, zorlaPartiler = partiler, zorlaYarimSes = yarimSes)
+            ?: throw ScoreFormatException("Bu seçimle kayıt notaya eşleştirilemedi.")
+        return KayitTaslagi(t.scoreId, t.score, t.audio, t.act, ozet, duzeltildi = true)
+    }
+
+    private fun denetle(o: com.notauyumu.core.align.KayitAnalizi.Ozet) {
+        if (o.maliyet > 0.28) throw ScoreFormatException("Bu kayıt seçili notaya benzemiyor (uyumsuzluk %${(o.maliyet * 100).roundToInt()}). Doğru eseri ve kaydı seçtiğinden emin ol.")
+        val retimed = o.eser
         if (retimed.measures.size < 2) throw ScoreFormatException("Kayıt notanın çok kısa bir bölümüne denk geliyor.")
         // Tekrarlar doğaldır, ama dakikada 6'dan fazla sıçrama kaydın bu notaya ait olmadığını gösterir
         val jumps = retimed.measures.map { it.label.toIntOrNull() }.zipWithNext().count { (a, b) -> a != null && b != null && b != a + 1 }
         val minutes = (retimed.measures.last().endSec - retimed.measures.first().startSec) / 60
         if (minutes > 0 && jumps / minutes > 6) throw ScoreFormatException("Bu kayıt seçili notaya benzemiyor. Doğru eseri ve kaydı seçtiğinden emin ol.")
+    }
+
+    /**
+     * 2. adım: kayıt zamanına taşınmış nota yeni bir eser olarak eklenir; kayıt senkron eşlik olur. Notası kayıtla
+     * açıkça oktav farklı çıkan partiler (ör. okunamayan 8vb anahtarı) düzeltilir.
+     */
+    fun commitAligned(t: KayitTaslagi, progress: (Float, String) -> Unit = { _, _ -> }): PieceEntry {
+        val score = t.score; val act = t.act; val audio = t.audio
         progress(0.96f, "Partiler kayıtla karşılaştırılıyor")
-        val (fixed, fixes) = ScoreAligner.correct(retimed, act)
+        val (fixed, fixes) = ScoreAligner.correct(t.ozet.eser, act)
         val agree = ScoreAligner.agreement(fixed, act)
         val shifted = fixes.map { it.lineId }.toSet()
+        val kayitta = t.ozet.partiler.toSet()
         val lines = fixed.lines.map { l ->
             val pct = ((agree[l.id] ?: 0.0) * 100).roundToInt()
             l.copy(name = l.name + " · uyum %$pct" + if (l.id in shifted) " · oktav düzeltildi" else "")
         }
-        val avg = (agree.values.average() * 100).roundToInt()
-        val key = when {
-            match.semitones == 0 -> ""
-            else -> " · kayıt notadan ${kotlin.math.abs(match.semitones)} yarım ses ${if (match.semitones > 0) "yüksek" else "pes"}"
-        }
-        val composer = "$ALIGNED_LABEL · ${ScoreAligner.rangeLabel(fixed)} · uyum %$avg$key"
+        val composer = "$ALIGNED_LABEL · ${t.metin}"
         val out = fixed.copy(title = "${score.title} · kayıtla", composer = composer, lines = lines)
-
         val id = UUID.randomUUID().toString()
         File(dir, "$id.json").writeText(ScoreCodec.encode(out))
         writePcm(id, audio)
@@ -204,6 +231,7 @@ class Library(private val context: Context) {
         val o = JSONObject()
             .put("id", id).put("title", out.title).put("composer", composer)
             .put("lines", JSONArray(out.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", true)
+            .put("kayitPartileri", JSONArray(fixed.lines.filter { it.id in kayitta }.map { it.id }))
         prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
         progress(1f, "Hazır")
         return PieceEntry(id, out.title, composer, out.lines.map { it.name }, o.getLong("addedAt"), false, true)
