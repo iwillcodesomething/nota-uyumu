@@ -58,6 +58,12 @@ def topla():
             y = sum(sn[t][0] for t in hata); n = sum(sn[t][1] for t in hata)
             o["hata_yakalama"] = olcut(round(100.0 * y / max(1, n), 1), 99, "en_az", "%", 0.5, "4",
                                        siniflar={t: f"{sn[t][0]}/{sn[t][1]}" for t in hata})
+        if "hata≥90" in sn:  # ölçüm belirsizliği payıyla (PROGRESS: EKREM'İN KARARI GEREKİYOR, DoD 4 tanımı)
+            v = sn["hata≥90"]
+            o["hata_yakalama_payli"] = olcut(round(100.0 * v[0] / max(1, v[1]), 1), 99, "en_az", "%", 0.5, "4", n=v[1])
+        if "sınır 45–70" in sn:
+            v = sn["sınır 45–70"]
+            o["sinir_gosterim_payli"] = olcut(round(100.0 * v[2] / max(1, v[1]), 1), 90, "en_az", "%", 1.0, "4a", n=v[1])
         if "sınır" in sn:
             o["sinir_gosterim"] = olcut(round(100.0 * sn["sınır"][2] / max(1, sn["sınır"][1]), 1), 90, "en_az", "%", 1.0, "4a",
                                         n=sn["sınır"][1])

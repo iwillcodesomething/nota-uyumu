@@ -1,7 +1,7 @@
 {
  "tarih": "2026-12-01",
  "commit": "14b07cb",
- "etiket": "tempo: aynı perdeli komşu penceresi",
+ "etiket": "DoD 4: ölçüm payıyla ek ölçüt (yalnız puan ölçütleri güncellendi)",
  "olcutler": {
   "form_isaret": {
    "deger": 97.8,
@@ -80,15 +80,15 @@
    "nota": 408
   },
   "hata_yakalama": {
-   "deger": 98.4,
+   "deger": 98.5,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
    "siniflar": {
-    "hata": "1097/1116",
-    "oktav": "159/160"
+    "hata": "1040/1057",
+    "oktav": "150/151"
    }
   },
   "sinir_gosterim": {
@@ -98,7 +98,7 @@
    "birim": "%",
    "tolerans": 1.0,
    "dod": "4a",
-   "n": 523
+   "n": 492
   },
   "tempo_tek_medyan": {
    "deger": 42.8,
@@ -248,6 +248,24 @@
    "rapor": true,
    "n": 684,
    "capraz_dogrulama": 71.4
+  },
+  "hata_yakalama_payli": {
+   "deger": 99.2,
+   "hedef": 99,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "4",
+   "n": 1006
+  },
+  "sinir_gosterim_payli": {
+   "deger": 99.7,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "4a",
+   "n": 302
   }
  }
 }

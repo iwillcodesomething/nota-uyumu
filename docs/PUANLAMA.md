@@ -33,3 +33,12 @@
 
 - **Referans:** parti kayıtları "doğru söylenmiş" sayılmadan önce nota nota hakemden geçer (`Hakem`, EK §1.3). Hakem kayıtta yazılı perdenin harmonik enerjisine bakar ve perde ölçerden bağımsızdır. Puan yalnız kaydın notaya uyduğu doğrulanmış notalarda hesaplanır. Kaydı söyleyenin farklı söylediği notalar (`KAYIT_SAPMASI`) ölçümden çıkarılır ve sayıları raporlanır.
 - **Hata ekleme:** doğrulanmış ve doğru sayılan notalara kaydın kendisinde bölgesel perde kaydırma uygulanır (süre korunur). Türler: ±40, ±60 cent (sınır); ±100, ±200, ±300 cent ve diyatonik yanlış nota (hata); ±1200 cent (oktav).
+
+## Ölçüm belirsizliği ve hata yakalama ölçütü (karar bekliyor)
+
+Ölçer bir notanın sapmasını yaklaşık ±10 cent belirsizlikle bulur (gerçek kayıtlarda, aynı nota hata eklenmeden ve eklendikten sonra ölçülerek görüldü; kaydırma aracının kendisi 1 centten iyi doğrulandı: `KaydirmaDogrulukTest`). Bu yüzden 80 centlik çizginin hemen üstündeki notaların bir kısmı sarı görünür. Ürünün eşikleri değişmez. Hata yakalama ölçütünün iki tanımı da raporlanır:
+
+- 80 cent ve üstü (sözleşmenin harfiyen tanımı),
+- 90 cent ve üstü (10 centlik ölçüm payıyla; sınır için 45–70 cent).
+
+Hangisinin DoD'a esas olacağı Ekrem'in kararıdır (PROGRESS, "EKREM'İN KARARI GEREKİYOR"). Hata ekleme testinde, kayıtta öbür partiler de duyulduğu için notada aynı anda aynı perdeyi söyleyen başka parti olan notalar kullanılmaz: arka plandaki ses doğru perdeyi kayıtta tutar ve eklenen hata ölçülemez.

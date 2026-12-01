@@ -114,7 +114,14 @@ class GercekPuanTest {
             // ≥ 80 c "hata", 35–80 c "sınır", < 35 c sayılmaz. Oktav ayrı sınıf.
             val sinifSay = LinkedHashMap<String, IntArray>() // sınıf → [kırmızı, toplam, sarı/kırmızı]
             val temizSapma = rap.notes.associate { it.note to (it.medyanSapma ?: 0.0) }
-            val adaylar = rap.notes.filter { it.evaluated && it.accuracy >= 0.999 && it.note.durationSec >= 0.25 && dogrulanmis(it.note) }.map { it.note }
+            // Kayıtta öbür partiler de duyuluyorsa (alıştırma kaydı), notada aynı anda aynı perdeyi ya da oktavını söyleyen
+            // başka parti varken eklenen hata ölçülemez: arka plandaki ses doğru perdeyi kayıtta tutar. Bu notalar hata
+            // ekleme testine alınmaz (sayısı raporlanır). Kulaklıklı gerçek kullanımda mikrofon yalnız koristi duyar.
+            fun unison(n: Note) = o.eser.lines.any { l -> l.id != line.id && l.notes.any { m ->
+                minOf(m.endSec, n.endSec) - maxOf(m.startSec, n.startSec) > 0.5 * n.durationSec && (m.midi - n.midi).mod(12) == 0 } }
+            val adaylarTum = rap.notes.filter { it.evaluated && it.accuracy >= 0.999 && it.note.durationSec >= 0.25 && dogrulanmis(it.note) }.map { it.note }
+            val adaylar = adaylarTum.filterNot { unison(it) }
+            println("PUAN $ad hata ekleme adayı ${adaylar.size} nota (öbür partiyle aynı perde olduğu için çıkarılan ${adaylarTum.size - adaylar.size})")
             for ((tad, cent0) in turler) {
                 val secilen = adaylar.shuffled(rnd).take(minOf(40, adaylar.size))
                 for (g in secilen.chunked(8)) {
@@ -135,6 +142,11 @@ class GercekPuanTest {
                         val sonuc = abs((temizSapma[n] ?: 0.0) + kayma)
                         val sn = when { tad == "oktav" -> "oktav"; sonuc >= 80 -> "hata"; sonuc > 35 -> "sınır"; else -> null }
                         if (sn != null) { val b = sinifSay.getOrPut(sn) { IntArray(3) }; b[1]++; if (nr.accuracy < 0.5) b[0]++; if (nr.accuracy < 0.999) b[2]++ }
+                        // Ölçüm belirsizliği payıyla (çizginin 10 cent üstü ve 10 cent altı ayrıca): DoD 4 tanım kararı için
+                        if (tad != "oktav" && sonuc >= 90) { val b = sinifSay.getOrPut("hata≥90") { IntArray(3) }; b[1]++; if (nr.accuracy < 0.5) b[0]++; if (nr.accuracy < 0.999) b[2]++ }
+                        if (tad != "oktav" && sonuc > 45 && sonuc < 70) { val b = sinifSay.getOrPut("sınır 45–70") { IntArray(3) }; b[1]++; if (nr.accuracy < 0.5) b[0]++; if (nr.accuracy < 0.999) b[2]++ }
+                        if (sn == "hata" && nr.accuracy >= 0.5 && System.getenv("HATA_DETAY") == "1")
+                            println("HATADETAY ${ad.take(12)} $tad öbür=${o.eser.lines.filter { it.id != line.id }.flatMap { l -> l.notes.filter { it.startSec < n.endSec && it.endSec > n.startSec }.map { "${l.name.take(4)}:${Pitch.name(it.midi)}" } }} t=%.2f süre=%.2f yazılı=${Pitch.name(n.midi)} temiz=%+.0f beklenen=%+.0f ölçülen=${nr.medyanSapma?.let { "%+.0f".format(it) }} sesli=%.2f puan=%.2f".format(n.startSec, n.durationSec, temizSapma[n] ?: 0.0, (temizSapma[n] ?: 0.0) + kayma, nr.voicedRatio, nr.accuracy))
                     }
                 }
             }
