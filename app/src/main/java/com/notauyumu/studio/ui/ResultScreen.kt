@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -128,14 +130,14 @@ private fun ResultContent(
                         r.measures.forEach { m ->
                             val calisEtiketi = stringResource(if (score.fromRecording) R.string.bu_bolumu_calis else R.string.bu_olcuyu_calis)
                             Column(
-                                Modifier.width(48.dp).clip(MaterialTheme.shapes.small)
+                                Modifier.widthIn(min = 48.dp).clip(MaterialTheme.shapes.small)
                                     .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
                                     .clickable(onClickLabel = calisEtiketi, role = Role.Button) { onPracticeMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(m.label, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                                Text("${(m.accuracy * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(m.accuracy))
+                                Text("${(m.accuracy * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(m.accuracy), maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                     }
@@ -152,11 +154,11 @@ private fun ResultContent(
                     lo == hi -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, weak.first().label)
                     else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, score.measures[lo - 1].label, score.measures[hi - 1].label)
                 }
-                OutlinedButton(onClick = { onPracticeMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
+                OutlinedButton(onClick = { onPracticeMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
                     Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(label)
                 }
             }
-            OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small) {
+            OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
             Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
@@ -165,7 +167,7 @@ private fun ResultContent(
         }
         Button(
             onClick = onSingAgain,
-            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
         ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tekrar_soyle), style = MaterialTheme.typography.labelLarge) }
     }

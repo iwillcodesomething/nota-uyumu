@@ -124,7 +124,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { picker.launch(arrayOf("*/*")) },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) {
@@ -134,18 +134,18 @@ fun LibraryScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { takePhoto() }, modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small) {
+                OutlinedButton(onClick = { takePhoto() }, modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
                     Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_fotograf_cek))
                 }
                 OutlinedButton(
                     onClick = { gallery.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
                 ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_galeriden)) }
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = { audioPicker.launch(arrayOf("audio/*")) },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = MaterialTheme.shapes.small,
             ) {
                 Icon(Icons.Outlined.GraphicEq, null)
