@@ -22,3 +22,4 @@ testdata-ozel/
 __pycache__/
 web/public/ornek.nuk
 .kotlin/
+.claude/worktrees/

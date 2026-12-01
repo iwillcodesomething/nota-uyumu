@@ -18,7 +18,24 @@ env:
   HOMR_DECODER: decoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b
 
 jobs:
+  # UYUM denetimi (docs/UYUM-GOREVI.md §3): telif, gizlilik, maliyet, lisans, metin, erişilebilirlik, süreç, iddia.
+  # Zorunlu: APK ve web yayını bu iş yeşil olmadan çalışmaz.
+  uyum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Uyum kontrolü
+        env:
+          UYUM_ESKI: ${{ github.event_name == 'push' && !startsWith(github.event.before, '0000000') && github.event.before || '' }}
+          UYUM_ZORLA_ITILDI: ${{ github.event_name == 'push' && github.event.forced && github.ref == 'refs/heads/main' }}
+        run: scripts/uyum_kontrol.sh
+      - name: Kontrast denetimi (WCAG AA, iki tema)
+        run: python3 scripts/kontrast.py
+
   build:
+    needs: uyum
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -98,6 +115,9 @@ jobs:
       - name: Debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
+      - name: Android lint (erişilebilirlik dahil)
+        run: ./gradlew --no-daemon :app:lintDebug
+
       - name: İmzalı release APK (gizli anahtarlar tanımlıysa)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -130,33 +150,49 @@ jobs:
         if: env.SIGNED == '1' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3.${{ github.run_number }}
-          name: Nota Uyumu 2.3.${{ github.run_number }}
+          tag_name: v2.4.${{ github.run_number }}
+          name: Nota Uyumu 2.4.${{ github.run_number }}
           files: NotaUyumu.apk
           # Türkçe sürüm notları: uygulamadaki "Yenilikler" ile aynı metin
           body_path: app/src/main/assets/yenilikler.txt
 
       - name: Ön sürüm (deneme dalı)
-        if: env.SIGNED == '1' && github.ref == 'refs/heads/pdf-okuma'
+        if: env.SIGNED == '1' && github.event_name == 'push' && (github.ref == 'refs/heads/pdf-okuma' || startsWith(github.ref, 'refs/heads/ccr-'))
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3.0-deneme.${{ github.run_number }}
-          name: Nota Uyumu 2.3, deneme ${{ github.run_number }}
+          tag_name: v2.4.0-deneme.${{ github.run_number }}
+          name: Nota Uyumu 2.4, önizleme ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk
-          body: "pdf-okuma dalından imzalı deneme sürümü: PDF ve fotoğraftan nota okuma."
+          body: "${{ github.ref_name }} dalından imzalı önizleme sürümü. Uyum kontrolü (scripts/uyum_kontrol.sh) bu çalışmada yeşil; ayrıntı docs/UYUM.md ve PROGRESS.md."
 
   # Web oynatıcı GitHub Pages'te (HTTPS; mikrofon için şart). Yalnızca main dalından.
   pages:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Depo ayarlarında Pages kaynağı "GitHub Actions" seçilene kadar bu adım başarısız olur; APK yayınını engellemesin.
-    continue-on-error: true
+    # APK ve sürüm build işinde yayınlanır; bu işin başarısızlığı onları etkilemez ama görünür olmalı (duman testi).
     environment:
       name: github-pages
       url: ${{ steps.yayin.outputs.page_url }}
     steps:
       - id: yayin
         uses: actions/deploy-pages@v4
+      - name: Duman testi (sayfa 200, manifest ve service worker yerinde)
+        env:
+          ADRES: ${{ steps.yayin.outputs.page_url }}
+        run: |
+          set -u
+          adres="${ADRES%/}/"
+          for yol in "" "manifest.webmanifest" "sw.js" "ornek.nuk"; do
+            ok=0
+            for deneme in 1 2 3 4 5 6 7 8 9 10; do
+              kod=$(curl -s -o /tmp/govde -w '%{http_code}' "${adres}${yol}?v=${GITHUB_SHA}" || echo 000)
+              if [ "$kod" = "200" ]; then ok=1; break; fi
+              echo "${adres}${yol} → $kod (deneme $deneme), 15 sn bekleniyor"; sleep 15
+            done
+            [ $ok = 1 ] || { echo "::error::${adres}${yol} 200 dönmedi (son kod $kod)"; exit 1; }
+            echo "${adres}${yol} → 200"
+          done
+          curl -s "${adres}" | grep -q 'manifest.webmanifest' || { echo "::error::index.html manifest bağlantısı yok"; exit 1; }

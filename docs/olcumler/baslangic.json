@@ -1,0 +1,228 @@
+{
+ "tarih": "2026-12-01",
+ "commit": "2a1ec16",
+ "etiket": "G3-EK başlangıç",
+ "olcutler": {
+  "form_isaret": {
+   "deger": 97.8,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.0,
+   "dod": "1",
+   "ayrinti": "44/45, fazla 0"
+  },
+  "form_fazla": {
+   "deger": 0,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "işaret",
+   "tolerans": 0,
+   "dod": "1"
+  },
+  "yol_ortusme_en_dusuk": {
+   "deger": 98.5,
+   "hedef": 98,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "2",
+   "kayitlar": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 100,
+    "Bisiklet_Bass_yeni.wav": 100,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 100,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 100,
+    "K_z_lc_k_-_Alto.m4a": 100,
+    "K_z_lc_k_-_Soprano.m4a": 98.5,
+    "K_z_lc_klar_Bass_F_rat.mp3": 98.5
+   },
+   "kayit_sayisi": 7,
+   "karar": "belirsiz: 7/10 kayıtta doğru yol var"
+  },
+  "puan:Bisiklet_Bass_yeni.wav": {
+   "deger": 99.5,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 126
+  },
+  "puan:K_z_lc_k_-_Alto.m4a": {
+   "deger": 89.8,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 300
+  },
+  "puan:K_z_lc_k_-_Soprano.m4a": {
+   "deger": 59.9,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 397
+  },
+  "puan:K_z_lc_klar_Bass_F_rat.mp3": {
+   "deger": 66.7,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 408
+  },
+  "hata_yakalama": {
+   "deger": 98.4,
+   "hedef": 99,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "4",
+   "siniflar": {
+    "hata": "1097/1116",
+    "oktav": "159/160"
+   }
+  },
+  "sinir_gosterim": {
+   "deger": 92.5,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "4a",
+   "n": 523
+  },
+  "tempo_tek_medyan": {
+   "deger": 318.4,
+   "hedef": 60,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 5.0,
+   "dod": "5",
+   "ga": [
+    245.130507,
+    409.224642
+   ],
+   "n": 380,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tek_p95": {
+   "deger": 942.6,
+   "hedef": 150,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 10.0,
+   "dod": "5",
+   "ga": [
+    917.567529,
+    974.511719
+   ],
+   "n": 380,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tek_kacirma": {
+   "deger": 51.58,
+   "hedef": 2,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "5",
+   "n": 380,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tutti_medyan": {
+   "deger": 249.5,
+   "hedef": 60,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 5.0,
+   "dod": "5",
+   "ga": [
+    205.786625,
+    293.31974
+   ],
+   "n": 863,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tutti_p95": {
+   "deger": 937.7,
+   "hedef": 150,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 10.0,
+   "dod": "5",
+   "ga": [
+    905.826187,
+    968.469333
+   ],
+   "n": 863,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tutti_kacirma": {
+   "deger": 46.58,
+   "hedef": 2,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "5",
+   "n": 863,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_az_dogru_veri": {
+   "deger": 6,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "kayıt",
+   "tolerans": 0,
+   "dod": "5",
+   "kayitlar": [
+    "Bisiklet_Bass_yeni.wav",
+    "J_etends_le_moulin_-_Alto_Bas.m4a",
+    "Jentends_le_moulin_soprano-tenor.m4a",
+    "K_z_lc_k_-_Alto.m4a",
+    "K_z_lc_k_-_Soprano.m4a",
+    "K_z_lc_klar_Bass_F_rat.mp3"
+   ]
+  },
+  "hoparlor_haksiz_en_kotu": {
+   "deger": 100,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "7"
+  },
+  "hoparlor_kacirma_en_kotu": {
+   "deger": 4.8,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "7"
+  },
+  "hoparlor_kapsama_en_dusuk": {
+   "deger": 37.4,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "7"
+  },
+  "hoparlor_puan_farki_en_kotu": {
+   "deger": 44.3,
+   "hedef": 5,
+   "yon": "en_cok",
+   "birim": "puan",
+   "tolerans": 0.5,
+   "dod": "7"
+  }
+ }
+}

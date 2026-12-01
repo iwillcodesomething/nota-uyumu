@@ -1,0 +1,952 @@
+{
+ "tempo": {
+  "kayitlar": [
+   {
+    "kayit": "Bisiklet_Alto_C_al_s_ma.wav",
+    "grup": "tutti/piyanolu",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "21–28",
+      "n": 8,
+      "medyan": 73.397386,
+      "p95": 159.74225,
+      "ellimsIcinde": 0.25,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "33–36",
+      "n": 1,
+      "medyan": 0.744687,
+      "p95": 0.744687,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "fermata",
+      "olcu": "29–32",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "7–77",
+      "n": 24,
+      "medyan": 28.414527,
+      "p95": 216.147551,
+      "ellimsIcinde": 0.5833333333333334,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "Bisiklet_Bass_yeni.wav",
+    "grup": "tek/birkaç parti",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "66–73",
+      "n": 1,
+      "medyan": 3.177885,
+      "p95": 3.177885,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "1–4",
+      "n": 1,
+      "medyan": 11.985218,
+      "p95": 11.985218,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "1–75",
+      "n": 9,
+      "medyan": 12.1078,
+      "p95": 430.585339,
+      "ellimsIcinde": 0.5555555555555556,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "Bisiklet_Mezzo_C_al_s_ma.wav",
+    "grup": "tutti/piyanolu",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "57–64",
+      "n": 3,
+      "medyan": 3.192967,
+      "p95": 3.192967,
+      "ellimsIcinde": 0.6666666666666666,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "30–33",
+      "n": 3,
+      "medyan": 1.936157,
+      "p95": 1.936157,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "fermata",
+      "olcu": "29–32",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "7–77",
+      "n": 23,
+      "medyan": 7.989829,
+      "p95": 88.561992,
+      "ellimsIcinde": 0.8260869565217391,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "Bisiklet_Soprano_C_al_s_ma.wav",
+    "grup": "tutti/piyanolu",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "42–49",
+      "n": 2,
+      "medyan": 5.864982,
+      "p95": 5.864982,
+      "ellimsIcinde": 0.5,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "10–13",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "fermata",
+      "olcu": "21–24",
+      "n": 2,
+      "medyan": 0.329883,
+      "p95": 0.329883,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "7–77",
+      "n": 22,
+      "medyan": 13.314558,
+      "p95": 55.921123,
+      "ellimsIcinde": 0.8181818181818182,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "J_etends_le_moulin_-_Alto_Bas.m4a",
+    "grup": "tek/birkaç parti",
+    "farkliDuzenleme": true,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "81–61",
+      "n": 6,
+      "medyan": 5.990325,
+      "p95": 26.759658,
+      "ellimsIcinde": 0.8333333333333334,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "1–4",
+      "n": 2,
+      "medyan": 500,
+      "p95": 500,
+      "ellimsIcinde": 0.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "fermata",
+      "olcu": "94–97",
+      "n": 1,
+      "medyan": 500,
+      "p95": 500,
+      "ellimsIcinde": 0.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "1–97",
+      "n": 63,
+      "medyan": 28.718383,
+      "p95": 500,
+      "ellimsIcinde": 0.6349206349206349,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "Jentends_le_moulin_soprano-tenor.m4a",
+    "grup": "tek/birkaç parti",
+    "farkliDuzenleme": true,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "75–82",
+      "n": 2,
+      "medyan": 18.910414,
+      "p95": 18.910414,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "28–31",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "fermata",
+      "olcu": "94–33",
+      "n": 1,
+      "medyan": 17.488698,
+      "p95": 17.488698,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": 17.488698
+     },
+     {
+      "tur": "tum",
+      "olcu": "9–34",
+      "n": 76,
+      "medyan": 18.977796,
+      "p95": 500,
+      "ellimsIcinde": 0.6973684210526315,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "K_z_lc_k_-_Alto.m4a",
+    "grup": "tek/birkaç parti",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "13–15",
+      "n": 3,
+      "medyan": 11.620024,
+      "p95": 11.620024,
+      "ellimsIcinde": 0.6666666666666666,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "1–4",
+      "n": 4,
+      "medyan": 500,
+      "p95": 500,
+      "ellimsIcinde": 0.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "1–1",
+      "n": 50,
+      "medyan": 44.503757,
+      "p95": 500,
+      "ellimsIcinde": 0.5,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "K_z_lc_k_-_Soprano.m4a",
+    "grup": "tek/birkaç parti",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "17–6",
+      "n": 9,
+      "medyan": 13.100636,
+      "p95": 64.30177,
+      "ellimsIcinde": 0.6666666666666666,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "4–7",
+      "n": 5,
+      "medyan": 59.78114,
+      "p95": 106.477604,
+      "ellimsIcinde": 0.4,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "1–18",
+      "n": 58,
+      "medyan": 26.796814,
+      "p95": 243.713469,
+      "ellimsIcinde": 0.6379310344827587,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "K_z_lc_klar_Bass_F_rat.mp3",
+    "grup": "tek/birkaç parti",
+    "farkliDuzenleme": false,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "7–6",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "17–20",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "fermata",
+      "olcu": "17–8",
+      "n": 0,
+      "medyan": null,
+      "p95": null,
+      "ellimsIcinde": null,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "1–5",
+      "n": 6,
+      "medyan": 34.955689,
+      "p95": 139.094183,
+      "ellimsIcinde": 0.6666666666666666,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   },
+   {
+    "kayit": "jentends_le_moulin.mp3",
+    "grup": "tutti/piyanolu",
+    "farkliDuzenleme": true,
+    "bolumler": [
+     {
+      "tur": "duz",
+      "olcu": "17–24",
+      "n": 3,
+      "medyan": 5.909971,
+      "p95": 5.909971,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "degisim",
+      "olcu": "5–8",
+      "n": 1,
+      "medyan": 5.705611,
+      "p95": 5.705611,
+      "ellimsIcinde": 1.0,
+      "fermataSonrasiMedyan": null
+     },
+     {
+      "tur": "tum",
+      "olcu": "1–95",
+      "n": 37,
+      "medyan": 7.274019,
+      "p95": 72.144663,
+      "ellimsIcinde": 0.918918918918919,
+      "fermataSonrasiMedyan": null
+     }
+    ]
+   }
+  ],
+  "toplu": [
+   {
+    "bolum": "degisim",
+    "grup": "hepsi",
+    "n": 17,
+    "medyan": 59.78114,
+    "p95": 500,
+    "ellimsIcinde": 0.47058823529411764
+   },
+   {
+    "bolum": "degisim",
+    "grup": "tek/birkaç parti",
+    "n": 12,
+    "medyan": 251.422001,
+    "p95": 500,
+    "ellimsIcinde": 0.25
+   },
+   {
+    "bolum": "degisim",
+    "grup": "tek/birkaç parti, aynı düzenleme",
+    "n": 10,
+    "medyan": 106.477604,
+    "p95": 500,
+    "ellimsIcinde": 0.3
+   },
+   {
+    "bolum": "degisim",
+    "grup": "tutti/piyanolu",
+    "n": 5,
+    "medyan": 1.936157,
+    "p95": 4.33106,
+    "ellimsIcinde": 1.0
+   },
+   {
+    "bolum": "degisim",
+    "grup": "tutti/piyanolu, aynı düzenleme",
+    "n": 4,
+    "medyan": 0.744687,
+    "p95": 1.936157,
+    "ellimsIcinde": 1.0
+   },
+   {
+    "bolum": "duz",
+    "grup": "hepsi",
+    "n": 37,
+    "medyan": 18.910414,
+    "p95": 250.998242,
+    "ellimsIcinde": 0.6486486486486487
+   },
+   {
+    "bolum": "duz",
+    "grup": "tek/birkaç parti",
+    "n": 21,
+    "medyan": 13.100636,
+    "p95": 250.998242,
+    "ellimsIcinde": 0.7619047619047619
+   },
+   {
+    "bolum": "duz",
+    "grup": "tek/birkaç parti, aynı düzenleme",
+    "n": 13,
+    "medyan": 11.620024,
+    "p95": 71.344465,
+    "ellimsIcinde": 0.6923076923076923
+   },
+   {
+    "bolum": "duz",
+    "grup": "tutti/piyanolu",
+    "n": 16,
+    "medyan": 28.414527,
+    "p95": 159.74225,
+    "ellimsIcinde": 0.5
+   },
+   {
+    "bolum": "duz",
+    "grup": "tutti/piyanolu, aynı düzenleme",
+    "n": 13,
+    "medyan": 59.882839,
+    "p95": 159.74225,
+    "ellimsIcinde": 0.38461538461538464
+   },
+   {
+    "bolum": "fermata",
+    "grup": "hepsi",
+    "n": 4,
+    "medyan": 17.488698,
+    "p95": 42.804255,
+    "ellimsIcinde": 0.75
+   },
+   {
+    "bolum": "fermata",
+    "grup": "tek/birkaç parti",
+    "n": 2,
+    "medyan": 17.488698,
+    "p95": 17.488698,
+    "ellimsIcinde": 0.5
+   },
+   {
+    "bolum": "fermata",
+    "grup": "tek/birkaç parti, aynı düzenleme",
+    "n": 0,
+    "medyan": null,
+    "p95": null,
+    "ellimsIcinde": null
+   },
+   {
+    "bolum": "fermata",
+    "grup": "tutti/piyanolu",
+    "n": 2,
+    "medyan": 0.329883,
+    "p95": 0.329883,
+    "ellimsIcinde": 1.0
+   },
+   {
+    "bolum": "fermata",
+    "grup": "tutti/piyanolu, aynı düzenleme",
+    "n": 2,
+    "medyan": 0.329883,
+    "p95": 0.329883,
+    "ellimsIcinde": 1.0
+   },
+   {
+    "bolum": "fermata sonrası",
+    "grup": "hepsi",
+    "n": 1,
+    "medyan": 17.488698,
+    "p95": 17.488698,
+    "ellimsIcinde": 1.0
+   },
+   {
+    "bolum": "tum",
+    "grup": "hepsi",
+    "n": 368,
+    "medyan": 21.963372,
+    "p95": 500,
+    "ellimsIcinde": 0.6766304347826086
+   },
+   {
+    "bolum": "tum",
+    "grup": "tek/birkaç parti",
+    "n": 262,
+    "medyan": 29.417002,
+    "p95": 500,
+    "ellimsIcinde": 0.6259541984732825
+   },
+   {
+    "bolum": "tum",
+    "grup": "tek/birkaç parti, aynı düzenleme",
+    "n": 123,
+    "medyan": 34.955689,
+    "p95": 500,
+    "ellimsIcinde": 0.5772357723577236
+   },
+   {
+    "bolum": "tum",
+    "grup": "tutti/piyanolu",
+    "n": 106,
+    "medyan": 8.989911,
+    "p95": 162.65703,
+    "ellimsIcinde": 0.8018867924528302
+   },
+   {
+    "bolum": "tum",
+    "grup": "tutti/piyanolu, aynı düzenleme",
+    "n": 69,
+    "medyan": 16.896399,
+    "p95": 216.147551,
+    "ellimsIcinde": 0.7391304347826086
+   }
+  ]
+ },
+ "puan": {
+  "kayitlar": [
+   {
+    "kayit": "Bisiklet_Bass_yeni.wav",
+    "eser": "Bisiklet_SSATB",
+    "parti": "Bas · 5. porte",
+    "puan": 99.039214,
+    "nota": 126,
+    "tempolar": {
+     "70": 99.077163,
+     "50": 99.128
+    },
+    "cezaNedenleri": {
+     "diğer": 1,
+     "vibrato": 1
+    },
+    "yakalama": {
+     "+50": [
+      12,
+      40,
+      0
+     ],
+     "-50": [
+      11,
+      40,
+      0
+     ],
+     "+100": [
+      40,
+      40,
+      0
+     ],
+     "-100": [
+      40,
+      40,
+      0
+     ],
+     "+300": [
+      40,
+      40,
+      0
+     ],
+     "oktav": [
+      0,
+      40,
+      39
+     ]
+    }
+   },
+   {
+    "kayit": "K_z_lc_k_-_Alto.m4a",
+    "eser": "k_z_lc_klar_oldu_mu_1",
+    "parti": "Alto · 2. porte",
+    "puan": 65.839698,
+    "nota": 300,
+    "tempolar": {
+     "70": 74.256389,
+     "50": 77.878094
+    },
+    "cezaNedenleri": {
+     "kısa/ünsüz": 3,
+     "diğer": 6,
+     "kayıt notadan farklı": 27,
+     "akort kayması": 3,
+     "portamento": 10,
+     "vibrato": 16
+    },
+    "yakalama": {
+     "+50": [
+      4,
+      40,
+      0
+     ],
+     "-50": [
+      7,
+      40,
+      0
+     ],
+     "+100": [
+      11,
+      40,
+      0
+     ],
+     "-100": [
+      19,
+      40,
+      0
+     ],
+     "+300": [
+      14,
+      40,
+      0
+     ],
+     "oktav": [
+      0,
+      40,
+      16
+     ]
+    }
+   },
+   {
+    "kayit": "K_z_lc_k_-_Soprano.m4a",
+    "eser": "k_z_lc_klar_oldu_mu_1",
+    "parti": "Soprano · 1. porte",
+    "puan": 57.769358,
+    "nota": 392,
+    "tempolar": {
+     "70": 58.38188,
+     "50": 57.701766
+    },
+    "cezaNedenleri": {
+     "kısa/ünsüz": 15,
+     "diğer": 11,
+     "kayıt notadan farklı": 40,
+     "akort kayması": 3,
+     "portamento": 8,
+     "vibrato": 32
+    },
+    "yakalama": {
+     "+50": [
+      8,
+      40,
+      0
+     ],
+     "-50": [
+      4,
+      40,
+      0
+     ],
+     "+100": [
+      10,
+      40,
+      0
+     ],
+     "-100": [
+      15,
+      40,
+      0
+     ],
+     "+300": [
+      12,
+      40,
+      0
+     ],
+     "oktav": [
+      1,
+      40,
+      19
+     ]
+    }
+   },
+   {
+    "kayit": "K_z_lc_klar_Bass_F_rat.mp3",
+    "eser": "k_z_lc_klar_oldu_mu_1",
+    "parti": "Bas · 4. porte",
+    "puan": 58.15416,
+    "nota": 380,
+    "tempolar": {
+     "70": 67.841086,
+     "50": 68.184728
+    },
+    "cezaNedenleri": {
+     "kısa/ünsüz": 16,
+     "diğer": 3,
+     "kayıt notadan farklı": 50,
+     "akort kayması": 8,
+     "portamento": 17,
+     "vibrato": 18
+    },
+    "yakalama": {
+     "+50": [
+      8,
+      40,
+      0
+     ],
+     "-50": [
+      7,
+      40,
+      0
+     ],
+     "+100": [
+      16,
+      40,
+      0
+     ],
+     "-100": [
+      14,
+      40,
+      0
+     ],
+     "+300": [
+      10,
+      40,
+      0
+     ],
+     "oktav": [
+      1,
+      40,
+      18
+     ]
+    }
+   }
+  ],
+  "toplu": {
+   "-100": [
+    88,
+    160,
+    0
+   ],
+   "+100": [
+    77,
+    160,
+    0
+   ],
+   "oktav": [
+    2,
+    160,
+    92
+   ],
+   "+50": [
+    32,
+    160,
+    0
+   ],
+   "-50": [
+    29,
+    160,
+    0
+   ],
+   "+300": [
+    76,
+    160,
+    0
+   ]
+  }
+ },
+ "hoparlor": [
+  {
+   "korist": "K_z_lc_k_-_Alto.m4a",
+   "kosul": "sessiz oda, hoparlör kısık",
+   "puanYok": false,
+   "haksiz": 0.580645,
+   "dogruNota": 31,
+   "yanlisDogru": 0.029412,
+   "yanlisDogruHoparlor": 0.037037,
+   "yanlisNota": 34,
+   "kapsama": 0.408072,
+   "puanFarki": 7.029796
+  },
+  {
+   "korist": "K_z_lc_k_-_Alto.m4a",
+   "kosul": "oda, hoparlör orta",
+   "puanYok": false,
+   "haksiz": 1,
+   "dogruNota": 27,
+   "yanlisDogru": 0,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 34,
+   "kapsama": 0.390135,
+   "puanFarki": 22.05181
+  },
+  {
+   "korist": "K_z_lc_k_-_Alto.m4a",
+   "kosul": "oda, hoparlör yüksek",
+   "puanYok": false,
+   "haksiz": 1,
+   "dogruNota": 27,
+   "yanlisDogru": 0,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 34,
+   "kapsama": 0.390135,
+   "puanFarki": 22.237828
+  },
+  {
+   "korist": "K_z_lc_k_-_Alto.m4a",
+   "kosul": "yankılı salon, orta",
+   "puanYok": false,
+   "haksiz": 1,
+   "dogruNota": 27,
+   "yanlisDogru": 0,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 34,
+   "kapsama": 0.390135,
+   "puanFarki": 22.134792
+  },
+  {
+   "korist": "K_z_lc_k_-_Alto.m4a",
+   "kosul": "yankılı salon, yüksek",
+   "puanYok": true,
+   "haksiz": 1,
+   "dogruNota": 27,
+   "yanlisDogru": 0,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 34,
+   "kapsama": 0.390135,
+   "puanFarki": 22.237828
+  },
+  {
+   "korist": "K_z_lc_k_-_Alto.m4a",
+   "kosul": "gürültülü oda",
+   "puanYok": true,
+   "haksiz": 1,
+   "dogruNota": 27,
+   "yanlisDogru": 0,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 34,
+   "kapsama": 0.390135,
+   "puanFarki": 22.141912
+  },
+  {
+   "korist": "K_z_lc_k_-_Soprano.m4a",
+   "kosul": "sessiz oda, hoparlör kısık",
+   "puanYok": false,
+   "haksiz": 0.447059,
+   "dogruNota": 85,
+   "yanlisDogru": 0.295082,
+   "yanlisDogruHoparlor": 0.1,
+   "yanlisNota": 61,
+   "kapsama": 0.673469,
+   "puanFarki": 7.038721
+  },
+  {
+   "korist": "K_z_lc_k_-_Soprano.m4a",
+   "kosul": "oda, hoparlör orta",
+   "puanYok": false,
+   "haksiz": 0.679487,
+   "dogruNota": 78,
+   "yanlisDogru": 0.181818,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 55,
+   "kapsama": 0.615646,
+   "puanFarki": 24.753817
+  },
+  {
+   "korist": "K_z_lc_k_-_Soprano.m4a",
+   "kosul": "oda, hoparlör yüksek",
+   "puanYok": false,
+   "haksiz": 0.921053,
+   "dogruNota": 76,
+   "yanlisDogru": 0.056604,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 53,
+   "kapsama": 0.602041,
+   "puanFarki": 39.112008
+  },
+  {
+   "korist": "K_z_lc_k_-_Soprano.m4a",
+   "kosul": "yankılı salon, orta",
+   "puanYok": false,
+   "haksiz": 0.730769,
+   "dogruNota": 78,
+   "yanlisDogru": 0.181818,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 55,
+   "kapsama": 0.615646,
+   "puanFarki": 29.177956
+  },
+  {
+   "korist": "K_z_lc_k_-_Soprano.m4a",
+   "kosul": "yankılı salon, yüksek",
+   "puanYok": true,
+   "haksiz": 0.933333,
+   "dogruNota": 75,
+   "yanlisDogru": 0,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 50,
+   "kapsama": 0.588435,
+   "puanFarki": 39.119711
+  },
+  {
+   "korist": "K_z_lc_k_-_Soprano.m4a",
+   "kosul": "gürültülü oda",
+   "puanYok": true,
+   "haksiz": 0.782051,
+   "dogruNota": 78,
+   "yanlisDogru": 0.163636,
+   "yanlisDogruHoparlor": 0,
+   "yanlisNota": 55,
+   "kapsama": 0.615646,
+   "puanFarki": 31.996885
+  }
+ ]
+}

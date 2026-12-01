@@ -7,6 +7,8 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.Process
+import androidx.annotation.StringRes
+import com.notauyumu.studio.R
 import com.notauyumu.core.Arrangement
 import com.notauyumu.core.BackingTrack
 import com.notauyumu.core.MedianSmoother
@@ -58,7 +60,8 @@ class PracticeEngine(
 
     val samples = ConcurrentLinkedQueue<PitchSample>()
 
-    @Volatile var failure: String? = null; private set
+    /** Hata iletisinin kaynağı (strings.xml); arayüz metne çevirir. */
+    @Volatile @StringRes var failure: Int? = null; private set
     @Volatile var finished = false; private set
     @Volatile private var running = false
 
@@ -76,10 +79,16 @@ class PracticeEngine(
     @Volatile private var refYazilan = 0L
     /** Kalibrasyon sonucu (hoparlör modunda, sweep bitince). */
     @Volatile var kalibrasyon: Kalibrasyon.Sonuc? = null; private set
-    /** Arayüz için kısa durum: "Ses ayarlanıyor", "Hazır", "Ses yüksek, biraz kıs", "Kulaklık algılandı". */
-    @Volatile var hoparlorDurumu: String? = if (sweep != null) "Ses ayarlanıyor…" else null; private set
+    /** Arayüz için kısa durum: kalibrasyon sonucu çekirdekten metin olarak gelir ("Hazır", "Ses yüksek, biraz kıs"). */
+    @Volatile var hoparlorDurumu: String? = null; private set
+    /** Uygulamanın kendi durumu (strings.xml kaynağı); varsa [hoparlorDurumu]'nun önüne geçer. */
+    @Volatile @StringRes var hoparlorDurumuKaynak: Int? = if (sweep != null) R.string.ses_ayarlaniyor else null; private set
     /** Ortam puan için güvenilmez (2.9): puan verilmez, canlı perde çalışma modu olarak gösterilir. */
     @Volatile var puanYok = false; private set
+    /** K-023: oturum boyunca koristin sesi yankıdan yeterince güçlü değildi; puan gösterilmez. */
+    val yankiBaskin: Boolean get() = degerlendirici?.puanGuvenilir == false
+    /** Koristin sesi / beklenen yankı (dB, medyan); tanı kaydı için. */
+    val koristYankiDb: Double? get() = degerlendirici?.koristYankiDb
 
     /**
      * Ses yolu oturum sırasında değişti (kulaklık takıldı/çıkarıldı, Bluetooth bağlandı): kalibrasyon artık geçersiz
@@ -88,7 +97,7 @@ class PracticeEngine(
     fun yolDegisti() {
         if (!listenToMic) return
         puanYok = true
-        hoparlorDurumu = "Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)"
+        hoparlorDurumuKaynak = R.string.ses_yolu_degisti
     }
 
     /** Eser zamanı (saniye). Ön sayım sırasında başlangıçtan küçüktür. */
@@ -115,7 +124,7 @@ class PracticeEngine(
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
         } catch (e: Exception) {
-            failure = "Ses çalınamadı. Başka bir uygulama sesi kullanıyorsa kapatıp yeniden dene."
+            failure = R.string.ses_calinamadi
             finished = true
             return
         }
@@ -170,7 +179,7 @@ class PracticeEngine(
             // Arabellekteki son seslerin çalınmasını bekle
             while (running && (t.playbackHeadPosition.toLong() and 0xFFFFFFFFL) < framesWritten - 256) Thread.sleep(15)
         } catch (e: Exception) {
-            if (running) failure = "Ses kesildi. Yeniden başlat; sürerse telefonu yeniden başlat."
+            if (running) failure = R.string.ses_kesildi
         } finally {
             finished = true
         }
@@ -200,6 +209,7 @@ class PracticeEngine(
             kalibrasyon = k
             puanYok = k.puanYok
             hoparlorDurumu = k.ekranDurumu
+            hoparlorDurumuKaynak = null
             if (k.kulaklik) return false
             val d = HoparlorDegerlendirici(kalSr, k, hp.parti, hp.calan, baslangicSn = arrangement.scoreOffsetSec - kalSn, hoparlorTinisi = !hp.gercekKayit)
             degerlendirici = d
@@ -224,7 +234,7 @@ class PracticeEngine(
             AudioRecord(if (sweep != null && ham) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION, IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
         } catch (e: Exception) { null }
         if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
-            failure = "Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir."
+            failure = R.string.mikrofon_acilamadi
             rec?.release()
             return
         }
@@ -255,7 +265,7 @@ class PracticeEngine(
                 samples.add(PitchSample(t, smoothed))
             }
         } catch (e: Exception) {
-            if (running) failure = "Mikrofon kesildi. Başka bir uygulama mikrofonu alıyorsa kapatıp yeniden dene."
+            if (running) failure = R.string.mikrofon_kesildi
         } finally {
             runCatching { rec.stop() }
             rec.release()

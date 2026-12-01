@@ -1,0 +1,299 @@
+{
+ "tarih": "2026-12-01",
+ "commit": "353a9c6",
+ "etiket": "",
+ "olcutler": {
+  "form_isaret": {
+   "deger": 97.8,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.0,
+   "dod": "1",
+   "ayrinti": "44/45, fazla 0"
+  },
+  "form_fazla": {
+   "deger": 0,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "işaret",
+   "tolerans": 0,
+   "dod": "1"
+  },
+  "yol_ortusme_en_dusuk": {
+   "deger": 98.5,
+   "hedef": 98,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "2",
+   "kayitlar": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 100,
+    "Bisiklet_Bass_yeni.wav": 100,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 100,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 100,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 100,
+    "Jentends_le_moulin_soprano-tenor.m4a": 100,
+    "K_z_lc_k_-_Alto.m4a": 100,
+    "K_z_lc_k_-_Soprano.m4a": 98.5,
+    "K_z_lc_klar_Bass_F_rat.mp3": 98.5,
+    "jentends_le_moulin.mp3": 99.0
+   },
+   "kayit_sayisi": 10,
+   "karar": null
+  },
+  "jentends_tempo_sicrama": {
+   "deger": 14,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "sıçrama",
+   "tolerans": 0,
+   "dod": "6",
+   "kayitlar": {
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 3,
+    "Jentends_le_moulin_soprano-tenor.m4a": 7,
+    "jentends_le_moulin.mp3": 4
+   }
+  },
+  "jentends_oktav_ikizi": {
+   "deger": 0,
+   "hedef": 1,
+   "yon": "en_az",
+   "birim": "kayıt",
+   "tolerans": 0,
+   "dod": "6",
+   "karar": "soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)"
+  },
+  "puan:Bisiklet_Bass_yeni.wav": {
+   "deger": 99.5,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 126
+  },
+  "puan:K_z_lc_k_-_Alto.m4a": {
+   "deger": 89.8,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 300
+  },
+  "puan:K_z_lc_k_-_Soprano.m4a": {
+   "deger": 60.8,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 397
+  },
+  "puan:K_z_lc_klar_Bass_F_rat.mp3": {
+   "deger": 66.7,
+   "hedef": 95,
+   "yon": "en_az",
+   "birim": "puan",
+   "tolerans": 1.0,
+   "dod": "3",
+   "dogrulanmis": true,
+   "nota": 408
+  },
+  "hata_yakalama": {
+   "deger": 98.9,
+   "hedef": 99,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "4",
+   "siniflar": {
+    "hata": "1042/1054",
+    "oktav": "150/151"
+   }
+  },
+  "hata_yakalama_payli": {
+   "deger": 99.5,
+   "hedef": 99,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "4",
+   "n": 1002
+  },
+  "sinir_gosterim_payli": {
+   "deger": 99.7,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "4a",
+   "n": 301
+  },
+  "sinir_gosterim": {
+   "deger": 91.9,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "4a",
+   "n": 495
+  },
+  "tempo_tek_medyan": {
+   "deger": 31.6,
+   "hedef": 60,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 5.0,
+   "dod": "5",
+   "ga": [
+    27.905676,
+    38.007817
+   ],
+   "n": 565,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tek_p95": {
+   "deger": 197.9,
+   "hedef": 150,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 10.0,
+   "dod": "5",
+   "ga": [
+    162.214665,
+    298.436583
+   ],
+   "n": 565,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tek_kacirma": {
+   "deger": 3.54,
+   "hedef": 2,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "5",
+   "n": 565,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tutti_medyan": {
+   "deger": 9.6,
+   "hedef": 60,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 5.0,
+   "dod": "5",
+   "ga": [
+    7.694522,
+    12.334684
+   ],
+   "n": 627,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tutti_p95": {
+   "deger": 314.6,
+   "hedef": 150,
+   "yon": "en_cok",
+   "birim": "ms",
+   "tolerans": 10.0,
+   "dod": "5",
+   "ga": [
+    218.645797,
+    337.831441
+   ],
+   "n": 627,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_tutti_kacirma": {
+   "deger": 5.42,
+   "hedef": 2,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "5",
+   "n": 627,
+   "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+  },
+  "tempo_az_dogru_veri": {
+   "deger": 9,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "kayıt",
+   "tolerans": 0,
+   "dod": "5",
+   "kayitlar": [
+    "Bisiklet_Alto_C_al_s_ma.wav",
+    "Bisiklet_Bass_yeni.wav",
+    "Bisiklet_Mezzo_C_al_s_ma.wav",
+    "Bisiklet_Soprano_C_al_s_ma.wav",
+    "J_etends_le_moulin_-_Alto_Bas.m4a",
+    "Jentends_le_moulin_soprano-tenor.m4a",
+    "K_z_lc_k_-_Alto.m4a",
+    "K_z_lc_k_-_Soprano.m4a",
+    "K_z_lc_klar_Bass_F_rat.mp3"
+   ]
+  },
+  "hoparlor_haksiz_en_kotu": {
+   "deger": 2.7,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "7"
+  },
+  "hoparlor_kacirma_en_kotu": {
+   "deger": 0,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "7"
+  },
+  "hoparlor_kapsama_en_dusuk": {
+   "deger": 92.2,
+   "hedef": 90,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "7"
+  },
+  "hoparlor_puan_farki_en_kotu": {
+   "deger": 1.4,
+   "hedef": 5,
+   "yon": "en_cok",
+   "birim": "puan",
+   "tolerans": 0.5,
+   "dod": "7"
+  },
+  "hizalama_guveni_yanlis_guvenilir": {
+   "deger": 0.52,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.2,
+   "dod": "8",
+   "esik": 0.88,
+   "n": 3260,
+   "capraz_dogrulama": 1.07,
+   "gercek_yanlis": "5/13",
+   "ayrinti": "yanlış hizalanmış ölçülerin çoğu bilerek bozulmuş (yapay); gerçek olanlar ayrıca yazılı",
+   "karar": "belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir"
+  },
+  "hizalama_guveni_kapsama": {
+   "deger": 74.2,
+   "hedef": 0,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "8",
+   "rapor": true,
+   "n": 726,
+   "capraz_dogrulama": 80.7
+  }
+ }
+}

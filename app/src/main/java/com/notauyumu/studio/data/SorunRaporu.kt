@@ -1,6 +1,7 @@
 package com.notauyumu.studio.data
 
 import android.content.Context
+import com.notauyumu.studio.R
 import android.os.Build
 import java.io.File
 import java.io.PrintWriter
@@ -39,18 +40,18 @@ object SorunRaporu {
         val (ad, kod) = surum(ctx)
         val rt = Runtime.getRuntime()
         return buildString {
-            appendLine("Nota Uyumu sorun raporu")
-            appendLine("Tarih: ${zaman()}")
-            appendLine("Sürüm: $ad ($kod)")
-            appendLine("Cihaz: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-            appendLine("Bellek: en çok ${rt.maxMemory() / 1_048_576} MB, kullanılan ${(rt.totalMemory() - rt.freeMemory()) / 1_048_576} MB")
-            appendLine("Ekran: $ekran, kitaplıkta $eserSayisi eser")
+            appendLine(ctx.getString(R.string.rapor_baslik))
+            appendLine(ctx.getString(R.string.rapor_tarih, zaman()))
+            appendLine(ctx.getString(R.string.rapor_surum, ad, kod))
+            appendLine(ctx.getString(R.string.rapor_cihaz, Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
+            appendLine(ctx.getString(R.string.rapor_bellek, rt.maxMemory() / 1_048_576, (rt.totalMemory() - rt.freeMemory()) / 1_048_576))
+            appendLine(ctx.getString(R.string.rapor_ekran, ekran, eserSayisi))
             appendLine()
-            appendLine("Son iletiler:")
-            if (sonIletiler.isEmpty()) appendLine("(yok)") else sonIletiler.forEach { appendLine("- $it") }
-            cokme(ctx).takeIf { it.exists() }?.let { appendLine(); appendLine("Son çökme:"); appendLine(it.readText()) }
+            appendLine(ctx.getString(R.string.rapor_son_iletiler))
+            if (sonIletiler.isEmpty()) appendLine(ctx.getString(R.string.rapor_yok)) else sonIletiler.forEach { appendLine("- $it") }
+            cokme(ctx).takeIf { it.exists() }?.let { appendLine(); appendLine(ctx.getString(R.string.rapor_son_cokme)); appendLine(it.readText()) }
             appendLine()
-            appendLine("Ne yapıyordun? (buraya bir iki cümle yaz)")
+            appendLine(ctx.getString(R.string.rapor_ne_yapiyordun))
         }
     }
 }

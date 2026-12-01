@@ -161,7 +161,7 @@ object HoparlorDeneyi {
         }
     }
 
-    fun calistir(k: Kosul, zincir: Zincir, parti: VoiceLine, eser: Score, tohum: Long, ayar: ScoringSettings = ScoringSettings()): Pair<List<NotaSonuc>, DoubleArray> {
+    fun calistir(k: Kosul, zincir: Zincir, parti: VoiceLine, eser: Score, tohum: Long, ayar: ScoringSettings = ScoringSettings(hataCent = System.getenv("HP_HATA")?.toDoubleOrNull() ?: 80.0, sertSinir = System.getenv("HP_SERT") == "1")): Pair<List<NotaSonuc>, DoubleArray> {
         val rnd = Random(tohum)
         val hatalar = parti.notes.map { if (gercekciDagilim) gercekciHata(rnd) else Hata.entries[rnd.nextInt(Hata.entries.size)] }
         val sure = eser.durationSec + 1.0
@@ -225,6 +225,7 @@ object HoparlorDeneyi {
         val blok = 1024
         var i = 0
         while (i < mik.size) { val e = minOf(mik.size, i + blok); out += d.isle(mik.copyOfRange(i, e), g.referans.copyOfRange(i, e)); i = e }
+        if (System.getenv("ORAN") == "1") println("ORAN ${g.parti.name} rt60=%.2f korist/yankı=%s dB puanGüvenilir=${d.puanGuvenilir}".format(g.kal.rt60, d.koristYankiDb?.let { "%.1f".format(it) }))
         out
     }
 

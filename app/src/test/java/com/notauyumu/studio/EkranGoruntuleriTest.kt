@@ -36,9 +36,26 @@ class EkranGoruntuleriTest {
     private var on = ""
     // Yükleme göstergesi ve çalışma ekranının kare döngüsü sürekli kare ister; saat elle ilerletilir, yoksa
     // uygulama hiç "boşta" sayılmaz (AppNotIdleException).
+    /** Dokunma hedefi 48 dp altında kalan tıklanabilir öğeler (UYUM #116, M3 ve WCAG 2.5.8). */
+    private val kucukHedefler = ArrayList<String>()
+
     private fun shot(name: String) {
         rule.mainClock.advanceTimeBy(600)
         rule.onRoot().captureRoboImage(File(dir, "android-$on$name.png").path)
+        val yogunluk = ApplicationProvider.getApplicationContext<Application>().resources.displayMetrics.density
+        val kok = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) {
+            val b = n.touchBoundsInRoot
+            if (b.width <= 0f || b.height <= 0f) continue // ekran dışında (kaydırınca görünür): ölçülemez
+            if (b.bottom >= kok.bottom - 1f || b.top <= kok.top + 1f) continue // ekran kenarında kesik: kaydırınca tam görünür
+            // Öğenin kendi boyutu (başka bir öğenin arkasında kısmen kalsa da) ve dokunma alanı: büyüğü
+            val g = maxOf(b.width, n.size.width.toFloat()) / yogunluk; val y = maxOf(b.height, n.size.height.toFloat()) / yogunluk
+            if (g < 47.5f || y < 47.5f) {
+                val ad = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.firstOrNull()
+                    ?: n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.firstOrNull()?.text ?: "?"
+                kucukHedefler += "$on$name: '$ad' ${g.toInt()}×${y.toInt()} dp"
+            }
+        }
     }
 
     /** Arka plan iş parçacığındaki yükleme bitene kadar ana döngüyü ilerletir (Robolectric ana döngüsü duraklatılmıştır). */
@@ -58,6 +75,13 @@ class EkranGoruntuleriTest {
     @Test
     @Config(qualifiers = "+night")
     fun ekranlarKaranlik() = cek("karanlik-")
+
+    /** Büyük yazı (UYUM #117, WCAG 1.4.4): sistem yazı ölçeği 2 kat; görüntüler docs/ekranlar'da incelenir. */
+    @Test
+    fun ekranlarBuyukYazi() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2.0f)
+        cek("buyuk-yazi-")
+    }
 
     private fun cek(onEk: String) {
         on = onEk
@@ -79,5 +103,7 @@ class EkranGoruntuleriTest {
         rule.runOnUiThread { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
         bekle { vm.screen == Screen.Practice }
         shot("3-calisma")
+        File(dir, "dokunma-hedefleri-$on.txt").writeText(kucukHedefler.joinToString("\n"))
+        org.junit.Assert.assertTrue("48 dp altı dokunma hedefleri:\n" + kucukHedefler.joinToString("\n"), kucukHedefler.isEmpty())
     }
 }

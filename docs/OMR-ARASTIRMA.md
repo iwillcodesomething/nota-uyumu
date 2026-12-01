@@ -22,7 +22,7 @@
 Hat ayrıntısı (önemli olanlar):
 - homr 617 ve Audiveris, `acik` sayfada **tenoru bir oktav yanlış** okudu (tenor benzerliği 0,33 / 0,35; diğer partiler 0,97–1,00). Sekizlik sol anahtarının "8" işaretini uygulamıyorlar. Uygulamanın OMR'si bu durumu porte konumu ve ses aralığından düzeltiyor (`bb33635` "Okunmamış sekizlik tenor anahtarı için oktav düzeltmesi").
 - Audiveris `zor` sayfada her partide 1–2 nota kaçırdı (0,92–0,97): sekizlik bağlarında ve geçici işaretlerde.
-- Fotoğraf benzetimi üç motorda da sonucu neredeyse değiştirmedi; benzetim gerçek telefon fotoğrafından kolay. Gerçek fotoğraf için depodaki `fotograf.jpg` testi (uygulama: 26–30 ölçü, ilk nota doğru) geçerli.
+- Fotoğraf benzetimi üç motorda da sonucu neredeyse değiştirmedi; benzetim gerçek telefon fotoğrafından kolay. Gerçek fotoğraf testi (`fotograf.jpg`, uygulama: 26–30 ölçü, ilk nota doğru) yalnız yerelde çalışır: görselin kaynağı belgelenmediği için UYUM denetiminde depodan çıkarıldı (`testdata-ozel/omr/`).
 
 **oemer — ENGEL (3 deneme):** (1) güncel onnxruntime ile modeller açılmıyor (`ConvTranspose pads must not contain negative values`); (2) son uyumlu onnxruntime 1.16 yeni Linux çekirdeğinde yüklenmiyor (`cannot enable executable stack`); (3) TensorFlow arka ucu (`--use-tf`) güncel Keras 3 ile modeli yükleyemiyor (`Could not locate class 'Functional'`). Üç denemede çalışmadığı için ölçüm dışı bırakıldı; çalıştırmak için oemer'in eski bağımlılıklarıyla (Python 3.10, TensorFlow 2.15, Keras 2) ayrı bir ortam gerekir. oemer'in yayımlanmış karşılaştırmalarda homr ve Audiveris'in gerisinde kaldığı biliniyor (aşağıda); v1 kararı oemer sonucuna bağlı değil.
 
@@ -94,6 +94,20 @@ getiriyor; Kotlin çözücünün yeniden yazılması gerekir. (2) Audiveris masa
 çalışmaz, yalnız şefin bilgisayarında seçenek olabilir. (3) Kalan hataların tamamı nota okuma sınıfında ve
 566 ile hedef (koro ≥ %97) zaten tutuyor. İkisi de `docs/SONRAKI-ADIMLAR.md`'de (5. ve 6. madde) duruyor;
 ölçüm düzeneği (`scripts/gercek_olcum.py`) hazır, model değişince aynı komutla önce/sonra alınır.
+
+## 9. Form işaretlerini okuma (Görev 3 / A)
+
+Tekrar, dolap (volta), segno, Coda, D.S., D.C. ve Fine işaretleri üç kaynaktan okunur ve birleştirilir:
+
+1. **homr çıktısı:** tekrar çizgileri ve dolap başlangıç/bitişleri (`repeatStart`, `repeatEnd`, `voltaStart` …). Her porte ayrı okunduğu için işaret, sistemdeki portelerin oylamasıyla ölçüye yazılır.
+2. **Görüntüden simge bulma** (`FormIsaretBulucu`): segno ve Coda simgeleri (bileşen, delik sayısı, çapraz çizgi), dolap köşeli parantezleri (ince yatay çizgi ve soldaki kanca), ölçü çizgileri (portelerin en az 3/4'ünde ortak).
+3. **Yazı okuma (Tesseract, `tur` + `ita`):** "D.S. al Coda", "D.C. al Fine", "Fine", "To Coda". Yalnız yerel ölçümde kullanılır, uygulamada yok (K-019).
+
+Kurallar: ilk ölçüdeki tekrar başı yazılmaz (anlamsız), dolaplar sırayla numaralanır, D.S. ancak segno varsa, "Coda'ya git" ancak Coda varsa kabul edilir.
+
+**Ölçüm (10 eser, 45 işaret, gözle okunmuş doğru form `testdata-ozel/dogru/form/`):** yazı okuma açıkken 44/45 (%97,8), fazladan okunan 0; yazı okuma kapalıyken 41/45 <!-- olcum-disi: OCR kapalı, 2c134b8 son.json --> (yazılı işaretler kaçar). Okunamayan tek işaret Viva La Vida'nın 65. ölçüsündeki Coda; form düzenleyiciyle düzeltilir.
+
+**Uyarı:** kurallar aynı 10 eser üzerinde ayarlandı; yeni eserlerde doğruluk daha düşük olabilir. Bu yüzden uygulama okunan formu sade cümleyle gösterir ve düzeltmeye izin verir.
 
 ## Kaynaklar
 

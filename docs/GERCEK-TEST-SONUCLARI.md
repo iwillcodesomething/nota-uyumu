@@ -2,13 +2,28 @@
 
 Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğu için repoda yalnızca **sayılar ve dosya adları** bulunur; PDF'ler, doğru notalar ve okunan çıktılar `testdata-ozel/` altında, git dışındadır.
 
-**Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hedef %100.
+**Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hiçbir partiyle tam tutmayan ölçüde (perde okuma hatası) okunan notaların en yakın olduğu parti esas alınır; hedef %100.
 
-## Son ölçüm: A3: ek porte sürekliliği (2026-11-30 18:06)
+## Son ölçüm: UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43 (2026-12-01 12:06)
 
 | Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |
 |---|---|---|---|---|---|---|---|---|---|
-| Bisiklet_SSATB | koro | 12 | 1-16 | %99.3 | S 100, MS 97, A 100, T 100, B 100 | 0 | 0 | %98.7 | 3.4 sn |
+| Viva-La-Vida | piyanolu | 11 | 12-43 | %99.1 | SA 99, Bar 99 | 0 | 2 | %100.0 | 38.5 sn |
+| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-32 | %98.7 | S 98, A 100, T 100, B 97 | 0 | 4 | %100.0 | 50.4 sn |
+## Son ölçüm: J'entends: ölçü uzunluğu tek portenin hatasına uymaz (2026-12-01 13:33)
+
+| Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |
+|---|---|---|---|---|---|---|---|---|---|
+| jentends_le_moulin | piyanolu | 12 | 1-20,86-97 | %100.0 | S 100, A 100, D 100 | 0 | 2 | %100.0 | 8.3 sn |
+| 10.s_n_f_c_ok_sesli_koro_10 | koro | 1 | tümü | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 9.2 sn |
+| Viva-La-Vida | piyanolu | 11 | 12-43 | %99.1 | SA 99, Bar 99 | 0 | 2 | %100.0 | 16.2 sn |
+| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %100.0 | 5.6 sn |
+| Derik_Sac__n_O_rmezler_Acapella | koro | 6 | yok | — | 4 ses partisi okundu | — | 2 | — | 9.7 sn |
+| Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1 | koro | 4 | yok | — | 4 ses partisi okundu | — | 0 | — | 4.8 sn |
+| k_z_lc_klar_oldu_mu_1 | koro | 3 | 1-26 | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 10.5 sn |
+| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-32 | %98.7 | S 98, A 100, T 100, B 97 | 0 | 4 | %100.0 | 12.3 sn |
+| Jennifer-Lucy-Cook-Time | piyanolu | 20 | yok | — | 4 ses partisi okundu | — | 2 | — | 7.8 sn |
+| Ad_Astra_2_1 | piyanolu | 16 | yok | — | 4 ses partisi okundu | — | 2 | — | 11.6 sn |
 
 ## Geçmiş (önce / sonra)
 
@@ -26,6 +41,22 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 | 2026-11-30 18:04 | A3: ek porte sürekliliği | Viva-La-Vida | %98.0 | 0 | %100.0 |
 | 2026-11-30 18:05 | A3: ek porte sürekliliği | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
 | 2026-11-30 18:06 | A3: ek porte sürekliliği | Bisiklet_SSATB | %99.3 | 0 | %98.7 |
+| 2026-12-01 06:24 | G3 başlangıç | jentends_le_moulin | %100.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | 10.s_n_f_c_ok_sesli_koro_10 | %100.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | Viva-La-Vida | %98.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | Bisiklet_SSATB | %98.9 | 0 | %98.1 |
+| 2026-12-01 06:24 | G3 başlangıç | k_z_lc_klar_oldu_mu_1 | %100.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
+| 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Bisiklet_SSATB | %98.9 | 0 | %100.0 |
+| 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %100.0 |
+| 2026-12-01 12:06 | UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43 | Viva-La-Vida | %99.1 | 0 | %100.0 |
+| 2026-12-01 12:06 | UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43 | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %98.7 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | jentends_le_moulin | %100.0 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | 10.s_n_f_c_ok_sesli_koro_10 | %100.0 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | Viva-La-Vida | %99.1 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | Bisiklet_SSATB | %98.9 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | k_z_lc_klar_oldu_mu_1 | %100.0 | 0 | %100.0 |
+| 2026-12-01 13:33 | J'entends: ölçü uzunluğu tek portenin hatasına uymaz | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %98.7 | 0 | %100.0 |
 
 ## Ses envanteri
 
@@ -50,9 +81,9 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 
 | Eser | Kayıt sayısı | Parti: duyulmayan oran (kapsanan nota) |
 |---|---|---|
-| Bisiklet_SSATB | 4 | Soprano · 1. porte %3.2 (125), Mezzosoprano · 2. porte %2.6 (114), Alto · 3. porte %3.3 (122), Tenor · 4. porte %23.7 (207), Bas · 5. porte %0.8 (128) |
-| jentends_le_moulin | 3 | 2. porte %12.8 (296), 3. porte %13.0 (322) |
-| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %21.3 (136), Alto · 2. porte %3.3 (90), Bas · 4. porte %14.1 (142) |
+| Bisiklet_SSATB | 4 | Soprano, 1. porte %3.2 (125), Mezzosoprano, 2. porte %2.6 (114), Alto, 3. porte %3.3 (122), Tenor, 4. porte %23.7 (207), Bas, 5. porte %0.8 (128) |
+| jentends_le_moulin | 3 | Solo, 1. porte %50.0 (22), 2. porte %7.8 (296), 3. porte %6.5 (322) |
+| k_z_lc_klar_oldu_mu_1 | 3 | Soprano, 1. porte %21.3 (150), Alto, 2. porte %12.8 (94), Bas, 4. porte %18.1 (155) |
 
 **b) Elle düzeltme yükü.** "Eser Hazırla" akışı başsız: PDF → OMR → kayıtla eşleme → öneriler. Doğru notanın kapsadığı ölçülerde okunan her nota doğru notayla karşılaştırılır. *Tek dokunuş*: uygulamanın önerisi doğru perde; *otomatik*: kayıt bütün partiyi oktav kaydırarak düzeltti; *elle*: öneri yok/yanlış, eksik ya da fazla nota. Hedef: elle ≤ %1.
 
@@ -162,3 +193,118 @@ Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş 
 | K_z_lc_k_-_Soprano.m4a | gürültülü oda | %78 (78) | %16 (%0) | %62 | 32.0 | hayır (2.9) |
 
 **Bu deney geçerli bir ölçüm sayılmaz.** Kulaklıklı temel ölçümde bile korist 38–39 puan alıyor, doğru söylenen notaların yalnız %55–57'si doğru sayılıyor: Kızılcık'taki hizalama sorunu hem koristin hem hoparlörden çalan gerilmiş kayıtların zamanını bozuyor; hedefi bilen değerlendirici yanlış anda yanlış perdeleri dışlıyor. Gerçek kayıtla hoparlör ölçümü, iyi hizalanan ayrı parti kayıtlarıyla (ör. Bisiklet'in her partisinin tek başına kaydı) yinelenmeli. Ürünün hoparlör kararları sentetik deneye dayanıyor (`docs/HOPARLOR.md`).
+
+## Bisiklet koro doğruluğu ve kapsam (UYUM #88)
+
+Bisiklet'in koro doğruluğu 30.11'de 0.993, 01.12'de 0.989 görünüyor. Bu bir gerileme değil, ölçülen kapsamın değişmesi: doğru nota 1–16. ölçülerden 1–32. ölçülere genişletildi ("G3 başlangıç"). Okunan notalarda hatalı kalan iki ölçü:
+- Mezzosoprano 7. ölçü (Mi4 yerine Fa♯4): iki kapsamda da var; parti değeri 0.966 → 0.964.
+- Alto 31. ölçü (Do4 yerine Do♯4): yalnız yeni kapsamda; Alto 1.0 → 0.981.
+Brahms (1–20 → 1–32) ve Viva La Vida (12–22 → 12–43) genişletildiğinde koro doğruluğu yükseldi: Brahms 0.977 → 0.987, Viva La Vida 0.98 → 0.991 (gercek-test-gecmisi.json, "UYUM #75").
+
+## Karar #3: akort kayması affı ±60 → ±35 cent, önce/sonra (UYUM #213)
+
+Aynı kayıtlar, aynı hakem, yalnız akort penceresi farklı (kulaklık modu; `AKORT_KABUL=60` ve `35`).
+
+| Ölçüt | ±60 (önce) | ±35 (sonra, Karar #3) |
+|---|---|---|
+| Doğru kayıt puanı (doğrulanmış notalar): Bisiklet Bas | 99,5 | 99,5 |
+| Kızılcıklar Alto | 89,9 | 89,8 |
+| Kızılcıklar Soprano | 60,1 | 59,9 |
+| Kızılcıklar Bas | 68,0 | 66,7 |
+| Hata (≥ 80 cent) kırmızı yakalanan | 1097/1117 (%98,2) | 1097/1116 (%98,3) |
+| Oktav kırmızı yakalanan | 158/160 (%98,8) | 159/160 (%99,4) |
+| Sınır (35–80 cent) sarı ya da kırmızı | 500/547 (%91,4) | 484/523 (%92,5) |
+
+Yorum: dar pencere sınırdaki sapmaları daha iyi gösteriyor ve oktav yakalamayı artırıyor. Doğru kayıtlarda puan en çok 1,3 puan (Kızılcıklar Bas) düştü. GOREV-3'ün "doğru kayıtta düşüş ≤ 1" hedefini yalnız bu kayıt 0,3 puan aşıyor. Bu kaydın düşük puanı zaten ölçerin arka plandaki seslere kaymasından geliyor (K-020). Karar #3 Ekrem tarafından onaylandığı için ±35 kalıyor. Hoparlör modunda önce/sonra ölçümü gerçek kayıtla hoparlör deneyi yeniden kurulunca (EK §4.2) eklenecek.
+
+## Referans kayıtlar ne kadar güvenilir (hakem, UYUM #82)
+
+Hakem, kayıttaki her notayı yazılı nota ile karşılaştırır (K-020). Puan yalnız "uyuyor" notalarda hesaplanır; kaydı söyleyenin farklı söylediği notalar ölçümden çıkarılır.
+
+| Kayıt | Nota | Uyuyor | Kaydı söyleyen farklı söylemiş | Hizalama kaymış | Okuma hatası | Belirsiz |
+|---|---|---|---|---|---|---|
+| Bisiklet, Bas | 126 | 123 | 0 | 2 | 0 | 1 |
+| Kızılcıklar, Alto | 300 | 268 | 15 | 16 | 0 | 1 |
+| Kızılcıklar, Soprano | 397 | 366 | 10 | 15 | 0 | 6 |
+| Kızılcıklar, Bas | 410 | 359 | 15 | 26 | 0 | 10 |
+
+Örnek: Kızılcıklar Bas kaydında 410 notadan 15'i notadan farklı söylenmiş. Okuma hatası (OMR) hiç yok; Kızılcıklar'ın doğru notası sayfadan gözle doğrulandı. "Hizalama kaymış" notalar güven puanının gri gösterdiği ölçülerde toplanıyor.
+
+## Hoparlörle puanlama, gerçek korist sesiyle (EK §4.2, Bisiklet; devam ediyor)
+
+Kurulum: korist gerçek Bisiklet Bas kaydı (arka plansız, hakemle doğrulanmış notalar); hoparlör öbür dört partiyi notadan sentezler (uygulamanın hoparlör modu), kaydın zamanlamasıyla. Oda, yankı ve gürültü modeli sentetik deneyle aynı. Notaların yaklaşık %40'ına ±100 ya da +300 cent hata eklenir; kulaklıkla aynı kararla karşılaştırılır.
+
+Bulgu (systematic-debugging): haksız ceza alan notalarda ölçülen perde doğru (sapma −6 … +20 cent), ama değerlendirici karelerin çoğunu "ses yok" sayıyor. Nedeni sayaçla bulundu: harmonik kanıt eşiği (tabana göre 15 dB) ve alt harmonik bütünlüğü (%75) sentetik korist sesine göre seçilmişti; gerçek bas sesinin alt harmonikleri zayıf.
+
+| Ayar | Sessiz oda, kısık | Oda, orta | Oda, yüksek | Yankılı salon, orta | Yanlışı doğru sayma |
+|---|---|---|---|---|---|
+| 15 dB, %75 (ürün) | haksız %16,7 | %28,6 | %59,4 | %42,9 | %0 |
+| 10 dB, %50 | %2,7 | %14,3 | %38,9 | %13,9 | %0 |
+
+Not sayısı koşul başına 35–37 (bir nota yaklaşık 3 puan). Hedef (haksız ≤ %1) hiçbir koşulda henüz tutmuyor; ayar sentetik deneyde gerilemezse ürüne alınacak, kalan fark yüksek seste yankı tahmininin fazla temkinli olmasından.
+
+### Sonuç (K-022)
+
+| Ayar | Koşul | Haksız ceza | Yanlışı doğru sayma | Puan farkı |
+|---|---|---|---|---|
+| Ürün (10 dB, %50, hoparlörde sert eğri), gerçek ses | sessiz oda, kısık | %2,7 | %0 | 1,4 |
+| aynı | oda, orta | %14,3 | %0 | 7,9 |
+| aynı | oda, yüksek | %38,9 | %0 | 17,7 |
+| aynı | yankılı salon, orta | %13,9 | %0 | 9,6 |
+| Ürün, sentetik deney (6 koşul) | hepsi | %0 | %0 | %95 ≤ 4,3 |
+
+Yanlışı doğru sayma hedefi (≤ %1) gerçek sesle ve sentetik deneyde bütün koşullarda tutuyor. Haksız ceza hedefi gerçek sesle tutmuyor (ENGEL, K-022).
+
+## Puan kapısı: korist/yankı oranı (K-023, UYUM #196)
+
+Aynı deney (gerçek Bisiklet Bas sesi, öbür partiler hoparlörden), oturum boyunca ölçülen korist/yankı oranı ve ürün kararı:
+
+| Koşul | Haksız ceza | Korist/yankı (dB) | Puan gösteriliyor |
+|---|---|---|---|
+| Sessiz oda, telefon kısık | %2,7 | +4,7 | evet |
+| Oda, telefon orta | %14,3 | −2,2 | hayır |
+| Oda, telefon yüksek | %38,9 | −4,3 | hayır |
+| Yankılı salon, orta | %13,9 | −1,8 | hayır |
+| Yankılı salon, yüksek | %59,4 | −4,8 | hayır (kalibrasyon da) |
+| Gürültülü oda | %14,3 | −2,2 | hayır (kalibrasyon da) |
+
+Sentetik deneyde (4 parti × 6 koşul) oran: sessiz +1,1…+5,3, orta −1,0…−2,9, yüksek −3,3…−4,6. Eşik 0 dB. Puan verilen koşullarda: haksız ceza en kötü %38,9 → %2,7, puan farkı 17,7 → 1,4, kapsama %89,1 → %92,2, yanlışı doğru %0 (değişmedi). Haksız ceza hedefi (≤ %1) sessiz odada da tutmuyor (%2,7, 37 notada 1); DoD 7 ENGEL olarak kalıyor.
+
+## Nota üzerindeki tempo işaretleri (UYUM #186)
+
+MusicXML'de okunanlar: sayılı tempo (♩ = N, önceden de), sözlü tempo (Largo … Presto, Ağır/Orta/Hızlı; sayılı tempo varsa o geçerli), rit./rall./allarg. (işaretli ölçü ve sonrakinde tempo %25 düşer; a tempo ya da Tempo I eski tempoya döner), fermata (nota iki kat uzar). Test: `MusicXmlParserTest` (3 yeni test).
+
+PDF'ten paket üretirken nota tanıma motoru yazıyı okumaz; bu yüzden 10 PDF'in hepsinde tempo varsayılan 90 kalıyordu. Yeni: PDF'in metin katmanından ilk sayfadaki tempo (`PdfTempo`, bağımlılıksız; Identity-H/ToUnicode, nesne akışı, form nesnesi). Özel 10 PDF'te:
+
+| PDF türü | Sayı | Okunan |
+|---|---|---|
+| Metin katmanı olan | 3 | 3'ünde tempo bulundu: 112, 138, 90 (doğru veride tempo yazan ikisiyle aynı: 112, 90) |
+| Taranmış (yalnız görüntü) | 7 | yok (telefonda görüntüden yazı okunmaz, K-019); tap tempo ya da elle |
+
+rit. ve fermata PDF'ten okunmuyor (tanıma motoru bu işaretleri vermiyor). Test: `PdfTempoTest` (4 test, elle kurulmuş telifsiz PDF'ler), `PdfTempoGercekTest` (özel PDF'ler, GERCEK_SES=1).
+
+## Orijinal tempo kipi: %100, %70, %50 (UYUM #201)
+
+Kayıt perdesi korunarak yavaşlatılır, nota aynı oranla ölçeklenir (kayan şerit, sentez ve puanlama aynı zaman haritasını kullanır). Doğrulanmış notalarda puan:
+
+| Kayıt | %100 | %70 | %50 |
+|---|---|---|---|
+| Bisiklet, Bas | 99,5 | 99,5 | 99,6 |
+| Kızılcıklar, Alto | 89,8 | 88,6 | 90,1 |
+| Kızılcıklar, Soprano | 60,8 | 55,4 | 53,7 |
+| Kızılcıklar, Bas | 66,7 | 75,3 | 71,9 |
+
+Arka plansız kayıtta (Bisiklet Bas) puan üç hızda da aynı: zaman haritası doğru çalışıyor. Kızılcıklar kayıtlarında 5–9 puanlık oynama arka plandaki öbür partilerden (DoD 3 ENGEL): yavaşlatınca perde ölçerin kaydığı ses değişiyor.
+
+## Kızılcıklar kalan cezaları için önlemler (EK §3.3, UYUM #216)
+
+Her önlem ayrı ayrı, doğrulanmış notalarda (Scoring.kt deney ayarları, varsayılan kapalı):
+
+| Önlem | Bisiklet Bas | Kızılcıklar Alto | Soprano | Bas | Hata yakalama (≥ 80 c) | Değerlendirilen nota (Alto / Soprano / Bas) |
+|---|---|---|---|---|---|---|
+| Yok | 99,5 | 89,8 | 60,8 | 66,7 | %98,9 | 268 / 366 / 359 |
+| Vibrato: ortalama sapma | 97,1 | 71,5 | 45,8 | 56,6 | %96,8 | aynı |
+| Portamento: baş ve son %15 dışarıda | 99,5 | 89,3 | 61,2 | 66,7 | %98,3 | aynı |
+| Ünsüz/kısa: sesli kısım < 120 ms ise değerlendirilmez | 99,7 | 93,3 | 69,9 | 87,2 | %98,6 | 185 / 160 / 156 | <!-- olcum-disi: 120 ms bir ayar değeri, ölçüm değil -->
+
+Hiçbiri uygulanmadı. Vibrato ve portamento puanı artırmıyor, hata yakalamayı düşürüyor. Ünsüz önlemi puanı yükseltiyor ama notaların yarıdan fazlasını değerlendirme dışı bırakarak: ölçerin arka plandaki seslere kaydığı notaları gizliyor (DoD 3 ENGEL'in nedeni), ve hata yakalamayı %98,9'dan %98,6'ya düşürüyor. Kural: yakalamayı düşüren önlem uygulanmaz.

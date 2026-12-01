@@ -24,6 +24,9 @@ object MusicXmlParser {
 
     private const val DEFAULT_BPM = 90.0
 
+    /** .mxl açılmış hâlinin üst sınırı (MB); gerçek MusicXML birkaç MB olur. */
+    const val MXL_EN_FAZLA_MB = 64
+
     fun parse(bytes: ByteArray, fallbackTitle: String = "Adsız eser"): Score {
         val xml = if (isZip(bytes)) extractFromMxl(bytes) else bytes
         return parseXml(xml, fallbackTitle)
@@ -37,9 +40,22 @@ object MusicXmlParser {
     private fun extractFromMxl(bytes: ByteArray): ByteArray {
         val entries = LinkedHashMap<String, ByteArray>()
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            var toplam = 0L
+            val sinir = MXL_EN_FAZLA_MB * 1024L * 1024L
+            val parca = ByteArray(64 * 1024)
             while (true) {
                 val e = zip.nextEntry ?: break
-                if (!e.isDirectory) entries[e.name] = zip.readBytes()
+                if (e.isDirectory) continue
+                if (entries.size >= 1000) throw ScoreFormatException(".mxl dosyası çok büyük: içinde çok fazla dosya var.")
+                val buf = java.io.ByteArrayOutputStream()
+                while (true) {
+                    val n = zip.read(parca)
+                    if (n < 0) break
+                    toplam += n
+                    if (toplam > sinir) throw ScoreFormatException(".mxl dosyası çok büyük (açılmış hâli $MXL_EN_FAZLA_MB MB üstü).")
+                    buf.write(parca, 0, n)
+                }
+                entries[e.name] = buf.toByteArray()
             }
         }
         val container = entries["META-INF/container.xml"]
@@ -122,15 +138,16 @@ object MusicXmlParser {
 
         val raw = ArrayList<RawNote>()
         val tempos = sortedMapOf<Double, Double>()
+        val isaretler = TempoIsaretleri()
         var canonicalMeasures: List<RawMeasure> = emptyList()
 
         parts.forEachIndexed { partIndex, part ->
-            val measures = parsePart(part, partIndex, raw, tempos)
+            val measures = parsePart(part, partIndex, raw, tempos, isaretler)
             if (partIndex == 0) canonicalMeasures = measures
         }
         if (canonicalMeasures.isEmpty()) throw ScoreFormatException("Notada ölçü bulunamadı.")
 
-        val tempoMap = TempoMap(tempos)
+        val tempoMap = TempoMap(isaretler.uygula(tempos, canonicalMeasures.map { it.startQ to it.startQ + it.lengthQ }))
 
         val measures = canonicalMeasures.mapIndexed { i, m ->
             val beatQ = if (m.beatType == 8 && m.beats % 3 == 0 && m.beats > 3) 1.5 else 4.0 / m.beatType
@@ -146,7 +163,7 @@ object MusicXmlParser {
         return Score(title, composer, lines, measures, tempoMap.initialBpm)
     }
 
-    private fun parsePart(part: Element, partIndex: Int, out: MutableList<RawNote>, tempos: MutableMap<Double, Double>): List<RawMeasure> {
+    private fun parsePart(part: Element, partIndex: Int, out: MutableList<RawNote>, tempos: MutableMap<Double, Double>, isaretler: TempoIsaretleri): List<RawMeasure> {
         var divisions = 1.0
         var beats = 4
         var beatType = 4
@@ -178,7 +195,11 @@ object MusicXmlParser {
                         val offsetQ = (el.child("offset")?.text()?.toDoubleOrNull() ?: 0.0) / divisions
                         val soundTempo = el.child("sound")?.getAttribute("tempo")?.toDoubleOrNull()
                         val metronome = el.children("direction-type").firstNotNullOfOrNull { it.child("metronome") }?.let(::metronomeToQuarterBpm)
-                        (soundTempo ?: metronome)?.takeIf { it in 10.0..400.0 }?.let { tempos.putIfAbsent(cursor + offsetQ, it) }
+                        val acik = (soundTempo ?: metronome)?.takeIf { it in 10.0..400.0 }
+                        acik?.let { tempos.putIfAbsent(cursor + offsetQ, it) }
+                        // Sözlü işaretler (UYUM #186): Andante, rit., a tempo… Sayılı tempo varsa sözcük yalnız yavaşlama/dönüş için okunur.
+                        val sozler = el.children("direction-type").flatMap { it.children("words") }.joinToString(" ") { it.text() }
+                        if (sozler.isNotBlank()) isaretler.soz(cursor + offsetQ, sozler, acik != null)
                     }
                     "sound" -> el.getAttribute("tempo").toDoubleOrNull()?.takeIf { it in 10.0..400.0 }?.let { tempos.putIfAbsent(cursor, it) }
                     "backup" -> cursor -= (el.child("duration")?.text()?.toDoubleOrNull() ?: 0.0) / divisions
@@ -188,6 +209,7 @@ object MusicXmlParser {
                         val durQ = (el.child("duration")?.text()?.toDoubleOrNull() ?: 0.0) / divisions
                         val isChord = el.child("chord") != null
                         val start = if (isChord) lastNoteStart else cursor
+                        if (el.child("notations")?.child("fermata") != null && durQ > 0) isaretler.fermata(start, durQ)
                         if (!isChord) { lastNoteStart = cursor; cursor += durQ }
                         maxPos = maxOf(maxPos, cursor)
                         if (el.child("cue") != null) continue
@@ -256,8 +278,8 @@ object MusicXmlParser {
                 val partName = partNames.getOrElse(pi) { "Parti ${pi + 1}" }
                 val name = when {
                     byVoice.size == 1 -> partName
-                    byVoice.size == 2 -> "$partName · ${if (vi == 0) "üst" else "alt"} ses"
-                    else -> "$partName · ${vi + 1}. ses"
+                    byVoice.size == 2 -> "$partName, ${if (vi == 0) "üst" else "alt"} ses"
+                    else -> "$partName, ${vi + 1}. ses"
                 }
                 val sorted = vNotes.sortedWith(compareBy({ it.startQ }, { -it.midi }))
                 val mapped = ArrayList<Note>(sorted.size)
@@ -271,6 +293,83 @@ object MusicXmlParser {
             }
         }
         return result
+    }
+}
+
+/**
+ * Sayısız tempo işaretleri (UYUM #186): sözlü tempo (Andante…), rit./rall. ve a tempo, fermata. Sayılı tempo
+ * (♩ = N, `sound tempo`) her zaman önceliklidir; sözlü tempo yalnız o noktada sayılı tempo yoksa kullanılır.
+ */
+class TempoIsaretleri {
+    private val sozlu = sortedMapOf<Double, Double>()
+    private val yavaslama = sortedSetOf<Double>()
+    private val donus = sortedSetOf<Double>()
+    private val fermatalar = sortedMapOf<Double, Double>()
+
+    internal fun soz(q: Double, metin: String, sayiliVar: Boolean) {
+        val m = metin.lowercase().replace(Regex("\\s+"), " ").trim()
+        when {
+            Regex("\\b(rit|ritard|ritardando|rall|rallentando|allarg|allargando|riten|ritenuto)\\b").containsMatchIn(m) -> yavaslama += q
+            Regex("\\b(a tempo|tempo i|tempo primo)\\b").containsMatchIn(m) -> donus += q
+            !sayiliVar -> sozluTempo(m)?.let { sozlu.putIfAbsent(q, it) }
+        }
+    }
+
+    internal fun fermata(q: Double, sureQ: Double) { fermatalar[q] = maxOf(fermatalar[q] ?: 0.0, sureQ) }
+
+    /** [sayili]: sayılı tempo noktaları; [olculer]: (başlangıç, bitiş) çeyrek. Sonuç: tempo noktaları (çeyrek → bpm). */
+    internal fun uygula(sayili: Map<Double, Double>, olculer: List<Pair<Double, Double>>): Map<Double, Double> {
+        val t = java.util.TreeMap<Double, Double>(sayili)
+        for ((q, bpm) in sozlu) if (t.keys.none { kotlin.math.abs(it - q) < 1e-6 }) t[q] = bpm
+        if (yavaslama.isEmpty() && donus.isEmpty() && fermatalar.isEmpty()) return t
+        // Başlangıç temposu sabitlenir (ilk işaret yavaşlama ya da fermata olsa bile eserin temposu o olmaz)
+        if (t.isEmpty() || t.firstKey() > 1e-9) t[0.0] = t.firstEntry()?.value ?: 90.0
+        val temel = java.util.TreeMap<Double, Double>(t) // a tempo için yavaşlamadan önceki tempo
+        fun anda(m: java.util.TreeMap<Double, Double>, q: Double) = m.floorEntry(q + 1e-9)?.value ?: m.firstEntry()?.value ?: 90.0
+        val sonQ = olculer.lastOrNull()?.second ?: 0.0
+        for (q0 in yavaslama) {
+            val b = anda(t, q0)
+            // Yavaşlama işaretli ölçünün ve bir sonrakinin sonuna kadar; daha önce gelen tempo değişimi ya da a tempo keser
+            val oi = olculer.indexOfFirst { q0 >= it.first - 1e-9 && q0 < it.second - 1e-9 }
+            val tavan = if (oi >= 0) olculer[minOf(olculer.size - 1, oi + 1)].second else minOf(sonQ, q0 + 8)
+            val kesen = (t.keys.filter { it > q0 + 1e-6 } + donus.filter { it > q0 + 1e-6 }).minOrNull()
+            val q1 = minOf(tavan, kesen ?: tavan)
+            if (q1 - q0 < 0.5) continue
+            val adimSay = maxOf(1, ((q1 - q0) / 0.5).toInt())
+            for (i in 0 until adimSay) {
+                val q = q0 + (q1 - q0) * i / adimSay
+                t[q] = b * (1 - YAVASLAMA * (i + 1).toDouble() / adimSay)
+            }
+            // Kesen sayılı tempo yoksa ve sonra a tempo gelirse eski tempoya dönülür (aşağıda)
+        }
+        for (q in donus) if (t.keys.none { kotlin.math.abs(it - q) < 1e-6 && sayili.containsKey(it) }) t[q] = anda(temel, q)
+        for ((q, d) in fermatalar) {
+            val b = anda(t, q)
+            val son = anda(t, q + d - 1e-6)
+            // Tutuş: notanın süresi iki katına çıkar (yarı tempo), bitince eski tempo
+            if (t.keys.none { it > q + 1e-6 && it < q + d - 1e-6 }) {
+                t[q] = b / 2
+                if (!t.containsKey(q + d)) t[q + d] = son
+            }
+        }
+        return t
+    }
+
+    companion object {
+        /** rit. sonunda tempo bu oranda düşer. */
+        const val YAVASLAMA = 0.25
+
+        private val TERIMLER = listOf(
+            "larghetto" to 63.0, "largo" to 50.0, "grave" to 40.0, "lento" to 52.0, "adagietto" to 72.0, "adagio" to 66.0,
+            "andantino" to 92.0, "andante" to 80.0, "moderato" to 108.0, "allegretto" to 112.0, "allegro" to 132.0,
+            "vivace" to 160.0, "presto" to 180.0, "prestissimo" to 200.0,
+            "çok ağır" to 50.0, "ağır" to 66.0, "orta" to 100.0, "çabuk" to 132.0, "hızlı" to 132.0,
+        )
+
+        /** Sözlü tempo (ilk tanınan terim; "Allegro moderato" → allegro). Tanınmazsa null. */
+        fun sozluTempo(m: String): Double? = TERIMLER
+            .mapNotNull { (ad, bpm) -> Regex("(^|[^\\p{L}])${Regex.escape(ad)}([^\\p{L}]|$)").find(m)?.let { it.range.first to bpm } }
+            .minByOrNull { it.first }?.second
     }
 }
 

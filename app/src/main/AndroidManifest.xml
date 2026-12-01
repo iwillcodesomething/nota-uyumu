@@ -20,9 +20,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Dosya yöneticisinden / WhatsApp'tan "Birlikte aç" ile MusicXML açılabilsin -->
+            <!-- Dosya yöneticisinden / WhatsApp'tan "Birlikte aç" ile MusicXML açılabilsin.
+                 VIEW ve SEND ayrı süzgeçte: VIEW content/file adresi taşır (yalnız tür veren süzgeç de bu iki şemayı
+                 kabul eder; burada açıkça yazıldı), SEND'de adres yok, dosya EXTRA_STREAM'de gelir. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.recordare.musicxml" />
+                <data android:mimeType="application/vnd.recordare.musicxml+xml" />
+                <data android:mimeType="application/x-musicxml" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/x-nota-uyumu-paket" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/vnd.recordare.musicxml" />

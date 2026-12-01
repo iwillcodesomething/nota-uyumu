@@ -1,0 +1,5 @@
+# Arayüz metni olmayan ya da çevrilmemesi gereken sabitler (dosya:metin glob)  # gerekçe
+app/src/main/java/com/notauyumu/studio/data/Library.kt:Nota + kayıt   # kayıtla hizalanmış eseri tanıyan kalıcı veri işareti; eski kayıtlar bununla tanınır
+app/src/main/java/com/notauyumu/studio/data/Library.kt:Isınma Korali  # örnek eserin özel adı
+app/src/main/java/com/notauyumu/studio/data/Library.kt:$id.parti-*     # dosya adı kalıbı
+app/src/main/java/com/notauyumu/studio/data/Library.kt:paket-parti.*   # geçici dosya adı

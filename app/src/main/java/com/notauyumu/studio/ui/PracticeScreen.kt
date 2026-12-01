@@ -2,6 +2,8 @@ package com.notauyumu.studio.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Stop
@@ -27,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,10 +48,15 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Grade
 import com.notauyumu.core.Pitch
+import com.notauyumu.core.OlcuGuveni
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -58,7 +67,7 @@ private const val PLAYHEAD = 0.28f
 fun PracticeScreen(vm: AppViewModel) {
     val s = vm.session ?: return
     val view = LocalView.current
-    DisposableEffect(Unit) {
+    DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
@@ -68,19 +77,16 @@ fun PracticeScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
+            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
             Column(Modifier.weight(1f)) {
-                Text(s.line.name, style = MaterialTheme.typography.titleMedium)
+                Text(s.line.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
-                    when {
-                        vm.mode != Mode.SING -> "Dinliyorsun" + tempoText(s)
-                        s.speakerMode -> "Hoparlör modu" + (vm.hoparlorDurumu?.let { ": $it" } ?: "") + ". Kendi partin çalmaz."
-                        else -> "Söylüyorsun" + tempoText(s) + (vm.hoparlorDurumu?.let { ". $it" } ?: "")
-                    },
+                    durumMetni(vm, s),
                     style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
                 )
             }
-            FrameText(vm) { (if (s.score.fromRecording) "Bölüm " else "Ölçü ") + s.measureLabelAt(maxOf(s.now, s.from)) }
+            val konumSablonu = stringResource(if (s.score.fromRecording) R.string.pratik_bolum else R.string.pratik_olcu)
+            FrameText(vm, s) { konumSablonu.format(s.measureLabelAt(maxOf(s.now, s.from))) }
             Spacer(Modifier.width(16.dp))
         }
         FrameProgress(vm, s)
@@ -88,30 +94,45 @@ fun PracticeScreen(vm: AppViewModel) {
         Hud(vm, s)
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
             if (vm.mode == Mode.SING) Button(
-                onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
-            ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text("Bitir ve değerlendir") }
+            ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.bitir_degerlendir)) }
             else Button(
-                onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
-            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text("Durdur") }
+            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.durdur)) }
         }
     }
 }
 
-private fun tempoText(s: SessionView) = if (s.score.tempoBpm > 0) ", ${s.score.tempoBpm.roundToInt()} vuruş/dk" else ""
-
+/** Üst satırdaki durum: dinliyor/söylüyor, tempo ve hoparlör ayarının durumu. */
 @Composable
-private fun FrameText(vm: AppViewModel, text: () -> String) {
-    @Suppress("UNUSED_VARIABLE") val f = vm.frame
-    Text(text(), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+private fun durumMetni(vm: AppViewModel, s: SessionView): String {
+    val bpm = s.score.tempoBpm.roundToInt()
+    val durum = vm.hoparlorDurumu
+    val temel = when {
+        vm.mode != Mode.SING -> if (bpm > 0) stringResource(R.string.pratik_dinliyorsun_tempo, bpm) else stringResource(R.string.pratik_dinliyorsun)
+        s.speakerMode -> return if (durum != null) stringResource(R.string.pratik_hoparlor_durum, durum) else stringResource(R.string.pratik_hoparlor)
+        else -> if (bpm > 0) stringResource(R.string.pratik_soyluyorsun_tempo, bpm) else stringResource(R.string.pratik_soyluyorsun)
+    }
+    return if (durum != null) stringResource(R.string.pratik_durum_ekli, temel, durum) else temel
+}
+
+/**
+ * vm.frame her karede artar. Metin her karede hesaplanır ama yalnız değiştiğinde (ölçü geçince) yeniden çizilir:
+ * derivedStateOf kare sayacını okur, sonucu eşitse bu kapsamı geçersiz kılmaz.
+ */
+@Composable
+private fun FrameText(vm: AppViewModel, s: SessionView, text: () -> String) {
+    val metin by remember(s) { derivedStateOf { vm.frame; text() } }
+    Text(metin, style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
 }
 
 @Composable
 private fun FrameProgress(vm: AppViewModel, s: SessionView) {
-    @Suppress("UNUSED_VARIABLE") val f = vm.frame
+    // Kare sayacı yalnız çizimde okunur (progress lambdası): çubuk her karede yeniden çizilir, ekran oluşturulmaz
     LinearProgressIndicator(
-        progress = { s.progress() },
+        progress = { vm.frame; s.progress() },
         modifier = Modifier.fillMaxWidth().height(3.dp),
         color = Palette.Accent, trackColor = Palette.Line, drawStopIndicator = {},
     )
@@ -122,6 +143,11 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
     val tm = rememberTextMeasurer()
     val lo = run { val l = s.line.lowestMidi - 3; val h = s.line.highestMidi + 3; if (h - l < 14) l - (14 - (h - l)) / 2 else l }
     val hi = maxOf(s.line.highestMidi + 3, lo + 14)
+    val hazirlan = stringResource(R.string.pratik_hazirlan)
+    val oturmadi = stringResource(R.string.kayit_tam_oturmadi)
+    // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
+    val guvensiz = remember(s.score) { s.score.measures.filter { !OlcuGuveni.guvenilir(it) }.map { it.index }.toSet() }
+    val dinleSayim = stringResource(R.string.pratik_dinle_sayim)
     Canvas(modifier.background(Palette.Surface)) {
         @Suppress("UNUSED_VARIABLE") val f = vm.frame // her karede yeniden çiz
         val now = s.now
@@ -142,6 +168,13 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
                 drawLine(if (pc == 0) Palette.Line else Palette.Staff, Offset(0f, cy), Offset(size.width, cy), if (pc == 0) 1.5f else 1f)
                 if (pc == 0) label(tm, Pitch.name(m), Offset(6.dp.toPx(), cy - 8.dp.toPx()), Palette.Muted, 10, center = false)
             }
+        }
+        // Kayda oturmayan ölçüler: soluk zemin ve kısa açıklama
+        for (m in s.score.measures) {
+            if (m.index !in guvensiz || m.endSec < tStart || m.startSec > tEnd) continue
+            val x0 = x(m.startSec).coerceAtLeast(0f); val x1 = x(m.endSec).coerceAtMost(size.width)
+            drawRect(Palette.Muted.copy(alpha = 0.12f), Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(0f), size.height))
+            label(tm, oturmadi, Offset(x0 + 6.dp.toPx(), size.height - 14.dp.toPx()), Palette.Muted, 11, center = false)
         }
         // Ölçü çizgileri
         for (m in s.score.measures) {
@@ -165,6 +198,7 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             val active = now >= n.startSec && now < n.endSec
             val past = n.endSec <= now
             val color = when {
+                n.measureIndex in guvensiz -> Palette.Muted.copy(alpha = if (active) 0.55f else 0.35f)
                 active -> Palette.Accent
                 past && vm.mode == Mode.SING -> s.noteAccuracy(n)?.let { Palette.accuracy(it).copy(alpha = 0.75f) } ?: Palette.Target.copy(alpha = 0.3f)
                 past -> Palette.Target.copy(alpha = 0.3f)
@@ -205,7 +239,7 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
         s.countdown()?.let { c ->
             drawRect(Palette.Ink.copy(alpha = 0.7f))
             label(tm, "$c", Offset(size.width / 2, size.height / 2), Palette.Accent, 72, center = true, bold = true)
-            label(tm, if (vm.mode == Mode.SING) "Hazırlan…" else "Dinle…", Offset(size.width / 2, size.height / 2 + 60.dp.toPx()), Palette.Text, 16, center = true)
+            label(tm, if (vm.mode == Mode.SING) hazirlan else dinleSayim, Offset(size.width / 2, size.height / 2 + 60.dp.toPx()), Palette.Text, 16, center = true)
         }
     }
 }
@@ -216,33 +250,40 @@ private fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: C
     drawText(layout, topLeft = Offset(x, at.y - layout.size.height / 2))
 }
 
+/** Gösterge kutusunun ekranda görünen değerleri; yalnız bunlar değişince kutu yeniden oluşturulur. */
+private data class HudDurumu(val hedef: String?, val soz: String?, val varHedef: Boolean, val sen: String?, val cent: String?)
+
 @Composable
 private fun Hud(vm: AppViewModel, s: SessionView) {
-    @Suppress("UNUSED_VARIABLE") val f = vm.frame
-    val target = s.targetsAt(s.now).firstOrNull()
+    val durum by remember(s) {
+        derivedStateOf {
+            vm.frame
+            val t = s.targetsAt(s.now).firstOrNull()
+            HudDurumu(t?.let { Pitch.name(it.midi) }, t?.lyric, t != null, s.lastSungMidi?.let { Pitch.nearestName(it) }, s.liveCentsLabel())
+        }
+    }
     val sing = vm.mode == Mode.SING
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)
-            .clip(RoundedCornerShape(18.dp)).background(Palette.Surface).padding(14.dp),
+            .clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(84.dp)) {
-            Text("Hedef", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            Text(target?.let { Pitch.name(it.midi) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
-            Text(target?.lyric ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
+            Text(stringResource(R.string.hedef), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            Text(durum.hedef ?: stringResource(R.string.bos_deger), style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+            Text(durum.soz ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
         }
         if (sing) {
-            Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, target != null) }
+            Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, durum.varHedef) { vm.frame } }
             Column(Modifier.width(84.dp), horizontalAlignment = Alignment.End) {
-                Text("Sen", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                val sung = s.lastSungMidi
-                Text(sung?.let { Pitch.nearestName(it) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
-                Text(s.liveCentsLabel()?.let { "$it cent" } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(stringResource(R.string.sen), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(durum.sen ?: stringResource(R.string.bos_deger), style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+                Text(durum.cent?.let { stringResource(R.string.cent, it) } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
         } else {
             Spacer(Modifier.weight(1f))
             Text(
-                "Önce dinle, sonra Söyle'ye bas.",
+                stringResource(R.string.once_dinle),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.End, modifier = Modifier.weight(2f),
             )
         }
@@ -250,10 +291,11 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
 }
 
 @Composable
-private fun CentsMeter(s: SessionView, hasTarget: Boolean) {
+private fun CentsMeter(s: SessionView, hasTarget: Boolean, frame: () -> Long) {
     val tol = s.settings.toleranceCents.toFloat()
-    val cents = s.lastCents
     Canvas(Modifier.fillMaxSize()) {
+        frame() // kare sayacı çizimde okunur: ibre her karede kayar, kutu yeniden oluşturulmaz
+        val cents = s.lastCents
         val range = 100f
         val mid = size.width / 2
         fun cx(c: Float) = mid + (c.coerceIn(-range, range) / range) * (size.width / 2)
@@ -262,13 +304,13 @@ private fun CentsMeter(s: SessionView, hasTarget: Boolean) {
         drawLine(Palette.Hit.copy(alpha = 0.45f), Offset(cx(-tol), cy), Offset(cx(tol), cy), 10.dp.toPx(), StrokeCap.Round)
         drawLine(Palette.Muted, Offset(mid, cy - 10.dp.toPx()), Offset(mid, cy + 10.dp.toPx()), 1.5.dp.toPx())
         if (cents != null && hasTarget) {
-            val g = when { abs(cents) <= tol -> Grade.HIT; abs(cents) <= tol * 2 -> Grade.NEAR; else -> Grade.MISS }
+            val g = when { abs(cents) <= tol -> Grade.HIT; abs(cents) < s.settings.hataCent -> Grade.NEAR; else -> Grade.MISS }
             val nx = cx(cents.toFloat())
             drawLine(Palette.grade(g), Offset(nx, cy - 16.dp.toPx()), Offset(nx, cy + 16.dp.toPx()), 4.dp.toPx(), StrokeCap.Round)
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("pes", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-        Text("tiz", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+        Text(stringResource(R.string.pes), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+        Text(stringResource(R.string.tiz), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
     }
 }

@@ -96,6 +96,28 @@ class AlignLogicTest {
         assertTrue("uyum $agree", agree.values.all { it > 0.85 })
     }
 
+    /**
+     * EK §2.2: aynı ölçünün art arda tekrarlandığı (ostinato) bölümde kroma her yerde aynıdır; DTW tempoyu orada keyfi
+     * kaydırabilir. Ölçü düzeyindeki eğim kısıtı ve düzgünlük cezası sabit tempolu kaydın ölçülerini sabit tutar.
+     */
+    @Test
+    fun align_ostinatodaTempoSicramaz() {
+        val beat = 0.6
+        val ms = (0 until 16).map { i -> Measure(i + 1, "${i + 1}", i * 2 * beat, (i + 1) * 2 * beat, listOf(i * 2 * beat, (i * 2 + 1) * beat), 2.0) }
+        var g = 0
+        val notes = ArrayList<Note>()
+        for (i in 0 until 16) {
+            val desen = when (i) { 0 -> intArrayOf(60, 62, 64, 65); 1 -> intArrayOf(67, 69, 71, 72); 14 -> intArrayOf(72, 71, 69, 67); 15 -> intArrayOf(65, 64, 62, 60); else -> intArrayOf(64, 67, 71, 67) }
+            desen.forEachIndexed { k, m -> notes += Note(m, (i * 4 + k) * beat / 2, beat / 2, i + 1, null, ++g) }
+        }
+        val score = Score("Ostinato", null, listOf(VoiceLine("v0", "Soprano", "p0", notes)), ms, 100.0)
+        val act = paintRecording(score, Warp(0.0, lead = 1.0))
+        val re = ScoreAligner.retime(score, ScoreAligner.align(score, act, time)!!)
+        val sicrama = com.notauyumu.core.align.KayitAnalizi.tempoSicramalari(re, score)
+        println("OSTINATO ölçü süreleri: " + re.measures.joinToString { "%.2f".format(it.endSec - it.startSec) } + " sıçrama: $sicrama")
+        assertTrue(sicrama.toString(), sicrama.isEmpty())
+    }
+
     @Test
     fun correct_fixesPartReadAnOctaveTooHigh() {
         val score = chorale(seed = 8)

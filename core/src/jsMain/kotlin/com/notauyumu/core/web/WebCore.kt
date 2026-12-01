@@ -13,6 +13,7 @@ import com.notauyumu.core.Scorer
 import com.notauyumu.core.ScoringSettings
 import com.notauyumu.core.SynthRenderer
 import com.notauyumu.core.TuningTracker
+import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.KoroPaketi
 import com.notauyumu.core.paket.ScoreCodec
@@ -30,15 +31,47 @@ fun cekirdekSurumu(): String = "1"
 @JsExport
 fun paketBilgisi(manifestJson: String): String = KoroPaketi.encodeManifest(KoroPaketi.decodeManifest(manifestJson))
 
-/** nota.json'un kısa özeti: başlık, besteci, tempo, ölçüler, partiler (id, ad, aralık, nota sayısı), süre. */
+/**
+ * nota.json'un kısa özeti: başlık, besteci, tempo, ölçüler, partiler (id, ad, aralık, nota sayısı), süre. `olculer`
+ * ve `sure` çalınma sırasındadır (form açılmış, Görev 3 A); `olcuSayisi` notada yazılı ölçü sayısıdır.
+ */
 @JsExport
 fun notaOzeti(notaJson: String): String {
-    val s = ScoreCodec.decode(notaJson)
+    val yazili = ScoreCodec.decode(notaJson)
+    val s = yazili.formaGoreAc()
     return Json.write(linkedMapOf(
         "baslik" to s.title, "besteci" to s.composer, "tempo" to s.tempoBpm, "kayittan" to s.fromRecording,
         "sure" to s.durationSec,
+        "olcuSayisi" to yazili.measures.size,
         "olculer" to s.measures.map { it.label },
         "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size, "eslik" to l.accompaniment) },
+    ))
+}
+
+/**
+ * Eserin formu (Görev 3 A): sade metin ve çalınma sırası. [sablonJson]: web metin kaynağındaki kalıplar
+ * ({tekrarYok, kez, dolap, ds, dc, alCoda, alFine, donusteTekrarli, ayirici}). Dönen: {var, metin, yol, kullanici};
+ * `var` false ise eserde tekrar ya da dönüş işareti yoktur (ya da eser kayda göre zamanlanmıştır, ölçüler zaten açık).
+ */
+@JsExport
+fun formOzeti(notaJson: String, sablonJson: String): String {
+    val s = ScoreCodec.decode(notaJson)
+    val f = s.form
+    @Suppress("UNCHECKED_CAST")
+    val k = (Json.parse(sablonJson) as? Map<String, Any?>).orEmpty()
+    val v = com.notauyumu.core.FormMetinleri()
+    fun t(ad: String, varsayilan: String) = k[ad] as? String ?: varsayilan
+    val sablon = com.notauyumu.core.FormMetinleri(
+        t("tekrarYok", v.tekrarYok), t("kez", v.kez), t("dolap", v.dolap), t("ds", v.ds), t("dc", v.dc),
+        t("alCoda", v.alCoda), t("alFine", v.alFine), t("donusteTekrarli", v.donusteTekrarli), t("ayirici", v.ayirici),
+    )
+    val et = s.measures.map { it.label }
+    val sira = if (f == null) (1..s.measures.size).toList() else com.notauyumu.core.FormDuzenleyici.calmaSirasi(f, s.measures.size)
+    return Json.write(linkedMapOf(
+        "var" to (f != null && !f.bos),
+        "metin" to (f ?: com.notauyumu.core.Form()).metin(et, sablon),
+        "yol" to com.notauyumu.core.FormDuzenleyici.yolMetni(sira, et),
+        "kullanici" to (f?.kaynak == com.notauyumu.core.Form.KAYNAK_KULLANICI),
     ))
 }
 
@@ -67,15 +100,16 @@ class Calisma(
     toleransCent: Double,
     oktavAffet: Boolean,
 ) {
-    private val score: Score = ScoreCodec.decode(notaJson).let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
+    // Görev 3 A: çalma ve puanlama formu açılmış sırayla (ölçü aralığı da bu sıradadır, bkz. notaOzeti)
+    private val score: Score = ScoreCodec.decode(notaJson).formaGoreAc().let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
     private val line = score.lines.firstOrNull { it.id == lineId } ?: throw IllegalArgumentException("Parti bulunamadı: $lineId")
     private val first = ilkOlcu.coerceIn(1, score.measures.size)
     private val last = sonOlcu.coerceIn(first, score.measures.size)
     val baslangic: Double = score.measures[first - 1].startSec
     val bitis: Double = score.measures[last - 1].endSec
-    private val settings = ScoringSettings(toleransCent, oktavAffet)
+    private var settings = ScoringSettings(toleransCent, oktavAffet)
     private val samples = ArrayList<PitchSample>()
-    private val tuning = TuningTracker(maxCents = settings.maxTuningCents)
+    private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
 
     private var sonDuzen: com.notauyumu.core.Arrangement? = null
     private var gercekKayit = false
@@ -94,6 +128,8 @@ class Calisma(
         if (!k.kulaklik && arr != null) {
             val calan = arr.events.map { it.copy(startSec = it.startSec + arr.scoreOffsetSec) }
             degerlendirici = com.notauyumu.core.hoparlor.HoparlorDegerlendirici(sr, k, line, calan, baslangicSn, hoparlorTinisi = !gercekKayit)
+            // K-022: hoparlörde sert sınır eğrisi (hedefi bilen ölçer büyük sapmaları küçük ölçer)
+            settings = settings.copy(sertSinir = true, hataCent = 2 * settings.toleranceCents)
         }
         return Json.write(linkedMapOf("kulaklik" to k.kulaklik, "durum" to durum, "puanYok" to puanYok, "gecikmeSn" to k.gecikmeSn))
     }
@@ -105,6 +141,12 @@ class Calisma(
         for (p in d.isle(mik, ref)) { out += p.timeSec; out += p.midi ?: Double.NaN; out += if (p.guvenilir) 1.0 else 0.0 }
         return out.toDoubleArray()
     }
+
+    /**
+     * Hoparlör oturumu sonunda puan güvenilir mi (K-023): koristin sesi yankıdan yeterince güçlü değilse false.
+     * Kulaklıkta ve hoparlörsüz oturumda true.
+     */
+    fun hoparlorPuanGuvenilir(): Boolean = degerlendirici?.puanGuvenilir != false
 
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
     var oynatmaKaymasi: Double = baslangic; private set
@@ -149,8 +191,11 @@ class Calisma(
         return out.toDoubleArray()
     }
 
-    /** Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket"], …]. */
-    fun olculer(): String = Json.write(score.measures.map { listOf(it.startSec, it.endSec, it.label) })
+    /**
+     * Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket", güvenilir], …]. güvenilir false: kayıt bu ölçüde notaya
+     * tam oturmadı (GOREV-3-EK §2.1); ölçü gri gösterilir ve puana katılmaz.
+     */
+    fun olculer(): String = Json.write(score.measures.map { listOf(it.startSec, it.endSec, it.label, com.notauyumu.core.OlcuGuveni.guvenilir(it)) })
 
     fun olcuEtiketi(t: Double): String = score.measureAt(t)?.label ?: ""
 
@@ -205,6 +250,8 @@ class Calisma(
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,
             "puanGosterilir" to r.puanGosterilir,
+            "degerlendirilenOlcuOrani" to r.degerlendirilenOlcuOrani,
+            "kayitKontrolOnerilir" to r.kayitKontrolOnerilir,
         ))
     }
 }

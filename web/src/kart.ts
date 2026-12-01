@@ -7,7 +7,11 @@ export interface KartBilgisi {
   zor: Array<{ etiket: string; dogruluk: number }>
   egilim: string | null
   tarih: Date
+  /** Değerlendirilen ölçü oranı (0..1); 1 ya da yoksa yazılmaz (GOREV-3-EK §2.1). */
+  olcuOrani?: number
 }
+
+import { M, olcuAdi } from './metinler'
 
 // Kart her zaman aydınlık: WhatsApp'ta ve çıktıda okunaklı (tasarim/tokens.json, aydınlık tema)
 const T = { zemin: '#F6F7F9', yuzey: '#FFFFFF', cizgi: '#D5DAE3', metin: '#1B2130', soluk: '#566074', vurgu: '#2A55B8', yuzey2: '#ECEFF4' }
@@ -32,19 +36,20 @@ export function kartCiz(k: KartBilgisi): HTMLCanvasElement {
   }
   // Sol kenarda dolma kalem mavisi şerit
   g.fillStyle = T.vurgu; g.fillRect(0, 0, 18, H)
-  yaz('Nota Uyumu', 90, 120, `600 32px ${yazi}`, T.vurgu)
+  yaz(M.kart.ust, 90, 120, `600 32px ${yazi}`, T.vurgu)
   yaz(sigdir(k.eser, `700 64px ${yazi}`, W - 180), 90, 220, `700 64px ${yazi}`, T.metin)
   yaz(sigdir([k.parti, k.aralik].filter(Boolean).join(', '), `400 40px ${yazi}`, W - 180), 90, 285, `400 40px ${yazi}`, T.soluk)
   yaz(`%${Math.round(k.genel * 100)}`, 90, 560, `700 220px ${yazi}`, renk(k.genel))
-  yaz('doğru perdede', 96, 625, `400 40px ${yazi}`, T.soluk)
+  yaz(M.kart.dogruPerdede, 96, 625, `400 40px ${yazi}`, T.soluk)
   // En zor ölçüler
   g.fillStyle = T.cizgi; g.fillRect(90, 720, W - 180, 2)
-  yaz(k.zor.length ? 'En çok zorlandığım ölçüler' : 'Zorlandığım ölçü yok', 90, 800, `600 38px ${yazi}`, T.metin)
+  yaz(k.zor.length ? M.kart.zorOlculer : M.kart.zorYok, 90, 800, `600 38px ${yazi}`, T.metin)
   const colW = (W - 180) / 3
   k.zor.slice(0, 3).forEach((m, i) => {
-    yaz(`${m.etiket}. ölçü`, 90 + i * colW, 900, `700 48px ${yazi}`, T.metin)
+    yaz(olcuAdi(m.etiket), 90 + i * colW, 900, `700 48px ${yazi}`, T.metin)
     yaz(`%${Math.round(m.dogruluk * 100)}`, 90 + i * colW, 960, `400 40px ${yazi}`, renk(m.dogruluk))
   })
+  if (k.olcuOrani != null && k.olcuOrani < 0.999) yaz(M.kart.olcuOrani(Math.round(k.olcuOrani * 100)), 90, 1090, `400 34px ${yazi}`, T.soluk)
   if (k.egilim) yaz(k.egilim, 90, 1150, `400 34px ${yazi}`, T.soluk)
   yaz(k.tarih.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 90, 1210, `400 34px ${yazi}`, T.soluk)
   return c
@@ -52,7 +57,7 @@ export function kartCiz(k: KartBilgisi): HTMLCanvasElement {
 
 /** Web Share API ile paylaşır; desteklenmiyorsa görseli indirir. Dönen değer: 'paylasildi' | 'indirildi' | 'vazgecildi'. */
 export async function kartPaylas(c: HTMLCanvasElement, metin: string): Promise<'paylasildi' | 'indirildi' | 'vazgecildi'> {
-  const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Kart çizilemedi'))), 'image/png'))
+  const blob: Blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error(M.kart.cizilemedi))), 'image/png'))
   const dosya = new File([blob], 'nota-uyumu-sonuc.png', { type: 'image/png' })
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   if (nav.share && nav.canShare?.({ files: [dosya] })) {

@@ -1,0 +1,5 @@
+# Sayısal iddiaları son.json'a bağlı olması gereken rapor dosyaları
+docs/RAPOR-G3.md
+PROGRESS.md
+docs/GERCEK-TEST-SONUCLARI.md
+docs/HOPARLOR-RAPORU.md

@@ -1,6 +1,7 @@
 package com.notauyumu.studio.data
 
 import android.content.Context
+import com.notauyumu.studio.R
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -43,18 +44,18 @@ object PageLoader {
         val dir = java.io.File(context.cacheDir, "import").apply { mkdirs() }
         val f = java.io.File(dir, name)
         val input = try { context.contentResolver.openInputStream(uri) } catch (e: Exception) { null }
-            ?: throw ScoreFormatException("Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.")
+            ?: throw ScoreFormatException(context.getString(R.string.dosya_acilamadi))
         input.use { i -> f.outputStream().use { i.copyTo(it, 1 shl 16) } }
         return Uri.fromFile(f)
     }
 
     fun pdfPages(context: Context, uri0: Uri, progress: (Float) -> Unit = {}): List<GrayImage> {
         val uri = localCopy(context, uri0, "import.pdf")
-        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw ScoreFormatException("PDF açılamadı. Dosyayı yeniden indirip tekrar dene.")
+        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw ScoreFormatException(context.getString(R.string.pdf_acilamadi))
         return pfd.use { fd ->
-            val renderer = try { PdfRenderer(fd) } catch (e: Exception) { throw ScoreFormatException("PDF açılamadı; dosya şifreli ya da bozuk olabilir.") }
+            val renderer = try { PdfRenderer(fd) } catch (e: Exception) { throw ScoreFormatException(context.getString(R.string.pdf_sifreli)) }
             renderer.use { r ->
-                if (r.pageCount > MAX_PAGES) throw ScoreFormatException("PDF çok uzun (en fazla $MAX_PAGES sayfa).")
+                if (r.pageCount > MAX_PAGES) throw ScoreFormatException(context.getString(R.string.pdf_cok_uzun, MAX_PAGES))
                 (0 until r.pageCount).map { i ->
                     progress(i.toFloat() / r.pageCount)
                     r.openPage(i).use { page ->
@@ -86,7 +87,7 @@ object PageLoader {
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2
             val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-                ?: throw ScoreFormatException("Fotoğraf açılamadı. Galeriden yeniden seç ya da yeni fotoğraf çek.")
+                ?: throw ScoreFormatException(context.getString(R.string.fotograf_acilamadi))
             val rotation = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
             if (rotation == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
         }

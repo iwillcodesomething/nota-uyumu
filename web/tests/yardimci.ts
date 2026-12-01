@@ -72,6 +72,21 @@ export function testPaketi(nota = testNotasi()): Buffer {
   return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(nota) }))
 }
 
+/** Çok eserli paket (UYUM #132): iki eser, ikincisi tek partili (Alto). */
+export function cokEserliPaket(): Buffer {
+  const ikinci = JSON.parse(testNotasi())
+  ikinci.baslik = 'İkinci Eser'
+  ikinci.partiler = [{ ...ikinci.partiler[1], id: 'p0-v1', ad: 'Alto', parti: 'Alto' }]
+  const manifest = {
+    bicim: 'nota-uyumu-koro-paketi', surum: 1, uygulama: 'test', olusturma: '2026-12-01T00:00:00Z', baslik: 'Bahar Konseri',
+    eserler: [
+      { id: 'test-korali', baslik: 'Test Korali', besteci: 'Deneme', tempo: 120, sesGruplari: ['Soprano', 'Bas'], nota: 'eserler/1/nota.json', musicxml: null, sesler: [], sayfalar: [] },
+      { id: 'ikinci', baslik: 'İkinci Eser', besteci: null, tempo: 120, sesGruplari: ['Alto'], nota: 'eserler/2/nota.json', musicxml: null, sesler: [], sayfalar: [] },
+    ],
+  }
+  return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(testNotasi()), 'eserler/2/nota.json': strToU8(JSON.stringify(ikinci)) }))
+}
+
 /**
  * Sahte mikrofon: getUserMedia, uygulamanın kendi ses bağlamında bir osilatör akışı döndürür. Oturum başlayınca
  * uygulama __nuTestBasladi kancasını çağırır; osilatör partinin notalarını tam zamanında (+ kaydırma yarım ses) çalar.

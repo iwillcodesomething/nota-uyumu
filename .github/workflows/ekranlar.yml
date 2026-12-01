@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         # sonra: bu commit; once: yeniden tasarımdan önceki arayüz (6ea9d8d), aynı test ve aynı örnek eserle
-        surum: [sonra, once]
+        # "once" eski arayüzü bugünkü çekirdekle derler; çekirdek değiştikçe derlenmez. Yalnız elle başlatılınca.
+        surum: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["sonra","once"]') || fromJSON('["sonra"]') }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -32,6 +33,7 @@ jobs:
       - name: Ekran görüntüleri
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*EkranGoruntuleri*' -PekranEtiket=ci
       - name: Günlüğe yaz
+        if: always()
         run: |
           ls -la docs/ekranlar/ci
           echo "EKRAN_TGZ_BASLA_${{ matrix.surum }}"; tar czf - -C docs/ekranlar/ci . | base64 -w0; echo; echo "EKRAN_TGZ_BITIR_${{ matrix.surum }}"

@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,23 +48,52 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
+import com.notauyumu.core.PerformanceReport
+import com.notauyumu.core.Score
 import com.notauyumu.core.Scorer
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Bağlantı: görünüm modelinden durumu okur, olayları ona iletir. Çizim [ResultContent]'te. */
 @Composable
 fun ResultScreen(vm: AppViewModel) {
     val r = vm.report ?: return
     val piece = vm.piece ?: return
+    ResultContent(
+        r = r, score = piece.score, newRecord = vm.newRecord,
+        onBack = vm::back, onPracticeMeasures = vm::practiceMeasures, onShareResult = vm::shareResult,
+        onExportCsv = vm::ayrintiyiPaylas, onSingAgain = { vm.startSession(Mode.SING) },
+    )
+}
+
+/** Sonuç ekranının çizimi: yalnız değişmez veri ve olay geri çağrıları alır (örnek veriyle çizilebilir, test edilebilir). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ResultContent(
+    r: PerformanceReport,
+    score: Score,
+    newRecord: Boolean,
+    onBack: () -> Unit,
+    onPracticeMeasures: (IntRange) -> Unit,
+    onShareResult: () -> Unit,
+    onExportCsv: () -> Unit,
+    onSingAgain: () -> Unit,
+) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
-    LaunchedEffect(r) { anim.animateTo(r.overall.toFloat(), tween(900)) }
+    // Halka sıfırdan dolar (giriş hareketi); değer yalnız Canvas çiziminde okunur, ekran her karede yeniden oluşturulmaz
+    LaunchedEffect(r) { anim.animateTo(r.overall.toFloat(), tween(Hareket.DOLUM, easing = Hareket.Vurgulu)) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
-            Text(r.lineName, style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
+            Text(r.lineName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -79,36 +109,40 @@ fun ResultScreen(vm: AppViewModel) {
                     drawArc(Palette.accuracy(r.overall), 135f, 270f * anim.value, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%$pct", style = MaterialTheme.typography.displaySmall)
-                    Text(verdict(r.overall), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    Text(stringResource(R.string.yuzde, pct), style = MaterialTheme.typography.displaySmall)
+                    Text(stringResource(verdict(r.overall)), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
-            if (vm.newRecord) Text("Bu partideki en iyi sonucun.", color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
+            if (newRecord) Text(stringResource(R.string.en_iyi_sonucun), color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
-            Insight(Scorer.tendencyText(r.tendencyCents))
-            if (r.evaluatedRatio < 0.999) Insight("Hoparlör yüzünden notaların %${(100 - r.evaluatedRatio * 100).roundToInt()}'i güvenle değerlendirilemedi (gri). Puan yalnız değerlendirilen %${(r.evaluatedRatio * 100).roundToInt()}'ten hesaplandı. Tam değerlendirme için kulaklık tak.")
-            if (r.voicedRatio < 0.45) Insight("Mikrofon seni notaların yalnız %${(r.voicedRatio * 100).roundToInt()}'inde duydu. Telefonu biraz yaklaştır ya da daha gür söyle.")
+            Insight(Scorer.tendencyText(r.tendencyCents), Modifier.fillMaxWidth())
+            // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
+            if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
+            if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
+            if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
+            if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
 
             if (r.measures.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
-                    SectionLabel(if (piece.score.fromRecording) "Bölümler" else "Ölçüler")
+                    SectionLabel(stringResource(if (score.fromRecording) R.string.bolumler else R.string.olculer))
                     Spacer(Modifier.height(6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         r.measures.forEach { m ->
+                            val calisEtiketi = stringResource(if (score.fromRecording) R.string.bu_bolumu_calis else R.string.bu_olcuyu_calis)
                             Column(
-                                Modifier.width(46.dp).clip(RoundedCornerShape(10.dp))
+                                Modifier.widthIn(min = 48.dp).clip(MaterialTheme.shapes.small)
                                     .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
-                                    .clickable(onClickLabel = "Bu ölçüyü çalış") { vm.practiceMeasures(m.measureIndex..m.measureIndex) }
+                                    .clickable(onClickLabel = calisEtiketi, role = Role.Button) { onPracticeMeasures(m.measureIndex..m.measureIndex) }
                                     .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(m.label, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                                Text("${(m.accuracy * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(m.accuracy))
+                                Text("${(m.accuracy * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(m.accuracy), maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(if (piece.score.fromRecording) "Bir bölüme dokunarak yalnızca onu çalışabilirsin." else "Bir ölçüye dokunarak yalnızca onu çalışabilirsin.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    Text(stringResource(if (score.fromRecording) R.string.bolume_dokun else R.string.olcuye_dokun), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 }
             }
 
@@ -116,40 +150,43 @@ fun ResultScreen(vm: AppViewModel) {
             if (weak.isNotEmpty()) {
                 val lo = weak.minOf { it.measureIndex }
                 val hi = weak.maxOf { it.measureIndex }
-                val unit = if (piece.score.fromRecording) "bölüm" else "ölçü"
-                val label = if (lo == hi) "${weak.first().label}. $unit" else "${piece.score.measures[lo - 1].label}–${piece.score.measures[hi - 1].label}. ${unit}ler"
-                OutlinedButton(onClick = { vm.practiceMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text("Zor yerleri çalış: $label")
+                val label = when {
+                    lo == hi -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, weak.first().label)
+                    else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, score.measures[lo - 1].label, score.measures[hi - 1].label)
+                }
+                OutlinedButton(onClick = { onPracticeMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
+                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(label)
                 }
             }
-            OutlinedButton(onClick = { vm.shareResult() }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text("Sonucumu şefe gönder")
+            OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
+                Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
-            Text("Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            TextButton(onClick = { vm.ayrintiyiPaylas() }) { Text("Nota nota ayrıntıyı dışa aktar (CSV)", color = Palette.Muted) }
+            Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            TextButton(onClick = onExportCsv) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
             Spacer(Modifier.height(8.dp))
         }
         Button(
-            onClick = { vm.startSession(Mode.SING) },
-            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp), shape = RoundedCornerShape(16.dp),
+            onClick = onSingAgain,
+            modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
-        ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text("Tekrar söyle", style = MaterialTheme.typography.labelLarge) }
+        ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tekrar_soyle), style = MaterialTheme.typography.labelLarge) }
     }
 }
 
+@StringRes
 private fun verdict(a: Double) = when {
-    a >= 0.9 -> "Temiz söyledin."
-    a >= 0.75 -> "İyi gidiyor."
-    a >= 0.55 -> "Yerine oturuyor."
-    else -> "Bu bölüme biraz daha zaman ver."
+    a >= 0.9 -> R.string.hukum_temiz
+    a >= 0.75 -> R.string.hukum_iyi
+    a >= 0.55 -> R.string.hukum_oturuyor
+    else -> R.string.hukum_zaman_ver
 }
 
 @Composable
-private fun Insight(text: String?) {
+private fun Insight(text: String?, modifier: Modifier = Modifier) {
     if (text == null) return
     Text(
         text,
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(14.dp),
+        modifier.clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(14.dp),
         style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start,
     )
 }
