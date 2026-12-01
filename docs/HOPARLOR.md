@@ -186,3 +186,18 @@ yerine medyan (medyan kaldı).
 
 Ortak mantık KMP çekirdeğinde (`core/.../hoparlor`), Android ve web aynı kodu kullanıyor. Web'de mikrofon
 AudioWorklet'le yakalanıyor, değerlendirme sayfa iş parçacığında çalışıyor (K-017).
+
+## Yankı silici (2.4), K-022 ayarlarıyla yeniden ölçüm (01.12.2026, GOREV-3-EK §4.3)
+
+Sentetik deney, gerçekçi dağılım, 6 koşul, hoparlör modunda sert sınır eğrisi; "2.5 hedefli" ile "2.4 + 2.5":
+
+| Koşul | 2.5: haksız / yanlışı doğru / puan farkı %95 | 2.4 + 2.5: haksız / yanlışı doğru / puan farkı %95 | Puan veriliyor mu |
+|---|---|---|---|
+| sessiz oda, kısık | %0 / %0 / 3,0 | %0 / %0 / 2,9 | evet |
+| oda, orta | %0 / %0 / 4,2 | %0 / %0 / 4,7 | evet |
+| oda, yüksek | %0 / %0 / 4,2 | %0 / %0 / 4,0 | evet |
+| yankılı salon, orta | %0 / %0 / 4,3 | %0 / %0 / 2,7 | evet |
+| yankılı salon, yüksek | %0 / %0 / 2,4 | %0 / %0 / 3,9 | hayır (iki zincirde de) |
+| gürültülü oda | %0 / %0 / 1,6 | %0,4 / %0 / 2,3 | hayır (iki zincirde de) |
+
+Sonuç: yankı silici puan verilebilen koşul sayısını artırmıyor (puan verme kararı kalibrasyondan) ve gürültülü odada haksız cezayı biraz artırıyor. Uygulamaya bağlanmadı; kod deneysel olarak kalıyor (K-017 geçerli).
