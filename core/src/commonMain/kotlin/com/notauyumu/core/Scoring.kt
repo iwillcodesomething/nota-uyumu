@@ -141,6 +141,8 @@ object Scorer {
     const val ZAMANLAMA_EN_AZ_SN = 0.05
     /** Giriş/çıkış geçişi sayılan sapma: birimin ortancasından bu kadar uzak baştaki ve sondaki ölçümler. */
     const val GECIS_CENT = 50.0
+    /** Merkez hesabında aykırı sayılan sapma (ortancadan, cent). */
+    const val AYKIRI_CENT = 100.0
 
     /**
      * Görev 4: puanlama birimleri. Bir birim, birlikte tek nota gibi puanlanan ardışık akor gruplarıdır:
@@ -317,7 +319,7 @@ object Scorer {
 
     /**
      * Görev 4: birimin merkez perdesi (cent, akort düşülmüş, işaretli). Giriş ve çıkış geçişleri (portamento) atılır:
-     * baştan ve sondan, ortancadan [GECIS_CENT]'ten uzak ölçümler. Kalan tutulan kısmın uçlardan %10 kırpılmış
+     * baştan ve sondan, ortancadan [GECIS_CENT]'ten uzak ölçümler; aradaki aykırı ölçümler ([AYKIRI_CENT]) de atılır. Kalan tutulan kısmın uçlardan %10 kırpılmış
      * ortalaması alınır: vibrato ortalanır, tek tük yanlış ölçüm etkilemez. Ölçüm yoksa null.
      */
     fun merkezPerde(sapmalar: List<Double>, s: ScoringSettings): Double? {
@@ -327,7 +329,9 @@ object Scorer {
         var a = 0; var b = sapmalar.size
         while (a < b - 1 && abs(sapmalar[a] - ortanca) > GECIS_CENT) a++
         while (b - 1 > a && abs(sapmalar[b - 1] - ortanca) > GECIS_CENT) b--
-        val tutulan = sapmalar.subList(a, b).sorted()
+        // Ölçerin kısa süreli oktav ya da harmonik sıçramaları merkezi çekmesin: ortancadan [AYKIRI_CENT] uzak ölçümler atılır.
+        // Birimin tamamı oktav kaymışsa ortanca da oradadır; oktav hatası yine yakalanır (K-018).
+        val tutulan = sapmalar.subList(a, b).filter { abs(it - ortanca) <= AYKIRI_CENT }.sorted().ifEmpty { listOf(ortanca) }
         val k = tutulan.size / 10
         val orta = tutulan.subList(k, tutulan.size - k)
         return orta.average()

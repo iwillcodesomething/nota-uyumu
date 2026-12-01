@@ -161,7 +161,7 @@ class GercekPuanTest {
             val adaylarTum = rap.notes.filter { it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) }
                 .distinctBy { if (it.grup >= 0) -1 - it.grup else it.note.chordGroup }
                 .map { it.note }.filter { n -> birimi(n).let { b -> b.all { dogrulanmis(it) } && b.last().endSec - b.first().startSec >= 0.25 } }
-            val adaylar = adaylarTum.filterNot { unison(it) }
+            val adaylar = adaylarTum.filterNot { n -> birimi(n).any { unison(it) } } // birimin hiçbir notası arka planla aynı perdede olmamalı
             println("PUAN $ad hata ekleme adayı ${adaylar.size} nota (öbür partiyle aynı perde olduğu için çıkarılan ${adaylarTum.size - adaylar.size})")
             for ((tad, cent0) in turler) {
                 val secilen = adaylar.shuffled(rnd).take(minOf(40, adaylar.size))
