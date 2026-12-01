@@ -5,17 +5,18 @@ package com.notauyumu.core
  * ve medyan süzgeci. Android ses motoru ile aynı ayarlar (≈46 ms pencere, ≈23 ms adım); web oynatıcı bu sınıfı
  * Kotlin/JS üzerinden kullanır.
  */
-class PitchTracker(val inputRate: Int, private val window: Int = 1024, private val hop: Int = 512) {
+class PitchTracker(val inputRate: Int, private val window: Int = 1024, private val hop: Int = 512, suzgec: Int = 5, private val guven: Double = 0.75) {
     private val decim = if (inputRate >= 32000) 2 else 1
     val analysisRate: Int = inputRate / decim
     /** Pencerenin süresi (sn): ölçüm zamanı pencerenin ortasına (bitiş − yarım pencere) yazılmalıdır. */
     val windowSec: Double = window.toDouble() / analysisRate
     private val yin = YinDetector(analysisRate, window)
-    private val smoother = MedianSmoother(5)
+    private val smoother = MedianSmoother(suzgec)
     private val buf = FloatArray(window)
     private var filled = 0          // analiz örneklerinde, son ölçümden beri
     private var pendingHalf = Float.NaN // seyreltmede eşi beklenen örnek
     private var consumed = 0L       // şimdiye kadar okunan giriş örneği
+
 
     /**
      * Yeni giriş bloğunu işler. Her ölçüm için [giriş örnek sırası (pencere sonu), midi ya da NaN] çifti döner
@@ -36,7 +37,7 @@ class PitchTracker(val inputRate: Int, private val window: Int = 1024, private v
             if (filled >= hop) {
                 filled = 0
                 val r = yin.detect(buf)
-                val midi = if (r.freq > 0 && r.confidence > 0.75) Pitch.freqToMidi(r.freq) else null
+                val midi = if (r.freq > 0 && r.confidence > guven) Pitch.freqToMidi(r.freq) else null
                 val sm = smoother.push(midi)
                 out += consumed.toDouble(); out += sm ?: Double.NaN
                 buf.copyInto(buf, 0, hop, window)

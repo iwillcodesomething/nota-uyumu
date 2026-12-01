@@ -33,6 +33,7 @@ class GercekSesTest {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = kok ?: return
         System.getenv("SICRAMA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.jumpPenalty = it }
+        System.getenv("FORM_CEZA")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.formSicramaCezasi = it }
         val sesDir = File(ozel, "ses")
         val kayitlar = sesDir.listFiles { f -> f.extension.lowercase() in setOf("wav", "m4a", "mp3", "aac", "flac", "ogg") }!!.sorted()
         val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
@@ -67,6 +68,18 @@ class GercekSesTest {
                 val yol = ArrayList<String>(); var bas = 0
                 for (i in 1..et.size) if (i == et.size || et[i].toIntOrNull() != et[i - 1].toIntOrNull()?.plus(1)) { yol += if (bas == i - 1) et[bas] else "${et[bas]}–${et[i - 1]}"; bas = i }
                 r["yol"] = yol.joinToString(", ")
+                // DoD 2: doğru ölçü yoluyla örtüşme (partinin söylediği ölçülerde): LCS / doğru yol uzunluğu
+                File(ozel, "dogru/yol/$ad.txt").takeIf { it.exists() }?.let { df ->
+                    val dogru = df.readLines().filter { !it.startsWith("#") && it.isNotBlank() }.joinToString(",").split(',').map { it.trim() }
+                    val soyleyen = o.partiler.toSet()
+                    val sesli = o.eser.copy(lines = o.eser.lines.filter { it.id in soyleyen }).lines.flatMap { l -> l.notes.map { it.measureIndex } }.toSet()
+                    val asilSesli = eserler.getValue(enIyi).lines.filter { it.id in soyleyen }.flatMap { l -> l.notes.map { n -> eserler.getValue(enIyi).measures[n.measureIndex - 1].label } }.toSet()
+                    val bulunan = o.eser.measures.filter { it.index in sesli }.map { it.label }
+                    val hedef = dogru.filter { it in asilSesli }
+                    val ortu = lcs(bulunan, hedef).toDouble() / maxOf(1, hedef.size)
+                    r["yolOrtusme"] = ortu
+                    println("SES $ad yol örtüşmesi: %${"%.1f".format(ortu * 100)} (${hedef.size} ölçü)")
+                }
                 println("SES $ad yol: ${r["yol"]} (${o.eser.measures.size} ölçü, %.0f–%.0f sn)".format(o.eser.measures.first().startSec, o.eser.measures.last().endSec))
                 println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f/%.2f".format(it.value, o.guc[it.key]) } + " | eşlenen: " + es.getValue(enIyi)!!.altKume.joinToString { adlar[it] ?: it })
             }
@@ -117,6 +130,12 @@ class GercekSesTest {
             )
         }
         return linkedMapOf("eser" to eserAd, "kayitlar" to liste.map { it.first }, "partiler" to partiler)
+    }
+
+    private fun lcs(a: List<String>, b: List<String>): Int {
+        var prev = IntArray(b.size + 1)
+        for (x in a) { val cur = IntArray(b.size + 1); for (j in b.indices) cur[j + 1] = if (x == b[j]) prev[j] + 1 else maxOf(prev[j + 1], cur[j]); prev = cur }
+        return prev[b.size]
     }
 
     /** OMR sonuçları (önbellekli). */

@@ -29,7 +29,8 @@ object KayitAnalizi {
     }
 
     /** Eşleşme: notanın hangi parti alt kümesiyle (tümü, yalnız sesler ya da tek parti) en iyi eşlendiği. */
-    class Eslesme(val maliyet: Double, val altKume: List<String>, val match: ScoreAligner.Match)
+    /** [donusteTekrar]: kayıt formun "D.S./D.C. sonrası tekrarlar alınır" yorumuyla eşlendi (Görev 3 A). */
+    class Eslesme(val maliyet: Double, val altKume: List<String>, val match: ScoreAligner.Match, val donusteTekrar: Boolean = false)
 
     /**
      * Kaydı notayla eşler. Tek partili bir kayıt bütün partilerin kromasıyla zayıf eşleşir; bu yüzden bütün partiler,
@@ -43,9 +44,21 @@ object KayitAnalizi {
         /** Kullanıcı düzeltmesi: kayıt notadan bu kadar yarım ses yüksek. */
         zorlaYarimSes: Int? = null,
     ): Eslesme? {
-        // Görev 3 A: form biliniyorsa kayıt formuna göre açılmış esere eşlenir; sıçramalar yalnız bölüm sınırlarında
-        val formaGore = score.form?.bos == false
-        @Suppress("NAME_SHADOWING") val score = score.formaGoreAc()
+        // Görev 3 A: form biliniyorsa kayıt formuna göre açılmış esere eşlenir; sıçramalar yalnız bölüm sınırlarında.
+        // D.S./D.C. varsa iki yorum (dönüşte tekrarlı/tekrarsız) denenir, maliyeti düşük olan seçilir.
+        val f = score.form
+        if (f != null && !f.bos && (f.dsOlcu != null || f.dcOlcu != null)) {
+            val a = eslesmeTek(score.formaGoreAc(false), act, time, zorlaPartiler, zorlaYarimSes, true, false)
+            val b = eslesmeTek(score.formaGoreAc(true), act, time, zorlaPartiler, zorlaYarimSes, true, true)
+            return listOfNotNull(a, b).minByOrNull { it.maliyet }
+        }
+        return eslesmeTek(score.formaGoreAc(), act, time, zorlaPartiler, zorlaYarimSes, f?.bos == false, false)
+    }
+
+    private fun eslesmeTek(
+        score: Score, act: BasicPitch.Activations, time: (Int) -> Double, zorlaPartiler: List<String>?, zorlaYarimSes: Int?,
+        formaGore: Boolean, donusteTekrar: Boolean,
+    ): Eslesme? {
         val sesler = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }
         val adaylar = LinkedHashSet<List<String>>()
         adaylar += score.lines.map { it.id }
@@ -58,7 +71,7 @@ object KayitAnalizi {
         for (a in adaylar) {
             val alt = score.copy(lines = score.lines.filter { it.id in a })
             val m = (if (zorlaYarimSes != null) ScoreAligner.alignKey(alt, act, zorlaYarimSes, time, formaGore) else ScoreAligner.alignAnyKey(alt, act, time, formaGore)) ?: continue
-            if (en == null || m.alignment.cost < en.maliyet) en = Eslesme(m.alignment.cost, a, m)
+            if (en == null || m.alignment.cost < en.maliyet) en = Eslesme(m.alignment.cost, a, m, donusteTekrar)
         }
         return en
     }
@@ -122,7 +135,7 @@ object KayitAnalizi {
         val e = es ?: eslesme(score, act, time, zorlaPartiler, zorlaYarimSes) ?: return null
         val match = e.match
         // Eşleme formuna göre açılmış esere yapıldı; zamanlama da onun üstüne kurulur
-        val acik = score.formaGoreAc()
+        val acik = score.formaGoreAc(e.donusteTekrar)
         val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time)
         val uyum = ScoreAligner.agreement(eser, act, time)
         val guc = ScoreAligner.meanSupport(eser, act, time)

@@ -38,6 +38,18 @@ class FormTest {
     }
 
     @Test
+    fun donusteTekrarliYorum() {
+        // Korolarda yaygın yorum: D.S.'den sonra tekrarlar alınır; "Coda'ya git" bölümün son geçişinde uygulanır
+        val f = Form(
+            tekrarBas = setOf(6, 14), tekrarSon = setOf(4, 13, 18), dolaplar = mapOf(4 to 1, 5 to 2, 18 to 1, 19 to 2),
+            segno = 6, codayaGit = 16, coda = 20, dsOlcu = 19,
+        )
+        val beklenen = listOf(1, 2, 3, 4, 1, 2, 3) + (5..13) + (6..18) + (14..17) + listOf(19) +
+            (6..13) + (6..18) + (14..16) + (20..26)
+        assertEquals(beklenen, f.ac(26, donusteTekrar = true))
+    }
+
+    @Test
     fun dcAlFine() {
         // 1–4, 2'de Fine, 4'te D.C. al Fine → 1–4, 1–2
         val f = Form(fine = 2, dcOlcu = 4)

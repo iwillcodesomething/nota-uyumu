@@ -31,7 +31,7 @@ class HoparlorGercekTest {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
         val eserAd = "k_z_lc_klar_oldu_mu_1"
-        val score = ScoreCodec.decode(File(ozel, "cikti/skor/$eserAd.json").readText())
+        val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
         val kayitlar = mapOf("K_z_lc_k_-_Soprano.m4a" to "Soprano", "K_z_lc_k_-_Alto.m4a" to "Alto", "K_z_lc_klar_Bass_F_rat.mp3" to "Bas")
         fun parti(ad: String) = score.lines.first { it.name.startsWith(ad) }.id
         val sonuc = ArrayList<Map<String, Any?>>()
