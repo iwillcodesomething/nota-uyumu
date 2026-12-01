@@ -233,6 +233,8 @@ def erisilebilirlik():
 
 # ---------------------------------------------------------------- süreç
 def surec():
+    if not os.path.exists(os.path.join(KOK, ".githooks", "pre-push")):
+        hata("surec", ".githooks/pre-push (gönderim öncesi derleme denetimi, UYUM #42) yok")
     if os.environ.get("UYUM_ZORLA_ITILDI") == "true":
         hata("surec", "main dalına zorla itme (force-push) yapıldı")
     # DoD tablosu son.json ile tutarlı mı
@@ -260,11 +262,16 @@ SAYI = re.compile(r"(?<![\w.,/-])(\d+(?:[.,]\d+)?)\s*(puan|ms|%)|%\s*(\d+(?:[.,]
 
 
 def iddia():
-    try:
-        son = json.load(open(os.path.join(KOK, "docs/olcumler/son.json"), encoding="utf-8"))
-    except FileNotFoundError:
-        hata("iddia", "docs/olcumler/son.json yok")
-        return
+    # Kaynaklar: son ölçüm, başlangıç (DoD tablosunun başlangıç sütunu), PDF okuma ölçüm geçmişi
+    kaynaklar = []
+    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/gercek-test-gecmisi.json"):
+        try:
+            kaynaklar.append(json.load(open(os.path.join(KOK, k), encoding="utf-8")))
+        except FileNotFoundError:
+            if k.endswith("son.json"):
+                hata("iddia", "docs/olcumler/son.json yok")
+                return
+    son = kaynaklar
     degerler = set()
 
     def topla(x):
