@@ -85,17 +85,25 @@ class Library(private val context: Context) {
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
             val names = o.optJSONArray("lines")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-            list += PieceEntry(o.getString("id"), o.getString("title"), o.optString("composer").ifEmpty { null }, names, o.getLong("addedAt"), false, o.optBoolean("rec"))
+            list += PieceEntry(o.getString("id"), duz(o.getString("title")), o.optString("composer").ifEmpty { null }?.let(::duz), names.map(::duz), o.getLong("addedAt"), false, o.optBoolean("rec"))
         }
         return list.sortedWith(compareBy<PieceEntry> { it.isDemo }.thenByDescending { it.addedAt })
     }
 
     private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", context.getString(R.string.ornek_eser_alt), listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
 
+    /**
+     * Eski sürümlerin eser adlarına, kaynak satırına ve parti adlarına yazdığı " · " ayırıcısı ekranda virgül olur
+     * (TASARIM §3 kural 1). Yeni kayıtlar zaten virgülle yazılır.
+     */
+    private fun duz(s: String) = s.replace(" · ", ", ")
+
+    private fun duz(s: Score) = s.copy(title = duz(s.title), composer = s.composer?.let(::duz), lines = s.lines.map { it.copy(name = duz(it.name)) })
+
     fun load(id: String): Score {
         if (id != DEMO_ID && File(dir, "$id.json").exists()) {
             val text = File(dir, "$id.json").readText()
-            return if (text.contains("\"bicim\":\"${ScoreCodec.FORMAT}\"")) ScoreCodec.decode(text) else readRecordingScore(JSONObject(text))
+            return duz(if (text.contains("\"bicim\":\"${ScoreCodec.FORMAT}\"")) ScoreCodec.decode(text) else readRecordingScore(JSONObject(text)))
         }
         val bytes = if (id == DEMO_ID) context.assets.open(DEMO_ASSET).use { it.readBytes() }
         else File(dir, id).readBytes()
