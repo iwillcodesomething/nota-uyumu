@@ -183,6 +183,8 @@ def arayuz_metinleri():
                     out.append((f, i, m.group(1).replace("\\'", "'")))
         elif f == "web/src/metinler.ts":
             for i, s in enumerate((oku(f) or "").splitlines(), 1):
+                if s.strip().startswith(("//", "*", "/*")):
+                    continue
                 for m in re.finditer(r"(['`\"])((?:\\.|(?!\1).)*)\1", s):
                     out.append((f, i, m.group(2)))
     return out

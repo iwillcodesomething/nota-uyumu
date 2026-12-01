@@ -325,7 +325,7 @@ class Library(private val context: Context) {
             })
         }
         val rec = o.optBoolean("rec", true)
-        return Score(o.getString("title"), o.optString("composer").ifEmpty { if (rec) "Ses kaydından" else null }, lines, measures, o.optDouble("tempo", 0.0), fromRecording = rec)
+        return Score(o.getString("title"), o.optString("composer").ifEmpty { if (rec) context.getString(R.string.ses_kaydindan) else null }, lines, measures, o.optDouble("tempo", 0.0), fromRecording = rec)
     }
 
     /** PDF / fotoğraf: homr modeliyle telefonda okunur. [pages] sayfa görüntüleri. */

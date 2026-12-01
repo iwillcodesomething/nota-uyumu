@@ -26,15 +26,15 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Lisans | 12 | 11 | 1 | 0 | 0 | 1 |
 | Git ve sürüm süreci | 24 | 15 | 5 | 1 | 3 | 0 |
 | Ölçüm ve iddia | 33 | 16 | 10 | 1 | 6 | 2 |
-| Metin ve tasarım | 18 | 11 | 4 | 1 | 2 | 0 |
+| Metin ve tasarım | 18 | 13 | 3 | 0 | 2 | 2 |
 | Erişilebilirlik | 6 | 1 | 5 | 0 | 0 | 0 |
 | Test ve CI | 17 | 10 | 6 | 0 | 1 | 0 |
 | Belgeler ve raporlama | 22 | 12 | 7 | 0 | 3 | 1 |
 | Limit ve kesinti planı | 9 | 7 | 2 | 0 | 0 | 0 |
 | Ürün işlevi (Definition of Done maddeleri) | 50 | 30 | 5 | 1 | 14 | 0 |
-| **Toplam** | **217** | **136** | **46** | **4** | **31** | **6** |
+| **Toplam** | **217** | **138** | **45** | **3** | **31** | **8** |
 
-Toplam 217 kural: 136 ✓, 46 kısmi, 4 ✗, 31 açık. Denetimde düzeltilen: 6. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 138 ✓, 45 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 8. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -166,9 +166,9 @@ Toplam 217 kural: 136 ✓, 46 kısmi, 4 ✗, 31 açık. Denetimde düzeltilen: 6
 | 96 | Ekrem'e yazılan her metin (rapor, kılavuz, arayüz) Türkçe, sade ve teknik terimsiz. | G1 §0; G2 §7; G3 §10 | uyum_kontrol: metin (belgeler için uyarı düzeyi) | kısmi | Kılavuzlar sade. `PROGRESS.md` ve `GERCEK-TEST-SONUCLARI.md` Ekrem'e de hitap ediyor ama teknik terim yoğun (LCS, DTW, bootstrap, `son.json` anahtar adları DoD tablosunda). |
 | 97 | humanizer bütün arayüz metinlerine, kılavuzlara, README'ye, sürüm notlarına ve son rapora uygulanır. | G1 §5; G2 §0.5, §4.5; G3 §0.1 | uyum_kontrol: metin | kısmi | `TASARIM.md` §3; 94f8818, d0af46e. G3'te eklenen metinler (kayıt özeti, form) için kayıt yok. `KORISTLER-ICIN.md` her paragrafı emoji ile başlıyor (🎶🤖🍏🐢🎧📤🔒). |
 | 98 | humanizer kalıp listesi Türkçeye uyarlanıp `TASARIM.md`'ye eklenir; öncesi/sonrası tablosu. | G2 §0.6.3 | elle | ✓ | `docs/TASARIM.md` §3 (12 kalıp, önce/sonra tablosu). |
-| 99 | Bütün arayüz metinleri tek kaynakta: Android `strings.xml`, web tek metin modülü. | UG §3 Metin | uyum_kontrol: metin | ✗ | `app/src/main/res/values/strings.xml` 4 satır; `stringResource` kullanımı 0; Kotlin'de 93 doğrudan `Text("…")`. Web metinleri `web/src/ui.ts` ve `kart.ts` içinde dağınık. |
+| 99 | Bütün arayüz metinleri tek kaynakta: Android `strings.xml`, web tek metin modülü. | UG §3 Metin | uyum_kontrol: metin | ✓ | `app/src/main/res/values/strings.xml` 4 satır; `stringResource` kullanımı 0; Kotlin'de 93 doğrudan `Text("…")`. Web metinleri `web/src/ui.ts` ve `kart.ts` içinde dağınık. Android strings.xml ve web/src/metinler.ts; uyum_kontrol: metin ✓. Düzeltildi: b8047e1. |
 | 100 | TASARIM §3 kuralları ve humanizer kalıpları lint ile denetlenir. | UG §3 Metin | uyum_kontrol: metin | açık | Kontrol yazılıyor (`scripts/uyum_kontrol.py` `metin()`), commit edilmedi. |
-| 101 | Simge dizisi yok (" · ", "♩ ="); virgülle ya da kelimeyle yazılır. | TASARIM §3 k1 (G2 §0.6.3) | uyum_kontrol: metin | kısmi | `app/.../data/Library.kt:269-272`: parti adına " · uyum %…", " · oktav düzeltildi", besteci alanına "Nota + kayıt · …", başlığa " · kayıtla" ekleniyor; bunlar ekranda görünür (`EditScreen.kt:94` aynı ekleri ayıklıyor). "♩" yalnız kod yorumlarında. Çekirdekteki parti adları ve OMR ilerleme metni virgüllü (ccd7f72); Android metinleri skill denetiminde. |
+| 101 | Simge dizisi yok (" · ", "♩ ="); virgülle ya da kelimeyle yazılır. | TASARIM §3 k1 (G2 §0.6.3) | uyum_kontrol: metin | ✓ | `app/.../data/Library.kt:269-272`: parti adına " · uyum %…", " · oktav düzeltildi", besteci alanına "Nota + kayıt · …", başlığa " · kayıtla" ekleniyor; bunlar ekranda görünür (`EditScreen.kt:94` aynı ekleri ayıklıyor). "♩" yalnız kod yorumlarında. Çekirdekteki parti adları ve OMR ilerleme metni virgüllü (ccd7f72); Android metinleri skill denetiminde. Kalan ' · ' kullanımları kaldırıldı; uyum_kontrol: metin ✓. Düzeltildi: b8047e1. |
 | 102 | Ünlem ve abartı yok ("Harika", "Mükemmel", "başarıyla"). | TASARIM §3 k2 | uyum_kontrol: metin | ✓ | Arayüz kaynaklarında grep 0. |
 | 103 | Karne dili yok ("Çok iyi", "Gelişiyor"). | TASARIM §3 k3 | uyum_kontrol: metin | ✓ | grep 0. |
 | 104 | Biz-dili ve tezahürat yok. | TASARIM §3 k4 | uyum_kontrol: metin | ✓ | grep "-elim/-alım" arayüzde 0. |

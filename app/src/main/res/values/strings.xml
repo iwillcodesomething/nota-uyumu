@@ -113,6 +113,7 @@
     <string name="calisma_sesi">Çalışma sesi</string>
     <string name="kayit_yavaslar">Kayıt %%%1$d hıza yavaşlar; perdesi değişmez.</string>
     <string name="metronom">Metronom</string>
+    <string name="ses_kaydindan">Ses kaydından</string>
     <string name="oktav_affet">Oktav farkını affet (ör. erkek, kadın partisini çalışırken)</string>
     <string name="gelismis">Gelişmiş ayarlar</string>
     <string name="gelismis_gizle">Gelişmiş ayarları gizle</string>
