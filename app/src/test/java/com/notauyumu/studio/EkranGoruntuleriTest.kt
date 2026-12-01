@@ -43,9 +43,11 @@ class EkranGoruntuleriTest {
         rule.mainClock.advanceTimeBy(600)
         rule.onRoot().captureRoboImage(File(dir, "android-$on$name.png").path)
         val yogunluk = ApplicationProvider.getApplicationContext<Application>().resources.displayMetrics.density
+        val kok = rule.onRoot().fetchSemanticsNode().boundsInRoot
         for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) {
             val b = n.touchBoundsInRoot
             if (b.width <= 0f || b.height <= 0f) continue // ekran dışında (kaydırınca görünür): ölçülemez
+            if (b.bottom >= kok.bottom - 1f || b.top <= kok.top + 1f) continue // ekran kenarında kesik: kaydırınca tam görünür
             val g = b.width / yogunluk; val y = b.height / yogunluk
             if (g < 47.5f || y < 47.5f) {
                 val ad = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.firstOrNull()
