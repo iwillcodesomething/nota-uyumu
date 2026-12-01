@@ -183,8 +183,11 @@ class Calisma(
         return out.toDoubleArray()
     }
 
-    /** Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket"], …]. */
-    fun olculer(): String = Json.write(score.measures.map { listOf(it.startSec, it.endSec, it.label) })
+    /**
+     * Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket", güvenilir], …]. güvenilir false: kayıt bu ölçüde notaya
+     * tam oturmadı (GOREV-3-EK §2.1); ölçü gri gösterilir ve puana katılmaz.
+     */
+    fun olculer(): String = Json.write(score.measures.map { listOf(it.startSec, it.endSec, it.label, com.notauyumu.core.OlcuGuveni.guvenilir(it)) })
 
     fun olcuEtiketi(t: Double): String = score.measureAt(t)?.label ?: ""
 
@@ -239,6 +242,8 @@ class Calisma(
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,
             "puanGosterilir" to r.puanGosterilir,
+            "degerlendirilenOlcuOrani" to r.degerlendirilenOlcuOrani,
+            "kayitKontrolOnerilir" to r.kayitKontrolOnerilir,
         ))
     }
 }

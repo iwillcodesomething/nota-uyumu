@@ -29,7 +29,9 @@ object ScoreCodec {
         // Görev 3 A: isteğe bağlı; eski okuyucular yok sayar
         "form" to s.form?.toMap(),
         "olculer" to s.measures.map { m ->
-            linkedMapOf("etiket" to m.label, "bas" to m.startSec, "son" to m.endSec, "vuruslar" to m.beats, "ceyrek" to m.quarters)
+            // GOREV-3-EK §2.1: isteğe bağlı hizalama güveni; eski okuyucular yok sayar
+            linkedMapOf<String, Any?>("etiket" to m.label, "bas" to m.startSec, "son" to m.endSec, "vuruslar" to m.beats, "ceyrek" to m.quarters)
+                .also { o -> m.guven?.let { o["guven"] = it } }
         },
         "partiler" to s.lines.map { l ->
             linkedMapOf(
@@ -67,6 +69,7 @@ object ScoreCodec {
                 endSec = m.num("son") ?: 0.0,
                 beats = m.list("vuruslar").map { (it as Number).toDouble() },
                 quarters = m.num("ceyrek") ?: 0.0,
+                guven = m.num("guven"),
             )
         }
         val lines = o.list("partiler").map { x ->

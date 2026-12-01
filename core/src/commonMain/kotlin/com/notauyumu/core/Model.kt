@@ -83,4 +83,9 @@ data class Measure(
     val beats: List<Double>,
     /** Ölçünün çeyrek nota cinsinden uzunluğu (4/4 → 4, 6/8 → 3). 0: bilinmiyor (ses kaydından çıkarılmış). */
     val quarters: Double = 0.0,
+    /**
+     * Kayda göre zamanlanmış eserde bu ölçünün kayda doğru oturduğunun olasılığı (0..1, GOREV-3-EK §2.1). null: bilinmiyor
+     * (notadan gelen eser ya da eski paket); öyle ölçüler güvenilir sayılır. Eşik: [OlcuGuveni.ESIK].
+     */
+    val guven: Double? = null,
 )

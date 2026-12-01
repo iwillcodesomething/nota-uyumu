@@ -223,6 +223,31 @@
    "birim": "puan",
    "tolerans": 0.5,
    "dod": "7"
+  },
+  "hizalama_guveni_yanlis_guvenilir": {
+   "deger": 0.82,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.2,
+   "dod": "8",
+   "esik": 0.88,
+   "n": 3058,
+   "capraz_dogrulama": 1.08,
+   "gercek_yanlis": "11/27",
+   "ayrinti": "yanlış hizalanmış ölçülerin çoğu bilerek bozulmuş (yapay); gerçek olanlar ayrıca yazılı",
+   "karar": "belirsiz: çapraz doğrulamada %1,08, gerçek yanlış hizalanmış 27 ölçünün 11 tanesi güvenilir"
+  },
+  "hizalama_guveni_kapsama": {
+   "deger": 70.5,
+   "hedef": 0,
+   "yon": "en_az",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "8",
+   "rapor": true,
+   "n": 684,
+   "capraz_dogrulama": 71.4
   }
  }
 }
