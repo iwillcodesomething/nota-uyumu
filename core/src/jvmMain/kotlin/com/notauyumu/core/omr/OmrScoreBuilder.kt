@@ -372,7 +372,7 @@ object OmrScoreBuilder {
                 if (late && f.size < count) List(count - f.size) { StaffMeasure() } + f else f
             }
             sistemOlculeri?.add(count)
-            val lengths = DoubleArray(count) { j -> flat.maxOf { f -> f.getOrNull(j)?.lengthQ ?: 0.0 } }
+            val lengths = olcuUzunluklari(flat, count)
             val fallback = lengths.filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 4.0
             for (j in 0 until count) {
                 val len = if (lengths[j] > 0) lengths[j] else fallback
@@ -388,7 +388,10 @@ object OmrScoreBuilder {
                 flat.forEachIndexed { staffIdx, f ->
                     val pi = system[staffIdx].first
                     if (pi !in 0 until partCount) return@forEachIndexed
-                    f.getOrNull(j)?.events?.forEach { e -> partEvents[pi] += (globalQ + e.startQ) to e }
+                    val sm = f.getOrNull(j) ?: return@forEachIndexed
+                    // Ölçüden taşan porte (ritim yanlış okunmuş): olaylar ölçüye orantılı sığdırılır, sonraki ölçüye taşmaz
+                    val k = if (sm.lengthQ > len + 1e-6) len / sm.lengthQ else 1.0
+                    sm.events.forEach { e -> partEvents[pi] += (globalQ + e.startQ * k) to (if (k == 1.0) e else Ev(e.startQ * k, e.durQ * k, e.midi)) }
                 }
                 globalQ += len
             }
@@ -445,6 +448,30 @@ object OmrScoreBuilder {
         val named = choirNames(core).iterator()
         val form = com.notauyumu.core.Form(formBas, formSon, formDolap).takeIf { !it.bos }
         return Score(title, SOURCE_LABEL, lines.map { if (it.partName.startsWith("Solo")) it else named.next() } + pianoLines, measures, bpm, form = form)
+    }
+
+    /**
+     * Sistemdeki ölçü uzunlukları (çeyrek). Eskiden portelerin en uzunuydu; bu, tek bir portenin okuma hatasını bütün
+     * ölçüye yayıyordu (EK §2.2 kök neden, J'entends: 2/4 eserde 97 ölçüden 37'si 2,5–5,5 çeyrek okunmuş, kayıt bu
+     * ölçüleri olağan sürede çaldığı için tempo ×1,5–1,8 "sıçrıyor" görünüyordu). İki hata kaynağı:
+     *  - yalnız sus içeren porte ölçüsü: tam sus her ölçü biriminde "bütün ölçü" demektir, ama süresi 4 çeyrek okunur;
+     *    bu ölçüler uzunluğa katılmaz;
+     *  - nota içeren bir portenin ritmi yanlış okunmuş (16'lık → 8'lik, sus atlanmış): ölçünün notalı portelerinin en az
+     *    yarısı sistemin olağan uzunluğuna (notalı porte ölçülerinde en sık uzunluk) sığıyorsa ölçü o uzunluktadır.
+     * Bütün porteler olağandan uzunsa (gerçek ölçü birimi değişikliği) en uzun porte geçerlidir, eskisi gibi.
+     */
+    private fun olcuUzunluklari(flat: List<List<StaffMeasure>>, count: Int): DoubleArray {
+        val notali = flat.map { f -> f.map { if (it.events.isEmpty()) 0.0 else it.lengthQ } }
+        val tipik = notali.flatten().filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+        return DoubleArray(count) { j ->
+            val ls = notali.mapNotNull { it.getOrNull(j)?.takeIf { x -> x > 0 } }
+            val mx = ls.maxOrNull()
+            when {
+                mx == null -> tipik ?: flat.maxOf { f -> f.getOrNull(j)?.lengthQ ?: 0.0 }
+                tipik != null && mx > tipik + 1e-6 && ls.count { it <= tipik + 1e-6 } * 2 >= ls.size -> tipik
+                else -> mx
+            }
+        }
     }
 
     /**
