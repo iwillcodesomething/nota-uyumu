@@ -30,7 +30,8 @@ interface Rapor {
 
 let ayarlar: Ayarlar = { ...db.VARSAYILAN_AYARLAR }
 /** Açık eser için seçimler */
-let secim: { eser: EserKaydi; ozet: Ozet; parti: string; ilk: number; son: number } | null = null
+type Secim = { eser: EserKaydi; ozet: Ozet; parti: string; ilk: number; son: number }
+let secim: Secim | null = null
 let oturum: Oturum | null = null
 let sonRapor: Rapor | null = null
 let sonYeniRekor = false
@@ -247,9 +248,23 @@ export async function eserAc(id: string) {
   const sonParti = await db.oku<string | null>('son-parti|' + id, null)
   const sesler = ozet.partiler.filter((p) => !p.eslik)
   const parti = sesler.find((p) => p.id === sonParti)?.id ?? (sesler[0] ?? ozet.partiler[0]).id
-  if (!secim || secim.eser.id !== id) secim = { eser: e, ozet, parti, ilk: 1, son: ozet.olculer.length }
-  else secim = { ...secim, eser: e, ozet }
+  if (!secim || secim.eser.id !== id) {
+    secim = { eser: e, ozet, parti, ilk: 1, son: ozet.olculer.length }
+    // Görev 4 B: kayıtlı eser kayıttaki tempoda, %100 açılır (yavaşlatma ayarı başka eserden kalmasın)
+    if (kayitli(secim) && ayarlar.tempo !== 100) { ayarlar.tempo = 100; ayarKaydet() }
+  } else secim = { ...secim, eser: e, ozet }
   await eserEkrani()
+}
+
+/** Eserde kayıt var mı (kayda göre zamanlanmış, tutti kaydı ya da parti kayıtları). */
+function kayitli(s: Secim): boolean {
+  return s.ozet.kayittan || !!s.eser.ses || (s.eser.partiSesleri?.length ?? 0) > 0
+}
+
+/** Görev 4 B: hangi tempo ve hızda çalındığı ("Kayıttaki tempo, %100" ya da "%80, 72 vuruş/dk"). */
+function tempoYazisi(s: Secim): string {
+  const o = s.ozet
+  return kayitli(s) ? M.eser.tempoKayittaki(ayarlar.tempo) : M.eser.tempoDegeri(ayarlar.tempo, o.tempo > 0 ? Math.round(o.tempo * ayarlar.tempo / 100) : null)
 }
 
 async function eserEkrani() {
@@ -257,7 +272,6 @@ async function eserEkrani() {
   const o = s.ozet
   const E = M.eser
   const rekor = await enIyi()
-  const bpm = Math.round(o.tempo * ayarlar.tempo / 100)
   const sesVar = !!s.eser.ses
   const tumu = s.ilk === 1 && s.son === o.olculer.length
   const F = M.form
@@ -288,7 +302,7 @@ async function eserEkrani() {
     </div>
     <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
-      <label class="alan" for="tempo">${E.tempo} <span class="deger">${o.kayittan ? (ayarlar.tempo === 100 ? E.tempoKayittaki : E.tempoKaydin(ayarlar.tempo)) : E.tempoDegeri(ayarlar.tempo, o.tempo > 0 ? bpm : null)}</span></label>
+      <label class="alan" for="tempo">${E.tempo} <span class="deger">${tempoYazisi(s)}</span></label>
       <input id="tempo" type="range" min="40" max="130" step="5" value="${ayarlar.tempo}">
       ${o.kayittan ? `<p class="alt">${E.kayittanNot}</p>` : `<button class="dugme yalin" id="dokun-tempo">${E.dokunTempo}</button>`}
       ${o.olculer.length > 1 ? `
@@ -491,7 +505,7 @@ async function calis(dinle: boolean) {
   const partiAdi = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? ''
   ekran('calisma', `
     <div class="ust"><button class="geri" id="geri" aria-label="${M.calisma.geri}">${GERI_SIMGESI}</button>
-      <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? M.calisma.dinliyorsun : M.calisma.soyluyorsun}${ayarlar.tempo !== 100 ? M.calisma.hiz(ayarlar.tempo) : ''}</div></div>
+      <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? M.calisma.dinliyorsun : M.calisma.soyluyorsun}${M.calisma.tempo(tempoYazisi(s))}</div></div>
       <div class="alt" id="olcu" aria-live="off"></div></div>
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
     <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}"></canvas>
