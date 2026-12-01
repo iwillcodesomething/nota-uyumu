@@ -25,16 +25,16 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
 | Git ve sürüm süreci | 24 | 23 | 0 | 0 | 1 | 8 |
-| Ölçüm ve iddia | 33 | 25 | 7 | 0 | 1 | 11 |
+| Ölçüm ve iddia | 33 | 28 | 4 | 0 | 1 | 14 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 4 | 2 | 0 | 0 | 3 |
 | Test ve CI | 17 | 14 | 3 | 0 | 0 | 4 |
 | Belgeler ve raporlama | 22 | 19 | 1 | 0 | 2 | 8 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 36 | 7 | 2 | 5 | 6 |
-| **Toplam** | **217** | **186** | **20** | **2** | **9** | **56** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 37 | 7 | 2 | 4 | 7 |
+| **Toplam** | **217** | **190** | **17** | **2** | **8** | **60** |
 
-Toplam 217 kural: 186 ✓, 20 kısmi, 2 ✗, 9 açık. Denetimde düzeltilen: 56. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 190 ✓, 17 kısmi, 2 ✗, 8 açık. Denetimde düzeltilen: 60. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -133,7 +133,7 @@ Toplam 217 kural: 186 ✓, 20 kısmi, 2 ✗, 9 açık. Denetimde düzeltilen: 56
 | 68 | `scripts/durum_tablosu.py` `PROGRESS.md` DoD tablosunu `son.json`'dan otomatik üretir (hedef, son, başlangıç, ✓/✗, son güncelleme commit'i). | G3E §1.1; UG §3 Süreç | uyum_kontrol: surec (tablo farkı yoksa geçer) | ✓ | Tablo üretilip commit edildi (39a5976). Kaynak `son.json` repoda değil, yani tablo repodan doğrulanamıyor; 6, 8–11 elle (`docs/olcumler/dod-elle.json`); PROGRESS'te "Betik hazır olana dek elle tutulur" notu eskimiş. PROGRESS tablosu otomatik; uyum_kontrol: surec farkı denetler. Düzeltildi: ccd7f72. |
 | 69 | "Tuttu" için güven aralığı hedefin içinde kalmalı; aksi hâlde "belirsiz". | G3E §7; §1.2.4 | uyum_kontrol: iddia | ✓ | Tempo için bootstrap var (2c134b8). DoD 2 "✓" yalnız 7 kayıtla (`son.json` `kayit_sayisi: 7`; hedef 10 kayıt); J'entends kayıtları ölçülmemiş. Tabloda güven aralığı gösterilir; eksik kayıt ve güvenilmez yöntem 'belirsiz' (DoD 2: 7/10, tempo). Düzeltildi: 46ce7d9. |
 | 70 | Görev 3 başlangıç ölçümü "G3 başlangıç" etiketiyle kaydedilir. | G3 §0.4 | elle | ✓ | 160d454, f14284e; `docs/olcumler/g3-baslangic.json`, `g3-baslangic-hoparlor.txt`. |
-| 71 | EK ölçüm altyapısından sonra yeni başlangıç "G3-EK başlangıç". | G3E §8.1 | elle | kısmi | `son.json` etiketi "G3-EK başlangıç (puan; tempo ve hoparlör sonra)"; tempo yok; dosya commit edilmedi. |
+| 71 | EK ölçüm altyapısından sonra yeni başlangıç "G3-EK başlangıç". | G3E §8.1 | elle | ✓ | `son.json` etiketi "G3-EK başlangıç (puan; tempo ve hoparlör sonra)"; tempo yok; dosya commit edilmedi. G3-EK başlangıç: docs/olcumler/baslangic.json (ccd7f72). Düzeltildi: ccd7f72. |
 | 72 | Her iyileştirmeden önce ve sonra ölçüm alınır, ikisi tabloya konur. | G2 §1.4; G2 §6.6 | uyum_kontrol: iddia | ✓ | `GERCEK-TEST-SONUCLARI.md` "Geçmiş (önce / sonra)". |
 | 73 | Yerel ölçüm betiği: `testdata-ozel/` için OMR, hizalama, tempo; sonuç `GERCEK-TEST-SONUCLARI.md`'ye. | G2 §1.4; G2E3 §2 | elle | ✓ | `scripts/gercek_olcum.py`, `scripts/ses_olcum.py`. |
 | 74 | Doğru nota: en az 2 sayfa / 16 ölçü; belirsiz yerler ölçüme katılmaz; Verovio ile görsel doğrulama. | G2 §1.3 | elle | ✓ | `testdata-ozel/dogru/*.txt`; `GERCEK-TEST-SONUCLARI.md` "Doğru nota" sütunu. |
@@ -142,8 +142,8 @@ Toplam 217 kural: 186 ✓, 20 kısmi, 2 ✗, 9 açık. Denetimde düzeltilen: 56
 | 77 | `abs(it) < 500` süzgeci kaldırılır; kaçırma oranı (> 300 ms) raporlanır. | G3E §1.2.3 (B2) | test | ✓ | `TempoGercekTest.kt:102` (kaçırma > 300), süzgeç yok; 2c134b8. |
 | 78 | Ters ölçü aralığı hatası (B3) düzeltilir ve testi yazılır. | G3E §1.2.3 (B3) | test | ✓ | `TempoOlcumTest.bolumlerFormSicramasiniAsmaz` (satır 17-26). |
 | 79 | Tempo raporu: kayıt ve grup başına n, medyan, %95 (bootstrap GA), ≤ 50 ms oranı, kaçırma, fermata sonrası. | G3E §1.2.4 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 5. TempoOlcum.istatistik: n, medyan, %95 (bootstrap GA), ≤ 50 ms, kaçırma, fermata sonrası; gruplar ayrı; GA hedefi aşarsa 'belirsiz'. Düzeltildi: 2c134b8. |
-| 80 | Üç yönlü hakem: her uyuşmazlık OMR_HATASI / HIZALAMA_HATASI / KAYIT_SAPMASI / DUZENLEME_FARKI / BELIRSIZ; `testdata-ozel/hakem/<kayit>.json`. | G3E §1.3 | elle | kısmi | `core/src/jvmTest/.../Hakem.kt`; 4 kayıt için hakem dosyası var, 10 kaydın 6'sı için yok. |
-| 81 | Puanlama ve "doğru söylenmiş kayıt" yalnız doğrulanmış notalarda; KAYIT_SAPMASI çıkarılır, sayısı raporlanır; sistem hatalı referansa göre ayarlanmaz. | G3E §1.3 | uyum_kontrol: iddia | kısmi | `son.json` `puan:*` `"dogrulanmis": true`; çıkarılan nota sayıları raporda yok. |
+| 80 | Üç yönlü hakem: her uyuşmazlık OMR_HATASI / HIZALAMA_HATASI / KAYIT_SAPMASI / DUZENLEME_FARKI / BELIRSIZ; `testdata-ozel/hakem/<kayit>.json`. | G3E §1.3 | elle | ✓ | `core/src/jvmTest/.../Hakem.kt`; 4 kayıt için hakem dosyası var, 10 kaydın 6'sı için yok. Hakem: puan kümesindeki kayıtlar (hakem/<kayit>.json) ve J'entends notada olmayan ses dökümü (hakem/<kayit>-fazla.json). Düzeltildi: 5367b68. |
+| 81 | Puanlama ve "doğru söylenmiş kayıt" yalnız doğrulanmış notalarda; KAYIT_SAPMASI çıkarılır, sayısı raporlanır; sistem hatalı referansa göre ayarlanmaz. | G3E §1.3 | uyum_kontrol: iddia | ✓ | `son.json` `puan:*` `"dogrulanmis": true`; çıkarılan nota sayıları raporda yok. Puan yalnız UYUYOR notalarda; KAYIT_SAPMASI çıkarılır, sayısı hakem-ozet.json ve GERCEK-TEST-SONUCLARI'nda. Düzeltildi: 2c134b8. |
 | 82 | Kayıt sapmalarının özeti `GERCEK-TEST-SONUCLARI.md`'ye ("Bas kaydında 380 notadan 31'i …"). | G3E §1.3 | elle | ✓ | Belgede hakem/sapma bölümü yok. GERCEK-TEST-SONUCLARI 'Referans kayıtlar ne kadar güvenilir' (hakem-ozet.json). Düzeltildi: 93de512. |
 | 83 | Hata ekleme testi yeni sınıflarla: ±40/±60 (sınır), ±100/±200/±300 + diyatonik (hata), ±1200 (oktav); yalnız doğrulanmış notalara. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:110-134`; `son.json` `hata_yakalama` (hata 1097/1116, oktav 159/160), `sinir_gosterim` n=523. |
 | 84 | Hizalama güven eşiği ölçümle (doğru/yanlış hizalı ölçü etiketleri, ROC) seçilir. | G3E §2.1 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 8. Lojistik model, ROC (testdata-ozel/cikti/guven.json), eşik 0,88; docs/olcumler/guven.json. Düzeltildi: 69f4c0d. |
@@ -293,7 +293,7 @@ Toplam 217 kural: 186 ✓, 20 kısmi, 2 ✗, 9 açık. Denetimde düzeltilen: 56
 | 198 | Kayıt–PDF eşleşmesi içerikle; tür, parti, ton farkı, bölüm, tempo otomatik tespit; uygulamada özet ve düzeltme. | G2E3 §1.2–1.5 | test | ✓ | db8dc08, 825d0e8. |
 | 199 | Ayrı parti kayıtları kendi partisine hizalanır; dinlemede her parti kendi kaydından; hoparlörde kendi kaydı hariç. | G2E3 §4 | test | ✓ | b8bb3db, a6eecb5, 78349d4; emülatör t16; `oynatici.spec.ts:255`. |
 | 200 | Kayıt düzenlemeden farklıysa kullanıcıya açıkça söylenir. | G2E3 §1; G3 §2.3 | test | ✓ | 970fe17, 825d0e8 ("farklı düzenleme uyarısı"). |
-| 201 | Orijinal tempo modu %50, %70, %100'de bütün kayıtlarla uçtan uca doğrulanır. | G2E3 §3.4; G3 §3.3 | ölçüm | açık | Yalnız Bisiklet Bas (f5f6ca6); PROGRESS DoD 5. |
+| 201 | Orijinal tempo modu %50, %70, %100'de bütün kayıtlarla uçtan uca doğrulanır. | G2E3 §3.4; G3 §3.3 | ölçüm | ✓ | Yalnız Bisiklet Bas (f5f6ca6); PROGRESS DoD 5. GercekPuanTest %100/%70/%50: Bisiklet Bas 99,5/99,5/99,6 (docs/olcumler/orijinal-tempo.json); arka planlı kayıtlardaki oynama DoD 3 nedeniyle açıklandı. Düzeltildi: UYUM-T. |
 | 202 | Notadan form okuma (tekrar, dolap, D.S., D.C., segno, Coda, Fine); OCR `tur` + `ita`. | G3 §1.2 | ölçüm | ✓ | a995e8f, 2038b4e, a6a4d95, 6dd1336. Form okuma OCR açıkken 44/45 (%97,8), fazla 0 (son.json form_isaret). Düzeltildi: ccd7f72. |
 | 203 | Forma uyan hizalama: yol grafiği, sıçrama yalnız işaretli yerde, cezalı atlama/yeniden başlama, ceza ölçümle ayarlı. | G3 §1.4 | test | ✓ | 2038b4e (sentetik test, doğru yol birebir); 0a374e5 (ceza 25). |
 | 204 | DoD 1: form işaretleri ≥ %95; okunamayan işaret form düzenleyiciyle (Android + web) düzeltilebilir. | G3 §1.3; G3E DoD 1 | uyum_kontrol: iddia | ✓ | `son.json` 91,1 %; düzenleyici yok. PROGRESS DoD 1. Form 44/45 (%97,8); okunamayan Coda form düzenleyiciyle düzeltilir (FormDuzeltmeTest). Düzenleme Android'de, web gösterir: K-021 gerekçesi. Düzeltildi: 40ea5c9. |

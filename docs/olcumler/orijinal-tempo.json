@@ -1,0 +1,22 @@
+{
+ "Bisiklet_Bass_yeni.wav": {
+  "yuzde100": 99.5,
+  "yuzde70": 99.5,
+  "yuzde50": 99.6
+ },
+ "K_z_lc_k_-_Alto.m4a": {
+  "yuzde100": 89.8,
+  "yuzde70": 88.6,
+  "yuzde50": 90.1
+ },
+ "K_z_lc_k_-_Soprano.m4a": {
+  "yuzde100": 60.8,
+  "yuzde70": 55.4,
+  "yuzde50": 53.7
+ },
+ "K_z_lc_klar_Bass_F_rat.mp3": {
+  "yuzde100": 66.7,
+  "yuzde70": 75.3,
+  "yuzde50": 71.9
+ }
+}
