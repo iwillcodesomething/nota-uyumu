@@ -558,10 +558,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = session
         val wasSing = mode == Mode.SING
         val puanYok = engine?.puanYok == true
-        sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) + (engine?.islemciOrani?.let { o -> " islemci_orani=%.4f cihaz=%s".format(java.util.Locale.ROOT, o, android.os.Build.MODEL) } ?: "") }
+        val yankiBaskin = engine?.yankiBaskin == true
+        sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) + (engine?.islemciOrani?.let { o -> " islemci_orani=%.4f cihaz=%s".format(java.util.Locale.ROOT, o, android.os.Build.MODEL) } ?: "") + (engine?.koristYankiDb?.let { o -> " korist_yanki_db=%.1f".format(java.util.Locale.ROOT, o) } ?: "") }
         val durum = hoparlorDurumu
         stopEngine()
         if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: m(R.string.puan_verilemedi); return }
+        if (yankiBaskin && !abandon && wasSing) { screen = Screen.Piece; message = m(R.string.puan_yanki_baskin); return }
         if (s == null || abandon || !wasSing) { screen = Screen.Piece; return }
         val until = minOf(s.until, s.now)
         if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = m(R.string.daha_uzun_soyle); return }

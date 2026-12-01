@@ -85,6 +85,10 @@ class PracticeEngine(
     @Volatile @StringRes var hoparlorDurumuKaynak: Int? = if (sweep != null) R.string.ses_ayarlaniyor else null; private set
     /** Ortam puan için güvenilmez (2.9): puan verilmez, canlı perde çalışma modu olarak gösterilir. */
     @Volatile var puanYok = false; private set
+    /** K-023: oturum boyunca koristin sesi yankıdan yeterince güçlü değildi; puan gösterilmez. */
+    val yankiBaskin: Boolean get() = degerlendirici?.puanGuvenilir == false
+    /** Koristin sesi / beklenen yankı (dB, medyan); tanı kaydı için. */
+    val koristYankiDb: Double? get() = degerlendirici?.koristYankiDb
 
     /**
      * Ses yolu oturum sırasında değişti (kulaklık takıldı/çıkarıldı, Bluetooth bağlandı): kalibrasyon artık geçersiz

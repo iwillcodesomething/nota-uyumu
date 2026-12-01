@@ -220,6 +220,7 @@ export const M = {
     baslatilamadi: 'Başlatılamadı. Sayfayı yenileyip yeniden dene.',
     gizlendi: 'Başka uygulamaya geçtiğin için söyleme durdu, mikrofon kapandı.',
     puanYok: 'Bu ortamda güvenilir puan verilemedi. Puan için kulaklık tak ya da sesi kıs.',
+    puanYankiBaskin: 'Telefonun sesi senin sesinden yüksek geldi, puan verilmedi. Telefonun sesini kıs ya da kulaklık tak.',
     kisaKayit: 'Değerlendirmek için biraz daha uzun söyle.',
     sesYoluDegisti: 'Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)',
     oturmadi: 'Kayıt burada notaya tam oturmadı',

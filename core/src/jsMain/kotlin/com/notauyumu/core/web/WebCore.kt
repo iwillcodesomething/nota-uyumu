@@ -142,6 +142,12 @@ class Calisma(
         return out.toDoubleArray()
     }
 
+    /**
+     * Hoparlör oturumu sonunda puan güvenilir mi (K-023): koristin sesi yankıdan yeterince güçlü değilse false.
+     * Kulaklıkta ve hoparlörsüz oturumda true.
+     */
+    fun hoparlorPuanGuvenilir(): Boolean = degerlendirici?.puanGuvenilir != false
+
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set

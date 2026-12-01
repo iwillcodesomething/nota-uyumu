@@ -1,7 +1,7 @@
 {
  "tarih": "2026-12-01",
- "commit": "08d79d1",
- "etiket": "Birleştirme sonrası tam ölçüm; puan kümesi PDF eşlemeli kayıtlar",
+ "commit": "c0a6202",
+ "etiket": "",
  "olcutler": {
   "form_isaret": {
    "deger": 97.8,
@@ -239,7 +239,7 @@
    ]
   },
   "hoparlor_haksiz_en_kotu": {
-   "deger": 38.9,
+   "deger": 2.7,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
@@ -255,7 +255,7 @@
    "dod": "7"
   },
   "hoparlor_kapsama_en_dusuk": {
-   "deger": 89.1,
+   "deger": 92.2,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
@@ -263,7 +263,7 @@
    "dod": "7"
   },
   "hoparlor_puan_farki_en_kotu": {
-   "deger": 17.7,
+   "deger": 1.4,
    "hedef": 5,
    "yon": "en_cok",
    "birim": "puan",

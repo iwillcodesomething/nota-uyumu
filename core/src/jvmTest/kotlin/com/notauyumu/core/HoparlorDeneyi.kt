@@ -225,6 +225,7 @@ object HoparlorDeneyi {
         val blok = 1024
         var i = 0
         while (i < mik.size) { val e = minOf(mik.size, i + blok); out += d.isle(mik.copyOfRange(i, e), g.referans.copyOfRange(i, e)); i = e }
+        if (System.getenv("ORAN") == "1") println("ORAN ${g.parti.name} rt60=%.2f korist/yankı=%s dB puanGüvenilir=${d.puanGuvenilir}".format(g.kal.rt60, d.koristYankiDb?.let { "%.1f".format(it) }))
         out
     }
 
