@@ -1,5 +1,6 @@
 package com.notauyumu.core.align
 
+import com.notauyumu.core.Note
 import com.notauyumu.core.Score
 import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.transcribe.BasicPitch
@@ -107,6 +108,13 @@ object KayitAnalizi {
         val aciklanmayan: Double,
         /** Kayıt zamanına taşınmış eser (uygulama bunu kullanır). */
         val eser: Score,
+        /**
+         * EK §2.3: aynı partiyi bir oktav aşağıda (ya da yukarıda) ayrıca söyleyenler, ör. soprano partisini tenorlar.
+         * Kroma oktavı attığı için eşleme bunu göremez; oktavı koruyan Basic Pitch etkinliğinden bulunur ([oktavIkizleri]).
+         */
+        val ikizler: List<OktavIkizi> = emptyList(),
+        /** EK §2.2: akla yatkın olmayan tempo sıçramaları ([tempoSicramalari]); hizalama hatası belirtisidir. */
+        val sicramalar: List<TempoDegisimi> = emptyList(),
     ) {
         /** Kullanıcıya gösterilecek tek satır, ör. "Bas partisi, ölçü 1–64, notadan 1 yarım ses yüksek". */
         fun metin(adlar: Map<String, String>): String {
@@ -123,9 +131,97 @@ object KayitAnalizi {
                 else -> "notadan ${abs(yarimSes)} yarım ses ${if (yarimSes > 0) "yüksek" else "pes"}"
             }
             val tek = if (tekrar > 0) ", $tekrar tekrar" else ""
-            val fark = if (aciklanmayan >= FARKLI_DUZENLEME) ". Kayıtta notada olmayan sesler var (%${(aciklanmayan * 100).roundToInt()}): başka bir düzenleme olabilir" else ""
+            val fark = (if (aciklanmayan >= FARKLI_DUZENLEME) ". Kayıtta notada olmayan sesler var (%${(aciklanmayan * 100).roundToInt()}): başka bir düzenleme olabilir" else "") +
+                (if (sicramalar.isNotEmpty()) ". Ölçü ${sicramalar.joinToString { "${it.olcuBas}–${it.olcuBit}" }} arasında tempo ani değişiyor: kayıt burada notaya tam oturmamış olabilir" else "")
+            if (ikizler.isNotEmpty()) {
+                // EK §2.3: "Bu kayıtta Soprano ve Tenor birlikte (oktav aralıklı) söylüyor."
+                val kim = ikizler.joinToString(", ") { i ->
+                    if (i.ad != null && i.ikizAd != null) "${i.ad} ve ${i.ikizAd}" else "${adlar[i.parti] ?: i.parti} partisini iki ayrı grup"
+                }
+                val kalan = "$bolum$tek, $ton, tempo ≈ ${tempo.roundToInt()}$fark"
+                return "Bu kayıtta $kim birlikte (oktav aralıklı) söylüyor. " + kalan.replaceFirstChar { it.uppercase() }
+            }
             return "$p, $bolum$tek, $ton, tempo ≈ ${tempo.roundToInt()}$fark"
         }
+    }
+
+    /**
+     * Bir partinin kayıtta bir oktav aşağıda ([kayma] = −12) ya da yukarıda (+12) ayrıca söylenmesi. [ad]/[ikizAd]:
+     * notadaki partinin ve onu oktav aralıkla söyleyenlerin ses türü (ör. Soprano / Tenor); bilinmiyorsa null.
+     * [uyum]: kaydırılmış notaların kayıtta duyulan payı; [oran]: kaydırılmış perdenin ortalama gücünün yazılı perdeninkine oranı.
+     */
+    data class OktavIkizi(val parti: String, val kayma: Int, val uyum: Double, val oran: Double, val ad: String?, val ikizAd: String?) {
+        /** Puanlama için ikizin kendi partisi: notalar onun oktavında (koristin seçtiği parti kendi oktavında puanlanır). */
+        fun hat(eser: Score): com.notauyumu.core.VoiceLine? = eser.lines.firstOrNull { it.id == parti }?.let { l ->
+            l.copy(id = "${l.id}@${kayma}", name = ikizAd ?: "${l.name} (${if (kayma < 0) "bir oktav aşağı" else "bir oktav yukarı"})",
+                notes = l.notes.map { it.copy(midi = it.midi + kayma) })
+        }
+    }
+
+    /** İkiz kabul eşikleri (ölçümle seçilir: docs/GERCEK-TEST-SONUCLARI.md, EK §2.3). */
+    var IKIZ_UYUM = 0.5
+    /** Yukarıdaki oktav ikizi için: 2. harmonik sızıntısını ayırmak üzere güç oranı alt sınırı. */
+    var IKIZ_ORAN_UST = 0.6
+    /** Aşağıdaki oktav ikizi için güç oranı alt sınırı. */
+    var IKIZ_ORAN_ALT = 0.4
+
+    /**
+     * Notadaki ses türü adları: parti adında varsa o (Soprano, Mezzosoprano, Alto, Tenor, Bas); yoksa yalnız kadın
+     * (ortanca perde ≥ C4) ya da yalnız erkek partilerinden oluşan 2–3 partili notada perde sırasına göre.
+     */
+    fun sesTurleri(score: Score): Map<String, String> {
+        val turler = listOf("Mezzosoprano", "Soprano", "Alto", "Tenor", "Bas")
+        val sesler = score.lines.filter { !it.accompaniment && !it.partName.startsWith("Solo") && !it.name.startsWith("Solo") && it.notes.isNotEmpty() }
+        val adli = sesler.mapNotNull { l -> turler.firstOrNull { l.name.contains(it, true) || l.partName.contains(it, true) }?.let { l.id to it } }.toMap()
+        if (adli.size == sesler.size) return adli
+        fun med(l: com.notauyumu.core.VoiceLine) = l.notes.map { it.midi }.sorted()[l.notes.size / 2]
+        val sirali = sesler.sortedByDescending(::med)
+        val kadin = sirali.all { med(it) >= 60 }; val erkek = sirali.all { med(it) < 60 }
+        val adlar = when {
+            kadin && sirali.size == 2 -> listOf("Soprano", "Alto")
+            kadin && sirali.size == 3 -> listOf("Soprano", "Mezzosoprano", "Alto")
+            erkek && sirali.size == 2 -> listOf("Tenor", "Bas")
+            else -> return adli
+        }
+        return sirali.mapIndexed { i, l -> l.id to adlar[i] }.toMap()
+    }
+
+    /** Oktav aralıkla aynı partiyi söyleyen ses türü: kadın partisinin bir oktav aşağısı erkek, erkek partisinin yukarısı kadın. */
+    fun ikizTuru(tur: String?, kayma: Int): String? = when {
+        tur == null -> null
+        kayma < 0 && (tur == "Soprano" || tur == "Mezzosoprano") -> "Tenor"
+        kayma < 0 && tur == "Alto" -> "Bas"
+        kayma > 0 && tur == "Tenor" -> "Soprano"
+        kayma > 0 && tur == "Bas" -> "Alto"
+        else -> null
+    }
+
+    /**
+     * EK §2.3: kayıtta var sayılan her ses partisi için, notaları bir oktav aşağıda ve yukarıda da duyuluyor mu.
+     * Kroma oktavı attığı için Basic Pitch'in oktavı koruyan perde etkinliği kullanılır; her aday ayrı değerlendirilir,
+     * birden çok ikiz kabul edilebilir. Yalnız, o anda notada başka hiçbir partinin o (kaydırılmış) perdeyi söylemediği
+     * notalar sayılır (koro yazımında partiler zaman zaman oktav katlar). Harmonik sızıntısı: bir oktav aşağıda söyleyenin
+     * 2. harmoniği yazılı perdede, yazılı perdeyi söyleyenin 2. harmoniği bir oktav yukarıda görünür; bu yüzden
+     * kaydırılmış perdenin ortalama gücü yazılı perdeninkinin [IKIZ_ORAN_UST]/[IKIZ_ORAN_ALT] katından az değilse kabul.
+     */
+    fun oktavIkizleri(eser: Score, act: BasicPitch.Activations, varolan: List<String>, time: (Int) -> Double = BasicPitch::frameToTime): List<OktavIkizi> {
+        val turler = sesTurleri(eser)
+        val out = ArrayList<OktavIkizi>()
+        for (l in eser.lines.filter { it.id in varolan && !it.accompaniment }) {
+            val digerleri = eser.lines.filter { it.id != l.id }
+            for (d in intArrayOf(-12, 12)) {
+                val temiz = l.notes.filter { n -> digerleri.none { o -> o.notes.any { it.midi == n.midi + d && it.startSec < n.endSec && it.endSec > n.startSec } } }
+                if (temiz.size < 8 || temiz.size < l.notes.size / 3) continue
+                fun tek(k: Int) = eser.copy(lines = listOf(l.copy(notes = temiz.map { it.copy(midi = it.midi + k) })))
+                val uyum = ScoreAligner.agreement(tek(d), act, time).values.single()
+                val gKay = ScoreAligner.meanSupport(tek(d), act, time).values.single()
+                val gYaz = ScoreAligner.meanSupport(tek(0), act, time).values.single()
+                val oran = if (gYaz > 1e-9) gKay / gYaz else 0.0
+                if (uyum >= IKIZ_UYUM && oran >= (if (d > 0) IKIZ_ORAN_UST else IKIZ_ORAN_ALT))
+                    out += OktavIkizi(l.id, d, uyum, oran, turler[l.id]?.takeIf { ikizTuru(it, d) != null }, ikizTuru(turler[l.id], d))
+            }
+        }
+        return out
     }
 
     fun analiz(
@@ -169,8 +265,10 @@ object KayitAnalizi {
         val (tempo, degisim) = tempoAnalizi(eser)
         val aciklanmayan = aciklanmayanPay(eser, act, time)
         val partiler = if (tur == Tur.TUTTI_VURGULU) listOf(vurgu!!.id) else varolan.map { it.id }
+        val ikizler = if (tur == Tur.YALNIZ_PIYANO) emptyList() else oktavIkizleri(eser, act, sesVar.map { it.id }, time)
         return Ozet(tur, partiler, uyum, guc, match.semitones, match.alignment.cost,
-            kapsam.first, kapsam.second, tamami, tekrar, tempo, degisim, aciklanmayan, eser)
+            kapsam.first, kapsam.second, tamami, tekrar, tempo, degisim, aciklanmayan, eser, ikizler,
+            tempoSicramalari(eser, acik))
     }
 
     /** Kayıtta notada olmayan ses payı bu ve üstündeyse özette uyarı verilir. */
@@ -200,6 +298,78 @@ object KayitAnalizi {
             }
         }
         return if (tum == 0) 0.0 else 1.0 - acik.toDouble() / tum
+    }
+
+    /** Bu kattan büyük ölçüden ölçüye tempo değişimi, notada işareti yoksa akla yatkın sayılmaz (EK §2.1). */
+    var SICRAMA = 1.4
+
+    /**
+     * EK §2.1/§2.2: kayıtta art arda gelen ve notada da ardışık iki ölçü arasında yerel tempo (çeyrek/dk) [SICRAMA] katından
+     * fazla değişiyorsa sıçramadır. Notada tempo işareti olan (ScoreAligner.tempoSerbest) ölçülerde ve tekrar/sıçrama
+     * sınırlarında sayılmaz. [nota]: formuna göre açılmış nota (işaretler için).
+     */
+    fun tempoSicramalari(eser: Score, nota: Score? = null): List<TempoDegisimi> {
+        val m = eser.measures
+        val serbestEtiket = nota?.let { n -> val f = ScoreAligner.tempoSerbest(n); n.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() } ?: emptySet()
+        fun tempo(o: com.notauyumu.core.Measure): Double? {
+            val q = if (o.quarters > 0) o.quarters else return null
+            val d = o.endSec - o.startSec
+            return if (d > 0.05) q * 60 / d else null
+        }
+        val out = ArrayList<TempoDegisimi>()
+        for (i in 1 until m.size) {
+            val a = m[i - 1].label.toIntOrNull(); val b = m[i].label.toIntOrNull()
+            if (a == null || b == null || b != a + 1) continue
+            if (m[i].label in serbestEtiket || m[i - 1].label in serbestEtiket) continue
+            val t0 = tempo(m[i - 1]) ?: continue; val t1 = tempo(m[i]) ?: continue
+            val r = t1 / t0
+            if (r > SICRAMA || r < 1 / SICRAMA) out += TempoDegisimi(m[i - 1].label, m[i].label, if (r > 1) "hızlanma" else "yavaşlama", r)
+        }
+        return out
+    }
+
+    /** [aciklanmayanDokum] sonucu: pay, sayılan etkinlik, sınıf → etkinlik sayısı, ölçü başına notada olmayan payı. */
+    class Dokum(val pay: Double, val toplam: Int, val siniflar: Map<String, Int>, val olcuPayi: DoubleArray)
+
+    /**
+     * EK §2.4: [aciklanmayanPay]'ın saydığı notada olmayan etkinliklerin kaynağı (Hakem sınıflarıyla):
+     * HESAPLAMA (çalan notanın 3., 5., 6., 7. harmoniği; oktav katlama bunları affetmez), OMR_HATASI ([dogru] notada var),
+     * HIZALAMA_HATASI (aynı ses notada ±0,2 sn içinde), DUZENLEME_FARKI (kalanın ölçüde yoğunlaştığı, pay ≥ %30, ölçüler),
+     * BELIRSIZ. [dogru]: gözle doğrulanmış notalar kayıt zamanında (yoksa OMR sınıfı sayılmaz).
+     */
+    fun aciklanmayanDokum(eser: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, dogru: List<Note>? = null): Dokum {
+        val notalar = eser.lines.flatMap { it.notes }.sortedBy { it.startSec }
+        val m = eser.measures
+        if (notalar.isEmpty() || m.isEmpty()) return Dokum(0.0, 0, emptyMap(), DoubleArray(m.size))
+        val bas = m.first().startSec; val bit = m.last().endSec
+        val say = LinkedHashMap<String, Int>()
+        val olcuTum = IntArray(m.size); val olcuKalan = IntArray(m.size)
+        val kalanOlcu = ArrayList<Int>()
+        var tum = 0; var acik = 0
+        fun sinifSet(ns: List<Note>): BooleanArray { val s = BooleanArray(12); for (n in ns) for (d in -1..1) s[(n.midi + d).mod(12)] = true; return s }
+        for (f in 0 until act.nFrames) {
+            val t = time(f)
+            if (t < bas || t > bit) continue
+            val calan = notalar.filter { it.startSec <= t && it.endSec >= t }
+            val sinif = sinifSet(calan)
+            val mi = m.indexOfLast { it.startSec <= t }.coerceAtLeast(0)
+            var yakin: BooleanArray? = null; var dSinif: BooleanArray? = null
+            for (p in 0 until BasicPitch.N_PITCH) if (act.note[f][p] >= 0.5f) {
+                tum++; olcuTum[mi]++
+                val midi = p + BasicPitch.MIDI_OFFSET
+                if (sinif[midi.mod(12)]) { acik++; continue }
+                val c = when {
+                    calan.any { n -> intArrayOf(19, 28, 31, 34).any { h -> kotlin.math.abs(midi - n.midi - h) <= 1 } } -> "HESAPLAMA"
+                    dogru != null && (dSinif ?: sinifSet(dogru.filter { it.startSec <= t && it.endSec >= t }).also { dSinif = it })[midi.mod(12)] -> "OMR_HATASI"
+                    (yakin ?: sinifSet(notalar.filter { it.startSec - 0.2 <= t && it.endSec + 0.2 >= t }).also { yakin = it })[midi.mod(12)] -> "HIZALAMA_HATASI"
+                    else -> null
+                }
+                if (c != null) say[c] = (say[c] ?: 0) + 1 else { olcuKalan[mi]++; kalanOlcu += mi }
+            }
+        }
+        val olcuPayi = DoubleArray(m.size) { if (olcuTum[it] == 0) 0.0 else olcuKalan[it].toDouble() / olcuTum[it] }
+        for (mi in kalanOlcu) { val c = if (olcuPayi[mi] >= 0.3) "DUZENLEME_FARKI" else "BELIRSIZ"; say[c] = (say[c] ?: 0) + 1 }
+        return Dokum(if (tum == 0) 0.0 else 1.0 - acik.toDouble() / tum, tum, say, olcuPayi)
     }
 
     /**

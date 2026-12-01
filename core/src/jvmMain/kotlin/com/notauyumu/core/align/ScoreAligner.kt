@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.abs
 import kotlin.math.sqrt
+import kotlin.math.ln
 
 /**
  * Nota ile referans kaydı eşleştirir.
@@ -104,28 +105,43 @@ object ScoreAligner {
      * kalanın tamamı notanın bitişik bir bölümüne eşlenir. Eşleşme yoksa null.
      */
     fun align(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Alignment? =
-        align(scoreChroma(score), recordingChroma(act, time), MeasureFrames.of(score, 1))
+        align(scoreChroma(score), recordingChroma(act, time), MeasureFrames.of(score, 1), duzgun = true)
 
     /** Ölçü başlangıç/bitiş dilimleri (tekrar sıçramaları yalnızca ölçü sınırlarında yapılır). */
     /**
      * [kaynak]/[hedef]: sıçramanın çıkabileceği ölçü sonları / varabileceği ölçü başları (null: hepsi). [ceza]: bu
      * sıçramaların cezası (null: [jumpPenalty]). Görev 3 A: formuna göre açılmış eserde yalnız bölüm sınırları.
      */
-    class MeasureFrames(val starts: IntArray, val ends: IntArray, val kaynak: BooleanArray? = null, val hedef: BooleanArray? = null, val ceza: Float? = null) {
+    /** [serbest]: tempo düzgünlüğü cezasının gevşediği ölçüler (EK §2.2: bölüm başı; notadaki tempo işaretleri [tempoSerbest]). */
+    class MeasureFrames(val starts: IntArray, val ends: IntArray, val kaynak: BooleanArray? = null, val hedef: BooleanArray? = null, val ceza: Float? = null,
+                        val serbest: BooleanArray? = null) {
         companion object {
             fun of(score: Score, pool: Int, formaGore: Boolean = false): MeasureFrames? {
                 if (score.measures.size < 2) return null
                 val st = score.measures.map { (it.startSec / STEP / pool).roundToInt() }
                 val en = score.measures.map { maxOf((it.endSec / STEP / pool).roundToInt() - 1, 0) }
-                if (!formaGore) return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray())
+                val isaretli = tempoSerbest(score)
+                if (!formaGore) return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray(), serbest = isaretli)
                 // Açılmış eserde bölüm sınırı: ardışık iki ölçünün özgün sırası art arda değil (tekrar, dolap, D.S. sıçraması)
                 val asil = score.measures.map { it.label.toIntOrNull() ?: Int.MIN_VALUE }
                 val n = asil.size
                 val bolumSonu = BooleanArray(n) { i -> i == n - 1 || asil[i + 1] != asil[i] + 1 }
                 val bolumBasi = BooleanArray(n) { i -> i == 0 || asil[i] != asil[i - 1] + 1 }
-                return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray(), bolumSonu, bolumBasi, formSicramaCezasi)
+                return MeasureFrames(st.toIntArray(), en.zip(st).map { (e, b) -> maxOf(e, b) }.toIntArray(), bolumSonu, bolumBasi, formSicramaCezasi,
+                    BooleanArray(n) { isaretli[it] || bolumBasi[it] })
             }
         }
+    }
+
+    /**
+     * Tempo düzgünlüğünün gevşediği ölçüler: notada tempo işareti (rit., accel., fermata, a tempo) olan ölçü ve
+     * sonrası. İşaretler henüz okunmuyor (Score modelinde alan yok, OCR'a eklenmedi): ölçü süresi sıçrayan ölçü (notada
+     * tempo/ölçü birimi değişikliği) ve eserin son iki ölçüsü (yaygın son yavaşlama) işaretli sayılır.
+     */
+    fun tempoSerbest(score: Score): BooleanArray {
+        val m = score.measures
+        val sn = m.map { if (it.quarters > 0) (it.endSec - it.startSec) / it.quarters else 0.0 }
+        return BooleanArray(m.size) { i -> i >= m.size - 2 || (i > 0 && sn[i] > 0 && sn[i - 1] > 0 && kotlin.math.abs(ln(sn[i] / sn[i - 1])) > 0.05) }
     }
 
     /** Formuna göre açılmış eserde bölüm sınırında yeniden başlama/atlama cezası (Görev 3 A; ölçümle ayarlanır). */
@@ -158,13 +174,13 @@ object ScoreAligner {
             val c = align(scC, rotate(recC, -k), MeasureFrames.of(score, 4, formaGore))?.cost ?: continue
             if (c < bestCost) { bestCost = c; bestK = k }
         }
-        val al = align(sc, rotate(rec, -bestK), MeasureFrames.of(score, 1, formaGore)) ?: return null
+        val al = align(sc, rotate(rec, -bestK), MeasureFrames.of(score, 1, formaGore), duzgun = true) ?: return null
         return Match(al, bestK)
     }
 
     /** Ton farkı bilinen (ör. kullanıcının düzelttiği) kayıt için eşleme: kayıt notadan [semitones] yüksek. */
     fun alignKey(score: Score, act: BasicPitch.Activations, semitones: Int, time: (Int) -> Double = BasicPitch::frameToTime, formaGore: Boolean = false): Match? {
-        val al = align(scoreChroma(score), rotate(recordingChroma(act, time), -semitones), MeasureFrames.of(score, 1, formaGore)) ?: return null
+        val al = align(scoreChroma(score), rotate(recordingChroma(act, time), -semitones), MeasureFrames.of(score, 1, formaGore), duzgun = true) ?: return null
         return Match(al, semitones)
     }
 
@@ -175,7 +191,99 @@ object ScoreAligner {
     fun transpose(score: Score, semitones: Int): Score =
         if (semitones == 0) score else score.copy(lines = score.lines.map { l -> l.copy(notes = l.notes.map { it.copy(midi = it.midi + semitones) }) })
 
-    fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames? = null): Alignment? {
+    /**
+     * EK §2.2: ölçü düzeyinde tempo düzgünlüğü cezası (maliyet birimi; 0: kapalı). Ardışık iki ölçünün yerel tempo
+     * oranları arasındaki log farkının karesiyle çarpılır. Ölçümle seçilir (docs/GERCEK-TEST-SONUCLARI.md).
+     */
+    @JvmStatic var tempoDuzgunluk = 20.0
+
+    /** Notada tempo işareti (rit., accel., fermata, a tempo), bölüm sınırı ya da son ölçülerde ceza bu kata iner. */
+    @JvmStatic var tempoSerbestKat = 0.1
+
+    /** Ölçü sınırının DTW'nin bulduğu yerden en çok kaç dilim ([STEP]) oynayabileceği. */
+    @JvmStatic var sinirPenceresi = 8
+
+    /**
+     * DTW ölçü geçişlerinin sınırlarını yeniden kurar (Viterbi). Notada ardışık giden her zincirde (sıçrama zinciri böler)
+     * ölçü sınırları DTW'nin yerinden ±[sinirPenceresi] dilim içinde aranır; amaç:
+     *  - her ölçü kendi içinde sabit tempoyla eşlenir ve kayıt dilimlerinin kroma uyumsuzluğu toplanır (DTW ile aynı birim),
+     *  - eğim kısıtı: ölçünün yerel tempo oranı zincirin ortanca oranının 0,5–2,0 katı dışında olamaz,
+     *  - düzgünlük: ardışık ölçülerin oranları arasındaki log farkının karesi × [tempoDuzgunluk]; tempo işaretli/serbest
+     *    ölçülerde × [tempoSerbestKat].
+     * Kök neden notu: J'entends'teki ×1,5–1,8 sıçramaların asıl kaynağı OMR ölçü uzunluğu hatasıydı (OmrScoreBuilder);
+     * bu ceza, tekrarlayan ostinato gibi kromanın belirsiz kaldığı yerlerde DTW'nin tempoyu kaydırmasını önler.
+     */
+    private fun duzgunSinirlar(v: List<Visit>, mf: MeasureFrames, first: Int, n: Int, m: Int, cost: (Int, Int) -> Float): List<Visit> {
+        val out = ArrayList<Visit>()
+        var a = 0
+        while (a < v.size) {
+            var b = a
+            while (b + 1 < v.size && v[b + 1].measure == v[b].measure + 1 && kotlin.math.abs(v[b + 1].recStart - v[b].recEnd) < 1e-6) b++
+            out += zincir(v.subList(a, b + 1), mf, first, n, m, cost)
+            a = b + 1
+        }
+        return out
+    }
+
+    private fun zincir(v: List<Visit>, mf: MeasureFrames, first: Int, n: Int, m: Int, cost: (Int, Int) -> Float): List<Visit> {
+        val k = v.size
+        if (k < 3) return v
+        val w = sinirPenceresi; val c = 2 * w + 1
+        // Sınırlar kayıt dilimi cinsinden (kırpılmış kaydın başına göre)
+        val b0 = IntArray(k + 1) { i -> (((if (i < k) v[i].recStart else v[k - 1].recEnd) - STEP / 2) / STEP - first).roundToInt() }
+        fun aday(i: Int, d: Int) = b0[i] + d - w
+        val uz = IntArray(k) { mf.ends[v[it].measure] - mf.starts[v[it].measure] + 1 }
+        val oranlar = (0 until k).map { (b0[it + 1] - b0[it]).toDouble() / uz[it] }.filter { it > 0 }.sorted()
+        if (oranlar.isEmpty()) return v
+        val g = oranlar[oranlar.size / 2]
+        val serbest = BooleanArray(k) { i -> mf.serbest?.getOrNull(v[i].measure) == true || i >= k - 2 }
+        val inf = Double.MAX_VALUE / 4
+        // M[i][x][y]: ölçü i, sınırları aday(i, y) .. aday(i+1, x)
+        val oran = Array(k) { Array(c) { DoubleArray(c) } }
+        val mal = Array(k) { i -> Array(c) { x -> DoubleArray(c) { y ->
+            val s = aday(i, y); val e = aday(i + 1, x)
+            val r = (e - s).toDouble() / uz[i]
+            oran[i][x][y] = r
+            if (e - s < 1 || s < 0 || e > n || r / g < 0.5 || r / g > 2.0) inf
+            else {
+                val j0 = mf.starts[v[i].measure]
+                var t = 0.0
+                for (q in s until e) t += cost(q, (j0 + ((q - s + 0.5) * uz[i] / (e - s)).toInt().coerceAtMost(uz[i] - 1)).coerceAtMost(m - 1))
+                t
+            }
+        } } }
+        // D[x][y]: son ölçünün bitiş adayı x, başlangıç adayı y
+        var d = Array(c) { x -> DoubleArray(c) { y -> mal[0][x][y] } }
+        val geri = Array(k) { Array(c) { IntArray(c) { -1 } } }
+        for (i in 1 until k) {
+            val lam = tempoDuzgunluk * (if (serbest[i] || serbest[i - 1]) tempoSerbestKat else 1.0)
+            val yeni = Array(c) { DoubleArray(c) { inf } }
+            for (x in 0 until c) for (y in 0 until c) {
+                val m = mal[i][x][y]; if (m >= inf) continue
+                val lr = ln(oran[i][x][y])
+                var en = inf; var ez = -1
+                for (z in 0 until c) {
+                    val p = d[y][z]; if (p >= inf) continue
+                    val f = lr - ln(oran[i - 1][y][z])
+                    val t = p + lam * f * f
+                    if (t < en) { en = t; ez = z }
+                }
+                if (ez >= 0) { yeni[x][y] = en + m; geri[i][x][y] = ez }
+            }
+            d = yeni
+        }
+        var bx = -1; var by = -1; var en = inf
+        for (x in 0 until c) for (y in 0 until c) if (d[x][y] < en) { en = d[x][y]; bx = x; by = y }
+        if (bx < 0) return v
+        val sec = IntArray(k + 1)
+        sec[k] = bx; sec[k - 1] = by
+        for (i in k - 1 downTo 1) { val z = geri[i][sec[i + 1]][sec[i]]; sec[i - 1] = z }
+        return v.indices.map { i ->
+            Visit(v[i].measure, (first + aday(i, sec[i])) * STEP + STEP / 2, (first + aday(i + 1, sec[i + 1])) * STEP + STEP / 2)
+        }
+    }
+
+    fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames? = null, duzgun: Boolean = false): Alignment? {
         if (sc.isEmpty() || rawRec.isEmpty()) return null
         val en = rawRec.map(::energy)
         val loud = en.sorted()[(en.size * 0.9).toInt().coerceAtMost(en.size - 1)]
@@ -244,8 +352,12 @@ object ScoreAligner {
             }
         }
         ps.reverse(); pr.reverse()
-        val visits = if (mf != null) visits(ps, pr, first, mf) else null
-        if (visits != null && (1 until ps.size).any { ps[it] < ps[it - 1] || ps[it] - ps[it - 1] > 2 }) {
+        val visits0 = if (mf != null) visits(ps, pr, first, mf) else null
+        // EK §2.2: tempo akla yatkınlığı. Kare kare DTW'nin ölçü sınırları, ölçü düzeyinde eğim kısıtı ve tempo
+        // düzgünlüğü cezasıyla yeniden kurulur ([duzgunSinirlar]).
+        val visits = if (visits0 != null && duzgun && tempoDuzgunluk > 0) duzgunSinirlar(visits0, mf!!, first, n, m, ::cost) else visits0
+        val sicradi = (1 until ps.size).any { ps[it] < ps[it - 1] || ps[it] - ps[it - 1] > 2 }
+        if (visits != null && sicradi) {
             // Sıçramalı yol (tekrar ya da notada olmayan giriş): zaman eşlemesi ölçü geçişlerinden kurulur
             return Alignment(doubleArrayOf(0.0), doubleArrayOf(0.0), total / n, visits, pathJumped = true)
         }
@@ -260,6 +372,18 @@ object ScoreAligner {
             k = e
         }
         smooth(rOut)
+        if (visits != null && visits !== visits0 && visits.size >= 2) {
+            // Düz yol: eşleme düzgünleştirilmiş ölçü sınırlarından (ölçü içinde sabit tempo; nota başlangıçlarını
+            // refineOnsets oturtur). Yarım kalan ilk/son ölçülerde (kayıt ölçünün ortasından başlıyor) DTW yolu kalır.
+            val s0 = mf!!.starts[visits.first().measure] * STEP; val s1 = (mf.ends[visits.last().measure] + 1) * STEP
+            val r0 = visits.first().recStart; val r1 = visits.last().recEnd
+            val s = ArrayList<Double>(); val r = ArrayList<Double>()
+            for (i in sOut.indices) if (sOut[i] < s0 - 1e-9 && rOut[i] < r0 - 1e-6) { s += sOut[i]; r += rOut[i] }
+            for (v in visits) { s += mf.starts[v.measure] * STEP; r += v.recStart }
+            s += s1; r += r1
+            for (i in sOut.indices) if (sOut[i] > s1 + 1e-9 && rOut[i] > r1 + 1e-6) { s += sOut[i]; r += rOut[i] }
+            return Alignment(s.toDoubleArray(), r.toDoubleArray(), total / n, visits)
+        }
         return Alignment(sOut.toDoubleArray(), rOut.toDoubleArray(), total / n, visits)
     }
 
