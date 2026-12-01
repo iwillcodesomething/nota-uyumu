@@ -20,4 +20,6 @@ Kulaklıkla çalış: ölçüm daha doğru olur. İlk sefer kulaklıksız, sessi
 
 Söyledikten sonra *Sonucumu şefe gönder*, sonra grubu seç. Sadece sonuç kartı gider.
 
+Çalışırken bazı ölçüler gri görünebilir: kayıt orada notaya tam oturmamıştır, o ölçüler puanına katılmaz. Tekrarlar ve dönüşler eser sayfasında yazar; yanlış görürsen şefe söyle.
+
 Ses kaydın telefonundan çıkmaz.

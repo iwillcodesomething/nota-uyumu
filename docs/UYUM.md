@@ -29,12 +29,12 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Metin ve tasarım | 18 | 16 | 0 | 0 | 2 | 5 |
 | Erişilebilirlik | 6 | 4 | 2 | 0 | 0 | 3 |
 | Test ve CI | 17 | 14 | 2 | 0 | 1 | 4 |
-| Belgeler ve raporlama | 22 | 16 | 3 | 0 | 3 | 5 |
+| Belgeler ve raporlama | 22 | 18 | 1 | 0 | 3 | 7 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 32 | 4 | 0 | 14 | 2 |
-| **Toplam** | **217** | **170** | **16** | **0** | **31** | **40** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 33 | 3 | 0 | 14 | 3 |
+| **Toplam** | **217** | **173** | **13** | **0** | **31** | **43** |
 
-Toplam 217 kural: 170 ✓, 16 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 40. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 173 ✓, 13 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 43. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -224,8 +224,8 @@ Toplam 217 kural: 170 ✓, 16 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 4
 | 139 | Tempo haritası pakete geriye uyumlu eklenir, `PAKET-BICIMI.md` güncellenir. | G2 §3.2 | elle | ✓ | `PAKET-BICIMI.md:94,110`. |
 | 140 | Eser formu Koro Paketi'ne kaydedilir; biçim geriye uyumlu; `PAKET-BICIMI.md` güncellenir. | G3 §1.3 | uyum_kontrol: surec (kodda paket alanı ↔ belge) | ✓ | Kod: `ScoreCodec.kt:30,98` `form` alanı (a995e8f, isteğe bağlı). `PAKET-BICIMI.md`'de `form` alanı yok. PAKET-BICIMI.md'ye form alanı ve sürüm satırı eklendi. Düzeltildi: ccd7f72. |
 | 141 | Parti kayıtları paket biçimine geriye uyumlu eklenir. | G2E3 §4 | elle | ✓ | a6eecb5 (biçim değişmedi); `PAKET-BICIMI.md:64` `sesler[].parti`. |
-| 142 | `docs/EKREM-KILAVUZU.md`: eser hazırlama, paketleme, gruba gönderme (G3: form düzenleyici, güven uyarıları). | G1 DoD 7; G3 §8.1 | elle | kısmi | v1/G2 içeriği var; G3 eklemeleri açık. |
-| 143 | `docs/KORISTLER-ICIN.md`: tek sayfa, WhatsApp'a yapıştırılabilir, Android ve iPhone ayrı (G3: form ve güven uyarıları). | G1 DoD 7; G3 §8.1 | elle | kısmi | Android/iPhone bölümleri var; G3 eklemeleri açık. |
+| 142 | `docs/EKREM-KILAVUZU.md`: eser hazırlama, paketleme, gruba gönderme (G3: form düzenleyici, güven uyarıları). | G1 DoD 7; G3 §8.1 | elle | ✓ | v1/G2 içeriği var; G3 eklemeleri açık. EKREM-KILAVUZU: 'Formu düzelt' ve 'Gri ölçüler' bölümleri. Düzeltildi: UYUM-B. |
+| 143 | `docs/KORISTLER-ICIN.md`: tek sayfa, WhatsApp'a yapıştırılabilir, Android ve iPhone ayrı (G3: form ve güven uyarıları). | G1 DoD 7; G3 §8.1 | elle | ✓ | Android/iPhone bölümleri var; G3 eklemeleri açık. KORISTLER-ICIN: tek sayfa, Android/iPhone ayrı, gri ölçüler ve form satırı, simgesiz. Düzeltildi: UYUM-B. |
 | 144 | `README.md` güncel. | G1 DoD 7; G3 §8.1 | elle | ✓ | 2.3'e kadar güncel (18e963a); G3 değişiklikleri yok. README güncel: renk eşikleri, oktav varsayılanı, form okuma, uyum kontrolü, önizleme sürümleri, main koruması, tam ölçüm. Düzeltildi: c7042f7. |
 | 145 | `OMR-ARASTIRMA.md`'ye piyanolu hata sınıflandırması (G2) ve form okuma (G3). | G2 §2.1; G3 §8.1 | elle | ✓ | §8 piyanolu sınıflandırma var; form okuma bölümü yok. OMR-ARASTIRMA §8 (piyanolu hata sınıfları) ve §9 (form okuma, ölçüm). Düzeltildi: 5aaa940. |
 | 146 | `GERCEK-TEST-SONUCLARI.md`: ölçüm tabloları ve yalnız dosya adı + sayı içeren ses envanteri. | G2 §1.4; G2E3 §1.4 | uyum_kontrol: telif | ✓ | "Son ölçüm", "Ses envanteri", "Kayıtla ölçümler". |

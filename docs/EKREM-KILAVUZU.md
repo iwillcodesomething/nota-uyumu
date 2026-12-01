@@ -49,6 +49,13 @@ Formu **çalışma sesini seçmeden önce** kontrol et. Uygulama kaydı notaya b
 6. Bir şey eksikse uygulama kırmızıyla söyler, ör. "19. ölçüde D.S. var ama segno yok". Bu düzelmeden **Kaydet** açılmaz.
 7. Yanlış dokunduysan sağ üstteki geri ok (**Geri al**). Bitince **Kaydet**.
 
+## Gri ölçüler: "Kayıt burada notaya tam oturmadı"
+
+Çalışma sesini seçince uygulama kaydı notaya ölçü ölçü oturtur. Bazı ölçülerde bundan emin olamaz: kayıt orada notadan farklı söylenmiş olabilir, form yanlış olabilir ya da kayıtta başka bir düzenleme vardır. Bu ölçüler çalışırken gri görünür. Koristin oradaki sesi puana katılmaz; böylece kimse kaydın hatası yüzünden düşük puan almaz.
+
+- Sonuç ekranında "değerlendirilen ölçü" oranı yazar. Bir bölümün yarısından çoğu griyse uygulama kaydı ve formu kontrol etmeni önerir.
+- Önce formu kontrol et (yukarıda). Form doğruysa o bölümde kayıt ile nota gerçekten farklı olabilir; kaydı dinleyip notayla karşılaştır.
+
 Kaydettikten sonra dinleme, söyleme ve puan bu sırayla yapılır. Pakete de bu form gider; iPhone'daki koristler formu eser sayfasında görür ama değiştiremez. Yanlış görürlerse sana söylerler, sen düzeltip paketi yeniden gönderirsin.
 
 Eserin ayrı parti kayıtları varsa form değişince kaldırılır, çünkü eski sıraya göre yerleşmişlerdi. Uygulama bunu söyler; kayıtları yeniden ekle.
