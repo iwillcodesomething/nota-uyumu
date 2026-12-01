@@ -1,6 +1,6 @@
 {
  "tarih": "2026-12-01",
- "commit": "353a9c6",
+ "commit": "7b8ac6c",
  "etiket": "",
  "olcutler": {
   "form_isaret": {
@@ -65,7 +65,7 @@
    "karar": "soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)"
   },
   "puan:Bisiklet_Bass_yeni.wav": {
-   "deger": 99.5,
+   "deger": 99.9,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
@@ -75,7 +75,7 @@
    "nota": 126
   },
   "puan:K_z_lc_k_-_Alto.m4a": {
-   "deger": 89.8,
+   "deger": 92.0,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
@@ -85,7 +85,7 @@
    "nota": 300
   },
   "puan:K_z_lc_k_-_Soprano.m4a": {
-   "deger": 60.8,
+   "deger": 61.1,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
@@ -95,53 +95,53 @@
    "nota": 397
   },
   "puan:K_z_lc_klar_Bass_F_rat.mp3": {
-   "deger": 66.7,
+   "deger": 65.6,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
    "tolerans": 1.0,
    "dod": "3",
    "dogrulanmis": true,
-   "nota": 408
+   "nota": 409
   },
   "hata_yakalama": {
-   "deger": 98.9,
+   "deger": 98.7,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
    "siniflar": {
-    "hata": "1042/1054",
-    "oktav": "150/151"
+    "hata": "538/546",
+    "oktav": "78/78"
    }
   },
   "hata_yakalama_payli": {
-   "deger": 99.5,
+   "deger": 99.0,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
-   "n": 1002
+   "n": 514
   },
   "sinir_gosterim_payli": {
-   "deger": 99.7,
+   "deger": 100.0,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "4a",
-   "n": 301
+   "n": 151
   },
   "sinir_gosterim": {
-   "deger": 91.9,
+   "deger": 94.5,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "4a",
-   "n": 495
+   "n": 291
   },
   "tempo_tek_medyan": {
    "deger": 31.6,
@@ -239,14 +239,6 @@
    ]
   },
   "hoparlor_haksiz_en_kotu": {
-   "deger": 2.7,
-   "hedef": 1,
-   "yon": "en_cok",
-   "birim": "%",
-   "tolerans": 0.5,
-   "dod": "7"
-  },
-  "hoparlor_kacirma_en_kotu": {
    "deger": 0,
    "hedef": 1,
    "yon": "en_cok",
@@ -254,8 +246,16 @@
    "tolerans": 0.5,
    "dod": "7"
   },
+  "hoparlor_kacirma_en_kotu": {
+   "deger": 23.1,
+   "hedef": 1,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 0.5,
+   "dod": "7"
+  },
   "hoparlor_kapsama_en_dusuk": {
-   "deger": 92.2,
+   "deger": 68.8,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
@@ -263,7 +263,7 @@
    "dod": "7"
   },
   "hoparlor_puan_farki_en_kotu": {
-   "deger": 1.4,
+   "deger": 0.2,
    "hedef": 5,
    "yon": "en_cok",
    "birim": "puan",

@@ -7,7 +7,7 @@ Nota bölünmüyor
 Uygulama her notada tuttuğun kısmın orta perdesine bakar. Notaya girerken ya da çıkarken kayman ve vibraton puanını düşürmez. Bağlı notalar ve aynı perdede bağlı söylenen notalar tek nota sayılır.
 
 Kayıtlı eser doğru hızda çalar
-Çalışma kaydı eklenmiş eser "Orijinal tempo, %100" ile açılır. Çalarken ekranda hangi tempo ve hızda çaldığı yazar.
+Kızılcıklar gibi notasında tempo yazmayan eserlerde parti kaydı yavaşlatılarak çalıyordu; düzeltildi. Artık ilk eklenen parti kaydı eserin temposunu belirler. Çalışma kaydı eklenmiş eser "Kayıttaki tempo, %100" ile açılır; dinlerken ve söylerken ekranda hangi tempo ve hızda çaldığı yazar.
 
 Kulaklık yoksa: Eşliksiz söyle
 Hoparlörden müzik çalarken puan verilmiyor: telefon kendi sesini de duyuyordu. Kulaklık takılı değilse Söyle'ye basınca "Kulaklık tak" ve "Eşliksiz söyle" çıkar. Eşliksiz söylerken başlangıç notası çalar, sonra telefon susar. Tempoyu ekranda yanıp sönen vuruştan takip edersin; puanın her zamanki gibi hesaplanır.
