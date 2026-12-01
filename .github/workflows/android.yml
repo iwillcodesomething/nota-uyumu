@@ -155,15 +155,15 @@ jobs:
           body_path: app/src/main/assets/yenilikler.txt
 
       - name: Ön sürüm (deneme dalı)
-        if: env.SIGNED == '1' && github.ref == 'refs/heads/pdf-okuma'
+        if: env.SIGNED == '1' && github.event_name == 'push' && (github.ref == 'refs/heads/pdf-okuma' || startsWith(github.ref, 'refs/heads/ccr-'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.3.0-deneme.${{ github.run_number }}
-          name: Nota Uyumu 2.3, deneme ${{ github.run_number }}
+          name: Nota Uyumu 2.3, önizleme ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk
-          body: "pdf-okuma dalından imzalı deneme sürümü: PDF ve fotoğraftan nota okuma."
+          body: "${{ github.ref_name }} dalından imzalı önizleme sürümü. Uyum kontrolü (scripts/uyum_kontrol.sh) bu çalışmada yeşil; ayrıntı docs/UYUM.md ve PROGRESS.md."
 
   # Web oynatıcı GitHub Pages'te (HTTPS; mikrofon için şart). Yalnızca main dalından.
   pages:
