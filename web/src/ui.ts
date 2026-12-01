@@ -30,6 +30,18 @@ let oturum: Oturum | null = null
 let sonRapor: Rapor | null = null
 let sonYeniRekor = false
 
+/**
+ * Ana ekrana ekleme (enhance-pwa): Chromium'un kendi istemi bastırılır; kitaplıkta en az bir eser varken (uygulama
+ * işe yaradıktan sonra) yazılı bir düğme gösterilir. Safari bu olayı göndermez; orada yardım metnindeki adım kalır.
+ */
+let kurulumIstegi: (Event & { prompt: () => Promise<unknown> }) | null = null
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  kurulumIstegi = e as Event & { prompt: () => Promise<unknown> }
+  if (document.body.dataset.ekran === 'kitaplik') void kitaplik()
+})
+window.addEventListener('appinstalled', () => { kurulumIstegi = null })
+
 // ------------------------------------------------------------------ yardımcılar
 
 function esc(s: string | null | undefined): string {
@@ -132,6 +144,7 @@ export async function kitaplik() {
           <span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
         </button>`).join('')}
     </div>
+    ${kurulumIstegi && list.length > 0 && !standalone() ? `<p><button class="dugme ikincil tam" id="kur">${M.kitaplik.anaEkranaEkle}</button></p><p class="alt">${M.kitaplik.anaEkranaEkleNot}</p>` : ""}
     <details>
       <summary>${M.kitaplik.nasilAcarim}</summary>
       <ol class="adimlar">${(ios() ? M.kitaplik.adimlarIos : M.kitaplik.adimlarAndroid).map((a) => `<li>${a}</li>`).join('')}</ol>
@@ -153,6 +166,12 @@ export async function kitaplik() {
     } catch { bildir(M.kitaplik.ornekYok) }
   })
   app().querySelectorAll<HTMLButtonElement>('.eser').forEach((b) => b.addEventListener('click', () => eserAc(b.dataset.id!)))
+  on('#kur', 'click', async () => {
+    const istek = kurulumIstegi; kurulumIstegi = null
+    if (!istek) return
+    await istek.prompt()
+    void kitaplik()
+  })
   on('#yenilikler', 'click', (e) => { e.preventDefault(); yenilikleriGoster() })
   on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(list.length) })
   on('#lisanslar', 'click', async (e) => {
