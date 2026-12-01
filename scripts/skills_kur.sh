@@ -17,12 +17,13 @@ DAMGA="$HEDEF/.kurulum"
 # repo | commit | skill yolları (boşlukla)
 LISTE=$(cat <<'EOF'
 blader/humanizer|a32f24407364c74c812b43c15926d638bee1e072|.=humanizer
-anthropics/skills|e4bb5d960d87126ff3b3a8af1a104b7db67560ba|skills/frontend-design skills/webapp-testing
+anthropics/skills|e4bb5d960d87126ff3b3a8af1a104b7db67560ba|skills/frontend-design skills/webapp-testing skills/skill-creator
 obra/superpowers|22f0b463e7a5e579904dd6211a520321035526f7|skills/brainstorming skills/writing-plans skills/executing-plans skills/test-driven-development skills/systematic-debugging skills/verification-before-completion skills/dispatching-parallel-agents
 chrisbanes/skills|47a65a24cd3c7859087cb26041bc43e91cb2cd67|skills/compose-component-design skills/compose-state-and-effects skills/compose-performance skills/compose-animations
 rcosteira79/android-skills|fa39ae26f224fac45b32280f66ac839ae57b4c64|plugins/android-skills/skills/compose plugins/android-skills/skills/android-ux plugins/android-skills/skills/kmp-boundaries
-kensaurus/skills|088aafcaa77a03444d1b5b4c497deec5e8e71373|skills/audit-ux skills/audit-accessibility skills/enhance-pwa skills/audit-ui-states skills/plan-antislop skills/audit-uiux-design-system
+kensaurus/skills|088aafcaa77a03444d1b5b4c497deec5e8e71373|skills/audit-ux skills/audit-accessibility skills/enhance-pwa skills/audit-ui-states skills/plan-antislop skills/audit-uiux-design-system skills/audit-security skills/audit-performance
 raphaelsalaja/skill|f2ebb04413252993c5245f5920fdf91b09b1915e|skills/sounds-on-the-web
+Neanderthal/omr-notes|bddff2e5d133444168fc6d82e65ddc7f7bc811f5|skills/omr-notes
 EOF
 )
 SURUM=$(sha256sum "$0" | cut -c1-16)  # betik (liste ve kurallar) değişince yeniden kurulur

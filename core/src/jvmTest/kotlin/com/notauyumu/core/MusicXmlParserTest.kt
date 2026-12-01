@@ -124,4 +124,16 @@ class MusicXmlParserTest {
         assertEquals(36.0, slow.tempoBpm, 1e-9)
         assertEquals(s.lines[0].notes[3].startSec * 2, slow.lines[0].notes[3].startSec, 1e-9)
     }
+
+    @Test
+    fun mxlBoyutSiniriniAsanDosyaAcilmaz() {
+        // Güvenlik (audit-security): sıkıştırılmış hâli küçük, açılmış hâli sınırı aşan .mxl belleği doldurmamalı
+        val bos = ByteArray(1024 * 1024)
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { z ->
+            repeat(MusicXmlParser.MXL_EN_FAZLA_MB + 1) { i -> z.putNextEntry(java.util.zip.ZipEntry("dolgu$i.bin")); z.write(bos); z.closeEntry() }
+        }
+        val e = kotlin.runCatching { MusicXmlParser.parse(out.toByteArray()) }.exceptionOrNull()
+        org.junit.Assert.assertTrue("beklenen boyut hatası, gelen: $e", e is ScoreFormatException && e.message!!.contains("çok büyük"))
+    }
 }

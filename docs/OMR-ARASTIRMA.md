@@ -95,6 +95,20 @@ getiriyor; Kotlin çözücünün yeniden yazılması gerekir. (2) Audiveris masa
 566 ile hedef (koro ≥ %97) zaten tutuyor. İkisi de `docs/SONRAKI-ADIMLAR.md`'de (5. ve 6. madde) duruyor;
 ölçüm düzeneği (`scripts/gercek_olcum.py`) hazır, model değişince aynı komutla önce/sonra alınır.
 
+## 9. Form işaretlerini okuma (Görev 3 / A)
+
+Tekrar, dolap (volta), segno, Coda, D.S., D.C. ve Fine işaretleri üç kaynaktan okunur ve birleştirilir:
+
+1. **homr çıktısı:** tekrar çizgileri ve dolap başlangıç/bitişleri (`repeatStart`, `repeatEnd`, `voltaStart` …). Her porte ayrı okunduğu için işaret, sistemdeki portelerin oylamasıyla ölçüye yazılır.
+2. **Görüntüden simge bulma** (`FormIsaretBulucu`): segno ve Coda simgeleri (bileşen, delik sayısı, çapraz çizgi), dolap köşeli parantezleri (ince yatay çizgi ve soldaki kanca), ölçü çizgileri (portelerin en az 3/4'ünde ortak).
+3. **Yazı okuma (Tesseract, `tur` + `ita`):** "D.S. al Coda", "D.C. al Fine", "Fine", "To Coda". Yalnız yerel ölçümde kullanılır, uygulamada yok (K-019).
+
+Kurallar: ilk ölçüdeki tekrar başı yazılmaz (anlamsız), dolaplar sırayla numaralanır, D.S. ancak segno varsa, "Coda'ya git" ancak Coda varsa kabul edilir.
+
+**Ölçüm (10 eser, 45 işaret, gözle okunmuş doğru form `testdata-ozel/dogru/form/`):** yazı okuma açıkken 44/45 (%97,8), fazladan okunan 0; yazı okuma kapalıyken 41/45 <!-- olcum-disi: OCR kapalı, 2c134b8 son.json --> (yazılı işaretler kaçar). Okunamayan tek işaret Viva La Vida'nın 65. ölçüsündeki Coda; form düzenleyiciyle düzeltilir.
+
+**Uyarı:** kurallar aynı 10 eser üzerinde ayarlandı; yeni eserlerde doğruluk daha düşük olabilir. Bu yüzden uygulama okunan formu sade cümleyle gösterir ve düzeltmeye izin verir.
+
 ## Kaynaklar
 
 - homr: https://github.com/liebharc/homr (Changelog: 617 modeli, kirişler, oktav anahtarları)
