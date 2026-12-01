@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +84,7 @@ fun PracticeScreen(vm: AppViewModel) {
                     style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
                 )
             }
-            FrameText(vm) { (if (s.score.fromRecording) "Bölüm " else "Ölçü ") + s.measureLabelAt(maxOf(s.now, s.from)) }
+            FrameText(vm, s) { (if (s.score.fromRecording) "Bölüm " else "Ölçü ") + s.measureLabelAt(maxOf(s.now, s.from)) }
             Spacer(Modifier.width(16.dp))
         }
         FrameProgress(vm, s)
@@ -102,17 +105,21 @@ fun PracticeScreen(vm: AppViewModel) {
 
 private fun tempoText(s: SessionView) = if (s.score.tempoBpm > 0) ", ${s.score.tempoBpm.roundToInt()} vuruş/dk" else ""
 
+/**
+ * vm.frame her karede artar. Metin her karede hesaplanır ama yalnız değiştiğinde (ölçü geçince) yeniden çizilir:
+ * derivedStateOf kare sayacını okur, sonucu eşitse bu kapsamı geçersiz kılmaz.
+ */
 @Composable
-private fun FrameText(vm: AppViewModel, text: () -> String) {
-    @Suppress("UNUSED_VARIABLE") val f = vm.frame
-    Text(text(), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+private fun FrameText(vm: AppViewModel, s: SessionView, text: () -> String) {
+    val metin by remember(s) { derivedStateOf { vm.frame; text() } }
+    Text(metin, style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
 }
 
 @Composable
 private fun FrameProgress(vm: AppViewModel, s: SessionView) {
-    @Suppress("UNUSED_VARIABLE") val f = vm.frame
+    // Kare sayacı yalnız çizimde okunur (progress lambdası): çubuk her karede yeniden çizilir, ekran oluşturulmaz
     LinearProgressIndicator(
-        progress = { s.progress() },
+        progress = { vm.frame; s.progress() },
         modifier = Modifier.fillMaxWidth().height(3.dp),
         color = Palette.Accent, trackColor = Palette.Line, drawStopIndicator = {},
     )
@@ -217,10 +224,18 @@ private fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: C
     drawText(layout, topLeft = Offset(x, at.y - layout.size.height / 2))
 }
 
+/** Gösterge kutusunun ekranda görünen değerleri; yalnız bunlar değişince kutu yeniden oluşturulur. */
+private data class HudDurumu(val hedef: String?, val soz: String?, val varHedef: Boolean, val sen: String?, val cent: String?)
+
 @Composable
 private fun Hud(vm: AppViewModel, s: SessionView) {
-    @Suppress("UNUSED_VARIABLE") val f = vm.frame
-    val target = s.targetsAt(s.now).firstOrNull()
+    val durum by remember(s) {
+        derivedStateOf {
+            vm.frame
+            val t = s.targetsAt(s.now).firstOrNull()
+            HudDurumu(t?.let { Pitch.name(it.midi) }, t?.lyric, t != null, s.lastSungMidi?.let { Pitch.nearestName(it) }, s.liveCentsLabel())
+        }
+    }
     val sing = vm.mode == Mode.SING
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)
@@ -229,16 +244,15 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
     ) {
         Column(Modifier.width(84.dp)) {
             Text("Hedef", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            Text(target?.let { Pitch.name(it.midi) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
-            Text(target?.lyric ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
+            Text(durum.hedef ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+            Text(durum.soz ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
         }
         if (sing) {
-            Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, target != null) }
+            Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, durum.varHedef) { vm.frame } }
             Column(Modifier.width(84.dp), horizontalAlignment = Alignment.End) {
                 Text("Sen", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                val sung = s.lastSungMidi
-                Text(sung?.let { Pitch.nearestName(it) } ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
-                Text(s.liveCentsLabel()?.let { "$it cent" } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(durum.sen ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+                Text(durum.cent?.let { "$it cent" } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -251,10 +265,11 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
 }
 
 @Composable
-private fun CentsMeter(s: SessionView, hasTarget: Boolean) {
+private fun CentsMeter(s: SessionView, hasTarget: Boolean, frame: () -> Long) {
     val tol = s.settings.toleranceCents.toFloat()
-    val cents = s.lastCents
     Canvas(Modifier.fillMaxSize()) {
+        frame() // kare sayacı çizimde okunur: ibre her karede kayar, kutu yeniden oluşturulmaz
+        val cents = s.lastCents
         val range = 100f
         val mid = size.width / 2
         fun cx(c: Float) = mid + (c.coerceIn(-range, range) / range) * (size.width / 2)
