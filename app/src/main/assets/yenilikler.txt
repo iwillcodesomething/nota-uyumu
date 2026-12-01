@@ -13,7 +13,7 @@ Sarı: biraz pes ya da tiz
 35 centten az sapma yeşil, 35–80 cent sarı ("biraz pes/tiz", puanı biraz düşürür), 80 cent ve üstü kırmızıdır.
 
 Kulaklıksız söylemede daha adil ölçüm
-Telefon hoparlörden öbür partileri çalarken senin sesini daha iyi tanıyor; yanlış notayı doğru saymıyor.
+Telefon hoparlörden öbür partileri çalarken senin sesini daha iyi tanıyor; yanlış notayı doğru saymıyor. Telefonun sesi senin sesinden yüksek gelirse puan vermez ve "Telefonun sesini kıs ya da kulaklık tak" der; bu durumda doğru notaların bir kısmı duyulamıyordu.
 
 Büyük yazı
 Telefonda yazıyı büyüttüğünde düğmeler ve ölçü kutuları da büyür, yazı kesilmez.

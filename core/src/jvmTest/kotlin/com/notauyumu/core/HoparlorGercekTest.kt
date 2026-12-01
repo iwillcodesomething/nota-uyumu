@@ -128,12 +128,12 @@ class HoparlorGercekTest {
                 val ayni = temiz.notes.filter { it.note in degNot }
                 val aw = ayni.sumOf { it.note.durationSec }
                 val temizAyni = if (aw > 0) ayni.sumOf { it.accuracy * it.note.durationSec } / aw * 100 else 0.0
-                val satir = linkedMapOf<String, Any?>("korist" to koristAd, "kosul" to k.ad, "puanYok" to kal.puanYok,
+                val satir = linkedMapOf<String, Any?>("korist" to koristAd, "kosul" to k.ad, "puanYok" to (kal.puanYok || !deg.puanGuvenilir), "koristYankiDb" to deg.koristYankiDb,
                     "haksiz" to haksiz.toDouble() / maxOf(1, dogruN), "dogruNota" to dogruN,
                     "yanlisDogru" to yanlisDogru.toDouble() / maxOf(1, yanlisN), "yanlisDogruHoparlor" to yanlisHop.toDouble() / maxOf(1, yanlisTemizYanlis), "yanlisNota" to yanlisN,
                     "kapsama" to kapsamaD.toDouble() / maxOf(1, kapsamaN), "puanFarki" to abs(rap.overall * 100 - temizAyni))
                 com.notauyumu.core.hoparlor.HedefliPerdeSebep.sayac?.let { println("HOPSEBEP ${k.ad}: $it") }
-                println("HOPGERCEK $koristAd | ${k.ad} | haksız %.1f%% (${dogruN}) | yanlışı doğru %.1f%% (hoparlör kaynaklı %.1f%%, ${yanlisN}) | kapsama %.0f%% | puan farkı %.1f | ürün puan veriyor: ${!kal.puanYok}".format(
+                println("HOPGERCEK $koristAd | ${k.ad} | haksız %.1f%% (${dogruN}) | yanlışı doğru %.1f%% (hoparlör kaynaklı %.1f%%, ${yanlisN}) | kapsama %.0f%% | puan farkı %.1f | korist/yankı ${deg.koristYankiDb?.let { "%.1f".format(it) }} dB | ürün puan veriyor: ${!kal.puanYok && deg.puanGuvenilir}".format(
                     100.0 * haksiz / maxOf(1, dogruN), 100.0 * yanlisDogru / maxOf(1, yanlisN), 100.0 * yanlisHop / maxOf(1, yanlisTemizYanlis), 100.0 * kapsamaD / maxOf(1, kapsamaN), abs(rap.overall * 100 - temizAyni)))
                 sonuc += satir
             }

@@ -255,6 +255,21 @@ Not sayısı koşul başına 35–37 (bir nota yaklaşık 3 puan). Hedef (haksı
 
 Yanlışı doğru sayma hedefi (≤ %1) gerçek sesle ve sentetik deneyde bütün koşullarda tutuyor. Haksız ceza hedefi gerçek sesle tutmuyor (ENGEL, K-022).
 
+## Puan kapısı: korist/yankı oranı (K-023, UYUM #196)
+
+Aynı deney (gerçek Bisiklet Bas sesi, öbür partiler hoparlörden), oturum boyunca ölçülen korist/yankı oranı ve ürün kararı:
+
+| Koşul | Haksız ceza | Korist/yankı (dB) | Puan gösteriliyor |
+|---|---|---|---|
+| Sessiz oda, telefon kısık | %2,7 | +4,7 | evet |
+| Oda, telefon orta | %14,3 | −2,2 | hayır |
+| Oda, telefon yüksek | %38,9 | −4,3 | hayır |
+| Yankılı salon, orta | %13,9 | −1,8 | hayır |
+| Yankılı salon, yüksek | %59,4 | −4,8 | hayır (kalibrasyon da) |
+| Gürültülü oda | %14,3 | −2,2 | hayır (kalibrasyon da) |
+
+Sentetik deneyde (4 parti × 6 koşul) oran: sessiz +1,1…+5,3, orta −1,0…−2,9, yüksek −3,3…−4,6. Eşik 0 dB. Puan verilen koşullarda: haksız ceza en kötü %38,9 → %2,7, puan farkı 17,7 → 1,4, kapsama %89,1 → %92,2, yanlışı doğru %0 (değişmedi). Haksız ceza hedefi (≤ %1) sessiz odada da tutmuyor (%2,7, 37 notada 1); DoD 7 ENGEL olarak kalıyor.
+
 ## Orijinal tempo kipi: %100, %70, %50 (UYUM #201)
 
 Kayıt perdesi korunarak yavaşlatılır, nota aynı oranla ölçeklenir (kayan şerit, sentez ve puanlama aynı zaman haritasını kullanır). Doğrulanmış notalarda puan:

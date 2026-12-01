@@ -287,6 +287,7 @@
     <string name="gecikme_olculdu">Gecikme %1$d ms ölçüldü ve ayarlandı (%3$d bipten %2$d tanesi duyuldu).</string>
     <string name="yavaslatilamadi">Çalışma sesi yavaşlatılamadı; yalnız sentez çalacak.</string>
     <string name="puan_verilemedi">Bu ortamda puan verilemedi; kulaklık tak.</string>
+    <string name="puan_yanki_baskin">Telefonun sesi senin sesinden yüksek geldi, puan verilmedi. Telefonun sesini kıs ya da kulaklık tak.</string>
     <string name="daha_uzun_soyle">Değerlendirmek için biraz daha uzun söyle.</string>
     <string name="hoparlor_puan_yok">Hoparlör yüzünden notaların yalnız %%%1$d kadarı güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.</string>
     <string name="ornek_duzeltilemez">Örnek eser düzeltilemez.</string>

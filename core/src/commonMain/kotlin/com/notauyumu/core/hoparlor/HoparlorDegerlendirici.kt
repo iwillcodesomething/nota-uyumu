@@ -18,6 +18,12 @@ import com.notauyumu.core.VoiceLine
  */
 /** Vibrato ortalaması için kare sayısı (adım 512 / 22,05 kHz: 7 kare ≈ 160 ms ≈ bir vibrato periyodu). */
 private const val ORTALAMA = 7
+private const val MIN_ORAN_KARE = 20
+/**
+ * K-023: puan kapısı eşiği (dB). Ölçüm: sessiz oda +1,1…+5,3 (sentez, 4 parti) ve +4,7 (gerçek ses); orta ses
+ * −1,0…−2,9 ve −1,8…−2,2; yüksek ses −3,3…−4,8. 0 dB bütün koşulları ayırıyor.
+ */
+const val ORAN_ESIK_DB: Double = 0.0
 
 class HoparlorDegerlendirici(
     val sr: Int,
@@ -56,6 +62,21 @@ class HoparlorDegerlendirici(
     private class Kayit(val t: Double, val midi: Double?, val guv: Boolean, val hedef: Int)
     private val sonKareler = ArrayDeque<Kayit>()
 
+    private val oranlar = ArrayList<Double>()
+
+    /**
+     * Oturum boyunca, söylenmesi gereken bir nota varken koristin sesinin beklenen yankıya oranı (dB, medyan).
+     * Kalibrasyon yoksa ya da henüz ölçüm yoksa null.
+     */
+    val koristYankiDb: Double? get() = if (oranlar.size < MIN_ORAN_KARE) null else oranlar.sorted()[oranlar.size / 2]
+
+    /**
+     * Puan güvenilir mi (UYUM #196, K-023): koristin sesi yankıdan [ORAN_ESIK_DB] daha güçlü değilse doğru notalar
+     * yankının altında kalıp "yok" sayılabiliyor (gerçek sesle deney: orta seste haksız ceza %11–39). O zaman puan
+     * gösterilmez. Ölçüm yoksa (kulaklık ya da kalibrasyonsuz) kapı açıktır.
+     */
+    val puanGuvenilir: Boolean get() = koristYankiDb.let { it == null || it >= ORAN_ESIK_DB }
+
     /** Hata ayıklama: kare kararlarının dökümü (yalnız [AYRINTI] açıkken). */
     val ayrinti = ArrayList<Triple<Double, HedefliPerde.Kare, String>>()
 
@@ -88,6 +109,7 @@ class HoparlorDegerlendirici(
                 for (k in 0 until pencere) { val q = (bas + k) % pencere; mikBuf[k] = mikHalka[q]; refBuf[k] = refHalka[q] }
                 val t = baslangicSn + (okunan - pencere / 2 - gecikme).toDouble() / sr
                 val kr = bulucu.kare(mikBuf, if (kal != null && ref != null) refBuf else null, hedefler(t), calanlarAt(t), adim.toDouble() / sr)
+                bulucu.sonOranDb?.let { oranlar += it }
                 // Vibrato ortalaması: kulak vibratolu sesi orta perdesinde duyar. Son [ORTALAMA] karenin ortalaması,
                 // ortadaki karenin zamanına yazılır. Karelerin yarıdan fazlası güvenilmezse sonuç da güvenilmez.
                 val hd = hedefler(t).maxOrNull() ?: -1

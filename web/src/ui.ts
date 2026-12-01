@@ -534,6 +534,8 @@ async function calis(dinle: boolean) {
     yeni.durdur(); oturum = null
     if (dinle) return void eserEkrani()
     if (puanYok) { bildir(puanNedeni || M.calisma.puanYok); return void eserEkrani() }
+    // K-023: telefonun sesi koristin sesinden güçlüyse doğru notalar duyulmayabilir; puan gösterilmez
+    if (hoparlor && !calisma.hoparlorPuanGuvenilir()) { bildir(M.calisma.puanYankiBaskin); return void eserEkrani() }
     if (son - calisma.baslangic < 1.5 || calisma.ornekSayisi === 0) {
       bildir(M.calisma.kisaKayit)
       return void eserEkrani()

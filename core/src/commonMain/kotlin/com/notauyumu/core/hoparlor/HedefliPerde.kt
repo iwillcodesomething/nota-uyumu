@@ -49,6 +49,13 @@ class HedefliPerde(
     private val pMik = DoubleArray(nb); private val pRef = DoubleArray(nb)
     private val gurultu: Double = kal?.let { 10.0.pow(it.gurultuDb / 10) * wEnerji } ?: (1e-9 * wEnerji)
 
+    /**
+     * Son karede koristin sesinin beklenen yankıya oranı (dB); yalnız hedef nota varken ve yankı yolu biliniyorken
+     * (hoparlör, kalibrasyon yapılmış), yoksa null. Oturum düzeyindeki puan kapısı için (HoparlorDegerlendirici).
+     */
+    var sonOranDb: Double? = null
+        private set
+
     /** Bir karede ne bulunduğu: [midi] null = ses yok; [guvenilir] false = değerlendirilemedi. */
     data class Kare(val midi: Double?, val guvenilir: Boolean, val serbest: Int, val kanit: Int, val ayrinti: String = "")
 
@@ -73,7 +80,18 @@ class HedefliPerde(
             val son = exp(-6.91 * adimSn / max(kal.rt60, 0.1))
             for (i in 0 until nb) refTut[i] = max(pRef[i], refTut[i] * son)
         }
+        sonOranDb = null
         if (hedefler.isEmpty()) return Kare(null, true, 0, 0)
+        if (ref != null && kal != null) {
+            // Koristin sesi / beklenen yankı (80 Hz – 5 kHz toplam güç). Mikrofondaki güç yankıyı da içerir.
+            var m = 0.0; var y = 0.0
+            val b0 = maxOf(1, (80.0 * pencere / sr).toInt()); val b1 = minOf(nb - 1, (minOf(5000.0, sr * 0.45) * pencere / sr).toInt())
+            for (b in b0..b1) {
+                m += pMik[b]
+                y += kal.bantKazanci[minOf(Kalibrasyon.BANT - 1, b * Kalibrasyon.BANT / nb)] * refTut[b]
+            }
+            if (y > 0) sonOranDb = 10 * kotlin.math.log10(max(m / y, 1e-6))
+        }
         val hedef = hedefler.max()
         // Adaylar: hedef ve oktavları (§2.5). Puanlama oktavı affeder (Scoring.forgiveOctave); başka oktavda söyleyen
         // korist hedefin bütün bantlarını doldurmaz (bir oktav tiz) ya da en güçlü kısmisi hedefin katı değildir

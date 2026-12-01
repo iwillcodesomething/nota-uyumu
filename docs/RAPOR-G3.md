@@ -15,6 +15,7 @@
 | Yanlış söylenen notayı yakalama | eski tanımla yarısı | 80 cent ve üstü için %98,9 |
 | Tempo: notanın kayıttaki gerçek başlangıcına uzaklık (ortanca) | ölçülemiyordu | tek parti 31,6 ms, tutti 9,6 ms |
 | Kulaklıksız söylemede yanlışı doğru sayma | 4,8 | 0, her durumda |
+| Kulaklıksız söylemede, puan gösterilen durumlarda doğruyu yanlış sayma (en kötü) | 100 notada 39 | 37 notada 1 |
 
 Uygulamada yeni olanlar (sürüm 2.4):
 - Tekrarlar ve dönüşler okunuyor ve telefonda düzeltilebiliyor.
@@ -41,6 +42,7 @@ Kızılcıklar kayıtlarında arka planda öbür partiler de çalıyor. Uygulama
 ## Hangi durumlarda puan verilmiyor
 
 - Kulaklıksız söylerken oda çok gürültülüyse ya da ses yüksek ve oda yankılıysa. Uygulama "Puan için kulaklık tak ya da sesi kıs" der.
+- Kulaklıksız söylerken telefonun sesi koristin sesinden yüksek geliyorsa. Uygulama "Telefonun sesini kıs ya da kulaklık tak" der.
 - Kaydın notaya oturmadığı ölçülerde. Bu ölçüler gri görünür.
 - Telefonun senin partinle aynı perdeyi çaldığı birkaç anda.
 
@@ -54,7 +56,7 @@ Kızılcıklar kayıtlarında arka planda öbür partiler de çalıyor. Uygulama
 ## Hâlâ tutmayanlar ve nedenleri
 
 1. **Kızılcıklar kayıtlarında 95 puan.** Kayıtlarda öbür partiler arka planda duyuluyor. Çözüm: her partinin kulaklıkla, yalnız kendi partisini söylediği birer kayıt.
-2. **Kulaklıksız söylemede, telefon orta ya da yüksek seste.** Doğru söylenen notaların bir kısmı yanlış sayılıyor. Yanlışı doğru sayma yok. Karar iki telefonla gerçek denemeden sonra verilecek.
+2. **Kulaklıksız söyleme.** Telefon orta ya da yüksek seste olunca doğru söylenen notaların bir kısmı yanlış sayılıyordu. Uygulama artık bu durumda puan göstermiyor. Puanın gösterildiği sessiz odada 37 notadan 1'i yanlış sayılıyor; hedef 100'de 1. Yanlışı doğru sayma hiç yok. Sınır, iki telefonla yapılacak gerçek denemeyle yeniden ayarlanacak.
 3. **Tempo.** Ortanca hata hedefin içinde. Ama büyük sapmalar hâlâ fazla: tek partide %3,54, tuttide %5,42; hedef %2. Ayrıca bazı kayıtlarda güvenilir ölçüm için yeterli nota yok.
 4. **J'entends.**
    - Kaydın başında ve sonunda birkaç tempo sıçraması kaldı.
