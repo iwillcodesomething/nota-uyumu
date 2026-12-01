@@ -43,7 +43,8 @@ def topla():
         yol = {k["kayit"]: k["yolOrtusme"] for k in s["kayitlar"] if "yolOrtusme" in k}
         if yol:
             o["yol_ortusme_en_dusuk"] = olcut(round(100 * min(yol.values()), 1), 98, "en_az", "%", 0.5, "2",
-                                              kayitlar={k: round(100 * v, 1) for k, v in yol.items()}, kayit_sayisi=len(yol))
+                                              kayitlar={k: round(100 * v, 1) for k, v in yol.items()}, kayit_sayisi=len(yol),
+                                              karar=None if len(yol) >= 10 else f"belirsiz: {len(yol)}/10 kayıtta doğru yol var")
     p = oku("puan-gercek.json")
     if p:
         for k in p["kayitlar"]:
@@ -70,7 +71,10 @@ def topla():
                                             karar=ist.get("karar", {}).get("medyan"))
             o[f"tempo_{ad}_p95"] = olcut(round(ist["p95"], 1), 150, "en_cok", "ms", 10.0, "5", ga=ist.get("p95GA"), n=ist["n"],
                                          karar=ist.get("karar", {}).get("p95"))
-            o[f"tempo_{ad}_kacirma"] = olcut(round(100 * ist["kacirma"], 2), 2, "en_cok", "%", 0.5, "5", n=ist["n"])
+            o[f"tempo_{ad}_kacirma"] = olcut(round(100 * ist["kacirma"], 2), 2, "en_cok", "%", 0.5, "5", n=ist["n"],
+                                             karar="belirsiz: doğru veri yöntemi henüz güvenilir değil")
+            for k in (f"tempo_{ad}_medyan", f"tempo_{ad}_p95"):
+                o[k]["karar"] = "belirsiz: doğru veri yöntemi henüz güvenilir değil"
         az = [k for k in t["kayitlar"] if k.get("dogru", 0) < 150]
         o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az])
     h = oku("hoparlor-gercek.json")
@@ -112,9 +116,15 @@ def main():
     p = os.path.join(OLCUM, "en-iyi.json")
     en_iyi = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"olcutler": {}}
     gerileme = []
+    # Gerekçesi yazılı kabul edilen gerilemeler: docs/olcumler/gerileme-kabul.json {"ölçüt": {"deger": ..., "neden": "..."}}
+    kp = os.path.join(OLCUM, "gerileme-kabul.json")
+    kabul = json.load(open(kp, encoding="utf-8")) if os.path.exists(kp) else {}
     for k, m in olcutler.items():
         e = en_iyi["olcutler"].get(k)
         if e is None:
+            continue
+        if k in kabul and kabul[k].get("deger") == m["deger"]:
+            print(f"KABUL EDİLEN GERİLEME {k}: {e['deger']} → {m['deger']} ({kabul[k].get('neden')})")
             continue
         if daha_kotu(m, e):
             gerileme.append(f"{k}: {e['deger']} → {m['deger']} {m['birim']} (en iyi {e.get('commit', '?')})")

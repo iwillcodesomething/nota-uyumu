@@ -92,7 +92,15 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 - `partiler[].notalar[]`: `[midi, başlangıç_sn, süre_sn, ölçü_sırası, akor_grubu, söz?]`. Aynı `akor_grubu` aynı anda başlayan akor notalarıdır. `söz` isteğe bağlıdır; hece tireleri metnin içinde tutulur (`"a-"`, `"-ma"`).
 - `kayittan: true` ise eser bir ses kaydına göre zamanlanmıştır (ör. "nota + kayıt" hizalaması).
 - **Tempo haritası:** ayrı bir alan değildir; `olculer[].baslangic/bitis/vuruslar` ve nota başlangıçları kaydın gerçek zamanlamasını (rubato, ritardando, fermata, tekrarlar açılmış) taşır. Ölçüler eşit uzunlukta değilse okuyucu tempoyu bunlardan çıkarır; "Orijinal tempo" bu zamanların kendisidir. Yöntem: `docs/KARARLAR.md` K-013.
-- **Eşlik (piyano):** `partiler[].parti` değeri `"Piyano"` olan parti eşliktir: söylenecek partiler listesinde gösterilmez, puanlanmaz, ayrı ses düzeyiyle çalar. Piyanonun iki eli ayrı parti olabilir (`"ad": "Piyano · sağ el"`). Eski okuyucular bunu sıradan bir parti olarak görür; içerik bozulmaz.
+- **Eşlik (piyano):** `partiler[].parti` değeri `"Piyano"` olan parti eşliktir: söylenecek partiler listesinde gösterilmez, puanlanmaz, ayrı ses düzeyiyle çalar. Piyanonun iki eli ayrı parti olabilir (`"ad": "Piyano, sağ el"`; 1 (ek 3) öncesi paketlerde `"Piyano · sağ el"`). Eski okuyucular bunu sıradan bir parti olarak görür; içerik bozulmaz.
+- **Form (isteğe bağlı, Görev 3):** `form` alanı eserin tekrar ve dönüş işaretlerini taşır. Ölçüler bu alanda **notada yazıldığı sırayla** (tekrarlar açılmadan, 1 tabanlı ölçü sırası) verilir. Çalma ve hizalama, form açılarak yapılır (`Score.formaGoreAc`):
+
+  ```json
+  "form": { "tekrarBas": [1], "tekrarSon": [4], "dolaplar": [[4, 1], [5, 2]], "segno": 6, "coda": 20,
+            "codayaGit": 16, "ds": 19, "dc": null, "fine": null, "kaynak": "omr" }
+  ```
+
+  `dolaplar`: `[ölçü, dolap no]` çiftleri. `kaynak`: `"omr"` (nota okumadan) ya da `"kullanici"` (form düzenleyiciden). Alan yoksa ya da boşsa eser düz çalınır. Eski okuyucular alanı yok sayar.
 
 ## Uyumluluk kuralları
 
@@ -107,4 +115,5 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 |-------|-------|------------|
 | 1 | 30.11.2026 | İlk sürüm. |
 | 1 (ek 2) | 30.11.2026 | Uzantı `.notauyumu` oldu (WhatsApp türü okunaklı gösterir). İçerik aynı; okuyucular uzantıya bakmaz, `.nuk` açılmaya devam eder. |
+| 1 (ek 3) | 01.12.2026 | İsteğe bağlı `form` alanı (tekrar, dolap, D.S./D.C., Coda, Fine). Parti adlarında ayırıcı virgül oldu. Biçim sürümü değişmedi; eski paketler açılır, eski okuyucular `form`'u yok sayar. |
 | 1 (ek) | 30.11.2026 | Eşlik rolü (`parti: "Piyano"`) ve tempo haritasının ölçü/vuruş zamanlarıyla taşınması belgelendi. Biçim değişmedi; eski paketler açılır. |

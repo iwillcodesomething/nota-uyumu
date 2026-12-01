@@ -1,0 +1,4 @@
+{
+ "hoparlor_kapsama_en_dusuk": {"deger": 37.4, "neden": "Gerçek kayıtla hoparlör deneyi EK B6'ya göre geçersiz (referans ve hizalama sorunu); önceki değer K-018 (oktav hata) ve Karar #3'ten önceki koddan. EK §4.2'de yeniden kurulacak."},
+ "hoparlor_puan_farki_en_kotu": {"deger": 44.3, "neden": "Aynı gerekçe (EK B6, §4.2)."}
+}

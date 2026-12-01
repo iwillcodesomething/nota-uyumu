@@ -22,7 +22,7 @@
 Hat ayrıntısı (önemli olanlar):
 - homr 617 ve Audiveris, `acik` sayfada **tenoru bir oktav yanlış** okudu (tenor benzerliği 0,33 / 0,35; diğer partiler 0,97–1,00). Sekizlik sol anahtarının "8" işaretini uygulamıyorlar. Uygulamanın OMR'si bu durumu porte konumu ve ses aralığından düzeltiyor (`bb33635` "Okunmamış sekizlik tenor anahtarı için oktav düzeltmesi").
 - Audiveris `zor` sayfada her partide 1–2 nota kaçırdı (0,92–0,97): sekizlik bağlarında ve geçici işaretlerde.
-- Fotoğraf benzetimi üç motorda da sonucu neredeyse değiştirmedi; benzetim gerçek telefon fotoğrafından kolay. Gerçek fotoğraf için depodaki `fotograf.jpg` testi (uygulama: 26–30 ölçü, ilk nota doğru) geçerli.
+- Fotoğraf benzetimi üç motorda da sonucu neredeyse değiştirmedi; benzetim gerçek telefon fotoğrafından kolay. Gerçek fotoğraf testi (`fotograf.jpg`, uygulama: 26–30 ölçü, ilk nota doğru) yalnız yerelde çalışır: görselin kaynağı belgelenmediği için UYUM denetiminde depodan çıkarıldı (`testdata-ozel/omr/`).
 
 **oemer — ENGEL (3 deneme):** (1) güncel onnxruntime ile modeller açılmıyor (`ConvTranspose pads must not contain negative values`); (2) son uyumlu onnxruntime 1.16 yeni Linux çekirdeğinde yüklenmiyor (`cannot enable executable stack`); (3) TensorFlow arka ucu (`--use-tf`) güncel Keras 3 ile modeli yükleyemiyor (`Could not locate class 'Functional'`). Üç denemede çalışmadığı için ölçüm dışı bırakıldı; çalıştırmak için oemer'in eski bağımlılıklarıyla (Python 3.10, TensorFlow 2.15, Keras 2) ayrı bir ortam gerekir. oemer'in yayımlanmış karşılaştırmalarda homr ve Audiveris'in gerisinde kaldığı biliniyor (aşağıda); v1 kararı oemer sonucuna bağlı değil.
 

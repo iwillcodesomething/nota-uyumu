@@ -13,25 +13,25 @@
 
 ## Definition of Done (Görev 3 + EK, `docs/GOREV-3-EK.md` §7)
 
-> Bu tablo `scripts/durum_tablosu.py` ile `docs/olcumler/son.json`'dan üretilecek (EK §1.1). Betik hazır olana dek elle tutulur.
+> Bu tablo `scripts/durum_tablosu.py` ile `docs/olcumler/son.json`'dan üretilir (EK §1.1); elle düzenlenmez. Tam ölçüm: `scripts/tam_olcum.sh`. Uyum: `scripts/uyum_kontrol.sh`.
 
 <!-- DOD-BAS -->
 | # | Ölçüt | Hedef | Başlangıç | Son | Durum |
 |---|---|---|---|---|---|
-| 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | form_isaret: 91,1 %; form_fazla: 2 işaret | form_isaret: 91,1 %; form_fazla: 2 işaret | ✗ |
-| 2 | Ölçü yolu örtüşmesi | ≥ %98 | yol_ortusme_en_dusuk: 98,5 % | yol_ortusme_en_dusuk: 98,5 % | ✓ |
+| 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | form_isaret: 97,8 %; form_fazla: 0 işaret | form_isaret: 97,8 %; form_fazla: 0 işaret | ✓ |
+| 2 | Ölçü yolu örtüşmesi | ≥ %98 | yol_ortusme_en_dusuk: 98,5 % (belirsiz: 7/10 kayıtta doğru yol var) | yol_ortusme_en_dusuk: 98,5 % (belirsiz: 7/10 kayıtta doğru yol var) | ✗ |
 | 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | puan:Bisiklet_Bass_yeni.wav: 99,5 puan; puan:K_z_lc_k_-_Alto.m4a: 89,8 puan; puan:K_z_lc_k_-_Soprano.m4a: 59,9 puan; puan:K_z_lc_klar_Bass_F_rat.mp3: 66,7 puan | puan:Bisiklet_Bass_yeni.wav: 99,5 puan; puan:K_z_lc_k_-_Alto.m4a: 89,8 puan; puan:K_z_lc_k_-_Soprano.m4a: 59,9 puan; puan:K_z_lc_klar_Bass_F_rat.mp3: 66,7 puan | ✗ |
 | 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | hata_yakalama: 98,4 % | hata_yakalama: 98,4 % | ✗ |
 | 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | sinir_gosterim: 92,5 % | sinir_gosterim: 92,5 % | ✓ |
-| 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | — | ölçülmedi | ✗ |
+| 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | tempo_tek_medyan: 318,4 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tek_p95: 942,6 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tek_kacirma: 51,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tutti_medyan: 249,5 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tutti_p95: 937,7 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tutti_kacirma: 46,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_az_dogru_veri: 6 kayıt | tempo_tek_medyan: 318,4 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tek_p95: 942,6 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tek_kacirma: 51,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tutti_medyan: 249,5 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tutti_p95: 937,7 ms (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_tutti_kacirma: 46,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); tempo_az_dogru_veri: 6 kayıt | ✗ doğru veri yöntemi henüz güvenilir değil (PROGRESS Aktif iş) |
 | 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | — | ölçülmedi (EK §2.3–2.4 sırada) | ✗ |
-| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | hoparlor_haksiz_en_kotu: 100 %; hoparlor_kacirma_en_kotu: 29,5 %; hoparlor_kapsama_en_dusuk: 39 %; hoparlor_puan_farki_en_kotu: 39,1 puan | hoparlor_haksiz_en_kotu: 100 %; hoparlor_kacirma_en_kotu: 29,5 %; hoparlor_kapsama_en_dusuk: 39 %; hoparlor_puan_farki_en_kotu: 39,1 puan | ✗ |
+| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | hoparlor_haksiz_en_kotu: 100 %; hoparlor_kacirma_en_kotu: 4,8 %; hoparlor_kapsama_en_dusuk: 37,4 %; hoparlor_puan_farki_en_kotu: 44,3 puan | hoparlor_haksiz_en_kotu: 100 %; hoparlor_kacirma_en_kotu: 4,8 %; hoparlor_kapsama_en_dusuk: 37,4 %; hoparlor_puan_farki_en_kotu: 44,3 puan | ✗ gerçek kayıtla deney EK §4.2'ye kadar geçersiz (B6) |
 | 8 | Hizalama güveni | yanlış hizalının ≤ %1'i güvenilir | — | ölçülmedi (EK §2.1 sırada) | ✗ |
 | 9 | Web oynatıcı | canlı + duman testi | — | yayın günlüğü başarılı (8fafe3e); CI duman testi eklendi, main'de çalışacak | ✗ |
 | 10 | Gerileme | tam_olcum.sh yeşil, tablo otomatik | — | tam_olcum.sh hazır | ✗ |
 | 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 | — | PUANLAMA.md yazıldı; CIHAZ-TESTI-20DK, sürüm notları, E3 raporu sırada | ✗ |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 2c134b8 (2026-12-01)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 2a1ec16 (2026-12-01)._
 <!-- DOD-SON -->
 
 ## Tamamlandı (önceki görevler, özet)
@@ -60,6 +60,9 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 2c134b8 (2026-12-01)._
 
 ## Açık sorunlar / ENGEL
 
+- **ENGEL (Görev 2 DoD 3, parti eşleme %100):** ölçülen en iyi değerler Bisiklet %98,1, Brahms %97,3 (`docs/GERCEK-TEST-SONUCLARI.md`). Üç denemeden sonra tutmadı; kalan ölçüler piyano ve porte bölünmesinin karıştığı yerler. Bu ENGEL o görevin kapanışında yazılmamıştı; UYUM denetiminde (#184) eklendi.
+- **Telif (UYUM #4–5):** `fotograf.jpg` (gerçek bir piyano notasının telefon fotoğrafı) kaynağı belgelenmediği için depodan çıkarıldı (2a1ec16); git geçmişinde durur (main'e zorla itme yasak olduğu için geçmiş yeniden yazılmaz). Fotoğraf testi yalnız yerelde çalışır. Yerine bu projenin kendi bestesinden (Isınma Korali) çekilmiş bir fotoğraf benzetimi eklenecek.
+
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 - Açık koro veri setleri (zenodo) indirilemiyor (403).
 
@@ -71,3 +74,4 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 2c134b8 (2026-12-01)._
 
 1. Pages: kod tarafında ayar gerekmiyor (son yayın başarılı). Sayfa yine açılmazsa: Settings → Pages → Build and deployment → Source: "GitHub Actions" seçili olmalı.
 2. Gerçek cihaz testleri: `docs/CIHAZ-KONTROL.md` D1–D9 (20 dakikalık plan §G'de hazırlanacak).
+3. **`main` dalını koru** (UYUM #162; şu an korumasız, GitHub API "Branch not protected" diyor): github.com/iwillcodesomething/nota-uyumu → **Settings** → soldaki **Branches** → **Add branch ruleset** (ya da "Add classic branch protection rule") → Ruleset name: `main`, Enforcement status: **Active** → **Target branches** → **Add target** → **Include default branch** → kurallardan **Restrict deletions**, **Block force pushes** ve **Require status checks to pass** işaretle → **Add checks** ile `uyum` ve `build` seç → en altta **Create**.

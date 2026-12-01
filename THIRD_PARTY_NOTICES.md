@@ -41,6 +41,17 @@ yeniden adlandırılmadı ve tek başına satılmıyor.
 `homr-modelleri-566` GitHub sürümündeki ONNX dosyaları homr'un kendi sürümündeki dosyaların değiştirilmemiş
 kopyasıdır (AGPL-3.0, yukarıda). Kaynak: https://github.com/liebharc/homr/releases/tag/onnx_checkpoints
 
+## Android kitaplıkları (APK'ya girer)
+
+- **AndroidX** (activity-compose, core-ktx, lifecycle, exifinterface) ve **Jetpack Compose** (ui, foundation, material3, Material Icons Extended) — Google / Android Open Source Project, Apache License 2.0. https://developer.android.com/jetpack/androidx
+- **Kotlin standart kitaplığı** ve **kotlinx-coroutines** — JetBrains, Apache License 2.0. https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines
+
+## Yalnız geliştirme ve testte kullanılanlar (APK'ya ve web oynatıcıya girmez)
+
+- **JUnit 4** — Eclipse Public License 1.0. **Robolectric** — MIT. **Roborazzi** — Apache-2.0 (ekran görüntüsü testleri). **AndroidX Test** — Apache-2.0.
+- **Verovio** — LGPL-3.0: CI'da test için koro görselleri üretir (`scripts/koro_gorselleri.py`); çıktısı yalnız test verisidir.
+- **Tesseract OCR** — Apache-2.0: yalnız yerel ölçümde form işaretlerinin yazılarını (D.S., Fine, Coda) okur (`GercekSesTest.TesseractOkuyucu`, komut satırı aracı). Uygulamaya girmez.
+
 ## axe-core — Deque Systems (MPL-2.0)
 
 Yalnız geliştirme sırasında erişilebilirlik denetiminde kullanılır (`web/tests/erisilebilirlik.mjs`); uygulamaya girmez.
