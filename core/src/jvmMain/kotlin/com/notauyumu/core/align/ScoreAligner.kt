@@ -436,6 +436,16 @@ object ScoreAligner {
         }
     }
 
+    /** Partilerin kayıttaki ortalama duyulma gücü (0..1, süre ağırlıklı): öne çıkarılmış partiyi bulmak için. */
+    fun meanSupport(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Map<String, Double> {
+        val fi = frameIndex(act, time)
+        return retimed.lines.associate { l ->
+            var s = 0.0; var tot = 0.0
+            for (n in l.notes) { s += support(act, fi, n, n.midi) * n.durationSec; tot += n.durationSec }
+            l.id to if (tot > 0) s / tot else 0.0
+        }
+    }
+
     /**
      * Nota başına kayıt desteği (düzeltme ekranı için): notanın kayıtta duyulma olasılığı (0..1) ve kayıtta
      * belirgin biçimde başka bir ses duyuluyorsa önerilen MIDI (±1, ±2 yarım ses ya da ±12). Öneri, o anda başka

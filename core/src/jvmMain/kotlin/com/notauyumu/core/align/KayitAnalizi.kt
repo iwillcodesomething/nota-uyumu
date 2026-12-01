@@ -17,7 +17,37 @@ object KayitAnalizi {
     /** Bu uyum ve üstündeki parti kayıtta söyleniyor/çalınıyor sayılır. */
     var VAR = 0.5
 
-    enum class Tur(val ad: String) { TEK_PARTI("tek parti"), BIRKAC_PARTI("birkaç parti"), TUTTI("tutti"), TUTTI_PIYANO("tutti + piyano"), PARTI_PIYANO("parti + piyano"), YALNIZ_PIYANO("yalnız piyano") }
+    /** Öne çıkarılmış parti: ortalama gücü öbür partilerin medyanının en az bu katı. */
+    var VURGU = 1.3
+
+    enum class Tur(val ad: String) {
+        TEK_PARTI("tek parti"), BIRKAC_PARTI("birkaç parti"), TUTTI("tutti"), TUTTI_PIYANO("tutti + piyano"),
+        /** Çalışma kaydı: bütün partiler var, bir parti öne çıkarılmış. */
+        TUTTI_VURGULU("tutti, bir parti öne çıkarılmış"),
+        PARTI_PIYANO("parti + piyano"), YALNIZ_PIYANO("yalnız piyano"),
+    }
+
+    /** Eşleşme: notanın hangi parti alt kümesiyle (tümü, yalnız sesler ya da tek parti) en iyi eşlendiği. */
+    class Eslesme(val maliyet: Double, val altKume: List<String>, val match: ScoreAligner.Match)
+
+    /**
+     * Kaydı notayla eşler. Tek partili bir kayıt bütün partilerin kromasıyla zayıf eşleşir; bu yüzden bütün partiler,
+     * yalnız ses partileri ve her ses partisi tek başına denenir, en düşük maliyetli olan seçilir.
+     */
+    fun eslesme(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Eslesme? {
+        val sesler = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }
+        val adaylar = LinkedHashSet<List<String>>()
+        adaylar += score.lines.map { it.id }
+        if (sesler.size < score.lines.size) adaylar += sesler.map { it.id }
+        if (sesler.size > 1) sesler.forEach { adaylar += listOf(it.id) }
+        var en: Eslesme? = null
+        for (a in adaylar) {
+            val alt = score.copy(lines = score.lines.filter { it.id in a })
+            val m = ScoreAligner.alignAnyKey(alt, act, time) ?: continue
+            if (en == null || m.alignment.cost < en.maliyet) en = Eslesme(m.alignment.cost, a, m)
+        }
+        return en
+    }
 
     data class TempoDegisimi(val olcuBas: String, val olcuBit: String, val tur: String, val oran: Double)
 
@@ -27,6 +57,8 @@ object KayitAnalizi {
         val partiler: List<String>,
         /** Her partinin kayıtla uyumu (0..1). */
         val uyum: Map<String, Double>,
+        /** Her partinin kayıttaki ortalama duyulma gücü (0..1). */
+        val guc: Map<String, Double>,
         /** Kayıt notadan kaç yarım ses yüksek (+) ya da pes (−). */
         val yarimSes: Int,
         /** Eşleme maliyeti (0 iyi; uygulama 0,28 üstünü reddeder). */
@@ -49,6 +81,7 @@ object KayitAnalizi {
                 Tur.YALNIZ_PIYANO -> "Yalnız piyano"
                 Tur.TUTTI -> "Bütün partiler (tutti)"
                 Tur.TUTTI_PIYANO -> "Bütün partiler ve piyano"
+                Tur.TUTTI_VURGULU -> "Bütün partiler, ${partiler.mapNotNull { adlar[it] }.joinToString()} öne çıkarılmış"
                 else -> partiler.mapNotNull { adlar[it] }.joinToString(" + ") + if (tur == Tur.TEK_PARTI) " partisi" else ""
             }
             val bolum = if (tamami) "eserin tamamı" else "ölçü $ilkOlcu–$sonOlcu"
@@ -61,30 +94,26 @@ object KayitAnalizi {
         }
     }
 
-    fun analiz(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Ozet? {
-        val ilk = ScoreAligner.alignAnyKey(score, act, time) ?: return null
-        fun hizala(s: Score, m: ScoreAligner.Match) =
-            ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(s, m.semitones), m.alignment), act, time)
-        val kaba = hizala(score, ilk)
-        val uyum0 = ScoreAligner.agreement(kaba, act, time)
-        val var0 = score.lines.filter { (uyum0[it.id] ?: 0.0) >= VAR }.map { it.id }.toSet()
-        // Yalnız kayıtta duyulan partilerle yeniden eşle (tek parti kaydında öbür partiler eşlemeyi bozar)
-        var match = ilk; var eser = kaba; var uyum = uyum0
-        if (var0.isNotEmpty() && var0.size < score.lines.size) {
-            val alt = score.copy(lines = score.lines.filter { it.id in var0 })
-            val m2 = ScoreAligner.alignAnyKey(alt, act, time)
-            if (m2 != null && m2.alignment.cost <= ilk.alignment.cost + 0.02) {
-                match = m2
-                eser = hizala(score, m2)
-                uyum = ScoreAligner.agreement(eser, act, time)
-            }
-        }
+    fun analiz(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, es: Eslesme? = null): Ozet? {
+        val e = es ?: eslesme(score, act, time) ?: return null
+        val match = e.match
+        val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(score, match.semitones), match.alignment), act, time)
+        val uyum = ScoreAligner.agreement(eser, act, time)
+        val guc = ScoreAligner.meanSupport(eser, act, time)
         val varolan = score.lines.filter { (uyum[it.id] ?: 0.0) >= VAR }
         val sesler = score.lines.filter { !it.accompaniment }
         val sesVar = varolan.filter { !it.accompaniment }
         val piyanoVar = varolan.any { it.accompaniment }
+        // Öne çıkarılmış parti: bütün partiler varken birinin ortalama gücü öbürlerinin medyanından belirgin yüksek
+        val sesGuc = sesVar.map { (guc[it.id] ?: 0.0) to it }.sortedByDescending { it.first }
+        val vurgu = if (sesVar.size >= 2) {
+            val digerleri = sesGuc.drop(1).map { it.first }.sorted()
+            val med = digerleri[digerleri.size / 2]
+            sesGuc[0].second.takeIf { sesGuc[0].first >= VURGU * med }
+        } else null
         val tur = when {
             sesVar.isEmpty() && piyanoVar -> Tur.YALNIZ_PIYANO
+            vurgu != null && sesVar.size == sesler.size -> Tur.TUTTI_VURGULU
             sesVar.size == sesler.size && sesler.size > 1 -> if (piyanoVar) Tur.TUTTI_PIYANO else Tur.TUTTI
             piyanoVar -> Tur.PARTI_PIYANO
             sesVar.size <= 1 -> Tur.TEK_PARTI
@@ -95,7 +124,8 @@ object KayitAnalizi {
         val tekrar = etiketler.zipWithNext().count { (a, b) -> a != null && b != null && b <= a }
         val tamami = score.measures.map { it.label }.toSet().all { l -> olculer.any { it.label == l } }
         val (tempo, degisim) = tempoAnalizi(eser)
-        return Ozet(tur, varolan.map { it.id }, uyum, match.semitones, match.alignment.cost,
+        val partiler = if (tur == Tur.TUTTI_VURGULU) listOf(vurgu!!.id) else varolan.map { it.id }
+        return Ozet(tur, partiler, uyum, guc, match.semitones, match.alignment.cost,
             olculer.firstOrNull()?.label ?: "", olculer.lastOrNull()?.label ?: "", tamami, tekrar, tempo, degisim, eser)
     }
 
