@@ -174,6 +174,23 @@ class UcuncuUcTest {
         assertTrue(d.duzeltildi)
     }
 
+    /** Ek görev 3 §4: parti kaydı (farklı tempoda) partisine eşlenir, eserin zamanına oturur, pakette taşınır. */
+    @Test fun t16_partiKaydiOrtakZamandaVePakette() {
+        val s = demo()
+        val parti = s.lines[2]
+        val f = wav("parti-hizli.wav", render(s.copy(lines = listOf(parti)).scaled(1.2)))
+        val (bulunan, metin) = timed("parti kaydı ekleme") { lib.addPartRecording(Library.DEMO_ID, Uri.fromFile(f), null) { _, _ -> } }
+        log("parti kaydı: $metin")
+        assertEquals(parti.id, bulunan)
+        val k = lib.partRecordings(Library.DEMO_ID).single()
+        assertEquals(parti.id, k.lineId)
+        assertTrue("süre ${k.samples.size / 22050.0} / ${s.durationSec}", kotlin.math.abs(k.samples.size / 22050.0 - s.durationSec) < 1.5)
+        val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "Parti", withAudio = true)
+        val e = lib.import(Uri.fromFile(pkt))
+        assertEquals(listOf(parti.id), lib.partRecordings(e.id).map { it.lineId })
+        lib.delete(e.id); lib.deletePartRecordings(Library.DEMO_ID)
+    }
+
     @Test fun t09_koroPaketiGidisDonus() {
         val pkt = timed("Koro Paketi oluşturma") { lib.exportPackage(listOf(Library.DEMO_ID), "Deneme", withAudio = false) }
         val e = timed("Koro Paketi açma") { lib.import(Uri.fromFile(pkt)) }
