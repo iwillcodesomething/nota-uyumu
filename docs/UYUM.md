@@ -24,17 +24,17 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Telif ve gizlilik | 17 | 17 | 0 | 0 | 0 | 3 |
 | Maliyet | 9 | 7 | 0 | 0 | 2 | 0 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
-| Git ve sürüm süreci | 24 | 18 | 3 | 0 | 3 | 3 |
-| Ölçüm ve iddia | 33 | 20 | 7 | 0 | 6 | 6 |
+| Git ve sürüm süreci | 24 | 21 | 0 | 0 | 3 | 6 |
+| Ölçüm ve iddia | 33 | 22 | 5 | 0 | 6 | 8 |
 | Metin ve tasarım | 18 | 16 | 0 | 0 | 2 | 5 |
-| Erişilebilirlik | 6 | 3 | 3 | 0 | 0 | 2 |
+| Erişilebilirlik | 6 | 4 | 2 | 0 | 0 | 3 |
 | Test ve CI | 17 | 14 | 2 | 0 | 1 | 4 |
-| Belgeler ve raporlama | 22 | 15 | 4 | 0 | 3 | 4 |
+| Belgeler ve raporlama | 22 | 16 | 3 | 0 | 3 | 5 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
 | Ürün işlevi (Definition of Done maddeleri) | 50 | 32 | 4 | 0 | 14 | 2 |
-| **Toplam** | **217** | **163** | **23** | **0** | **31** | **33** |
+| **Toplam** | **217** | **170** | **16** | **0** | **31** | **40** |
 
-Toplam 217 kural: 163 ✓, 23 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 33. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 170 ✓, 16 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 40. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -305,7 +305,7 @@ Toplam 217 kural: 163 ✓, 23 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 3
 | 210 | DoD 6: J'entends oktav katlamalı çok partili kayıt tanınır; "notada olmayan ses" açıklanır; akla yatkın olmayan tempo sıçraması 0. | G3 §2; G3E §2.2–2.4 | uyum_kontrol: iddia | açık | Ölçülmedi. |
 | 211 | DoD 7: hoparlör (gerçek kayıt, puan verilen koşullar) haksız ceza ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90. | G3E DoD 7 | uyum_kontrol: iddia | açık | Son: haksız 100 %, kaçırma 29,5 %, kapsama 39 %, fark 39,1. |
 | 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | açık | Uygulanmadı. |
-| 213 | Karar #3: akort kayması affı yalnız ±35 cent içindeki ölçümlerden; önce/sonra ölçülür. | G3 §4.1; G3E §4.1 | test | kısmi | `PUANLAMA.md:9`; 2c134b8. Kulaklık ve hoparlör modunda ayrı önce/sonra raporu yok. |
+| 213 | Karar #3: akort kayması affı yalnız ±35 cent içindeki ölçümlerden; önce/sonra ölçülür. | G3 §4.1; G3E §4.1 | test | ✓ | `PUANLAMA.md:9`; 2c134b8. Kulaklık ve hoparlör modunda ayrı önce/sonra raporu yok. ±35 uygulandı (Scoring.akortKabulCent, PuanlamaSozlesmesiTest); önce/sonra tablosu GERCEK-TEST-SONUCLARI ve docs/olcumler/karar3-akort.json. Doğru kayıtta en büyük düşüş 1,3 puan (Kızılcıklar Bas, ölçer sorunu nedeniyle; açıklandı). Hoparlör modunda önce/sonra EK §4.2 ile. Düzeltildi: UYUM-A. |
 | 214 | Oktav farkı varsayılan "hata"; ayarlardan "Oktav farkını affet" açılabilir (Android + web). | G3E §1.4 | test | ✓ | `PieceScreen.kt:254`; `web/src/ui.ts:252,593`; K-018. |
 | 215 | Eğim kısıtı (yerel tempo 0,5–2,0) ve düzgünlük cezası; tempo işaretli yerlerde gevşer. | G3E §2.2 | ölçüm | açık | PROGRESS "Sıradaki adımlar" 3. |
 | 216 | Kızılcıklar kalan cezaları için vibrato, portamento, ünsüz önlemleri ayrı ayrı ölçülür; hata yakalamayı düşüren uygulanmaz. | G3E §3.3 | ölçüm | açık | PROGRESS "Sıradaki adımlar" 2. |
