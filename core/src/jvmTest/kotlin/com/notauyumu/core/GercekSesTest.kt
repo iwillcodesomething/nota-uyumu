@@ -139,19 +139,25 @@ class GercekSesTest {
         return dirs.mapNotNull { d -> File(onbellek, "${d.name}.json").takeIf { it.exists() }?.let { d.name to ScoreCodec.decode(it.readText()) } }.toMap()
     }
 
-    /** Kaydın Basic Pitch etkinlikleri (önbellekli). */
-    private fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {
-        val onbellek = File(ozel, "cikti/act").apply { mkdirs() }
-        val f = File(onbellek, "${kayit.name}.act")
-        if (f.exists()) return ActivationStore.decode(f.readBytes())
-        val ses = coz(kayit)
-        val model = listOf("../app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/basic-pitch/nmp.onnx").map(::File).first { it.exists() }
-        val act = OrtBasicPitchModel(model.readBytes()).use { BasicPitch.run(it, ses) }
-        f.writeBytes(ActivationStore.encode(act))
-        return act
-    }
+    /** Kaydın Basic Pitch etkinlikleri: nota ve başlangıç olasılıkları (önbellekli; ActivationStore yalnız notayı sakladığı için başlangıç ayrı dosyada). */
+    private fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations = Companion.etkinlikler(ozel, kayit)
 
     companion object {
+        fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {
+            val onbellek = File(ozel, "cikti/act").apply { mkdirs() }
+            val f = File(onbellek, "${kayit.name}.act"); val fo = File(onbellek, "${kayit.name}.onset")
+            if (f.exists() && fo.exists()) {
+                val a = ActivationStore.decode(f.readBytes()); val o = ActivationStore.decode(fo.readBytes())
+                return BasicPitch.Activations(a.nFrames, a.note, o.note)
+            }
+            val ses = coz(kayit)
+            val model = listOf("../app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/basic-pitch/nmp.onnx").map(::File).first { it.exists() }
+            val act = OrtBasicPitchModel(model.readBytes()).use { BasicPitch.run(it, ses) }
+            f.writeBytes(ActivationStore.encode(act))
+            fo.writeBytes(ActivationStore.encode(BasicPitch.Activations(act.nFrames, act.onset, act.onset)))
+            return act
+        }
+
         /** ffmpeg ile 22,05 kHz mono float. */
         fun coz(kayit: File, sr: Int = BasicPitch.SAMPLE_RATE): FloatArray {
             val p = ProcessBuilder("ffmpeg", "-v", "error", "-i", kayit.path, "-ac", "1", "-ar", "$sr", "-f", "f32le", "-")

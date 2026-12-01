@@ -41,7 +41,7 @@ class GercekPuanTest {
             val ad = k["kayit"] as String
             val eserAd = k["eser"] as String
             val score = ScoreCodec.decode(File(ozel, "cikti/skor/$eserAd.json").readText())
-            val act = ActivationStore.decode(File(ozel, "cikti/act/$ad.act").readBytes())
+            val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
             val o = KayitAnalizi.analiz(score, act) ?: continue
             if (o.tur != KayitAnalizi.Tur.TEK_PARTI || o.aciklanmayan >= KayitAnalizi.FARKLI_DUZENLEME) {
                 println("PUAN $ad atlandı: ${o.tur.ad}, notada olmayan ses %${(o.aciklanmayan * 100).toInt()}"); continue
