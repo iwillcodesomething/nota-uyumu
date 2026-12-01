@@ -8,14 +8,16 @@
 
 | # | Ölçüt | Hedef | Başlangıç (v2.4.211) | Son | Durum |
 |---|---|---|---|---|---|
-| 1 | Varsayılan tolerans | ±25 c, nota düzeyinde merkez perde; ≥ 80 c hiçbir ayarda yeşil değil | ±35 c, kare kare isabet | — | açık |
-| 2 | Haksız ceza (±25, doğrulanmış notalar) | ≤ %2 (Bisiklet şart; Kızılcıklar ayrı) | ölçülecek | — | açık |
-| 3 | Hata yakalama (≥ 80 c) | ≥ %99 (10 c ölçüm payı kabul edildi) | %98,9; payla %99,5 | — | açık |
-| 4 | Bölünmüş nota | bağlı ve aynı perdeli legato tek; önce/sonra sayısı | ölçülecek | — | açık |
-| 5 | Tempo / hız | kayıt ile %100 çalma ±%1; kayıtlı eserde "Orijinal tempo, %100" görünür | Ekrem: "çok yavaş" | — | açık |
-| 6 | Hoparlör | puanlama kapalı; "Eşliksiz söyle" Android + web, testli | hoparlörle puan açık | — | açık |
-| 7 | KVKK onayı | web'de çalışır ve testli | yok | — | açık |
-| 8 | Sürüm | uyum + testler yeşil → PR → main → v2.5 APK + web + duman testi | — | — | açık |
+| 1 | Varsayılan tolerans | ±25 c, nota düzeyinde merkez perde; ≥ 80 c hiçbir ayarda yeşil değil | ±35 c, nota nota medyan | ±25 c varsayılan, ±40 "Rahat"; birim düzeyinde merkez perde (geçiş ve aykırı ölçüm atılır, vibrato ortalanır); ≥ 80 c hiçbir ayarda yeşil değil (`PuanlamaBirimTest`); ölçer belirsizliği Bisiklet std 2,1 c | ✓ |
+| 2 | Haksız ceza (±25, doğrulanmış notalar) | ≤ %2 (Bisiklet şart; Kızılcıklar ayrı) | Bisiklet %1,6; Kızılcıklar %11,2 / %35,8 / %37,0 | Bisiklet %0,0; Kızılcıklar Alto %3,4, Soprano %27,6, Bas %23,4 | ✓ Bisiklet; Kızılcıklar ENGEL |
+| 3 | Hata yakalama (≥ 80 c) | ≥ %99 (10 c ölçüm payı kabul edildi) | %98,9; payla %99,5 | %98,7; payla %99,0 | ✓ |
+| 4 | Bölünmüş nota | bağlı ve aynı perdeli legato tek; önce/sonra sayısı | Bisiklet 73, Kızılcıklar 182 / 154 / 174 ayrı puanlanıyordu | hepsi 0 (tek birim) | ✓ |
+| 5 | Tempo / hız | kayıt ile %100 çalma ±%1; kayıtlı eserde "Orijinal tempo, %100" görünür | parti kaydı Kızılcıklar ×0,677 hızda | Kızılcıklar 124,40 / 124,48 sn, Bisiklet 160,81 / 161,11 sn; "Kayıttaki tempo, %100" eser ve çalışma ekranında | ✓ (emülatör: CI) |
+| 6 | Hoparlör | puanlama kapalı; "Eşliksiz söyle" Android + web, testli | hoparlörle puan açık | K-024; Eşliksiz söyle (JVM `EsliksizTest`, Playwright `esliksiz.spec.ts`, emülatör t18) | ✓ |
+| 7 | KVKK onayı | web'de çalışır ve testli | yok | `web/src/onay.ts`, `onay.spec.ts` (10 test) | ✓ |
+| 8 | Sürüm | uyum + testler yeşil → PR → main → v2.5 APK + web + duman testi | — | sürüyor | açık |
+
+- **ENGEL (DoD 2, Kızılcıklar ≤ %2):** Kızılcıklar kayıtlarında öbür partiler arka planda duyuluyor (arka plan oranı 0,28–0,48; temiz Bisiklet 0,16). Ölçer bu seslere kayıyor (ölçer belirsizliği Alto 11 c, Bas 24–28 c, Soprano 235–261 c; Bisiklet 2 c). Denemeler: (1) birim puanlaması ve merkez perde, %35,8 → %27,6 (Soprano); (2) aykırı ölçüm atma; (3) ±40 toleransı, Soprano yine %26,8. Gereken: arka plansız parti kayıtları (`docs/SONRAKI-ADIMLAR.md` 1).
 
 ## İş dağılımı (§1)
 
@@ -26,7 +28,7 @@
 
 ## Aktif iş
 
-- Alt ajanlar başlatıldı; A başlıyor.
+- A, B, C ve D birleştirildi (6beb9d3, 2bd1005, 6e734f8). Tam ölçüm yapıldı; gerilemeler gerekçeli (`gerileme-kabul.json`). Sırada: CI yeşil → PR → main → v2.5.
 
 ## Oturum başlangıcı (her yeni oturumda)
 
@@ -46,18 +48,18 @@
 |---|---|---|---|---|---|
 | 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | Doğru okunan işaret: 97,8 %; Fazladan okunan işaret: 0 işaret | Doğru okunan işaret: 97,8 %; Fazladan okunan işaret: 0 işaret | ✓ |
 | 2 | Ölçü yolu örtüşmesi | ≥ %98 | En düşük ölçü yolu örtüşmesi: 98,5 % (belirsiz: 7/10 kayıtta doğru yol var) | En düşük ölçü yolu örtüşmesi: 98,5 % | ✓ |
-| 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 59,9 puan; Kızılcıklar, Bas: 66,7 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 60,8 puan; Kızılcıklar, Bas: 66,7 puan | ✗ |
-| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | Yakalanan hata: 98,4 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): — | Yakalanan hata: 98,9 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): 99,5 % | ✗ |
-| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | Sınır sapması gösterimi (10 cent payla, 45–70 c): —; Sarı ya da kırmızı gösterilen sınır sapması: 92,5 % | Sınır sapması gösterimi (10 cent payla, 45–70 c): 99,7 %; Sarı ya da kırmızı gösterilen sınır sapması: 91,9 % | ✓ |
+| 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 59,9 puan; Kızılcıklar, Bas: 66,7 puan | Bisiklet, Bas: 99,9 puan; Kızılcıklar, Alto: 92 puan; Kızılcıklar, Soprano: 61,1 puan; Kızılcıklar, Bas: 65,6 puan | ✗ |
+| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | Yakalanan hata: 98,4 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): — | Yakalanan hata: 98,7 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): 99 % | ✗ |
+| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | Sınır sapması gösterimi (10 cent payla, 45–70 c): —; Sarı ya da kırmızı gösterilen sınır sapması: 92,5 % | Sınır sapması gösterimi (10 cent payla, 45–70 c): 100 %; Sarı ya da kırmızı gösterilen sınır sapması: 94,5 % | ✓ |
 | 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, ortanca hata: 318,4 ms [güven aralığı 245–409] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 942,6 ms [güven aralığı 918–975] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 51,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 249,5 ms [güven aralığı 206–293] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 937,7 ms [güven aralığı 906–968] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 46,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 6 kayıt | Tek parti, ortanca hata: 31,6 ms [güven aralığı 28–38] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 197,9 ms [güven aralığı 162–298] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 3,54 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 9,6 ms [güven aralığı 8–12] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 314,6 ms [güven aralığı 219–338] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 5,42 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 9 kayıt | ✗ doğru veri yöntemi henüz güvenilir değil (PROGRESS Aktif iş) |
 | 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | jentends_tempo_sicrama: —; jentends_oktav_ikizi: — | jentends_tempo_sicrama: 14 sıçrama; jentends_oktav_ikizi: 0 kayıt (soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)) | ✗ notada olmayan ses açıklandı (OMR hatası; kalan hizalama ±0,2 sn); oktav ikizi ve sıçrama 0 tutmadı (PROGRESS Aktif iş) |
-| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | En kötü haksız ceza: 100 %; En kötü hata kaçırma: 4,8 %; En düşük kapsama: 37,4 %; En büyük puan farkı: 44,3 puan | En kötü haksız ceza: 2,7 %; En kötü hata kaçırma: 0 %; En düşük kapsama: 92,2 %; En büyük puan farkı: 1,4 puan | ✗ gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL |
+| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | En kötü haksız ceza: 100 %; En kötü hata kaçırma: 4,8 %; En düşük kapsama: 37,4 %; En büyük puan farkı: 44,3 puan | En kötü haksız ceza: 0 %; En kötü hata kaçırma: 23,1 %; En düşük kapsama: 68,8 %; En büyük puan farkı: 0,2 puan | ✗ gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL |
 | 8 | Hizalama güveni | yanlış hizalının ≤ %1'i güvenilir | Yanlış hizalanıp güvenilir sayılan ölçü: —; Güvenilir sayılan ölçü: — | Yanlış hizalanıp güvenilir sayılan ölçü: 0,52 % (belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir); Güvenilir sayılan ölçü: 74,2 % | ✗ ✓ ürün davranışı (gri, puan dışı, oran, öneri) |
 | 9 | Web oynatıcı | canlı + duman testi | — | yayın günlüğü başarılı (8fafe3e); duman testi main'e birleştirmede çalışacak | ✗ |
 | 10 | Gerileme | tam_olcum.sh yeşil, tablo otomatik | — | tam_olcum.sh birleştirme sonrası çalıştı; gerileme yok (kabul edilenler gerekçeli) | ✗ |
 | 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 | — | PUANLAMA, CIHAZ-TESTI-20DK, kılavuzlar, GIZLILIK-PLANI yazıldı; sürüm notları ve E3 raporu birleştirmede | ✗ |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 353a9c6 (2026-12-01)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 7b8ac6c (2026-12-01)._
 <!-- DOD-SON -->
 
 ## Tamamlandı (önceki görevler, özet)

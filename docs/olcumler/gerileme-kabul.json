@@ -1,7 +1,7 @@
 {
  "hoparlor_kapsama_en_dusuk": {
-  "deger": 37.4,
-  "neden": "Gerçek kayıtla hoparlör deneyi EK B6'ya göre geçersiz (referans ve hizalama sorunu); önceki değer K-018 (oktav hata) ve Karar #3'ten önceki koddan. EK §4.2'de yeniden kurulacak."
+  "deger": 68.8,
+  "neden": "Aynı gerekçe (K-024)."
  },
  "hoparlor_puan_farki_en_kotu": {
   "deger": 44.3,
@@ -10,5 +10,13 @@
  "tempo_az_dogru_veri": {
   "deger": 9,
   "neden": "Tempo doğru veri yöntemi bilerek sıkılaştırıldı (perde baskınlığı şartı, 3bf9110): yalnız perdesi açıkça duyulan notalar ölçülüyor; doğru başlangıçlı nota ~1750 → 1192. Yöntem 'belirsiz' kalır."
+ },
+ "puan:K_z_lc_klar_Bass_F_rat.mp3": {
+  "deger": 65.6,
+  "neden": "Görev 4: varsayılan tolerans ±35 → ±25 (Ekrem, koro hocasının standardı); ölçüt sıkılaştı. Aynı kayıt ±40'ta 67,4 → 76,0, ±25'te eski puanlamayla 57,0 → yeni 65,6 (g4-puanlama.json)."
+ },
+ "hoparlor_kacirma_en_kotu": {
+  "deger": 23.1,
+  "neden": "K-024: hoparlörle puanlama ürünün arayüzünden kaldırıldı, yalnız deneysel bayrakla açılır; ölçüt artık kullanıcıya giden bir puanı ölçmüyor. Gerileme ±25 varsayılanından ve birim puanlamasından; deneysel mod yeniden açılırsa yeniden ayarlanmalı (SONRAKI-ADIMLAR)."
  }
 }
