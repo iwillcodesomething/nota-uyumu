@@ -49,6 +49,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -76,7 +78,8 @@ fun LibraryScreen(vm: AppViewModel) {
         if (uri != null) vm.pendingAudio = uri
     }
     val context = LocalContext.current
-    var photoUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    // Kamera uygulaması açıkken sistem bu etkinliği kapatabilir; çekilen fotoğrafın adresi geri dönüşte kaybolmasın
+    var photoUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val u = photoUri
         if (ok && u != null) vm.importScanned(listOf(u))
@@ -93,7 +96,7 @@ fun LibraryScreen(vm: AppViewModel) {
     }
     vm.pendingAudio?.let { uri -> RecordingKindDialog(onDismiss = { vm.pendingAudio = null }) { kind, voices -> vm.importRecording(uri, kind, voices) } }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
-    var showCredits by remember { mutableStateOf(false) }
+    var showCredits by rememberSaveable { mutableStateOf(false) }
     if (showCredits) CreditsDialog(vm) { showCredits = false }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -229,7 +232,7 @@ private fun HelpCard() {
 @Composable
 private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.RecordingKind, Int) -> Unit) {
     var tutti by remember { mutableStateOf(false) }
-    var voices by remember { mutableStateOf(0) }
+    var voices by remember { mutableIntStateOf(0) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Kayıtta ne var?") },
@@ -302,7 +305,7 @@ internal fun ImportProgressDialog(title: String, fraction: Float, label: String,
 @Composable
 private fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val text = remember {
+    val text = remember(context) {
         runCatching {
             "Sürüm ${vm.surum}\n\nNota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\n" +
                 "Nota okuma: homr — AGPL-3.0, https://github.com/liebharc/homr (model ağırlıkları DeepScoresV2, OpenScore Lieder, GrandStaff ve PDMX verileriyle eğitilmiştir)\n\n" +
