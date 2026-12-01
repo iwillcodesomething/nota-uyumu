@@ -24,6 +24,17 @@ Uygulamada yeni olanlar (sürüm 2.4):
 - 35–80 cent arası "biraz pes/tiz" sarı gösteriliyor.
 - Büyük yazıda ekranlar bozulmuyor.
 
+- Tempo notadan okunuyor (PDF'te tempo yazıyorsa; taranmış PDF'te elle ya da vurarak verilir).
+- Kulaklıksız söylerken telefonun sesi koristin sesinden yüksekse puan verilmiyor.
+
+## 5 adımda kullanım
+
+1. Telefonda "Eser hazırla"ya dokun ve PDF'i (ya da notanın fotoğrafını) seç. Uygulama notayı okur; tempo PDF'te yazıyorsa onu alır.
+2. Eserin çalışma sesini seç. Uygulama notayı kayda oturtur; kayda oturmayan ölçüler gri görünür.
+3. Notaları kontrol et. Eser sayfasındaki "Tekrarlar ve dönüşler" satırı yanlışsa ona dokunup düzelt.
+4. "Koro Paketi olarak paylaş" ile paketi WhatsApp grubuna gönder.
+5. Korist paketi telefonda ya da web oynatıcıda açar, partisini seçer, dinler, kulaklıkla söyler ve puanını görür.
+
 ## Referans kayıtlar ne kadar güvenilir
 
 Her kaydı nota nota, sayfadaki doğru notayla karşılaştırdım:
@@ -68,6 +79,28 @@ Kızılcıklar kayıtlarında arka planda öbür partiler de çalıyor. Uygulama
 1. **Hata yakalama ölçütü.** 80 centlik sınırın hemen üstündeki notaları ölçer bazen sarı gösteriyor. Ölçümde 10 centlik pay bırakılırsa oran %99,5 olur ve hedef tutar. Uygulamanın kendi eşikleri değişmez.
 2. **Web oynatıcı ve KVKK.** Sayfayı açanın IP adresi GitHub'ın kayıtlarına düşüyor. Bu bilgi gizlilik metnine yazıldı. Bunun hukukçuya sorulmasını isteyebilirsin.
 
+## Senin yapacakların
+
+1. **20 dakikalık cihaz testi** (`docs/CIHAZ-TESTI-20DK.md`): S25+, Tab S10+, iki telefonla kulaklıksız deneme, Mac Safari ve iOS Simülatörü. Doldurup gönder. Açık kalan 4 kuralın hepsi bu teste bağlı.
+2. **Yukarıdaki iki karar:** hata yakalama ölçütü ve KVKK.
+3. **İsteğe bağlı:** Kızılcıklar için her partiden arka plansız birer kayıt (kulaklıkla, sessiz odada).
+
+## Üç öneri
+
+1. Koristlere kulaklıkla çalışmalarını söyle. Puan en güvenilir böyle (temiz kayıtta 99,5).
+2. Paket hazırlarken PDF'i mümkünse nota yazım programından dışa aktarılmış hâliyle kullan, tarama değil. Hem notalar daha iyi okunur hem tempo kendiliğinden gelir.
+3. Her eser için partilerin ayrı ayrı kaydını almaya çalış. Hem dinlerken daha anlaşılır hem puan daha adil.
+
 ## Kurallara uyum
 
-217 kural tek tek çıkarıldı (`docs/UYUM.md`). Uyum kontrolü her gönderimde otomatik çalışıyor; kırmızıysa APK yayımlanmıyor. Ayrıntılı sayılar ve tutmayan maddeler `docs/UYUM.md` özetinde.
+Görev belgelerindeki bütün kurallar tek tek çıkarıldı: 217 kural (`docs/UYUM.md`).
+
+| | Sayı |
+|---|---|
+| Tutan | 201 |
+| Kısmen tutan | 10 |
+| Tutmayan (engel, nedeni belgeli) | 2 |
+| Henüz denenemeyen (gerçek cihaz gerekiyor) | 4 |
+| Denetim sırasında düzeltilen | 63 |
+
+Telif, gizlilik, maliyet, lisans, metin ve erişilebilirlik kurallarının hepsi tutuyor. Tutmayan ikisi: Kızılcıklar kayıtlarında 95 puan ve kulaklıksız söylemede haksız ceza hedefi (nedenleri yukarıda). Kısmen tutanların çoğu ölçüm hedefleri (tempo, J'entends) ve ancak birleştirme ya da cihaz testinden sonra kapanabilecek maddeler. Uyum kontrolü her gönderimde otomatik çalışıyor; kırmızıysa APK yayımlanmıyor.
