@@ -8,6 +8,8 @@ mkdirSync(out, { recursive: true })
 const b = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--autoplay-policy=no-user-gesture-required'] })
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'tr-TR', colorScheme: process.env.RENK ?? 'dark' })
 const p = await c.newPage()
+// KVKK onayı önceden verilmiş sayılır (src/onay.ts); onay penceresi tests/onay.spec.ts'te sınanır
+await p.addInitScript(() => { try { localStorage.setItem('kvkk-onay', '1') } catch {} })
 await p.addInitScript(() => {
   const w = window
   navigator.mediaDevices.getUserMedia = async () => {
@@ -40,6 +42,9 @@ await tamSayfa(`${out}/web-1-kitaplik.png`)
 await p.locator('.eser').first().click(); await p.waitForSelector('body[data-ekran=eser]')
 await p.evaluate(() => { const r = document.querySelector('#gecikme'); r.value = '0'; r.dispatchEvent(new Event('change')) })
 await p.locator('#soyle').click()
+// K-024: Söyle kulaklık için sorar; ekran görüntüsü kulaklıklı yoldan (Kulaklık tak → Başla)
+await p.locator('#kulaklik-tak').click()
+await p.locator('#soru-basla').click()
 await p.waitForTimeout(9000)
 await p.screenshot({ path: `${out}/web-3-calisma.png` })
 await p.waitForSelector('body[data-ekran=sonuc]', { timeout: 60000 })

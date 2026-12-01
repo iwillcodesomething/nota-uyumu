@@ -1,0 +1,66 @@
+// KVKK bilgilendirmesi ve onayı (docs/GOREV-4.md §0.1, docs/GIZLILIK-PLANI.md G1).
+// Onay verilmeden paket açılmaz, dinleme ve mikrofon başlamaz. Onay yalnız bu tarayıcıda, sürümlü bir değerle
+// saklanır; değer okunamazsa (depolama kapalı, bozuk, eski sürüm) yeniden sorulur. Sunucuya hiçbir şey gitmez.
+import { M } from './metinler'
+
+/** localStorage anahtarı ve geçerli onay sürümü. Bilgilendirme metni değişirse sürüm artırılır, herkese yeniden sorulur. */
+export const ONAY_ANAHTARI = 'kvkk-onay'
+export const ONAY_SURUMU = 1
+
+/** Depolama kapalıysa bu sayfa oturumunda verilen onay bellekte tutulur (yeniden yüklenince yeniden sorulur). */
+let bellekteOnay = false
+/** Açık onay penceresi: aynı anda iki istek gelirse ikisi de aynı cevabı bekler. */
+let bekleyen: Promise<boolean> | null = null
+
+export function onayVar(): boolean {
+  if (bellekteOnay) return true
+  try { return localStorage.getItem(ONAY_ANAHTARI) === String(ONAY_SURUMU) } catch { return false }
+}
+
+function onayKaydet() {
+  bellekteOnay = true
+  try { localStorage.setItem(ONAY_ANAHTARI, String(ONAY_SURUMU)) } catch { /* depolama kapalı: bu oturumda geçerli */ }
+}
+
+/** Onayı geri alır; bir sonraki işlemde yeniden sorulur. */
+export function onayGeriAl() {
+  bellekteOnay = false
+  try { localStorage.removeItem(ONAY_ANAHTARI) } catch { /* depolama kapalı */ }
+}
+
+/**
+ * Onay varsa hemen true döner. Yoksa bilgilendirme penceresini açar; "Anladım, devam et" ile true, Escape ile false.
+ * gizlilikAc: "Gizlilik metnini oku" bağlantısının açtığı pencere (ui.ts'teki metin penceresi).
+ */
+export function onayIste(gizlilikAc: () => void): Promise<boolean> {
+  if (onayVar()) return Promise.resolve(true)
+  if (bekleyen) return bekleyen
+  bekleyen = new Promise<boolean>((coz) => {
+    const d = document.createElement('dialog')
+    d.id = 'onay'
+    d.className = 'onay'
+    d.setAttribute('aria-modal', 'true')
+    d.setAttribute('aria-labelledby', 'onay-baslik')
+    d.setAttribute('aria-describedby', 'onay-govde')
+    d.innerHTML = `<h2 id="onay-baslik">${M.onay.baslik}</h2>
+      <p id="onay-govde">${M.onay.govde}</p>
+      <p><a href="#" class="dugme yalin" style="padding:0" id="onay-gizlilik">${M.onay.gizlilikOku}</a></p>
+      <button class="dugme birincil tam" id="onay-tamam" autofocus>${M.onay.dugme}</button>`
+    let sonuc = false
+    d.querySelector('#onay-gizlilik')!.addEventListener('click', (e) => { e.preventDefault(); gizlilikAc() })
+    d.querySelector('#onay-tamam')!.addEventListener('click', () => { onayKaydet(); sonuc = true; d.close() })
+    // Odak pencerede kalır: Tab ve Shift+Tab bağlantı ile düğme arasında döner
+    d.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return
+      const odaklar = [...d.querySelectorAll<HTMLElement>('a[href], button')]
+      const ilk = odaklar[0], son = odaklar[odaklar.length - 1]
+      if (e.shiftKey && (document.activeElement === ilk || !d.contains(document.activeElement))) { e.preventDefault(); son.focus() }
+      else if (!e.shiftKey && (document.activeElement === son || !d.contains(document.activeElement))) { e.preventDefault(); ilk.focus() }
+    })
+    d.addEventListener('close', () => { d.remove(); bekleyen = null; coz(sonuc) })
+    document.body.appendChild(d)
+    d.showModal()
+    d.querySelector<HTMLElement>('#onay-tamam')!.focus()
+  })
+  return bekleyen
+}

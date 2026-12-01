@@ -1,0 +1,219 @@
+{
+ "aciklama": "Görev 4 A: puanlama önce (v2.4.211) ve sonra (birimler, merkez perde), ±25 ve ±40; GercekPuanTest TOL=25/40, skor-g3j, doğrulanmış notalar. Ham çıktı yerel; repoya yalnız sayılar.",
+ "once": {
+  "tol25": {
+   "Bisiklet_Bass_yeni.wav": {
+    "haksizCeza": 1.6,
+    "yesilDisi": 11.4,
+    "dogrulanmisNota": 123,
+    "ayniPerdeArdisik": 73,
+    "olcuAsan": 36,
+    "bolunmus": 73,
+    "puanDogrulanmis": 99.3
+   },
+   "K_z_lc_k_-_Alto.m4a": {
+    "haksizCeza": 11.2,
+    "yesilDisi": 38.8,
+    "dogrulanmisNota": 268,
+    "ayniPerdeArdisik": 182,
+    "olcuAsan": 21,
+    "bolunmus": 182,
+    "puanDogrulanmis": 85.5
+   },
+   "K_z_lc_k_-_Soprano.m4a": {
+    "haksizCeza": 35.8,
+    "yesilDisi": 67.2,
+    "dogrulanmisNota": 366,
+    "ayniPerdeArdisik": 154,
+    "olcuAsan": 21,
+    "bolunmus": 154,
+    "puanDogrulanmis": 57.0
+   },
+   "K_z_lc_klar_Bass_F_rat.mp3": {
+    "haksizCeza": 37.0,
+    "yesilDisi": 69.4,
+    "dogrulanmisNota": 359,
+    "ayniPerdeArdisik": 174,
+    "olcuAsan": 7,
+    "bolunmus": 174,
+    "puanDogrulanmis": 57.0
+   },
+   "toplu": {
+    "hata80": [
+     972,
+     973,
+     99.9
+    ],
+    "hata90": [
+     923,
+     924,
+     99.9
+    ]
+   }
+  },
+  "tol40": {
+   "Bisiklet_Bass_yeni.wav": {
+    "haksizCeza": 1.6,
+    "yesilDisi": 3.3,
+    "dogrulanmisNota": 123,
+    "ayniPerdeArdisik": 73,
+    "olcuAsan": 36,
+    "bolunmus": 73,
+    "puanDogrulanmis": 99.5
+   },
+   "K_z_lc_k_-_Alto.m4a": {
+    "haksizCeza": 7.8,
+    "yesilDisi": 24.3,
+    "dogrulanmisNota": 268,
+    "ayniPerdeArdisik": 182,
+    "olcuAsan": 21,
+    "bolunmus": 182,
+    "puanDogrulanmis": 90.2
+   },
+   "K_z_lc_k_-_Soprano.m4a": {
+    "haksizCeza": 32.8,
+    "yesilDisi": 51.1,
+    "dogrulanmisNota": 366,
+    "ayniPerdeArdisik": 154,
+    "olcuAsan": 21,
+    "bolunmus": 154,
+    "puanDogrulanmis": 61.1
+   },
+   "K_z_lc_klar_Bass_F_rat.mp3": {
+    "haksizCeza": 29.2,
+    "yesilDisi": 52.4,
+    "dogrulanmisNota": 359,
+    "ayniPerdeArdisik": 174,
+    "olcuAsan": 7,
+    "bolunmus": 174,
+    "puanDogrulanmis": 67.4
+   },
+   "toplu": {
+    "hata80": [
+     1053,
+     1069,
+     98.5
+    ],
+    "hata90": [
+     1011,
+     1019,
+     99.2
+    ]
+   }
+  }
+ },
+ "sonra": {
+  "tol25": {
+   "Bisiklet_Bass_yeni.wav": {
+    "haksizCeza": 0.0,
+    "yesilDisi": 1.6,
+    "dogrulanmisNota": 123,
+    "ayniPerdeArdisik": 73,
+    "olcuAsan": 36,
+    "bolunmus": 0,
+    "puanDogrulanmis": 99.9,
+    "belirsizlikStd": 2.1
+   },
+   "K_z_lc_k_-_Alto.m4a": {
+    "haksizCeza": 3.4,
+    "yesilDisi": 25.7,
+    "dogrulanmisNota": 268,
+    "ayniPerdeArdisik": 182,
+    "olcuAsan": 21,
+    "bolunmus": 0,
+    "puanDogrulanmis": 92.0,
+    "belirsizlikStd": 11.3
+   },
+   "K_z_lc_k_-_Soprano.m4a": {
+    "haksizCeza": 27.6,
+    "yesilDisi": 65.3,
+    "dogrulanmisNota": 366,
+    "ayniPerdeArdisik": 154,
+    "olcuAsan": 21,
+    "bolunmus": 0,
+    "puanDogrulanmis": 61.1,
+    "belirsizlikStd": 261.0
+   },
+   "K_z_lc_klar_Bass_F_rat.mp3": {
+    "haksizCeza": 23.4,
+    "yesilDisi": 61.3,
+    "dogrulanmisNota": 359,
+    "ayniPerdeArdisik": 175,
+    "olcuAsan": 7,
+    "bolunmus": 0,
+    "puanDogrulanmis": 65.6,
+    "belirsizlikStd": 27.9
+   },
+   "toplu": {
+    "hata80": [
+     538,
+     546,
+     98.5
+    ],
+    "hata90": [
+     509,
+     514,
+     99.0
+    ]
+   }
+  },
+  "tol40": {
+   "Bisiklet_Bass_yeni.wav": {
+    "haksizCeza": 0.0,
+    "yesilDisi": 0.0,
+    "dogrulanmisNota": 123,
+    "ayniPerdeArdisik": 73,
+    "olcuAsan": 36,
+    "bolunmus": 0,
+    "puanDogrulanmis": 100.0,
+    "belirsizlikStd": 1.8
+   },
+   "K_z_lc_k_-_Alto.m4a": {
+    "haksizCeza": 2.6,
+    "yesilDisi": 11.2,
+    "dogrulanmisNota": 268,
+    "ayniPerdeArdisik": 182,
+    "olcuAsan": 21,
+    "bolunmus": 0,
+    "puanDogrulanmis": 95.1,
+    "belirsizlikStd": 11.1
+   },
+   "K_z_lc_k_-_Soprano.m4a": {
+    "haksizCeza": 26.8,
+    "yesilDisi": 49.2,
+    "dogrulanmisNota": 366,
+    "ayniPerdeArdisik": 154,
+    "olcuAsan": 21,
+    "bolunmus": 0,
+    "puanDogrulanmis": 64.1,
+    "belirsizlikStd": 235.3
+   },
+   "K_z_lc_klar_Bass_F_rat.mp3": {
+    "haksizCeza": 17.8,
+    "yesilDisi": 41.2,
+    "dogrulanmisNota": 359,
+    "ayniPerdeArdisik": 175,
+    "olcuAsan": 7,
+    "bolunmus": 0,
+    "puanDogrulanmis": 76.0,
+    "belirsizlikStd": 24.3
+   },
+   "toplu": {
+    "hata80": [
+     636,
+     650,
+     97.8
+    ],
+    "hata90": [
+     611,
+     619,
+     98.7
+    ]
+   }
+  }
+ },
+ "araDenemeler": {
+  "aykiriAtilmadanBisikletHaksiz25": 2.4,
+  "birimArkaPlanKuraliOncesiHata80": 96.9
+ }
+}

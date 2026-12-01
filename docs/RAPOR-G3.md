@@ -59,8 +59,8 @@ Kızılcıklar kayıtlarında arka planda öbür partiler de çalıyor. Uygulama
 
 ## Linkler
 
-- Önizleme APK (son doğrulanmış): sürümler sayfasındaki en üstteki "önizleme", https://github.com/iwillcodesomething/nota-uyumu/releases
-- Web oynatıcı: https://iwillcodesomething.github.io/nota-uyumu/ (PR birleşince yeniden yayımlanır ve otomatik olarak denetlenir)
+- APK (sürüm 2.4.211): https://github.com/iwillcodesomething/nota-uyumu/releases/tag/v2.4.211
+- Web oynatıcı: https://iwillcodesomething.github.io/nota-uyumu/ (yayından sonra otomatik denetlendi: sayfa, çevrimdışı dosya ve örnek paket açılıyor)
 - 20 dakikalık cihaz testi: `docs/CIHAZ-TESTI-20DK.md` (S25+, Tab S10+, iki telefonla hoparlör, Mac Safari ve iOS Simülatörü)
 - Kulaklıksız söyleme raporu: `docs/HOPARLOR-RAPORU.md`
 
@@ -97,10 +97,10 @@ Görev belgelerindeki bütün kurallar tek tek çıkarıldı: 217 kural (`docs/U
 
 | | Sayı |
 |---|---|
-| Tutan | 201 |
-| Kısmen tutan | 10 |
+| Tutan | 204 |
+| Kısmen tutan | 8 |
 | Tutmayan (engel, nedeni belgeli) | 2 |
-| Henüz denenemeyen (gerçek cihaz gerekiyor) | 4 |
+| Henüz denenemeyen (gerçek cihaz gerekiyor) | 3 |
 | Denetim sırasında düzeltilen | 63 |
 
 Telif, gizlilik, maliyet, lisans, metin ve erişilebilirlik kurallarının hepsi tutuyor. Tutmayan ikisi: Kızılcıklar kayıtlarında 95 puan ve kulaklıksız söylemede haksız ceza hedefi (nedenleri yukarıda). Kısmen tutanların çoğu ölçüm hedefleri (tempo, J'entends) ve ancak birleştirme ya da cihaz testinden sonra kapanabilecek maddeler. Uyum kontrolü her gönderimde otomatik çalışıyor; kırmızıysa APK yayımlanmıyor.

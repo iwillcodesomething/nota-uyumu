@@ -1,3 +1,20 @@
+Sürüm 2.5
+
+Perde toleransı ±25 cent
+Koro hocalarının kullandığı ±25 cent artık varsayılan. Daha geniş pay istersen ayarlardan "Rahat (±40)"ı seç. 80 cent ve üstü sapma hiçbir ayarda yeşil görünmez.
+
+Nota bölünmüyor
+Uygulama her notada tuttuğun kısmın orta perdesine bakar. Notaya girerken ya da çıkarken kayman ve vibraton puanını düşürmez. Bağlı notalar ve aynı perdede bağlı söylenen notalar tek nota sayılır.
+
+Kayıtlı eser doğru hızda çalar
+Kızılcıklar gibi notasında tempo yazmayan eserlerde parti kaydı yavaşlatılarak çalıyordu; düzeltildi. Artık ilk eklenen parti kaydı eserin temposunu belirler. Çalışma kaydı eklenmiş eser "Kayıttaki tempo, %100" ile açılır; dinlerken ve söylerken ekranda hangi tempo ve hızda çaldığı yazar.
+
+Kulaklık yoksa: Eşliksiz söyle
+Hoparlörden müzik çalarken puan verilmiyor: telefon kendi sesini de duyuyordu. Kulaklık takılı değilse Söyle'ye basınca "Kulaklık tak" ve "Eşliksiz söyle" çıkar. Eşliksiz söylerken başlangıç notası çalar, sonra telefon susar. Tempoyu ekranda yanıp sönen vuruştan takip edersin; puanın her zamanki gibi hesaplanır.
+
+Web'de gizlilik onayı
+Web sayfası ilk açılışta, sayfayı açınca IP adresinin GitHub'ın yurt dışındaki sunucularında kayda geçebileceğini söyler ve onayını ister. Onay vermeden paket açılmaz, dinleme ve mikrofon başlamaz. Onayı kitaplığın altındaki "Gizlilik onayını geri al" ile geri alabilirsin.
+
 Sürüm 2.4
 
 Tekrarlar ve dönüşler

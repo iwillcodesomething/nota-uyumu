@@ -186,11 +186,54 @@ class UcuncuUcTest {
         assertEquals(parti.id, bulunan)
         val k = lib.partRecordings(Library.DEMO_ID).single()
         assertEquals(parti.id, k.lineId)
-        assertTrue("süre ${k.samples.size / 22050.0} / ${s.durationSec}", kotlin.math.abs(k.samples.size / 22050.0 - s.durationSec) < 1.5)
+        // Görev 4 B: ilk parti kaydı ekseni kurar; kayıt gerilmez, eser kaydın zamanını izler
+        val calinan = lib.calinacak(Library.DEMO_ID).first
+        val kayitSn = k.samples.size / 22050.0
+        assertTrue("süre ${calinan.durationSec} / $kayitSn", kotlin.math.abs(calinan.durationSec - kayitSn) < 0.01 * kayitSn + 0.05)
         val pkt = lib.exportPackage(listOf(Library.DEMO_ID), "Parti", withAudio = true)
         val e = lib.import(Uri.fromFile(pkt))
         assertEquals(listOf(parti.id), lib.partRecordings(e.id).map { it.lineId })
         lib.delete(e.id); lib.deletePartRecordings(Library.DEMO_ID)
+    }
+
+    /**
+     * Görev 4 B (DoD 5): Ekrem'in akışı, notanın temposu kayıttan farklıyken (Kızılcıklar: nota 90, kayıt ~146). Bas
+     * kaydı 1,6 kat hızlı eklenir, "Dinle" (kayıt + sentez, %100) gerçek zamanla çalınır: eser zamanı duvar saatiyle aynı
+     * hızda ilerlemeli (±%1), çalma süresi kayıt süresine eşit olmalı (±%1, ses çıkışı gecikmesi payıyla).
+     */
+    @Test fun t18_dinleKayitHizindaCalar() {
+        lib.deletePartRecordings(Library.DEMO_ID)
+        val s = demo()
+        val parti = s.lines[3]
+        val f = wav("bas-hizli.wav", render(s.copy(lines = listOf(parti)).scaled(1.6)))
+        timed("bas kaydı ekleme") { lib.addPartRecording(Library.DEMO_ID, Uri.fromFile(f), parti.id) { _, _ -> } }
+        try {
+            val (score, _) = lib.calinacak(Library.DEMO_ID)
+            val kayitlar = lib.partRecordings(Library.DEMO_ID)
+            val kayitSn = kayitlar.single().samples.size / 22050.0
+            val from = score.measures.first().startSec; val until = score.measures.last().endSec
+            val mix = MixSettings(ownGain = 0.9f, backingGain = 0.7f, metronome = false, countIn = true)
+            // Dinle: kaydı olan bas partisinin sentezi susar (AppViewModel.beginSession gibi)
+            val arr = ArrangementBuilder.build(score.copy(lines = score.lines.map { if (it.id == parti.id) it.copy(notes = emptyList()) else it }), s.lines[0].id, mix, from, until)
+            val e = PracticeEngine(arr, mix, listenToMic = false, latencySec = 0.0, backingFrom = from, backingUntil = until, partiKayitlari = kayitlar)
+            val t0 = System.nanoTime()
+            e.start()
+            Thread.sleep((arr.countInSec * 1000).toLong() + 2000)
+            val a0 = e.scoreTimeSec(); val w0 = System.nanoTime()
+            Thread.sleep(((until - from) * 1000).toLong() - 4000)
+            val a1 = e.scoreTimeSec(); val w1 = System.nanoTime()
+            while (!e.finished && System.nanoTime() - t0 < ((arr.lengthSec + 5) * 1e9).toLong()) Thread.sleep(20)
+            val toplam = (System.nanoTime() - t0) / 1e9
+            e.stop()
+            val hiz = (a1 - a0) / ((w1 - w0) / 1e9)
+            val calma = toplam - arr.countInSec - 0.3
+            log("dinle: eser ${score.tempoBpm.toInt()} vuruş/dk, kayıt %.2f sn, eser %.2f sn, çalma %.2f sn (oran %.4f), eser zamanı hızı ×%.4f, hata=${e.failure}"
+                .format(kayitSn, until - from, calma, calma / kayitSn, hiz))
+            assertEquals(null, e.failure)
+            assertEquals(1.0, (until - from) / kayitSn, 0.01)
+            assertEquals(1.0, hiz, 0.01)
+            assertEquals(kayitSn, calma, 0.01 * kayitSn + 0.4)
+        } finally { lib.deletePartRecordings(Library.DEMO_ID) }
     }
 
     @Test fun t09_koroPaketiGidisDonus() {
@@ -307,5 +350,60 @@ class UcuncuUcTest {
         val ms = System.currentTimeMillis() - t0
         log("hoparlör değerlendirici: 30 sn ses $ms ms (gerçek zaman oranı %.3f), kalibrasyon gecikmesi %.3f sn".format(ms / 30000.0, kal.gecikmeSn))
         assertTrue("gerçek zaman oranı ${ms / 30000.0}", ms < 30000 * 0.5)
+    }
+
+    /**
+     * K-024: Eşliksiz söyle uçtan uca, enjekte sesle. Kulaklık takılı değilken Söyle soru gösterir; "Eşliksiz söyle"
+     * seçilince yalnız başlangıç notası çalar, sonra motor sessiz çalışır. Mikrofon yerine bas partisini doğru söyleyen
+     * enjekte ses verilir; oturum normal puanlanır (sonuç ekranı, yüksek puan).
+     */
+    @Test fun t18_esliksizSoyleUctanUca() {
+        val ins = InstrumentationRegistry.getInstrumentation()
+        ins.uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val app = ctx.applicationContext as android.app.Application
+        lateinit var vm: com.notauyumu.studio.ui.AppViewModel
+        fun <T> ana(f: () -> T): T { var r: T? = null; ins.runOnMainSync { r = f() }; @Suppress("UNCHECKED_CAST") return r as T }
+        fun bekle(sn: Int, kosul: () -> Boolean): Boolean {
+            val t0 = System.currentTimeMillis()
+            while (System.currentTimeMillis() - t0 < sn * 1000L) { if (ana(kosul)) return true; Thread.sleep(50) }
+            return false
+        }
+        ana { vm = com.notauyumu.studio.ui.AppViewModel(app) }
+        ana { vm.openPiece(lib.entries().first { it.id == Library.DEMO_ID }) }
+        assertTrue("eser açılmadı", bekle(15) { vm.screen == com.notauyumu.studio.ui.Screen.Piece })
+        val parti = ana { vm.piece!!.score.voices.last() }
+        ana { vm.selectLine(parti.id); vm.selectRange(1..4); vm.updatePrefs(vm.prefs.copy(tempoPercent = 100, latencyMs = 0)) }
+        var faz = 0.0
+        ana {
+            vm.testMikrofonu = com.notauyumu.studio.audio.MikrofonKaynagi { buf, off, n, t ->
+                for (k in 0 until n) {
+                    val te = t + k / 44100.0
+                    val nota = parti.notes.firstOrNull { te >= it.startSec + 0.02 && te < it.endSec - 0.03 }
+                    val v = if (nota == null) 0.0 else {
+                        faz += 2 * Math.PI * com.notauyumu.core.Pitch.midiToFreq(nota.midi.toDouble()) / 44100
+                        0.25 * (Math.sin(faz) + 0.5 * Math.sin(2 * faz))
+                    }
+                    buf[off + k] = (v * 32767).toInt().toShort()
+                }
+                Thread.sleep(maxOf(1L, n * 1000L / 44100))
+                n
+            }
+        }
+        val durum = ana { vm.kulaklikDurumu() }
+        log("eşliksiz: kulaklık durumu $durum")
+        if (durum == com.notauyumu.core.KulaklikDurumu.TAKILI) ana { vm.startSession(com.notauyumu.studio.ui.Mode.SING, com.notauyumu.studio.ui.SoyleYolu.ESLIKSIZ) }
+        else {
+            ana { vm.startSession(com.notauyumu.studio.ui.Mode.SING) }
+            assertTrue("kulaklık yokken soru gösterilmedi", ana { vm.soyleSorusu != null && vm.screen == com.notauyumu.studio.ui.Screen.Piece })
+            ana { vm.soyleSecildi(com.notauyumu.studio.ui.SoyleYolu.ESLIKSIZ) }
+        }
+        assertTrue("eşliksiz oturum başlamadı", ana { vm.session?.esliksiz == true && vm.screen == com.notauyumu.studio.ui.Screen.Practice })
+        assertTrue("görsel vuruş yok", ana { vm.session!!.vuruslar.isNotEmpty() })
+        // Ekranın kare döngüsünün yerine: tick, oturum bitip sonuç gelene kadar
+        val bitti = bekle(60) { vm.tick(); vm.screen == com.notauyumu.studio.ui.Screen.Result && vm.report != null }
+        val r = ana { vm.report }
+        log("eşliksiz uçtan uca: bitti=$bitti puan=${r?.overall} ileti=${ana { vm.message }}")
+        assertTrue("sonuç ekranı gelmedi", bitti)
+        assertTrue("puan düşük: ${r!!.overall}", r.overall > 0.8)
     }
 }

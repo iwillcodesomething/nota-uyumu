@@ -82,13 +82,55 @@ Eser sayfası → paylaş → **Yalnızca bu eseri MusicXML olarak paylaş**. Do
 
 Koristler söyledikten sonra **Sonucumu şefe gönder**'e dokunur. Gruba bir görsel kart gelir: eser, parti, yüzde, en zor 3 ölçü ve tarih. Ses kaydı gönderilmez; kayıt koristin telefonundan çıkmaz.
 
+## Puanlama: ±25 cent
+
+Sürüm 2.5'ten itibaren varsayılan perde payı ±25 cent, yani koro hocalarının kullandığı pay. Ayarlarda daha geniş bir seçenek var: **Rahat (±40)**. 80 cent ve üstü sapma hiçbir ayarda yeşil görünmez.
+
+Uygulama artık notayı kare kare değil, bütün olarak puanlar. Her notanın girişini ve çıkışını (kayarak girme, sonraki notaya geçiş) atar, tutulan kısmın orta perdesine bakar; vibrato ortalamaya girer, ceza almaz. Bağlı notalar ve aynı perdede bağlı söylenen notalar tek nota sayılır.
+
+Kızılcıklar ve Bisiklet'te önce ve sonra:
+
+Puan, kayıtların notaya uyduğu doğrulanmış notalarda hesaplandı. Haksız ceza, doğru söylenmiş bir notanın yanlış sayılmasıdır.
+
+| Kayıt | Puan ±25 (önce → sonra) | Puan ±40 (önce → sonra) | Haksız ceza ±25 (önce → sonra) | Bölünmüş nota (önce → sonra) |
+|---|---|---|---|---|
+| Bisiklet Bas | 99,3 → 99,9 | 99,5 → 100 | %1,6 → %0 | 73 → 0 |
+| Kızılcıklar Alto | 85,5 → 92,0 | 90,2 → 95,1 | %11,2 → %3,4 | 182 → 0 |
+| Kızılcıklar Soprano | 57,0 → 61,1 | 61,1 → 64,1 | %35,8 → %27,6 | 154 → 0 |
+| Kızılcıklar Bas | 57,0 → 65,6 | 67,4 → 76,0 | %37,0 → %23,4 | 174 → 0 |
+
+Yanlış söylenen notayı yakalama (90 cent ve üstü, 10 centlik ölçüm payıyla): ±25'te %99,0, ±40'ta %98,7.
+
+Kızılcıklar kayıtlarında öbür partiler de arka planda duyuluyor. Uygulama bazen o seslere kayıyor; bu yüzden Kızılcıklar'da haksız ceza hâlâ yüksek. Kulaklıkla söyleyen bir koristte mikrofon yalnız onu duyar; temiz Bisiklet kaydında haksız ceza sıfır.
+
+## Kulaklıksız çalışma: Eşliksiz söyle
+
+Hoparlörle söylerken puan verilmiyor. Telefon hoparlörden çaldığı sesi de duyuyordu, bu yüzden S25+'taki denemende puan anlamsız çıktı.
+
+Kulaklık takılı değilse **Söyle**'ye basınca iki seçenek çıkar:
+
+- **Kulaklık tak**: kulaklığı takıp her zamanki gibi eşlikle söylersin.
+- **Eşliksiz söyle**: başlangıç notası çalar, sonra telefon tamamen susar. Tempo ekranda yanıp sönen bir vuruşla verilir. Korist yalnız kendi sesini duyar ve normal puanlanır.
+
+Koristlere "puan için kulaklık tak, yoksa eşliksiz söyle" demen yeter.
+
+## Tempo: kayıtlı eser %100 çalar
+
+Çalışma kaydı eklediğin eser **Kayıttaki tempo, %100** ile açılır. Dinlerken ve söylerken ekranda hangi tempo ve hızda çaldığı yazar; %100'den farklıysa bunu görürsün.
+
+Kızılcıklar'ın "çok yavaş" çalmasının nedeni:
+
+Kızılcıklar notasında tempo yazmıyor; uygulama bu durumda dakikada 90 vuruş varsayıyordu. Bas kaydının gerçek temposu ise yaklaşık 146 vuruş. "Parti kaydı ekle" kaydı bu 90'lık notaya göre geriyordu: kayıt normal hızının üçte ikisiyle çalıyor, nota şeridi de aynı yavaşlıkta kayıyordu. Ayrıca PDF'ten okunan eserin tekrarları kaydedilirken kayboluyordu ve bir eserde seçilen yavaşlatma oranı başka eserlere de geçiyordu.
+
+Şimdi ilk eklenen parti kaydı eserin zamanını belirler: eser kaydın temposunu izler, kayıt gerilmez. Tekrarlar saklanıyor, kayıtlı eser her açılışta %100 ile açılıyor. Ölçüm: Kızılcıklar'da kayıt 124,40 saniye, uygulamanın %100 çalma süresi 124,48 saniye; Bisiklet'te 160,81 ve 161,11 saniye. İkisi de %1'in içinde.
+
 ## Sık karşılaşılan durumlar
 
 | Durum | Ne yapmalı |
 |---|---|
 | "Bu kayıt seçili notaya benzemiyor" | Yanlış eserin kaydı seçilmiş olabilir. Doğru kaydı seç. Kayıt çok gürültülüyse başka bir kayıt dene. |
 | Bir partinin tamamı oktav kaymış | Kayıtla eşleştirince çoğu zaman kendiliğinden düzelir. Düzelmezse düzeltme ekranında o partinin notalarını tek tek **Oktav** ile kaydır. |
-| Tempo yanlış | Kayıt eklediysen tempo kayıttan gelir. Eklemediysen eser sayfasında "Notadaki tempo" kutusundan ayarla. |
+| Tempo yanlış | Kayıt eklediysen tempo kayıttan gelir; eser %100 hızla açılır ve çalarken ekranda tempo ile hız yazar. Orada %100 görmüyorsan tempo sürgüsünü %100'e getir. Eklemediysen eser sayfasında "Notadaki tempo" kutusundan ayarla. |
 | Elle yazılmış nota | Okunmaz. Bilgisayarda MuseScore'a girip MusicXML olarak dışa aktar, uygulamada **Aç** ile aç. |
 | Piyano bir ses partisi gibi listede | Düzeltme ekranında o partiyi seç, **Bu porte piyano eşliği**. |
 | Uygulamada bir şey ters gitti | Kitaplığın altındaki **Açık kaynak…** satırı → **Sorun bildir** → WhatsApp'tan bana gönder. Sürüm, telefon modeli ve son hata iletileri gider; ses kaydı gitmez. |
@@ -96,4 +138,6 @@ Koristler söyledikten sonra **Sonucumu şefe gönder**'e dokunur. Gruba bir gö
 
 ## iPhone kullanan koristler
 
-Onlar uygulama yüklemez; tarayıcıdan açar: `https://iwillcodesomething.github.io/nota-uyumu/`. Paketi WhatsApp'tan "Dosyalar'a Kaydet" ile kaydedip orada **Koro Paketi aç** derler. Ayrıntı: `docs/KORISTLER-ICIN.md` (gruba yapıştırabilirsin).
+Onlar uygulama yüklemez; tarayıcıdan açar: `https://iwillcodesomething.github.io/nota-uyumu/`. Paketi WhatsApp'tan "Dosyalar'a Kaydet" ile kaydedip orada **Koro Paketi aç** derler.
+
+Web sayfası ilk açılışta **Başlamadan önce** penceresini gösterir: sayfa GitHub'da durduğu için açanın IP adresi GitHub'ın yurt dışındaki sunucularında kayda geçebilir, ses kayıtları ve nota dosyaları telefondan çıkmaz. Korist **Anladım, devam et**'e dokunmadan paket açamaz, dinleyemez, mikrofon açılmaz. Onay yalnız o telefonun tarayıcısında saklanır; kitaplığın altındaki **Gizlilik onayını geri al** ile geri alınır. Ayrıntı: `docs/KORISTLER-ICIN.md` (gruba yapıştırabilirsin).

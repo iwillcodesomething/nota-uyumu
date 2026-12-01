@@ -1,7 +1,26 @@
 # Hoparlörle puanlama: ölçümler ve sonuç
 
-Görev: `docs/GOREV-2-EK.md` §2. Durum: **tamamlandı** (sentetik doğrulama). Gerçek cihaz testi Ekrem'de
-(`docs/CIHAZ-KONTROL.md` bölüm D); gerçek ses kayıtlarıyla deney Ek görev 3 §6'da.
+Görev: `docs/GOREV-2-EK.md` §2. Durum: **puanlama kapalı** (v2.5, K-024). Bu belgenin geri kalanı hoparlör modunun
+ölçüm geçmişidir; kod deneysel bayrağın arkasında durur.
+
+## v2.5: hoparlörle puan yok, yerine "Eşliksiz söyle" (K-024)
+
+- **Neden:** Ekrem S25+ üzerinde kulaklıksız söyledi: "Uygulama kendi sesini duyuyor, puan anlamsız". Ölçümler de
+  aynısını söylüyordu: gerçek sesle orta ve yüksek hoparlör sesinde haksız ceza %11–39 (K-022, ENGEL). K-023 kapısı
+  bu koşullarda puanı gizledi, ama o zaman da kullanıcı çoğu oturumda puan alamıyordu. Kulaklıksız puanı güvenilir
+  kılmanın ölçülmüş bir yolu bulunamadı.
+- **Şimdi:** Kulaklık takılı değilse Söyle iki seçenek sunar: `Kulaklık tak` ya da `Eşliksiz söyle`. Eşliksiz
+  söylerken ön sayımda yalnız kendi partinin ilk notası (istenirse akor) çalar, sonra uygulama susar; tempo ekranda
+  vuruş noktalarıyla verilir. Mikrofona uygulamanın sesi girmediği için puanlama kulaklıklı yolla aynıdır.
+- **Kulaklık algılama:** Kalibrasyon sweep'i artık çalmadığından Android çıkış aygıtlarının türüne bakar
+  (`core` `KulaklikAlgilama`; türü belli olmayan çıkışta kullanıcıya sorar). Web her seferinde sorar.
+- **Deneysel bayrak:** Hoparlör modunun bütün kodu (kalibrasyon, hedefi bilen değerlendirici, K-022 eşikleri, K-023
+  kapısı) duruyor ve testleri çalışıyor. Arayüzde yok; yalnız ölçüm için açılır: Android `HoparlorDeneysel.acik = true`
+  (`PracticeEngine.kt`), web tarayıcıda `localStorage.setItem('nu-hoparlor-deneysel', '1')`. Açıkken kulaklık takılı
+  değilse eski hoparlör modu kullanılır. Aşağıdaki tablolarda "ürün" yazan katmanlar bu bayrağın arkasındadır.
+- **Testler:** `EsliksizTest` (JVM), `web/tests/esliksiz.spec.ts` (Playwright: ses çıkışı başlangıç notasından sonra
+  tam 0, sahte mikrofonla puan), emülatörde `UcuncuUcTest.t18_esliksizSoyleUctanUca`. Hoparlör modunun Playwright
+  testleri bayrak açılarak çalışmaya devam eder.
 
 ## Kısa sonuç
 

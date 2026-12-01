@@ -308,3 +308,53 @@ Her önlem ayrı ayrı, doğrulanmış notalarda (Scoring.kt deney ayarları, va
 | Ünsüz/kısa: sesli kısım < 120 ms ise değerlendirilmez | 99,7 | 93,3 | 69,9 | 87,2 | %98,6 | 185 / 160 / 156 | <!-- olcum-disi: 120 ms bir ayar değeri, ölçüm değil -->
 
 Hiçbiri uygulanmadı. Vibrato ve portamento puanı artırmıyor, hata yakalamayı düşürüyor. Ünsüz önlemi puanı yükseltiyor ama notaların yarıdan fazlasını değerlendirme dışı bırakarak: ölçerin arka plandaki seslere kaydığı notaları gizliyor (DoD 3 ENGEL'in nedeni), ve hata yakalamayı %98,9'dan %98,6'ya düşürüyor. Kural: yakalamayı düşüren önlem uygulanmaz.
+
+## "Kızılcıklar çok yavaş, kayıt da yavaş çalıyor" (Görev 4 B, DoD 5)
+
+Ekrem'in akışı (PDF, Eser hazırla, bas kaydı ekle, Dinle) JVM'de uygulamanın kullandığı çekirdek fonksiyonlarla yeniden üretildi: `KayitHiziGercekTest` (GERCEK_SES=1, SKOR_DIZIN=skor-g3j; sonuç `testdata-ozel/cikti/kayit-hizi.json`). Sentetik eşi repoda: `ParcaKaydiTempoTest`.
+
+**Ölçülen:** Kızılcıklar notasında tempo işareti yok, uygulama 90 vuruş/dk varsayıyor. Bas kaydı ise ortalama 146,5 vuruş/dk: notanın açılmış hâli 90'da 156 sn, kayıt 124,5 sn. Bisiklet'te de aynı durum: nota 90, bas kaydı 116,4 vuruş/dk.
+
+**Kök neden:** "Parti kaydı ekle" kaydı ölçü ölçü notanın zaman eksenine geriyordu (perdesi korunarak). Tempo işareti olmayan eserde bu eksen 90 vuruş/dk olduğu için kayıt yavaşlatılıyordu: Kızılcıklar bas ×0,68, Bisiklet bas ×0,81 hızda. Şerit ve sentez de 90'da gidiyordu. Ekrem'in tarifi (bas kaydı eklendi, kayıt da yavaş) bu yola uyuyor.
+
+Aynı ölçümde çıkan, hızı ve süreyi bozan üç hata daha:
+- PDF ya da fotoğraftan okunan eser eski biçimle saklanıyordu ve formu (tekrarlar, D.S.) düşüyordu. Kızılcıklar 52 yerine 26 ölçü çalıyordu; parti kaydının 26 ölçüsünden 23'ü eşleşiyor, kaydın 124 sn'sinin 47 sn'si kullanılıyordu.
+- D.C./D.S. dönüşünde tekrar başı işareti yoksa tekrar bir önceki bölümden alınıyordu; "dönüşte tekrarlar alınır" yorumu bu yüzden tekrarsızla aynı çıkıyordu. Kızılcıklar kaydı dönüşte tekrarları alıyor.
+- Yavaşlatma oranı (`tempoPercent`) bütün eserler için tek, kalıcı bir ayardı. Başka bir eserde %70'e çekilen hız, kayıtlı eseri de %70 açıyordu.
+
+Elenen olasılıklar: "Kayıtla eşleştir" yolu (Eser hazırla 2. adım) doğru zamanlıyor, kayıt 1:1 çalıyor (aşağıdaki tablo). Örnekleme hızı uyuşmazlığı yok: mp3 (48 kHz) ve wav (32 kHz) kayıtlar 22,05 kHz'e çevriliyor, oynatıcı kaydı eser zamanı çarpı kaydın kendi örnekleme hızıyla okuyor (JVM'de ffmpeg ile ölçüldü; cihazdaki MediaCodec çözücüsü bu ölçüme girmiyor, kod çıkış biçimi değişince örnekleme hızını yeniden okuyor). OMR'nin ölçü süreleri kayıtlı eserde artık çalma süresini belirlemiyor: eser kaydın ölçü sınırlarını izliyor.
+
+**Düzeltme:**
+- Notaya göre zamanlanmış eserde ilk parti kaydı ortak ekseni kurar: eser kaydın zamanını (tempo haritası) izler, kayıt gerilmeden kendi hızında çalar. D.S./D.C. sonrası tekrar yorumunu kullanıcı seçmediyse kaydınki alınır. Sonraki parti kayıtları bu eksene oturtulur. Parti kayıtları kaldırılınca eser notanın zamanına döner.
+- Okunan eser formuyla saklanır; D.C./D.S. dönüşünde tekrar, dönülen yerden alınır.
+- Kayıtlı eser (kayıtla eşleştirilmiş ya da parti kaydı olan) her açılışta kayıttaki tempoda, %100 açılır. Eser ekranında "Kayıttaki tempo, %100" yazar (web'de eser ve çalışma ekranında da). Kayıtla eşleştirilmiş eserin temposu kayıttaki ortalama tempodur.
+
+**%100'de çalma süresi ve kayıt süresi** (çalma: uygulamanın eseri ilk ölçünün başından son kayıtlı ölçünün sonuna çaldığı süre; kayıt: dosyanın süresi; hedef oran 0,99–1,01):
+
+| Yol | Eser | Önce | Sonra |
+|---|---|---|---|
+| Parti kaydı ekle | Kızılcıklar, Bas | kayıt ×0,677 hızda; 26 ölçüden 23'ü eşleşiyor | 124,40 / 124,48 sn, oran 0,999; kayıt ×1,000 |
+| Parti kaydı ekle | Bisiklet, Bas | kayıt ×0,810 hızda; 198,96 / 159,98 sn, oran 1,244 | 160,81 / 161,11 sn, oran 0,998; kayıt ×1,000 |
+| Kayıtla eşleştir | Kızılcıklar, Bas | 119,52 / 124,48 sn, oran 0,960 (form düşmüş) | 125,60 / 124,48 sn, oran 1,009 |
+| Kayıtla eşleştir | Bisiklet, Bas | 162,08 / 161,11 sn, oran 1,006 | aynı |
+
+Bisiklet bas kaydı 102 ölçünün 75'ini söylüyor; kalan ölçüleri uygulama kayıtsız, sentezle çalar. Sentetik denemede (Isınma Korali bas partisi 1,6 kat hızlı) önce gerilmiş kayıt asıl kaydın 1,475 katı sürüyordu, sonra oran 1,000; şeritteki nota başları kayıttakilerle medyanda 6 ms farklı.
+
+Emülatörde "Dinle"nin gerçek zamanlı ölçümü: `UcuncuUcTest.t18_dinleKayitHizindaCalar` (eser zamanı duvar saatiyle aynı hızda, çalma süresi kayıt süresine eşit, ikisi de ±%1). Yerelde emülatör yok; test derleniyor, CI'da çalıştırılacak.
+
+## Görev 4 A: ±25 cent, nota (birim) düzeyinde merkez perde, bölme (01.12.2026)
+
+Kızılcıklar (3 kayıt) ve Bisiklet Bas, hakemin doğruladığı notalarda (`GercekPuanTest`, `TOL=25` ve `TOL=40`, OMR önbelleği `skor-g3j`). Önce: v2.4.211 puanlaması (kare kare değil ama nota nota, sabit 120 ms atak ve 150 ms rubato payı, aynı perdeli ardışık notalar ayrı). <!-- olcum-disi: parametre değerleri --> Sonra: puanlama birimleri, geçişler ve aykırı ölçümler atılmış merkez perde, oranlı zamanlama payı.
+
+| Kayıt | Puan ±25 | Puan ±40 | Haksız ceza ±25 | Haksız ceza ±40 | Yeşil dışı ±25 | Bölünmüş nota |
+|---|---|---|---|---|---|---|
+| Bisiklet Bas (temiz) | 99,3 → 99,9 | 99,5 → 100 | %1,6 → %0,0 | %1,6 → %0,0 | %11,4 → %1,6 | 73 → 0 |
+| Kızılcıklar Alto | 85,5 → 92,0 | 90,2 → 95,1 | %11,2 → %3,4 | %7,8 → %2,6 | %38,8 → %25,7 | 182 → 0 |
+| Kızılcıklar Soprano | 57,0 → 61,1 | 61,1 → 64,1 | %35,8 → %27,6 | %32,8 → %26,8 | %67,2 → %65,3 | 154 → 0 |
+| Kızılcıklar Bas | 57,0 → 65,6 | 67,4 → 76,0 | %37,0 → %23,4 | %29,2 → %17,8 | %69,4 → %61,3 | 174 → 0 |
+
+- Aynı perdeli ardışık nota çiftleri: Bisiklet 73 (36'sı ölçü çizgisini aşıyor, yani OMR'nin kaybettiği bağ adayı), Kızılcıklar 182, 154, 175. Hepsi artık tek birim. OMR modeli bağ bilgisini tahmin ediyor (`out_slurs`) ama `HomrModel` bu çıktıyı kullanmıyor; görüntüden bağ doğrulaması yapılmadı, puanlama aynı perdeli ardışık notaları zaten birleştirdiği için gerekmedi.
+- Hata yakalama (yeni ölçüt: hata birime eklenir): ±25'te 80 c ve üstü %98,5 (538/546), 10 c ölçüm payıyla (≥ 90 c) %99,0 (509/514); ±40'ta %97,8 ve %98,7. Bisiklet'te bütün hata türleri %100. Kaçanlar Kızılcıklar'da: arka plandaki partiler kayıtta doğru perdeyi tutuyor.
+- Ölçer belirsizliği (±100 c kaydırmada ölçülen merkezin beklenenden farkı, std): Bisiklet 1,8–2,1 c (hedef ≤ 5 c), Kızılcıklar Alto 11 c, Bas 24–28 c, Soprano 235–261 c (ölçer arka plandaki partilere kayıyor).
+- Ara denemeler: (1) aykırı ölçüm atılmadan: Bisiklet haksız ceza %2,4 (ölçü 63'teki üç Re3 tek birim; ortadaki notada ölçer bir oktav aşağı kaydı ve birimin ortalamasını çekti). (2) Hata ekleme birimi kullanılırken arka plan kuralı yalnız ilk notaya bakıyordu: hata yakalama %96,9; kural birimin bütün notalarına uygulanınca düzeldi.
+- Kızılcıklar'da haksız ceza ≤ %2 tutmuyor (ENGEL, PROGRESS): Görev 3'teki neden (arka plandaki öbür partiler, arka plan oranı 0,28–0,48) sürüyor. Temiz kayıtta (Bisiklet) şart tutuyor.

@@ -88,15 +88,14 @@
     <string name="parti_kaydi_sec">Parti kaydı seç</string>
     <string name="parti_kaydi_ekle">Parti kaydı ekle</string>
     <string name="parti_kaydi_var">Bu eserde ayrı parti kayıtları var: dinlerken her parti kendi kaydından çalar. Başka bir partinin kaydını da ekleyebilirsin.</string>
-    <string name="parti_kaydi_aciklama">Bir partinin ayrı kaydını seç (ör. yalnız Bas). Uygulama hangi parti olduğunu bulur, kaydı eserin zamanına oturtur; dinlerken o parti gerçek kayıttan çalar.</string>
+    <string name="parti_kaydi_aciklama">Bir partinin ayrı kaydını seç (ör. yalnız Bas). Uygulama hangi parti olduğunu bulur; dinlerken o parti gerçek kayıttan çalar. İlk kayıt kendi hızında çalar, eser onun temposunu izler.</string>
     <string name="parti_kayitlarini_kaldir">Parti kayıtlarını kaldır</string>
     <string name="bolum_partin">Partin</string>
     <string name="bolum_calisma">Çalışma</string>
     <string name="bolum_ses">Ses</string>
     <string name="piyano_esligi_notu">Piyano eşliği de okundu. Söylenecek partiler arasında yer almaz; aşağıdaki Ses bölümünden açıp kısabilirsin.</string>
     <string name="tempo">Tempo</string>
-    <string name="orijinal_tempo">Orijinal tempo</string>
-    <string name="orijinal_tempo_yuzde">Orijinal tempo, %%%1$d hız</string>
+    <string name="kayittaki_tempo_yuzde">Kayıttaki tempo, %%%1$d</string>
     <string name="tempo_yuzde_vurus">%%%1$d, %2$d vuruş/dk</string>
     <string name="kayit_zamanlamasi_notu">Notalar, şerit ve puanlama çalışma sesindeki zamanlamayı izler; yavaşlamalar ve duraklamalar dâhil.</string>
     <string name="bolumler">Bölümler</string>
@@ -107,7 +106,6 @@
     <string name="tolerans_payi">±%1$d cent payı</string>
     <string name="tolerans_rahat">Rahat</string>
     <string name="tolerans_normal">Normal</string>
-    <string name="tolerans_titiz">Titiz</string>
     <string name="kendi_partin">Kendi partin</string>
     <string name="diger_partiler">Diğer partiler</string>
     <string name="piyano_esligi">Piyano eşliği</string>
@@ -162,11 +160,23 @@
 
     <!-- Söyleme ekranı -->
     <string name="pratik_dinliyorsun">Dinliyorsun</string>
-    <string name="pratik_dinliyorsun_tempo">Dinliyorsun, %1$d vuruş/dk</string>
+    <string name="pratik_dinliyorsun_tempo">Dinliyorsun. %1$s</string>
     <string name="pratik_soyluyorsun">Söylüyorsun</string>
-    <string name="pratik_soyluyorsun_tempo">Söylüyorsun, %1$d vuruş/dk</string>
+    <string name="pratik_soyluyorsun_tempo">Söylüyorsun. %1$s</string>
     <string name="pratik_hoparlor">Hoparlör modu. Kendi partin çalmaz.</string>
     <string name="pratik_hoparlor_durum">Hoparlör modu: %1$s. Kendi partin çalmaz.</string>
+    <string name="pratik_esliksiz">Eşliksiz söylüyorsun. Tempo ekrandaki vuruşta.</string>
+    <string name="pratik_esliksiz_tempo">Eşliksiz söylüyorsun. %1$s. Tempo ekrandaki vuruşta.</string>
+    <string name="vurus_metni">Vuruş %1$d / %2$d</string>
+    <string name="vurus_gostergesi">Tempo vuruşu</string>
+    <string name="soyle_soru_baslik">Kulaklık takılı değil</string>
+    <string name="soyle_soru_baslik_belirsiz">Kulaklık takılı mı?</string>
+    <string name="soyle_soru_metni">Uygulama hoparlörden çalarken mikrofon onu da duyar ve puan anlamsız olur. Kulaklık tak ya da eşliksiz söyle: başlangıç notası çalar, sonra uygulama susar. Tempoyu ekrandaki vuruştan izlersin.</string>
+    <string name="kulaklik_tak">Kulaklık tak</string>
+    <string name="esliksiz_soyle">Eşliksiz söyle</string>
+    <string name="esliksiz_akor">Başlangıçta akoru da çal</string>
+    <string name="kulaklik_bekleniyor">Kulaklığı tak. Takınca kendiliğinden başlar. Başlamazsa Başla\'ya bas.</string>
+    <string name="basla">Başla</string>
     <string name="pratik_durum_ekli">%1$s. %2$s</string>
     <string name="pratik_olcu">Ölçü %1$s</string>
     <string name="pratik_bolum">Bölüm %1$s</string>
@@ -334,6 +344,7 @@
     <string name="parti">Parti</string>
     <string name="parti_kaydi_adi">%1$s kaydı</string>
     <string name="parti_kaydi_eklendi">%1$s kaydı eklendi: %2$s</string>
+    <string name="parti_kaydi_eksen">%1$s. Eser artık bu kaydın temposunu izler; kayıt kendi hızında çalar.</string>
 
     <!-- Dosya ve kayıt hataları: ne oldu, ne yapmalı -->
     <string name="kayitta_nota_yok">Kayıtta nota bulunamadı. Daha net ya da daha yüksek sesli bir kayıt dene.</string>

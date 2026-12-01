@@ -75,6 +75,15 @@ class FormDuzenState(val entry: PieceEntry, olcuEtiketleri: List<String>, ilk: c
 
 enum class Mode { LISTEN, SING }
 
+/** Söyleme yolu (K-024): kulaklıkla tam eşlik, eşliksiz (başlangıç notasından sonra sessiz) ya da deneysel hoparlör. */
+enum class SoyleYolu { KULAKLIK, ESLIKSIZ, HOPARLOR }
+
+/**
+ * Kulaklık takılı değilken (ya da anlaşılamadığında) "Söyle"nin sorusu. [bekliyor]: kullanıcı "Kulaklık tak"ı seçti,
+ * kulaklık algılanınca (ya da "Başla"ya basınca) kulaklıklı oturum başlar.
+ */
+class SoyleSorusu(val belirsiz: Boolean) { var bekliyor by mutableStateOf(false) }
+
 /** Çizim için zenginleştirilmiş canlı ölçüm. [shownMidi] oktav katlaması uygulanmış perdedir. */
 data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Grade)
 
@@ -145,6 +154,57 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var newRecord by mutableStateOf(false); private set
 
     private var engine: PracticeEngine? = null
+
+    // --- söyleme yolu seçimi (K-024)
+    var soyleSorusu by mutableStateOf<SoyleSorusu?>(null); private set
+    private val esliksizAyar get() = getApplication<Application>().getSharedPreferences("esliksiz", android.content.Context.MODE_PRIVATE)
+    /** Eşliksiz söylerken başlangıçta akor da çalsın mı (cihazda saklanır). */
+    var esliksizAkor by mutableStateOf(runCatching { esliksizAyar.getBoolean("akor", false) }.getOrDefault(false)); private set
+    fun esliksizAkorAyarla(v: Boolean) { esliksizAkor = v; esliksizAyar.edit().putBoolean("akor", v).apply() }
+    /** Yalnız cihaz testleri: mikrofon yerine enjekte ses. */
+    internal var testMikrofonu: com.notauyumu.studio.audio.MikrofonKaynagi? = null
+
+    /** "Kulaklık tak": kulaklık algılanınca kulaklıklı oturum kendiliğinden başlar. */
+    fun kulaklikTak() {
+        val soru = soyleSorusu ?: return
+        if (kulaklikDurumu() == com.notauyumu.core.KulaklikDurumu.TAKILI) { soyleSecildi(SoyleYolu.KULAKLIK); return }
+        soru.bekliyor = true
+        kulaklikBekle()
+    }
+
+    /** Sorudan seçilen yolla oturumu başlatır ("Eşliksiz söyle" ya da beklerken "Başla"). */
+    fun soyleSecildi(yol: SoyleYolu) {
+        soyleSorusunuKapat()
+        startSession(Mode.SING, yol)
+    }
+
+    fun soyleSorusunuKapat() {
+        soyleSorusu = null
+        bekleyenIzci?.let { izci -> runCatching { sesYoneticisi().unregisterAudioDeviceCallback(izci) } }
+        bekleyenIzci = null
+    }
+
+    private var bekleyenIzci: android.media.AudioDeviceCallback? = null
+
+    private fun kulaklikBekle() {
+        if (bekleyenIzci != null) return
+        val izci = object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(d: Array<out android.media.AudioDeviceInfo>) {
+                if (soyleSorusu?.bekliyor == true && kulaklikDurumu() == com.notauyumu.core.KulaklikDurumu.TAKILI) soyleSecildi(SoyleYolu.KULAKLIK)
+            }
+        }
+        runCatching { sesYoneticisi().registerAudioDeviceCallback(izci, android.os.Handler(android.os.Looper.getMainLooper())) }.onSuccess { bekleyenIzci = izci }
+    }
+
+    /** Söyle'ye basılınca yol: kulaklık takılıysa kulaklıklı; değilse soru gösterilir (null döner). */
+    private fun soyleYolu(): SoyleYolu? {
+        val d = kulaklikDurumu()
+        if (d == com.notauyumu.core.KulaklikDurumu.TAKILI) return SoyleYolu.KULAKLIK
+        if (com.notauyumu.studio.audio.HoparlorDeneysel.acik) return SoyleYolu.HOPARLOR
+        if (screen == Screen.Result) screen = Screen.Piece
+        soyleSorusu = SoyleSorusu(belirsiz = d == com.notauyumu.core.KulaklikDurumu.BELIRSIZ)
+        return null
+    }
     /** Hoparlör modu kalibrasyon durumu (söyleme ekranında gösterilir). */
     val hoparlorDurumu: String? get() = engine?.let { e -> e.hoparlorDurumuKaynak?.let { m(it) } ?: e.hoparlorDurumu }
 
@@ -288,6 +348,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val rep = ilerleme(); library.addPartRecording(p.entry.id, uri, null) { f, l -> rep(f, l) }
                 }
                 p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+                // Görev 4 B: ilk parti kaydı ortak ekseni kurdu; eser o kaydın zamanını izler
+                val (score, yazili) = withContext(Dispatchers.IO) { library.calinacak(p.entry.id) }
+                if (piece === p) {
+                    piece = LoadedPiece(p.entry, score, yazili).also { it.backing = p.backing }
+                    if (range.last > score.measures.size) range = 1..score.measures.size
+                }
+                if (prefs.tempoPercent != 100) updatePrefs(prefs.copy(tempoPercent = 100))
                 message = metin
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
@@ -303,6 +370,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         library.deletePartRecordings(p.entry.id)
         p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+        // Görev 4 B: eser ilk parti kaydının zamanını izliyorduysa notanın kendi zamanına döner
+        val (score, yazili) = library.calinacak(p.entry.id)
+        piece = LoadedPiece(p.entry, score, yazili).also { it.backing = p.backing }
+        if (range.last > score.measures.size) range = 1..score.measures.size
         message = m(R.string.parti_kayitlari_kaldirildi)
     }
 
@@ -372,12 +443,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             busy = true
             try {
-                val raw = withContext(Dispatchers.IO) { library.load(entry.id) }
-                val override = library.baseTempo(entry.id)
-                val yazili = if (override != null && raw.tempoBpm > 0) raw.scaled(override / raw.tempoBpm) else raw
-                // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır
-                val score = yazili.formaGoreAc()
+                // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır (Görev 4 B: parti kaydı eksen
+                // kurduysa o kaydın zamanıyla)
+                val (score, yazili) = withContext(Dispatchers.IO) { library.calinacak(entry.id) }
                 piece = LoadedPiece(entry, score, yazili)
+                // Görev 4 B: kayıtlı eser kayıttaki tempoda, %100 açılır (yavaşlatma ayarı başka eserden kalmasın)
+                if (prefs.tempoPercent != 100 && withContext(Dispatchers.IO) { library.hasRecording(entry.id, yazili) }) updatePrefs(prefs.copy(tempoPercent = 100))
                 val last = library.lastLine(entry.id)
                 lineId = score.voices.firstOrNull { it.id == last }?.id ?: (score.voices.firstOrNull() ?: score.lines.first()).id
                 range = 1..score.measures.size
@@ -405,10 +476,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         piece?.let { library.setLastLine(it.entry.id, id) }
     }
 
+    /** Görev 4 B: hangi tempo ve hızda çalındığı ("Kayıttaki tempo, %100" ya da "%80, 72 vuruş/dk"). */
+    private fun tempoMetni(p: LoadedPiece, yuzde: Int, partiKaydiVar: Boolean): String =
+        if (p.score.fromRecording || partiKaydiVar) m(R.string.kayittaki_tempo_yuzde, yuzde)
+        else m(R.string.tempo_yuzde_vurus, yuzde, (p.score.tempoBpm * yuzde / 100).roundToInt())
+
     /** Notadan okunamayan tempoyu eser için ayarlar (♩/dk). */
     fun setBaseTempo(bpm: Int) {
         val p = piece ?: return
         if (p.score.tempoBpm <= 0) return
+        // Görev 4 B: parti kaydı varsa eser kaydın zamanını izler; tempo elle değişirse kayıtlar eserle kayar
+        if (library.hasPartRecordings(p.entry.id)) return
         val clamped = bpm.coerceIn(30, 240).toDouble()
         library.setBaseTempo(p.entry.id, clamped)
         piece = LoadedPiece(p.entry, p.score.scaled(clamped / p.score.tempoBpm), p.yazili.scaled(clamped / p.yazili.tempoBpm)).also { it.backing = p.backing; it.stretched.putAll(p.stretched) }
@@ -469,14 +547,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun startSession(m: Mode) {
+    fun startSession(m: Mode, secilenYol: SoyleYolu? = null) {
         val p = piece ?: return
+        val yol = if (m == Mode.SING) secilenYol ?: soyleYolu() ?: return else null
         // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
-        val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || headphonesConnected())
+        val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || yol == SoyleYolu.KULAKLIK)
         val pct = prefs.tempoPercent
         val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
         val tuttiGerek = wantsBacking && pct != 100 && p.stretched[pct] == null && library.hasBacking(p.entry.id)
-        val partiGerek = partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null
+        val partiGerek = partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null && yol != SoyleYolu.ESLIKSIZ
         if (tuttiGerek || partiGerek) {
             if (busy) return
             busy = true
@@ -494,14 +573,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: Throwable) {
                     message = m(R.string.yavaslatilamadi)
                 } finally { busy = false }
-                beginSession(m)
+                beginSession(m, yol)
             }
             return
         }
-        beginSession(m)
+        beginSession(m, yol)
     }
 
-    private fun beginSession(m: Mode) {
+    private fun beginSession(m: Mode, yol: SoyleYolu?) {
         val p = piece ?: return
         val line = p.score.lines.firstOrNull { it.id == lineId } ?: return
         stopEngine()
@@ -509,9 +588,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val sLine = scaled.lines.first { it.id == line.id }
         val from = scaled.measures[range.first - 1].startSec
         val until = scaled.measures[range.last - 1].endSec
+        if (m == Mode.SING && yol == SoyleYolu.ESLIKSIZ) {
+            // K-024: yalnız başlangıç notası (istenirse akor), sonra sessizlik; tempo ekranda görsel vuruşla verilir.
+            // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
+            val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
+            val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu)
+            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave),
+                esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
+                .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
+            return
+        }
         // Hoparlörden çalarken mikrofon kendi partini duyup "doğru söylüyorsun" sanmasın: kendi partin kapanır,
         // ön sayımda yalnızca başlangıç notası verilir. Kulaklıkta tam eşlik.
-        val speaker = m == Mode.SING && !headphonesConnected()
+        val speaker = m == Mode.SING && yol == SoyleYolu.HOPARLOR
         val mix = MixSettings(
             ownGain = when { m == Mode.LISTEN -> maxOf(prefs.ownGain, 0.6f); speaker -> 0f; else -> prefs.ownGain },
             othersGain = if (speaker) prefs.othersGain * 0.6f else prefs.othersGain,
@@ -541,14 +630,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Hoparlörle söyleme: kalibrasyon + hedefi bilen değerlendirme (çalan olaylar eser zamanına çevrilir)
         val hoparlor = if (speaker) com.notauyumu.studio.audio.HoparlorAyari(sLine,
             tamDuzen.events.map { it.copy(startSec = it.startSec + tamDuzen.scoreOffsetSec) }, gercekKayit = partiCal.isNotEmpty()) else null
-        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor, partiKayitlari = partiCal)
+        val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor, partiKayitlari = partiCal,
+            mikrofonKaynagi = if (m == Mode.SING) testMikrofonu else null)
         eng.ham = hamMikrofon()
+        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+            .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, partiTum.isNotEmpty()) },
+            yolIzlensin = m == Mode.SING)
+    }
+
+    private fun oturumuBaslat(eng: PracticeEngine, m: Mode, s: SessionView, yolIzlensin: Boolean) {
         engine = eng
-        if (m == Mode.SING) yolIzle(eng)
+        if (yolIzlensin) yolIzle(eng)
         mode = m
         report = null
         newRecord = false
-        session = SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+        session = s
         screen = Screen.Practice
         eng.start()
     }
@@ -856,7 +952,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
         val until = p.score.measures.last().endSec
-        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
         val now = p.score.measures.getOrNull(2)?.startSec?.plus(1.2) ?: 4.0
         ornekOlcumler(p.score, line, now).forEach { s.add(it) }
         s.now = now
@@ -868,7 +964,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
         val until = p.score.measures.last().endSec
-        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
         newRecord = true
         screen = Screen.Result
     }
@@ -883,14 +979,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         am.getProperty(android.media.AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
     }.getOrDefault(false)
 
-    private fun headphonesConnected(): Boolean {
-        val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        val types = mutableSetOf(
-            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
-        )
-        if (android.os.Build.VERSION.SDK_INT >= 31) types += android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
-        return am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in types }
+    private fun sesYoneticisi() = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+
+    /** Kulaklık algılama (K-024): çıkış aygıtlarının türünden; karar çekirdekte (KulaklikAlgilama). */
+    fun kulaklikDurumu(): com.notauyumu.core.KulaklikDurumu = runCatching {
+        com.notauyumu.core.KulaklikAlgilama.durum(sesYoneticisi().getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { cikisTuru(it.type) })
+    }.getOrDefault(com.notauyumu.core.KulaklikDurumu.BELIRSIZ)
+
+    @android.annotation.SuppressLint("InlinedApi") // tür sabitleri derlemede gömülür; eski cihazda o tür hiç gelmez
+    private fun cikisTuru(t: Int): com.notauyumu.core.CikisAygiti = when (t) {
+        android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+        android.media.AudioDeviceInfo.TYPE_TELEPHONY, android.media.AudioDeviceInfo.TYPE_UNKNOWN,
+        android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE, android.media.AudioDeviceInfo.TYPE_REMOTE_SUBMIX -> com.notauyumu.core.CikisAygiti.DAHILI
+        android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> com.notauyumu.core.CikisAygiti.KABLOLU_KULAKLIK
+        android.media.AudioDeviceInfo.TYPE_USB_HEADSET -> com.notauyumu.core.CikisAygiti.USB_KULAKLIK
+        android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLE_HEADSET -> com.notauyumu.core.CikisAygiti.BLUETOOTH_KULAKLIK
+        android.media.AudioDeviceInfo.TYPE_HEARING_AID -> com.notauyumu.core.CikisAygiti.ISITME_CIHAZI
+        android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER -> com.notauyumu.core.CikisAygiti.DIS_HOPARLOR
+        else -> com.notauyumu.core.CikisAygiti.DIGER
     }
 
     private var yolIzci: android.media.AudioDeviceCallback? = null
@@ -916,7 +1022,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         engine?.stop(); engine = null
     }
 
-    override fun onCleared() { stopEngine() }
+    override fun onCleared() { soyleSorusunuKapat(); stopEngine() }
 }
 
 /** Ekranın okuduğu canlı oturum verisi. Yalnızca ana iş parçacığında değiştirilir. */
@@ -929,8 +1035,17 @@ class SessionView(
     val settings: ScoringSettings,
     /** Kulaklık yok: kendi partin çalınmıyor. */
     val speakerMode: Boolean = false,
+    /** Eşliksiz söyle (K-024): başlangıç notasından sonra ses yok, tempo görsel vuruşla. */
+    val esliksiz: Boolean = false,
+    val vuruslar: List<com.notauyumu.core.Esliksiz.Vurus> = emptyList(),
 ) {
+    /** Şu ana kadar gelmiş son vuruş ve üzerinden geçen süre (sn); vuruş yoksa null. */
+    fun vurus(): Pair<com.notauyumu.core.Esliksiz.Vurus, Double>? =
+        com.notauyumu.core.Esliksiz.simdikiVurus(vuruslar, now).takeIf { it >= 0 }?.let { vuruslar[it] to (now - vuruslar[it].t) }
+
     var now: Double = from - countIn
+    /** Görev 4 B: çalışma ekranında gösterilecek tempo ve hız. */
+    var tempoMetni: String = ""
     val raw = ArrayList<PitchSample>()
     val live = ArrayList<LiveSample>()
     /** Nota başına canlı isabet sayacı: (isabet, toplam). Anahtar: chordGroup. */

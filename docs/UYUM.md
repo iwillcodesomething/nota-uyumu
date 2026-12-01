@@ -24,17 +24,17 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Telif ve gizlilik | 17 | 17 | 0 | 0 | 0 | 3 |
 | Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
-| Git ve sürüm süreci | 24 | 23 | 0 | 0 | 1 | 8 |
+| Git ve sürüm süreci | 24 | 24 | 0 | 0 | 0 | 8 |
 | Ölçüm ve iddia | 33 | 30 | 3 | 0 | 0 | 15 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 6 | 0 | 0 | 0 | 3 |
-| Test ve CI | 17 | 16 | 1 | 0 | 0 | 4 |
+| Test ve CI | 17 | 17 | 0 | 0 | 0 | 4 |
 | Belgeler ve raporlama | 22 | 22 | 0 | 0 | 0 | 9 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 39 | 6 | 2 | 3 | 8 |
-| **Toplam** | **217** | **201** | **10** | **2** | **4** | **63** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 40 | 5 | 2 | 3 | 8 |
+| **Toplam** | **217** | **204** | **8** | **2** | **3** | **63** |
 
-Toplam 217 kural: 201 ✓, 10 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -105,7 +105,7 @@ Toplam 217 kural: 201 ✓, 10 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63
 | 45 | `pdf-okuma` dalı incelenir; testleri geçen değişiklikler `main`'e birleştirilir; CI yeşil. | G1 §3 DoD 1 | elle | ✓ | Birleştirmeler 0e38e12, 66ef703, 0b5d4de (PR #1–#3). |
 | 46 | CI imzalı APK'yı GitHub sürümü olarak yayımlar (anahtar yoksa PROGRESS'te talimat). | G1 DoD 6; G2 DoD 8 | CI | ✓ | Sürüm v2.3.124 `NotaUyumu.apk` (01.12.2026 03:12); `android.yml` "GitHub sürümü (main)" + `apksigner verify`. |
 | 47 | Her sürümde Türkçe sürüm notları; uygulama içinde "Yenilikler" ve sürüm numarası. | G2 §4.7 | CI | ✓ | `android.yml` `body_path: app/src/main/assets/yenilikler.txt`; 1ab1f81, 0948060 (web aynı metin). |
-| 48 | Görev 3 kapanışı: PR → CI yeşil → `main` → imzalı APK + web + Türkçe sürüm notları ("Yenilikler" dahil). | G3 §8.3; G3E §8.6 | CI | açık | PROGRESS "Sıradaki adımlar" 5. |
+| 48 | Görev 3 kapanışı: PR → CI yeşil → `main` → imzalı APK + web + Türkçe sürüm notları ("Yenilikler" dahil). | G3 §8.3; G3E §8.6 | CI | ✓ | PROGRESS "Sıradaki adımlar" 5. PR #8 → main (a67db52); CI 46699454700 yeşil; imzalı APK v2.4.211 (Latest, Yenilikler sürüm notunda); web yayımlandı |
 | 49 | Önizleme APK yalnız uyum kontrolü CI'da yeşilken yayımlanır. | UG §5 | CI (uyum adımı APK adımından önce) | ✓ | Uyum adımı CI'da yok (#120). CI: build işi uyum işine bağlı (needs: uyum); önizleme deneme.159 uyum yeşilken yayımlandı. Düzeltildi: 452c3d3. |
 | 50 | Ölçütü değiştiren her commit mesajında değişim önce → sonra yazılır. | G3E §1.1; UG §3 Süreç | uyum_kontrol: surec | ✓ | Var: 0a374e5, 1d1ed00, 2c134b8, 39a5976 (yalnız son değer). Yok: 6dd1336 (yalnız "44/45"), a6a4d95, 2038b4e. uyum_kontrol: surec son.json'u değiştiren commit mesajında → arar (CI'da UYUM_ESKI ile). Düzeltildi: 2a1ec16. |
 | 51 | Ölçümle iyileşmeyen değişiklik geri alınır. | G2 §6.6; G2E3 §3.3; G3 giriş | elle (commit mesajı + ölçüm) | ✓ | 0a374e5 ("etkisiz, alınmadı"); 4ed1116 ENGEL kayıtları (denemeler geri alındı). |
@@ -210,7 +210,7 @@ Toplam 217 kural: 201 ✓, 10 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63
 | 130 | Hoparlör için sentetik test seti ve hata enjeksiyonu (±20/50/100 cent, yarım ses, yanlış nota, oktav, geç giriş). | G2E §2.7a–b | test | ✓ | `core/src/jvmTest/.../HoparlorDeneyi.kt`; 7065aad. |
 | 131 | Gerçek dosyalar yoksa CI sentetik testlerle devam eder; gerçek ölçüm yereldedir. | G2 §1.5 | CI | ✓ | `tam_olcum.sh` `testdata-ozel` yoksa çıkar; CI yalnız sentetik. |
 | 132 | Gerçek koro senaryoları için ek testler: form, parti ve kayıt değiştirme, eski paket, çok eserli paket, yarıda kapatma (emülatör + Playwright Chromium/WebKit). | G3 §6.2 | CI | ✓ | PROGRESS "Sıradaki adımlar". Var: form (web), eski .nuk paket, bozuk paket, XSS, büyük yazı, durumlar. Eksik: çok eserli paket, uygulama kapatılıp açılması (Android). Web: form, eski .nuk, bozuk paket, XSS, büyük yazı, durumlar, çok eserli paket + yeniden açma + yenileme (masaüstü, telefon; CI'da WebKit). Emülatör t17: çok eserli paket, uygulama kapatılıp açılınca kitaplık, son parti, tempo kalır (CI 46688855781, 353a9c6) |
-| 133 | Yayın sonrası duman testi CI'da: sayfa 200, manifest, service worker, örnek paket açılıyor. | G3 §5.3; G3E §5.2 | CI | kısmi | `android.yml` `pages` işi duman testi (74dbf78: 200, manifest, `sw.js`); `main`'de henüz çalışmadı; "örnek paket açılıyor" denetimi yok. Duman testi ornek.nuk'u da denetler; ilk main yayınından sonra sonucu yazılacak. |
+| 133 | Yayın sonrası duman testi CI'da: sayfa 200, manifest, service worker, örnek paket açılıyor. | G3 §5.3; G3E §5.2 | CI | ✓ | `android.yml` `pages` işi duman testi (74dbf78: 200, manifest, `sw.js`); `main`'de henüz çalışmadı; "örnek paket açılıyor" denetimi yok. Duman testi ornek.nuk'u da denetler; ilk main yayınından sonra sonucu yazılacak. main'de pages işi duman testi: sayfa, manifest, sw.js, ornek.nuk → 200 (CI 46699454700) |
 | 134 | Yayın iş akışına `workflow_dispatch`. | G3E §5.2 | CI | ✓ | `android.yml` `on: workflow_dispatch`. |
 | 135 | `PUANLAMA.md` sözleşmesi testlere bağlanır. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:113` sınıfları PUANLAMA'ya göre (yalnız yerel, gerçek kayıt). CI'da 35/80 cent sınırlarını ve oktav varsayılanını sınayan birim testi yok. PuanlamaSozlesmesiTest (6 test, mutasyonla kırmızı doğrulandı). Düzeltildi: d988d04. |
 | 136 | iOS dikkat noktaları (dokunuşla ses başlatma, mikrofon izni, kulaklık, gecikme) test edilir ve belgelenir. | G1 §2D | elle + WebKit | ✓ | `docs/CIHAZ-KONTROL.md` "iOS dikkat noktaları"; WebKit testleri; gerçek iPhone denemesi yok (B9). CIHAZ-TESTI-20DK §4: Mac Safari + iOS Simülatörü adımları ve sınırları; CIHAZ-KONTROL iOS dikkat noktaları. Düzeltildi: 5aaa940. |
@@ -270,7 +270,7 @@ Toplam 217 kural: 201 ✓, 10 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63
 | 175 | Web oynatıcı ilk açılıştan sonra çevrimdışı çalışır, ana ekrana eklenir. | G1 §2D, DoD 4 | Playwright | ✓ | `oynatici.spec.ts:83`; K-009. |
 | 176 | `core`'un platformdan bağımsız kısmı KMP (`jvm` + `js`); ONNX kısımları `jvmMain`. | G1 §2D | derleme | ✓ | K-005 (MusicXmlParser JVM'de kaldı, gerekçeli). |
 | 177 | Web arayüzü TypeScript + Vite + Web Audio (AudioWorklet); karar ve gerekçe `KARARLAR.md`'de. | G1 §2D | elle | ✓ | K-007; `web/src/mic-worklet.js`. |
-| 178 | Web oynatıcı GitHub Pages'te HTTPS üzerinden canlı. | G1 DoD 6; G3 §5; G3E DoD 9 | duman testi | kısmi | 8fafe3e çalışmasında `pages` işi başarılı; sayfanın açıldığı bu ortamdan doğrulanamadı (ağ kısıtı); duman testi `main`'de çalışmadı. PROGRESS DoD 9. |
+| 178 | Web oynatıcı GitHub Pages'te HTTPS üzerinden canlı. | G1 DoD 6; G3 §5; G3E DoD 9 | duman testi | ✓ | 8fafe3e çalışmasında `pages` işi başarılı; sayfanın açıldığı bu ortamdan doğrulanamadı (ağ kısıtı); duman testi `main`'de çalışmadı. PROGRESS DoD 9. https://iwillcodesomething.github.io/nota-uyumu/ HTTPS 200, main'den yayımlandı (CI 46699454700, duman testi) |
 | 179 | iPhone Safari'de paket açma, dinleme, söyleme, puan, zor ölçüler, kart, çevrimdışı, ana ekran. | G1 DoD 4 | gerçek cihaz | açık | iPhone yok (B9); yerine Mac Safari + iOS Simülatörü (G3E §6). |
 | 180 | Piyano porteleri ses partisiyle karışmaz, ayrı "eşlik" olarak okunur; porte rolü sınıflandırıcısı ve tutarlı eşleme. | G2 §2 | ölçüm | ✓ | K-011; `GERCEK-TEST-SONUCLARI.md` "Fazla ses partisi" 0. |
 | 181 | Düzeltme ekranında porte rolü tek dokunuşla değişir; eşlik isteğe bağlı çalar, puana girmez. | G2 §2.5–2.6 | test | ✓ | 36c2537 (piyano rolü); `CommonCoreTest.accompanimentRoleIsNotSungAndPlaysAtItsOwnLevel`. |

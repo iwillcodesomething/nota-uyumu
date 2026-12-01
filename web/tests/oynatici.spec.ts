@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { cokEserliPaket, kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, testNotasi, testPaketi } from './yardimci'
+import { cokEserliPaket, deneyselHoparlor, kayitliTestPaketi, partiKayitliTestPaketi, sahteMikrofon, soyle, testNotasi, testPaketi } from './yardimci'
 
 async function paketAc(page: import('@playwright/test').Page) {
   await page.goto('./')
@@ -56,7 +56,7 @@ test('doğru söyleyen sahte mikrofon yüksek puan alır; sonuç kartı paylaş�
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await soyle(page)
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeGreaterThanOrEqual(80)
@@ -72,7 +72,7 @@ test('yanlış perdeden söyleyen sahte mikrofon düşük puan alır ve zor öl�
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await soyle(page)
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeLessThan(30)
@@ -118,7 +118,7 @@ test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı 
   await expect(page.locator('dialog')).toContainText('Piyanolu partisyonlar')
   await page.locator('dialog').getByRole('button', { name: 'Kapat' }).click()
   await page.getByRole('link', { name: 'sorun bildir' }).click()
-  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.4.0')
+  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.5.0')
   await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
 })
 
@@ -224,6 +224,7 @@ async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: nu
 
 for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 0, 'yuksek'], ['yarım ses kayan düşük puan alır', 1, 'dusuk']] as const) {
   test(`hoparlör modu (kulaklık yok): korist ${ad}`, async ({ page }) => {
+    await deneyselHoparlor(page)
     await hoparlorluOda(page, kaydirma)
     await paketAc(page)
     await page.getByRole('radio', { name: /Bas/ }).click()
@@ -240,7 +241,8 @@ for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 
   })
 }
 
-test('söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
+test('deneysel hoparlör modu: söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
+  await deneyselHoparlor(page)
   await hoparlorluOda(page, 0)
   await paketAc(page)
   await page.getByRole('radio', { name: /Bas/ }).click()
@@ -252,7 +254,7 @@ test('söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu otu
   await expect(page.getByText('Ses yolu değişti: puan için baştan başlat')).toBeVisible()
 })
 
-test('ayrı parti kayıtları: dinlerken her parti kendi kaydından, hoparlörle söylerken kendi kaydın hariç çalar', async ({ page }) => {
+test('ayrı parti kayıtları: dinlerken her parti kendi kaydından çalar, eşliksiz söylerken hiçbiri çalmaz', async ({ page }) => {
   await sahteMikrofon(page, 0)
   await page.goto('./')
   await page.locator('#paket-sec').setInputFiles({ name: 'p.notauyumu', mimeType: 'application/octet-stream', buffer: partiKayitliTestPaketi() })
@@ -263,12 +265,10 @@ test('ayrı parti kayıtları: dinlerken her parti kendi kaydından, hoparlörle
   await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari?.slice().sort())).toEqual(['p0-v1', 'p1-v1'])
   await page.getByRole('button', { name: 'Durdur', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
-  // Kulaklık yok (hoparlör modu): kendi partinin (Bas) kaydı çalmaz
+  // Kulaklık yok, eşliksiz söyle (K-024): hiçbir kayıt çalmaz, yalnız başlangıç notası
   await page.evaluate(() => { (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari = undefined })
-  const kulaklik = page.locator('#kulaklik')
-  if (await kulaklik.isChecked()) await kulaklik.uncheck()
-  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari), { timeout: 15_000 }).toEqual(['p0-v1'])
+  await soyle(page, 'esliksiz')
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari), { timeout: 15_000 }).toEqual([])
 })
 
 test('form: tekrar ve dolaplar gösterilir, puanlama çalınma sırasıyla yapılır', async ({ page }) => {
@@ -288,7 +288,7 @@ test('form: tekrar ve dolaplar gösterilir, puanlama çalınma sırasıyla yapı
   await expect(page.locator('#son option')).toHaveCount(5)
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
-  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await soyle(page)
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeGreaterThanOrEqual(80)

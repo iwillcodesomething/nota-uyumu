@@ -1,7 +1,34 @@
-# PROGRESS — Görev 3: tekrarlı eserler, kayıt hizalaması, kalan açıklar
+# PROGRESS — Görev 4: gerçek cihaz geri bildirimi (v2.5)
 
 > Hiç bağlamı olmayan yeni bir oturum yalnızca bu dosyayı okuyarak devam edebilmelidir.
-> Görev tanımı: `docs/GOREV-3.md` + `docs/GOREV-3-EK.md` (çakışmada EK geçerli; çalışma sırası EK §8) (önceki görevlerin kuralları geçerli: `docs/GOREV.md`, `GOREV-2.md`, `GOREV-2-EK.md`, `GOREV-2-EK3.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`.
+> Görev tanımı: `docs/GOREV-4.md` (önceki görevlerin kuralları geçerli: `docs/GOREV*.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`. Çıkış noktası: `main` = v2.4.211.
+> Ekrem'in ek kuralları (01.12): (1) uyum + testler yeşilse PR'ı kendin birleştir; (2) Eşliksiz söyle önce JVM/birim testleriyle, emülatör testi yalnız birleştirmeden önce bir kez; (3) haksız ceza ≤ %2 temiz kayıtta (Bisiklet Bas) şart, Kızılcıklar ayrı raporlanır, tutmazsa ENGEL ve devam.
+
+## Definition of Done (v2.5, `docs/GOREV-4.md` §3)
+
+| # | Ölçüt | Hedef | Başlangıç (v2.4.211) | Son | Durum |
+|---|---|---|---|---|---|
+| 1 | Varsayılan tolerans | ±25 c, nota düzeyinde merkez perde; ≥ 80 c hiçbir ayarda yeşil değil | ±35 c, nota nota medyan | ±25 c varsayılan, ±40 "Rahat"; birim düzeyinde merkez perde (geçiş ve aykırı ölçüm atılır, vibrato ortalanır); ≥ 80 c hiçbir ayarda yeşil değil (`PuanlamaBirimTest`); ölçer belirsizliği Bisiklet std 2,1 c | ✓ |
+| 2 | Haksız ceza (±25, doğrulanmış notalar) | ≤ %2 (Bisiklet şart; Kızılcıklar ayrı) | Bisiklet %1,6; Kızılcıklar %11,2 / %35,8 / %37,0 | Bisiklet %0,0; Kızılcıklar Alto %3,4, Soprano %27,6, Bas %23,4 | ✓ Bisiklet; Kızılcıklar ENGEL |
+| 3 | Hata yakalama (≥ 80 c) | ≥ %99 (10 c ölçüm payı kabul edildi) | %98,9; payla %99,5 | %98,7; payla %99,0 | ✓ |
+| 4 | Bölünmüş nota | bağlı ve aynı perdeli legato tek; önce/sonra sayısı | Bisiklet 73, Kızılcıklar 182 / 154 / 174 ayrı puanlanıyordu | hepsi 0 (tek birim) | ✓ |
+| 5 | Tempo / hız | kayıt ile %100 çalma ±%1; kayıtlı eserde "Orijinal tempo, %100" görünür | parti kaydı Kızılcıklar ×0,677 hızda | Kızılcıklar 124,40 / 124,48 sn, Bisiklet 160,81 / 161,11 sn; "Kayıttaki tempo, %100" eser ve çalışma ekranında | ✓ (emülatör: CI) |
+| 6 | Hoparlör | puanlama kapalı; "Eşliksiz söyle" Android + web, testli | hoparlörle puan açık | K-024; Eşliksiz söyle (JVM `EsliksizTest`, Playwright `esliksiz.spec.ts`, emülatör t18) | ✓ |
+| 7 | KVKK onayı | web'de çalışır ve testli | yok | `web/src/onay.ts`, `onay.spec.ts` (10 test) | ✓ |
+| 8 | Sürüm | uyum + testler yeşil → PR → main → v2.5 APK + web + duman testi | — | sürüyor | açık |
+
+- **ENGEL (DoD 2, Kızılcıklar ≤ %2):** Kızılcıklar kayıtlarında öbür partiler arka planda duyuluyor (arka plan oranı 0,28–0,48; temiz Bisiklet 0,16). Ölçer bu seslere kayıyor (ölçer belirsizliği Alto 11 c, Bas 24–28 c, Soprano 235–261 c; Bisiklet 2 c). Denemeler: (1) birim puanlaması ve merkez perde, %35,8 → %27,6 (Soprano); (2) aykırı ölçüm atma; (3) ±40 toleransı, Soprano yine %26,8. Gereken: arka plansız parti kayıtları (`docs/SONRAKI-ADIMLAR.md` 1).
+
+## İş dağılımı (§1)
+
+- A — puanlama (ana oturum): `Scoring.kt`, `Pitch*.kt`, `Yin.kt`, OMR bağ çıktısı, tolerans ayarı, `PUANLAMA.md`.
+- B — "çok yavaş" (alt ajan, worktree): tempo haritası, oynatma, zaman esnetme, `Library.importAligned`, tempo göstergesi.
+- C — Eşliksiz söyle (alt ajan, worktree): söyleme ekranı ve oturum akışı, hoparlör bayrağı (K-024), `HOPARLOR.md`.
+- D — KVKK onayı + belgeler (alt ajan, worktree): web onay bileşeni, kılavuzlar, Yenilikler.
+
+## Aktif iş
+
+- A, B, C ve D birleştirildi (6beb9d3, 2bd1005, 6e734f8). Tam ölçüm yapıldı; gerilemeler gerekçeli (`gerileme-kabul.json`). Sırada: CI yeşil → PR → main → v2.5.
 
 ## Oturum başlangıcı (her yeni oturumda)
 
@@ -11,7 +38,8 @@
 3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
 4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
-## Definition of Done (Görev 3 + EK, `docs/GOREV-3-EK.md` §7)
+## Görev 3 ölçüm tablosu (otomatik, son durum)
+
 
 > Bu tablo `scripts/durum_tablosu.py` ile `docs/olcumler/son.json`'dan üretilir (EK §1.1); elle düzenlenmez. Tam ölçüm: `scripts/tam_olcum.sh`. Uyum: `scripts/uyum_kontrol.sh`.
 
@@ -20,18 +48,18 @@
 |---|---|---|---|---|---|
 | 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | Doğru okunan işaret: 97,8 %; Fazladan okunan işaret: 0 işaret | Doğru okunan işaret: 97,8 %; Fazladan okunan işaret: 0 işaret | ✓ |
 | 2 | Ölçü yolu örtüşmesi | ≥ %98 | En düşük ölçü yolu örtüşmesi: 98,5 % (belirsiz: 7/10 kayıtta doğru yol var) | En düşük ölçü yolu örtüşmesi: 98,5 % | ✓ |
-| 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 59,9 puan; Kızılcıklar, Bas: 66,7 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 60,8 puan; Kızılcıklar, Bas: 66,7 puan | ✗ |
-| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | Yakalanan hata: 98,4 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): — | Yakalanan hata: 98,9 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): 99,5 % | ✗ |
-| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | Sınır sapması gösterimi (10 cent payla, 45–70 c): —; Sarı ya da kırmızı gösterilen sınır sapması: 92,5 % | Sınır sapması gösterimi (10 cent payla, 45–70 c): 99,7 %; Sarı ya da kırmızı gösterilen sınır sapması: 91,9 % | ✓ |
+| 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | Bisiklet, Bas: 99,5 puan; Kızılcıklar, Alto: 89,8 puan; Kızılcıklar, Soprano: 59,9 puan; Kızılcıklar, Bas: 66,7 puan | Bisiklet, Bas: 99,9 puan; Kızılcıklar, Alto: 92 puan; Kızılcıklar, Soprano: 61,1 puan; Kızılcıklar, Bas: 65,6 puan | ✗ |
+| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | Yakalanan hata: 98,4 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): — | Yakalanan hata: 98,7 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): 99 % | ✗ |
+| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | Sınır sapması gösterimi (10 cent payla, 45–70 c): —; Sarı ya da kırmızı gösterilen sınır sapması: 92,5 % | Sınır sapması gösterimi (10 cent payla, 45–70 c): 100 %; Sarı ya da kırmızı gösterilen sınır sapması: 94,5 % | ✓ |
 | 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, ortanca hata: 318,4 ms [güven aralığı 245–409] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 942,6 ms [güven aralığı 918–975] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 51,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 249,5 ms [güven aralığı 206–293] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 937,7 ms [güven aralığı 906–968] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 46,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 6 kayıt | Tek parti, ortanca hata: 31,6 ms [güven aralığı 28–38] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 197,9 ms [güven aralığı 162–298] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 3,54 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 9,6 ms [güven aralığı 8–12] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 314,6 ms [güven aralığı 219–338] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 5,42 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 9 kayıt | ✗ doğru veri yöntemi henüz güvenilir değil (PROGRESS Aktif iş) |
 | 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | jentends_tempo_sicrama: —; jentends_oktav_ikizi: — | jentends_tempo_sicrama: 14 sıçrama; jentends_oktav_ikizi: 0 kayıt (soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)) | ✗ notada olmayan ses açıklandı (OMR hatası; kalan hizalama ±0,2 sn); oktav ikizi ve sıçrama 0 tutmadı (PROGRESS Aktif iş) |
-| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | En kötü haksız ceza: 100 %; En kötü hata kaçırma: 4,8 %; En düşük kapsama: 37,4 %; En büyük puan farkı: 44,3 puan | En kötü haksız ceza: 2,7 %; En kötü hata kaçırma: 0 %; En düşük kapsama: 92,2 %; En büyük puan farkı: 1,4 puan | ✗ gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL |
+| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | En kötü haksız ceza: 100 %; En kötü hata kaçırma: 4,8 %; En düşük kapsama: 37,4 %; En büyük puan farkı: 44,3 puan | En kötü haksız ceza: 0 %; En kötü hata kaçırma: 23,1 %; En düşük kapsama: 68,8 %; En büyük puan farkı: 0,2 puan | ✗ gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL |
 | 8 | Hizalama güveni | yanlış hizalının ≤ %1'i güvenilir | Yanlış hizalanıp güvenilir sayılan ölçü: —; Güvenilir sayılan ölçü: — | Yanlış hizalanıp güvenilir sayılan ölçü: 0,52 % (belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir); Güvenilir sayılan ölçü: 74,2 % | ✗ ✓ ürün davranışı (gri, puan dışı, oran, öneri) |
 | 9 | Web oynatıcı | canlı + duman testi | — | yayın günlüğü başarılı (8fafe3e); duman testi main'e birleştirmede çalışacak | ✗ |
 | 10 | Gerileme | tam_olcum.sh yeşil, tablo otomatik | — | tam_olcum.sh birleştirme sonrası çalıştı; gerileme yok (kabul edilenler gerekçeli) | ✗ |
 | 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 | — | PUANLAMA, CIHAZ-TESTI-20DK, kılavuzlar, GIZLILIK-PLANI yazıldı; sürüm notları ve E3 raporu birleştirmede | ✗ |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 353a9c6 (2026-12-01)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 7b8ac6c (2026-12-01)._
 <!-- DOD-SON -->
 
 ## Tamamlandı (önceki görevler, özet)
@@ -40,7 +68,7 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 353a9c6 (2026-12-01)._
 - **Görev 2 + Ek görev 1–2** (PR #6; v2.3.100): piyanolu partisyonlar (koro doğruluğu ≥ %97,7, piyano karışması 0), tempo haritası, perde bozulmadan yavaşlatma, tasarım, `.notauyumu` uzantısı, hoparlörle puanlama (`docs/HOPARLOR.md`, K-017).
 - **Ek görev 3** (PR #7; v2.3.124): kayıt tanıma ve özeti, ayrı parti kayıtları, gerçek kayıtla ölçümler (`docs/GERCEK-TEST-SONUCLARI.md`). Açık kalanlar bu görevin konusu.
 
-## Aktif iş
+## Aktif iş (Görev 3, kapandı)
 
 **UYUM DENETİMİ** (`docs/UYUM-GOREVI.md`, zorunlu, önizleme APK'dan önce): kural envanteri `docs/UYUM.md`, skill çalıştırma kayıtları `docs/SKILLS.md`, `scripts/uyum_kontrol.sh` (CI'da zorunlu). Ardından EK §8 sırası.
 
@@ -58,7 +86,7 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 353a9c6 (2026-12-01)._
 - Tempo kuyruğu (§1.2): büyük hatalı (> 300 ms) notalarda notanın perdesi hangi anda baskın diye bakıldı: tek partili kayıtlarda 71 notanın 38'inde yalnız uygulamanın zamanında, 4'ünde yalnız doğru cevapta. Kuyruğun çoğu **doğru cevap yönteminin** hatasıydı. İki düzeltme: (1) aynı perdeli komşu nota bütün duyulan partilerde (ve bir oktav pesteki notalarda) aranır; (2) aday, girişinden sonra notanın perdesi komşu perdelerden baskın değilse kabul edilmez. Sonuç: tek parti medyan 42,8 → 31,6 ms, %95 528,5 → 197,9 ms, kaçırma %11,6 → 3,5; tutti medyan 55 → 9,6, %95 749,5 → 314,6, kaçırma %21,3 → 5,4. Bedeli: doğru cevaplı nota ~1750 → 1192 (150'nin altında kalan kayıt 6 → 9) ve yalnız perdesi baskın notalar ölçülüyor (seçim yanlılığı olabilir). Kalan büyük hataların yaklaşık yarısında perde yalnız doğru cevapta baskın: bunlar uygulamanın gerçek zamanlama hatası. Tempo hâlâ "belirsiz".
 - Puanlama kümesine soprano-tenor kaydı girdi (artık tek parti, notada olmayan ses < %12): 85,1 puan, PDF ile doğrulanmadı. Toplu hata yakalama bu yüzden 98,4 → 96,8 görünüyor; önceki 4 kayıtla: hata %98,8, oktav %99,4 (birlikte %98,9), sınır %92,4. Kızılcık puan: Alto 89,8, Soprano 59,9 → 60,8, Bas 66,7. Hoparlör bu dalda yeniden ölçülmedi.
 
-## Sıradaki adımlar (EK §8)
+## Sıradaki adımlar (Görev 3 EK §8, kapandı)
 
 1. §1 ölçüm altyapısı → "G3-EK başlangıç" ölçümü.
 2. §3 Kızılcıklar + §2.1 güven puanı.

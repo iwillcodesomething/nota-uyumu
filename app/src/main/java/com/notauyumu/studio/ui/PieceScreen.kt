@@ -146,11 +146,12 @@ fun PieceScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
 
-            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL) {
-                Text(
-                    stringResource(R.string.omr_notu),
-                    style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
-                )
+            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL) Text(
+                stringResource(R.string.omr_notu),
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+            )
+            // Görev 4 B: parti kaydı eklenmiş eserde tempo kayıttan gelir; elle değiştirilemez
+            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL && !partiVar) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.notadaki_tempo), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val bpm = score.tempoBpm.roundToInt()
@@ -233,7 +234,9 @@ fun PieceScreen(vm: AppViewModel) {
             SectionLabel(stringResource(R.string.bolum_calisma))
             SettingCard(Modifier.fillMaxWidth()) {
                 val bpm = (score.tempoBpm * p.tempoPercent / 100).roundToInt()
-                LabeledValue(stringResource(R.string.tempo), if (rec) (if (p.tempoPercent == 100) stringResource(R.string.orijinal_tempo) else stringResource(R.string.orijinal_tempo_yuzde, p.tempoPercent)) else stringResource(R.string.tempo_yuzde_vurus, p.tempoPercent, bpm))
+                // Görev 4 B: hangi tempo ve hızda çalındığı açıkça ("Kayıttaki tempo, %100")
+                LabeledValue(stringResource(R.string.tempo), if (rec || partiVar) stringResource(R.string.kayittaki_tempo_yuzde, p.tempoPercent) else stringResource(R.string.tempo_yuzde_vurus, p.tempoPercent, bpm))
+                if (partiVar && !rec && p.tempoPercent != 100) Text(stringResource(R.string.kayit_yavaslar, p.tempoPercent), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 if (rec) Text(stringResource(R.string.kayit_zamanlamasi_notu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 Slider(
                     value = p.tempoPercent.toFloat(), onValueChange = { vm.updatePrefs(p.copy(tempoPercent = (it / 5).roundToInt() * 5)) },
@@ -253,7 +256,7 @@ fun PieceScreen(vm: AppViewModel) {
                     )
                 }
                 LabeledValue(stringResource(R.string.degerlendirme), stringResource(R.string.tolerans_payi, p.toleranceCents))
-                val options = listOf(50 to stringResource(R.string.tolerans_rahat), 35 to stringResource(R.string.tolerans_normal), 20 to stringResource(R.string.tolerans_titiz))
+                val options = listOf(25 to stringResource(R.string.tolerans_normal), 40 to stringResource(R.string.tolerans_rahat))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (c, label) ->
                         SegmentedButton(
@@ -318,6 +321,8 @@ fun PieceScreen(vm: AppViewModel) {
         }
     }
 
+    vm.soyleSorusu?.let { SoyleSorusuDialog(vm, it) }
+
     if (showShare) ShareDialog(vm, piece.entry, onDismiss = { showShare = false })
 
     if (confirmDelete) AlertDialog(
@@ -326,6 +331,41 @@ fun PieceScreen(vm: AppViewModel) {
         text = { Text(stringResource(R.string.silme_metni, score.title)) },
         confirmButton = { TextButton(onClick = { confirmDelete = false; vm.deletePiece(piece.entry) }) { Text(stringResource(R.string.sil), color = Palette.Miss) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.vazgec)) } },
+    )
+}
+
+/**
+ * K-024: kulaklık takılı değilken (ya da anlaşılamadığında) Söyle iki yol sunar: kulaklık tak (algılanınca başlar)
+ * ya da eşliksiz söyle (başlangıç notası, sonra sessizlik ve görsel vuruş).
+ */
+@Composable
+private fun SoyleSorusuDialog(vm: AppViewModel, soru: SoyleSorusu) {
+    AlertDialog(
+        onDismissRequest = vm::soyleSorusunuKapat,
+        title = { Text(stringResource(if (soru.belirsiz) R.string.soyle_soru_baslik_belirsiz else R.string.soyle_soru_baslik)) },
+        text = {
+            Column {
+                Text(stringResource(if (soru.bekliyor) R.string.kulaklik_bekleniyor else R.string.soyle_soru_metni), style = MaterialTheme.typography.bodyLarge)
+                if (!soru.bekliyor) {
+                    Spacer(Modifier.height(8.dp))
+                    SwitchRow(stringResource(R.string.esliksiz_akor), vm.esliksizAkor) { vm.esliksizAkorAyarla(it) }
+                }
+            }
+        },
+        confirmButton = {
+            if (soru.bekliyor) Button(
+                onClick = { vm.soyleSecildi(SoyleYolu.KULAKLIK) }, modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+            ) { Text(stringResource(R.string.basla)) }
+            else Button(
+                onClick = { vm.soyleSecildi(SoyleYolu.ESLIKSIZ) }, modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+            ) { Text(stringResource(R.string.esliksiz_soyle)) }
+        },
+        dismissButton = {
+            if (soru.bekliyor) TextButton(onClick = vm::soyleSorusunuKapat, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.vazgec)) }
+            else OutlinedButton(onClick = vm::kulaklikTak, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.kulaklik_tak)) }
+        },
     )
 }
 

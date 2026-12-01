@@ -1,7 +1,7 @@
 // Mutsuz yol durumları (audit-ui-states): depolama kapalı, uzun ad taşması, hazırlık sırasında çift dokunuş,
 // mikrofon yok, çevrimdışı örnek eser.
 import { expect, test } from '@playwright/test'
-import { testNotasi, testPaketi } from './yardimci'
+import { soyle, testNotasi, testPaketi } from './yardimci'
 
 test('depolama (IndexedDB) kapalıysa kitaplık boş kalmaz, ne yapılacağı yazar', async ({ page }) => {
   await page.addInitScript(() => {
@@ -32,7 +32,7 @@ test('mikrofon yoksa söyleme başlamaz, ne yapılacağı yazar ve düğmeler ye
   })
   await page.goto('./')
   await page.locator('#paket-sec').setInputFiles({ name: 'T.notauyumu', mimeType: '', buffer: testPaketi() })
-  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await soyle(page)
   await expect(page.locator('#bildirim')).toContainText('Mikrofon bulunamadı')
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
   await expect(page.getByRole('button', { name: 'Söyle', exact: true })).toBeEnabled()

@@ -32,6 +32,18 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class HoparlorAyari(val parti: VoiceLine, val calan: List<SynthEvent>, val gercekKayit: Boolean = false)
 
 /**
+ * K-024: hoparlörle puanlama deneysel. Varsayılan kapalı ve arayüzde yok; kod (kalibrasyon, hedefli değerlendirme)
+ * ölçüm ve deney için durur. Açıkken kulaklık takılı değilse eski hoparlör modu kullanılır.
+ */
+object HoparlorDeneysel { @Volatile var acik: Boolean = false }
+
+/**
+ * Mikrofon yerine ses veren kaynak (yalnız cihaz testleri: enjekte ses). [oku] 44,1 kHz tek kanal 16 bit örnekleri
+ * [buf]'a yazar ve gerçek zamanda bekler; [eserZamani] o anki eser saniyesidir (çalan sesle aynı saat).
+ */
+fun interface MikrofonKaynagi { fun oku(buf: ShortArray, off: Int, n: Int, eserZamani: Double): Int }
+
+/**
  * Bir çalışma oturumu: sentezlenmiş eşliği çalar, istenirse aynı anda mikrofonu dinler.
  *
  * Saat kaynağı AudioTrack'in oynatma kafasıdır; mikrofon ölçümleri bu saate göre
@@ -49,6 +61,8 @@ class PracticeEngine(
     private val hoparlor: HoparlorAyari? = null,
     /** Ek görev 3 §4: ayrı parti kayıtları (her biri kendi ses düzeyiyle). */
     private val partiKayitlari: List<BackingTrack> = emptyList(),
+    /** Verilirse mikrofon yerine bu kaynak dinlenir (cihaz testi). */
+    private val mikrofonKaynagi: MikrofonKaynagi? = null,
 ) {
     companion object {
         const val OUT_RATE = 44100
@@ -230,10 +244,11 @@ class PracticeEngine(
     private fun micLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val minBuf = AudioRecord.getMinBufferSize(IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val rec = try {
+        val enjekte = mikrofonKaynagi
+        val rec = if (enjekte != null) null else try {
             AudioRecord(if (sweep != null && ham) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION, IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
         } catch (e: Exception) { null }
-        if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
+        if (enjekte == null && (rec == null || rec.state != AudioRecord.STATE_INITIALIZED)) {
             failure = R.string.mikrofon_acilamadi
             rec?.release()
             return
@@ -244,11 +259,11 @@ class PracticeEngine(
         val window = FloatArray(WINDOW)
         val windowSec = WINDOW.toDouble() / ANALYSIS_RATE
         try {
-            rec.startRecording()
+            rec?.startRecording()
             while (running && !finished) {
                 var got = 0
                 while (got < raw.size && running) {
-                    val r = rec.read(raw, got, raw.size - got)
+                    val r = enjekte?.oku(raw, got, raw.size - got, scoreTimeSec()) ?: rec!!.read(raw, got, raw.size - got)
                     if (r <= 0) break
                     got += r
                 }
@@ -267,8 +282,8 @@ class PracticeEngine(
         } catch (e: Exception) {
             if (running) failure = R.string.mikrofon_kesildi
         } finally {
-            runCatching { rec.stop() }
-            rec.release()
+            runCatching { rec?.stop() }
+            rec?.release()
         }
     }
 }

@@ -25,6 +25,11 @@ export interface OturumSecenekleri {
   olcum?: (t: number, midi: number, guvenilir?: boolean) => void
   /** Hoparlörle söyleme (kulaklık yok): kalibrasyon + hedefi bilen değerlendirme (docs/GOREV-2-EK.md §2). */
   hoparlor?: boolean
+  /**
+   * Eşliksiz söyle (K-024): yalnız başlangıç notası ([akor]: öbür partilerle akor) çalar, sonra ses çıkmaz. Eşlik
+   * kaydı ve parti kayıtları verilmez; mikrofon yalnız koristi duyar ve normal puanlanır.
+   */
+  esliksiz?: { akor: boolean }
   /** Kalibrasyon bitince: arayüz durumu ve puan verilip verilmeyeceği. */
   hoparlorDurumu?: (durum: string, puanYok: boolean, kulaklik: boolean) => void
 }
@@ -139,7 +144,9 @@ export class Oturum {
     sesOturumu(this.s.dinle ? 'playback' : 'play-and-record')
     const hop = !this.s.dinle && !!this.s.hoparlor
     const kayitli = (this.s.partiKayitlari ?? []).map((k) => k.parti)
-    const pcm = this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop, kayitli)
+    const pcm = !this.s.dinle && this.s.esliksiz
+      ? this.s.calisma.esliksizKarisim(SENTEZ_HIZI, this.s.esliksiz.akor)
+      : this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop, kayitli)
     this.pcm = pcm
     if (hop) {
       // Kalibrasyon sweep'i eşlikten hemen önce çalar; mikrofon aynı ses bağlamının saatine göre eksene yerleşir
@@ -204,8 +211,11 @@ export class Oturum {
       throw hata
     }
     // Söylerken kulaklık takılır/çıkarılırsa kalibrasyon geçersizleşir (§2.2): bu oturumda puan verilmez
-    this.yolDinleyici = () => this.s.hoparlorDurumu?.(M.calisma.sesYoluDegisti, true, false)
-    navigator.mediaDevices.addEventListener?.('devicechange', this.yolDinleyici)
+    // Eşliksiz söylerken uygulama sustuğu için ses yolu değişikliği puanı etkilemez
+    if (!this.s.esliksiz) {
+      this.yolDinleyici = () => this.s.hoparlorDurumu?.(M.calisma.sesYoluDegisti, true, false)
+      navigator.mediaDevices.addEventListener?.('devicechange', this.yolDinleyici)
+    }
     await c.audioWorklet.addModule(workletUrl)
     this.kaynakMik = c.createMediaStreamSource(this.mikrofon)
     this.dugum = new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 })
