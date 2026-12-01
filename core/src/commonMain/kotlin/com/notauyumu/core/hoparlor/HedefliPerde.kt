@@ -34,9 +34,9 @@ class HedefliPerde(
     /** Çalan seslerin kaç harmoniği "dolu" sayılır (sentez tınısı + hoparlör bozulması). */
     private val calanHarmonik: Int = 8,
     /** Spektral tabana (gürültü) göre kanıt eşiği (dB). */
-    private val tabanKanitDb: Double = 15.0,
+    private val tabanKanitDb: Double = HedefliPerdeSebep.tabanDb ?: 15.0,
     /** Hedefin alt harmoniklerinden (k ≤ 6, serbest olanlar) en az bu oranı kanıtlı olmalı; yoksa ses hedefte değil. */
-    private val butunluk: Double = 0.75,
+    private val butunluk: Double = HedefliPerdeSebep.butunluk ?: 0.75,
 ) {
     private val fft = Fft(pencere)
     private val w = DoubleArray(pencere) { 0.5 - 0.5 * cos(2 * PI * it / pencere) }
@@ -49,6 +49,9 @@ class HedefliPerde(
 
     /** Bir karede ne bulunduğu: [midi] null = ses yok; [guvenilir] false = değerlendirilemedi. */
     data class Kare(val midi: Double?, val guvenilir: Boolean, val serbest: Int, val kanit: Int, val ayrinti: String = "")
+
+    /** Tanı için (testler): hangi denetimin hangi kararı verdiği sayılır; ürün kodu kullanmaz. */
+    private fun sebep(ad: String) { HedefliPerdeSebep.sayac?.let { it[ad] = (it[ad] ?: 0) + 1 } }
 
     private fun spektrum(x: FloatArray, out: DoubleArray) {
         for (i in 0 until pencere) { re[i] = x[i] * w[i]; im[i] = 0.0 }
@@ -133,28 +136,29 @@ class HedefliPerde(
             }
             k++
         }
-        if (serbest < enAzSerbest) return Kare(null, false, serbest, centler.size)
-        if (centler.size < enAzKanit) return Kare(null, true, serbest, centler.size)
+        if (serbest < enAzSerbest) { sebep("değerlendirilemedi: serbest bant az"); return Kare(null, false, serbest, centler.size) }
+        if (centler.size < enAzKanit) { sebep("yok: kanıt az"); return Kare(null, true, serbest, centler.size) }
         // Harmonik bütünlüğü: ses gerçekten hedefin çevresindeyse alt harmoniklerin çoğu kanıtlıdır. Başka bir
         // perdedeki sesin (yanlış nota) üst harmonikleri hedefin birkaç harmoniğine rastlayabilir; o durumda ses
         // "hedefte değil" sayılır (doğru sayılmaz).
-        if (altSerbest >= 2 && altKanit < butunluk * altSerbest) return Kare(null, true, serbest, centler.size)
-        if (enAltSerbest >= 1 && enAltKanit == 0) return Kare(null, true, serbest, centler.size)
+        if (altSerbest >= 2 && altKanit < butunluk * altSerbest) { sebep("yok: alt harmonik bütünlüğü"); return Kare(null, true, serbest, centler.size) }
+        if (enAltSerbest >= 1 && enAltKanit == 0) { sebep("yok: ilk 3 harmonikte kanıt yok"); return Kare(null, true, serbest, centler.size) }
         // Ağırlıklı medyan (yüksek harmonik daha hassas); harmonikler birbirini tutmuyorsa ses yok sayılır
         val s = centler.sortedBy { it.first }
         val top = s.sumOf { it.second }
         var acc = 0.0; var med = s.last().first
         for ((c, wk) in s) { acc += wk; if (acc >= top / 2) { med = c; break } }
         val uyan = s.filter { abs(it.first - med) <= 35 }
-        if (uyan.size < enAzKanit) return Kare(null, true, serbest, centler.size)
+        if (uyan.size < enAzKanit) { sebep("yok: uyan kanıt az"); return Kare(null, true, serbest, centler.size) }
         // Harmonik tutarlılığı: gerçek bir seste bütün harmonikler aynı sapmayı gösterir (vibrato hepsini birlikte
         // kaydırır). Kanıtların çoğu medyandan uzaksa bunlar başka bir perdenin rastlantısal kesişmeleridir.
-        if (uyan.size < 0.6 * centler.size) return Kare(null, true, serbest, centler.size)
+        if (uyan.size < 0.6 * centler.size) { sebep("yok: harmonik tutarlılığı"); return Kare(null, true, serbest, centler.size) }
         val ort = uyan.sumOf { it.first * it.second } / uyan.sumOf { it.second }
         // Rakip hipotez: yankı ve gürültüyle açıklanamayan en güçlü tepeler (koristin sesi) hedefin harmonik dizisinde
         // olmalı. Ses başka bir perdedeyse (yanlış nota), en güçlü kısmilerinin çoğu hedefin katlarına düşmez; bazı
         // üst harmonikleri rastlasa bile ses hedefte sayılmaz.
-        if (!enGucluTepelerAciklaniyor(Pitch.midiToFreq(hedef + ort / 100.0))) return Kare(null, true, serbest, centler.size)
+        if (!enGucluTepelerAciklaniyor(Pitch.midiToFreq(hedef + ort / 100.0))) { sebep("yok: en güçlü tepeler açıklanmıyor"); return Kare(null, true, serbest, centler.size) }
+        sebep("bulundu")
         return Kare(hedef + ort / 100.0, true, serbest, uyan.size, if (AYRINTI) centler.joinToString { "k${it.second.toInt()}:${it.first.toInt()}" } + " alt=$altKanit/$altSerbest" else "")
     }
 
@@ -214,4 +218,12 @@ class HedefliPerde(
         if (bin > 0) r = max(r, refTut[bin - 1]); if (bin + 1 < nb) r = max(r, refTut[bin + 1])
         return g * r
     }
+}
+
+/** Tanı sayacı (yalnız testlerde açılır): HedefliPerde'nin "ses yok / değerlendirilemedi / bulundu" kararlarının nedenleri. */
+object HedefliPerdeSebep {
+    var sayac: MutableMap<String, Int>? = null
+    /** Yalnız ölçüm deneyleri için (null: ürün değeri). */
+    var tabanDb: Double? = null
+    var butunluk: Double? = null
 }
