@@ -1,5 +1,11 @@
 Sürüm 2.3
 
+Kaydı tanıma
+Bir esere çalışma kaydı eklediğinde uygulama kaydın ne olduğunu kendisi söylüyor: "Bas partisi, ölçü 1–64, notadan 1 yarım ses yüksek" gibi. Yanlışsa partileri ve tonu düzeltip yeniden eşleştirebilirsin. Kayıt notadan farklı bir düzenlemeyse uyarıyor.
+
+Parti kayıtları
+Her partinin ayrı kaydı varsa (ör. yalnız Bas, yalnız Alto) eserde "Parti kaydı ekle" ile ekleyebilirsin. Kayıtlar farklı tempoda olsa da eserin zamanına oturur. Dinlerken her parti kendi gerçek kaydından çalar; kulaklıksız söylerken senin partinin kaydı çalmaz, öbür partiler çalar. Koro Paketiyle koristlere gider.
+
 Kulaklıksız söyleme
 Kulaklık takmadan da puan alabilirsin. Söylerken senin partin hoparlörden çalmaz, öbür partiler çalar. Başta kısa bir "tarama" sesi duyarsın: uygulama odayı ve telefonun sesini ölçer. Telefonun öbür partilerle aynı perdeden çaldığı birkaç nota gri görünür ve puana katılmaz. Ortam çok gürültülüyse ya da ses çok yüksek ve oda yankılıysa puan vermez, "Puan için kulaklık tak ya da sesi kıs" der.
 
