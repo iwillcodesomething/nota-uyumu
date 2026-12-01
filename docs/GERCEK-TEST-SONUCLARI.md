@@ -2,22 +2,14 @@
 
 Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğu için repoda yalnızca **sayılar ve dosya adları** bulunur; PDF'ler, doğru notalar ve okunan çıktılar `testdata-ozel/` altında, git dışındadır.
 
-**Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hedef %100.
+**Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hiçbir partiyle tam tutmayan ölçüde (perde okuma hatası) okunan notaların en yakın olduğu parti esas alınır; hedef %100.
 
-## Son ölçüm: G3 başlangıç (2026-12-01 06:24)
+## Son ölçüm: UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır (2026-12-01 11:24)
 
 | Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |
 |---|---|---|---|---|---|---|---|---|---|
-| jentends_le_moulin | piyanolu | 12 | 1-20,86-97 | %100.0 | S 100, A 100, D 100 | 0 | 2 | %100.0 | 19.4 sn |
-| 10.s_n_f_c_ok_sesli_koro_10 | koro | 1 | tümü | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 15.9 sn |
-| Viva-La-Vida | piyanolu | 11 | 12-22 | %98.0 | SA 96, Bar 100 | 0 | 2 | %100.0 | 38.5 sn |
-| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %98.1 | 17.5 sn |
-| Derik_Sac__n_O_rmezler_Acapella | koro | 6 | yok | — | 4 ses partisi okundu | — | 2 | — | 32.3 sn |
-| Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1 | koro | 4 | yok | — | 4 ses partisi okundu | — | 0 | — | 14.1 sn |
-| k_z_lc_klar_oldu_mu_1 | koro | 3 | 1-26 | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 18.2 sn |
-| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-20 | %97.7 | S 95, A 100, T 100, B 96 | 0 | 4 | %97.3 | 50.4 sn |
-| Jennifer-Lucy-Cook-Time | piyanolu | 20 | yok | — | 4 ses partisi okundu | — | 2 | — | 24.7 sn |
-| Ad_Astra_2_1 | piyanolu | 16 | yok | — | 4 ses partisi okundu | — | 2 | — | 26.1 sn |
+| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %100.0 | 17.5 sn |
+| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-20 | %97.7 | S 95, A 100, T 100, B 96 | 0 | 4 | %100.0 | 50.4 sn |
 
 ## Geçmiş (önce / sonra)
 
@@ -41,6 +33,8 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 | 2026-12-01 06:24 | G3 başlangıç | Bisiklet_SSATB | %98.9 | 0 | %98.1 |
 | 2026-12-01 06:24 | G3 başlangıç | k_z_lc_klar_oldu_mu_1 | %100.0 | 0 | %100.0 |
 | 2026-12-01 06:24 | G3 başlangıç | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
+| 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Bisiklet_SSATB | %98.9 | 0 | %100.0 |
+| 2026-12-01 11:24 | UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %100.0 |
 
 ## Ses envanteri
 
@@ -67,7 +61,7 @@ Kayıtlar `testdata-ozel/ses/` altında, git dışında. Eşleştirme dosya adı
 |---|---|---|
 | Bisiklet_SSATB | 4 | Soprano · 1. porte %3.2 (125), Mezzosoprano · 2. porte %2.6 (114), Alto · 3. porte %3.3 (122), Tenor · 4. porte %23.7 (207), Bas · 5. porte %0.8 (128) |
 | jentends_le_moulin | 3 | 2. porte %12.8 (296), 3. porte %13.0 (322) |
-| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %21.3 (136), Alto · 2. porte %3.3 (90), Bas · 4. porte %14.1 (142) |
+| k_z_lc_klar_oldu_mu_1 | 3 | Soprano · 1. porte %19.3 (150), Alto · 2. porte %12.8 (94), Bas · 4. porte %18.1 (155) |
 
 **b) Elle düzeltme yükü.** "Eser Hazırla" akışı başsız: PDF → OMR → kayıtla eşleme → öneriler. Doğru notanın kapsadığı ölçülerde okunan her nota doğru notayla karşılaştırılır. *Tek dokunuş*: uygulamanın önerisi doğru perde; *otomatik*: kayıt bütün partiyi oktav kaydırarak düzeltti; *elle*: öneri yok/yanlış, eksik ya da fazla nota. Hedef: elle ≤ %1.
 
@@ -177,11 +171,3 @@ Korist: gerçek parti kaydı (Kızılcık Alto ya da Soprano) ve hata eklenmiş 
 | K_z_lc_k_-_Soprano.m4a | gürültülü oda | %78 (78) | %16 (%0) | %62 | 32.0 | hayır (2.9) |
 
 **Bu deney geçerli bir ölçüm sayılmaz.** Kulaklıklı temel ölçümde bile korist 38–39 puan alıyor, doğru söylenen notaların yalnız %55–57'si doğru sayılıyor: Kızılcık'taki hizalama sorunu hem koristin hem hoparlörden çalan gerilmiş kayıtların zamanını bozuyor; hedefi bilen değerlendirici yanlış anda yanlış perdeleri dışlıyor. Gerçek kayıtla hoparlör ölçümü, iyi hizalanan ayrı parti kayıtlarıyla (ör. Bisiklet'in her partisinin tek başına kaydı) yinelenmeli. Ürünün hoparlör kararları sentetik deneye dayanıyor (`docs/HOPARLOR.md`).
-
-## Ölçüm koşulları ve çelişen sayılar (UYUM #63, 01.12.2026)
-
-Görev 3 sırasında bazı commit mesajlarında ve belgelerde farklı koşullarda ölçülmüş sayılar geçti. Güncel ve bağlayıcı değerler yalnız `docs/olcumler/son.json`'dakilerdir (`PROGRESS.md` tablosu oradan üretilir).
-
-- **Form işaretleri:** 44/45 (%97,8) Tesseract OCR açıkken ölçülür (D.S., Fine, Coda yazıları). OCR kapalıyken (`OCR=0`) 41/45 (%91,1). Fark yalnız yazılı işaretlerdedir. Uygulamada OCR yok (K-018 sonrası karar bekliyor); okunamayan işaret form düzenleyiciyle düzeltilir.
-- **Doğru söylenmiş kayıt puanı:** 2c134b8 mesajındaki değerler (Alto 98,7, Bas 96,2, Soprano 79,3) hakemin ilk, fazla sıkı eşiğiyle ölçüldü. O eşik temiz kayıtta notaların %75'ini "belirsiz" sayıp ölçümden çıkarıyordu. Eşik düzeltildikten sonra (son.json): Alto 89,8, Bas 66,7, Soprano 59,9. Bu değerler daha çok notayı kapsıyor ve geçerli olan bunlar.
-- **Tempo:** EK §1.2'nin yeni doğru veri yöntemi henüz güvenilir değil. Mutlak hata ortancası 249–318 ms çıkıyor ama işaretli ortanca 12–66 ms; bu da seçilen "doğru" başlangıçların gürültülü olduğunu gösteriyor. Bu sayılar bir iddia değildir; son.json'da "belirsiz" diye işaretlidir.

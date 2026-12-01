@@ -8,6 +8,7 @@
 #   skill'ler zaten kuruluysa (aynı sürüm damgası) hemen çıkar.
 # - Ağ yoksa ya da bir repo inmezse oturumu bozmaz: uyarı yazar, 0 ile çıkar.
 # Seçim gerekçeleri ve kullanım kanıtları: docs/SKILLS.md
+git -C "$(dirname "$0")/.." config core.hooksPath .githooks 2>/dev/null || true  # UYUM #42: gönderim öncesi derleme denetimi
 set -u
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
 HEDEF="$KOK/.claude/skills"

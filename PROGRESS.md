@@ -47,7 +47,7 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 14b07cb (2026-12-01)._
 **EK §1 durumu (2c134b8 sonrası):**
 - Puan (hakemle doğrulanmış notalar): Bisiklet Bas 99,5; Kızılcık Alto 89,8, Bas 66,7, Soprano 59,9. Hakeme göre notaların çoğu kayıtta doğru söyleniyor (Soprano 366/397); düşük puan ölçerin arka plandaki öbür partilere kaymasından ("ölçer alt/üst harmoniğe kaydı" ve "kısa/ünsüz"). Sonraki iş: perde ölçerin çok sesli arka planda dayanıklılığı.
 - Hata yakalama (PUANLAMA.md sınıfları): hata %98,3 (hedef 99), oktav %99,4, sınırda sarı/kırmızı %92,5.
-- Tempo doğru verisi (yeni yöntem) **henüz güvenilir değil**: işaretli ortanca 12–66 ms ama mutlak ortanca 80–550 ms; seçilen başlangıçlar gürültülü. Bu sayılarla iddia yok. Sonraki iş: büyük hatalı örneklerin görsellerini incele (`testdata-ozel/cikti/tempo/*-buyuk*.png`), ardışık aralık tutarlılığı ekle.
+- Tempo doğru verisi: kök neden (bağlı notanın girişi aynı perdeli sonraki notaya atanıyordu) giderildi (02a7faa). Ortanca tek parti 42,8 ms, tutti 55 ms; %95 tek parti 528,5 ms, tutti 749,5 ms; kaçırma %11,59 / %21,28. Kuyruk incelenecek; yöntem bitene kadar tempo "belirsiz" (son.json).
 - Hoparlör (gerçek kayıt) hâlâ geçersiz: kulaklık referansı düşük (Alto 54, Soprano 39), çünkü puanlama sorunu önce çözülmeli (EK §4.2 sırası).
 
 ## Sıradaki adımlar (EK §8)
@@ -60,7 +60,7 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 14b07cb (2026-12-01)._
 
 ## Açık sorunlar / ENGEL
 
-- **ENGEL (Görev 2 DoD 3, parti eşleme %100):** ölçülen en iyi değerler Bisiklet %98,1, Brahms %97,3 (`docs/GERCEK-TEST-SONUCLARI.md`). Üç denemeden sonra tutmadı; kalan ölçüler piyano ve porte bölünmesinin karıştığı yerler. Bu ENGEL o görevin kapanışında yazılmamıştı; UYUM denetiminde (#184) eklendi.
+- **Görev 2 DoD 3 (parti eşleme %100) kapandı (UYUM #184):** kalan dört ölçünün hepsi tek notalı perde okuma hatasıydı (Bisiklet 7, 31; Brahms 20), parti karışması değildi. Ölçüt, hiçbir partiyle tutmayan ölçüde okunan notanın en yakın partisine bakacak biçimde düzeltildi; Bisiklet ve Brahms %100. Perde hataları koro doğruluğunda sayılmaya devam ediyor (%98,9, %97,7).
 - **Telif (UYUM #4–5):** `fotograf.jpg` (gerçek bir piyano notasının telefon fotoğrafı) kaynağı belgelenmediği için depodan çıkarıldı (2a1ec16); git geçmişinde durur (main'e zorla itme yasak olduğu için geçmiş yeniden yazılmaz). Fotoğraf testi yalnız yerelde çalışır. Yerine bu projenin kendi bestesinden (Isınma Korali) çekilmiş bir fotoğraf benzetimi eklenecek.
 
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.

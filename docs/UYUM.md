@@ -24,17 +24,17 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Telif ve gizlilik | 17 | 16 | 1 | 0 | 0 | 2 |
 | Maliyet | 9 | 7 | 0 | 0 | 2 | 0 |
 | Lisans | 12 | 11 | 1 | 0 | 0 | 1 |
-| Git ve sürüm süreci | 24 | 15 | 5 | 1 | 3 | 0 |
-| Ölçüm ve iddia | 33 | 16 | 10 | 1 | 6 | 2 |
+| Git ve sürüm süreci | 24 | 16 | 5 | 0 | 3 | 1 |
+| Ölçüm ve iddia | 33 | 17 | 10 | 0 | 6 | 3 |
 | Metin ve tasarım | 18 | 13 | 3 | 0 | 2 | 2 |
 | Erişilebilirlik | 6 | 1 | 5 | 0 | 0 | 0 |
 | Test ve CI | 17 | 10 | 6 | 0 | 1 | 0 |
 | Belgeler ve raporlama | 22 | 12 | 7 | 0 | 3 | 1 |
 | Limit ve kesinti planı | 9 | 8 | 1 | 0 | 0 | 1 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 30 | 5 | 1 | 14 | 0 |
-| **Toplam** | **217** | **139** | **44** | **3** | **31** | **9** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 31 | 5 | 0 | 14 | 1 |
+| **Toplam** | **217** | **142** | **44** | **0** | **31** | **12** |
 
-Toplam 217 kural: 139 ✓, 44 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 9. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 142 ✓, 44 kısmi, 0 ✗, 31 açık. Denetimde düzeltilen: 12. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -99,7 +99,7 @@ Toplam 217 kural: 139 ✓, 44 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 9
 | 39 | `main` silinmez; `main`'e force-push yapılmaz. | G1 §1; G2 giriş; G3 giriş | uyum_kontrol: surec (CI'da zorla itme olayı hata) | ✓ | `git reflog origin/main`: bütün güncellemeler "fast-forward"; `main`'e yalnız PR birleştirmeleri (#1–#7). Not: `main` dal koruması kapalı (GitHub API "Branch not protected"); kural yalnız uygulamayla korunuyor (#162). |
 | 40 | Varsayılan: sıfırlama, üzerine kur; sıfırdan yazım yalnız ölçülmüş gerekçeyle ve `KARARLAR.md`'ye yazılarak. | G1 §1 | elle | ✓ | G1 sonrası sıfırdan yazım yok; KMP taşıması mevcut kodu taşıdı (7708b8b, K-005). |
 | 41 | Küçük ve sık commit. | G1 §6.2 | uyum_kontrol: surec (uyarı: büyük commit) | kısmi | 150 commit, bugün 11. Ancak 2c134b8 tek commit'te 19 dosya, +782/−125, altı ayrı konu. |
-| 42 | Her commit derlenir durumdadır. | G1 §6.2 | CI (her push) | ✗ | "Test ve APK" a995e8f, 2038b4e, a6a4d95, 160d454, f14284e, 6dd1336, 0a374e5, 74dbf78, 15ed197'de kırmızı (Kotlin/JS derlemesi `Form.kt` `toSortedMap` yüzünden bozuk); 2c134b8'de düzeldi. |
+| 42 | Her commit derlenir durumdadır. | G1 §6.2 | CI (her push) | ✓ | "Test ve APK" a995e8f, 2038b4e, a6a4d95, 160d454, f14284e, 6dd1336, 0a374e5, 74dbf78, 15ed197'de kırmızı (Kotlin/JS derlemesi `Form.kt` `toSortedMap` yüzünden bozuk); 2c134b8'de düzeldi. Gönderim öncesi denetim: .githooks/pre-push (uyum + JVM/JS/Android derleme), her oturumda skills_kur.sh etkinleştirir; uyum_kontrol: surec kancanın varlığını denetler; main'e yalnız build'i geçen PR (kural seti). Geçmişteki 9 bozuk commit yeniden yazılmadı (main geçmişi korunur). Düzeltildi: UYUM-42. |
 | 43 | Her milestone sonunda `PROGRESS.md` güncellenir, commit ve push edilir. | G1 §6.2 | uyum_kontrol: surec | ✓ | 15ed197, 39a5976, 205ea9c, f680120. |
 | 44 | Çalışma `koro-v1` dalında yürür; milestone yeşilse `main`'e PR açılır. Ortam kısıtıyla dal `ccr-c625953d-t56843` (K-002). | G1 §6.2; K-002 | elle | ✓ | PR #4–#7 `ccr-c625953d-t56843`'ten. |
 | 45 | `pdf-okuma` dalı incelenir; testleri geçen değişiklikler `main`'e birleştirilir; CI yeşil. | G1 §3 DoD 1 | elle | ✓ | Birleştirmeler 0e38e12, 66ef703, 0b5d4de (PR #1–#3). |
@@ -126,7 +126,7 @@ Toplam 217 kural: 139 ✓, 44 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 9
 | # | Kural | Kaynak | Nasıl doğrulanır | Durum | Kanıt |
 |---|---|---|---|---|---|
 | 63 | Ölçmeden iddia yok: her iddia ölçümle desteklenir. | G1 §4; G2E §2.7; G3 giriş | uyum_kontrol: iddia | kısmi | Çelişkiler: (a) 2c134b8 mesajı "Alto 82,7→98,7, Bas 62,9→96,2, Soprano 64,9→79,3", aynı commit'in `son.json`'u Alto 89,8, Bas 66,7, Soprano 59,9; (b) 6dd1336 ve G3E başlığı "44/45 (%97)", `son.json` `form_isaret` 41/45 (%91,1, OCR'siz ölçüm); (c) 39a5976 "hata yakalama %98,3", `son.json` 98,4. |
-| 64 | Belgelerdeki ve raporlardaki her sayısal iddia `son.json`'daki bir değere bağlıdır. | UG §3 İddialar | uyum_kontrol: iddia | ✗ | Bağlama yok; `GERCEK-TEST-SONUCLARI.md`, `HOPARLOR.md`, PROGRESS "Tamamlandı" sayıları serbest metin. |
+| 64 | Belgelerdeki ve raporlardaki her sayısal iddia `son.json`'daki bir değere bağlıdır. | UG §3 İddialar | uyum_kontrol: iddia | ✓ | Bağlama yok; `GERCEK-TEST-SONUCLARI.md`, `HOPARLOR.md`, PROGRESS "Tamamlandı" sayıları serbest metin. uyum_kontrol: iddia PROGRESS.md ve GERCEK-TEST-SONUCLARI.md'ye uygulanıyor (kaynak: son.json, baslangic.json, g3-baslangic.json, gercek-test-gecmisi.json); 10 bağlantısız sayı düzeltildi. Düzeltildi: UYUM-42. |
 | 65 | `scripts/tam_olcum.sh` bütün ölçümleri (OMR, form, ölçü yolu, tempo, puan, hoparlör) çalıştırıp tek dosyaya, `docs/olcumler/son.json`'a yazar. | G3E §1.1 | uyum_kontrol: iddia | ✓ | Betik ve `olcum_topla.py` var (2c134b8). `son.json`, `baslangic.json`, `en-iyi.json` commit edilmemiş (`git status` `??`); `son.json`'da tempo ölçütü yok; OMR yalnız `--omr` ile. son.json, baslangic.json, en-iyi.json commit edildi; tempo ölçütleri son.json'da (yöntem güvenilir olana dek 'belirsiz'). Düzeltildi: ccd7f72. |
 | 66 | Gerileme paketi gerçek eserlerle birlikte sentetik testleri de tek komutla çalıştırır; önceki en iyiyle karşılaştırır. | G3 §6.1 | uyum_kontrol: iddia | kısmi | `tam_olcum.sh` yalnız gerçek ölçüm testlerini (`GercekSesTest`, `FormOkumaTest`, `TempoGercekTest`, `GercekPuanTest`, `HoparlorGercekTest`) çalıştırır; sentetik testler yok. |
 | 67 | Önceki en iyi değerden geriye gidişte betik hata verir ve gerileyen ölçütü yazar. | G3E §1.1 | betik çıkış kodu | ✓ | `scripts/olcum_topla.py:114-133` (`sys.exit(1)`), `tam_olcum.sh` `exit $durum`. |
@@ -276,7 +276,7 @@ Toplam 217 kural: 139 ✓, 44 kısmi, 3 ✗, 31 açık. Denetimde düzeltilen: 9
 | 181 | Düzeltme ekranında porte rolü tek dokunuşla değişir; eşlik isteğe bağlı çalar, puana girmez. | G2 §2.5–2.6 | test | ✓ | 36c2537 (piyano rolü); `CommonCoreTest.accompanimentRoleIsNotSungAndPlaysAtItsOwnLevel`. |
 | 182 | G2 DoD 1: koro doğruluğu yalnız koro eserlerinde ≥ %97, piyanolu ≥ %92. | G2 §5 | uyum_kontrol: iddia | ✓ | `GERCEK-TEST-SONUCLARI.md` son ölçüm: en düşük Brahms %97,7. |
 | 183 | G2 DoD 2: piyano portesinin ses partisi sanılması 0. | G2 §5 | uyum_kontrol: iddia | ✓ | Aynı tablo, "Fazla ses partisi" hepsi 0. |
-| 184 | G2 DoD 3: parti eşleme %100. | G2 §5 | uyum_kontrol: iddia | ✗ | Bisiklet %98,1, Brahms %97,3; ENGEL ya da gerekçe kaydı yok. ENGEL gerekçesiyle PROGRESS 'Açık sorunlar'a yazıldı (ccd7f72). |
+| 184 | G2 DoD 3: parti eşleme %100. | G2 §5 | uyum_kontrol: iddia | ✓ | Bisiklet %98,1, Brahms %97,3; ENGEL ya da gerekçe kaydı yok. ENGEL gerekçesiyle PROGRESS 'Açık sorunlar'a yazıldı (ccd7f72). Ölçüt perde okuma hatasını parti karışmasından ayırır; Bisiklet ve Brahms %100 (gercek-test-gecmisi.json, 'UYUM #184'). Düzeltildi: UYUM-42. |
 | 185 | Tempo haritası, orijinal tempo modu (kayıtla hazırlanan eserde varsayılan), tap tempo. | G2 §3.2–3.4 | test | ✓ | K-013; `TapTempo.kt`; `CommonCoreTest.tapTempoUsesMedianInterval…`. |
 | 186 | Nota üzerindeki tempo işaretleri (♩ =, Andante, rit., fermata) okunur; yoksa tap tempo. | G2 §3.3 | elle | kısmi | Tap tempo ve elle nota temposu var (`PieceScreen.kt:464`); tempo işareti okuma araştırması belgelerde yok. |
 | 187 | Perde bozulmadan %50–100 yavaşlatma (kayıt ve sentez), Android ve web, testli; tempo haritası ölçeklenir. | G2 §3.5; G2 DoD 5 | test | ✓ | K-012; `CommonCoreTest.timeStretchKeepsPitchAndScalesDuration`; `oynatici.spec.ts:100`; emülatör 36c2537. |

@@ -577,5 +577,50 @@
     "olcu": 103
    }
   }
+ },
+ {
+  "tarih": "2026-12-01 11:24",
+  "etiket": "UYUM #184: parti eşleme perde hatasını parti karışmasından ayırır",
+  "eserler": {
+   "Bisiklet_SSATB": {
+    "tur": "koro",
+    "sayfa": 12,
+    "sure_sayfa": 17.5,
+    "hata": null,
+    "ses_partisi": 5,
+    "eslik_partisi": 0,
+    "olcu": 102,
+    "koro_dogruluk": 0.989,
+    "partiler": {
+     "S": 1.0,
+     "MS": 0.964,
+     "A": 0.981,
+     "T": 1.0,
+     "B": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "1-32"
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "tur": "piyanolu",
+    "sayfa": 2,
+    "sure_sayfa": 50.4,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 4,
+    "olcu": 39,
+    "koro_dogruluk": 0.977,
+    "partiler": {
+     "S": 0.947,
+     "A": 1.0,
+     "T": 1.0,
+     "B": 0.96
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "1-20"
+   }
+  }
  }
 ]
