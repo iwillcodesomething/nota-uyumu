@@ -107,7 +107,7 @@ class Calisma(
     private val last = sonOlcu.coerceIn(first, score.measures.size)
     val baslangic: Double = score.measures[first - 1].startSec
     val bitis: Double = score.measures[last - 1].endSec
-    private var settings = ScoringSettings(toleransCent, oktavAffet)
+    private var settings = ScoringSettings.toleransla(toleransCent).copy(forgiveOctave = oktavAffet)
     private val samples = ArrayList<PitchSample>()
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
 

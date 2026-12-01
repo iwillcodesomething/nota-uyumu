@@ -253,7 +253,7 @@ fun PieceScreen(vm: AppViewModel) {
                     )
                 }
                 LabeledValue(stringResource(R.string.degerlendirme), stringResource(R.string.tolerans_payi, p.toleranceCents))
-                val options = listOf(50 to stringResource(R.string.tolerans_rahat), 35 to stringResource(R.string.tolerans_normal), 20 to stringResource(R.string.tolerans_titiz))
+                val options = listOf(25 to stringResource(R.string.tolerans_normal), 40 to stringResource(R.string.tolerans_rahat))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (c, label) ->
                         SegmentedButton(

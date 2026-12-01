@@ -151,7 +151,7 @@ export const M = {
     ilkOlcu: 'İlk ölçü',
     sonOlcu: 'Son ölçü',
     titizlik: 'Ne kadar titiz?',
-    toleranslar: [[50, 'Rahat'], [35, 'Normal'], [20, 'Titiz']] as Array<[number, string]>,
+    toleranslar: [[25, 'Normal'], [40, 'Rahat']] as Array<[number, string]>,
     tolerans: (ad: string, cent: number) => `${ad}, ±${cent} cent`,
     ses: 'Ses',
     kendiPartin: 'Kendi partin',
