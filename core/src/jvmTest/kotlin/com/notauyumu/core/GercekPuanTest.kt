@@ -69,6 +69,15 @@ class GercekPuanTest {
                 nedenler[neden] = (nedenler[neden] ?: 0) + 1
             }
             println("PUAN $ad (${line.name}): ${"%.1f".format(rap.overall * 100)} puan, ${rap.notes.size} nota, ceza alan ${nedenler.values.sum()}: $nedenler")
+            // §3.4: "orijinal tempo" uçtan uca: kayıt perde korunarak yavaşlatılır, nota (kayan şerit, sentez, puanlama aynı
+            // zaman haritasını kullanır) aynı oranla ölçeklenir; puan değişmemeli
+            val tempolar = listOf(70, 50).associateWith { pct ->
+                val yavas = TimeStretch.stretch(ses, sr, pct / 100.0)
+                val olcekli = o.eser.scaled(pct / 100.0)
+                val l2 = olcekli.lines.first { it.id == line.id }
+                Scorer.evaluate(l2, olcekli.measures, olc(yavas), ayar, bas * 100 / pct, bit * 100 / pct).overall * 100
+            }
+            println("PUAN $ad orijinal tempo: %100 ${"%.1f".format(rap.overall * 100)}, " + tempolar.entries.joinToString { "%${it.key} ${"%.1f".format(it.value)}" })
             // Hata enjeksiyonu
             val rnd = Random(ad.hashCode().toLong())
             val turler = listOf("+50" to 50.0, "-50" to -50.0, "+100" to 100.0, "-100" to -100.0, "+300" to 300.0, "oktav" to 0.0)
@@ -98,7 +107,7 @@ class GercekPuanTest {
             }
             yakalama.forEach { (t, a) -> tumHatalar.getOrPut(t) { IntArray(3) }.let { b -> for (i in 0..2) b[i] += a[i] } }
             println("PUAN $ad hata yakalama: " + yakalama.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]}" + if (t == "oktav") " (oktav affı kapalıyken ${a[2]}/${a[1]})" else "" })
-            sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "nota" to rap.notes.size,
+            sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "nota" to rap.notes.size, "tempolar" to tempolar,
                 "cezaNedenleri" to nedenler, "yakalama" to yakalama.mapValues { it.value.toList() })
         }
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
