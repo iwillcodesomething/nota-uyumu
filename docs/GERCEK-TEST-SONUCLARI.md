@@ -267,3 +267,16 @@ Kayıt perdesi korunarak yavaşlatılır, nota aynı oranla ölçeklenir (kayan 
 | Kızılcıklar, Bas | 66,7 | 75,3 | 71,9 |
 
 Arka plansız kayıtta (Bisiklet Bas) puan üç hızda da aynı: zaman haritası doğru çalışıyor. Kızılcıklar kayıtlarında 5–9 puanlık oynama arka plandaki öbür partilerden (DoD 3 ENGEL): yavaşlatınca perde ölçerin kaydığı ses değişiyor.
+
+## Kızılcıklar kalan cezaları için önlemler (EK §3.3, UYUM #216)
+
+Her önlem ayrı ayrı, doğrulanmış notalarda (Scoring.kt deney ayarları, varsayılan kapalı):
+
+| Önlem | Bisiklet Bas | Kızılcıklar Alto | Soprano | Bas | Hata yakalama (≥ 80 c) | Değerlendirilen nota (Alto / Soprano / Bas) |
+|---|---|---|---|---|---|---|
+| Yok | 99,5 | 89,8 | 60,8 | 66,7 | %98,9 | 268 / 366 / 359 |
+| Vibrato: ortalama sapma | 97,1 | 71,5 | 45,8 | 56,6 | %96,8 | aynı |
+| Portamento: baş ve son %15 dışarıda | 99,5 | 89,3 | 61,2 | 66,7 | %98,3 | aynı |
+| Ünsüz/kısa: sesli kısım < 120 ms ise değerlendirilmez | 99,7 | 93,3 | 69,9 | 87,2 | %98,6 | 185 / 160 / 156 | <!-- olcum-disi: 120 ms bir ayar değeri, ölçüm değil -->
+
+Hiçbiri uygulanmadı. Vibrato ve portamento puanı artırmıyor, hata yakalamayı düşürüyor. Ünsüz önlemi puanı yükseltiyor ama notaların yarıdan fazlasını değerlendirme dışı bırakarak: ölçerin arka plandaki seslere kaydığı notaları gizliyor (DoD 3 ENGEL'in nedeni), ve hata yakalamayı %98,9'dan %98,6'ya düşürüyor. Kural: yakalamayı düşüren önlem uygulanmaz.
