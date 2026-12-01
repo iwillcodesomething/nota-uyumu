@@ -171,8 +171,9 @@ fun LibraryScreen(vm: AppViewModel) {
 }
 
 @Composable
-fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() })
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    // Üst/alt boşluk bölüm başlığının kendi ritmi; yerleşim çağırandan gelir
+    Text(text, style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() })
 }
 
 @Composable
