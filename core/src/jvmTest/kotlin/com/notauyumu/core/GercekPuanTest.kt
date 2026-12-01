@@ -54,7 +54,7 @@ class GercekPuanTest {
                 println("PUAN $ad atlandı: ${o.tur.ad}, notada olmayan ses %${(o.aciklanmayan * 100).toInt()}"); continue
             }
             val line = o.eser.lines.first { it.id == o.partiler.single() }
-            val ayar = ScoringSettings()
+            val ayar = ScoringSettings(akortKabulCent = System.getenv("AKORT_KABUL")?.toDoubleOrNull() ?: 35.0)
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit)
