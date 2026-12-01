@@ -26,6 +26,12 @@ data class ScoringSettings(
      * bilen ölçer büyük sapmaları hedefe doğru küçük ölçer; yumuşak sınır bandı yanlış notaları sarıya düşürür.
      */
     val sertSinir: Boolean = false,
+    /** Deney (EK §3.3, varsayılan kapalı): vibrato için medyan yerine ortalama sapma. */
+    val vibratoOrtalama: Boolean = false,
+    /** Deney (EK §3.3): notanın başından ve sonundan bu oran puanlanmaz (portamento geçişi); 0 = kapalı. */
+    val portamentoPay: Double = 0.0,
+    /** Deney (EK §3.3): sesli kısmı bu süreden (sn) kısa nota değerlendirilmez (ünsüz, kısa nota); 0 = kapalı. */
+    val enAzSesliSn: Double = 0.0,
     /**
      * Bir notanın bu kadarı sesliyse sessiz anlar (ünsüzler, nefes, perde ölçülemeyen kısa anlar) hata
      * sayılmaz; puan yalnızca sesli ölçümlerden hesaplanır. Daha azı sesliyse eksik kısım hata sayılır.
@@ -195,9 +201,9 @@ object Scorer {
             val prev = groups.getOrNull(gi - 1)?.takeIf { ref.startSec - it.first().endSec < 0.3 }
             val next = groups.getOrNull(gi + 1)?.takeIf { it.first().startSec - ref.endSec < 0.3 }
             // Atak payı: notanın ilk %20'si (en fazla 120 ms) ve son 40 ms değerlendirilmez.
-            val grace = minOf(0.12, ref.durationSec * 0.2)
+            val grace = maxOf(minOf(0.12, ref.durationSec * 0.2), ref.durationSec * s.portamentoPay)
             val from = ref.startSec + grace
-            val to = ref.endSec - minOf(0.04, ref.durationSec * 0.1)
+            val to = ref.endSec - maxOf(minOf(0.04, ref.durationSec * 0.1), ref.durationSec * s.portamentoPay)
             val window0 = samplesBetween(samples, from, to)
             if (window0.isEmpty()) continue // çok kısa nota: değerlendirme dışı
             // Güvenle değerlendirilemeyen anlar atılır; kalan pay eşiğin altındaysa nota değerlendirilmez.
@@ -224,6 +230,10 @@ object Scorer {
                 signed += c
                 sapmalar += c - offsetAt(p.timeSec)
                 if (abs(c - offsetAt(p.timeSec)) <= s.toleranceCents) hits++
+            }
+            if (s.enAzSesliSn > 0 && window.size >= 2) {
+                val dt = (window.last().timeSec - window.first().timeSec) / (window.size - 1)
+                if (sapmalar.size * dt < s.enAzSesliSn) { group.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false) }; continue }
             }
             val acc = if (s.notaDuzeyinde) notaPuani(sapmalar, window.size - atlanan, s)
                 else hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
@@ -262,7 +272,7 @@ object Scorer {
      */
     private fun notaPuani(sapmalar: List<Double>, pencere: Int, s: ScoringSettings): Double {
         if (sapmalar.isEmpty()) return 0.0
-        val m = abs(sapmalar.sorted()[sapmalar.size / 2])
+        val m = if (s.vibratoOrtalama) abs(sapmalar.average()) else abs(sapmalar.sorted()[sapmalar.size / 2])
         // Sözleşme (docs/PUANLAMA.md): ≤ tolerans doğru (1); tolerans–hataCent sınır: 1'den 0,5'e doğrusal (sarı);
         // ≥ hataCent yanlış (0, kırmızı). Karar eşiği 0,5: sınırdaki nota yanlış sayılmaz ama tam puan da almaz.
         val perde = when {
