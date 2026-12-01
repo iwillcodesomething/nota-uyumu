@@ -1,6 +1,12 @@
 package com.notauyumu.studio.ui
 
 import androidx.compose.ui.semantics.heading
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.semantics.contentDescription
 
 import androidx.compose.ui.semantics.semantics
@@ -253,7 +259,12 @@ fun PieceScreen(vm: AppViewModel) {
                 } else SwitchRow("Metronom", p.metronome) { vm.updatePrefs(p.copy(metronome = it)) }
                 SwitchRow("Oktav farkını hata sayma", p.forgiveOctave) { vm.updatePrefs(p.copy(forgiveOctave = it)) }
                 TextButton(onClick = { showAdvanced = !showAdvanced }) { Text(if (showAdvanced) "Gelişmiş ayarları gizle" else "Gelişmiş ayarlar", color = Palette.Muted) }
-                if (showAdvanced) {
+                AnimatedVisibility(
+                    showAdvanced,
+                    enter = expandVertically(tween(Hareket.KISA, easing = Hareket.Girer)) + fadeIn(tween(Hareket.KISA)),
+                    exit = shrinkVertically(tween(Hareket.KISA, easing = Hareket.Cikar)) + fadeOut(tween(Hareket.KISA)),
+                    label = "gelismis",
+                ) { Column {
                     LabeledValue("Gecikme telafisi", "${p.latencyMs} ms")
                     Slider(p.latencyMs.toFloat(), { vm.updatePrefs(p.copy(latencyMs = (it / 10).roundToInt() * 10)) }, valueRange = 0f..400f, colors = sliderColors())
                     Text(
@@ -263,7 +274,7 @@ fun PieceScreen(vm: AppViewModel) {
                     OutlinedButton(onClick = { measureLatency() }, enabled = !vm.gecikmeOlculuyor) {
                         Text(if (vm.gecikmeOlculuyor) "Dinliyor…" else "Gecikmeyi ölç")
                     }
-                }
+                } }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Icon(Icons.Outlined.Headphones, null, tint = Palette.Muted, modifier = Modifier.size(18.dp))

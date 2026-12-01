@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -71,7 +72,9 @@ fun App(vm: AppViewModel) {
                 targetState = vm.screen,
                 // Geniş ekranda (tablet, katlanabilir) içerik ortada en çok 840 dp; telefonda tam genişlik
                 modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxHeight(),
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                transitionSpec = {
+                    fadeIn(tween(Hareket.EKRAN, easing = Hareket.Girer)) togetherWith fadeOut(tween(Hareket.KISA, easing = Hareket.Cikar))
+                },
                 label = "screen",
             ) { s ->
                 when (s) {
