@@ -28,13 +28,13 @@ PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad bir
 | Ölçüm ve iddia | 33 | 29 | 4 | 0 | 0 | 15 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 6 | 0 | 0 | 0 | 3 |
-| Test ve CI | 17 | 14 | 3 | 0 | 0 | 4 |
+| Test ve CI | 17 | 16 | 1 | 0 | 0 | 4 |
 | Belgeler ve raporlama | 22 | 20 | 2 | 0 | 0 | 9 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 38 | 7 | 2 | 3 | 8 |
-| **Toplam** | **217** | **195** | **16** | **2** | **4** | **63** |
+| Ürün işlevi (Definition of Done maddeleri) | 50 | 39 | 6 | 2 | 3 | 8 |
+| **Toplam** | **217** | **198** | **13** | **2** | **4** | **63** |
 
-Toplam 217 kural: 195 ✓, 16 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 217 kural: 198 ✓, 13 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
 <!-- OZET-SON -->
 
 ---
@@ -209,7 +209,7 @@ Toplam 217 kural: 195 ✓, 16 kısmi, 2 ✗, 4 açık. Denetimde düzeltilen: 63
 | 129 | Hoparlör modu uçtan uca web testi (oda benzetimi); ses yolu değişiminde puan yok. | G2E §2 | CI | ✓ | `oynatici.spec.ts:226, 243`; 037e24b, 7dd843e. |
 | 130 | Hoparlör için sentetik test seti ve hata enjeksiyonu (±20/50/100 cent, yarım ses, yanlış nota, oktav, geç giriş). | G2E §2.7a–b | test | ✓ | `core/src/jvmTest/.../HoparlorDeneyi.kt`; 7065aad. |
 | 131 | Gerçek dosyalar yoksa CI sentetik testlerle devam eder; gerçek ölçüm yereldedir. | G2 §1.5 | CI | ✓ | `tam_olcum.sh` `testdata-ozel` yoksa çıkar; CI yalnız sentetik. |
-| 132 | Gerçek koro senaryoları için ek testler: form, parti ve kayıt değiştirme, eski paket, çok eserli paket, yarıda kapatma (emülatör + Playwright Chromium/WebKit). | G3 §6.2 | CI | kısmi | PROGRESS "Sıradaki adımlar". Var: form (web), eski .nuk paket, bozuk paket, XSS, büyük yazı, durumlar. Eksik: çok eserli paket, uygulama kapatılıp açılması (Android). |
+| 132 | Gerçek koro senaryoları için ek testler: form, parti ve kayıt değiştirme, eski paket, çok eserli paket, yarıda kapatma (emülatör + Playwright Chromium/WebKit). | G3 §6.2 | CI | ✓ | PROGRESS "Sıradaki adımlar". Var: form (web), eski .nuk paket, bozuk paket, XSS, büyük yazı, durumlar. Eksik: çok eserli paket, uygulama kapatılıp açılması (Android). Web: form, eski .nuk, bozuk paket, XSS, büyük yazı, durumlar, çok eserli paket + yeniden açma + yenileme (masaüstü, telefon; CI'da WebKit). Emülatör t17: çok eserli paket, uygulama kapatılıp açılınca kitaplık, son parti, tempo kalır (CI 46688855781, 353a9c6) |
 | 133 | Yayın sonrası duman testi CI'da: sayfa 200, manifest, service worker, örnek paket açılıyor. | G3 §5.3; G3E §5.2 | CI | kısmi | `android.yml` `pages` işi duman testi (74dbf78: 200, manifest, `sw.js`); `main`'de henüz çalışmadı; "örnek paket açılıyor" denetimi yok. Duman testi ornek.nuk'u da denetler; ilk main yayınından sonra sonucu yazılacak. |
 | 134 | Yayın iş akışına `workflow_dispatch`. | G3E §5.2 | CI | ✓ | `android.yml` `on: workflow_dispatch`. |
 | 135 | `PUANLAMA.md` sözleşmesi testlere bağlanır. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:113` sınıfları PUANLAMA'ya göre (yalnız yerel, gerçek kayıt). CI'da 35/80 cent sınırlarını ve oktav varsayılanını sınayan birim testi yok. PuanlamaSozlesmesiTest (6 test, mutasyonla kırmızı doğrulandı). Düzeltildi: d988d04. |
