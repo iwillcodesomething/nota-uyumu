@@ -45,8 +45,12 @@ object KayitAnalizi {
         zorlaYarimSes: Int? = null,
     ): Eslesme? {
         // Görev 3 A: form biliniyorsa kayıt formuna göre açılmış esere eşlenir; sıçramalar yalnız bölüm sınırlarında.
-        // D.S./D.C. varsa iki yorum (dönüşte tekrarlı/tekrarsız) denenir, maliyeti düşük olan seçilir.
+        // D.S./D.C. varsa iki yorum (dönüşte tekrarlı/tekrarsız) denenir, maliyeti düşük olan seçilir; kullanıcı form
+        // düzenleyicide birini seçtiyse yalnız o.
         val f = score.form
+        if (f != null && !f.bos && (f.dsOlcu != null || f.dcOlcu != null) && f.donusteTekrar != null) {
+            return eslesmeTek(score.formaGoreAc(f.donusteTekrar), act, time, zorlaPartiler, zorlaYarimSes, true, f.donusteTekrar)
+        }
         if (f != null && !f.bos && (f.dsOlcu != null || f.dcOlcu != null)) {
             val a = eslesmeTek(score.formaGoreAc(false), act, time, zorlaPartiler, zorlaYarimSes, true, false)
             val b = eslesmeTek(score.formaGoreAc(true), act, time, zorlaPartiler, zorlaYarimSes, true, true)

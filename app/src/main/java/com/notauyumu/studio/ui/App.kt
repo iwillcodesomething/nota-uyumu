@@ -83,6 +83,7 @@ fun App(vm: AppViewModel) {
                     Screen.Practice -> PracticeScreen(vm)
                     Screen.Result -> ResultScreen(vm)
                     Screen.Edit -> EditScreen(vm)
+                    Screen.Form -> FormScreen(vm)
                 }
             }
             if (vm.busy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).padding(top = 0.dp))

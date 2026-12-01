@@ -51,7 +51,8 @@ object ScoreCodec {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun formOku(x: Any?): com.notauyumu.core.Form? = com.notauyumu.core.Form.fromMap(x as? Map<String, Any?>)?.takeIf { !it.bos }
+    // Boş form yalnız kullanıcı onayladıysa ("tekrar yok") saklanır
+    private fun formOku(x: Any?): com.notauyumu.core.Form? = com.notauyumu.core.Form.fromMap(x as? Map<String, Any?>)?.takeIf { !it.bos || it.kaynak == com.notauyumu.core.Form.KAYNAK_KULLANICI }
 
     fun fromMap(o: Map<String, Any?>): Score {
         if (o.str("bicim") != FORMAT) throw PaketException("Bu bir Nota Uyumu nota dosyası değil.")

@@ -180,6 +180,25 @@ export const M = {
     dinle: 'Dinle',
     soyle: 'Söyle',
   },
+  /** Eserin formu (tekrarlar ve dönüşler). Web'de yalnız gösterilir; düzeltme Android'de yapılır (KARARLAR K-021). */
+  form: {
+    baslik: 'Tekrarlar ve dönüşler',
+    calmaSirasi: 'Çalınma sırası',
+    senDuzelttin: 'Şefin bu formu elle düzeltti.',
+    aciklama: 'Dinlerken ve söylerken ölçüler bu sırayla gelir. Bir yanlışlık görürsen şefine söyle; şef Android uygulamasında düzeltip paketi yeniden gönderir.',
+    // Çekirdekteki Form.metin bu kalıplarla kurar (%1$s, %2$s yer tutucu)
+    sablon: {
+      tekrarYok: 'Tekrar yok',
+      kez: '%1$s → %2$s kez',
+      dolap: 'dolap %1$s: %2$s',
+      ds: 'D.S. (%1$s)',
+      dc: 'D.C. (%1$s)',
+      alCoda: ' al Coda (%1$s → %2$s)',
+      alFine: ' al Fine (%1$s)',
+      donusteTekrarli: 'dönüşte tekrarlar alınır',
+      ayirici: '; ',
+    },
+  },
   calisma: {
     geri: 'Durdur ve geri dön',
     dinliyorsun: 'Dinliyorsun',
