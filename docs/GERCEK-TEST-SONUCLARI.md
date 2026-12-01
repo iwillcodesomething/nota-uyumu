@@ -270,6 +270,19 @@ Aynı deney (gerçek Bisiklet Bas sesi, öbür partiler hoparlörden), oturum bo
 
 Sentetik deneyde (4 parti × 6 koşul) oran: sessiz +1,1…+5,3, orta −1,0…−2,9, yüksek −3,3…−4,6. Eşik 0 dB. Puan verilen koşullarda: haksız ceza en kötü %38,9 → %2,7, puan farkı 17,7 → 1,4, kapsama %89,1 → %92,2, yanlışı doğru %0 (değişmedi). Haksız ceza hedefi (≤ %1) sessiz odada da tutmuyor (%2,7, 37 notada 1); DoD 7 ENGEL olarak kalıyor.
 
+## Nota üzerindeki tempo işaretleri (UYUM #186)
+
+MusicXML'de okunanlar: sayılı tempo (♩ = N, önceden de), sözlü tempo (Largo … Presto, Ağır/Orta/Hızlı; sayılı tempo varsa o geçerli), rit./rall./allarg. (işaretli ölçü ve sonrakinde tempo %25 düşer; a tempo ya da Tempo I eski tempoya döner), fermata (nota iki kat uzar). Test: `MusicXmlParserTest` (3 yeni test).
+
+PDF'ten paket üretirken nota tanıma motoru yazıyı okumaz; bu yüzden 10 PDF'in hepsinde tempo varsayılan 90 kalıyordu. Yeni: PDF'in metin katmanından ilk sayfadaki tempo (`PdfTempo`, bağımlılıksız; Identity-H/ToUnicode, nesne akışı, form nesnesi). Özel 10 PDF'te:
+
+| PDF türü | Sayı | Okunan |
+|---|---|---|
+| Metin katmanı olan | 3 | 3'ünde tempo bulundu: 112, 138, 90 (doğru veride tempo yazan ikisiyle aynı: 112, 90) |
+| Taranmış (yalnız görüntü) | 7 | yok (telefonda görüntüden yazı okunmaz, K-019); tap tempo ya da elle |
+
+rit. ve fermata PDF'ten okunmuyor (tanıma motoru bu işaretleri vermiyor). Test: `PdfTempoTest` (4 test, elle kurulmuş telifsiz PDF'ler), `PdfTempoGercekTest` (özel PDF'ler, GERCEK_SES=1).
+
 ## Orijinal tempo kipi: %100, %70, %50 (UYUM #201)
 
 Kayıt perdesi korunarak yavaşlatılır, nota aynı oranla ölçeklenir (kayan şerit, sentez ve puanlama aynı zaman haritasını kullanır). Doğrulanmış notalarda puan:
