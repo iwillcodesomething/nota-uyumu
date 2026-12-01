@@ -548,7 +548,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mode = m
         report = null
         newRecord = false
-        session = SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+        session = SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
         screen = Screen.Practice
         eng.start()
     }
@@ -856,7 +856,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
         val until = p.score.measures.last().endSec
-        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
         val now = p.score.measures.getOrNull(2)?.startSec?.plus(1.2) ?: 4.0
         ornekOlcumler(p.score, line, now).forEach { s.add(it) }
         s.now = now
@@ -868,7 +868,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece ?: return
         val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
         val until = p.score.measures.last().endSec
-        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings(prefs.toleranceCents.toDouble(), prefs.forgiveOctave))
+        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
         newRecord = true
         screen = Screen.Result
     }

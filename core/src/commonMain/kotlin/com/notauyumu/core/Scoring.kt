@@ -56,7 +56,16 @@ data class ScoringSettings(
     val minEvaluated: Double = 0.6,
     /** Nota düzeyinde karar (medyan sapma); false: eski kare oranı yöntemi. */
     val notaDuzeyinde: Boolean = true,
-)
+) {
+    companion object {
+        /**
+         * Görev 4: tolerans seçimi (±25 varsayılan, ±40 "Rahat"). Kırmızı eşiği toleransla ölçeklenir (35 → 80 oranı),
+         * ama hiçbir ayarda 80 centin üstüne çıkmaz: ≥ 80 c hiçbir ayarda yeşil değildir. Akort kayması tolerans içinden.
+         */
+        fun toleransla(tol: Double): ScoringSettings =
+            ScoringSettings(toleranceCents = tol, hataCent = minOf(80.0, tol * 80.0 / 35.0), akortKabulCent = tol)
+    }
+}
 
 /**
  * Şarkıcının o anki akort kaymasını izler: hedefe yakın (tolerans içi ±35 cent, Karar #3) sesli ölçümlerin son [windowSec]
@@ -90,6 +99,8 @@ data class NoteResult(
     val medyanSapma: Double? = null,
     /** true: notanın ölçüsü kayda tam oturmadı (hizalama güveni düşük, GOREV-3-EK §2.1); puana katılmaz, gri. */
     val hizalamaGuvensiz: Boolean = false,
+    /** Birlikte puanlanan nota grubunun kimliği (bağ, legato zinciri, melizma; Görev 4 A); -1: nota kendi başına. */
+    val grup: Int = -1,
 )
 
 data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)

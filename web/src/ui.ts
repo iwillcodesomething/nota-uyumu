@@ -606,7 +606,8 @@ async function calis(dinle: boolean) {
     const cent = $('#cent')
     if (!dinle && !isNaN(sonCent)) {
       cent.textContent = `${sonCent >= 0 ? '+' : '−'}${Math.abs(Math.round(sonCent))}¢`
-      cent.style.color = Math.abs(sonCent) <= ayarlar.tolerans ? 'var(--dogru)' : Math.abs(sonCent) <= ayarlar.tolerans * 2 ? 'var(--yakin)' : 'var(--uzak)'
+      // PUANLAMA.md: kırmızı eşiği toleransla ölçeklenir, hiçbir ayarda 80 centi aşmaz
+      cent.style.color = Math.abs(sonCent) <= ayarlar.tolerans ? 'var(--dogru)' : Math.abs(sonCent) < Math.min(80, ayarlar.tolerans * 80 / 35) ? 'var(--yakin)' : 'var(--uzak)'
     } else cent.textContent = ''
     $('#ilerleme').style.width = `${yeni.ilerleme() * 100}%`
     if (yeni.bitti || now > calisma.bitis + 0.4) return bitir(false)
@@ -690,7 +691,9 @@ function sonucEkrani() {
 export async function baslat() {
   const kayitli = await db.oku<Partial<Ayarlar>>('ayarlar', {})
   if ((kayitli.ayarSurumu ?? 1) < 2) delete kayitli.oktavAffet // K-018: oktav varsayılanı artık "hata"
-  ayarlar = { ...db.VARSAYILAN_AYARLAR, ...kayitli, ayarSurumu: 2 }
+  // Görev 4: tolerans seçenekleri ±25 (Normal) ve ±40 (Rahat); eski kayıttaki 20/35/50 yeni varsayılana döner
+  if ((kayitli.ayarSurumu ?? 1) < 3 || ![25, 40].includes(kayitli.tolerans ?? 25)) delete kayitli.tolerans
+  ayarlar = { ...db.VARSAYILAN_AYARLAR, ...kayitli, ayarSurumu: 3 }
   // Kitaplık çizilmeden önce bakılır: ilk açılışta kullanıcı hemen paket açarsa Yenilikler o eserin üstüne çıkmasın
   const eserVardi = (await db.eserler().catch(() => [])).length > 0
   await kitaplik()
