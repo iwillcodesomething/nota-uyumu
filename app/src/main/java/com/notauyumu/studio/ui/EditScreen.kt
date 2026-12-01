@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Undo
@@ -45,6 +45,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -78,10 +83,10 @@ fun EditScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (ed.dirty) confirmLeave = true else vm.closeEditor(save = false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
-            Text("Notayı düzelt", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text("Notayı düzelt", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
             IconButton(onClick = { vm.undoEdit() }, enabled = ed.undo.isNotEmpty()) { Icon(Icons.AutoMirrored.Outlined.Undo, "Geri al") }
             Button(
-                onClick = { vm.closeEditor(save = true) }, shape = RoundedCornerShape(12.dp),
+                onClick = { vm.closeEditor(save = true) }, shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
                 modifier = Modifier.padding(end = 8.dp),
             ) { Text("Kaydet") }
@@ -94,8 +99,8 @@ fun EditScreen(vm: AppViewModel) {
                     l.name.substringBefore(" · uyum") + if (bad > 0) "  ($bad)" else "",
                     style = MaterialTheme.typography.labelLarge,
                     color = if (sel) Palette.OnAccent else Palette.Text,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(if (sel) Palette.Accent else Palette.Surface)
-                        .clickable { ed.lineId = l.id; ed.selected = null }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).background(if (sel) Palette.Accent else Palette.Surface)
+                        .selectable(selected = sel, role = Role.Tab) { ed.lineId = l.id; ed.selected = null }.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
@@ -143,7 +148,7 @@ fun EditScreen(vm: AppViewModel) {
                 }
                 hint?.suggestion?.let { sug ->
                     Button(
-                        onClick = { vm.edit { s -> ScoreEditor.shift(s, sel, sug - note.midi) } }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                        onClick = { vm.edit { s -> ScoreEditor.shift(s, sel, sug - note.midi) } }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Palette.Hit, contentColor = Palette.OnAccent),
                     ) { Text("Kayıtta ${Pitch.name(sug)} duyuluyor — uygula") }
                 }
@@ -186,10 +191,10 @@ private fun formatBeats(b: Double): String {
 private fun androidx.compose.foundation.layout.RowScope.ToolButton(label: String, description: String, danger: Boolean = false, onClick: () -> Unit) {
     Text(
         label, style = MaterialTheme.typography.labelLarge, color = if (danger) Palette.Miss else Palette.Text,
-        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Palette.Surface)
-            .border(1.dp, Palette.Line, RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+        modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(Palette.Surface)
+            .border(1.dp, Palette.Line, MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
 }
@@ -202,7 +207,7 @@ private fun MeasureRow(
     onSelect: (Int) -> Unit, onAdd: () -> Unit,
 ) {
     val measurer = rememberTextMeasurer()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(10.dp)) {
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Ölçü $label", style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.weight(1f))
             if (notes.isEmpty()) TextButton(onClick = onAdd) { Text("Nota ekle", color = Palette.Accent) }

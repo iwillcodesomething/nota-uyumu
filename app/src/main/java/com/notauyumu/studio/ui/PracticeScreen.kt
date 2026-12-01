@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Stop
@@ -44,6 +43,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Grade
@@ -70,7 +71,7 @@ fun PracticeScreen(vm: AppViewModel) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
             Column(Modifier.weight(1f)) {
-                Text(s.line.name, style = MaterialTheme.typography.titleMedium)
+                Text(s.line.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
                     when {
                         vm.mode != Mode.SING -> "Dinliyorsun" + tempoText(s)
@@ -88,11 +89,11 @@ fun PracticeScreen(vm: AppViewModel) {
         Hud(vm, s)
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
             if (vm.mode == Mode.SING) Button(
-                onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
             ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text("Bitir ve değerlendir") }
             else Button(
-                onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
             ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text("Durdur") }
         }
@@ -223,7 +224,7 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
     val sing = vm.mode == Mode.SING
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp)
-            .clip(RoundedCornerShape(18.dp)).background(Palette.Surface).padding(14.dp),
+            .clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(84.dp)) {

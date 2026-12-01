@@ -5,6 +5,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.heading
 
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 
 import androidx.compose.material3.HorizontalDivider
 
@@ -26,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FileOpen
@@ -99,7 +101,7 @@ fun LibraryScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Nota Uyumu", style = MaterialTheme.typography.displaySmall, color = Palette.Text)
+            Text("Nota Uyumu", style = MaterialTheme.typography.displaySmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(6.dp))
             Text(
                 "Partini dinle, söyle, nerede kaydığını gör.",
@@ -111,7 +113,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Button(
                 onClick = { picker.launch(arrayOf("*/*")) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) {
                 Icon(Icons.Outlined.FileOpen, null)
@@ -120,19 +122,19 @@ fun LibraryScreen(vm: AppViewModel) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { takePhoto() }, modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(16.dp)) {
+                OutlinedButton(onClick = { takePhoto() }, modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small) {
                     Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("Fotoğraf çek")
                 }
                 OutlinedButton(
                     onClick = { gallery.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small,
                 ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text("Galeriden") }
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = { audioPicker.launch(arrayOf("audio/*")) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.small,
             ) {
                 Icon(Icons.Outlined.GraphicEq, null)
                 Spacer(Modifier.width(10.dp))
@@ -152,7 +154,7 @@ fun LibraryScreen(vm: AppViewModel) {
             Text(
                 "Açık kaynak (GNU AGPL-3.0). Nota okuma homr, ses çözümleme Basic Pitch. Lisanslar ve kaynak kodu",
                 style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
-                modifier = Modifier.clickable { showCredits = true }.padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showCredits = true }.padding(vertical = 14.dp),
             )
         }
     }
@@ -207,7 +209,7 @@ private fun GruptanAcmaYardimi() {
 @Composable
 private fun HelpCard() {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface.copy(alpha = 0.6f)).padding(16.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface.copy(alpha = 0.6f)).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lightbulb, null, tint = Palette.Accent, modifier = Modifier.size(18.dp))
@@ -233,8 +235,10 @@ private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.Recor
         title = { Text("Kayıtta ne var?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ChoiceRow("Tek parti", "Yalnız bir ses (ör. şefin gönderdiği alto kaydı). En doğru sonuç.", !tutti) { tutti = false }
                 ChoiceRow("Tutti", "Bütün koro birlikte. Sesler perdelerine ve sürekliliklerine göre ayrılır; notası varsa eserin sayfasından “Kayıt bağla” çok daha doğru sonuç verir.", tutti) { tutti = true }
+                }
                 if (tutti) {
                     Text("Kaç ses var?", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                     val opts = listOf(0 to "Oto", 2 to "2", 3 to "3", 4 to "4", 5 to "5", 6 to "6")
@@ -261,12 +265,12 @@ private fun RecordingKindDialog(onDismiss: () -> Unit, onConfirm: (Library.Recor
 
 @Composable
 private fun ChoiceRow(title: String, body: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = MaterialTheme.shapes.small
     Column(
         Modifier.fillMaxWidth().clip(shape)
             .background(if (selected) Palette.Accent.copy(alpha = 0.12f) else Palette.Surface)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) Palette.Accent else Palette.Line, shape)
-            .clickable(onClick = onClick).padding(12.dp),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(12.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
@@ -327,8 +331,8 @@ private fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
 @Composable
 private fun PrepareCard(onStart: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface)
-            .border(1.dp, Palette.Accent.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).clickable(onClick = onStart).padding(16.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface)
+            .border(1.dp, Palette.Accent.copy(alpha = 0.6f), MaterialTheme.shapes.medium).clickable(onClick = onStart).padding(16.dp),
     ) {
         Text("Eser hazırla", style = MaterialTheme.typography.titleMedium, color = Palette.Accent)
         Spacer(Modifier.height(4.dp))

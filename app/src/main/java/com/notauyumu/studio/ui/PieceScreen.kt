@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectableGroup
 
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -36,7 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -140,7 +140,7 @@ fun PieceScreen(vm: AppViewModel) {
                     "Bu nota otomatik okundu. Tempo işareti okunamaz; notadaki değeri aşağıya gir. Bazı notalar hatalı olabilir.",
                     style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Text("Notadaki tempo (vuruş/dk)", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val bpm = score.tempoBpm.roundToInt()
                     TextButton(onClick = { vm.setBaseTempo(bpm - 5) }) { Text("−5", color = Palette.Accent) }
@@ -158,7 +158,7 @@ fun PieceScreen(vm: AppViewModel) {
             )
             if (!rec) Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                     .clickable(onClickLabel = "Kayıt seç") { referencePicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
             ) {
                 Icon(Icons.Outlined.Headphones, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
@@ -173,7 +173,7 @@ fun PieceScreen(vm: AppViewModel) {
             }
             if (!piece.entry.isDemo) Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                     .clickable(onClickLabel = "Parti kaydı seç") { partiPicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
             ) {
                 Icon(Icons.Outlined.Mic, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
@@ -273,11 +273,11 @@ fun PieceScreen(vm: AppViewModel) {
             Spacer(Modifier.height(8.dp))
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(16.dp)) {
+            OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).height(56.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Dinle")
             }
             Button(
-                onClick = { sing() }, modifier = Modifier.weight(1.4f).height(56.dp), shape = RoundedCornerShape(16.dp),
+                onClick = { sing() }, modifier = Modifier.weight(1.4f).height(56.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(6.dp)); Text("Söyle", style = MaterialTheme.typography.labelLarge) }
         }
@@ -313,8 +313,8 @@ private fun KayitOzetiDialog(vm: AppViewModel, t: com.notauyumu.studio.data.Libr
                 Text("Yanlışsa düzelt: kayıtta hangi partiler var?", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 t.score.lines.forEach { l ->
                     val pct = ((t.ozet.uyum[l.id] ?: 0.0) * 100).roundToInt()
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { if (l.id in secili) secili.remove(l.id) else secili.add(l.id) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(l.id in secili, { c -> if (c) secili.add(l.id) else secili.remove(l.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(l.id in secili, role = Role.Checkbox) { c -> if (c) secili.add(l.id) else secili.remove(l.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(l.id in secili, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
                         Text("${l.name}  (kayıtta duyulan %$pct)", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
@@ -344,7 +344,7 @@ private fun sliderColors() = SliderDefaults.colors(thumbColor = Palette.Accent, 
 
 @Composable
 private fun SettingCard(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Surface).padding(horizontal = 16.dp, vertical = 12.dp)) { content() }
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 16.dp, vertical = 12.dp)) { content() }
 }
 
 @Composable
@@ -358,9 +358,9 @@ private fun LabeledValue(label: String, value: String) {
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
+        Switch(checked, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
     }
 }
 
@@ -395,8 +395,8 @@ private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: 
 @Composable
 private fun PrepareBanner(step: Int, demo: Boolean, onAudio: () -> Unit, onSkipAudio: () -> Unit, onEdit: () -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Accent.copy(alpha = 0.12f))
-            .border(1.dp, Palette.Accent, RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Accent.copy(alpha = 0.12f))
+            .border(1.dp, Palette.Accent, MaterialTheme.shapes.medium).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -439,13 +439,13 @@ private fun ShareDialog(vm: AppViewModel, current: PieceEntry, onDismiss: () -> 
                 OutlinedTextField(title, { title = it }, label = { Text("Paket adı (ör. Bahar Konseri)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("Pakete girecek eserler", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 vm.entries.forEach { e ->
-                    Row(Modifier.fillMaxWidth().clickable { if (e.id in chosen) chosen.remove(e.id) else chosen.add(e.id) }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(e.id in chosen, { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(e.id in chosen, role = Role.Checkbox) { c -> if (c) chosen.add(e.id) else chosen.remove(e.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(e.id in chosen, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
                         Text(e.title, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                if (anyAudio) Row(Modifier.fillMaxWidth().clickable { withAudio = !withAudio }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(withAudio, { withAudio = it }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                if (anyAudio) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(withAudio, role = Role.Checkbox) { withAudio = it }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(withAudio, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
                     Text("Çalışma sesini de ekle (dosya büyür, ~1,5 MB / 4 dk)", style = MaterialTheme.typography.bodyMedium)
                 }
                 TextButton(onClick = { onDismiss(); vm.shareMusicXml() }) { Text("Yalnızca bu eseri MusicXML olarak paylaş (MuseScore için)", color = Palette.Muted) }
@@ -471,6 +471,6 @@ private fun TapTempoButton(onTempo: (Int) -> Unit) {
             val bpm = tap.tap(System.nanoTime() / 1e9)
             if (bpm != null) { shown = bpm.roundToInt(); onTempo(bpm.roundToInt()) }
         },
-        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.small,
     ) { Text(shown?.let { "Dokunmaya devam et: $it vuruş/dk" } ?: "Tempoyu dokunarak ver") }
 }
