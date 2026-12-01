@@ -113,7 +113,7 @@ class AlignLogicTest {
         val score = Score("Ostinato", null, listOf(VoiceLine("v0", "Soprano", "p0", notes)), ms, 100.0)
         val act = paintRecording(score, Warp(0.0, lead = 1.0))
         val re = ScoreAligner.retime(score, ScoreAligner.align(score, act, time)!!)
-        val sicrama = com.notauyumu.core.align.KayitAnalizi.tempoSicramalari(re)
+        val sicrama = com.notauyumu.core.align.KayitAnalizi.tempoSicramalari(re, score)
         println("OSTINATO ölçü süreleri: " + re.measures.joinToString { "%.2f".format(it.endSec - it.startSec) } + " sıçrama: $sicrama")
         assertTrue(sicrama.toString(), sicrama.isEmpty())
     }

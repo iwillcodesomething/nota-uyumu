@@ -215,14 +215,18 @@ object ScoreAligner {
      */
     private fun duzgunSinirlar(v: List<Visit>, mf: MeasureFrames, first: Int, n: Int, m: Int, cost: (Int, Int) -> Float): List<Visit> {
         val out = ArrayList<Visit>()
+        var degisti = false
         var a = 0
         while (a < v.size) {
             var b = a
             while (b + 1 < v.size && v[b + 1].measure == v[b].measure + 1 && kotlin.math.abs(v[b + 1].recStart - v[b].recEnd) < 1e-6) b++
-            out += zincir(v.subList(a, b + 1), mf, first, n, m, cost)
+            val parca = v.subList(a, b + 1)
+            val z = zincir(parca, mf, first, n, m, cost)
+            if (z !== parca) degisti = true
+            out += z
             a = b + 1
         }
-        return out
+        return if (degisti) out else v
     }
 
     private fun zincir(v: List<Visit>, mf: MeasureFrames, first: Int, n: Int, m: Int, cost: (Int, Int) -> Float): List<Visit> {
@@ -278,10 +282,28 @@ object ScoreAligner {
         val sec = IntArray(k + 1)
         sec[k] = bx; sec[k - 1] = by
         for (i in k - 1 downTo 1) { val z = geri[i][sec[i + 1]][sec[i]]; sec[i - 1] = z }
-        return v.indices.map { i ->
-            Visit(v[i].measure, (first + aday(i, sec[i])) * STEP + STEP / 2, (first + aday(i + 1, sec[i + 1])) * STEP + STEP / 2)
+        // Yalnız akla yatkın olmayan yerlerde düzelt: DTW'nin ardışık ölçü tempoları > ×1,4 değişen (serbest olmayan)
+        // ölçü çiftlerinin çevresindeki (±2) sınırlar Viterbi'den, öbürleri DTW'den. Böylece DTW'nin tuttuğu yerlerde
+        // (Bisiklet) eşleme değişmez; ostinato gibi belirsiz yerler düzelir.
+        val degis = BooleanArray(k + 1)
+        for (i in 1 until k) {
+            if (serbest[i] || serbest[i - 1]) continue
+            val r0 = (b0[i] - b0[i - 1]).toDouble() / uz[i - 1]; val r1 = (b0[i + 1] - b0[i]).toDouble() / uz[i]
+            if (r0 <= 0 || r1 <= 0 || kotlin.math.abs(ln(r1 / r0)) > ln(SICRAMA_ESIK)) for (j in maxOf(0, i - 2)..minOf(k, i + 3)) degis[j] = true
         }
+        if (degis.none { it }) return v
+        val yeni = DoubleArray(k + 1) { i ->
+            if (degis[i]) (first + aday(i, sec[i])) * STEP + STEP / 2 else if (i < k) v[i].recStart else v[k - 1].recEnd
+        }
+        // Karışık sınırlar artan olmalı; değilse o sınır da Viterbi'den alınır
+        for (i in 1..k) if (yeni[i] < yeni[i - 1] + STEP) {
+            yeni[i - 1] = (first + aday(i - 1, sec[i - 1])) * STEP + STEP / 2; yeni[i] = (first + aday(i, sec[i])) * STEP + STEP / 2
+        }
+        return v.indices.map { i -> Visit(v[i].measure, yeni[i], maxOf(yeni[i + 1], yeni[i] + 0.05)) }
     }
+
+    /** Ardışık iki ölçünün yerel tempo oranı bu kattan fazla değişirse akla yatkın sayılmaz (EK §2.1). */
+    const val SICRAMA_ESIK = 1.4
 
     fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames? = null, duzgun: Boolean = false): Alignment? {
         if (sc.isEmpty() || rawRec.isEmpty()) return null
@@ -372,16 +394,26 @@ object ScoreAligner {
             k = e
         }
         smooth(rOut)
-        if (visits != null && visits !== visits0 && visits.size >= 2) {
+        if (visits != null && visits0 != null && visits !== visits0 && visits.size == visits0.size && visits.size >= 2) {
             // Düz yol: eşleme düzgünleştirilmiş ölçü sınırlarından (ölçü içinde sabit tempo; nota başlangıçlarını
             // refineOnsets oturtur). Yarım kalan ilk/son ölçülerde (kayıt ölçünün ortasından başlıyor) DTW yolu kalır.
             val s0 = mf!!.starts[visits.first().measure] * STEP; val s1 = (mf.ends[visits.last().measure] + 1) * STEP
             val r0 = visits.first().recStart; val r1 = visits.last().recEnd
+            // Ölçü içindeki DTW ayrıntısı korunur: yol noktaları eski ölçü sınırlarından yenilerine doğrusal taşınır
             val s = ArrayList<Double>(); val r = ArrayList<Double>()
             for (i in sOut.indices) if (sOut[i] < s0 - 1e-9 && rOut[i] < r0 - 1e-6) { s += sOut[i]; r += rOut[i] }
-            for (v in visits) { s += mf.starts[v.measure] * STEP; r += v.recStart }
+            for ((vi, v) in visits.withIndex()) {
+                val eski = visits0[vi]
+                val ms = mf.starts[v.measure] * STEP; val me = (mf.ends[v.measure] + 1) * STEP
+                s += ms; r += v.recStart
+                for (i in sOut.indices) if (sOut[i] > ms + 1e-9 && sOut[i] < me - 1e-9) {
+                    val u = ((rOut[i] - eski.recStart) / (eski.recEnd - eski.recStart).coerceAtLeast(1e-6)).coerceIn(0.0, 1.0)
+                    s += sOut[i]; r += v.recStart + u * (v.recEnd - v.recStart)
+                }
+            }
             s += s1; r += r1
             for (i in sOut.indices) if (sOut[i] > s1 + 1e-9 && rOut[i] > r1 + 1e-6) { s += sOut[i]; r += rOut[i] }
+            for (i in 1 until r.size) if (r[i] < r[i - 1]) r[i] = r[i - 1]
             return Alignment(s.toDoubleArray(), r.toDoubleArray(), total / n, visits)
         }
         return Alignment(sOut.toDoubleArray(), rOut.toDoubleArray(), total / n, visits)
