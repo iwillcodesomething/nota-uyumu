@@ -423,5 +423,159 @@
     "aralik": "1-16"
    }
   }
+ },
+ {
+  "tarih": "2026-12-01 06:24",
+  "etiket": "G3 başlangıç",
+  "eserler": {
+   "jentends_le_moulin": {
+    "tur": "piyanolu",
+    "sayfa": 12,
+    "sure_sayfa": 19.4,
+    "hata": null,
+    "ses_partisi": 3,
+    "eslik_partisi": 2,
+    "olcu": 97,
+    "koro_dogruluk": 1.0,
+    "partiler": {
+     "S": 1.0,
+     "A": 1.0,
+     "D": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "1-20,86-97"
+   },
+   "10.s_n_f_c_ok_sesli_koro_10": {
+    "tur": "koro",
+    "sayfa": 1,
+    "sure_sayfa": 15.9,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 0,
+    "olcu": 10,
+    "koro_dogruluk": 1.0,
+    "partiler": {
+     "S": 1.0,
+     "A": 1.0,
+     "T": 1.0,
+     "B": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "tümü"
+   },
+   "Viva-La-Vida": {
+    "tur": "piyanolu",
+    "sayfa": 11,
+    "sure_sayfa": 38.5,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 105,
+    "koro_dogruluk": 0.98,
+    "partiler": {
+     "SA": 0.96,
+     "Bar": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "12-22"
+   },
+   "Bisiklet_SSATB": {
+    "tur": "koro",
+    "sayfa": 12,
+    "sure_sayfa": 17.5,
+    "hata": null,
+    "ses_partisi": 5,
+    "eslik_partisi": 0,
+    "olcu": 102,
+    "koro_dogruluk": 0.989,
+    "partiler": {
+     "S": 1.0,
+     "MS": 0.964,
+     "A": 0.981,
+     "T": 1.0,
+     "B": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 0.981,
+    "aralik": "1-32"
+   },
+   "Derik_Sac__n_O_rmezler_Acapella": {
+    "tur": "koro",
+    "sayfa": 6,
+    "sure_sayfa": 32.3,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 70
+   },
+   "Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1": {
+    "tur": "koro",
+    "sayfa": 4,
+    "sure_sayfa": 14.1,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 0,
+    "olcu": 39
+   },
+   "k_z_lc_klar_oldu_mu_1": {
+    "tur": "koro",
+    "sayfa": 3,
+    "sure_sayfa": 18.2,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 0,
+    "olcu": 26,
+    "koro_dogruluk": 1.0,
+    "partiler": {
+     "S": 1.0,
+     "A": 1.0,
+     "T": 1.0,
+     "B": 1.0
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "1-26"
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "tur": "piyanolu",
+    "sayfa": 2,
+    "sure_sayfa": 50.4,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 4,
+    "olcu": 39,
+    "koro_dogruluk": 0.977,
+    "partiler": {
+     "S": 0.947,
+     "A": 1.0,
+     "T": 1.0,
+     "B": 0.96
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 0.973,
+    "aralik": "1-20"
+   },
+   "Jennifer-Lucy-Cook-Time": {
+    "tur": "piyanolu",
+    "sayfa": 20,
+    "sure_sayfa": 24.7,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 59
+   },
+   "Ad_Astra_2_1": {
+    "tur": "piyanolu",
+    "sayfa": 16,
+    "sure_sayfa": 26.1,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 103
+   }
+  }
  }
 ]

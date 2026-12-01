@@ -4,11 +4,20 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 
 **Ölçütler:** *Koro doğruluğu*: doğru notası hazırlanmış ölçülerde, her koro partisinin perde dizisi benzerliği (2·LCS/(|a|+|b|)), elle düzeltmeden önce. *Fazla ses partisi*: doğru notada karşılığı olmayan okunan ses partisi (piyano ya da bölünmüş porte); hedef 0. *Parti eşleme*: doğru partinin ölçülerinden kaçında okunan karşılığı en çok o partinin notalarına benziyor; hedef %100.
 
-## Son ölçüm: A3: ek porte sürekliliği (2026-11-30 18:06)
+## Son ölçüm: G3 başlangıç (2026-12-01 06:24)
 
 | Eser | Tür | Sayfa | Doğru nota | Koro doğruluğu | Partiler | Fazla ses partisi | Eşlik partisi | Parti eşleme | Sayfa başı süre |
 |---|---|---|---|---|---|---|---|---|---|
-| Bisiklet_SSATB | koro | 12 | 1-16 | %99.3 | S 100, MS 97, A 100, T 100, B 100 | 0 | 0 | %98.7 | 3.4 sn |
+| jentends_le_moulin | piyanolu | 12 | 1-20,86-97 | %100.0 | S 100, A 100, D 100 | 0 | 2 | %100.0 | 19.4 sn |
+| 10.s_n_f_c_ok_sesli_koro_10 | koro | 1 | tümü | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 15.9 sn |
+| Viva-La-Vida | piyanolu | 11 | 12-22 | %98.0 | SA 96, Bar 100 | 0 | 2 | %100.0 | 38.5 sn |
+| Bisiklet_SSATB | koro | 12 | 1-32 | %98.9 | S 100, MS 96, A 98, T 100, B 100 | 0 | 0 | %98.1 | 17.5 sn |
+| Derik_Sac__n_O_rmezler_Acapella | koro | 6 | yok | — | 4 ses partisi okundu | — | 2 | — | 32.3 sn |
+| Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1 | koro | 4 | yok | — | 4 ses partisi okundu | — | 0 | — | 14.1 sn |
+| k_z_lc_klar_oldu_mu_1 | koro | 3 | 1-26 | %100.0 | S 100, A 100, T 100, B 100 | 0 | 0 | %100.0 | 18.2 sn |
+| Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | piyanolu | 2 | 1-20 | %97.7 | S 95, A 100, T 100, B 96 | 0 | 4 | %97.3 | 50.4 sn |
+| Jennifer-Lucy-Cook-Time | piyanolu | 20 | yok | — | 4 ses partisi okundu | — | 2 | — | 24.7 sn |
+| Ad_Astra_2_1 | piyanolu | 16 | yok | — | 4 ses partisi okundu | — | 2 | — | 26.1 sn |
 
 ## Geçmiş (önce / sonra)
 
@@ -26,6 +35,12 @@ Bu dosya `scripts/gercek_olcum.py` tarafından yazılır. Eserler telifli olduğ
 | 2026-11-30 18:04 | A3: ek porte sürekliliği | Viva-La-Vida | %98.0 | 0 | %100.0 |
 | 2026-11-30 18:05 | A3: ek porte sürekliliği | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
 | 2026-11-30 18:06 | A3: ek porte sürekliliği | Bisiklet_SSATB | %99.3 | 0 | %98.7 |
+| 2026-12-01 06:24 | G3 başlangıç | jentends_le_moulin | %100.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | 10.s_n_f_c_ok_sesli_koro_10 | %100.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | Viva-La-Vida | %98.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | Bisiklet_SSATB | %98.9 | 0 | %98.1 |
+| 2026-12-01 06:24 | G3 başlangıç | k_z_lc_klar_oldu_mu_1 | %100.0 | 0 | %100.0 |
+| 2026-12-01 06:24 | G3 başlangıç | Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter | %97.7 | 0 | %97.3 |
 
 ## Ses envanteri
 
