@@ -123,7 +123,7 @@ object ScoreAligner {
 
     /** Nota başlangıcını kayıttaki başlangıca oturtma: arama penceresi (sn) ve en küçük başlangıç olasılığı. */
     @JvmStatic var refineWindow = 0.15
-    @JvmStatic var refineMinPeak = 0.3f
+    @JvmStatic var refineMinPeak = 0.5f
 
     /** Eşleşme ve kaydın notaya göre aktarımı (yarım ses; kayıt notadan [semitones] yüksek). */
     class Match(val alignment: Alignment, val semitones: Int)
