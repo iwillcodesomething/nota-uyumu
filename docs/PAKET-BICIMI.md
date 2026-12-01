@@ -102,6 +102,10 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 
   `dolaplar`: `[ölçü, dolap no]` çiftleri. `kaynak`: `"omr"` (nota okumadan) ya da `"kullanici"` (form düzenleyiciden). Alan yoksa ya da boşsa eser düz çalınır. Eski okuyucular alanı yok sayar.
 
+  `donusteTekrar` (isteğe bağlı, `true`/`false`): D.S./D.C. sonrasında tekrarlar yeniden alınır mı. Yalnız form düzenleyicide seçildiyse yazılır; yoksa çalma baskı kuralıyla yapılır (dönüşte tekrar yok, son dolap) ve kayıt hizalaması iki yorumu da dener. Okuyucular, işaretsiz bir `"kaynak": "kullanici"` formunu "kullanıcı tekrar olmadığını onayladı" diye saklar; boş bir `"omr"` formu yok sayılır.
+
+  Okuyucular eseri çalarken, söyletirken ve puanlarken formu açar; ölçü aralığı seçimi açılmış sıradadır (Android ve web aynı). Kayda göre zamanlanmış eserde (`kayittan: true`) ölçüler zaten açıktır ve `form` yazılmaz.
+
 ## Uyumluluk kuralları
 
 1. Okuyucu `bicim`'i kontrol eder, `surum`'u desteklediği en yüksek sürümle karşılaştırır.
@@ -116,4 +120,5 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 | 1 | 30.11.2026 | İlk sürüm. |
 | 1 (ek 2) | 30.11.2026 | Uzantı `.notauyumu` oldu (WhatsApp türü okunaklı gösterir). İçerik aynı; okuyucular uzantıya bakmaz, `.nuk` açılmaya devam eder. |
 | 1 (ek 3) | 01.12.2026 | İsteğe bağlı `form` alanı (tekrar, dolap, D.S./D.C., Coda, Fine). Parti adlarında ayırıcı virgül oldu. Biçim sürümü değişmedi; eski paketler açılır, eski okuyucular `form`'u yok sayar. |
+| 1 (ek 4) | 01.12.2026 | Form düzenleyici: `form.donusteTekrar` (isteğe bağlı, yalnız seçildiyse yazılır), kullanıcının boş formu saklanır, okuyucular formu açarak çalar ve puanlar. Biçim sürümü değişmedi; seçim yapılmamış formlar önceki sürümle bayt bayt aynı yazılır. |
 | 1 (ek) | 30.11.2026 | Eşlik rolü (`parti: "Piyano"`) ve tempo haritasının ölçü/vuruş zamanlarıyla taşınması belgelendi. Biçim değişmedi; eski paketler açılır. |

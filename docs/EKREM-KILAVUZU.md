@@ -30,6 +30,31 @@ Uzun bir PDF'i okumaktan vazgeçersen okuma penceresindeki **Vazgeç**'e dokun; 
 
 İpucu: Kırmızıların hepsini düzeltmek zorunda değilsin. Koristin söyleyeceği yerlerde (özellikle uzun notalar) doğru olması yeter.
 
+## Formu düzelt
+
+Form, eserin hangi sırayla söylendiğidir: tekrarlar, dolaplar, segno, Coda, D.S., D.C. ve Fine. Uygulama bunları notadan kendisi okur ama bazen bir işareti kaçırır. Yanlış formla korist tekrarı atlar ya da Coda'ya hiç geçmez.
+
+Formu **çalışma sesini seçmeden önce** kontrol et. Uygulama kaydı notaya bu forma bakarak oturtur.
+
+1. Eser sayfasında **Tekrarlar ve dönüşler** satırına bak. Uygulamanın okuduğu form orada yazar, ör. "1–4 → 2 kez, dolap 1: 4, dolap 2: 5; D.S. (19) al Coda (16 → 20)". Tekrar yoksa "Tekrar yok" yazar.
+2. Notayla karşılaştır. Yanlış ya da eksikse satıra dokun, **Formu düzelt** ekranı açılır.
+3. Ekranda ölçüler alt alta sıralı, her birinin yanında o ölçüdeki işaretler yazar. Düzelteceğin ölçüye dokun. Altta o ölçünün işaretleri çıkar:
+   - **Tekrar başı**, **Tekrar sonu**
+   - **Segno**, **D.S., segnoya dön**, **D.C., başa dön**, **Fine, burada biter**
+   - **Coda'ya git** (dönüşte buradan Coda'ya atlanır), **Coda burada başlar**
+   - **Dolap**: **Yok**, **1**, **2** ya da **3**
+   Dokununca işaret konur, bir daha dokununca kalkar. Segno, Coda, D.S., D.C. ve Fine eserde bir kez bulunur; başka ölçüye koyarsan eskisi kalkar.
+4. Eserde D.S. ya da D.C. varsa bir anahtar daha çıkar: **D.S. ya da D.C. sonrasında tekrarları yeniden al**. Kapalıyken dönüşte tekrarlar atlanır ve son dolap çalınır; basılı notaların çoğu böyle ister. Koro dönüşte tekrarları da söylüyorsa aç.
+5. Üstteki **Çalınma sırası** satırı ölçülerin hangi sırayla geleceğini gösterir (ör. "1–4, 1–3, 5–13"). Her dokunuşta yenilenir; kaydetmeden önce buradan kontrol et.
+6. Bir şey eksikse uygulama kırmızıyla söyler, ör. "19. ölçüde D.S. var ama segno yok". Bu düzelmeden **Kaydet** açılmaz.
+7. Yanlış dokunduysan sağ üstteki geri ok (**Geri al**). Bitince **Kaydet**.
+
+Kaydettikten sonra dinleme, söyleme ve puan bu sırayla yapılır. Pakete de bu form gider; iPhone'daki koristler formu eser sayfasında görür ama değiştiremez. Yanlış görürlerse sana söylerler, sen düzeltip paketi yeniden gönderirsin.
+
+Eserin ayrı parti kayıtları varsa form değişince kaldırılır, çünkü eski sıraya göre yerleşmişlerdi. Uygulama bunu söyler; kayıtları yeniden ekle.
+
+Çalışma sesiyle eşleştirdiğin eserde (adı "kayıtla" diye biter) ölçüler zaten kayıttaki sırayla gelir, orada form satırı çıkmaz. Formu yanlış bulduysan notanın kendisinde (kayıtsız eserde) düzelt, sonra çalışma sesini yeniden seç.
+
 ## 2. Koro Paketi oluştur ve gönder
 
 1. Eser sayfasında sağ üstteki **paylaş** simgesine dokun (ya da sarı banttaki **Koro Paketi olarak paylaş**).
