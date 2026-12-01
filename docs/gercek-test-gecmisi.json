@@ -622,5 +622,47 @@
     "aralik": "1-20"
    }
   }
+ },
+ {
+  "tarih": "2026-12-01 12:06",
+  "etiket": "UYUM #75: doğru nota kapsamı Brahms 1-32, Viva La Vida 12-43",
+  "eserler": {
+   "Viva-La-Vida": {
+    "tur": "piyanolu",
+    "sayfa": 11,
+    "sure_sayfa": 38.5,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 2,
+    "olcu": 105,
+    "koro_dogruluk": 0.991,
+    "partiler": {
+     "SA": 0.992,
+     "Bar": 0.99
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "12-43"
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "tur": "piyanolu",
+    "sayfa": 2,
+    "sure_sayfa": 50.4,
+    "hata": null,
+    "ses_partisi": 4,
+    "eslik_partisi": 4,
+    "olcu": 39,
+    "koro_dogruluk": 0.987,
+    "partiler": {
+     "S": 0.976,
+     "A": 1.0,
+     "T": 1.0,
+     "B": 0.973
+    },
+    "fazla_ses_partisi": 0,
+    "parti_esleme": 1.0,
+    "aralik": "1-32"
+   }
+  }
  }
 ]
