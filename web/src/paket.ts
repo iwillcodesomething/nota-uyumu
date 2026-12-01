@@ -52,8 +52,16 @@ export function paketiAc(veri: Uint8Array): { baslik: string; eserler: EserKaydi
     if (!notaVeri) throw new PaketHatasi(`Pakette “${e.baslik}” notası eksik.`)
     const nota = strFromU8(notaVeri)
     try { notaOzeti(nota) } catch (x) { throw new PaketHatasi(kotlinMesaji(x)) }
-    const eslik = e.sesler.find((s) => s.rol === 'eslik' && s.parti === null) ?? e.sesler.find((s) => s.rol === 'eslik')
+    // Ana eşlik: partisiz (tutti) kayıt; yoksa ve tek bir eşlik kaydı varsa (eski biçim) o. Birden çok parti kaydı
+    // varsa hepsi parti kaydıdır (Ek görev 3 §4).
+    const eslikler = e.sesler.filter((s) => s.rol === 'eslik')
+    const kayittan = (() => { try { return !!(JSON.parse(nota) as { kayittan?: boolean }).kayittan } catch { return false } })()
+    const eslik = eslikler.find((s) => s.parti === null) ?? (eslikler.length === 1 && kayittan ? eslikler[0] : undefined)
     const sesVeri = eslik ? dosyalar[eslik.dosya] : undefined
+    // Ek görev 3 §4: ayrı parti kayıtları (eşlik olarak seçilen kayıt hariç)
+    const partiSesleri = e.sesler
+      .filter((s) => s.rol === 'eslik' && s.parti !== null && s !== eslik && dosyalar[s.dosya])
+      .map((s) => ({ parti: s.parti as string, veri: dosyalar[s.dosya].slice().buffer, tur: s.tur, kayma: s.kayma }))
     return {
       id: `${paketId}/${e.id}`,
       paketId,
@@ -64,6 +72,7 @@ export function paketiAc(veri: Uint8Array): { baslik: string; eserler: EserKaydi
       nota,
       sesGruplari: e.sesGruplari,
       ses: eslik && sesVeri ? { veri: sesVeri.slice().buffer, tur: eslik.tur, kayma: eslik.kayma } : undefined,
+      partiSesleri: partiSesleri.length ? partiSesleri : undefined,
       eklenme: simdi - i,
     }
   })

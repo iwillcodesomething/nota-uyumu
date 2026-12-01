@@ -119,7 +119,11 @@ object ScoreAligner {
     }
 
     /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
-    @JvmStatic var jumpPenalty = 5.0f
+    @JvmStatic var jumpPenalty = 8.0f
+
+    /** Nota başlangıcını kayıttaki başlangıca oturtma: arama penceresi (sn) ve en küçük başlangıç olasılığı. */
+    @JvmStatic var refineWindow = 0.15
+    @JvmStatic var refineMinPeak = 0.5f
 
     /** Eşleşme ve kaydın notaya göre aktarımı (yarım ses; kayıt notadan [semitones] yüksek). */
     class Match(val alignment: Alignment, val semitones: Int)
@@ -143,6 +147,12 @@ object ScoreAligner {
         }
         val al = align(sc, rotate(rec, -bestK), MeasureFrames.of(score, 1)) ?: return null
         return Match(al, bestK)
+    }
+
+    /** Ton farkı bilinen (ör. kullanıcının düzelttiği) kayıt için eşleme: kayıt notadan [semitones] yüksek. */
+    fun alignKey(score: Score, act: BasicPitch.Activations, semitones: Int, time: (Int) -> Double = BasicPitch::frameToTime): Match? {
+        val al = align(scoreChroma(score), rotate(recordingChroma(act, time), -semitones), MeasureFrames.of(score, 1)) ?: return null
+        return Match(al, semitones)
     }
 
     /** Kroma vektörlerini [k] yarım ses kaydırır (ses sınıfı c → c+k). */
@@ -350,7 +360,7 @@ object ScoreAligner {
      * haritalanır. Böylece rubato, ritardando ve fermata sonrası kayma giderilir; tempo haritası ölçü/vuruş
      * zamanlarında saklanır (docs/PAKET-BICIMI.md).
      */
-    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = 0.15, minPeak: Float = 0.3f): Score {
+    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = refineWindow, minPeak: Float = refineMinPeak): Score {
         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
         val fi = frameIndex(act, time)
         val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
@@ -433,6 +443,16 @@ object ScoreAligner {
                 if (support(act, fi, n, n.midi) >= SUPPORT_OK) ok += n.durationSec
             }
             l.id to if (tot > 0) ok / tot else 0.0
+        }
+    }
+
+    /** Partilerin kayıttaki ortalama duyulma gücü (0..1, süre ağırlıklı): öne çıkarılmış partiyi bulmak için. */
+    fun meanSupport(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Map<String, Double> {
+        val fi = frameIndex(act, time)
+        return retimed.lines.associate { l ->
+            var s = 0.0; var tot = 0.0
+            for (n in l.notes) { s += support(act, fi, n, n.midi) * n.durationSec; tot += n.durationSec }
+            l.id to if (tot > 0) s / tot else 0.0
         }
     }
 
