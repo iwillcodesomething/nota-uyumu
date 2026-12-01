@@ -1,5 +1,6 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -91,4 +92,23 @@ fun NotaUyumuTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
     // Köşeler tokens.json'daki "kose" ölçeğinden: denetimler 10, paneller 14 (web ile aynı)
     val shapes = Shapes(small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(14.dp))
     MaterialTheme(colorScheme = scheme, typography = type, shapes = shapes, content = content)
+}
+
+/**
+ * Hareket süreleri ve yumuşatmaları tek yerde (M3 süre basamakları). Kısa süre tasarim/tokens.json'daki
+ * hareket.sure_ms ile aynı (web: --hareket). Sistemde animasyonlar kapalıysa Compose bunları kendiliğinden sıfırlar.
+ */
+object Hareket {
+    /** Küçük durum değişimi: açılır bölüm, ok dönüşü (M3 short3, tokens.json hareket.sure_ms). */
+    const val KISA = 150
+    /** Ekran geçişi (M3 medium2). */
+    const val EKRAN = 300
+    /** Sonuç halkasının dolması (M3 extraLong3). */
+    const val DOLUM = 900
+    /** Girerken yavaşlayan (M3 emphasized decelerate). */
+    val Girer = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    /** Çıkarken hızlanan (M3 emphasized accelerate). */
+    val Cikar = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    /** Yerinde değişen (M3 emphasized). */
+    val Vurgulu = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 }

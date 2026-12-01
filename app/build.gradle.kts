@@ -64,6 +64,17 @@ android {
     // Ekran görüntüleri (Robolectric + Roborazzi): ./gradlew :app:testDebugUnitTest --tests '*EkranGoruntuleri*'
     testOptions { unitTests { isIncludeAndroidResources = true } }
     androidResources { noCompress += "onnx" }
+    // Erişilebilirlik ve metin denetimleri (android-ux, UYUM-GOREVI §3): uyarı değil hata.
+    lint {
+        error += setOf(
+            "ContentDescription", "ClickableViewAccessibility", "KeyboardInaccessibleWidget", "LabelFor",
+            "GetContentDescriptionOverride", "HardcodedText", "SetTextI18n",
+        )
+        // Türkçede sayıdan sonra ad tekil kalır ("3 ölçü"); çoğul kaynağı gerekmez
+        disable += "PluralsCandidate"
+        abortOnError = true
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
