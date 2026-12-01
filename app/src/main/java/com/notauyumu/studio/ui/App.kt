@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 
 @Composable
 fun App(vm: AppViewModel) {
@@ -46,20 +48,20 @@ fun App(vm: AppViewModel) {
                 .putExtra(android.content.Intent.EXTRA_STREAM, uri)
                 .putExtra(android.content.Intent.EXTRA_TEXT, req.text)
                 .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            context.startActivity(android.content.Intent.createChooser(send, "Paylaş"))
-        }.onFailure { vm.message = "Paylaşma ekranı açılamadı. Telefonda WhatsApp ya da başka bir paylaşım uygulaması olmalı." }
+            context.startActivity(android.content.Intent.createChooser(send, context.getString(R.string.paylas)))
+        }.onFailure { vm.message = context.getString(R.string.paylasma_acilamadi) }
     }
 
     vm.yenilikler?.let { metin ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { vm.yenilikler = null },
-            title = { androidx.compose.material3.Text("Yenilikler") },
+            title = { androidx.compose.material3.Text(stringResource(R.string.yenilikler)) },
             text = {
                 androidx.compose.foundation.layout.Column(Modifier.heightIn(max = 460.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     androidx.compose.material3.Text(metin, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
                 }
             },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.yenilikler = null }) { androidx.compose.material3.Text("Tamam") } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.yenilikler = null }) { androidx.compose.material3.Text(stringResource(R.string.tamam)) } },
             containerColor = Palette.SurfaceHigh,
         )
     }

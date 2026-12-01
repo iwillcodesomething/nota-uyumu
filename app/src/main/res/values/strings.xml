@@ -157,5 +157,89 @@
     <string name="koro_paketi_olustur">Koro Paketi oluştur</string>
     <string name="dokunmaya_devam">Dokunmaya devam et: %1$d vuruş/dk</string>
     <string name="tempoyu_dokunarak">Tempoyu dokunarak ver</string>
+
+    <!-- Söyleme ekranı -->
+    <string name="pratik_dinliyorsun">Dinliyorsun</string>
+    <string name="pratik_dinliyorsun_tempo">Dinliyorsun, %1$d vuruş/dk</string>
+    <string name="pratik_soyluyorsun">Söylüyorsun</string>
+    <string name="pratik_soyluyorsun_tempo">Söylüyorsun, %1$d vuruş/dk</string>
+    <string name="pratik_hoparlor">Hoparlör modu. Kendi partin çalmaz.</string>
+    <string name="pratik_hoparlor_durum">Hoparlör modu: %1$s. Kendi partin çalmaz.</string>
+    <string name="pratik_durum_ekli">%1$s. %2$s</string>
+    <string name="pratik_olcu">Ölçü %1$s</string>
+    <string name="pratik_bolum">Bölüm %1$s</string>
+    <string name="bitir_degerlendir">Bitir ve değerlendir</string>
+    <string name="durdur">Durdur</string>
+    <string name="pratik_hazirlan">Hazırlan…</string>
+    <string name="pratik_dinle_sayim">Dinle…</string>
+    <string name="hedef">Hedef</string>
+    <string name="sen">Sen</string>
+    <string name="cent">%1$s cent</string>
+    <string name="once_dinle">Önce dinle, sonra Söyle\'ye bas.</string>
+    <string name="pes">pes</string>
+    <string name="tiz">tiz</string>
+    <string name="ses_ayarlaniyor">Ses ayarlanıyor…</string>
+    <string name="ses_yolu_degisti">Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)</string>
+    <string name="ses_calinamadi">Ses çalınamadı. Başka bir uygulama sesi kullanıyorsa kapatıp yeniden dene.</string>
+    <string name="ses_kesildi">Ses kesildi. Yeniden başlat; sürerse telefonu yeniden başlat.</string>
+    <string name="mikrofon_acilamadi">Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir; onu kapatıp yeniden dene.</string>
+    <string name="mikrofon_kesildi">Mikrofon kesildi. Başka bir uygulama mikrofonu alıyorsa kapatıp yeniden dene.</string>
+
+    <!-- Sonuç ekranı -->
+    <string name="hukum_temiz">Temiz söyledin.</string>
+    <string name="hukum_iyi">İyi gidiyor.</string>
+    <string name="hukum_oturuyor">Yerine oturuyor.</string>
+    <string name="hukum_zaman_ver">Bu bölüme biraz daha zaman ver.</string>
+    <string name="en_iyi_sonucun">Bu partideki en iyi sonucun.</string>
+    <string name="hoparlor_degerlendirilemedi">Hoparlör yüzünden notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı. Tam değerlendirme için kulaklık tak.</string>
+    <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
+    <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
+    <string name="bu_bolumu_calis">Bu bölümü çalış</string>
+    <string name="olcuye_dokun">Bir ölçüye dokunarak yalnız onu çalışabilirsin.</string>
+    <string name="bolume_dokun">Bir bölüme dokunarak yalnız onu çalışabilirsin.</string>
+    <string name="zor_yer_olcu">Zor yerleri çalış: %1$s. ölçü</string>
+    <string name="zor_yer_olculer">Zor yerleri çalış: %1$s–%2$s. ölçüler</string>
+    <string name="zor_yer_bolum">Zor yerleri çalış: %1$s. bölüm</string>
+    <string name="zor_yer_bolumler">Zor yerleri çalış: %1$s–%2$s. bölümler</string>
+    <string name="sonucu_gonder">Sonucumu şefe gönder</string>
+    <string name="sonuc_paylasim_notu">Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.</string>
+    <string name="csv_aktar">Nota nota ayrıntıyı dışa aktar (CSV)</string>
+    <string name="tekrar_soyle">Tekrar söyle</string>
+
+    <!-- Düzeltme ekranı -->
+    <string name="geri_al">Geri al</string>
+    <string name="parti_sorunlu">%1$s (%2$d)</string>
+    <string name="porte_ses_partisi">Bu porte piyano değil, ses partisi</string>
+    <string name="porte_piyano">Bu porte piyano eşliği</string>
+    <string name="duzelt_ipucu_sessiz">Bir notaya dokun, sonra alttaki düğmelerle düzelt. Çalışma sesi eklenmediği için kayıtla karşılaştırma yok.</string>
+    <string name="duzelt_hepsi_duyuluyor">Bu partideki notaların hepsi çalışma sesinde duyuluyor.</string>
+    <string name="duzelt_kirmizi">Kırmızı notalar çalışma sesinde duyulmuyor (%1$d nota). Öneri varsa tek dokunuşla uygula.</string>
+    <string name="sonraki_kirmizi">Sonraki kırmızı notaya git</string>
+    <string name="secili_nota">%1$s, %2$s, %3$s. ölçü</string>
+    <string name="vurus_sayisi">%1$s vuruş</string>
+    <string name="kayitta_var">kayıtta var</string>
+    <string name="kayitta_yok">kayıtta yok</string>
+    <string name="oneri_uygula">Kayıtta %1$s duyuluyor, uygula</string>
+    <string name="arac_yarim_pes">Yarım pes</string>
+    <string name="arac_yarim_pes_aciklama">Yarım ses pes yap</string>
+    <string name="arac_yarim_tiz">Yarım tiz</string>
+    <string name="arac_yarim_tiz_aciklama">Yarım ses tiz yap</string>
+    <string name="arac_oktav_pes">Oktav pes</string>
+    <string name="arac_oktav_pes_aciklama">Bir oktav pes yap</string>
+    <string name="arac_oktav_tiz">Oktav tiz</string>
+    <string name="arac_oktav_tiz_aciklama">Bir oktav tiz yap</string>
+    <string name="arac_sure_yarim">Süre yarı</string>
+    <string name="arac_sure_yarim_aciklama">Süreyi yarıya indir</string>
+    <string name="arac_sure_bucuk">Süre 1,5 kat</string>
+    <string name="arac_sure_bucuk_aciklama">Süreyi bir buçuk katına çıkar</string>
+    <string name="arac_sure_iki">Süre 2 kat</string>
+    <string name="arac_sure_iki_aciklama">Süreyi iki katına çıkar</string>
+    <string name="arac_sonrasina_ekle">Sonrasına ekle</string>
+    <string name="arac_sonrasina_ekle_aciklama">Bu notadan sonra yeni nota ekle</string>
+    <string name="notayi_sil">Notayı sil</string>
+    <string name="duzeltme_kaydet_baslik">Düzeltmeler kaydedilsin mi?</string>
+    <string name="duzeltme_kaydet_metni">Kaydetmezsen yaptığın değişiklikler kaybolur.</string>
+    <string name="kaydetme">Kaydetme</string>
+    <string name="nota_ekle">Nota ekle</string>
 <!--DEVAM-->
 </resources>

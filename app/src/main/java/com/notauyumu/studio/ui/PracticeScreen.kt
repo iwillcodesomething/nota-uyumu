@@ -49,6 +49,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.notauyumu.studio.R
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Grade
 import com.notauyumu.core.Pitch
@@ -72,19 +74,16 @@ fun PracticeScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
+            IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
             Column(Modifier.weight(1f)) {
                 Text(s.line.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 Text(
-                    when {
-                        vm.mode != Mode.SING -> "Dinliyorsun" + tempoText(s)
-                        s.speakerMode -> "Hoparlör modu" + (vm.hoparlorDurumu?.let { ": $it" } ?: "") + ". Kendi partin çalmaz."
-                        else -> "Söylüyorsun" + tempoText(s) + (vm.hoparlorDurumu?.let { ". $it" } ?: "")
-                    },
+                    durumMetni(vm, s),
                     style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
                 )
             }
-            FrameText(vm, s) { (if (s.score.fromRecording) "Bölüm " else "Ölçü ") + s.measureLabelAt(maxOf(s.now, s.from)) }
+            val konumSablonu = stringResource(if (s.score.fromRecording) R.string.pratik_bolum else R.string.pratik_olcu)
+            FrameText(vm, s) { konumSablonu.format(s.measureLabelAt(maxOf(s.now, s.from))) }
             Spacer(Modifier.width(16.dp))
         }
         FrameProgress(vm, s)
@@ -94,16 +93,27 @@ fun PracticeScreen(vm: AppViewModel) {
             if (vm.mode == Mode.SING) Button(
                 onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
-            ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text("Bitir ve değerlendir") }
+            ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.bitir_degerlendir)) }
             else Button(
                 onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
-            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text("Durdur") }
+            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.durdur)) }
         }
     }
 }
 
-private fun tempoText(s: SessionView) = if (s.score.tempoBpm > 0) ", ${s.score.tempoBpm.roundToInt()} vuruş/dk" else ""
+/** Üst satırdaki durum: dinliyor/söylüyor, tempo ve hoparlör ayarının durumu. */
+@Composable
+private fun durumMetni(vm: AppViewModel, s: SessionView): String {
+    val bpm = s.score.tempoBpm.roundToInt()
+    val durum = vm.hoparlorDurumu
+    val temel = when {
+        vm.mode != Mode.SING -> if (bpm > 0) stringResource(R.string.pratik_dinliyorsun_tempo, bpm) else stringResource(R.string.pratik_dinliyorsun)
+        s.speakerMode -> return if (durum != null) stringResource(R.string.pratik_hoparlor_durum, durum) else stringResource(R.string.pratik_hoparlor)
+        else -> if (bpm > 0) stringResource(R.string.pratik_soyluyorsun_tempo, bpm) else stringResource(R.string.pratik_soyluyorsun)
+    }
+    return if (durum != null) stringResource(R.string.pratik_durum_ekli, temel, durum) else temel
+}
 
 /**
  * vm.frame her karede artar. Metin her karede hesaplanır ama yalnız değiştiğinde (ölçü geçince) yeniden çizilir:
@@ -130,6 +140,8 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
     val tm = rememberTextMeasurer()
     val lo = run { val l = s.line.lowestMidi - 3; val h = s.line.highestMidi + 3; if (h - l < 14) l - (14 - (h - l)) / 2 else l }
     val hi = maxOf(s.line.highestMidi + 3, lo + 14)
+    val hazirlan = stringResource(R.string.pratik_hazirlan)
+    val dinleSayim = stringResource(R.string.pratik_dinle_sayim)
     Canvas(modifier.background(Palette.Surface)) {
         @Suppress("UNUSED_VARIABLE") val f = vm.frame // her karede yeniden çiz
         val now = s.now
@@ -213,7 +225,7 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
         s.countdown()?.let { c ->
             drawRect(Palette.Ink.copy(alpha = 0.7f))
             label(tm, "$c", Offset(size.width / 2, size.height / 2), Palette.Accent, 72, center = true, bold = true)
-            label(tm, if (vm.mode == Mode.SING) "Hazırlan…" else "Dinle…", Offset(size.width / 2, size.height / 2 + 60.dp.toPx()), Palette.Text, 16, center = true)
+            label(tm, if (vm.mode == Mode.SING) hazirlan else dinleSayim, Offset(size.width / 2, size.height / 2 + 60.dp.toPx()), Palette.Text, 16, center = true)
         }
     }
 }
@@ -243,21 +255,21 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(84.dp)) {
-            Text("Hedef", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            Text(durum.hedef ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+            Text(stringResource(R.string.hedef), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            Text(durum.hedef ?: stringResource(R.string.bos_deger), style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
             Text(durum.soz ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
         }
         if (sing) {
             Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, durum.varHedef) { vm.frame } }
             Column(Modifier.width(84.dp), horizontalAlignment = Alignment.End) {
-                Text("Sen", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                Text(durum.sen ?: "—", style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
-                Text(durum.cent?.let { "$it cent" } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(stringResource(R.string.sen), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Text(durum.sen ?: stringResource(R.string.bos_deger), style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
+                Text(durum.cent?.let { stringResource(R.string.cent, it) } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
         } else {
             Spacer(Modifier.weight(1f))
             Text(
-                "Önce dinle, sonra Söyle'ye bas.",
+                stringResource(R.string.once_dinle),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, textAlign = TextAlign.End, modifier = Modifier.weight(2f),
             )
         }
@@ -284,7 +296,7 @@ private fun CentsMeter(s: SessionView, hasTarget: Boolean, frame: () -> Long) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("pes", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-        Text("tiz", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+        Text(stringResource(R.string.pes), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+        Text(stringResource(R.string.tiz), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
     }
 }
