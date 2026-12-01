@@ -51,7 +51,7 @@ class TempoGercekTest {
             if (yalniz != null && ad !in yalniz) continue
             val eserAd = k["eser"] as String
             val score = ScoreCodec.decode(File(ozel, "cikti/skor/$eserAd.json").readText())
-            val act = ActivationStore.decode(File(ozel, "cikti/act/$ad.act").readBytes())
+            val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
             val o = KayitAnalizi.analiz(score, act) ?: continue
             val partiler = o.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }
             // Öne çıkarılmış partili çalışma kaydında bütün partiler duyulur
