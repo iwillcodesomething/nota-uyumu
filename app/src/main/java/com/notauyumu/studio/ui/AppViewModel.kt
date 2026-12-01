@@ -3,6 +3,7 @@ package com.notauyumu.studio.ui
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -226,7 +227,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Parti kayıtları değişince ekran yeniden sorar. */
-    var partiKayitSurumu by mutableStateOf(0)
+    var partiKayitSurumu by mutableIntStateOf(0)
 
     fun partiKaydiVar(): Boolean = piece?.let { library.hasPartRecordings(it.entry.id) } == true
 
