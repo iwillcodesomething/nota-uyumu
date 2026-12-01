@@ -15,20 +15,24 @@
 
 > Bu tablo `scripts/durum_tablosu.py` ile `docs/olcumler/son.json`'dan üretilecek (EK §1.1). Betik hazır olana dek elle tutulur.
 
-| # | Ölçüt | Hedef | Başlangıç (G3) | Son | Durum |
+<!-- DOD-BAS -->
+| # | Ölçüt | Hedef | Başlangıç | Son | Durum |
 |---|---|---|---|---|---|
-| 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | 22/45 (%49) | 44/45 (%97), fazla 0 | ölçüt ✓, düzenleyici yok |
-| 2 | Ölçü yolu örtüşmesi (10 kayıt) | ≥ %98 | — | Bisiklet 4/4 %100; Kızılcık %100 / 98,5 / 98,5; J'entends ölçülmedi | kısmi |
-| 3 | Doğru söylenmiş kayıt (yalnız §1.3 doğrulanmış notalar) | ≥ 95 | Kızılcık 57,8–65,8 | Alto 79,9, Soprano 62,7, Bas 59,8 (doğrulama yapılmadan) | ✗; §1.3 hakem bekleniyor |
-| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav varsayılan) | ≥ %99 | %48–55 (eski tanım) | ±100: %97,5–98,3; +300: %100; oktav: affediliyor | ✗; §1.4 yeni tanım |
-| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | — | — | başlamadı |
-| 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60, %95 ≤ 150, kaçırma ≤ %2, fermata ≤ 60 | n = 0–9/bölüm (geçersiz) | — | ✗; §1.2 doğru veri yok |
-| 6 | J'entends | oktav katlamalı çok parti tanınır, fazlalık açıklanır, sıçrama 0 | — | — | başlamadı |
-| 7 | Hoparlör (gerçek kayıt, puan verilen koşul) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90 | geçersiz (kapsama %39–67) | — | başlamadı |
-| 8 | Hizalama güveni | yanlış hizalı ölçünün ≤ %1'i güvenilir; güvensiz gri ve puan dışı | — | — | başlamadı |
-| 9 | Web oynatıcı | canlı + CI duman testi | 404 bildirildi | 8fafe3e yayını başarılı (deploy günlüğü); duman testi eklendi (74dbf78), main'de çalışacak | kısmi |
-| 10 | Gerileme | `tam_olcum.sh` yeşil, tablo otomatik | — | — | başlamadı |
-| 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 raporu | — | — | başlamadı |
+| 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | form_isaret: 91,1 %; form_fazla: 2 işaret | form_isaret: 91,1 %; form_fazla: 2 işaret | ✗ |
+| 2 | Ölçü yolu örtüşmesi | ≥ %98 | yol_ortusme_en_dusuk: 98,5 % | yol_ortusme_en_dusuk: 98,5 % | ✓ |
+| 3 | Doğru söylenmiş kayıt (doğrulanmış notalar) | ≥ 95 puan | puan:Bisiklet_Bass_yeni.wav: 99,5 puan; puan:K_z_lc_k_-_Alto.m4a: 89,8 puan; puan:K_z_lc_k_-_Soprano.m4a: 59,9 puan; puan:K_z_lc_klar_Bass_F_rat.mp3: 66,7 puan | puan:Bisiklet_Bass_yeni.wav: 99,5 puan; puan:K_z_lc_k_-_Alto.m4a: 89,8 puan; puan:K_z_lc_k_-_Soprano.m4a: 59,9 puan; puan:K_z_lc_klar_Bass_F_rat.mp3: 66,7 puan | ✗ |
+| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | hata_yakalama: 98,4 % | hata_yakalama: 98,4 % | ✗ |
+| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | sinir_gosterim: 92,5 % | sinir_gosterim: 92,5 % | ✓ |
+| 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | — | ölçülmedi | ✗ |
+| 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | — | ölçülmedi (EK §2.3–2.4 sırada) | ✗ |
+| 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | hoparlor_haksiz_en_kotu: 100 %; hoparlor_kacirma_en_kotu: 29,5 %; hoparlor_kapsama_en_dusuk: 39 %; hoparlor_puan_farki_en_kotu: 39,1 puan | hoparlor_haksiz_en_kotu: 100 %; hoparlor_kacirma_en_kotu: 29,5 %; hoparlor_kapsama_en_dusuk: 39 %; hoparlor_puan_farki_en_kotu: 39,1 puan | ✗ |
+| 8 | Hizalama güveni | yanlış hizalının ≤ %1'i güvenilir | — | ölçülmedi (EK §2.1 sırada) | ✗ |
+| 9 | Web oynatıcı | canlı + duman testi | — | yayın günlüğü başarılı (8fafe3e); CI duman testi eklendi, main'de çalışacak | ✗ |
+| 10 | Gerileme | tam_olcum.sh yeşil, tablo otomatik | — | tam_olcum.sh hazır | ✗ |
+| 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 | — | PUANLAMA.md yazıldı; CIHAZ-TESTI-20DK, sürüm notları, E3 raporu sırada | ✗ |
+
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 2c134b8 (2026-12-01)._
+<!-- DOD-SON -->
 
 ## Tamamlandı (önceki görevler, özet)
 
@@ -38,9 +42,13 @@
 
 ## Aktif iş
 
-EK §1: ölçüm altyapısı (tam_olcum.sh → son.json → durum_tablosu.py; tempo doğru verisi; üç yönlü hakem; PUANLAMA.md).
+**UYUM DENETİMİ** (`docs/UYUM-GOREVI.md`, zorunlu, önizleme APK'dan önce): kural envanteri `docs/UYUM.md`, skill çalıştırma kayıtları `docs/SKILLS.md`, `scripts/uyum_kontrol.sh` (CI'da zorunlu). Ardından EK §8 sırası.
 
-**Bulgular (0a374e5):** Kızılcık Soprano kaydında bas partisi arka planda duyuluyor (Si4'te 497 Hz yanında Mi3 165 Hz harmonikleri); perde izleyici ortak alt temele (1/3 frekans) kilitleniyor. İzleyici adım/süzgeç ve "beklenen perde adayı" denendi: etkisi ≤ 2 puan, alınmadı. Rubato payındaki ölçümler artık paydadan çıkıyor (küçük iyileşme). `testdata-ozel/cikti/ses-analiz.json` son çalıştırmada yalnız Kızılcık kayıtlarıyla yazıldı: tam GercekSesTest yeniden koşulmalı.
+**EK §1 durumu (2c134b8 sonrası):**
+- Puan (hakemle doğrulanmış notalar): Bisiklet Bas 99,5; Kızılcık Alto 89,8, Bas 66,7, Soprano 59,9. Hakeme göre notaların çoğu kayıtta doğru söyleniyor (Soprano 366/397); düşük puan ölçerin arka plandaki öbür partilere kaymasından ("ölçer alt/üst harmoniğe kaydı" ve "kısa/ünsüz"). Sonraki iş: perde ölçerin çok sesli arka planda dayanıklılığı.
+- Hata yakalama (PUANLAMA.md sınıfları): hata %98,3 (hedef 99), oktav %99,4, sınırda sarı/kırmızı %92,5.
+- Tempo doğru verisi (yeni yöntem) **henüz güvenilir değil**: işaretli ortanca 12–66 ms ama mutlak ortanca 80–550 ms; seçilen başlangıçlar gürültülü. Bu sayılarla iddia yok. Sonraki iş: büyük hatalı örneklerin görsellerini incele (`testdata-ozel/cikti/tempo/*-buyuk*.png`), ardışık aralık tutarlılığı ekle.
+- Hoparlör (gerçek kayıt) hâlâ geçersiz: kulaklık referansı düşük (Alto 54, Soprano 39), çünkü puanlama sorunu önce çözülmeli (EK §4.2 sırası).
 
 ## Sıradaki adımlar (EK §8)
 

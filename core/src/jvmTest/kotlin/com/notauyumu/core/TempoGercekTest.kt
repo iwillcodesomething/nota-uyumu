@@ -32,6 +32,7 @@ import kotlin.math.sqrt
 class TempoGercekTest {
     private val sr = BasicPitch.SAMPLE_RATE
     private val adim = 128
+    private val PENCERE = System.getenv("TEMPO_PENCERE")?.toDoubleOrNull() ?: 1.0
 
     @Test
     fun gercekKayittaTempoHaritasiHatasi() {
@@ -61,7 +62,7 @@ class TempoGercekTest {
             val zayifTepe = spektralAki(ses, 0.015).second.toDoubleArray()
             // B) Notaya özgü enerji yükselişi: notanın temel frekansı ve 3 harmoniğindeki enerjinin ani artışı.
             // A) ile 30 ms içinde uyuşan adaylar nota sırasına uydurulur (TempoOlcum.eslestir); arama penceresi
-            // uygulamanın nota zamanının ±2 sn'si (kaçırma eşiği 300 ms'nin çok üstünde: kaçırmalar görünür kalır).
+            // uygulamanın nota zamanının ±PENCERE sn'si (kaçırma eşiği 300 ms'nin üstünde: kaçırmalar görünür kalır).
             val spek = Spektrum(ses)
             val dogruNota = HashMap<Note, Double>()
             var notaSayisi = 0
@@ -69,10 +70,13 @@ class TempoGercekTest {
                 val notalar = l.notes.distinctBy { it.chordGroup }.sortedBy { it.startSec }
                 notaSayisi += notalar.size
                 val adaylar = notalar.map { n ->
-                    spek.yukselis(n.midi, n.startSec - 2.0, n.startSec + 2.0).mapNotNull { (t, g) ->
+                    val c = spek.yukselis(n.midi, n.startSec - PENCERE, n.startSec + PENCERE).mapNotNull { (t, g) ->
                         val a = enYakin(zayifTepe, t) ?: return@mapNotNull null
                         if (abs(a - t) <= 0.03) TempoOlcum.Aday(a, g) else null
                     }
+                    // Tek belirgin aday yoksa nota belirsizdir: uygulamanın zamanına yakınlık seçim ölçütü değildir (yanlılık olmasın)
+                    val enb = c.maxOfOrNull { it.guc } ?: 0.0
+                    if (c.count { it.guc >= 0.6 * enb } == 1) c.filter { it.guc >= 0.6 * enb } else emptyList()
                 }
                 TempoOlcum.eslestir(adaylar).forEachIndexed { i, t -> if (t != null) dogruNota[notalar[i]] = t }
             }
@@ -118,7 +122,13 @@ class TempoGercekTest {
             gruplar[ad] = ist + ("karar" to kararlar)
             println("TEMPO TOPLU $ad: $ist karar=$kararlar")
         }
-        File(ozel, "cikti/tempo-gercek.json").writeText(Json.write(mapOf("kayitlar" to sonuc, "gruplar" to gruplar)))
+        fun temiz(x: Any?): Any? = when (x) {
+            is Double -> x.takeIf { it.isFinite() }
+            is Map<*, *> -> x.entries.associate { it.key to temiz(it.value) }
+            is List<*> -> x.map { temiz(it) }
+            else -> x
+        }
+        File(ozel, "cikti/tempo-gercek.json").writeText(Json.write(temiz(mapOf("kayitlar" to sonuc, "gruplar" to gruplar))))
     }
 
     private fun enYakin(a: DoubleArray, t: Double): Double? {
@@ -180,6 +190,7 @@ class TempoGercekTest {
                 for (k in 0 until bin) b[f][k] = sqrt(re[k] * re[k] + im[k] * im[k]).toFloat()
             }
         }
+        private val toplamLog = DoubleArray(kare) { f -> var t = 0.0; for (k in 3 until bin) t += b[f][k]; ln(1e-4 + t) }
         private val onbellek = HashMap<Int, DoubleArray>()
         /** Perdenin (yuvarlanmış MIDI) log enerji türevi: ±4 kare (≈ ±23 ms) farkı. */
         private fun turev(midi: Int): DoubleArray = onbellek.getOrPut(midi) {
@@ -190,8 +201,11 @@ class TempoGercekTest {
                 if (hi >= bin) break
                 for (f in 0 until kare) { var m = 0f; for (k in lo..hi) if (b[f][k] > m) m = b[f][k]; e[f] += m.toDouble() / h }
             }
+            // Perdeye özgü: perdenin harmonik enerjisinin toplam enerjiye oranındaki artış (nefesten sonraki her girişte
+            // bütün bantlar yükselir; oran ise yalnız o perde başlayınca yükselir). Ayrıca perdenin kendi enerjisi de artmalı.
             val le = DoubleArray(kare) { ln(1e-4 + e[it]) }
-            DoubleArray(kare) { f -> if (f < 4 || f >= kare - 4) 0.0 else le[f + 4] - le[f - 4] }
+            val lr = DoubleArray(kare) { le[it] - toplamLog[it] }
+            DoubleArray(kare) { f -> if (f < 4 || f >= kare - 4 || le[f + 4] - le[f - 4] < 0.3) 0.0 else lr[f + 4] - lr[f - 4] }
         }
         /** [t0, t1] içinde enerji yükselişi tepeleri: (zaman sn, güç); güç ≥ 0,7 (yaklaşık iki kat enerji). */
         fun yukselis(midi: Int, t0: Double, t1: Double): List<Pair<Double, Double>> {

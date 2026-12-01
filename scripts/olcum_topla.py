@@ -51,16 +51,15 @@ def topla():
             deger = k.get("puanDogrulanmis", k["puan"])
             o[f"puan:{ad}"] = olcut(round(deger, 1), 95, "en_az", "puan", 1.0, "3",
                                     dogrulanmis="puanDogrulanmis" in k, nota=k.get("nota"))
-        top = p.get("toplu", {})
-        hata = [t for t in top if t in ("+100", "-100", "+200", "-200", "+300", "-300", "diyatonik", "oktav")]
+        sn = p.get("siniflar", {})  # sınıf → [kırmızı, toplam, sarı/kırmızı]; PUANLAMA.md
+        hata = [t for t in ("hata", "oktav") if t in sn]
         if hata:
-            y = sum(top[t][0] for t in hata); n = sum(top[t][1] for t in hata)
+            y = sum(sn[t][0] for t in hata); n = sum(sn[t][1] for t in hata)
             o["hata_yakalama"] = olcut(round(100.0 * y / max(1, n), 1), 99, "en_az", "%", 0.5, "4",
-                                       turler={t: f"{top[t][0]}/{top[t][1]}" for t in hata})
-        sinir = [t for t in top if t in ("+40", "-40", "+60", "-60")]
-        if sinir:
-            y = sum(top[t][3] if len(top[t]) > 3 else top[t][0] for t in sinir); n = sum(top[t][1] for t in sinir)
-            o["sinir_gosterim"] = olcut(round(100.0 * y / max(1, n), 1), 90, "en_az", "%", 1.0, "4a")
+                                       siniflar={t: f"{sn[t][0]}/{sn[t][1]}" for t in hata})
+        if "sınır" in sn:
+            o["sinir_gosterim"] = olcut(round(100.0 * sn["sınır"][2] / max(1, sn["sınır"][1]), 1), 90, "en_az", "%", 1.0, "4a",
+                                        n=sn["sınır"][1])
     t = oku("tempo-gercek.json")
     if t and "gruplar" in t:
         for g, ad in (("tek parti", "tek"), ("tutti/piyanolu", "tutti")):
