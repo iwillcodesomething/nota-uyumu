@@ -1,7 +1,7 @@
 # PROGRESS — Görev 3: tekrarlı eserler, kayıt hizalaması, kalan açıklar
 
 > Hiç bağlamı olmayan yeni bir oturum yalnızca bu dosyayı okuyarak devam edebilmelidir.
-> Görev tanımı: `docs/GOREV-3.md` (önceki görevlerin kuralları geçerli: `docs/GOREV.md`, `GOREV-2.md`, `GOREV-2-EK.md`, `GOREV-2-EK3.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`.
+> Görev tanımı: `docs/GOREV-3.md` + `docs/GOREV-3-EK.md` (çakışmada EK geçerli; çalışma sırası EK §8) (önceki görevlerin kuralları geçerli: `docs/GOREV.md`, `GOREV-2.md`, `GOREV-2-EK.md`, `GOREV-2-EK3.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`.
 
 ## Oturum başlangıcı (her yeni oturumda)
 
@@ -11,23 +11,24 @@
 3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
 4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
-## Definition of Done (Görev 3)
+## Definition of Done (Görev 3 + EK, `docs/GOREV-3-EK.md` §7)
 
-| # | Ölçüt | Hedef | Durum |
-|---|---|---|---|
-| 1 | Tekrar, dolap, D.S./D.C. okuma (gerçek eserlerdeki bütün işaretler) | ≥ %95 doğru; okunamayan form düzenleyiciyle düzeltilebilir | başlamadı |
-| 2 | Kayıt ölçü yolu, doğru yolla örtüşme (10 kayıt) | ≥ %98 | başlamadı |
-| 3 | Doğru söylenmiş kayıtların puanı (Kızılcıklar dahil bütün kayıtlar) | ≥ 95 | başlamadı |
-| 4 | Eklenen hataları yakalama | ≥ %99 | başlamadı |
-| 5 | Tempo, tek parti ve tutti ayrı | medyan ≤ 60 ms, %95 ≤ 150 ms, fermata sonrası ≤ 60 ms | başlamadı |
-| 6 | J'entends: parti tespiti (çift parti, oktav), "notada olmayan ses" nedeni, akla yatkın olmayan tempo uyarısı | açıklanmış ve düzeltilmiş | başlamadı |
-| 7 | Hoparlör (kulaklık modu ve gerçek kayıtlar dahil): yanlışı doğru sayma | ≤ %1 her koşulda | başlamadı |
-| 7a | Hoparlör: haksız ceza | ≤ %1 | başlamadı |
-| 7b | Hoparlör: puan farkı | medyan ≤ 2, %95 ≤ 5 | başlamadı |
-| 8 | Hizalama güveni düşük bölümler | puana katılmaz, arayüzde gösterilir | başlamadı |
-| 9 | Web oynatıcı | canlı ve duman testli | başlamadı |
-| 10 | Gerileme | `scripts/tam_olcum.sh` yeşil; önceki hiçbir ölçüt gerilemedi | başlamadı |
-| 11 | Belgeler, 20 dakikalık cihaz test planı, sürüm | tamam | başlamadı |
+> Bu tablo `scripts/durum_tablosu.py` ile `docs/olcumler/son.json`'dan üretilecek (EK §1.1). Betik hazır olana dek elle tutulur.
+
+| # | Ölçüt | Hedef | Başlangıç (G3) | Son | Durum |
+|---|---|---|---|---|---|
+| 1 | Form işaretleri | ≥ %95; okunamayan düzenleyiciyle düzeltilebilir | 22/45 (%49) | 44/45 (%97), fazla 0 | ölçüt ✓, düzenleyici yok |
+| 2 | Ölçü yolu örtüşmesi (10 kayıt) | ≥ %98 | — | Bisiklet 4/4 %100; Kızılcık %100 / 98,5 / 98,5; J'entends ölçülmedi | kısmi |
+| 3 | Doğru söylenmiş kayıt (yalnız §1.3 doğrulanmış notalar) | ≥ 95 | Kızılcık 57,8–65,8 | Alto 79,9, Soprano 62,7, Bas 59,8 (doğrulama yapılmadan) | ✗; §1.3 hakem bekleniyor |
+| 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav varsayılan) | ≥ %99 | %48–55 (eski tanım) | ±100: %97,5–98,3; +300: %100; oktav: affediliyor | ✗; §1.4 yeni tanım |
+| 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | — | — | başlamadı |
+| 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60, %95 ≤ 150, kaçırma ≤ %2, fermata ≤ 60 | n = 0–9/bölüm (geçersiz) | — | ✗; §1.2 doğru veri yok |
+| 6 | J'entends | oktav katlamalı çok parti tanınır, fazlalık açıklanır, sıçrama 0 | — | — | başlamadı |
+| 7 | Hoparlör (gerçek kayıt, puan verilen koşul) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90 | geçersiz (kapsama %39–67) | — | başlamadı |
+| 8 | Hizalama güveni | yanlış hizalı ölçünün ≤ %1'i güvenilir; güvensiz gri ve puan dışı | — | — | başlamadı |
+| 9 | Web oynatıcı | canlı + CI duman testi | 404 bildirildi | 8fafe3e yayını başarılı (deploy günlüğü); duman testi eklendi (74dbf78), main'de çalışacak | kısmi |
+| 10 | Gerileme | `tam_olcum.sh` yeşil, tablo otomatik | — | — | başlamadı |
+| 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 raporu | — | — | başlamadı |
 
 ## Tamamlandı (önceki görevler, özet)
 
@@ -37,15 +38,17 @@
 
 ## Aktif iş
 
-A: form okuma ve forma göre hizalama.
+EK §1: ölçüm altyapısı (tam_olcum.sh → son.json → durum_tablosu.py; tempo doğru verisi; üç yönlü hakem; PUANLAMA.md).
 
-**G3 başlangıç (8fafe3e, temiz kopyada):** `docs/olcumler/g3-baslangic.json`, `g3-baslangic-hoparlor.txt`, `gercek-test-gecmisi.json` ("G3 başlangıç"). Tempo medyan 22 ms / %95 500 ms (tek parti), tutti 9/163 ms; puan Bisiklet Bas 99,0, Kızılcık 57,8–65,8; hata yakalama %48–55; hoparlör (sentetik, gerçekçi) puan verilen koşullarda hedefler tutuyor; gerçek kayıtla hoparlör geçersiz (temel 38 puan); form okuma (yalnız homr) 22/45 işaret.
+**Bulgular (0a374e5):** Kızılcık Soprano kaydında bas partisi arka planda duyuluyor (Si4'te 497 Hz yanında Mi3 165 Hz harmonikleri); perde izleyici ortak alt temele (1/3 frekans) kilitleniyor. İzleyici adım/süzgeç ve "beklenen perde adayı" denendi: etkisi ≤ 2 puan, alınmadı. Rubato payındaki ölçümler artık paydadan çıkıyor (küçük iyileşme). `testdata-ozel/cikti/ses-analiz.json` son çalıştırmada yalnız Kızılcık kayıtlarıyla yazıldı: tam GercekSesTest yeniden koşulmalı.
 
-## Sıradaki adımlar
+## Sıradaki adımlar (EK §8)
 
-2. A: Kızılcıklar doğru ölçü yolu → form okuma → yol grafiği hizalama → güven.
-3. B: J'entends içerik ve parti tespiti. C: tempo. D: akort affı (#3 onaylandı), AEC, hoparlör ve puanlama.
-4. E: Pages. F: `tam_olcum.sh`, ek testler. G: 20 dakikalık cihaz planı. H: belgeler, E3 raporu, yayın.
+1. §1 ölçüm altyapısı → "G3-EK başlangıç" ölçümü.
+2. §3 Kızılcıklar + §2.1 güven puanı.
+3. §2.2–2.4 tempo akla yatkınlığı, J'entends.
+4. §4 puanlama (Karar #3, oktav varsayılanı hata) ve hoparlör.
+5. §6 cihaz planı (S25+, Tab S10+, Mac Safari + iOS Simülatörü), belgeler, PR → main → APK + web → son rapor.
 
 ## Açık sorunlar / ENGEL
 
@@ -58,5 +61,5 @@ A: form okuma ve forma göre hizalama.
 
 ## EKREM'İN YAPMASI GEREKENLER
 
-1. (Pages sorunu §E'de incelenecek; ayar gerekiyorsa adımlar buraya yazılır.)
+1. Pages: kod tarafında ayar gerekmiyor (son yayın başarılı). Sayfa yine açılmazsa: Settings → Pages → Build and deployment → Source: "GitHub Actions" seçili olmalı.
 2. Gerçek cihaz testleri: `docs/CIHAZ-KONTROL.md` D1–D9 (20 dakikalık plan §G'de hazırlanacak).
