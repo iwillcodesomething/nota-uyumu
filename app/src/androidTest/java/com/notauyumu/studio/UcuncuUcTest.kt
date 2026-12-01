@@ -147,13 +147,32 @@ class UcuncuUcTest {
         val full = render(fast)
         val from = (fast.measures[1].startSec * 22050).toInt()
         val f = wav("ref.wav", FloatArray(22050) + full.copyOfRange(from, full.size))
-        val e = timed("nota + kayıt eşleştirme") { lib.importAligned(Library.DEMO_ID, Uri.fromFile(f)) { _, _ -> } }
+        val t = timed("nota + kayıt eşleştirme") { lib.analyzeRecording(Library.DEMO_ID, Uri.fromFile(f)) { _, _ -> } }
+        log("özet: ${t.metin}")
+        val e = lib.commitAligned(t)
         val r = lib.load(e.id)
         log("eşleştirme: ${e.composer}; " + r.lines.joinToString { it.name })
         assertTrue(r.measures.size >= 2)
     }
 
     // ---------------- Görev 2 senaryoları
+
+    /** Ek görev 3 §1.5: tek partili, 2 yarım ses tiz kayıt → özet partiyi ve ton farkını bulur; düzeltme uygulanır. */
+    @Test fun t15_kayitOzetiVeDuzeltme() {
+        val s = demo()
+        val parti = s.lines[1]
+        val tek = com.notauyumu.core.align.ScoreAligner.transpose(s.copy(lines = listOf(parti)), 2)
+        val f = wav("tek-parti-tiz.wav", render(tek))
+        val t = timed("kayıt özeti") { lib.analyzeRecording(Library.DEMO_ID, Uri.fromFile(f)) { _, _ -> } }
+        log("özet: ${t.metin}")
+        assertEquals(listOf(parti.id), t.ozet.partiler)
+        assertEquals(2, t.ozet.yarimSes)
+        // Kullanıcı "aynı tonda, bütün partiler" diye düzeltirse eşleşme bu seçimle yapılır
+        val d = lib.reanalyze(t, s.lines.map { it.id }, 0)
+        log("düzeltilmiş: ${d.metin}")
+        assertEquals(0, d.ozet.yarimSes)
+        assertTrue(d.duzeltildi)
+    }
 
     @Test fun t09_koroPaketiGidisDonus() {
         val pkt = timed("Koro Paketi oluşturma") { lib.exportPackage(listOf(Library.DEMO_ID), "Deneme", withAudio = false) }

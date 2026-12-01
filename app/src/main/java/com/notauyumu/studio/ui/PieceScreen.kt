@@ -1,6 +1,7 @@
 package com.notauyumu.studio.ui
 
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 
 import androidx.compose.ui.semantics.semantics
 
@@ -91,6 +92,7 @@ fun PieceScreen(vm: AppViewModel) {
     var showShare by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
+    vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.startSession(Mode.SING) else vm.message = "Söyleme modu için mikrofon izni gerekli."
@@ -270,6 +272,49 @@ fun PieceScreen(vm: AppViewModel) {
         text = { Text("“${score.title}” ve kayıtlı skorları bu telefondan silinecek.") },
         confirmButton = { TextButton(onClick = { confirmDelete = false; vm.deletePiece(piece.entry) }) { Text("Sil", color = Palette.Miss) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Vazgeç") } },
+    )
+}
+
+/**
+ * Kayıt özeti (Ek görev 3 §1.5): uygulama kaydın hangi partiler olduğunu, notanın hangi bölümünü kapsadığını ve
+ * ton farkını kendisi bulur; yanlışsa kullanıcı partileri ve ton farkını düzeltip yeniden eşletir.
+ */
+@Composable
+private fun KayitOzetiDialog(vm: AppViewModel, t: com.notauyumu.studio.data.Library.KayitTaslagi) {
+    val varsayilan = remember(t) { t.score.lines.filter { (t.ozet.uyum[it.id] ?: 0.0) >= com.notauyumu.core.align.KayitAnalizi.VAR }.map { it.id }.toSet() }
+    val secili = remember(t) { androidx.compose.runtime.mutableStateListOf<String>().apply { addAll(varsayilan) } }
+    var yarim by remember(t) { mutableStateOf(t.ozet.yarimSes) }
+    val degisti = secili.toSet() != varsayilan || yarim != t.ozet.yarimSes
+    AlertDialog(
+        onDismissRequest = vm::kayitVazgec,
+        title = { Text(if (t.duzeltildi) "Düzeltilmiş eşleşme" else "Bu kayıt") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t.metin + ".", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { contentDescription = "Kayıt özeti: ${t.metin}" })
+                Text("Yanlışsa düzelt: kayıtta hangi partiler var?", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                t.score.lines.forEach { l ->
+                    val pct = ((t.ozet.uyum[l.id] ?: 0.0) * 100).roundToInt()
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { if (l.id in secili) secili.remove(l.id) else secili.add(l.id) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(l.id in secili, { c -> if (c) secili.add(l.id) else secili.remove(l.id) }, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
+                        Text("${l.name}  (kayıtta duyulan %$pct)", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Text("Ton farkı", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { yarim = (yarim - 1).coerceAtLeast(-6) }, modifier = Modifier.semantics { contentDescription = "Yarım ses pes" }) { Text("−") }
+                    Text(
+                        when { yarim == 0 -> "notayla aynı tonda"; yarim > 0 -> "notadan $yarim yarım ses yüksek"; else -> "notadan ${-yarim} yarım ses pes" },
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    )
+                    OutlinedButton(onClick = { yarim = (yarim + 1).coerceAtMost(6) }, modifier = Modifier.semantics { contentDescription = "Yarım ses tiz" }) { Text("+") }
+                }
+            }
+        },
+        confirmButton = {
+            if (degisti) Button(onClick = { vm.kayitDuzelt(secili.toList(), yarim) }, enabled = secili.isNotEmpty()) { Text("Seçimime göre yeniden eşle") }
+            else Button(onClick = vm::kayitOnayla) { Text("Doğru, ekle") }
+        },
+        dismissButton = { TextButton(onClick = vm::kayitVazgec) { Text("Vazgeç") } },
     )
 }
 

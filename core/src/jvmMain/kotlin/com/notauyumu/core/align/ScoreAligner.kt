@@ -145,6 +145,12 @@ object ScoreAligner {
         return Match(al, bestK)
     }
 
+    /** Ton farkı bilinen (ör. kullanıcının düzelttiği) kayıt için eşleme: kayıt notadan [semitones] yüksek. */
+    fun alignKey(score: Score, act: BasicPitch.Activations, semitones: Int, time: (Int) -> Double = BasicPitch::frameToTime): Match? {
+        val al = align(scoreChroma(score), rotate(recordingChroma(act, time), -semitones), MeasureFrames.of(score, 1)) ?: return null
+        return Match(al, semitones)
+    }
+
     /** Kroma vektörlerini [k] yarım ses kaydırır (ses sınıfı c → c+k). */
     private fun rotate(a: Array<DoubleArray>, k: Int) = Array(a.size) { i -> DoubleArray(12) { c -> a[i][Math.floorMod(c - k, 12)] } }
 

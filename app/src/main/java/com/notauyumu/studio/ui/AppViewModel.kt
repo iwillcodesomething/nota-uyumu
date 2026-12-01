@@ -202,20 +202,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Açık nota için referans kaydı: kayıt notaya eşlenir, yeni "· kayıtla" eseri açılır. */
+    /** Analiz edilmiş, onay bekleyen kayıt (özet penceresi açık). */
+    var kayitTaslagi by mutableStateOf<com.notauyumu.studio.data.Library.KayitTaslagi?>(null)
+
+    /**
+     * Açık nota için referans kaydı (Ek görev 3 §1.5): kayıt çözümlenir ve notaya eşlenir; özet ("Bas partisi,
+     * ölçü 1–64, notadan 1 yarım ses yüksek") gösterilir. Kullanıcı onaylarsa ya da düzeltirse yeni "· kayıtla" eseri açılır.
+     */
     fun importAligned(uri: Uri) {
         val p = piece ?: return
-        if (importProgress != null) return
-        importTitle = "Kayıt notayla eşleştiriliyor"
-        importProgress = 0f to "Başlıyor"
+        kayitIsi("Kayıt notayla eşleştiriliyor") {
+            val rep = ilerleme(); library.analyzeRecording(p.entry.id, uri) { f, label -> rep(f, label) }
+        }
+    }
+
+    /** Özette partiler ya da ton farkı yanlışsa: kullanıcının seçimiyle yeniden eşle. */
+    fun kayitDuzelt(partiler: List<String>, yarimSes: Int) {
+        val t = kayitTaslagi ?: return
+        kayitIsi("Seçimine göre yeniden eşleştiriliyor") { library.reanalyze(t, partiler, yarimSes) }
+    }
+
+    fun kayitVazgec() { kayitTaslagi = null }
+
+    fun kayitOnayla() {
+        val t = kayitTaslagi ?: return
+        kayitTaslagi = null
+        importTitle = "Kayıt ekleniyor"
+        importProgress = 0.95f to "Kaydediliyor"
         viewModelScope.launch {
             try {
-                val entry = withContext(Dispatchers.Default) {
-                    val rep = ilerleme(); library.importAligned(p.entry.id, uri) { f, label -> rep(f, label) }
-                }
+                val entry = withContext(Dispatchers.Default) { library.commitAligned(t) }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
+            } catch (e: Throwable) {
+                message = "Kayıt eklenemedi: ${e.message ?: e.javaClass.simpleName}"
+            } finally { importProgress = null }
+        }
+    }
+
+    private fun kayitIsi(baslik: String, is_: suspend () -> com.notauyumu.studio.data.Library.KayitTaslagi) {
+        if (importProgress != null) return
+        importTitle = baslik
+        importProgress = 0f to "Başlıyor"
+        viewModelScope.launch {
+            try {
+                kayitTaslagi = withContext(Dispatchers.Default) { is_() }
             } catch (e: Iptal) {
                 message = "Vazgeçildi; hiçbir şey kaydedilmedi."
             } catch (e: ScoreFormatException) {
