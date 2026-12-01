@@ -72,8 +72,8 @@ Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 5
 | 22 | OMR'nin CI'da (workflow_dispatch) çalışması yalnız public repoda ücretsiz olduğu için yapılır. | G1 §4.4 | elle | ✓ | `.github/workflows/omr-olcum.yml`; repo public. Telifli nota bu iş akışına konmaz (dosya başı açıklaması). |
 | 23 | Para gerektiren ya da geri alınamaz adımda durulur; karar `PROGRESS.md` "EKREM'İN KARARI GEREKİYOR"a yazılır. | G1 §0 | uyum_kontrol: surec (bölüm var mı) | ✓ | `PROGRESS.md` ilgili bölüm. |
 | 24 | Kapsam dışı: şef paneli, sunucu, hesap, ödeme, çoklu koro, gelir modeli eklenmez. | G1 §2E | uyum_kontrol: maliyet | ✓ | Kodda karşılığı yok. |
-| 25 | iPhone testi ücretsiz araçlarla (Mac Safari, Xcode iOS Simülatörü); ücretli Apple Developer hesabı kullanılmaz. | G3E §0 (B9), §6 | elle | ✓ | `docs/CIHAZ-TESTI-20DK.md` yok (PROGRESS DoD 11). CIHAZ-TESTI-20DK §4: yalnız Mac Safari ve ücretsiz Xcode iOS Simülatörü; ücretli hesap yok. Düzeltildi: UYUM-C. |
-| 26 | Uzaktan gerçek cihaz yalnız ücretsiz kota/açık kaynak programıyla; hesap adımları "EKREM'İN YAPMASI GEREKENLER"e. | G3E §6 | elle | ✓ | `PROGRESS.md`'de Firebase Test Lab / BrowserStack adımı yok. PROGRESS 'EKREM'İN YAPMASI GEREKENLER' 5: Firebase Test Lab (Spark, ücretsiz) ve BrowserStack açık kaynak adımları; yapılmazsa iş durmaz. Düzeltildi: UYUM-C. |
+| 25 | iPhone testi ücretsiz araçlarla (Mac Safari, Xcode iOS Simülatörü); ücretli Apple Developer hesabı kullanılmaz. | G3E §0 (B9), §6 | elle | ✓ | `docs/CIHAZ-TESTI-20DK.md` yok (PROGRESS DoD 11). CIHAZ-TESTI-20DK §4: yalnız Mac Safari ve ücretsiz Xcode iOS Simülatörü; ücretli hesap yok. Düzeltildi: 93de512. |
+| 26 | Uzaktan gerçek cihaz yalnız ücretsiz kota/açık kaynak programıyla; hesap adımları "EKREM'İN YAPMASI GEREKENLER"e. | G3E §6 | elle | ✓ | `PROGRESS.md`'de Firebase Test Lab / BrowserStack adımı yok. PROGRESS 'EKREM'İN YAPMASI GEREKENLER' 5: Firebase Test Lab (Spark, ücretsiz) ve BrowserStack açık kaynak adımları; yapılmazsa iş durmaz. Düzeltildi: 93de512. |
 
 ## 3. Lisans
 
@@ -144,7 +144,7 @@ Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 5
 | 79 | Tempo raporu: kayıt ve grup başına n, medyan, %95 (bootstrap GA), ≤ 50 ms oranı, kaçırma, fermata sonrası. | G3E §1.2.4 | uyum_kontrol: iddia | açık | PROGRESS DoD 5. |
 | 80 | Üç yönlü hakem: her uyuşmazlık OMR_HATASI / HIZALAMA_HATASI / KAYIT_SAPMASI / DUZENLEME_FARKI / BELIRSIZ; `testdata-ozel/hakem/<kayit>.json`. | G3E §1.3 | elle | kısmi | `core/src/jvmTest/.../Hakem.kt`; 4 kayıt için hakem dosyası var, 10 kaydın 6'sı için yok. |
 | 81 | Puanlama ve "doğru söylenmiş kayıt" yalnız doğrulanmış notalarda; KAYIT_SAPMASI çıkarılır, sayısı raporlanır; sistem hatalı referansa göre ayarlanmaz. | G3E §1.3 | uyum_kontrol: iddia | kısmi | `son.json` `puan:*` `"dogrulanmis": true`; çıkarılan nota sayıları raporda yok. |
-| 82 | Kayıt sapmalarının özeti `GERCEK-TEST-SONUCLARI.md`'ye ("Bas kaydında 380 notadan 31'i …"). | G3E §1.3 | elle | ✓ | Belgede hakem/sapma bölümü yok. GERCEK-TEST-SONUCLARI 'Referans kayıtlar ne kadar güvenilir' (hakem-ozet.json). Düzeltildi: UYUM-C. |
+| 82 | Kayıt sapmalarının özeti `GERCEK-TEST-SONUCLARI.md`'ye ("Bas kaydında 380 notadan 31'i …"). | G3E §1.3 | elle | ✓ | Belgede hakem/sapma bölümü yok. GERCEK-TEST-SONUCLARI 'Referans kayıtlar ne kadar güvenilir' (hakem-ozet.json). Düzeltildi: 93de512. |
 | 83 | Hata ekleme testi yeni sınıflarla: ±40/±60 (sınır), ±100/±200/±300 + diyatonik (hata), ±1200 (oktav); yalnız doğrulanmış notalara. | G3E §1.4 | test | ✓ | `GercekPuanTest.kt:110-134`; `son.json` `hata_yakalama` (hata 1097/1116, oktav 159/160), `sinir_gosterim` n=523. |
 | 84 | Hizalama güven eşiği ölçümle (doğru/yanlış hizalı ölçü etiketleri, ROC) seçilir. | G3E §2.1 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 8. Lojistik model, ROC (testdata-ozel/cikti/guven.json), eşik 0,88; docs/olcumler/guven.json. Düzeltildi: 69f4c0d. |
 | 85 | Hoparlör: her katman için ayrı önce/sonra (yalnız 2.1, +2.4, +2.5, hepsi). | G2E §2.7d | elle | ✓ | `docs/HOPARLOR.md` katman tablosu (17658eb). |
@@ -230,7 +230,7 @@ Toplam 217 kural: 183 ✓, 15 kısmi, 0 ✗, 19 açık. Denetimde düzeltilen: 5
 | 145 | `OMR-ARASTIRMA.md`'ye piyanolu hata sınıflandırması (G2) ve form okuma (G3). | G2 §2.1; G3 §8.1 | elle | ✓ | §8 piyanolu sınıflandırma var; form okuma bölümü yok. OMR-ARASTIRMA §8 (piyanolu hata sınıfları) ve §9 (form okuma, ölçüm). Düzeltildi: 5aaa940. |
 | 146 | `GERCEK-TEST-SONUCLARI.md`: ölçüm tabloları ve yalnız dosya adı + sayı içeren ses envanteri. | G2 §1.4; G2E3 §1.4 | uyum_kontrol: telif | ✓ | "Son ölçüm", "Ses envanteri", "Kayıtla ölçümler". |
 | 147 | `docs/CIHAZ-KONTROL.md`: S25+ ve iPhone; piyanolu eser ve orijinal tempo; iki telefonlu test D1–D9. | G1 §7.9; G2 DoD 9; G2E §2.7e | elle | ✓ | `CIHAZ-KONTROL.md` A–D; 4dc072a, 3c2de05. |
-| 148 | `docs/CIHAZ-TESTI-20DK.md`: S25+, Tab S10+, Mac Safari + iOS Simülatörü, iki cihazlı hoparlör; her adım "şunu yap, şunu gör, sonucu yaz". | G3 §7; G3E §6 | elle | ✓ | Dosya yok (PROGRESS DoD 11). docs/CIHAZ-TESTI-20DK.md yazıldı (şunu yap / şunu görmelisin / sonuç). Düzeltildi: UYUM-C. |
+| 148 | `docs/CIHAZ-TESTI-20DK.md`: S25+, Tab S10+, Mac Safari + iOS Simülatörü, iki cihazlı hoparlör; her adım "şunu yap, şunu gör, sonucu yaz". | G3 §7; G3E §6 | elle | ✓ | Dosya yok (PROGRESS DoD 11). docs/CIHAZ-TESTI-20DK.md yazıldı (şunu yap / şunu görmelisin / sonuç). Düzeltildi: 93de512. |
 | 149 | `docs/PUANLAMA.md` puanlama sözleşmesi. | G3E §1.4 | elle | ✓ | `docs/PUANLAMA.md` (2c134b8). |
 | 150 | Oktav varsayılanı ürün kararı olarak gerekçesiyle `KARARLAR.md`'de. | G3E §1.4 | elle | ✓ | K-018. |
 | 151 | Hoparlör güvenilirlik raporu (E3), sade dille. | G3 §8.2; G3E DoD 11 | elle | açık | `HOPARLOR.md` var; E3 raporu yok. |
