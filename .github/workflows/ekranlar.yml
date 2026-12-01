@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         # sonra: bu commit; once: yeniden tasarımdan önceki arayüz (6ea9d8d), aynı test ve aynı örnek eserle
-        surum: [sonra, once]
+        # "once" eski arayüzü bugünkü çekirdekle derler; çekirdek değiştikçe derlenmez. Yalnız elle başlatılınca.
+        surum: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["sonra","once"]') || fromJSON('["sonra"]') }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
