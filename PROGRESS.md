@@ -37,11 +37,12 @@
 
 ## Aktif iş
 
-§0 başlangıç: G3 başlangıç ölçümü.
+A: form okuma ve forma göre hizalama.
+
+**G3 başlangıç (8fafe3e, temiz kopyada):** `docs/olcumler/g3-baslangic.json`, `g3-baslangic-hoparlor.txt`, `gercek-test-gecmisi.json` ("G3 başlangıç"). Tempo medyan 22 ms / %95 500 ms (tek parti), tutti 9/163 ms; puan Bisiklet Bas 99,0, Kızılcık 57,8–65,8; hata yakalama %48–55; hoparlör (sentetik, gerçekçi) puan verilen koşullarda hedefler tutuyor; gerçek kayıtla hoparlör geçersiz (temel 38 puan); form okuma (yalnız homr) 22/45 işaret.
 
 ## Sıradaki adımlar
 
-1. §0: bütün ölçüm betiklerini `main` üzerinde çalıştır, "G3 başlangıç" etiketiyle kaydet.
 2. A: Kızılcıklar doğru ölçü yolu → form okuma → yol grafiği hizalama → güven.
 3. B: J'entends içerik ve parti tespiti. C: tempo. D: akort affı (#3 onaylandı), AEC, hoparlör ve puanlama.
 4. E: Pages. F: `tam_olcum.sh`, ek testler. G: 20 dakikalık cihaz planı. H: belgeler, E3 raporu, yayın.
