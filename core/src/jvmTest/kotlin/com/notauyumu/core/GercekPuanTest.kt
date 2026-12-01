@@ -64,6 +64,21 @@ class GercekPuanTest {
             val hakem = Hakem(ses, sr).siniflandir(line, o.eser.measures, pdf)
             Hakem.yaz(ozel, ad, line.name, pdf != null, hakem)
             val sinif = hakem.associate { it.nota.chordGroup to it.sinif }
+            // Arka plan oranı (ölçerden bağımsız): notanın ortasında, öbür partilerin o anki notalarından (yazılı notayla
+            // aynı perde ya da oktavı olmayanlar) en güçlüsünün yazılı notaya oranı. Tek sesli kayıtta ~0; alıştırma kaydında
+            // öbür partiler de çalıyorsa yüksek. Kulaklıklı kullanımda mikrofon yalnız koristi duyar (DoD 3 kanıtı).
+            val hk = Hakem(ses, sr)
+            val oranlar = line.notes.distinctBy { it.chordGroup }.filter { it.durationSec >= 0.25 }.mapNotNull { n ->
+                val t0 = n.startSec + 0.08; val t1 = n.endSec - 0.04
+                val obur = o.eser.lines.filter { it.id != line.id }.flatMap { l -> l.notes.filter { it.startSec < t1 && it.endSec > t0 } }
+                    .map { it.midi }.filter { (it - n.midi).mod(12) != 0 }.distinct()
+                if (obur.isEmpty()) null else {
+                    val y = hk.belirginlik(n.midi, t0, t1)
+                    if (y <= 0) null else obur.maxOf { hk.belirginlik(it, t0, t1) } / y
+                }
+            }.sorted()
+            val arkaPlan = if (oranlar.isEmpty()) Double.NaN else oranlar[oranlar.size / 2]
+            println("PUAN $ad arka plan oranı (öbür partilerin sesi / söylenen nota, ortanca): %.2f (${oranlar.size} nota)".format(arkaPlan))
             fun dogrulanmis(n: Note) = sinif[n.chordGroup] == Hakem.Sinif.UYUYOR
             val sayilar = Hakem.Sinif.values().associate { c -> c.name to hakem.count { it.sinif == c } }
             println("PUAN $ad hakem (${hakem.size} nota, PDF doğru nota ${if (pdf != null) "var" else "yok"}): $sayilar")
@@ -155,7 +170,7 @@ class GercekPuanTest {
             println("PUAN $ad sınıfa göre: " + sinifSay.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]}, sarı/kırmızı ${a[2]}/${a[1]}" })
             println("PUAN $ad hata yakalama (kırmızı/toplam; sınırda sarı+kırmızı): " + yakalama.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]}" + if (t.endsWith("40") || t.endsWith("60")) " (sarı/kırmızı ${a[3]})" else "" })
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "puanDogrulanmis" to puanD,
-                "nota" to rap.notes.size, "dogrulanmisNota" to dRap.size, "hakem" to sayilar, "tempolar" to tempolar,
+                "nota" to rap.notes.size, "dogrulanmisNota" to dRap.size, "arkaPlanOrani" to arkaPlan, "hakem" to sayilar, "tempolar" to tempolar,
                 "cezaNedenleri" to nedenler, "yakalama" to yakalama.mapValues { it.value.toList() })
         }
         println("PUAN TOPLU sınıfa göre: " + tumSiniflar.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))}), sarı/kırmızı ${a[2]}/${a[1]} (%${"%.1f".format(100.0 * a[2] / maxOf(1, a[1]))})" })
