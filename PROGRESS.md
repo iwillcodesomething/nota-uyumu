@@ -31,7 +31,7 @@
 | 10 | Gerileme | tam_olcum.sh yeşil, tablo otomatik | — | tam_olcum.sh birleştirme sonrası çalıştı; gerileme yok (kabul edilenler gerekçeli) | ✗ |
 | 11 | Belgeler | PUANLAMA, CIHAZ-TESTI-20DK, sürüm notları, E3 | — | PUANLAMA, CIHAZ-TESTI-20DK, kılavuzlar, GIZLILIK-PLANI yazıldı; sürüm notları ve E3 raporu birleştirmede | ✗ |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i c0a6202 (2026-12-01)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 353a9c6 (2026-12-01)._
 <!-- DOD-SON -->
 
 ## Tamamlandı (önceki görevler, özet)
