@@ -60,6 +60,8 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 14b07cb (2026-12-01)._
 
 ## Açık sorunlar / ENGEL
 
+- **ENGEL (DoD 3, Kızılcıklar kayıtlarında ≥ 95 puan):** Bu kayıtlar tek parti kaydı değil, öbür partilerin de duyulduğu alıştırma kayıtları. Ölçerden bağımsız ölçümle (öbür partilerin sesi / söylenen nota, ortanca): Bisiklet Bas 0,16 → 99,5 puan; Kızılcıklar Alto 0,28 → 89,8; Bas 0,43 → 66,7; Soprano 0,48 → 59,9 (`docs/olcumler/arka-plan.json`). Hakeme göre söyleyenler notaların çoğunu doğru söylüyor (Soprano 366/397), ama perde ölçer arka plandaki seslere kayıyor. Denemeler: (1) ölçerin adım ve süzgeç ayarları, en çok 2 puan; (2) beklenen perdeyi aday olarak kullanma, en çok 0,2 puan; (3) arka planda aynı perdeyi söyleyen notaları hata testinden çıkarma, hata yakalamayı düzeltti ama puanı değiştirmedi. Kulaklıklı kullanımda mikrofon yalnız koristi duyduğu için bu durum oluşmaz. Gereken: Kızılcıklar için arka plansız tek parti kayıtları (EKREM'İN YAPMASI GEREKENLER 6).
+
 - **Görev 2 DoD 3 (parti eşleme %100) kapandı (UYUM #184):** kalan dört ölçünün hepsi tek notalı perde okuma hatasıydı (Bisiklet 7, 31; Brahms 20), parti karışması değildi. Ölçüt, hiçbir partiyle tutmayan ölçüde okunan notanın en yakın partisine bakacak biçimde düzeltildi; Bisiklet ve Brahms %100. Perde hataları koro doğruluğunda sayılmaya devam ediyor (%98,9, %97,7).
 - **Telif (UYUM #4–5):** `fotograf.jpg` (gerçek bir piyano notasının telefon fotoğrafı) kaynağı belgelenmediği için depodan çıkarıldı (2a1ec16); git geçmişinde durur (main'e zorla itme yasak olduğu için geçmiş yeniden yazılmaz). Fotoğraf testi yalnız yerelde çalışır. Yerine bu projenin kendi bestesinden (Isınma Korali) çekilmiş bir fotoğraf benzetimi eklenecek.
 
@@ -83,4 +85,5 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 14b07cb (2026-12-01)._
 5. **Uzaktan gerçek cihaz (isteğe bağlı; yapmazsan iş durmaz):**
    - Firebase Test Lab: console.firebase.google.com → Google hesabınla gir → **Proje ekle** (ad: nota-uyumu, Analytics'i kapat) → soldan **Test Lab** → **İlk testini çalıştır** → **Robo** → sürüm sayfasındaki APK'yı yükle → cihaz olarak bir Samsung seç → **Başlat**. Ücretsiz Spark planı kredi kartı istemez; günlük sınırlı sayıda gerçek cihaz testi verir. Sonuç sayfasının bağlantısını bana gönder.
    - BrowserStack açık kaynak programı: browserstack.com/open-source → **Apply** → GitHub hesabınla başvur, depo adresini yaz (github.com/iwillcodesomething/nota-uyumu). Onaylanırsa gerçek iPhone'da web oynatıcıyı deneyebiliriz.
+6. **Kızılcıklar için arka plansız tek parti kaydı (isteğe bağlı, DoD 3 için):** her partiden birinin kulaklıkla, yalnız kendi partisini söylediği kayıt (telefonla, sessiz oda). Gönderirsen DoD 3'ü onlarla ölçerim.
 
