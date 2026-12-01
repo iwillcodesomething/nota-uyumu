@@ -33,6 +33,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -207,7 +208,7 @@ fun PieceScreen(vm: AppViewModel) {
             )
 
             SectionLabel("Çalışma")
-            SettingCard {
+            SettingCard(Modifier.fillMaxWidth()) {
                 val bpm = (score.tempoBpm * p.tempoPercent / 100).roundToInt()
                 LabeledValue("Tempo", if (rec) (if (p.tempoPercent == 100) "Orijinal tempo" else "Orijinal tempo × %${p.tempoPercent}") else "%${p.tempoPercent}, $bpm vuruş/dk")
                 if (rec) Text("Notalar, şerit ve puanlama çalışma sesindeki zamanlamayı izler; yavaşlamalar ve duraklamalar dâhil.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
@@ -228,7 +229,7 @@ fun PieceScreen(vm: AppViewModel) {
                         colors = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent, inactiveTrackColor = Palette.Line, activeTickColor = Palette.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Palette.Line),
                     )
                 }
-                LabeledValue("Değerlendirme", "")
+                LabeledValue("Değerlendirme")
                 val options = listOf(50 to "Rahat", 35 to "Normal", 20 to "Titiz")
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (c, label) ->
@@ -243,7 +244,7 @@ fun PieceScreen(vm: AppViewModel) {
             }
 
             SectionLabel("Ses")
-            SettingCard {
+            SettingCard(Modifier.fillMaxWidth()) {
                 LabeledValue("Kendi partin", gainLabel(p.ownGain))
                 Slider(p.ownGain, { vm.updatePrefs(p.copy(ownGain = it)) }, colors = sliderColors())
                 LabeledValue("Diğer partiler", gainLabel(p.othersGain))
@@ -354,22 +355,25 @@ private fun gainLabel(g: Float) = if (g <= 0.01f) "Kapalı" else "%${(g * 100).r
 private fun sliderColors() = SliderDefaults.colors(thumbColor = Palette.Accent, activeTrackColor = Palette.Accent, inactiveTrackColor = Palette.Line, activeTickColor = Palette.OnAccent.copy(alpha = 0.4f), inactiveTickColor = Palette.Line)
 
 @Composable
-private fun SettingCard(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 16.dp, vertical = 12.dp)) { content() }
+private fun SettingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 16.dp, vertical = 12.dp), content = content)
 }
 
 @Composable
-private fun LabeledValue(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LabeledValue(label: String, value: String? = null, modifier: Modifier = Modifier) {
+    // Değer yoksa (ör. yalnız başlık) sağdaki metin hiç çizilmez
+    Row(modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.Accent)
+        if (value != null) {
+            Spacer(Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.Accent)
+        }
     }
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun SwitchRow(label: String, checked: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
     }
