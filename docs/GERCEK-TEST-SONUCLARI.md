@@ -254,3 +254,16 @@ Not sayısı koşul başına 35–37 (bir nota yaklaşık 3 puan). Hedef (haksı
 | Ürün, sentetik deney (6 koşul) | hepsi | %0 | %0 | %95 ≤ 4,3 |
 
 Yanlışı doğru sayma hedefi (≤ %1) gerçek sesle ve sentetik deneyde bütün koşullarda tutuyor. Haksız ceza hedefi gerçek sesle tutmuyor (ENGEL, K-022).
+
+## Orijinal tempo kipi: %100, %70, %50 (UYUM #201)
+
+Kayıt perdesi korunarak yavaşlatılır, nota aynı oranla ölçeklenir (kayan şerit, sentez ve puanlama aynı zaman haritasını kullanır). Doğrulanmış notalarda puan:
+
+| Kayıt | %100 | %70 | %50 |
+|---|---|---|---|
+| Bisiklet, Bas | 99,5 | 99,5 | 99,6 |
+| Kızılcıklar, Alto | 89,8 | 88,6 | 90,1 |
+| Kızılcıklar, Soprano | 60,8 | 55,4 | 53,7 |
+| Kızılcıklar, Bas | 66,7 | 75,3 | 71,9 |
+
+Arka plansız kayıtta (Bisiklet Bas) puan üç hızda da aynı: zaman haritası doğru çalışıyor. Kızılcıklar kayıtlarında 5–9 puanlık oynama arka plandaki öbür partilerden (DoD 3 ENGEL): yavaşlatınca perde ölçerin kaydığı ses değişiyor.
