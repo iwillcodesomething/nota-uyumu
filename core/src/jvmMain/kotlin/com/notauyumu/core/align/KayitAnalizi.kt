@@ -183,7 +183,11 @@ object KayitAnalizi {
         return if (tum == 0) 0.0 else 1.0 - acik.toDouble() / tum
     }
 
-    /** Ölçü başına tempo (çeyrek/dk); medyan ve %15'ten büyük sapmalar (yavaşlama, hızlanma, fermata). */
+    /**
+     * Ölçü başına tempo (çeyrek/dk) ve belirgin değişimler. Ölçü süreleri hizalamadan geldiği için tek ölçüde
+     * titrer; yavaşlama/hızlanma 3 ölçülük kayan medyanda en az 2 ölçü süren %15'ten büyük sapmadır. Fermata/
+     * duraklama: tek bir ölçü medyanın %60'ından yavaş, komşuları olağan.
+     */
     fun tempoAnalizi(eser: Score): Pair<Double, List<TempoDegisimi>> {
         val m = eser.measures
         val t = m.map { o ->
@@ -194,23 +198,28 @@ object KayitAnalizi {
         val gecerli = t.filter { !it.isNaN() }.sorted()
         if (gecerli.isEmpty()) return 0.0 to emptyList()
         val medyan = gecerli[gecerli.size / 2]
+        fun med3(i: Int): Double {
+            val v = (i - 1..i + 1).mapNotNull { t.getOrNull(it)?.takeIf { x -> !x.isNaN() } }.sorted()
+            return if (v.isEmpty()) Double.NaN else v[v.size / 2]
+        }
+        val ts = t.indices.map(::med3)
         val out = ArrayList<TempoDegisimi>()
-        var i = 0
-        while (i < t.size) {
+        // Fermata/duraklama
+        for (i in t.indices) {
             val r = t[i] / medyan
-            if (t[i].isNaN() || r in 0.85..1.15) { i++; continue }
+            if (!t[i].isNaN() && r < 0.6 && (ts.getOrNull(i - 1) ?: medyan) / medyan > 0.8 && (ts.getOrNull(i + 1) ?: medyan) / medyan > 0.8)
+                out += TempoDegisimi(m[i].label, m[i].label, "fermata/duraklama", r)
+        }
+        var i = 0
+        while (i < ts.size) {
+            val r = ts[i] / medyan
+            if (ts[i].isNaN() || r in 0.85..1.15) { i++; continue }
             val yavas = r < 0.85
             var j = i
-            while (j + 1 < t.size && !t[j + 1].isNaN() && (if (yavas) t[j + 1] / medyan < 0.85 else t[j + 1] / medyan > 1.15)) j++
-            val oran = (i..j).map { t[it] / medyan }.average()
-            val tur = when {
-                yavas && i == j && oran < 0.6 -> "fermata/duraklama"
-                yavas -> "yavaşlama"
-                else -> "hızlanma"
-            }
-            out += TempoDegisimi(m[i].label, m[j].label, tur, oran)
+            while (j + 1 < ts.size && !ts[j + 1].isNaN() && (if (yavas) ts[j + 1] / medyan < 0.85 else ts[j + 1] / medyan > 1.15)) j++
+            if (j > i) out += TempoDegisimi(m[i].label, m[j].label, if (yavas) "yavaşlama" else "hızlanma", (i..j).map { ts[it] / medyan }.average())
             i = j + 1
         }
-        return medyan to out
+        return medyan to out.sortedBy { d -> m.indexOfFirst { it.label == d.olcuBas } }
     }
 }

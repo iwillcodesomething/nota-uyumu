@@ -71,8 +71,52 @@ class GercekSesTest {
                 println("SES $ad → ${o.metin(adlar)} | uyum " + o.uyum.entries.joinToString { "${adlar[it.key]}=%.2f/%.2f".format(it.value, o.guc[it.key]) } + " | eşlenen: " + es.getValue(enIyi)!!.altKume.joinToString { adlar[it] ?: it })
             }
             sonuc += r
+            if (o != null) ipuclari.getOrPut(enIyi) { ArrayList() } += Triple(ad, act, o)
         }
         File(ozel, "cikti/ses-analiz.json").writeText(Json.write(mapOf("kayitlar" to sonuc)))
+        // §2: eser başına nota ipuçları (kayıtta duyulma, öneri), partinin bulunduğu kayıtlardan
+        val ipDir = File(ozel, "cikti/ipuclari").apply { mkdirs() }
+        for ((eserAd, liste) in ipuclari) File(ipDir, "$eserAd.json").writeText(Json.write(ipucuDok(eserAd, eserler.getValue(eserAd), liste)))
+    }
+
+    private val ipuclari = LinkedHashMap<String, ArrayList<Triple<String, BasicPitch.Activations, KayitAnalizi.Ozet>>>()
+
+    /**
+     * Notadaki her nota için: kayıt(lar)da duyulma payı (en yüksek), uygulamanın tek dokunuşla önereceği perde ve
+     * kaydın bütün partiyi otomatik oktav düzeltmesi. Yalnız partinin kayıtta bulunduğu (uyum ≥ VAR) kayıtlar
+     * sayılır. Tekrarlı kayıtta notanın her geçişi denenir.
+     */
+    private fun ipucuDok(eserAd: String, score: Score, liste: List<Triple<String, BasicPitch.Activations, KayitAnalizi.Ozet>>): Map<String, Any?> {
+        val sira = score.measures.associate { it.label to it.index }
+        val partiler = score.lines.map { l ->
+            val asil = l.notes.groupBy { it.measureIndex }
+            val destek = HashMap<Pair<Int, Int>, Double>(); val oneri = HashMap<Pair<Int, Int>, Int?>()
+            var otomatik = 0
+            val kayitlar = ArrayList<String>()
+            for ((ad, act, o) in liste) {
+                if ((o.uyum[l.id] ?: 0.0) < KayitAnalizi.VAR) continue
+                kayitlar += ad
+                val (fixed, fixes) = com.notauyumu.core.align.ScoreAligner.correct(o.eser, act)
+                otomatik = maxOf(otomatik, if (fixes.any { it.lineId == l.id }) fixes.first { it.lineId == l.id }.to - fixes.first { it.lineId == l.id }.from else 0)
+                val fl = fixed.lines.first { it.id == l.id }
+                val h = com.notauyumu.core.align.ScoreAligner.noteHints(fixed, act).getValue(l.id)
+                val olcuEtiketi = fixed.measures.associate { it.index to it.label }
+                val sayac = HashMap<Int, Int>()
+                fl.notes.forEachIndexed { i, n ->
+                    val m = olcuEtiketi[n.measureIndex]?.let { sira[it] } ?: return@forEachIndexed
+                    val k = sayac.getOrDefault(n.measureIndex, 0).also { sayac[n.measureIndex] = it + 1 }
+                    if (asil[m]?.getOrNull(k) == null) return@forEachIndexed
+                    val key = m to k
+                    val sup = h[i].support
+                    if (sup > (destek[key] ?: -1.0)) { destek[key] = sup; oneri[key] = h[i].suggestion?.minus(o.yarimSes)?.minus(otomatik) }
+                }
+            }
+            linkedMapOf(
+                "id" to l.id, "ad" to l.name, "rol" to if (l.accompaniment) "eslik" else "ses", "kayitlar" to kayitlar, "otomatikKaydirma" to otomatik,
+                "notalar" to asil.toSortedMap().flatMap { (m, ns) -> ns.mapIndexed { k, n -> listOf(m, n.midi, destek[m to k], oneri[m to k]) } },
+            )
+        }
+        return linkedMapOf("eser" to eserAd, "kayitlar" to liste.map { it.first }, "partiler" to partiler)
     }
 
     /** OMR sonuçları (önbellekli). */
