@@ -12,6 +12,10 @@ import com.notauyumu.core.hoparlor.HedefliPerde
  * için yeterli serbest bant kalmazsa ölçüm "değerlendirilemedi" ([PitchSample.guvenilir] = false) olur ve puana
  * katılmaz.
  *
+ * Birleşik karar: kör YIN temiz seste daha hassastır. YIN'in bulduğu perde hedefe (ya da bir oktav altına/üstüne)
+ * [YIN_KABUL_CENT] yakınsa YIN kullanılır; değilse (ses yok, başka bir sese kaymış ya da gerçekten yanlış) hedefli
+ * kanıt kullanılır. Böylece maskeleme yalnız YIN'in şüpheli olduğu karelerde devreye girer.
+ *
  * [parti]: söylenen parti; [obur]: aynı eserin öbür partilerinin notaları (eser zamanında). Zaman ekseni: ses
  * örneği i, eser zamanı i / sr + [baslangicSn] anıdır.
  */
@@ -58,7 +62,9 @@ class HedefliOlcer(
             while (yi + 1 < yinT.size && kotlin.math.abs(yinT[yi + 1] - t) <= kotlin.math.abs(yinT[yi] - t)) yi++
             val yin = if (yinT.isNotEmpty() && kotlin.math.abs(yinT[yi] - t) <= 0.03 && !yinM[yi].isNaN()) yinM[yi] else null
             if (h.isEmpty()) out += PitchSample(t, yin, true)
-            else if (yin != null && h.any { kotlin.math.abs((yin - it) * 100) <= YIN_KABUL_CENT }) out += PitchSample(t, yin, true)
+            // YIN hedefe ya da hedefin bir oktav altına/üstüne yakınsa YIN'e güvenilir: alttan oktav söyleyen sesin
+            // harmonikleri hedefin bütün harmoniklerini kapsar, hedefli kanıt oktav hatasını göremez (K-018: oktav hata)
+            else if (yin != null && h.any { m -> intArrayOf(0, -12, 12).any { o -> kotlin.math.abs((yin - m - o) * 100) <= YIN_KABUL_CENT } }) out += PitchSample(t, yin, true)
             else {
                 val k = bulucu.kare(buf, null, h, oburAt(t), adim.toDouble() / sr)
                 out += PitchSample(t, k.midi, k.guvenilir)
