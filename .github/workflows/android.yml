@@ -167,6 +167,33 @@ jobs:
           files: NotaUyumu.apk
           body: "${{ github.ref_name }} dalından imzalı önizleme sürümü. Uyum kontrolü (scripts/uyum_kontrol.sh) bu çalışmada yeşil; ayrıntı docs/UYUM.md ve PROGRESS.md."
 
+  # GOREV-5 T12: deneysel hoparlör modunun testleri (@deneysel, K-024) zorunlu koşudan çıkarıldı. Bu iş onları her
+  # gönderimde bütün tarayıcılarda çalıştırır; sonucu zorunlu değildir (kural setinde yalnız uyum ve build zorunlu).
+  deneysel:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-cekirdek
+          path: web/src/cekirdek
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Deneysel hoparlör testleri (zorunlu değil)
+        working-directory: web
+        env:
+          DENEYSEL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps chromium webkit
+          npx playwright test --trace off
+
   # GOREV-5 T12: deneysel hoparlör testlerinin WebKit'te kararlılığı, art arda 10 çalıştırma, yeniden deneme yok.
   # Yalnız elle başlatılınca (workflow_dispatch) çalışır; APK ve Pages yayınını etkilemez.
   webkit-tekrar:
@@ -190,7 +217,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
           npx playwright install --with-deps webkit
-          npx playwright test --project=iphone --repeat-each=10 --retries=0 --trace off -g "hoparlör"
+          DENEYSEL=1 npx playwright test --project=iphone --repeat-each=10 --retries=0 --trace off
       - name: Playwright raporu
         if: failure()
         uses: actions/upload-artifact@v4

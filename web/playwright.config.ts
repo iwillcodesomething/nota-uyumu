@@ -18,7 +18,15 @@ const ONAYLI = {
 }
 
 // Uçtan uca testler üretim derlemesi (vite preview) üzerinde koşar: service worker ve çevrimdışı çalışma da sınanır.
+/**
+ * GOREV-5 T12: deneysel hoparlör modunun testleri (@deneysel, K-024) zorunlu koşuda çalışmaz; WebKit'te benzetilmiş odanın
+ * kalibrasyonu ara sıra "yankılı" buluyor (50 çalıştırmada 3). Ayrı, zorunlu olmayan CI işinde DENEYSEL=1 ile çalışır.
+ */
+const DENEYSEL = process.env.DENEYSEL === '1'
+
 export default defineConfig({
+  grep: DENEYSEL ? /@deneysel/ : undefined,
+  grepInvert: DENEYSEL ? undefined : /@deneysel/,
   testDir: './tests',
   timeout: 90_000,
   retries: process.env.CI ? 1 : 0,

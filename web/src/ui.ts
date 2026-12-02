@@ -832,7 +832,8 @@ export async function baslat() {
   const eserVardi = (await db.eserler().catch(() => [])).length > 0
   await kitaplik()
   // KVKK: ilk açılışta bir kez bilgilendirme ve onay; vazgeçilirse ilk işlemde yeniden sorulur
-  if (!onayVar()) { await onayli(); void kitaplik() }
+  // Vazgeçilirse ekranda değişen bir şey yok: yeniden çizim kullanıcının o anki işlemiyle yarışmasın (T12 sırasında bulundu)
+  if (!onayVar() && (await onayli())) void kitaplik()
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {

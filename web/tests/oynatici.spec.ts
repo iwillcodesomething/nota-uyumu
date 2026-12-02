@@ -238,7 +238,7 @@ async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: nu
 }
 
 for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 0, 'yuksek'], ['yarım ses kayan düşük puan alır', 1, 'dusuk']] as const) {
-  test(`hoparlör modu (kulaklık yok): korist ${ad}`, async ({ page }) => {
+  test(`hoparlör modu (kulaklık yok): korist ${ad} @deneysel`, async ({ page }) => {
     await deneyselHoparlor(page)
     await hoparlorluOda(page, kaydirma)
     await paketAc(page)
@@ -259,7 +259,7 @@ for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 
 // GOREV-5 T12: kalibrasyon sweep'i mikrofonun ilk bloğundan sonra zamanlanır. Eskiden sweep mikrofon açılmadan önce
 // zamanlanıyordu; mikrofon geç açılınca (WebKit) sweep'in başı kaçıyor, oda "gürültülü", "yankılı" ya da "kulaklık"
 // sanılıyordu (Chromium'da 560 ms gecikmeyle "Ortam gürültülü", 700 ms ile "Kulaklık algılandı" yeniden üretildi).
-test('deneysel hoparlör modu: mikrofon geç açılsa da (700 ms) kalibrasyon hoparlörü bulur', async ({ page }) => {
+test('deneysel hoparlör modu: mikrofon geç açılsa da (700 ms) kalibrasyon hoparlörü bulur @deneysel', async ({ page }) => {
   await deneyselHoparlor(page)
   await hoparlorluOda(page, 0, 700)
   await paketAc(page)
@@ -270,7 +270,7 @@ test('deneysel hoparlör modu: mikrofon geç açılsa da (700 ms) kalibrasyon ho
   expect(Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))).toBeGreaterThanOrEqual(85)
 })
 
-test('deneysel hoparlör modu: söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
+test('deneysel hoparlör modu: söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez @deneysel', async ({ page }) => {
   await deneyselHoparlor(page)
   await hoparlorluOda(page, 0)
   await paketAc(page)
