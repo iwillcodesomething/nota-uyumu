@@ -69,7 +69,8 @@ class GercekPuanTest {
                 val s = HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
                 if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> OktavKarari(line, oburNotalar, kl::kanit,
-                    esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3,
+                    esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3, sinirDenetimi = System.getenv("SINIR") != "0",
+                    sinirTani = if (System.getenv("OKTAV_TANI") == "1" && x === ses) { n, sp, h, k -> println("SINIRTANI t=%.2f ${Pitch.name(n.midi)} sapma=%+.0f hedef=%.2f komşu=%.2f".format(n.startSec, sp, h, k)) } else null,
                     tani = if (System.getenv("OKTAV_TANI") == "1") { n, o, h, k -> println("OKTAVTANI t=%.2f ${Pitch.name(n.midi)} o=$o hedef=%.2f oktav=%.2f".format(n.startSec, h, k)) } else null).let { ok ->
                     ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen; bpSure += kl.sureNs }
                 } }

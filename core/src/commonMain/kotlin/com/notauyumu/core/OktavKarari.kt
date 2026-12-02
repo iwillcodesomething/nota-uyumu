@@ -25,6 +25,9 @@ class OktavKarari(
     val supheOrani: Double = 0.25,
     /** Tanı: şüpheli nota, YIN'in oktavı, hedef ve o oktavdaki Basic Pitch kanıtı. */
     private val tani: ((Note, Int, Double, Double) -> Unit)? = null,
+    val sinirDenetimi: Boolean = true,
+    /** Tanı: sınır denetimindeki nota, merkez sapması (cent), hedef ve komşu yarım sesteki Basic Pitch kanıtı. */
+    private val sinirTani: ((Note, Double, Double, Double) -> Unit)? = null,
 ) {
     /** [zaman] her karenin eser zamanı (sn); [olasilik] kare × 88 perde (MIDI 21–108). */
     class NotaKaniti(val zaman: DoubleArray, val olasilik: Array<FloatArray>)
@@ -67,7 +70,35 @@ class OktavKarari(
                 out[i] = s.copy(midi = s.midi!! - o)
             }
         }
+        if (sinirDenetimi) sinir(out, sirali)
         return out
+    }
+
+    /** Sınır denetiminde güvenilmez sayılan nota sayısı. */
+    var sinirdaGuvenilmez = 0; private set
+
+    /**
+     * Görev 6 T1, sınır denetimi: merkez perdesi hedefe 50–100 cent uzak ölçülen notada Basic Pitch hedef yarım sesi
+     * sapma yönündeki komşu yarım sesten açıkça güçlü görüyorsa (≥ [esik] ve 2 katı), YIN'in ölçümü arka plandaki
+     * komşu bir sesle karışmış sayılır: o notanın ölçümleri "değerlendirilemedi" olur (ceza da puan da yok).
+     */
+    private fun sinir(out: MutableList<PitchSample>, sirali: List<Int>) {
+        sinirdaGuvenilmez = 0
+        for (n in parti.notes) {
+            val bas = n.startSec + minOf(0.2 * n.durationSec, 0.12); val son = n.endSec - 0.04
+            if (son <= bas) continue
+            val ic = sirali.filter { val s = out[it]; s.timeSec >= bas && s.timeSec < son && s.midi != null && s.guvenilir }
+            if (ic.size < 3) continue
+            val sapma = ic.map { (out[it].midi!! - n.midi) * 100 }.sorted()[ic.size / 2]
+            if (abs(sapma) < 50 || abs(sapma) >= 100) continue
+            val k = kanit(n.startSec, n.endSec) ?: continue
+            val hedefK = ortalama(k, n.midi, bas, son) ?: continue
+            val komsuK = ortalama(k, n.midi + if (sapma > 0) 1 else -1, bas, son) ?: 0.0
+            sinirTani?.invoke(n, sapma, hedefK, komsuK)
+            if (hedefK < esik || hedefK < 2 * komsuK) continue
+            sinirdaGuvenilmez++
+            for (i in ic) out[i] = out[i].copy(guvenilir = false)
+        }
     }
 
     /**
