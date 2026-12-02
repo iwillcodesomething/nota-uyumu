@@ -109,7 +109,7 @@ uyguladığım kural:
 | Sonuç hükmü ≥ %55 | Gelişiyor | Yerine oturuyor. |
 | Sonuç hükmü < %55 | Biraz daha çalışalım | Bu bölüme biraz daha zaman ver. |
 | Rekor | Bu parti için yeni en iyi skorun! | Bu partideki en iyi sonucun. |
-| Perde eğilimi | Genel eğilim: ~19 cent tiz | Genelde 19 cent tiz kalıyorsun. Sesi biraz gevşet. |
+| Perde eğilimi | Genel eğilim: ~19 cent tiz | Notaların çoğunda biraz tiz kalıyorsun, ortalama 19 cent. (Yalnız eğilim ≥ 15 cent ve sarı ya da kırmızı nota oranı ≥ %30 olduğunda; tavsiye değil, bilgi.) |
 | Zor yer düğmesi | Zorlandığın yeri çalış: 3–6 | Zor yerleri çalış: 3–6. ölçüler |
 | Kısa kayıt | Değerlendirme için biraz daha uzun söylemelisin. | Değerlendirmek için biraz daha uzun söyle. |
 | Paylaşım notu | Yalnızca sonuç kartı gönderilir; ses kaydın telefonundan çıkmaz. | Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır. |
