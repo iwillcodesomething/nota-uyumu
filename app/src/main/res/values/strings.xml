@@ -188,7 +188,11 @@
     <string name="pratik_dinle_sayim">Dinle…</string>
     <string name="hedef">Hedef</string>
     <string name="sen">Sen</string>
-    <string name="cent">%1$s cent</string>
+    <!-- GOREV-5 T4: cent ve nota adı aynı referansa (hedefe) bağlı. %1$s: "Mi5'ten", yakın: "Fa5'e" -->
+    <string name="canli_tiz">%1$s %2$d cent tiz</string>
+    <string name="canli_pes">%1$s %2$d cent pes</string>
+    <string name="canli_tam">Tam %1$s</string>
+    <string name="canli_yakin">(%1$s yakın)</string>
     <string name="once_dinle">Önce dinle, sonra Söyle\'ye bas.</string>
     <string name="pes">pes</string>
     <string name="tiz">tiz</string>
@@ -211,10 +215,18 @@
     <string name="bu_bolumu_calis">Bu bölümü çalış</string>
     <string name="olcuye_dokun">Bir ölçüye dokunarak yalnız onu çalışabilirsin.</string>
     <string name="bolume_dokun">Bir bölüme dokunarak yalnız onu çalışabilirsin.</string>
-    <string name="zor_yer_olcu">Zor yerleri çalış: %1$s. ölçü</string>
-    <string name="zor_yer_olculer">Zor yerleri çalış: %1$s–%2$s. ölçüler</string>
-    <string name="zor_yer_bolum">Zor yerleri çalış: %1$s. bölüm</string>
-    <string name="zor_yer_bolumler">Zor yerleri çalış: %1$s–%2$s. bölümler</string>
+    <!-- GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), başlığın altında birer düğme -->
+    <string name="zor_yerler_baslik">Zor yerleri çalış</string>
+    <string name="zor_yer_olcu">%1$s. ölçü</string>
+    <string name="zor_yer_olculer">%1$s–%2$s. ölçüler</string>
+    <string name="zor_yer_bolum">%1$s. bölüm</string>
+    <string name="zor_yer_bolumler">%1$s–%2$s. bölümler</string>
+    <!-- GOREV-5 T6: perde eğilimi; tavsiye yalnız eğilim ≥ 15 cent ve notaların en az %30'u sarı ya da kırmızıysa -->
+    <string name="egilim_tiz">Notaların çoğunda biraz tiz kalıyorsun, ortalama %1$d cent.</string>
+    <string name="egilim_pes">Notaların çoğunda biraz pes kalıyorsun, ortalama %1$d cent.</string>
+    <string name="egilim_tiz_cok">Notaların çoğunda tiz kalıyorsun, ortalama %1$d cent.</string>
+    <string name="egilim_pes_cok">Notaların çoğunda pes kalıyorsun, ortalama %1$d cent.</string>
+    <string name="egilim_dengede">Perden dengede; ne pes ne tiz.</string>
     <string name="sonucu_gonder">Sonucumu şefe gönder</string>
     <string name="sonuc_paylasim_notu">Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.</string>
     <string name="csv_aktar" tools:ignore="Typos">Nota nota ayrıntıyı dışa aktar (CSV)</string>

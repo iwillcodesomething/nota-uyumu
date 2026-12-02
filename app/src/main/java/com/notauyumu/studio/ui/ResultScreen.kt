@@ -57,7 +57,8 @@ import androidx.compose.ui.res.stringResource
 import com.notauyumu.studio.R
 import com.notauyumu.core.PerformanceReport
 import com.notauyumu.core.Score
-import com.notauyumu.core.Scorer
+import com.notauyumu.core.EgilimYonu
+import com.notauyumu.core.Sonuc
 import kotlin.math.roundToInt
 
 /** Bağlantı: görünüm modelinden durumu okur, olayları ona iletir. Çizim [ResultContent]'te. */
@@ -66,7 +67,7 @@ fun ResultScreen(vm: AppViewModel) {
     val r = vm.report ?: return
     val piece = vm.piece ?: return
     ResultContent(
-        r = r, score = piece.score, newRecord = vm.newRecord,
+        r = r, score = piece.score, newRecord = vm.newRecord, toleransCent = vm.prefs.toleranceCents.toDouble(),
         onBack = vm::back, onPracticeMeasures = vm::practiceMeasures, onShareResult = vm::shareResult,
         onExportCsv = vm::ayrintiyiPaylas, onSingAgain = { vm.startSession(Mode.SING) },
     )
@@ -79,6 +80,7 @@ private fun ResultContent(
     r: PerformanceReport,
     score: Score,
     newRecord: Boolean,
+    toleransCent: Double,
     onBack: () -> Unit,
     onPracticeMeasures: (IntRange) -> Unit,
     onShareResult: () -> Unit,
@@ -115,7 +117,15 @@ private fun ResultContent(
             }
             if (newRecord) Text(stringResource(R.string.en_iyi_sonucun), color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
 
-            Insight(Scorer.tendencyText(r.tendencyCents), Modifier.fillMaxWidth())
+            // GOREV-5 T6: tavsiye yalnız eğilim ≥ 15 cent ve notaların en az %30'u tolerans dışındaysa (karar çekirdekte)
+            val egilim = remember(r, toleransCent) { Sonuc.egilim(r, toleransCent) }
+            Insight(egilim?.let {
+                when (it.yon) {
+                    EgilimYonu.TIZ -> stringResource(if (it.biraz) R.string.egilim_tiz else R.string.egilim_tiz_cok, it.cent)
+                    EgilimYonu.PES -> stringResource(if (it.biraz) R.string.egilim_pes else R.string.egilim_pes_cok, it.cent)
+                    EgilimYonu.DENGEDE -> stringResource(R.string.egilim_dengede)
+                }
+            }, Modifier.fillMaxWidth())
             // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
             if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
@@ -146,16 +156,23 @@ private fun ResultContent(
                 }
             }
 
-            val weak = r.weakestMeasures()
-            if (weak.isNotEmpty()) {
-                val lo = weak.minOf { it.measureIndex }
-                val hi = weak.maxOf { it.measureIndex }
-                val label = when {
-                    lo == hi -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, weak.first().label)
-                    else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, score.measures[lo - 1].label, score.measures[hi - 1].label)
-                }
-                OutlinedButton(onClick = { onPracticeMeasures(lo..hi) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
-                    Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(label)
+            // GOREV-5 T5: en fazla 3 döngü, her biri en fazla 2 ölçü; eşiği geçen ölçüler girmez (karar çekirdekte)
+            val zor = remember(r) { Sonuc.zorYerler(r.measures) }
+            if (zor.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth()) {
+                    SectionLabel(stringResource(R.string.zor_yerler_baslik))
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        zor.forEach { z ->
+                            val label = when {
+                                z.ilk == z.son -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, z.ilkEtiket)
+                                else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, z.ilkEtiket, z.sonEtiket)
+                            }
+                            OutlinedButton(onClick = { onPracticeMeasures(z.ilk..z.son) }, modifier = Modifier.heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
+                                Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(label)
+                            }
+                        }
+                    }
                 }
             }
             OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
