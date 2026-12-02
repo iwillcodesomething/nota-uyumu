@@ -146,6 +146,11 @@ def topla():
                           f"{gy.get('n', 0)} ölçünün {gy.get('guvenilir', 0)} tanesi güvenilir").replace(".", ",")
         o["hizalama_guveni_kapsama"] = olcut(round(100 * sec["kapsama"], 1), 0, "en_az", "%", 1.0, "8", rapor=True,
                                            n=g["n"]["dogru"], capraz_dogrulama=round(100 * cv.get("kapsama", 0), 1))
+        # G5 T8: çapraz doğrulamada güvenilir ölçü oranı ≥ %85 (yanlış güvenilir ≤ %1 ile birlikte)
+        o["hizalama_guveni_cv_kapsama"] = olcut(round(100 * cv.get("kapsama", 0), 1), 85, "en_az", "%", 1.0, "T8",
+                                              n=g["n"]["dogru"], esik=sec["esik"])
+        o["hizalama_guveni_cv_yanlis_guvenilir"] = olcut(round(100 * cv.get("yanlisGuvenilirOrani", 0), 2), 1, "en_cok", "%", 0.2, "T8",
+                                                       n=g["n"]["yanlis"], gercek_yanlis=f"{gy.get('guvenilir', 0)}/{gy.get('n', 0)}")
     return o
 
 

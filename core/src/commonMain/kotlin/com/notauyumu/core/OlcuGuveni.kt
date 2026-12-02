@@ -8,9 +8,10 @@ package com.notauyumu.core
 object OlcuGuveni {
     /**
      * Güvenilir sayılma eşiği. Ölçümle seçildi: yanlış hizalanmış ölçülerin en çok %1'i bu eşiği geçer ve bu koşulda
-     * doğru hizalanmış ölçülerin en çoğu güvenilir kalır (docs/olcumler/guven.json, `HizalamaGuveniGercekTest`).
+     * doğru hizalanmış ölçülerin en çoğu güvenilir kalır (docs/olcumler/guven.json, `HizalamaGuveniGercekTest`). G5 T8: eşiğin
+     * hedefi (eğitimdeki yanlışların %0,8'i) iç çapraz doğrulamayla seçildi; 0,88 → 0,815.
      */
-    const val ESIK = 0.88
+    const val ESIK = 0.815
 
     /** Ölçü güvenilir mi. Güveni bilinmeyen ölçü (notadan gelen eser, eski paket) güvenilir sayılır. */
     fun guvenilir(m: Measure): Boolean = m.guven.let { it == null || it >= ESIK }
