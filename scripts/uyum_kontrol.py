@@ -272,6 +272,9 @@ def surec():
     if taban:
         for satir in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD", "--", "docs/olcumler/son.json").split():
             mesaj = git("log", "-1", "--format=%B", satir)
+            # Gönderilmiş bir commit'in mesajı düzeltilemez (geçmiş yeniden yazılmaz); önce → sonra notu ayrı dosyada
+            notlar = json.loads(oku("docs/olcumler/commit-notlari.json") or "{}")
+            mesaj += "\n" + next((v for k, v in notlar.items() if satir.startswith(k)), "")
             if "→" not in mesaj and "->" not in mesaj:
                 hata("surec", f"son.json'u değiştiren commit {satir[:7]} mesajında önce → sonra yok")
 

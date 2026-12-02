@@ -20,6 +20,14 @@ async function ayakta(page: Page) {
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
 }
 
+/**
+ * Sayfanın kendi betiğinde yakalanmamış hata (WebKit, page.evaluate içinden fırlatılanı sayfanın 'error' olayına
+ * iletmiyor; gerçek bir çökme de sayfanın kendi kodundan gelir).
+ */
+async function sayfadaCalistir(page: Page, kod: string) {
+  await page.evaluate((k) => { const s = document.createElement('script'); s.textContent = k; document.head.appendChild(s) }, kod)
+}
+
 test('1. hata yakalayıcı: hata günlüğe yazılır, sonraki açılışta bir kez sorulur, rapor paylaşılır', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __nuPaylasilan?: string }
@@ -27,10 +35,10 @@ test('1. hata yakalayıcı: hata günlüğe yazılır, sonraki açılışta bir 
   })
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Nota Uyumu' })).toBeVisible()
-  await page.evaluate(() => { setTimeout(() => { throw new Error('deneme çökmesi') }, 0) })
+  await sayfadaCalistir(page, "setTimeout(function () { throw new Error('deneme çökmesi') }, 0)")
   await expect.poll(() => page.evaluate(() => localStorage.getItem('nu-hata-gunlugu') ?? '')).toContain('deneme çökmesi')
   // Reddedilmiş söz de yazılır
-  await page.evaluate(() => { void Promise.reject(new Error('deneme reddi')) })
+  await sayfadaCalistir(page, "Promise.reject(new Error('deneme reddi'))")
   await expect.poll(() => page.evaluate(() => localStorage.getItem('nu-hata-gunlugu') ?? '')).toContain('deneme reddi')
 
   await page.reload()
@@ -50,7 +58,7 @@ test('1. hata yakalayıcı: hata günlüğe yazılır, sonraki açılışta bir 
 
 test('1b. çökme sorusu "Şimdi değil" ile kapanır ve bir daha sorulmaz', async ({ page }) => {
   await page.goto('./')
-  await page.evaluate(() => { setTimeout(() => { throw new Error('ikinci deneme') }, 0) })
+  await sayfadaCalistir(page, "setTimeout(function () { throw new Error('ikinci deneme') }, 0)")
   await expect.poll(() => page.evaluate(() => localStorage.getItem('nu-cokme-bekliyor'))).toBe('1')
   await page.reload()
   await page.getByRole('dialog', { name: 'Uygulama kapandı' }).getByRole('button', { name: 'Şimdi değil' }).click()
