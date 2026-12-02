@@ -259,6 +259,18 @@ class Calisma(
         return when (g) { Grade.HIT -> 0; Grade.NEAR -> 1; Grade.MISS -> 2; Grade.SILENT -> 3 }
     }
 
+    /**
+     * Canlı gösterge (GOREV-5 T4, Android ile aynı fonksiyon): son ölçümün hedefe göre sapması. JSON
+     * {hedef: "Mi5", hedefden: "Mi5'ten", cent: 60 (işaretsiz), isaretli: 60.3, yon: "tiz" | "pes" | "dengede", yakina: "Fa5'e" | null};
+     * ses ya da hedef yoksa "null".
+     */
+    fun canliSapma(): String {
+        val p = samples.lastOrNull() ?: return "null"
+        val s = com.notauyumu.core.Gosterge.sapma(p.midi.takeIf { p.guvenilir }, Scorer.targetsAt(line, p.timeSec).map { it.midi }, settings.forgiveOctave)
+            ?: return "null"
+        return Json.write(linkedMapOf("hedef" to Pitch.name(s.hedefMidi), "hedefden" to s.hedefden, "cent" to s.gosterilenCent, "isaretli" to s.cent, "yon" to s.yon.name.lowercase(), "yakina" to s.yakina))
+    }
+
     /** O anki hedef notaların MIDI değerleri. */
     fun hedefler(t: Double): IntArray = Scorer.targetsAt(line, t).map { it.midi }.toIntArray()
 
@@ -278,7 +290,10 @@ class Calisma(
             "olculer" to r.measures.map { linkedMapOf("sira" to it.measureIndex, "etiket" to it.label, "dogruluk" to it.accuracy) },
             "zor" to r.weakestMeasures(3).map { linkedMapOf("sira" to it.measureIndex, "etiket" to it.label, "dogruluk" to it.accuracy) },
             "egilimCent" to r.tendencyCents,
-            "egilimMetni" to Scorer.tendencyText(r.tendencyCents),
+            // GOREV-5 T6: karar çekirdekte, metin web/src/metinler.ts'te. yon: "pes" | "tiz" | "dengede"; söylenecek yoksa null
+            "egilim" to com.notauyumu.core.Sonuc.egilim(r, settings.toleranceCents)?.let { linkedMapOf("yon" to it.yon.name.lowercase(), "cent" to it.cent, "biraz" to it.biraz) },
+            // GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce
+            "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan) },
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,
