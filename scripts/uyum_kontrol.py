@@ -185,7 +185,7 @@ def arayuz_metinleri():
     """(dosya, satır no, metin) — Android strings.xml ve web metin modülü."""
     out = []
     for f in dosyalar():
-        if re.match(r"app/src/main/res/values[^/]*/strings\.xml$", f):
+        if re.match(r"app/src/main/res/values[^/]*/strings[^/]*\.xml$", f):
             for i, s in enumerate((oku(f) or "").splitlines(), 1):
                 m = re.search(r"<string[^>]*>(.*)</string>", s)
                 if m:

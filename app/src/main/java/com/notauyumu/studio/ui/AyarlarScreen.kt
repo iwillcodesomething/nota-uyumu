@@ -73,6 +73,7 @@ fun AyarlarScreen(vm: AppViewModel) {
             }
             SectionLabel(stringResource(R.string.ayar_yardim))
             GruptanAcmaYardimi()
+            YardimBaglantisi(vm) // GOREV-6 D4: kurulum ve güncelleme rehberi
             if (vm.korist.hazirlayan) HelpCard()
             SectionLabel(stringResource(R.string.ayar_gizlilik))
             PrivacyNote()

@@ -256,7 +256,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: OutOfMemoryError) {
                 message = m(R.string.bellek_yetmedi)
             } catch (e: Throwable) {
-                message = m(R.string.nota_okunamadi, e.message ?: e.javaClass.simpleName)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.nota_okunamadi, e.message ?: e.javaClass.simpleName)
             } finally {
                 importProgress = null
             }
@@ -281,7 +281,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = m(R.string.kayit_cozumlenemedi, e.message ?: e.javaClass.simpleName)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.kayit_cozumlenemedi, e.message ?: e.javaClass.simpleName)
             } finally {
                 importProgress = null
             }
@@ -338,7 +338,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = m(R.string.parti_kaydi_eklenemedi, e.message ?: e.javaClass.simpleName)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.parti_kaydi_eklenemedi, e.message ?: e.javaClass.simpleName)
             } finally { importProgress = null }
         }
     }
@@ -368,7 +368,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 importProgress = null
                 if (prepareStep != null) { prepareStep = 3; openEditor(entry) } else openPiece(entry)
             } catch (e: Throwable) {
-                message = m(R.string.kayit_eklenemedi, e.message ?: e.javaClass.simpleName)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.kayit_eklenemedi, e.message ?: e.javaClass.simpleName)
             } finally { importProgress = null }
         }
     }
@@ -385,7 +385,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = m(R.string.eslestirme_yapilamadi, e.message ?: e.javaClass.simpleName)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.eslestirme_yapilamadi, e.message ?: e.javaClass.simpleName)
             } finally {
                 importProgress = null
             }
@@ -411,7 +411,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Exception) {
-                message = m(R.string.dosya_acilamadi)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.dosya_acilamadi)
             } finally {
                 busy = false
             }
@@ -535,6 +535,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startSession(m: Mode, secilenYol: SoyleYolu? = null) {
         val p = piece ?: return
+        // GOREV-6 D5: izin sonradan geri alındıysa (ayarlardan) mikrofon açılmaya çalışılmaz; ne yapılacağı söylenir
+        if (m == Mode.SING && testMikrofonu == null && !mikrofonIzniVar()) { message = this@AppViewModel.m(R.string.mikrofon_izni_ayarlar); return }
         val yol = if (m == Mode.SING) secilenYol ?: soyleYolu() ?: return else null
         korist.calisildi(p.entry.id) // Görev 6 D1: kitaplıkta son çalışılan en üstte
         // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
@@ -634,6 +636,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun oturumuBaslat(eng: PracticeEngine, m: Mode, s: SessionView, yolIzlensin: Boolean) {
         engine = eng
         if (yolIzlensin) yolIzle(eng)
+        // GOREV-6 D5: kulaklık çıkması, arama, başka uygulamanın sesi
+        kesinti = com.notauyumu.studio.audio.SesKesintisi(getApplication()) { n -> viewModelScope.launch(Dispatchers.Main) { sesKesildi(n) } }
+            .also { it.kulaklikIzlensin = !s.esliksiz; it.baslat() }
         mode = m
         report = null
         newRecord = false
@@ -772,7 +777,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
-                message = m(R.string.paket_hazirlanamadi, e.message ?: e.javaClass.simpleName)
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.paket_hazirlanamadi, e.message ?: e.javaClass.simpleName)
             } finally { importProgress = null }
         }
     }
@@ -871,6 +876,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         am.getProperty(android.media.AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
     }.getOrDefault(false)
 
+    private fun mikrofonIzniVar(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(getApplication(), android.Manifest.permission.RECORD_AUDIO) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+
     private fun sesYoneticisi() = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
 
     /** Kulaklık algılama (K-024): çıkış aygıtlarının türünden; karar çekirdekte (KulaklikAlgilama). */
@@ -911,7 +919,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { am.unregisterAudioDeviceCallback(izci) }
         }
         yolIzci = null
+        kesinti?.bitir(); kesinti = null
         engine?.stop(); engine = null
+    }
+
+    private var kesinti: com.notauyumu.studio.audio.SesKesintisi? = null
+    /** Yalnız cihaz testleri (GOREV-6 D6): çalan motor; ses başlama gecikmesi ölçülür. */
+    internal val motor: PracticeEngine? get() = engine
+
+    /** GOREV-6 D5: dışarıdan kesinti geldi; oturum puansız biter, ne olduğu ve ne yapılacağı söylenir. */
+    internal fun sesKesildi(n: com.notauyumu.studio.audio.SesKesintisi.Neden) {
+        if (screen != Screen.Practice || session == null) return
+        stopSession(abandon = true)
+        message = m(when (n) {
+            com.notauyumu.studio.audio.SesKesintisi.Neden.KULAKLIK_CIKTI -> R.string.kesinti_kulaklik
+            com.notauyumu.studio.audio.SesKesintisi.Neden.ARAMA -> R.string.kesinti_arama
+            com.notauyumu.studio.audio.SesKesintisi.Neden.BASKA_UYGULAMA -> R.string.kesinti_baska
+        })
     }
 
     override fun onCleared() { soyleSorusunuKapat(); stopEngine() }

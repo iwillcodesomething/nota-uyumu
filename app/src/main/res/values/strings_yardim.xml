@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GOREV-6 D4 ve D5: uygulama içi Yardım (kurulum, bilinmeyen uygulama izni, güncelleme), çökme sorusu ve hata iletileri.
+  Kurallar strings.xml ile aynı (docs/TASARIM.md §3; MetinKurallariTest ve uyum_kontrol bu dosyayı da tarar).
+-->
+<resources>
+    <!-- Yardım -->
+    <string name="yardim_ac">Kurulum, güncelleme ve yardım</string>
+    <string name="yardim_ekran_baslik">Yardım</string>
+    <string name="yardim_surum">Bu telefondaki sürüm: %1$s</string>
+    <string name="yardim_kurulum_baslik">Uygulamayı yükle</string>
+    <string name="yardim_kurulum">1. Telefonda Chrome\'u aç, github.com/iwillcodesomething/nota-uyumu/releases/latest adresine git.\n2. Sayfanın altındaki NotaUyumu.apk dosyasına dokun. Chrome dosyanın zararlı olabileceğini söylerse Yine de indir\'e dokun.\n3. İndirme bitince Aç\'a dokun. Telefon izin isterse aşağıda kendi telefonunun adımlarını izle, sonra Yükle\'ye dokun.</string>
+    <string name="yardim_izin_baslik">Bilinmeyen uygulama izni</string>
+    <string name="yardim_izin_giris">Android, Play Store dışından gelen uygulamayı yüklemeden önce izin ister. İzni, APK\'yı açtığın uygulamaya (Chrome ya da Dosyalarım) bir kez verirsin. Menü adları telefonun sürümüne göre biraz değişebilir.</string>
+    <string name="yardim_samsung_baslik">Samsung (One UI)</string>
+    <string name="yardim_samsung">1. APK\'ya dokununca çıkan uyarıda Ayarlar\'a dokun.\n2. Bu kaynaktan izin ver anahtarını aç, geri dön.\n3. Yükle\'ye dokun.\nUyarı çıkmazsa: Ayarlar, Uygulamalar, sağ üstteki üç nokta, Özel erişim, Bilinmeyen uygulamaları yükle, Chrome, İzin ver.\nOne UI 6 ve sonrasında Otomatik Engelleyici açıksa yükleme engellenir. Ayarlar, Güvenlik ve gizlilik, Otomatik Engelleyici\'den kapat; yükledikten sonra yeniden açabilirsin.</string>
+    <string name="yardim_xiaomi_baslik">Xiaomi, Redmi, POCO (HyperOS, MIUI)</string>
+    <string name="yardim_xiaomi">1. APK\'ya dokununca çıkan uyarıda Ayarlar\'a dokun.\n2. Bu kaynaktan izin ver anahtarını aç, geri dön.\n3. Yükle\'ye dokun. Güvenlik taraması ya da uyarı ekranı çıkarsa birkaç saniye bekle, sonra Yükle\'ye ya da Yine de yükle\'ye dokun.\nUyarı çıkmazsa: Ayarlar, Uygulamalar, Özel uygulama erişimi, Bilinmeyen uygulamaları yükle, Chrome, İzin ver. Eski MIUI\'de yol: Ayarlar, Gizlilik koruması, Özel izinler, Bilinmeyen uygulamaları yükle.</string>
+    <string name="yardim_pixel_baslik">Google Pixel</string>
+    <string name="yardim_pixel">1. APK\'ya dokununca çıkan uyarıda Ayarlar\'a dokun.\n2. Bu kaynaktan izin ver anahtarını aç, geri dön.\n3. Yükle\'ye dokun. Play Protect uyarı verirse Ayrıntılar\'a, sonra Yine de yükle\'ye dokun.\nUyarı çıkmazsa: Ayarlar, Uygulamalar, Özel uygulama erişimi, Bilinmeyen uygulamaları yükle, Chrome, İzin ver.</string>
+    <string name="yardim_guncelleme_baslik">Güncelleme</string>
+    <string name="yardim_guncelleme">Yeni sürüm çıkınca şef grupta haber verir. Uygulama kendi kendine güncelleme aramaz ve internete bağlanmaz.\n1. Yeni NotaUyumu.apk dosyasını yukarıdaki gibi indir ve aç.\n2. Telefon uygulamayı güncellemek isteyip istemediğini sorar: Güncelle\'ye dokun.\nYeni sürüm eskisinin üzerine kurulur. Eserlerin, sonuçların, ayarların ve partin yerinde kalır. Eski uygulamayı önce kaldırma: kaldırırsan telefondaki eserler ve sonuçlar da silinir.\nKurulu sürüm bu sayfanın başında ve Hakkında penceresinde yazar; Yenilikler o sürümde neyin değiştiğini anlatır.</string>
+    <string name="yardim_eser_baslik">Eser dosyasını aç</string>
+    <string name="yardim_eser">WhatsApp grubunda adı .notauyumu ile biten dosyaya dokun (eski paketlerde .nuk). Birlikte aç listesinden Nota Uyumu\'yu seç; listede yoksa Diğer uygulamalar\'a bak. Eser kitaplığına eklenir, bir daha açman gerekmez.</string>
+    <string name="yardim_sorun_baslik">Bir şey ters giderse</string>
+    <string name="yardim_sorun">Hakkında penceresindeki Sorun bildir bir rapor hazırlar. Raporu WhatsApp ya da e-postayla şefe sen gönderirsin. Raporda ses kaydın ve notaların yok; sürüm, telefon modeli ve son iletiler var.</string>
+
+    <!-- Çökme sorusu (bir sonraki açılışta) -->
+    <string name="cokme_baslik">Uygulama kapandı</string>
+    <string name="cokme_soru">Uygulama beklenmedik şekilde kapandı. Hata raporunu paylaşmak ister misin?</string>
+    <string name="cokme_aciklama">Rapor bu telefonda hazırlanır ve yalnız sen gönderirsen gider. Ses kaydın ve notaların rapora girmez.</string>
+    <string name="cokme_paylas">Raporu paylaş</string>
+    <string name="cokme_simdi_degil">Şimdi değil</string>
+
+    <!-- Hata durumları (D5) -->
+    <string name="depolama_dolu">Telefonda yer kalmadı. Kullanmadığın eserleri ya da büyük dosyaları sil, sonra yeniden dene.</string>
+    <string name="paket_eksik_inmis">Paket açılamadı. Dosya eksik inmiş olabilir; WhatsApp\'tan yeniden indir, sonra yeniden aç.</string>
+    <string name="desteklenmeyen_dosya">Bu dosya açılmıyor. Nota Uyumu Koro Paketi (.notauyumu), MusicXML, PDF ve nota fotoğrafı açar. Gruptaki .notauyumu dosyasını seç.</string>
+    <string name="mikrofon_izni_ayarlar">Mikrofon izni kapalı. Ayarlar, Uygulamalar, Nota Uyumu, İzinler, Mikrofon\'dan izin ver, sonra Söyle\'ye yeniden bas. Dinle izinsiz de çalışır.</string>
+    <string name="kesinti_kulaklik">Kulaklık çıkınca çalma durdu. Kulaklığı takıp yeniden başlat ya da Eşliksiz söyle\'yi seç.</string>
+    <string name="kesinti_arama">Arama geldiği için çalışma durdu. Arama bitince yeniden başlat.</string>
+    <string name="kesinti_baska">Başka bir uygulama sesi aldığı için çalışma durdu. Yeniden başlatabilirsin.</string>
+</resources>

@@ -10,7 +10,9 @@ import java.io.File
  */
 class MetinKurallariTest {
     private val kok = listOf(File("src/main"), File("app/src/main")).first { it.isDirectory }
-    private val strings = File(kok, "res/values/strings.xml").readText()
+    /** strings.xml ve GOREV-6'nın ayrı dosyası (strings_yardim.xml): values altındaki bütün strings*.xml. */
+    private val strings = File(kok, "res/values").listFiles { f -> f.name.startsWith("strings") && f.extension == "xml" }!!
+        .sortedBy { it.name }.joinToString("\n") { it.readText() }
 
     /** name → metin (string ve plurals item'ları). */
     private val metinler: List<Pair<String, String>> = Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""").findAll(strings)
@@ -43,7 +45,7 @@ class MetinKurallariTest {
 
     @Test fun buyukHarfliEtiketYok() {
         // Kısaltmalar ve özel adlar (lisans, veri kümesi) büyük harfle kalır
-        val kisaltma = setOf("PDF", "WAV", "CSV", "AGPL", "GNU", "MIT", "ONNX", "API", "MB", "PDMX")
+        val kisaltma = setOf("PDF", "WAV", "CSV", "AGPL", "GNU", "MIT", "ONNX", "API", "MB", "PDMX", "SIL", "APK", "MIUI", "POCO")
         yok("Büyük harfli sözcük", ihlal("BÜYÜK") { m ->
             Regex("""\b[A-ZÇĞİÖŞÜ]{3,}\b""").findAll(m.replace(Regex("https?://\\S+"), "")).any { it.value !in kisaltma }
         })
