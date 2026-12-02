@@ -57,7 +57,7 @@ class KayitHiziGercekTest {
             if (abs(h.sarkiOrani - 1) > 0.01) hatalar += "$eserAd kayıtla eşleştir: şarkı oranı %.4f".format(h.sarkiOrani)
             if (abs(sonra.sarkiOrani - 1) > 0.01) hatalar += "$eserAd parti kaydı: şarkı oranı %.4f".format(sonra.sarkiOrani)
         }
-        File(ozel, "cikti/kayit-hizi.json").writeText(Json.write(mapOf("olcumler" to sonuc)))
+        File(GercekSesTest.cikti(ozel), "kayit-hizi.json").writeText(Json.write(mapOf("olcumler" to sonuc)))
         if (hatalar.isNotEmpty()) throw AssertionError("Kayıt ile %100 çalma süresi ±%1 dışında: $hatalar")
     }
 }

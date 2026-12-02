@@ -13,6 +13,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 /**
@@ -32,30 +33,33 @@ import kotlin.math.sqrt
 class TempoGercekTest {
     private val sr = BasicPitch.SAMPLE_RATE
     private val adim = 128
+    private val CAPRAZ_TOL = 0.05
     private val PENCERE = System.getenv("TEMPO_PENCERE")?.toDoubleOrNull() ?: 1.0
 
     @Test
     fun gercekKayittaTempoHaritasiHatasi() {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
-        val analiz = File(ozel, "cikti/ses-analiz.json").takeIf { it.exists() } ?: return
+        val analiz = File(GercekSesTest.cikti(ozel), "ses-analiz.json").takeIf { it.exists() } ?: return
         val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
         @Suppress("UNCHECKED_CAST")
         val kayitlar = (Json.parse(analiz.readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
-        val gorsel = File(System.getenv("TEMPO_CIKTI") ?: File(ozel, "cikti").path, "tempo").apply { mkdirs() }
+        val gorsel = File(System.getenv("TEMPO_CIKTI") ?: GercekSesTest.cikti(ozel).path, "tempo").apply { mkdirs() }
         GercekSesTest.ortamAyarlari()
         System.getenv("PENCERE")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.refineWindow = it }
         System.getenv("TEPE")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.refineMinPeak = it }
         val toplu = ArrayList<Double>(); val topluTek = ArrayList<Double>(); val topluCok = ArrayList<Double>()
         val topluBaskin = ArrayList<Double>(); val topluOto = ArrayList<Double>()
         val sonuc = ArrayList<Map<String, Any?>>()
+        val ortak = ArrayList<OrtakKayit>(); val bitirler = ArrayList<() -> Unit>()
         for (k in kayitlar) {
             val ad = k["kayit"] as String
             if (yalniz != null && ad !in yalniz) continue
             val eserAd = k["eser"] as String
             val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
             val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
-            val o = KayitAnalizi.analiz(score, act) ?: continue
+            val es = KayitAnalizi.eslesme(score, act) ?: continue
+            val o = KayitAnalizi.analiz(score, act, es = es) ?: continue
             val partiler = o.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }
             // Öne çıkarılmış partili çalışma kaydında bütün partiler duyulur
             val duyulan = if (o.tur == KayitAnalizi.Tur.TUTTI_VURGULU) score.lines.filter { (o.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet() else partiler
@@ -164,6 +168,13 @@ class TempoGercekTest {
                 (if (bas) elleBaskin else elle)[n] = t
                 dogruNota[n] = t
             }
+            // G6 T9: istatistikler bütün kayıtların doğru başlangıçları çapraz doğrulandıktan sonra ([caprazDogrula])
+            val anahtarNota = notaAnahtar.entries.associate { it.value to it.key }
+            ortak += OrtakKayit(ad, eserAd, BasicPitch.frameToTime(act.nFrames - 1), o.eser.measures.joinToString(",") { it.label },
+                anahtarNota, dogruNota, (elle.keys + elleBaskin.keys).toSet())
+            bitirler += {
+            // G6 T7: hakem incelemesi için doğru başlangıçların dökümü (nota, müzik zamanı q, uygulamanın ve doğru zaman)
+            System.getenv("TEMPO_DOKUM")?.let { d -> dokum(File(d), ad, score, es, o, dogruNota) }
             // Örneklem (sabit tohum): uyuşmazlıklardan 30, baskınlıkla elenenlerden 10; görsel inceleme için adaylarıyla yazılır
             val rnd = java.util.Random(ad.hashCode().toLong())
             fun orneklem(d: String, k: Int) = durum.filter { it.value == d }.keys.toMutableList().also { java.util.Collections.shuffle(it, rnd) }.take(k)
@@ -217,7 +228,10 @@ class TempoGercekTest {
                 "hataOtomatik" to hataIst(dogruNota.filterKeys { it !in elle && it !in elleBaskin }), "hataElleUyusmazlik" to hataIst(elle), "hataElleBaskinlik" to hataIst(elleBaskin))
             topluBaskin += elleBaskin.map { (n, t) -> abs(n.startSec - t) * 1000 }
             topluOto += dogruNota.filterKeys { it !in elle && it !in elleBaskin }.map { (n, t) -> abs(n.startSec - t) * 1000 }
+            }
         }
+        val capraz = caprazDogrula(ortak)
+        bitirler.forEach { it() }
         val gruplar = linkedMapOf<String, Any?>()
         for ((ad, h) in listOf("hepsi" to toplu, "tek parti" to topluTek, "tutti/piyanolu" to topluCok)) {
             val ist = TempoOlcum.istatistik(h)
@@ -236,8 +250,85 @@ class TempoGercekTest {
         // Yanlılık: perde baskınlığıyla elenip elle doğrulanan notalarda hata, otomatik kabul edilenlerle karşılaştırılır
         val yanlilik = linkedMapOf("otomatik" to TempoOlcum.istatistik(topluOto), "baskinlikElenenElle" to TempoOlcum.istatistik(topluBaskin))
         println("TEMPO YANLILIK: $yanlilik")
-        val cikti = System.getenv("TEMPO_CIKTI")?.let(::File) ?: File(ozel, "cikti")
-        File(cikti, "tempo-gercek.json").writeText(Json.write(temiz(mapOf("kayitlar" to sonuc, "gruplar" to gruplar, "yanlilik" to yanlilik))))
+        val cikti = System.getenv("TEMPO_CIKTI")?.let(::File) ?: GercekSesTest.cikti(ozel)
+        File(cikti, "tempo-gercek.json").writeText(Json.write(temiz(mapOf("kayitlar" to sonuc, "gruplar" to gruplar, "yanlilik" to yanlilik, "caprazDogrulama" to capraz))))
+    }
+
+    /**
+     * G6 T7: hakem dökümü. Her ölçü (etiket, kayıt zamanı, çeyrek) ve doğru başlangıcı bilinen her nota: ölçü sırası, müzik
+     * zamanı (çeyrek, ölçü sınırları sabit tempolu ilk eşlemeden), uygulamanın zamanı, doğru zaman.
+     */
+    private fun dokum(dizin: File, ad: String, score: Score, es: KayitAnalizi.Eslesme, o: KayitAnalizi.Ozet, dogru: Map<Note, Double>) {
+        dizin.mkdirs()
+        val acik = score.formaGoreAc(es.donusteTekrar)
+        val ilk = com.notauyumu.core.align.ScoreAligner.retime(com.notauyumu.core.align.ScoreAligner.transpose(acik, es.match.semitones), es.match.alignment)
+        val q0 = DoubleArray(ilk.measures.size + 1)
+        for (i in ilk.measures.indices) q0[i + 1] = q0[i] + ilk.measures[i].quarters
+        val notalar = ArrayList<Map<String, Any?>>()
+        for ((li, l) in o.eser.lines.withIndex()) {
+            val pl = ilk.lines[li]
+            if (pl.notes.size != l.notes.size) continue
+            for ((i, n) in l.notes.withIndex()) {
+                val t = dogru[n] ?: continue
+                val p = pl.notes[i]; val mi = p.measureIndex - 1
+                val m = ilk.measures.getOrNull(mi) ?: continue
+                val q = q0[mi] + (p.startSec - m.startSec) / (m.endSec - m.startSec).coerceAtLeast(1e-6) * m.quarters
+                notalar += linkedMapOf("parti" to l.id, "midi" to n.midi, "olcu" to mi, "q" to q, "uyg" to n.startSec, "dogru" to t)
+            }
+        }
+        File(dizin, "$ad.json").writeText(Json.write(mapOf("kayit" to ad, "notadaYok" to o.notadaYok.map { listOf(it.start, it.endInclusive) },
+            "sicramalar" to o.sicramalar.map { "${it.olcuBas}→${it.olcuBit} ×%.2f".format(it.oran) },
+            "olculer" to o.eser.measures.mapIndexed { i, m -> linkedMapOf("etiket" to m.label, "bas" to m.startSec, "bit" to m.endSec, "q" to m.quarters, "q0" to q0.getOrNull(i)) },
+            "notalar" to notalar)))
+    }
+
+    /** G6 T9: bir kaydın doğru başlangıçları (nota anahtarı "parti#sıra" ile), aynı icranın öbür karışımlarıyla karşılaştırmak için. */
+    class OrtakKayit(val ad: String, val eser: String, val sure: Double, val yol: String, val notalar: Map<String, Note>,
+                     val dogru: MutableMap<Note, Double>, val elle: Set<Note>)
+
+    /**
+     * G6 T9: aynı icranın farklı karışımları (aynı eser, süre farkı < 50 ms, aynı ölçü yolu; ör. Bisiklet Alto/Mezzo/Soprano
+     * çalışma kayıtları, zarf korelasyonunda kayma 0 ms) aynı zaman çizelgesindedir. Bir notanın doğru başlangıcı iki ya da
+     * daha çok karışımda bulunduysa karşılaştırılır: [CAPRAZ_TOL] içinde uyuşuyorsa ortancası alınır, uyuşmuyorsa nota
+     * hepsinden çıkarılır (belirsiz). Yalnız bir karışımda bulunan doğru başlangıç (o partinin öne çıktığı karışım) öbürlerine
+     * de yazılır. Elle etiketler değişmez. Uygulamanın zamanı hiçbir adımda kullanılmaz. TEMPO_CAPRAZ=0 kapatır.
+     */
+    private fun caprazDogrula(ortak: List<OrtakKayit>): Map<String, Any?> {
+        if (System.getenv("TEMPO_CAPRAZ") == "0") return emptyMap()
+        val out = linkedMapOf<String, Any?>()
+        val gruplar = ortak.groupBy { Triple(it.eser, it.yol, (it.sure * 20).roundToLong()) }.values.filter { it.size >= 2 }
+        for (g in gruplar) {
+            val anahtarlar = g.flatMap { k -> k.dogru.keys.mapNotNull { n -> k.notalar.entries.firstOrNull { it.value === n }?.key } }.toSet()
+            var uyusan = 0; var celisen = 0; var tasinan = 0
+            val farklar = ArrayList<Double>()
+            val once = g.associate { it.ad to it.dogru.size }
+            for (a in anahtarlar) {
+                val bulunan = g.mapNotNull { k -> k.notalar[a]?.let { n -> k.dogru[n] } }
+                if (bulunan.isEmpty()) continue
+                val sirali = bulunan.sorted()
+                if (sirali.size >= 2) {
+                    if (sirali.last() - sirali.first() > CAPRAZ_TOL) {
+                        celisen++
+                        for (k in g) { val n = k.notalar[a] ?: continue; if (n !in k.elle) k.dogru.remove(n) }
+                        continue
+                    }
+                    uyusan++; farklar += (sirali.last() - sirali.first()) * 1000
+                }
+                val t = sirali[sirali.size / 2]
+                for (k in g) {
+                    val n = k.notalar[a] ?: continue
+                    if (n in k.elle) continue
+                    if (n !in k.dogru) tasinan++
+                    k.dogru[n] = t
+                }
+            }
+            val ad = g.joinToString("+") { it.ad }
+            out[ad] = linkedMapOf("uyusan" to uyusan, "celisen" to celisen, "tasinan" to tasinan,
+                "farkMedyanMs" to TempoOlcum.yuzde(farklar, 0.5), "farkP95Ms" to TempoOlcum.yuzde(farklar, 0.95),
+                "once" to once, "sonra" to g.associate { it.ad to it.dogru.size })
+            println("TEMPO ÇAPRAZ $ad: ${out[ad]}")
+        }
+        return out
     }
 
     private fun enYakin(a: DoubleArray, t: Double): Double? {

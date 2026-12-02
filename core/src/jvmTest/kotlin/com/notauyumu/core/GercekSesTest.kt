@@ -91,9 +91,9 @@ class GercekSesTest {
             sonuc += r
             if (o != null) ipuclari.getOrPut(enIyi) { ArrayList() } += Triple(ad, act, o)
         }
-        File(ozel, "cikti/ses-analiz.json").writeText(Json.write(mapOf("kayitlar" to sonuc)))
+        File(cikti(ozel), "ses-analiz.json").writeText(Json.write(mapOf("kayitlar" to sonuc)))
         // §2: eser başına nota ipuçları (kayıtta duyulma, öneri), partinin bulunduğu kayıtlardan
-        val ipDir = File(ozel, "cikti/ipuclari").apply { mkdirs() }
+        val ipDir = File(cikti(ozel), "ipuclari").apply { mkdirs() }
         for ((eserAd, liste) in ipuclari) File(ipDir, "$eserAd.json").writeText(Json.write(ipucuDok(eserAd, eserler.getValue(eserAd), liste)))
     }
 
@@ -201,10 +201,16 @@ class GercekSesTest {
     }
 
     companion object {
+        /** Ölçüm çıktılarının dizini: SES_CIKTI (paralel çalışan oturumlar ortak cikti/'yı ezmesin) ya da testdata-ozel/cikti. */
+        fun cikti(ozel: File): File = System.getenv("SES_CIKTI")?.let(::File)?.apply { mkdirs() } ?: File(ozel, "cikti")
+
         /** Deneme ayarları (ölçümle seçmek için): TEMPO_DUZGUN (EK §2.2 düzgünlük cezası, 0 kapalı), SINIR_PENCERE. */
         fun ortamAyarlari() {
             System.getenv("TEMPO_DUZGUN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.tempoDuzgunluk = it }
             System.getenv("SINIR_PENCERE")?.toIntOrNull()?.let { com.notauyumu.core.align.ScoreAligner.sinirPenceresi = it }
+            System.getenv("TEPE_SAHIBI")?.let { com.notauyumu.core.align.ScoreAligner.tepeSahibi = it != "0" }
+            System.getenv("CAPA_CEZA")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaCeza = it }
+            System.getenv("CAPA_ORAN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaOran = it }
         }
 
         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {

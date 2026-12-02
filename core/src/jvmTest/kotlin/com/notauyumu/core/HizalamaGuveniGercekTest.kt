@@ -46,7 +46,7 @@ class HizalamaGuveniGercekTest {
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
         val eserler = GercekSesTest().eserleriOku(ozel)
         @Suppress("UNCHECKED_CAST")
-        val analiz = (Json.parse(File(ozel, "cikti/ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
+        val analiz = (Json.parse(File(GercekSesTest.cikti(ozel), "ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
         val eserAdi = analiz.associate { it["kayit"] as String to it["eser"] as String }
         val ornekler = ArrayList<Ornek>()
         val kayitOzet = ArrayList<Map<String, Any?>>()
@@ -204,9 +204,9 @@ class HizalamaGuveniGercekTest {
             "kayitlar" to kayitlarSonuc,
             "dogruYoluOlmayanKayitlardaGuvenilirPay" to etiketsiz,
         )
-        File(ozel, "cikti/guven.json").writeText(Json.write(ozet + mapOf("roc" to roc)))
-        val docs = listOf(File("../docs/olcumler"), File("docs/olcumler")).first { it.isDirectory }
-        File(docs, "guven.json").writeText(Json.write(ozet + mapOf("roc" to roc.filterIndexed { i, _ -> i % 5 == 0 })))
+        File(GercekSesTest.cikti(ozel), "guven.json").writeText(Json.write(ozet + mapOf("roc" to roc)))
+        val docs = if (System.getenv("SES_CIKTI") != null) GercekSesTest.cikti(ozel) else listOf(File("../docs/olcumler"), File("docs/olcumler")).first { it.isDirectory }
+        File(docs, if (System.getenv("SES_CIKTI") != null) "guven-docs.json" else "guven.json").writeText(Json.write(ozet + mapOf("roc" to roc.filterIndexed { i, _ -> i % 5 == 0 })))
     }
 
     private fun oran(a: Int, b: Int) = if (b == 0) 0.0 else (a.toDouble() / b * 10000).roundToInt() / 10000.0
