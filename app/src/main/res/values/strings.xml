@@ -209,7 +209,7 @@
     <string name="hukum_oturuyor">Yerine oturuyor.</string>
     <string name="hukum_zaman_ver">Bu bölüme biraz daha zaman ver.</string>
     <string name="en_iyi_sonucun">Bu partideki en iyi sonucun.</string>
-    <string name="hoparlor_degerlendirilemedi">Hoparlör yüzünden notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı. Tam değerlendirme için kulaklık tak.</string>
+    <string name="hoparlor_degerlendirilemedi">Arka planda başka sesler duyulduğu için notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.</string>
     <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
     <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
     <string name="bu_bolumu_calis">Bu bölümü çalış</string>

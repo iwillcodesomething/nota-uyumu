@@ -314,7 +314,7 @@ export const M = {
     enIyi: 'Bu partideki en iyi sonucun.',
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
     kismen: (disarida: number, icerde: number) =>
-      `Hoparlör yüzünden notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı. Tam değerlendirme için kulaklık tak.`,
+      `Arka planda başka sesler duyulduğu için notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.`,
     olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.`,
     kayitKontrol: 'Bir bölümün yarısından çoğunda kayıt notaya oturmadı. Kaydın bu esere ait olduğunu ve formun (tekrarlar, dolaplar, D.S.) doğru okunduğunu kontrol et.',
     azDuyuldu: (oran: number) => `Mikrofon seni notaların yalnız ${yuzdeIyelikBulunma(oran)} duydu. Telefonu biraz yaklaştır ya da daha gür söyle.`,

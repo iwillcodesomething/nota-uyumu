@@ -198,7 +198,8 @@ test('v2.x verisi v3 okuyucusuyla okunur ve taşınır: eser, en iyi sonuç, aya
   await page.getByRole('button', { name: /Test Korali/ }).click()
   await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
   await expect(page.getByRole('radio', { name: /Bas/ })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('radio', { name: /Bas/ })).toContainText('%83')
+  // G6 D2: parti seçici kompakt; en iyi sonuç seçili partinin bilgi satırında
+  await expect(page.locator('#pbilgi')).toContainText('%83')
   await expect(page.locator('[data-tol="40"]')).toHaveAttribute('aria-pressed', 'true')
   const surum = await page.evaluate(() => new Promise((tamam) => {
     const r = indexedDB.open('nota-uyumu')
