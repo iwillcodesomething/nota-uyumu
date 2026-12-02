@@ -1,6 +1,6 @@
 # GitHub desteğine başvuru: geçmişten silinen dosyanın önbellekten de silinmesi (T16)
 
-Başvuru yeri: https://support.github.com/contact → "Remove sensitive data" ya da "Removing cached views". Gönderen depo sahibi olmalı (iwillcodesomething hesabı). Aşağıdaki İngilizce metni olduğu gibi yapıştır. `<YENİ GEÇMİŞ GÖNDERİLDİ: TARİH>` yerine zorla gönderimin tarihini yaz.
+Başvuru yeri: https://support.github.com/contact → "Remove sensitive data" ya da "Removing cached views". Gönderen depo sahibi olmalı (iwillcodesomething hesabı). Aşağıdaki İngilizce metni olduğu gibi yapıştır.
 
 ---
 
@@ -8,7 +8,7 @@ Başvuru yeri: https://support.github.com/contact → "Remove sensitive data" ya
 
 Hello GitHub Support,
 
-I am the owner of the public repository **iwillcodesomething/nota-uyumu**. An image file whose copyright status is undocumented was committed to the repository and later deleted. I have now removed it from the entire history with `git filter-repo` and force-pushed all branches and tags (<YENİ GEÇMİŞ GÖNDERİLDİ: TARİH>).
+I am the owner of the public repository **iwillcodesomething/nota-uyumu**. An image file whose copyright status is undocumented was committed to the repository and later deleted. I have now removed it from the entire history with `git filter-repo` and force-pushed all branches and tags (2 December 2026).
 
 The file (same content, blob `0d420261eec287a06fc0659379bc8f578486c1db`) existed at these paths:
 

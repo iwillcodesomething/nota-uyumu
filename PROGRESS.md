@@ -24,7 +24,7 @@
 | T13 | AppViewModel | bölünmüş; davranış testleri yeşil | 1.099 satır | — | açık |
 | T14 | Web kök adres | 200, duman testli | — | — | açık |
 | T15 | Belgeler | güncel | — | — | açık |
-| T16 | Telif geçmişi | karar notu hazır | — | — | açık |
+| T16 | Telif geçmişi | karar notu hazır | fotograf.jpg geçmişte (3 yol, 38 etiket, 9 PR referansı) | Ekrem onayladı (02.12); git filter-repo ile 3 dal ve 38 etiketten silindi, zorla gönderildi (Ekrem, Termux; main 6f35818 → 6bd98aa); temiz kopyada 0; uyum kontrolü geri gelmesini engelliyor; 9 kapalı PR referansı için GitHub destek başvurusu `docs/TELIF-GECMIS-BASVURU.md` | ✓ (destek başvurusu Ekrem'de) |
 | — | Gerileme | `tam_olcum.sh` yeşil; önceki hiçbir ölçüt gerilemedi | — | — | açık |
 <!-- G5-DOD-SON -->
 
@@ -38,6 +38,7 @@
 
 ## Aktif iş
 
+- **T16 (02.12):** geçmiş yeniden yazıldı; bütün commit kimlikleri değişti (eski kimlikler belgelerde geçerse GitHub'da açılmaz). Görev 5'in eski tabanı 7040f0c → yeni 9104eda; alt ajanların dalları birleştirilmeden önce `git rebase --onto 9104eda 7040f0c <dal>` ile taşınmalı (uyum kontrolü eski geçmişi reddeder).
 - G5 başlangıç ölçümü v2.5.222 üzerinde ayrı bir worktree'de (`/home/user/g5-temel`) çalışıyor; sonuç `docs/olcumler/g5-baslangic.json` olacak.
 
 ## Oturum başlangıcı (her yeni oturumda)

@@ -64,6 +64,15 @@ def telif():
             hata("telif", f"testdata-ozel/ depoda olmamalı: {f}")
         elif MEDYA.search(f) and not eslesir(f, izinli):
             hata("telif", f"izin listesinde olmayan medya/nota dosyası: {f} (scripts/uyum/telif-izinli.txt)")
+    # T16 (02.12.2026): geçmişten silinen telifli içerik geri gelmemeli (eski geçmişe dayalı dal birleştirilirse)
+    yasakli = ["0d420261eec287a06fc0659379bc8f578486c1db"]  # fotograf.jpg (kaynağı belgesiz nota fotoğrafı)
+    try:
+        nesneler = subprocess.run(["git", "rev-list", "--objects", "HEAD"], cwd=KOK, capture_output=True, text=True, timeout=120).stdout
+        for b in yasakli:
+            if b in nesneler:
+                hata("telif", f"geçmişten silinen telifli içerik yeniden geçmişte ({b[:12]}): eski geçmişe dayalı bir dal birleştirilmiş olabilir; dalı yeni geçmişe taşı (git rebase --onto)")
+    except Exception as e:
+        uyari("telif", f"geçmiş denetimi yapılamadı: {e}")
     # Geçmiş: tabandan bu yana eklenen ikili dosyalar
     taban = os.environ.get("UYUM_ESKI")
     if taban:
