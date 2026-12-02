@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # sonra: bu commit; once: yeniden tasarımdan önceki arayüz (6ea9d8d), aynı test ve aynı örnek eserle
+        # sonra: bu commit; once: yeniden tasarımdan önceki arayüz (98d5ae4; T16 geçmiş temizliğinden önceki kimliği 6ea9d8d), aynı test ve aynı örnek eserle
         # "once" eski arayüzü bugünkü çekirdekle derler; çekirdek değiştikçe derlenmez. Yalnız elle başlatılınca.
         surum: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["sonra","once"]') || fromJSON('["sonra"]') }}
     steps:
@@ -24,7 +24,7 @@ jobs:
         with: { fetch-depth: 0 }
       - name: Önceki arayüzü al
         if: matrix.surum == 'once'
-        run: git checkout 6ea9d8d9c195e95c638d68c1ff694669075b6fd5 -- app/src/main app/build.gradle.kts
+        run: git checkout 98d5ae410c0dcbd41fdcad758d62a07e73332792 -- app/src/main app/build.gradle.kts
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v4
@@ -32,6 +32,10 @@ jobs:
         run: ./scripts/homr_modelleri.sh
       - name: Ekran görüntüleri
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*EkranGoruntuleri*' -PekranEtiket=ci
+      # GOREV-5 T13: AppViewModel'in davranışını sabitleyen karakterizasyon testleri (bölmeden önce ve sonra aynı)
+      - name: AppViewModel davranış testleri
+        if: matrix.surum == 'sonra'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*AppViewModelDavranis*'
       - name: Günlüğe yaz
         if: always()
         run: |
