@@ -1,7 +1,7 @@
 {
  "hoparlor_kapsama_en_dusuk": {
-  "deger": 68.8,
-  "neden": "Aynı gerekçe (K-024)."
+  "deger": 67.2,
+  "neden": "Görev 5: hoparlör modu K-024'ten beri kapalı (deneysel bayrak). v2.5.222'de 68,8; T7 hizalama değişikliğiyle Bisiklet'te birkaç ölçü kapsam dışına çıktı (67,2)."
  },
  "hoparlor_puan_farki_en_kotu": {
   "deger": 44.3,
@@ -16,7 +16,11 @@
   "neden": "Görev 4: varsayılan tolerans ±35 → ±25 (Ekrem, koro hocasının standardı); ölçüt sıkılaştı. Aynı kayıt ±40'ta 67,4 → 76,0, ±25'te eski puanlamayla 57,0 → yeni 65,6 (g4-puanlama.json)."
  },
  "hoparlor_kacirma_en_kotu": {
-  "deger": 23.1,
-  "neden": "K-024: hoparlörle puanlama ürünün arayüzünden kaldırıldı, yalnız deneysel bayrakla açılır; ölçüt artık kullanıcıya giden bir puanı ölçmüyor. Gerileme ±25 varsayılanından ve birim puanlamasından; deneysel mod yeniden açılırsa yeniden ayarlanmalı (SONRAKI-ADIMLAR)."
+  "deger": 12.0,
+  "neden": "Görev 5: hoparlör modu K-024'ten beri kapalı (deneysel bayrak). En iyi değer (0) eski ayarlarla; v2.5.222'ye göre 23,1 → 12,0 iyileşti."
+ },
+ "hizalama_guveni_yanlis_guvenilir": {
+  "deger": 0.8,
+  "neden": "Görev 5 T8: eşik iç çapraz doğrulamayla seçildi; güvenilir ölçü 74,2 → 89,4. Asıl ölçüt çapraz doğrulamalı değer: 1,07 → 0,86 (hedef ≤ 1). Eğitim verisindeki değer 0,52 → 0,8, hedefin (≤ 1) içinde."
  }
 }

@@ -193,6 +193,10 @@ class GercekPuanTest {
                         if (cent0.let { abs(it) == 100.0 }) nr.medyanSapma?.let { olc -> belirsizlik += olc - (temizSapma[n] ?: 0.0) - kayma }
                         // Görev 5 T1: ölçerin izleme hassasiyeti, yakalama penceresi içindeki küçük kaymalarla (±40, ±60 c)
                         if (cent0.let { abs(it) == 40.0 || abs(it) == 60.0 }) nr.medyanSapma?.let { olc -> belirsizlikKucuk += olc - (temizSapma[n] ?: 0.0) - kayma }
+                        if (System.getenv("TANI") == "1" && cent0.let { abs(it) == 40.0 || abs(it) == 60.0 }) nr.medyanSapma?.let { m -> if (abs(m - (temizSapma[n] ?: 0.0) - kayma) > 50) {
+                            val ks = olc(y).filter { it.timeSec >= n.startSec && it.timeSec < n.endSec }
+                            println("TANI $tad t=%.2f yazılı=${Pitch.name(n.midi)} birim=${birimi(n).size} ölçülen=%+.0f beklenen=%+.0f öbür=${o.eser.lines.filter { it.id != line.id }.flatMap { l -> l.notes.filter { it.startSec < n.endSec && it.endSec > n.startSec }.map { Pitch.name(it.midi) } }} ".format(n.startSec, m, (temizSapma[n] ?: 0.0) + kayma) +
+                                ks.joinToString(" ") { k -> k.midi?.let { q -> "%+.0f".format((q - n.midi) * 100) } ?: "-" }) } }
                         val sn = when { tad == "oktav" -> "oktav"; sonuc >= 80 -> "hata"; sonuc > ayar.toleranceCents -> "sınır"; else -> null }
                         if (sn != null) { val b = sinifSay.getOrPut(sn) { IntArray(3) }; b[1]++; if (nr.accuracy < 0.5) b[0]++; if (nr.accuracy < 0.999) b[2]++ }
                         // Ölçüm belirsizliği payıyla (çizginin 10 cent üstü ve 10 cent altı ayrıca): DoD 4 tanım kararı için

@@ -418,3 +418,20 @@ Sonuç: bütün kayıtlarda 93 → 20 sıçrama, J'entends 14 → 8. Notada göz
 - **ENGEL:** tek partide medyan ve kaçırma hedefin içinde, %95 güven aralığı hedefin iki yanına taşıyor ("belirsiz"). Tuttide %95 ve kaçırma tutmuyor. Kalan büyük hatalar (> 150 ms) şöyle dağılıyor: Bisiklet çalışma karışımlarında 42 (piyano + koro, aynı perdeli tekrarlar), J'entends tutti+piyanoda 34, Kızılcık Bas'ta 15 (arka planda öbür partiler), J'entends Alto-Bas'ta 17 (iki parti aynı anda). Tek seslerde ve temiz kayıtlarda (J'entends soprano-tenor, Kızılcık Alto ve Soprano) %95 103,5–117,4 ms.
 
 **Puanlama kontrolü (±25).** Bisiklet Bas 99,9 → 99,9 puan, Kızılcık Soprano 61,1 → 61,9 puan, Kızılcık Bas 65,6 → 65,4 puan. Hata yakalama %98,7 → %99,2. Kızılcık Alto 92,0 → 89,6 puan: hizalama düzelince hakem 6 notayı daha doğruladı (269 → 275). Ceza alan notaların 6'sında ölçer arka plandaki partiye kayıyor (T1 konusu). Bütün notalarda puan, eski hizalama ayarlarıyla 82,9, yenileriyle 88,8.
+
+## Görev 5 T1–T2: hedefi bilen perde ölçer (02.12.2026, ölçüm 2344673)
+
+Ölçer: YIN + hedefli kanıt (`HedefliAkis`, K-025); uygulamayla aynı kod. Doğrulanmış notalar, ±25 cent.
+
+| Kayıt | Haksız ceza (önce → sonra) | Değerlendirilemeyen | Belirsizlik ±40/±60 c | Belirsizlik ±100 c |
+|---|---|---|---|---|
+| Bisiklet Bas | %0 → %0 | %0 | 2,2 c | 1,6 c |
+| Kızılcıklar Alto | %3,4 → %2,2 | %0 | 4,8 c | 8,4 c |
+| Kızılcıklar Soprano | %27,6 → %7,5 | %2,7 | 192 c | 285 c |
+| Kızılcıklar Bas | %23,4 → %9,4 | %7,8 | 11,5 c | 170 c |
+
+- Önce: v2.5.222 (kör YIN). ±40 toleransla haksız ceza: Soprano %6,6, Bas %4,1.
+- Soprano ve Bas'taki büyük belirsizlik birkaç birimden geliyor: kaydırılmış seste YIN bir ya da iki oktav altını ölçüyor ve oktav kabulü (gerçek oktav hatasını yakalamak için gerekli; oktav yakalama %98,3) bunu geçiriyor. Birimlerin çoğu küçük sapmayla ölçülüyor (Bas ±40/±60'ta 11,5 c).
+- Denenip geri alınanlar: hedefte ses yoksa ölçüm yok (yanlış söyleyişte canlı gösterge boş, e2e 3 hata); öbür partilerin perdesindeki YIN'i arka plan sayma (Soprano haksız %7,5 → %10,0); oktav adayını hedefli kanıtla doğrulama (oktav yakalama %98,3 → %95,7).
+- Hata yakalama (≥ 80 c): %98,7 → %98,8; ±10 c ölçüm payıyla %99,1. Bisiklet %100. Kaçanlar arka planlı kayıtlarda kısa birimler ve geç girişler.
+- Kulaklıklı ve eşliksiz kullanımda mikrofon yalnız koristi duyar; bu ölçümler arka planlı alıştırma kayıtlarının en kötü durumudur.
