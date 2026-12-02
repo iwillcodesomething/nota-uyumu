@@ -1,1 +1,10 @@
-{"—tablo": "✓ durum_tablosu.py etkin görevin (AKTIF) DoD'unu üretir; eski görevler Tamamlandı bölümünde özet; test_durum_tablosu.py uyum kontrolünde", "T11": "deneysel (Ekrem kararı 02.12.2026: uygulamaya bağlanmaz; ≥ %95 olursa yeniden değerlendirilir)"}
+{
+ "—tablo": "✓ durum_tablosu.py etkin görevin (AKTIF) DoD'unu üretir; eski görevler Tamamlandı bölümünde özet; test_durum_tablosu.py uyum kontrolünde",
+ "T11": "deneysel, ürüne bağlı değil (K-028); bu görevde doğruluk çalışması yapılmadı, son ölçüm %88,1 (G5)",
+ "D1": "✓ korist modu varsayılan, hazırlama araçları Ayarlar → \"Eser hazırlayan benim\" (K-030); Android KoristDavranisTest 4/4 (Robolectric), web ilk-acilis.spec.ts ve Ayarlar ekranı testleri (Playwright masaüstü, telefon, iPhone/WebKit CI'da yeşil)",
+ "D2": "✓ \"Partin ne?\" ilk açılışta; eşleme kuralı çekirdekte tek fonksiyon (PartiTercihi.esle, Android ve web aynı kod); PartiTercihiTest 8/8, KoristDavranisTest, ilk-acilis.spec.ts",
+ "D3": "✓ paketle açılan yeni kurulumda ilk sese 2 dokunuş (parti, Dinle): Android emülatör IlkSesTest (CI 77c00a5), web ilk-acilis.spec.ts (paylaşım hedefi ve dosya ilişkilendirmesi, KVKK onayı parti seçimiyle aynı dokunuş)",
+ "D4": "✓ KORISTLER-ICIN.md ve uygulama içi Yardım (Samsung, Xiaomi, Pixel; görsel yerleri işaretli); v2.6.246 → v3 üstten kurulum emülatörde: eser, en iyi sonuç (0,83), ayarlar ve son parti korundu (GuncellemeTest + guncelleme_testi.sh, CI 77c00a5); VeriTasimaTest 5/5; web taşıma testi",
+ "D5": "✓ hata yakalayıcı + 7 senaryo (çökme ve sonraki açılışta soru, yarım/bozuk paket, desteklenmeyen dosya, dolu depolama, mikrofon reddi, kulaklık çıkması, arama): Android DayaniklilikTest 9/9, web dayaniklilik.spec.ts 9 test (masaüstü, telefon, iPhone); veri biçimi sürümü 3",
+ "D6": "✓ emülatör (CI 77c00a5): soğuk açılış ortanca 423 ms (≤ 2000); uzun eser (672 ölçü) Dinle → ses: eser ekranından 2 sn sonra ilk basış 42 ms (≤ 300), soğuk ilk basış 1736 → 158 ms (≤ 1000); örnek eser 46 ms; web uzun eser 157 ms. Hazırlık eser ekranında arka planda, hazır değilse \"Hazırlanıyor\""
+}
