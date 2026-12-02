@@ -6,6 +6,7 @@ import com.notauyumu.core.align.ScoreAligner
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
+import com.notauyumu.core.transcribe.OktavKanitlayici
 import com.notauyumu.core.transcribe.OrtBasicPitchModel
 import org.junit.Test
 import java.io.File
@@ -67,11 +68,11 @@ class GercekPuanTest {
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 val s = HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
-                if (System.getenv("OKTAV") == "0") s else OktavKarari(line, oburNotalar, { t0, t1 -> bpKanit(x, t0, t1) },
+                if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> OktavKarari(line, oburNotalar, kl::kanit,
                     esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3,
                     tani = if (System.getenv("OKTAV_TANI") == "1") { n, o, h, k -> println("OKTAVTANI t=%.2f ${Pitch.name(n.midi)} o=$o hedef=%.2f oktav=%.2f".format(n.startSec, h, k)) } else null).let { ok ->
-                    ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen }
-                }
+                    ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen; bpSure += kl.sureNs }
+                } }
             } else null
             oktavSay.fill(0); bpSure = 0
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
@@ -254,14 +255,12 @@ class GercekPuanTest {
     private val oktavSay = IntArray(3) // şüpheli, Basic Pitch'e bakılan, düzeltilen
     private var bpSure = 0L
 
-    /** [t0, t1) çevresindeki sesin Basic Pitch nota olasılıkları (uygulamadaki model, aynı çerçeveleme). */
-    private fun bpKanit(x: FloatArray, t0: Double, t1: Double): OktavKarari.NotaKaniti {
-        val bas0 = System.nanoTime()
-        val a = maxOf(0, ((t0 - 0.25) * sr).toInt()); val b = minOf(x.size, ((t1 + 0.25) * sr).toInt())
-        val act = BasicPitch.run(bpModel, x.copyOfRange(a, b))
-        val bas = a.toDouble() / sr
-        bpSure += System.nanoTime() - bas0
-        return OktavKarari.NotaKaniti(DoubleArray(act.nFrames) { bas + BasicPitch.frameToTime(it) }, act.note)
+    /** Uygulamanın yolu: ses [ZamanliSes]'e bloklar hâlinde yazılır (kayıt zamanı = eser zamanı), kanıt oradan çıkarılır. */
+    private fun bpKanitlayici(x: FloatArray): OktavKanitlayici {
+        val zs = ZamanliSes(sr)
+        var i = 0
+        while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
+        return OktavKanitlayici(bpModel, zs)
     }
 
     /** Uygulamanın perde ölçümü (Android ile aynı ayarlar). */

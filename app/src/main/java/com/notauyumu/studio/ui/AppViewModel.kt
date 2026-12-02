@@ -656,6 +656,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (eng.finished) stopSession(abandon = false)
     }
 
+    /**
+     * Görev 6 T1/T2: hedefli söylemede oktav şüphesi olan notalar Basic Pitch'le sınanır (yalnız sonuç hesabında; model
+     * yüklenemezse ölçümler olduğu gibi kalır). Süre son oturum bilgisine yazılır (S25+ ölçümü için).
+     */
+    private fun oktavKarari(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, raw: List<com.notauyumu.core.PitchSample>): List<com.notauyumu.core.PitchSample> {
+        if (ses == null || ses.uzunluk == 0) return raw
+        return runCatching {
+            val bas = System.nanoTime()
+            val bytes = getApplication<Application>().assets.open("basic-pitch/nmp.onnx").use { it.readBytes() }
+            com.notauyumu.core.transcribe.OrtBasicPitchModel(bytes).use { model ->
+                val obur = s.score.lines.filter { it.id != s.line.id && !it.accompaniment }.flatMap { it.notes }
+                val kl = com.notauyumu.core.transcribe.OktavKanitlayici(model, ses)
+                val k = com.notauyumu.core.OktavKarari(s.line, obur, kl::kanit)
+                k.duzelt(raw).also {
+                    sonOktavKarari = "oktav_supheli=%d duzeltilen=%d basic_pitch_ms=%d toplam_ms=%d".format(java.util.Locale.ROOT,
+                        k.supheli, k.duzeltilen, kl.sureNs / 1_000_000, (System.nanoTime() - bas) / 1_000_000)
+                }
+            }
+        }.getOrElse { raw }
+    }
+
+    /** Son oturumun oktav kararı özeti (sorun raporunda). */
+    var sonOktavKarari: String? = null
+        private set
+
     /** [abandon] = geri tuşu: rapor üretme. Aksi hâlde (bitti ya da "Bitir") rapor üret. */
     fun stopSession(abandon: Boolean) {
         val s = session
@@ -664,6 +689,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val yankiBaskin = engine?.yankiBaskin == true
         sonKalibrasyon = engine?.kalibrasyon?.let { "gecikme=%.3f ERL=%.1f RT60=%.2f bozulma=%.1f gurultu=%.0f kulaklik=%s".format(java.util.Locale.ROOT, it.gecikmeSn, it.erlDb, it.rt60, it.bozulmaDb, it.gurultuDb, it.kulaklik) + (engine?.islemciOrani?.let { o -> " islemci_orani=%.4f cihaz=%s".format(java.util.Locale.ROOT, o, android.os.Build.MODEL) } ?: "") + (engine?.koristYankiDb?.let { o -> " korist_yanki_db=%.1f".format(java.util.Locale.ROOT, o) } ?: "") }
         val durum = hoparlorDurumu
+        val sesKaydi = engine?.sesKaydi
         stopEngine()
         if (puanYok && !abandon && wasSing) { screen = Screen.Piece; message = durum ?: m(R.string.puan_verilemedi); return }
         if (yankiBaskin && !abandon && wasSing) { screen = Screen.Piece; message = m(R.string.puan_yanki_baskin); return }
@@ -673,7 +699,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         busy = true
         viewModelScope.launch {
             val r = withContext(Dispatchers.Default) {
-                Scorer.evaluate(s.line, s.score.measures, s.raw.toList(), s.settings, s.from, until)
+                Scorer.evaluate(s.line, s.score.measures, oktavKarari(s, sesKaydi, s.raw.toList()), s.settings, s.from, until)
             }
             if (!r.puanGosterilir) {
                 busy = false; screen = Screen.Piece
@@ -771,7 +797,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             r.notes.forEachIndexed { i, n ->
                 appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""}")
             }
-            appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"}")
+            appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"} ${sonOktavKarari ?: ""}")
         }
         val f = java.io.File(java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }, "sonuc-ayrinti.csv").apply { writeText(csv) }
         share = ShareRequest(f, "text/csv", m(R.string.csv_paylasim_metni, p.score.title))
