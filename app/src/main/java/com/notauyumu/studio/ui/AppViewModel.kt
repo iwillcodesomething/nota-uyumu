@@ -551,7 +551,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 runCatching {
                     val pct = pr.tempoPercent
-                    val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
+                    val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id, p.score.lines).also { p.partiKayitlari = it }
                     if (p.score.fromRecording && pr.backingGain > 0f) {
                         val orig = p.backing ?: library.backing(p.entry.id)?.also { p.backing = it }
                         if (orig != null && pct != 100 && p.stretched[pct] == null)
@@ -622,7 +622,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
         val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || yol == SoyleYolu.KULAKLIK)
         val pct = prefs.tempoPercent
-        val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
+        val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id, p.score.lines).also { p.partiKayitlari = it }
         val tuttiGerek = wantsBacking && pct != 100 && p.stretched[pct] == null && library.hasBacking(p.entry.id)
         val partiGerek = partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null && yol != SoyleYolu.ESLIKSIZ
         if (tuttiGerek || partiGerek) {

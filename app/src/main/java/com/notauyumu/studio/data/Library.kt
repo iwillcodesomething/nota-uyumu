@@ -186,7 +186,15 @@ class Library(private val context: Context) {
     /** Eserin ayrı parti kayıtları (eserin zaman eksenine gerilmiş); parti id'si → kayıt. */
     fun partRecordings(id: String): List<BackingTrack> {
         val score = runCatching { load(id) }.getOrNull() ?: return emptyList()
-        return score.lines.mapNotNull { l -> partiDosyasi(id, l.id).takeIf { it.exists() }?.let { BackingTrack(pcmOku(it), AudioDecoder.TARGET_RATE, l.id) } }
+        return partRecordings(id, score.lines)
+    }
+
+    /**
+     * Görev 6 D6: eser bellekteyse parti listesi oradan verilir; eser dosyası yeniden çözülmez (uzun eserde emülatörde
+     * 0,6–2,1 sn sürüyordu).
+     */
+    fun partRecordings(id: String, lines: List<com.notauyumu.core.VoiceLine>): List<BackingTrack> {
+        return lines.mapNotNull { l -> partiDosyasi(id, l.id).takeIf { it.exists() }?.let { BackingTrack(pcmOku(it), AudioDecoder.TARGET_RATE, l.id) } }
     }
 
     fun hasPartRecordings(id: String) = runCatching { load(id) }.getOrNull()?.lines?.any { partiDosyasi(id, it.id).exists() } == true
