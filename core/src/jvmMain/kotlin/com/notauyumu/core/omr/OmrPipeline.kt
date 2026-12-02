@@ -9,8 +9,9 @@ object OmrPipeline {
 
     /** [progress]: (0..1, açıklama). */
     /** [metin]: isteğe bağlı OCR; form metinlerini ("D.S. al Coda", "Fine", "To Coda") okumak için (Görev 3 A). */
+    /** [soz]: isteğe bağlı hece OCR'ı; şarkı sözünü okur (G5 T11, DENEYSEL: uygulamada verilmez, K-019). */
     fun read(title: String, pages: List<GrayImage>, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null, baglariBirlestir: Boolean = true,
-             progress: (Float, String) -> Unit = { _, _ -> }): Score {
+             soz: SozOkuyucu.HeceOkuyucu? = null, progress: (Float, String) -> Unit = { _, _ -> }): Score {
         val prepared = pages.mapIndexed { i, p ->
             progress(0.02f + 0.08f * i / pages.size, "Sayfa ${i + 1} hazırlanıyor")
             val page = StaffFinder.preparePage(p)
@@ -45,11 +46,33 @@ object OmrPipeline {
             }
         }
         val sistemOlculeri = ArrayList<Int>()
-        val score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, sistemOlculeri = sistemOlculeri, baglariBirlestir = baglariBirlestir)
+        var score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, sistemOlculeri = sistemOlculeri, baglariBirlestir = baglariBirlestir)
+        if (soz != null && score0.lines.isNotEmpty() && sistemOlculeri.size == systems.size) {
+            val sozler = runCatching { sozleriOku(systems, sistemUstleri, prepared.flatMap { t -> t.third.map { t.second } }, sistemOlculeri, score0, soz) }.getOrNull()
+            if (sozler != null) score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, baglariBirlestir = baglariBirlestir, sozler = sozler)
+        }
         if (score0.lines.isEmpty()) throw ScoreFormatException("Notalar okunamadı. Daha net bir görüntü deneyin.")
         val score = runCatching { formIsaretleriEkle(score0, sistemUstleri, sistemOlculeri, metin) }.getOrDefault(score0)
         progress(1f, "Hazır")
         return score
+    }
+
+    /** Her sistemin her portesi için hece eşlemesi (G5 T11). [sayfaPorteleri]: sistemin sayfasındaki bütün porteler. */
+    private fun sozleriOku(systems: List<List<List<OmrSymbol>>>, sistemler: List<Pair<GrayImage, List<Staff>>>, sayfaPorteleri: List<List<Staff>>,
+                           olcuSayilari: List<Int>, score: Score, soz: SozOkuyucu.HeceOkuyucu): List<List<Map<Pair<Int, Int>, String>>> {
+        var bas = 0
+        return systems.indices.map { si ->
+            val (page, sistem) = sistemler[si]
+            val uz = (bas until bas + olcuSayilari[si]).map { score.measures.getOrNull(it)?.quarters ?: 4.0 }
+            bas += olcuSayilari[si]
+            val sinirlar = if (uz.isEmpty()) emptyList() else FormIsaretBulucu.olcuSinirlari(page, sistem, uz)
+            val tum = sayfaPorteleri[si]
+            sistem.mapIndexed { k, st ->
+                val sonraki = tum.getOrNull(tum.indexOf(st) + 1)
+                val heceler = SozOkuyucu.heceler(page, st, sonraki, soz)
+                SozOkuyucu.esle(SozOkuyucu.baslangiclar(systems[si][k]), heceler, sinirlar, st.x1, st.unit)
+            }
+        }
     }
 
     /** Simge ve metin işaretlerini (segno, Coda, D.S./D.C., Fine) bulup formun tekrar/dolap bilgisine ekler. */

@@ -156,7 +156,7 @@ object FormIsaretBulucu {
      * Ölçü başları (x). Aday çizgiler (saplar dâhil olabilir) arasından, ölçü uzunluklarıyla orantılı beklenen
      * konuma en yakın olan seçilir; aday yoksa beklenen konum kullanılır.
      */
-    private fun olcuSinirlari(page: GrayImage, sistem: List<Staff>, uz: List<Double>): List<Int> {
+    internal fun olcuSinirlari(page: GrayImage, sistem: List<Staff>, uz: List<Double>): List<Int> {
         val s = sistem.first()
         val u = s.unit; val n = uz.size
         // Gerçek ölçü çizgisi sistemin portelerinin çoğunda aynı yerdedir; saplar tek portededir

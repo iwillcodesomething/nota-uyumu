@@ -1,0 +1,54 @@
+{
+ "eserler": {
+  "k_z_lc_klar_oldu_mu_1": {
+   "nota": 184,
+   "hece": 158,
+   "hece_dogru": 151,
+   "hece_metin_tam": 121,
+   "melizma": 16,
+   "melizma_dogru": 14,
+   "hizasiz": 10,
+   "esleme_dogrulugu": 0.948,
+   "ayarlamada": true
+  },
+  "10.s_n_f_c_ok_sesli_koro_10": {
+   "nota": 107,
+   "hece": 96,
+   "hece_dogru": 82,
+   "hece_metin_tam": 72,
+   "melizma": 11,
+   "melizma_dogru": 11,
+   "hizasiz": 0,
+   "esleme_dogrulugu": 0.869,
+   "ayarlamada": true
+  },
+  "Bisiklet_SSATB": {
+   "nota": 152,
+   "hece": 98,
+   "hece_dogru": 83,
+   "hece_metin_tam": 28,
+   "melizma": 23,
+   "melizma_dogru": 13,
+   "hizasiz": 31,
+   "esleme_dogrulugu": 0.793,
+   "ayarlamada": false
+  }
+ },
+ "toplam": {
+  "nota": 443,
+  "hece": 352,
+  "hece_dogru": 316,
+  "hece_metin_tam": 221,
+  "melizma": 50,
+  "melizma_dogru": 38,
+  "hizasiz": 41
+ },
+ "ayarlama_kumesi_esleme": 0.918,
+ "ozet": {
+  "esleme_dogrulugu": 0.881,
+  "hece_esleme": 0.898,
+  "melizma_dogru": 0.76,
+  "metin_tam": 0.628,
+  "hizalanan_nota": 0.907
+ }
+}

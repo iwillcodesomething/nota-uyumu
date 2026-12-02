@@ -3,14 +3,16 @@ package com.notauyumu.core
 import com.notauyumu.core.omr.HomrVocab
 import com.notauyumu.core.omr.OmrScoreBuilder
 import com.notauyumu.core.omr.OmrSymbol
+import com.notauyumu.core.omr.SozOkuyucu
 import com.notauyumu.core.paket.MusicXmlWriter
 import com.notauyumu.core.paket.ScoreCodec
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** G5 T10: bağ ve legato mantığı. */
+/** G5 T10 (bağ ve legato) ve T11 (söz eşleme) mantığı. */
 class BagSozTest {
     private fun n(r: String, p: String, slur: String = "_") = OmrSymbol(r, p, "_", "upper", "_", slur)
     private fun s(r: String) = OmrSymbol(r, ".", ".", ".")
@@ -101,5 +103,33 @@ class BagSozTest {
         assertEquals(listOf(60, 62, 64, 65), geri.map { it.midi })
         assertEquals(listOf(true, false, false, false), geri.map { it.legato })
         assertEquals(2.0, geri[2].durationSec, 1e-6)
+    }
+
+    @Test
+    fun sozEslemeOlcuVeBagaGore() {
+        // İki ölçü: 1. ölçüde 4 sekizlik + çeyrek (3. ve 4. nota bağlı), 2. ölçüde 2 yarım
+        val st = listOf(s("clef_G2"), n("note_8", "C4"), n("note_8", "D4"), n("note_8", "E4", "slurStart"), n("note_8", "F4", "slurStop"), n("note_2", "G4"), s("barline"),
+            n("note_2", "A4"), n("note_2", "B4"), s("barline"))
+        val b = SozOkuyucu.baslangiclar(st)
+        assertEquals(listOf(false, false, false, true, false, false, false), b.map { it.devam })
+        val heceler = listOf("Se" to 120, "rin" to 180, "e" to 240, "sen" to 400, "rüz" to 560, "gar" to 760)
+            .mapIndexed { i, (t, x) -> SozOkuyucu.Hece(t, x - 10, x + 10, tireSonra = i == 0 || i == 2 || i == 4) }
+        val e = SozOkuyucu.esle(b, heceler, listOf(50, 500), 900, 12.0)
+        assertEquals("Se-", e[0 to 0]); assertEquals("-rin", e[0 to 1]); assertEquals("e-", e[0 to 2]); assertNull(e[0 to 3]); assertEquals("-sen", e[0 to 4])
+        assertEquals("rüz-", e[1 to 0]); assertEquals("-gar", e[1 to 1])
+        // Eşleme notalara geçer; melizma notası hecesiz kalır
+        val sc = OmrScoreBuilder.build("T", listOf(listOf(st)), bpm = 60.0, sozler = listOf(listOf(e)))
+        assertEquals(listOf("Se-", "-rin", "e-", null, "-sen", "rüz-", "-gar"), sc.lines.single().notes.map { it.lyric })
+        // Hece eksikse sıralı hizalama konuma bakar: son hece okunamadıysa son nota boş kalır, kayma olmaz
+        val eksik = SozOkuyucu.esle(b, heceler.dropLast(1), listOf(50, 500), 900, 12.0)
+        assertEquals("Se-", eksik[0 to 0]); assertEquals("rüz-", eksik[1 to 0]); assertNull(eksik[1 to 1])
+    }
+
+    @Test
+    fun turkceHeceleme() {
+        assertEquals(listOf("gön", "der"), SozOkuyucu.turkceHecele("gönder"))
+        assertEquals(listOf("a", "ya", "ğı", "na", "ol"), SozOkuyucu.turkceHecele("ayağınaol"))
+        assertEquals(listOf("di", "ğim", "ço"), SozOkuyucu.turkceHecele("diğimço"))
+        assertEquals(listOf("nom"), SozOkuyucu.turkceHecele("nom"))
     }
 }
