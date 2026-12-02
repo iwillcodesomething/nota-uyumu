@@ -167,6 +167,7 @@ fun LibraryScreen(vm: AppViewModel) {
             GruptanAcmaYardimi()
             Spacer(Modifier.height(8.dp))
             HelpCard()
+            YardimBaglantisi(vm) // GOREV-6 D4: kurulum ve güncelleme rehberi
             Spacer(Modifier.height(12.dp))
             PrivacyNote()
             Text(

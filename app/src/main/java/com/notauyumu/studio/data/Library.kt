@@ -71,6 +71,9 @@ class Library(private val context: Context) {
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val dir = File(context.filesDir, "scores").apply { mkdirs() }
 
+    // GOREV-6 D5: veri biçimi sürümü; v2.x verisi v3'e taşınır, okunamayan liste açılışı çökertmez
+    init { runCatching { VeriTasima.tasi(prefs) } }
+
     companion object {
         const val DEMO_ID = "demo-isinma-korali"
         /** Nota + kayıt eşleştirmesiyle oluşturulan eserlerin kaynak etiketi. */
@@ -414,9 +417,16 @@ class Library(private val context: Context) {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: throw ScoreFormatException(context.getString(R.string.dosya_acilamadi))
         if (isPackage(bytes)) return importPackage(bytes).first()
+        // GOREV-6 D5: başka türden dosya (ses, belge, yarım inmiş paket) anlaşılır iletiyle reddedilir
+        if (!Depolama.notaOlabilir(bytes)) throw ScoreFormatException(context.getString(R.string.desteklenmeyen_dosya))
         if (bytes.size > 20 * 1024 * 1024) throw ScoreFormatException(context.getString(R.string.dosya_cok_buyuk))
         val name = displayName(uri)?.substringBeforeLast('.') ?: context.getString(R.string.adsiz_eser)
-        val score = MusicXmlParser.parse(bytes, name)
+        val zip = bytes[0] == 'P'.code.toByte()
+        val score = try { MusicXmlParser.parse(bytes, name) } catch (e: ScoreFormatException) {
+            // Paket de .mxl de olmayan zip (ör. belge) ya da yarım inmiş paket
+            if (zip) throw ScoreFormatException(context.getString(if (Depolama.zipTam(bytes)) R.string.desteklenmeyen_dosya else R.string.paket_eksik_inmis)) else throw e
+        }
+        Depolama.denetle(context, dir, bytes.size * 2L)
         val id = UUID.randomUUID().toString()
         File(dir, id).writeBytes(bytes)
         val o = JSONObject()
@@ -509,7 +519,13 @@ class Library(private val context: Context) {
      * (eser id'si korunur, kişinin en iyi skorları kalır).
      */
     fun importPackage(bytes: ByteArray): List<PieceEntry> {
-        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) { throw ScoreFormatException(e.message ?: context.getString(R.string.paket_acilamadi)) }
+        // GOREV-6 D5: yarım inmiş paket baştan tanınır; yer yoksa hiçbir şey yazılmadan durulur (ses çözülünce büyür)
+        if (!Depolama.zipTam(bytes)) throw ScoreFormatException(context.getString(R.string.paket_eksik_inmis))
+        Depolama.denetle(context, dir, bytes.size * 6L)
+        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) {
+            // Zip okunamadı (bozuk ya da eksik inmiş): ne yapılacağını söyleyen ileti; öbür paket hataları çekirdeğin iletisiyle
+            throw ScoreFormatException(if (!Depolama.zipOkunur(bytes)) context.getString(R.string.paket_eksik_inmis) else e.message ?: context.getString(R.string.paket_acilamadi))
+        }
         val out = ArrayList<PieceEntry>()
         for (e in pkg.manifest.pieces) {
             val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: context.getString(R.string.paket_acilamadi)) }

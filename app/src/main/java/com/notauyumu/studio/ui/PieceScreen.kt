@@ -108,7 +108,7 @@ fun PieceScreen(vm: AppViewModel) {
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.startSession(Mode.SING) else vm.message = context.getString(R.string.mikrofon_izni_soyle)
+        if (ok) vm.startSession(Mode.SING) else vm.message = context.getString(mikrofonReddiMetni(context)) // GOREV-6 D5
     }
     val micPermissionLatency = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.gecikmeOlc() else vm.message = context.getString(R.string.mikrofon_izni_olcum)
