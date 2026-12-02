@@ -1,0 +1,13 @@
+{
+ "kaynak": "GitHub Actions 'Cihaz testi (emülatör)' 46976418833 (77c00a5, API 34 emülatör) ve web performans.spec.ts (headless Chromium, alt ajan C)",
+ "android": {
+  "soguk_acilis_ms": {"denemeler": [423, 428, 411, 393, 429, 421, 433], "ortanca": 423, "hedef_en_cok": 2000},
+  "uzun_eser_soguk_ilk_basis_ms": {"once": {"denemeler": [1736, 662, 2247], "ortanca": 1736}, "sonra": {"denemeler": [129, 158, 190], "ortanca": 158}, "hedef_en_cok": 1000},
+  "uzun_eser_2sn_sonra_ilk_basis_ms": {"denemeler": [42, 258, 33], "ortanca": 42, "hedef_en_cok": 300},
+  "ornek_eser_dinle_ms": {"denemeler": [43, 66, 46], "ortanca": 46},
+  "hazirlik_adimlari_ms": {"once_kayitlar": [1606, 584, 2098], "sonra_kayitlar": [0, 0, 1], "duzen": [100, 142, 161]},
+  "ilk_sese_dokunus": 2,
+  "guncelleme_en_iyi_sonuc": 0.83
+ },
+ "web": {"soguk_acilis_ms": [156, 214], "uzun_eser_dinle_ms": 157, "kisa_eser_dinle_ms": 107, "uzun_eser_dinle_once_ms": 33067}
+}
