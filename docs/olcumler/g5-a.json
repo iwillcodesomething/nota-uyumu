@@ -1,0 +1,551 @@
+{
+ "aciklama": "G5 alt ajan A (T7, T8, T9) ölçümleri. Önce: v2.5.222 kodu, aynı önbellekler (skor-g3j, act), docs/olcumler/g5-baslangic.json ile aynı. Sonra: T7-T9 commit'leri. Yalnız sayılar ve dosya adları.",
+ "T7": {
+  "tanim": "ardışık ölçüler arası > x1,4 tempo sıçraması (KayitAnalizi.tempoSicramalari), bütün kayıtlar; isaretsiz: notada gözle doğrulanmış tempo işaretli ölçülere (tempo-isaretleri.json) değmeyenler",
+  "once": {
+   "toplam": 93,
+   "isaretsiz": 80,
+   "jentends": 14,
+   "kayitlar": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 11,
+    "Bisiklet_Bass_yeni.wav": 29,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 9,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 12,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 3,
+    "Jentends_le_moulin_soprano-tenor.m4a": 7,
+    "K_z_lc_k_-_Alto.m4a": 7,
+    "K_z_lc_k_-_Soprano.m4a": 4,
+    "K_z_lc_klar_Bass_F_rat.mp3": 7,
+    "jentends_le_moulin.mp3": 4
+   }
+  },
+  "sonra": {
+   "toplam": 20,
+   "isaretsiz": 16,
+   "jentends": 8,
+   "kayitlar": {
+    "Bisiklet_Alto_C_al_s_ma.wav": {
+     "sicrama": 0,
+     "sicramalar": [],
+     "notadaYok": "136.4-136.5"
+    },
+    "Bisiklet_Bass_yeni.wav": {
+     "sicrama": 4,
+     "sicramalar": [
+      "7→8 ×2.19",
+      "38→39 ×1.74",
+      "39→40 ×0.58",
+      "73→74 ×0.43"
+     ],
+     "notadaYok": ""
+    },
+    "Bisiklet_Mezzo_C_al_s_ma.wav": {
+     "sicrama": 1,
+     "sicramalar": [
+      "7→8 ×2.51"
+     ],
+     "notadaYok": "136.4-136.6"
+    },
+    "Bisiklet_Soprano_C_al_s_ma.wav": {
+     "sicrama": 1,
+     "sicramalar": [
+      "30→31 ×1.43"
+     ],
+     "notadaYok": "136.4-136.6"
+    },
+    "J_etends_le_moulin_-_Alto_Bas.m4a": {
+     "sicrama": 3,
+     "sicramalar": [
+      "4→5 ×1.51",
+      "27→28 ×0.61",
+      "85→86 ×1.52"
+     ],
+     "notadaYok": "0.6-4.2"
+    },
+    "Jentends_le_moulin_soprano-tenor.m4a": {
+     "sicrama": 1,
+     "sicramalar": [
+      "94→95 ×0.47"
+     ],
+     "notadaYok": "0.4-0.7 125.3-129.8"
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "sicrama": 1,
+     "sicramalar": [
+      "5→6 ×1.54"
+     ],
+     "notadaYok": "126.4-133.4"
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "sicrama": 2,
+     "sicramalar": [
+      "20→21 ×0.71",
+      "23→24 ×2.15"
+     ],
+     "notadaYok": "1.3-3.1 131.6-133.2"
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "sicrama": 3,
+     "sicramalar": [
+      "17→18 ×0.64",
+      "20→21 ×0.59",
+      "23→24 ×0.62"
+     ],
+     "notadaYok": "0.0-3.3"
+    },
+    "jentends_le_moulin.mp3": {
+     "sicrama": 4,
+     "sicramalar": [
+      "3→4 ×0.60",
+      "39→40 ×1.43",
+      "73→74 ×1.40",
+      "74→75 ×0.69"
+     ],
+     "notadaYok": "131.0-131.8"
+    }
+   }
+  },
+  "yolOrtusme": {
+   "once": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 100.0,
+    "Bisiklet_Bass_yeni.wav": 100.0,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 100.0,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 100.0,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 100.0,
+    "Jentends_le_moulin_soprano-tenor.m4a": 100.0,
+    "K_z_lc_k_-_Alto.m4a": 100.0,
+    "K_z_lc_k_-_Soprano.m4a": 98.5,
+    "K_z_lc_klar_Bass_F_rat.mp3": 98.5,
+    "jentends_le_moulin.mp3": 99.0
+   },
+   "sonra": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 100.0,
+    "Bisiklet_Bass_yeni.wav": 100.0,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 100.0,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 100.0,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 100.0,
+    "Jentends_le_moulin_soprano-tenor.m4a": 100.0,
+    "K_z_lc_k_-_Alto.m4a": 100.0,
+    "K_z_lc_k_-_Soprano.m4a": 100.0,
+    "K_z_lc_klar_Bass_F_rat.mp3": 98.5,
+    "jentends_le_moulin.mp3": 100.0
+   }
+  }
+ },
+ "T8": {
+  "once": {
+   "cvYanlisGuvenilir": 1.07,
+   "cvKapsama": 80.7,
+   "uygulamaYanlisGuvenilir": 0.52,
+   "uygulamaKapsama": 74.2,
+   "gercekYanlis": "5/13",
+   "kaynak": "g5-baslangic.json, guven.json (v2.5.222)"
+  },
+  "sonra": {
+   "cvYanlisGuvenilir": 0.86,
+   "cvKapsama": 88.9,
+   "uygulamaYanlisGuvenilir": 0.8,
+   "uygulamaKapsama": 89.4,
+   "esik": 0.815,
+   "esikHedefi": 0.008,
+   "kullanilan": [
+    "maliyetOrani",
+    "kroma",
+    "onset",
+    "tempo",
+    "sicrama",
+    "destek",
+    "kaymaKazanci",
+    "alternatifKazanci",
+    "beklenmeyenSicrama",
+    "komsu"
+   ],
+   "n": {
+    "dogru": 728,
+    "yanlis": 3355,
+    "yanlisGercek": 0,
+    "yanlisYapayIcerik": 2149,
+    "yanlisYapayZaman": 1206
+   }
+  },
+  "ozellikDenemesi": {
+   "tanim": "kayıt dışarıda CV, eşik hedefi iç CV ile: [yanlış güvenilir %, güvenilir doğru %]",
+   "temel9": [
+    0.98,
+    85.2
+   ],
+   "+f0Uyum": [
+    0.98,
+    85.2
+   ],
+   "+notadaYok": [
+    1.01,
+    84.2
+   ],
+   "+komsu": [
+    0.86,
+    88.9
+   ],
+   "+f0Uyum+komsu": [
+    1.04,
+    88.3
+   ],
+   "+hepsi": [
+    0.92,
+    87.2
+   ]
+  }
+ },
+ "T9": {
+  "once": {
+   "tek": {
+    "n": 565,
+    "medyan": 31.6,
+    "p95": 197.9,
+    "kacirma": 3.54
+   },
+   "tutti": {
+    "n": 627,
+    "medyan": 9.6,
+    "p95": 314.6,
+    "kacirma": 5.42
+   },
+   "az150": 9
+  },
+  "sonra": {
+   "tek": {
+    "n": 1098,
+    "medyan": 24.19,
+    "medyanGA": [
+     22.1,
+     26.9
+    ],
+    "p95": 150.34,
+    "p95GA": [
+     123.7,
+     172.2
+    ],
+    "kacirma": 0.01
+   },
+   "tutti": {
+    "n": 920,
+    "medyan": 12.58,
+    "medyanGA": [
+     10.5,
+     14.4
+    ],
+    "p95": 211.4,
+    "p95GA": [
+     176.7,
+     280.2
+    ],
+    "kacirma": 0.04
+   },
+   "az150": 4,
+   "kayitlar": {
+    "Bisiklet_Alto_C_al_s_ma.wav": {
+     "dogru": 131,
+     "nota": 688,
+     "tekParti": false,
+     "durumlar": {
+      "baskinlik": 243,
+      "uyusmazlik": 310,
+      "otomatik": 131,
+      "aday-yok": 4
+     },
+     "baskinlikElenenOran": 35.3,
+     "elle": {
+      "uyusmazlik": 0,
+      "uyusmazlikBelirsiz": 0,
+      "baskinlik": 0,
+      "baskinlikBelirsiz": 0
+     },
+     "p95": 230.1,
+     "buyuk150": 18
+    },
+    "Bisiklet_Bass_yeni.wav": {
+     "dogru": 71,
+     "nota": 126,
+     "tekParti": true,
+     "durumlar": {
+      "uyusmazlik": 63,
+      "otomatik": 60,
+      "baskinlik": 3
+     },
+     "baskinlikElenenOran": 2.4,
+     "elle": {
+      "uyusmazlik": 8,
+      "uyusmazlikBelirsiz": 22,
+      "baskinlik": 3,
+      "baskinlikBelirsiz": 0
+     },
+     "p95": 178.8,
+     "buyuk150": 7
+    },
+    "Bisiklet_Mezzo_C_al_s_ma.wav": {
+     "dogru": 106,
+     "nota": 688,
+     "tekParti": false,
+     "durumlar": {
+      "aday-yok": 5,
+      "baskinlik": 252,
+      "uyusmazlik": 325,
+      "otomatik": 106
+     },
+     "baskinlikElenenOran": 36.6,
+     "elle": {
+      "uyusmazlik": 0,
+      "uyusmazlikBelirsiz": 0,
+      "baskinlik": 0,
+      "baskinlikBelirsiz": 0
+     },
+     "p95": 405.6,
+     "buyuk150": 10
+    },
+    "Bisiklet_Soprano_C_al_s_ma.wav": {
+     "dogru": 150,
+     "nota": 688,
+     "tekParti": false,
+     "durumlar": {
+      "baskinlik": 225,
+      "otomatik": 142,
+      "uyusmazlik": 320,
+      "aday-yok": 1
+     },
+     "baskinlikElenenOran": 32.7,
+     "elle": {
+      "uyusmazlik": 1,
+      "uyusmazlikBelirsiz": 11,
+      "baskinlik": 7,
+      "baskinlikBelirsiz": 3
+     },
+     "p95": 223.9,
+     "buyuk150": 14
+    },
+    "J_etends_le_moulin_-_Alto_Bas.m4a": {
+     "dogru": 256,
+     "nota": 618,
+     "tekParti": true,
+     "durumlar": {
+      "uyusmazlik": 213,
+      "baskinlik": 151,
+      "aday-yok": 12,
+      "otomatik": 242
+     },
+     "baskinlikElenenOran": 24.4,
+     "elle": {
+      "uyusmazlik": 11,
+      "uyusmazlikBelirsiz": 19,
+      "baskinlik": 3,
+      "baskinlikBelirsiz": 7
+     },
+     "p95": 166.0,
+     "buyuk150": 17
+    },
+    "Jentends_le_moulin_soprano-tenor.m4a": {
+     "dogru": 229,
+     "nota": 296,
+     "tekParti": true,
+     "durumlar": {
+      "uyusmazlik": 56,
+      "baskinlik": 39,
+      "otomatik": 201
+     },
+     "baskinlikElenenOran": 13.2,
+     "elle": {
+      "uyusmazlik": 21,
+      "uyusmazlikBelirsiz": 9,
+      "baskinlik": 7,
+      "baskinlikBelirsiz": 3
+     },
+     "p95": 103.5,
+     "buyuk150": 5
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "dogru": 167,
+     "nota": 300,
+     "tekParti": true,
+     "durumlar": {
+      "otomatik": 142,
+      "uyusmazlik": 134,
+      "baskinlik": 23,
+      "aday-yok": 1
+     },
+     "baskinlikElenenOran": 7.7,
+     "elle": {
+      "uyusmazlik": 16,
+      "uyusmazlikBelirsiz": 14,
+      "baskinlik": 9,
+      "baskinlikBelirsiz": 1
+     },
+     "p95": 117.4,
+     "buyuk150": 5
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "dogru": 245,
+     "nota": 398,
+     "tekParti": true,
+     "durumlar": {
+      "baskinlik": 49,
+      "otomatik": 229,
+      "uyusmazlik": 116,
+      "aday-yok": 4
+     },
+     "baskinlikElenenOran": 12.3,
+     "elle": {
+      "uyusmazlik": 10,
+      "uyusmazlikBelirsiz": 20,
+      "baskinlik": 6,
+      "baskinlikBelirsiz": 4
+     },
+     "p95": 111.1,
+     "buyuk150": 7
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "dogru": 130,
+     "nota": 410,
+     "tekParti": true,
+     "durumlar": {
+      "baskinlik": 81,
+      "otomatik": 118,
+      "uyusmazlik": 204,
+      "aday-yok": 7
+     },
+     "baskinlikElenenOran": 19.8,
+     "elle": {
+      "uyusmazlik": 7,
+      "uyusmazlikBelirsiz": 23,
+      "baskinlik": 5,
+      "baskinlikBelirsiz": 5
+     },
+     "p95": 384.2,
+     "buyuk150": 15
+    },
+    "jentends_le_moulin.mp3": {
+     "dogru": 533,
+     "nota": 1273,
+     "tekParti": false,
+     "durumlar": {
+      "uyusmazlik": 492,
+      "baskinlik": 229,
+      "otomatik": 525,
+      "aday-yok": 27
+     },
+     "baskinlikElenenOran": 18.0,
+     "elle": {
+      "uyusmazlik": 8,
+      "uyusmazlikBelirsiz": 22,
+      "baskinlik": 0,
+      "baskinlikBelirsiz": 0
+     },
+     "p95": 169.4,
+     "buyuk150": 34
+    }
+   },
+   "yanlilik": {
+    "otomatik": {
+     "n": 1896,
+     "medyan": 19.42,
+     "medyanGA": [
+      17.2,
+      21.2
+     ],
+     "p95": 173.64,
+     "p95GA": [
+      158.6,
+      188.3
+     ],
+     "kacirma": 0.02
+    },
+    "baskinlikElenenElle": {
+     "n": 40,
+     "medyan": 19.34,
+     "medyanGA": [
+      14.0,
+      33.5
+     ],
+     "p95": 180.08,
+     "p95GA": [
+      73.1,
+      449.5
+     ],
+     "kacirma": 0.03
+    }
+   }
+  },
+  "gorselEtiket": {
+   "incelenen": 285,
+   "belirsiz": 163,
+   "tanim": "kayıt: [incelenen, belirsiz]",
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": [
+     33,
+     22
+    ],
+    "Bisiklet_Soprano_C_al_s_ma.wav": [
+     22,
+     14
+    ],
+    "J_etends_le_moulin_-_Alto_Bas.m4a": [
+     40,
+     26
+    ],
+    "Jentends_le_moulin_soprano-tenor.m4a": [
+     40,
+     12
+    ],
+    "K_z_lc_k_-_Alto.m4a": [
+     40,
+     15
+    ],
+    "K_z_lc_k_-_Soprano.m4a": [
+     40,
+     24
+    ],
+    "K_z_lc_klar_Bass_F_rat.mp3": [
+     40,
+     28
+    ],
+    "jentends_le_moulin.mp3": [
+     30,
+     22
+    ]
+   },
+   "incelenmeyen": [
+    "Bisiklet_Alto_C_al_s_ma.wav",
+    "Bisiklet_Mezzo_C_al_s_ma.wav"
+   ]
+  }
+ },
+ "puanKontrol": {
+  "tanim": "GercekPuanTest ±25 (TOL=25.0), doğrulanmış notalarda puan",
+  "once": {
+   "Bisiklet_Bass_yeni.wav": 99.9,
+   "K_z_lc_k_-_Alto.m4a": 92.0,
+   "K_z_lc_k_-_Soprano.m4a": 61.1,
+   "K_z_lc_klar_Bass_F_rat.mp3": 65.6,
+   "hata_yakalama": 98.7
+  },
+  "sonra": {
+   "Bisiklet_Bass_yeni.wav": 99.9,
+   "K_z_lc_k_-_Alto.m4a": 89.6,
+   "K_z_lc_k_-_Soprano.m4a": 61.9,
+   "K_z_lc_klar_Bass_F_rat.mp3": 65.4,
+   "hata_yakalama": 99.2,
+   "hata_yakalama_sayi": "730/736 (hata 638/644, oktav 92/92)"
+  },
+  "kizilcikAlto": {
+   "dogrulanmisNota": [
+    269,
+    275
+   ],
+   "tumNotalar": [
+    82.9,
+    88.8
+   ],
+   "dogrulanmisPuanEskiHizalama": 93.2,
+   "dogrulanmisPuan": 89.6,
+   "not": "eski hizalama parametreleriyle (notada yok kapalı, sıçrama cezası 8) aynı kodda ölçüldü; hakem 6 notayı daha doğruladı, ceza alanların 6'sı ölçer alt/üst harmoniğe kaydı (T1)"
+  }
+ }
+}

@@ -279,7 +279,7 @@ SAYI = re.compile(r"(?<![\w.,/-])(\d+(?:[.,]\d+)?)\s*(puan|ms|%)|%\s*(\d+(?:[.,]
 def iddia():
     # Kaynaklar: son ölçüm, başlangıç (DoD tablosunun başlangıç sütunu), PDF okuma ölçüm geçmişi
     kaynaklar = []
-    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/olcumler/arka-plan.json", "docs/olcumler/orijinal-tempo.json", "docs/olcumler/onlemler.json", "docs/olcumler/g4-puanlama.json", "docs/gercek-test-gecmisi.json",
+    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/olcumler/arka-plan.json", "docs/olcumler/orijinal-tempo.json", "docs/olcumler/onlemler.json", "docs/olcumler/g4-puanlama.json", "docs/olcumler/guven.json", "docs/gercek-test-gecmisi.json",
               # Görev 5: her T maddesinin ölçüm dosyası (docs/olcumler/g5-*.json)
               *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json")))):
         try:

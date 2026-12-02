@@ -389,3 +389,32 @@ Doğru veri: ilk kıta, sayfada gözle (`testdata-ozel/dogru/soz/`). Yöntem `do
 - Ayarlama kümesinde %91,8, ayrı sınamada %79,3. Toplam hedefin altında: **ENGEL**, özellik deneysel kalır (uygulama OCR yapmaz, K-019).
 - Heceli notalarda eşleme %89,8, melizma notalarında %76. Hecenin metni tam doğru okunan pay %62,8 (tek harfli heceler: "e" çoğu kez "C" okunuyor).
 - Kalan hata sınıfları: (1) "Aa", "Oo", "Uu" gibi vokalizler Türkçe hecelemeyle ikiye bölünüyor (Bisiklet); (2) birkaç portede yanlış söz satırı seçiliyor (Bisiklet Alto, son ölçüdeki "Uu" yerine sonraki satır); (3) ölçü çizgisi yanlış bulununca bir hece eksik ya da fazla olduğunda eşleme bir nota kayıyor (Kırlara Doğru Bas); (4) bağ eğrisi olmadan kirişle gösterilen melizma (Kırlara Doğru Bas, ölçü 6).
+
+## Görev 5 A: hizalama ve tempo (T7, T8, T9; 02.12.2026)
+
+Sayıların kaynağı: `docs/olcumler/g5-a.json` (önce: v2.5.222, `g5-baslangic.json` ile aynı önbellekler) ve `docs/olcumler/guven.json`.
+
+**T7, tempo sıçraması (> ×1,4, ardışık ölçüler).** Ölçüt bütün kayıtlara genişletildi (`olcum_topla.py`: `tempo_sicrama_tum`, `tempo_sicrama_isaretsiz`). Önce bütün kayıtlarda 93 sıçrama vardı, yalnız J'entends'te 14. Bisiklet Bas tek başına 29 sıçrama veriyordu. Kök nedenler ve değişiklikler:
+- Bağlı ya da aynı perdeli notanın içine düşen ölçü sınırı kayıtta gözlenmiyor. DTW bu sınırı rastgele yere koyuyordu (kroma iki yanda aynı), ölçü süresi de ×2 / ×0,5 sıçrıyordu. Artık iki gözlenen nota başlangıcı (çapa) arasında her şey müzik zamanında doğrusal yerleşiyor. Aynı perdeli devam notasında çapa için daha güçlü başlangıç gerekiyor. Çapalar yalnız kaydın eşlendiği partilerin notalarından alınıyor.
+- Hizalama grafiğine üç "notada yok" durumu eklendi: kaydın başı, kaydın sonu ve bölüm sınırında cezalı sapma. Bu durumlara düşen kayıt bölümü hiçbir ölçüye bağlanmıyor (`Alignment.notadaYok`). Durumun maliyeti kaydın kendi eşleşme kalitesine göre ayarlanıyor. Sıçrama cezası 8'den 20'ye çıktı. J'entends soprano-tenor yolu "7–17, 9–56, …, 55–57" iken "1–96" oldu.
+- Kaydın son ölçüsünün sonu gözlenmediği için o ölçünün temposu sıçrama sayılmıyor.
+- Bisiklet Bas kaydında tenor partisi de "var" sayılıyordu. Var sayılan partinin gücü artık en güçlü partininkinin en az 0,45 katı olmalı.
+
+Sonuç: bütün kayıtlarda 93 → 20 sıçrama, J'entends 14 → 8. Notada gözle doğrulanmış tempo işaretli ölçüler (`docs/olcumler/tempo-isaretleri.json`: Bisiklet 7. ölçüde fermata, 8, 32, 42, 67'de tempo değişimi; Kızılcıklar 22 rit., 23 fermata, 24 a tempo) dışarıda bırakılınca 80 → 16. Ölçü yolu örtüşmesi gerilemedi: en düşük %98,5 → %98,5 (Kızılcık Soprano %98,5 → %100). **ENGEL (0 tutmadı):** kalan 16 sıçramanın çoğu kayıttaki gerçek tempo esnekliği. Örnekler: J'entends'in başı ve sonu, Bisiklet Bas'ın son bölümü (73→74 ×0,43). OMR rit./fermata işaretlerini okumadığı için bunlar işaretsiz kalıyor. Kalanların bir kısmı da gözlenemeyen sınırın iki komşu nota arasında yanlış yere düşmesi (J'entends Alto-Bas 27→28 ×0,61).
+
+**T8, hizalama güveni.** T7'den sonra doğru ölçü yolu olan 10 kayıtta gerçek yanlış hizalanmış ölçü kalmadı (önce 13). Eğitim verisi yine yapay bozmalardan geliyor (3.355 yanlış, 728 doğru ölçü). Üç yeni özellik eklendi: yerel f0-nota uyumu, "notada yok" bölümüne yakınlık ve komşu ölçü tutarlılığı. Kayıt dışarıda çapraz doğrulamada yalnız komşu ölçü tutarlılığı iyileştirdi; öbür ikisinin ağırlığı 0 (deneme tablosu `g5-a.json`). Eşik hedefi iç çapraz doğrulamayla seçildi: hedef doğrudan %1 alınınca örneklem dışında %1'i aşıyordu, seçilen hedef %0,8. Sonuç (önce → sonra): çapraz doğrulamada yanlış hizalanıp güvenilir sayılan %1,07 → %0,86; çapraz doğrulamada güvenilir ölçü %80,7 → %88,9; uygulamanın modeliyle (eşik 0,88 → 0,815) %0,52 → %0,80 ve %74,2 → %89,4. T9'un doğru verisinden ve hakemden yeni etiket üretilmedi: T7'den sonra bu kayıtlarda yanlış hizalanmış ölçü yok, yeni etiketler yalnız doğru sınıfını büyütürdü.
+
+**T9, tempo doğru verisi.** Üçüncü yöntem eklendi: perde (f0) geçişi. Önceki notanın perdesinden bu notanın perdesine geçilen an ya da sessizlikten sonra perdenin belirdiği an aday oluyor. Spektral akı, perdeye özgü enerji yükselişi ve perde geçişinden ikisinin 30 ms içinde uyuştuğu an kabul ediliyor (önce akı ve enerji yükselişi şarttı). Uyuşmayan notalardan her kayıtta sabit tohumla 30 tane, perde baskınlığıyla elenenlerden 10 tane seçildi. Bunlar spektrogram, f0, perde gücü ve nota görseliyle tek tek karara bağlandı (`testdata-ozel/dogru/tempo-etiket/`, git dışı). Toplam 285 nota incelendi, 163'ü belirsiz kaldı. Bisiklet çalışma kayıtlarında (piyano + koro) uyuşmazlıkların çoğu, piyanonun örttüğü aynı perdeli tekrar notalar. Bunlar görselden de karara bağlanamıyor: Soprano'da 12 notadan 11'i belirsiz kaldı. Bisiklet Alto ve Mezzo çalışma kayıtları bu yüzden incelenmedi.
+
+| Grup | n | Medyan | %95 | Kaçırma |
+|---|---|---|---|---|
+| Tek parti, önce | 565 | 31,6 ms | 197,9 ms | %3,54 |
+| Tek parti, sonra | 1098 | 24,2 ms [22,1–26,9] | 150,3 ms [123,7–172,2] | %1,28 |
+| Tutti/piyanolu, önce | 627 | 9,6 ms | 314,6 ms | %5,42 |
+| Tutti/piyanolu, sonra | 920 | 12,6 ms [10,5–14,4] | 211,4 ms [176,7–280,2] | %3,59 |
+
+- 150'den az başlangıçlı kayıt 9 → 4 (Bisiklet Bas 71, Mezzo 106, Alto 131; Kızılcık Bas 130).
+- Perde baskınlığıyla elenen notaların oranı kayda göre %2,4 (Bisiklet Bas) ile %36,6 (Bisiklet Mezzo) arasında. Elenip görselle doğrulanan 40 notada hata medyanı 19,3 ms, otomatik kabul edilenlerde 19,4 ms. Ölçülebilir bir yanlılık yok; ama n küçük, %95 güven aralığı geniş.
+- **ENGEL:** tek partide medyan ve kaçırma hedefin içinde, %95 güven aralığı hedefin iki yanına taşıyor ("belirsiz"). Tuttide %95 ve kaçırma tutmuyor. Kalan büyük hatalar (> 150 ms) şöyle dağılıyor: Bisiklet çalışma karışımlarında 42 (piyano + koro, aynı perdeli tekrarlar), J'entends tutti+piyanoda 34, Kızılcık Bas'ta 15 (arka planda öbür partiler), J'entends Alto-Bas'ta 17 (iki parti aynı anda). Tek seslerde ve temiz kayıtlarda (J'entends soprano-tenor, Kızılcık Alto ve Soprano) %95 103,5–117,4 ms.
+
+**Puanlama kontrolü (±25).** Bisiklet Bas 99,9 → 99,9 puan, Kızılcık Soprano 61,1 → 61,9 puan, Kızılcık Bas 65,6 → 65,4 puan. Hata yakalama %98,7 → %99,2. Kızılcık Alto 92,0 → 89,6 puan: hizalama düzelince hakem 6 notayı daha doğruladı (269 → 275). Ceza alan notaların 6'sında ölçer arka plandaki partiye kayıyor (T1 konusu). Bütün notalarda puan, eski hizalama ayarlarıyla 82,9, yenileriyle 88,8.
