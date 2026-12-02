@@ -1,5 +1,7 @@
 # GitHub desteğine başvuru: geçmişten silinen dosyanın önbellekten de silinmesi (T16)
 
+> **Durum (Ekrem kararı, 02.12.2026):** şimdilik gönderilmeyecek. Bir telif bildirimi gelirse bu metin olduğu gibi gönderilir.
+
 Başvuru yeri: https://support.github.com/contact → "Remove sensitive data" ya da "Removing cached views". Gönderen depo sahibi olmalı (iwillcodesomething hesabı). Aşağıdaki İngilizce metni olduğu gibi yapıştır.
 
 ---
