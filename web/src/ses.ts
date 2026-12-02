@@ -8,6 +8,11 @@ import workletUrl from './mic-worklet.js?url'
 import { M } from './metinler'
 
 const SENTEZ_HIZI = 22050
+/** GOREV-6 D6: Dinle'ye basınca sesin başlaması için ses bağlamı saatinde bırakılan pay ve ilk parçanın uzunluğu. */
+const BASLAMA_PAYI_SN = 0.05
+const ILK_PARCA_SN = 0.5
+const PARCA_SN = 2
+const AKIS_ILERI_SN = 6
 
 export interface OturumSecenekleri {
   calisma: Calisma
@@ -155,9 +160,15 @@ export class Oturum {
     sesOturumu(this.s.dinle ? 'playback' : 'play-and-record')
     const hop = !this.s.dinle && !!this.s.hoparlor
     const kayitli = (this.s.partiKayitlari ?? []).map((k) => k.parti)
-    const pcm = !this.s.dinle && this.s.esliksiz
-      ? this.s.calisma.esliksizKarisim(SENTEZ_HIZI, this.s.esliksiz.akor)
-      : this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop, kayitli)
+    // GOREV-6 D6: eşlik akış hâlinde, ses bağlamının kendi hızında üretilir; ilk yarım saniye hazır olunca çalmaya
+    // başlar (uzun eserde bütün eseri önceden üretmek saniyeler ve yüzlerce MB alıyordu). Hoparlör modu referans için
+    // bütün karışımı ister; o yol eskisi gibi tek seferde üretir.
+    const esliksiz = !this.s.dinle && this.s.esliksiz
+    const akisHizi = c.sampleRate
+    const pcm = hop ? this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop, kayitli) : null
+    const toplam = pcm ? pcm.length
+      : esliksiz ? this.s.calisma.esliksizHazirla(akisHizi, esliksiz.akor)
+      : this.s.calisma.karisimHazirla(akisHizi, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, false, kayitli)
     this.pcm = pcm
     if (hop) {
       this.hsr = Math.round(c.sampleRate / 2)
@@ -179,16 +190,27 @@ export class Oturum {
     }
     this.kayma = this.s.calisma.oynatmaKaymasi
     this.onSayimSn = this.s.calisma.onSayimSn
-    const buf = c.createBuffer(1, pcm.length, SENTEZ_HIZI)
-    buf.copyToChannel(pcm as Float32Array<ArrayBuffer>, 0)
-    this.uzunluk = buf.duration
-    const sentez = c.createBufferSource()
-    sentez.buffer = buf
-    sentez.connect(c.destination)
-    this.t0 = hop ? this.ts + this.sweep!.length / this.hsr + 0.05 : c.currentTime + 0.15
-    sentez.start(this.t0)
-    sentez.onended = () => { this.bitti = true }
-    this.kaynaklar.push(sentez)
+    if (pcm) {
+      const buf = c.createBuffer(1, pcm.length, SENTEZ_HIZI)
+      buf.copyToChannel(pcm as Float32Array<ArrayBuffer>, 0)
+      this.uzunluk = buf.duration
+      const sentez = c.createBufferSource()
+      sentez.buffer = buf
+      sentez.connect(c.destination)
+      this.t0 = this.ts + this.sweep!.length / this.hsr + 0.05
+      sentez.start(this.t0)
+      sentez.onended = () => { this.bitti = true }
+      this.kaynaklar.push(sentez)
+    } else {
+      this.uzunluk = toplam / akisHizi
+      this.akisToplam = toplam
+      this.akisKonum = 0
+      // İlk parça önce üretilir; başlangıç anı (ses bağlamı saatinde küçük bir pay ileride) ondan sonra seçilir
+      const ilk = this.s.calisma.karisimParca(Math.round(ILK_PARCA_SN * akisHizi))
+      this.t0 = c.currentTime + BASLAMA_PAYI_SN
+      this.parcaYerlestir(c, ilk)
+      this.akisSur(c)
+    }
     ;(window as unknown as { __nuEslikSure?: number }).__nuEslikSure = this.s.eslik?.duration ?? 0
     ;(window as unknown as { __nuPartiKayitlari?: string[] }).__nuPartiKayitlari = (this.s.partiKayitlari ?? []).filter((k) => k.duzey > 0).map((k) => k.parti)
     for (const k of this.s.partiKayitlari ?? []) {
@@ -279,6 +301,37 @@ export class Oturum {
   }
 
   get toplamSn() { return this.uzunluk }
+
+  // GOREV-6 D6: akış hâlinde eşlik. Parçalar ses bağlamının hızında üretilir ve art arda, örnek örnek bitişik
+  // zamanlanır (yeniden örnekleme yok, ek yerinde çıtırtı olmaz). Çalan yerin en az AKIS_ILERI_SN önü hazır tutulur.
+  private akisToplam = 0
+  private akisKonum = 0
+  private akisZamanlayici = 0
+
+  private parcaZamanla(c: AudioContext, n: number): boolean { return this.parcaYerlestir(c, this.s.calisma.karisimParca(n)) }
+
+  private parcaYerlestir(c: AudioContext, veri: Float32Array): boolean {
+    if (veri.length === 0) return false
+    const b = c.createBuffer(1, veri.length, c.sampleRate)
+    b.copyToChannel(veri as Float32Array<ArrayBuffer>, 0)
+    const k = c.createBufferSource(); k.buffer = b; k.connect(c.destination)
+    k.start(this.t0 + this.akisKonum / c.sampleRate)
+    this.akisKonum += veri.length
+    const son = this.akisKonum >= this.akisToplam
+    k.onended = () => {
+      if (son) this.bitti = true
+      const i = this.kaynaklar.indexOf(k); if (i >= 0) this.kaynaklar.splice(i, 1)
+    }
+    this.kaynaklar.push(k)
+    return true
+  }
+
+  private akisSur(c: AudioContext) {
+    if (this.bitti || this.akisKonum >= this.akisToplam) return
+    const ileri = this.t0 + this.akisKonum / c.sampleRate - c.currentTime
+    if (ileri < AKIS_ILERI_SN) this.parcaZamanla(c, Math.round(PARCA_SN * c.sampleRate))
+    this.akisZamanlayici = window.setTimeout(() => this.akisSur(c), ileri < AKIS_ILERI_SN ? 0 : 200)
+  }
   /** Oynatmanın başladığı ses bağlamı zamanı. */
   get baslangicZamani() { return this.t0 }
 
@@ -286,6 +339,7 @@ export class Oturum {
 
   durdur() {
     this.bitti = true
+    clearTimeout(this.akisZamanlayici)
     if (this.yolDinleyici) navigator.mediaDevices?.removeEventListener?.('devicechange', this.yolDinleyici)
     this.yolDinleyici = null
     for (const k of this.kaynaklar) try { k.stop() } catch { /* zaten durmuş */ }
