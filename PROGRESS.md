@@ -1,10 +1,54 @@
-# PROGRESS — Görev 4: gerçek cihaz geri bildirimi (v2.5)
+# PROGRESS — Görev 5: bütün teknik eksikleri kapat (v2.6)
 
 > Hiç bağlamı olmayan yeni bir oturum yalnızca bu dosyayı okuyarak devam edebilmelidir.
-> Görev tanımı: `docs/GOREV-4.md` (önceki görevlerin kuralları geçerli: `docs/GOREV*.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`. Çıkış noktası: `main` = v2.4.211.
-> Ekrem'in ek kuralları (01.12): (1) uyum + testler yeşilse PR'ı kendin birleştir; (2) Eşliksiz söyle önce JVM/birim testleriyle, emülatör testi yalnız birleştirmeden önce bir kez; (3) haksız ceza ≤ %2 temiz kayıtta (Bisiklet Bas) şart, Kızılcıklar ayrı raporlanır, tutmazsa ENGEL ve devam.
+> Görev tanımı: `docs/GOREV-5.md` (önceki görevlerin kuralları geçerli: `docs/GOREV*.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`. Çıkış noktası: `main` = v2.5.222 (6f35818).
+> Kapsam yalnız teknik eksikler (T1–T16); arayüz yeniden tasarımı ve yeni özellik yok. PR'ı uyum ve testler yeşilse kendin birleştir.
 
-## Definition of Done (v2.5, `docs/GOREV-4.md` §3)
+## Definition of Done (v2.6, `docs/GOREV-5.md` §3)
+
+<!-- G5-DOD-BAS -->
+| # | Ölçüt | Hedef | Başlangıç (v2.5.222) | Son | Durum |
+|---|---|---|---|---|---|
+| T1 | Arka planlı kayıtta ölçer | std ≤ 15 c; ±25 haksız ceza ≤ %5; değerlendirilemeyen ≤ %20; Bisiklet gerilemez | ölçülüyor | — | açık |
+| T2 | Hata yakalama ≥ 80 c | ≥ %99 | ölçülüyor | — | açık |
+| T3 | Ölçü puanı | süre ağırlıklı; birim testi | — | — | açık |
+| T4 | Gösterge referansı | tek referans; birim testi; Android = web | — | — | açık |
+| T5 | Zor yerler | ≤ 2 ölçülük döngüler, 100 alan dahil değil; birim testi | — | — | açık |
+| T6 | Tavsiye kuralı | eşik koşullu; birim testi | — | — | açık |
+| T7 | Tempo sıçraması | 0 (bütün kayıtlar) | ölçülüyor | — | açık |
+| T8 | Hizalama güveni | CV ≤ %1, güvenilir ≥ %85 | ölçülüyor | — | açık |
+| T9 | Tempo | ≥ 150 başlangıç/kayıt; medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2; yanlılık raporlu | ölçülüyor | — | açık |
+| T10 | Bağ çıktısı | modelde; doğruluk ölçülmüş; gerileme yok | — | — | açık |
+| T11 | Şarkı sözü OCR | eşleme ≥ %90 ise üründe, değilse deneysel + ENGEL | — | — | açık |
+| T12 | WebKit testi | kararlı (art arda 10 çalıştırmada yeşil) | — | — | açık |
+| T13 | AppViewModel | bölünmüş; davranış testleri yeşil | 1.099 satır | — | açık |
+| T14 | Web kök adres | 200, duman testli | — | — | açık |
+| T15 | Belgeler | güncel | — | — | açık |
+| T16 | Telif geçmişi | karar notu hazır | — | — | açık |
+| — | Gerileme | `tam_olcum.sh` yeşil; önceki hiçbir ölçüt gerilemedi | — | — | açık |
+<!-- G5-DOD-SON -->
+
+## İş dağılımı (§4)
+
+- Ana oturum: T1, T2 (perde ölçer, `Scoring`, `Pitch*`, `Yin`).
+- Alt ajan A (worktree): T7, T8, T9 (`ScoreAligner`, hizalama güveni, tempo doğru veri).
+- Alt ajan B (worktree): T3, T4, T5, T6, T12, T14 (sonuç ve gösterge mantığı KMP'de, web testleri, Pages).
+- Alt ajan C (worktree): T10, T11 (OMR: `HomrModel`, `OmrScoreBuilder`, OCR).
+- Sonra, tek başına: T13, T15, T16 notu.
+
+## Aktif iş
+
+- G5 başlangıç ölçümü v2.5.222 üzerinde ayrı bir worktree'de (`/home/user/g5-temel`) çalışıyor; sonuç `docs/olcumler/g5-baslangic.json` olacak.
+
+## Oturum başlangıcı (her yeni oturumda)
+
+1. Skill'ler: `SessionStart` hook'u `scripts/skills_kur.sh`'i çalıştırır (`.claude/settings.json`). Hook çalışmadıysa elle çalıştır. Skill'ler `.claude/skills/` altındadır (git dışı); Skill aracında görünmüyorsa `SKILL.md`'yi Read ile okuyup uygula.
+2. Gerçek test dosyaları: `testdata-ozel/` (git dışı, **asla commit edilmez**). Bulut oturumu yeniden başlarsa bu klasör boş olur; Ekrem'in yüklediği PDF'ler `/root/.claude/uploads/<oturum>/` altındadır, `testdata-ozel/<ad>.pdf` olarak kopyala (dosya adındaki `xxxxxxxx-` önekini at). Doğru notalar `testdata-ozel/dogru/*.txt` (kaybolursa `docs/GERCEK-TEST-SONUCLARI.md`'deki kapsamla yeniden yazılmalı).
+2b. Gerçek ses kayıtları (Ek görev 3): `testdata-ozel/ses/` (git dışı). Oturum yeniden başlarsa `/root/.claude/uploads/31fa8276-c72a-5873-aaf7-767fae8e3ac6/` altındaki `*.wav, *.m4a, *.mp3` dosyalarını, adlarındaki `xxxxxxxx-` önekini atarak oraya kopyala. Orada da yoksa Ekrem'den yeniden yüklemesini iste. Doğrulama: `testdata-ozel/ses/manifest.json` SHA-256 (`python3 scripts/ses_envanteri.py` yeniden üretir; karşılaştırma için önce eskisini sakla).
+3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
+4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
+
+## Görev 4 DoD (v2.5, kapandı)
 
 | # | Ölçüt | Hedef | Başlangıç (v2.4.211) | Son | Durum |
 |---|---|---|---|---|---|
@@ -18,25 +62,6 @@
 | 8 | Sürüm | uyum + testler yeşil → PR → main → v2.5 APK + web + duman testi | — | PR #9 → main (6f35818); v2.5.222 imzalı APK; Pages duman testi: sayfa, manifest, sw.js, ornek.nuk → 200 | ✓ |
 
 - **ENGEL (DoD 2, Kızılcıklar ≤ %2):** Kızılcıklar kayıtlarında öbür partiler arka planda duyuluyor (arka plan oranı 0,28–0,48; temiz Bisiklet 0,16). Ölçer bu seslere kayıyor (ölçer belirsizliği Alto 11 c, Bas 24–28 c, Soprano 235–261 c; Bisiklet 2 c). Denemeler: (1) birim puanlaması ve merkez perde, %35,8 → %27,6 (Soprano); (2) aykırı ölçüm atma; (3) ±40 toleransı, Soprano yine %26,8. Gereken: arka plansız parti kayıtları (`docs/SONRAKI-ADIMLAR.md` 1).
-
-## İş dağılımı (§1)
-
-- A — puanlama (ana oturum): `Scoring.kt`, `Pitch*.kt`, `Yin.kt`, OMR bağ çıktısı, tolerans ayarı, `PUANLAMA.md`.
-- B — "çok yavaş" (alt ajan, worktree): tempo haritası, oynatma, zaman esnetme, `Library.importAligned`, tempo göstergesi.
-- C — Eşliksiz söyle (alt ajan, worktree): söyleme ekranı ve oturum akışı, hoparlör bayrağı (K-024), `HOPARLOR.md`.
-- D — KVKK onayı + belgeler (alt ajan, worktree): web onay bileşeni, kılavuzlar, Yenilikler.
-
-## Aktif iş
-
-- Görev 4 kapandı: v2.5.222 yayımlandı (https://github.com/iwillcodesomething/nota-uyumu/releases/tag/v2.5.222), web https://iwillcodesomething.github.io/nota-uyumu/. Açık kalan: Kızılcıklar haksız ceza (ENGEL), `docs/SONRAKI-ADIMLAR.md`.
-
-## Oturum başlangıcı (her yeni oturumda)
-
-1. Skill'ler: `SessionStart` hook'u `scripts/skills_kur.sh`'i çalıştırır (`.claude/settings.json`). Hook çalışmadıysa elle çalıştır. Skill'ler `.claude/skills/` altındadır (git dışı); Skill aracında görünmüyorsa `SKILL.md`'yi Read ile okuyup uygula.
-2. Gerçek test dosyaları: `testdata-ozel/` (git dışı, **asla commit edilmez**). Bulut oturumu yeniden başlarsa bu klasör boş olur; Ekrem'in yüklediği PDF'ler `/root/.claude/uploads/<oturum>/` altındadır, `testdata-ozel/<ad>.pdf` olarak kopyala (dosya adındaki `xxxxxxxx-` önekini at). Doğru notalar `testdata-ozel/dogru/*.txt` (kaybolursa `docs/GERCEK-TEST-SONUCLARI.md`'deki kapsamla yeniden yazılmalı).
-2b. Gerçek ses kayıtları (Ek görev 3): `testdata-ozel/ses/` (git dışı). Oturum yeniden başlarsa `/root/.claude/uploads/31fa8276-c72a-5873-aaf7-767fae8e3ac6/` altındaki `*.wav, *.m4a, *.mp3` dosyalarını, adlarındaki `xxxxxxxx-` önekini atarak oraya kopyala. Orada da yoksa Ekrem'den yeniden yüklemesini iste. Doğrulama: `testdata-ozel/ses/manifest.json` SHA-256 (`python3 scripts/ses_envanteri.py` yeniden üretir; karşılaştırma için önce eskisini sakla).
-3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
-4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
 ## Görev 3 ölçüm tablosu (otomatik, son durum)
 
