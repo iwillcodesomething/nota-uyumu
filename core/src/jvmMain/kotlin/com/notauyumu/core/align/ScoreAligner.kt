@@ -799,7 +799,7 @@ object ScoreAligner {
     @JvmStatic var capaDinleyici: ((List<Pair<Double, Double>>, List<Pair<Double, Double>>) -> Unit)? = null
 
     /** G6 T7: başka bir notanın (aynı perde ya da oktav pes) beklenen başlangıcına daha yakın tepe çapa olmaz ([refineOnsets]). */
-    @JvmStatic var tepeSahibi = true
+    @JvmStatic var tepeSahibi = false // G6: varsayılan kapalı — hata yakalama %98,8 → %98,6, payla %99,1 → %98,8 geriletiyordu (TEPE_SAHIBI=1 açar)
 
     /** Aynı perdeli bitişik notanın devamında çapa için en küçük başlangıç olasılığı (G5 T7; ölçümle seçilir). */
     @JvmStatic var ayniPerdeTepe = 0.75f
