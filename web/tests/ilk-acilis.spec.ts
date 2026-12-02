@@ -165,7 +165,7 @@ test.describe('kayıtlı parti', () => {
       await page.getByRole('button', { name: /Test Korali/ }).click()
       await expect(page.getByRole('radio', { name: 'Bas' })).toHaveAttribute('aria-checked', 'true')
       // Kompakt seçici: seçili partinin aralığı tek satırda
-      await expect(page.locator('#parti-bilgi')).toContainText('nota')
+      await expect(page.locator('#pbilgi')).toContainText('nota')
       await page.getByRole('radio', { name: 'Soprano' }).click()
       await page.locator('#geri').click()
       await page.getByRole('button', { name: /Test Korali/ }).click()

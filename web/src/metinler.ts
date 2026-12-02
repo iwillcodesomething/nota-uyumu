@@ -115,7 +115,7 @@ export const M = {
     lisansOkunamadi: 'Lisans metni okunamadı. İnternete bağlanınca yeniden dene.',
   },
   /** Görev 6 D2: partiyi hatırlama */
-  parti: {
+  partiSecimi: {
     soru: 'Partin ne?',
     aciklama: "Her eser bu partiyle açılır. Sonra Ayarlar'dan değiştirebilirsin.",
     ayarAciklama: 'Her eser bu partiyle açılır. Eserde başka bir partiyi seçersen o eser onunla açılır.',

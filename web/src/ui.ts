@@ -91,7 +91,7 @@ function odakSecicisi(): string | null {
   const el = document.activeElement as HTMLElement | null
   if (!el || !app().contains(el)) return null
   if (el.id) return '#' + CSS.escape(el.id)
-  for (const a of ['parti', 'tol', 'sira', 'id']) {
+  for (const a of ['ses', 'tol', 'sira', 'id']) {
     const v = el.dataset[a]
     if (v !== undefined) return `[data-${a}="${CSS.escape(v)}"]`
   }
@@ -161,21 +161,21 @@ function partiSorulmadi(): boolean {
   const k = kayitliParti()
   return k !== BILMIYORUM && !partiKodlari().includes(k ?? '')
 }
-const partiAdi = (kod: string | null) => (kod && M.parti.adlar[kod]) || M.parti.bilmiyorum
+const partiAdi = (kod: string | null) => (kod && M.partiSecimi.adlar[kod]) || M.partiSecimi.bilmiyorum
 
 /** Parti seçenekleri: dokununca seçilen düğmeler (soru penceresi) ya da radyo grubu (Ayarlar). */
 function partiIzgarasi(secili: string | null, radyo: boolean): string {
   const kodlar = [...partiKodlari(), BILMIYORUM]
-  return `<div class="parti-izgara" ${radyo ? `role="radiogroup" aria-labelledby="ayar-parti"` : ''}>${kodlar.map((k) => radyo
-    ? `<button class="dugme ikincil parti-sec${k === BILMIYORUM ? ' genis' : ''}" role="radio" aria-checked="${k === secili}" tabindex="${k === secili || (!secili && k === kodlar[0]) ? 0 : -1}" data-parti-kod="${k}"><span class="tik" aria-hidden="true"></span>${partiAdi(k)}</button>`
-    : `<button class="dugme ikincil parti-sec${k === BILMIYORUM ? ' genis' : ''}" data-parti-kod="${k}">${partiAdi(k)}</button>`).join('')}</div>`
+  return `<div class="secenek-izgara" ${radyo ? `role="radiogroup" aria-labelledby="ayar-parti"` : ''}>${kodlar.map((k) => radyo
+    ? `<button class="dugme ikincil secenek${k === BILMIYORUM ? ' genis' : ''}" role="radio" aria-checked="${k === secili}" tabindex="${k === secili || (!secili && k === kodlar[0]) ? 0 : -1}" data-kod="${k}"><span class="tik" aria-hidden="true"></span>${partiAdi(k)}</button>`
+    : `<button class="dugme ikincil secenek${k === BILMIYORUM ? ' genis' : ''}" data-kod="${k}">${partiAdi(k)}</button>`).join('')}</div>`
 }
 
 /** KVKK onay penceresine eklenen parti sorusu: partiye dokunmak hem partiyi kaydeder hem onaydır (tek dokunuş). */
 function partiEki(): OnayEki {
   return {
-    html: `<h3 id="parti-soru">${M.parti.soru}</h3><p class="alt">${M.parti.aciklama}</p>${partiIzgarasi(null, false)}<p class="alt">${M.parti.onayNotu}</p>`,
-    bagla: (d, onayla) => d.querySelectorAll<HTMLButtonElement>('[data-parti-kod]').forEach((b) => b.addEventListener('click', () => { partiKaydet(b.dataset.partiKod!); onayla() })),
+    html: `<h3 id="psoru">${M.partiSecimi.soru}</h3><p class="alt">${M.partiSecimi.aciklama}</p>${partiIzgarasi(null, false)}<p class="alt">${M.partiSecimi.onayNotu}</p>`,
+    bagla: (d, onayla) => d.querySelectorAll<HTMLButtonElement>('[data-kod]').forEach((b) => b.addEventListener('click', () => { partiKaydet(b.dataset.kod!); onayla() })),
   }
 }
 
@@ -183,14 +183,14 @@ function partiEki(): OnayEki {
 function partiSor(): Promise<void> {
   return new Promise((coz) => {
     const d = document.createElement('dialog')
-    d.id = 'parti-sorusu'
-    d.setAttribute('aria-labelledby', 'parti-soru')
-    d.innerHTML = `<h2 id="parti-soru" tabindex="-1">${M.parti.soru}</h2><p class="alt">${M.parti.aciklama}</p>${partiIzgarasi(null, false)}`
+    d.id = 'psorusu'
+    d.setAttribute('aria-labelledby', 'psoru')
+    d.innerHTML = `<h2 id="psoru" tabindex="-1">${M.partiSecimi.soru}</h2><p class="alt">${M.partiSecimi.aciklama}</p>${partiIzgarasi(null, false)}`
     document.body.appendChild(d)
     d.addEventListener('close', () => { d.remove(); coz() })
-    d.querySelectorAll<HTMLButtonElement>('[data-parti-kod]').forEach((b) => b.addEventListener('click', () => { partiKaydet(b.dataset.partiKod!); d.close() }))
+    d.querySelectorAll<HTMLButtonElement>('[data-kod]').forEach((b) => b.addEventListener('click', () => { partiKaydet(b.dataset.kod!); d.close() }))
     d.showModal()
-    d.querySelector<HTMLElement>('#parti-soru')!.focus()
+    d.querySelector<HTMLElement>('#psoru')!.focus()
   })
 }
 
@@ -211,11 +211,11 @@ function acilacakParti(sesler: Ozet['partiler'], sonParti: string | null): { id:
 function partiYokSor(s: Secim) {
   const sesler = s.ozet.partiler.filter((p) => !p.eslik)
   const d = document.createElement('dialog')
-  d.id = 'parti-yok'
-  d.setAttribute('aria-labelledby', 'parti-yok-baslik')
-  d.setAttribute('aria-describedby', 'parti-yok-metni')
-  d.innerHTML = `<h2 id="parti-yok-baslik" tabindex="-1">${M.parti.yokBaslik}</h2><p id="parti-yok-metni">${M.parti.yok(esc(partiAdi(kayitliParti())))}</p>
-    <div class="parti-izgara">${sesler.map((p) => `<button class="dugme ikincil parti-sec" data-id="${esc(p.id)}">${esc(p.ad)}</button>`).join('')}</div>
+  d.id = 'pyok'
+  d.setAttribute('aria-labelledby', 'pyok-baslik')
+  d.setAttribute('aria-describedby', 'pyok-metni')
+  d.innerHTML = `<h2 id="pyok-baslik" tabindex="-1">${M.partiSecimi.yokBaslik}</h2><p id="pyok-metni">${M.partiSecimi.yok(esc(partiAdi(kayitliParti())))}</p>
+    <div class="secenek-izgara">${sesler.map((p) => `<button class="dugme ikincil secenek" data-id="${esc(p.id)}">${esc(p.ad)}</button>`).join('')}</div>
     <form method="dialog"><button class="dugme yalin tam">${M.genel.kapat}</button></form>`
   document.body.appendChild(d)
   d.addEventListener('close', () => d.remove())
@@ -224,7 +224,7 @@ function partiYokSor(s: Secim) {
     s.parti = b.dataset.id!; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani()
   }))
   d.showModal()
-  d.querySelector<HTMLElement>('#parti-yok-baslik')!.focus()
+  d.querySelector<HTMLElement>('#pyok-baslik')!.focus()
 }
 
 // ------------------------------------------------------------------ kitaplık
@@ -335,9 +335,9 @@ async function ayarlarEkrani() {
     <div class="ust"><button class="geri" id="geri" aria-label="${A.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${A.baslik}</h1>
     <h2 class="ara" id="ayar-parti">${A.partin}</h2>
-    <p class="alt">${M.parti.ayarAciklama}</p>
+    <p class="alt">${M.partiSecimi.ayarAciklama}</p>
     ${partiIzgarasi(kayitliParti(), true)}
-    ${kayitliParti() === BILMIYORUM ? `<p class="alt">${M.parti.bilmiyorumNot}</p>` : ''}
+    ${kayitliParti() === BILMIYORUM ? `<p class="alt">${M.partiSecimi.bilmiyorumNot}</p>` : ''}
     <h2 class="ara">${A.yardim}</h2>
     <details>
       <summary>${K.nasilAcarim}</summary>
@@ -351,8 +351,8 @@ async function ayarlarEkrani() {
     <p class="gizlilik">${K.surum(__SURUM__)} <a href="#" id="yenilikler">${K.yenilikler}</a>, <a href="#" id="sorun">${K.sorunBildir}</a></p>
   `)
   on('#geri', 'click', () => void kitaplik())
-  const secenekler = [...app().querySelectorAll<HTMLButtonElement>('[data-parti-kod]')]
-  const sec = (b: HTMLButtonElement) => { partiKaydet(b.dataset.partiKod!); bildir(M.parti.kaydedildi(partiAdi(b.dataset.partiKod!))); void ayarlarEkrani() }
+  const secenekler = [...app().querySelectorAll<HTMLButtonElement>('[data-kod]')]
+  const sec = (b: HTMLButtonElement) => { partiKaydet(b.dataset.kod!); bildir(M.partiSecimi.kaydedildi(partiAdi(b.dataset.kod!))); void ayarlarEkrani() }
   secenekler.forEach((b, i) => {
     b.addEventListener('click', () => sec(b))
     // Radyo grubu: oklarla seçim değişir, grup tek Tab durağıdır
@@ -472,6 +472,7 @@ async function eserEkrani() {
   const tumu = s.ilk === 1 && s.son === o.olculer.length
   const F = M.form
   const form = JSON.parse(formOzeti(s.eser.nota, JSON.stringify(F.sablon))) as FormOzeti
+  const seciliParti = s.parti
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
@@ -486,15 +487,15 @@ async function eserEkrani() {
         <p class="alt">${F.aciklama}</p>
       </div>
     </section>` : ''}
-    <h2 class="ara" id="parti-baslik">${E.partin}</h2>
-    <div class="parti-secici" role="radiogroup" aria-labelledby="parti-baslik" aria-describedby="parti-bilgi">
-      ${o.partiler.filter((p) => !p.eslik).map((p) => `<button class="parti" role="radio" aria-checked="${p.id === s.parti}" tabindex="${p.id === s.parti ? 0 : -1}" data-parti="${esc(p.id)}"><span class="tik" aria-hidden="true"></span>${esc(p.ad)}</button>`).join('')}
+    <h2 class="ara" id="pbaslik">${E.partin}</h2>
+    <div class="ses-secici" role="radiogroup" aria-labelledby="pbaslik" aria-describedby="pbilgi">
+      ${o.partiler.filter((p) => !p.eslik).map((p) => `<button class="ses-sec" role="radio" aria-checked="${p.id === seciliParti}" tabindex="${p.id === seciliParti ? 0 : -1}" data-ses="${esc(p.id)}"><span class="tik" aria-hidden="true"></span>${esc(p.ad)}</button>`).join('')}
     </div>
     ${(() => {
       // Görev 6 D2: parti kartları kompakt seçiciye döndü; seçili partinin aralığı ve en iyi sonucu tek satırda
       const p = o.partiler.find((x) => x.id === s.parti)
       const r = rekor[s.eser.id + '|' + s.parti]
-      return p ? `<p class="alt" id="parti-bilgi">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}${r !== undefined ? `, ${E.enIyi} <span style="color:${renk(r)}">%${Math.round(r * 100)}</span>` : ''}</p>` : ''
+      return p ? `<p class="alt" id="pbilgi">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}${r !== undefined ? `, ${E.enIyi} <span style="color:${renk(r)}">%${Math.round(r * 100)}</span>` : ''}</p>` : ''
     })()}
     <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
@@ -547,16 +548,16 @@ async function eserEkrani() {
     await db.eserSil(s.eser.id); secim = null; bildir(E.silindi); await kitaplik()
   })
   const partiSec = (id: string) => { s.parti = id; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani() }
-  const partiDugmeleri = [...app().querySelectorAll<HTMLButtonElement>('.parti')]
+  const partiDugmeleri = [...app().querySelectorAll<HTMLButtonElement>('.ses-sec')]
   partiDugmeleri.forEach((b, i) => {
-    b.addEventListener('click', () => partiSec(b.dataset.parti!))
+    b.addEventListener('click', () => partiSec(b.dataset.ses!))
     // Radyo grubu: oklarla parti değişir (WAI-ARIA radio group); grup tek Tab durağıdır
     b.addEventListener('keydown', (e) => {
       const yon = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
       if (!yon) return
       e.preventDefault()
       const sonraki = partiDugmeleri[(i + yon + partiDugmeleri.length) % partiDugmeleri.length]
-      sonraki.focus(); partiSec(sonraki.dataset.parti!)
+      sonraki.focus(); partiSec(sonraki.dataset.ses!)
     })
   })
   const aralik = (id: string, fn: (v: number) => void) => on(id, 'change', (e) => { fn(Number((e.target as HTMLInputElement).value)); ayarKaydet(); void eserEkrani() })
