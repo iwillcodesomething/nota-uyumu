@@ -91,6 +91,33 @@ export async function yaz(anahtar: string, deger: unknown): Promise<void> {
   try { await istek((await depo('kv', 'readwrite')).put(deger, anahtar)) } catch { /* özel pencere vb. */ }
 }
 
+/**
+ * GOREV-6 D5: kayıtlı veri biçiminin sürümü (kv deposunda 'veriSurumu'). IndexedDB şeması (sürüm 1) değişmedi; şemayı
+ * yükseltmek, eski sürümün açık kalmış bir sekmesi varken yeni sekmeyi bekletirdi.
+ * - 2 (v2.x, anahtar yok): 'eserler' (EserKaydi), kv: 'ayarlar' (ayarSurumu ile), 'en-iyi', 'son-parti|<eser>', 'gorulenSurum'.
+ * - 3 (v3.0): aynı kayıtlar, ayrıca 'veriSurumu' = 3. Taşıma eksik alanlı eser kaydını onarır (liste sıralanırken
+ *   açılış takılmasın); hiçbir eseri, sonucu ya da ayarı silmez. Daha yeni sürümün verisine dokunulmaz.
+ */
+export const VERI_SURUMU = 3
+
+export async function veriyiTasi(): Promise<{ onceki: number; sonraki: number }> {
+  let onceki = await oku<number | null>('veriSurumu', null)
+  const ham = await istek((await depo('eserler', 'readonly')).getAll() as IDBRequest<Array<Partial<EserKaydi>>>)
+  if (onceki === null) onceki = ham.length > 0 || (await oku<unknown>('ayarlar', null)) !== null ? 2 : 0
+  if (onceki >= VERI_SURUMU) return { onceki, sonraki: onceki }
+  for (const e of ham) {
+    if (typeof e.id !== 'string') continue
+    const onarim: Partial<EserKaydi> = {}
+    if (typeof e.baslik !== 'string') onarim.baslik = e.id.split('/').pop() ?? e.id
+    if (typeof e.eklenme !== 'number') onarim.eklenme = 0
+    if (!Array.isArray(e.sesGruplari)) onarim.sesGruplari = []
+    if (typeof e.paketBaslik !== 'string') onarim.paketBaslik = ''
+    if (Object.keys(onarim).length) await eserKaydet({ ...e, ...onarim } as EserKaydi)
+  }
+  await yaz('veriSurumu', VERI_SURUMU)
+  return { onceki, sonraki: VERI_SURUMU }
+}
+
 /** Kalıcı depolama iste: tarayıcı yer darlığında eserleri silmesin. */
 export async function kaliciDepolamaIste(): Promise<void> {
   try { await navigator.storage?.persist?.() } catch { /* desteklenmiyor */ }

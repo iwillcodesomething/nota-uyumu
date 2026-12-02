@@ -126,6 +126,21 @@ export const M = {
     sesGirmez: 'Ses kaydın bu rapora girmez.',
     paylas: 'Paylaş',
     panoya: `Rapor panoya kopyalandı. WhatsApp'a yapıştırabilirsin.`,
+    hataGunlugu: 'Hata günlüğü:',
+  },
+  /** GOREV-6 D5: önceki açılışta yakalanmamış hata olduysa bir kez sorulur. */
+  cokme: {
+    baslik: 'Uygulama kapandı',
+    soru: 'Uygulama beklenmedik şekilde kapandı. Hata raporunu paylaşmak ister misin?',
+    aciklama: 'Rapor bu telefonda hazırlanır ve yalnız sen gönderirsen gider. Ses kaydın ve notaların rapora girmez.',
+    paylas: 'Raporu paylaş',
+    simdiDegil: 'Şimdi değil',
+  },
+  /** GOREV-6 D5: çalışma sırasında dışarıdan gelen kesintiler. */
+  kesinti: {
+    kulaklik: "Kulaklık çıkınca çalma durdu. Kulaklığı takıp yeniden başlat ya da Eşliksiz söyle'yi seç.",
+    arama: 'Arama ya da başka bir uygulama sesi aldığı için çalışma durdu. Yeniden başlatabilirsin.',
+    gizlendi: 'Uygulamadan çıkıldığı için çalışma durdu. Yeniden başlatabilirsin.',
   },
   paket: {
     acildi: (baslik: string, sayi: number) => (sayi === 1 ? `${baslik} açıldı.` : `${baslik} açıldı: ${sayi} eser.`),

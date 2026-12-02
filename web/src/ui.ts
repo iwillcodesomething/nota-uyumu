@@ -8,6 +8,8 @@ import { MikrofonIzniYok, Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 import { M, olcuAraligi } from './metinler'
 import { onayGeriAl, onayIste, onayVar } from './onay'
+import { bekleyenCokme, cokmeSoruldu, gunlukSatirlari } from './hata'
+import { kesintiIzle } from './kesinti'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -236,6 +238,7 @@ function sorunRaporu(eserSayisi: number): string {
     R.tarayici(navigator.userAgent),
     R.ekran(document.body.dataset.ekran ?? '?', innerWidth, innerHeight, eserSayisi, standalone()),
     '', R.sonIletiler, ...(sonIletiler.length ? sonIletiler.map((m) => '- ' + m) : [R.yok]),
+    ...(gunlukSatirlari().length ? ['', R.hataGunlugu, ...gunlukSatirlari()] : []),
     '', R.neYapiyordun,
   ].join('\n')
 }
@@ -243,12 +246,35 @@ function sorunRaporu(eserSayisi: number): string {
 async function sorunBildir(eserSayisi: number) {
   const metin = sorunRaporu(eserSayisi)
   const d = metinPenceresi(M.rapor.baslik, metin, `<p class="alt">${M.rapor.sesGirmez}</p><button class="dugme birincil tam" id="rapor-paylas">${M.rapor.paylas}</button>`)
-  d.querySelector('#rapor-paylas')!.addEventListener('click', async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: M.rapor.paylasimBasligi, text: metin })
-      else { await navigator.clipboard.writeText(metin); bildir(M.rapor.panoya) }
-    } catch { /* kullanıcı paylaşımı kapattı */ }
+  d.querySelector('#rapor-paylas')!.addEventListener('click', () => void raporuPaylas(metin))
+}
+
+/** Paylaşım sayfası (WhatsApp, e-posta); yoksa panoya. Ağ çağrısı yok. */
+async function raporuPaylas(metin: string) {
+  try {
+    if (navigator.share) await navigator.share({ title: M.rapor.paylasimBasligi, text: metin })
+    else { await navigator.clipboard.writeText(metin); bildir(M.rapor.panoya) }
+  } catch { /* kullanıcı paylaşımı kapattı */ }
+}
+
+/** GOREV-6 D5: önceki açılışta yakalanmamış hata olduysa bir kez sorulur. */
+async function cokmeSorusu() {
+  if (!bekleyenCokme()) return
+  const eserSayisi = (await db.eserler().catch(() => [])).length
+  const C = M.cokme
+  const d = document.createElement('dialog')
+  d.setAttribute('aria-labelledby', 'cokme-baslik')
+  d.innerHTML = `<h2 id="cokme-baslik">${C.baslik}</h2><p>${C.soru}</p><p class="alt">${C.aciklama}</p>
+    <button class="dugme birincil tam" id="cokme-paylas">${C.paylas}</button>
+    <form method="dialog"><button class="dugme ikincil tam" id="cokme-hayir">${C.simdiDegil}</button></form>`
+  document.body.appendChild(d)
+  d.addEventListener('close', () => { cokmeSoruldu(); d.remove() })
+  d.querySelector('#cokme-paylas')!.addEventListener('click', () => {
+    const metin = sorunRaporu(eserSayisi)
+    cokmeSoruldu(); d.close()
+    void raporuPaylas(metin)
   })
+  d.showModal()
 }
 
 export async function paketYukle(f: File) {
@@ -599,6 +625,14 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       : (e as Error).message || M.calisma.baslatilamadi)
     return eserEkrani()
   }
+  // GOREV-6 D5: kulaklık çıkması, arama ya da başka uygulamanın sesi, uygulamadan çıkma: çalışma durur, ne olduğu yazar
+  const kesintiBirak = kesintiIzle(await sesHazirla(), { kulaklikIzlensin: dinle || yol === 'kulaklik' }, (n) => {
+    if (bitirildi || oturum !== yeni) return
+    bitirildi = true
+    yeni.durdur(); oturum = null
+    bildir(n === 'kulaklik' ? M.kesinti.kulaklik : n === 'arama' ? M.kesinti.arama : M.kesinti.gizlendi)
+    void eserEkrani()
+  })
   ;(window as unknown as { __nuTestBasladi?: (b: unknown) => void }).__nuTestBasladi?.({
     t0: yeni.baslangicZamani, kayma: calisma.oynatmaKaymasi, notalar: Array.from(notalar), dinle,
     esliksizSessizlik: esliksiz ? calisma.esliksizSessizlik : null,
@@ -646,6 +680,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   function bitir(elle: boolean) {
     if (bitirildi) return
     bitirildi = true
+    kesintiBirak()
     const son = yeni.eserZamani()
     yeni.durdur(); oturum = null
     if (dinle) return void eserEkrani()
@@ -823,6 +858,8 @@ function sonucEkrani() {
 // ------------------------------------------------------------------ başlangıç
 
 export async function baslat() {
+  // GOREV-6 D5: v2.x verisi v3 biçimine (depolama kapalıysa kitaplık ne yapılacağını yazar)
+  await db.veriyiTasi().catch(() => undefined)
   const kayitli = await db.oku<Partial<Ayarlar>>('ayarlar', {})
   if ((kayitli.ayarSurumu ?? 1) < 2) delete kayitli.oktavAffet // K-018: oktav varsayılanı artık "hata"
   // Görev 4: tolerans seçenekleri ±25 (Normal) ve ±40 (Rahat); eski kayıttaki 20/35/50 yeni varsayılana döner
@@ -840,4 +877,5 @@ export async function baslat() {
     await db.yaz('gorulenSurum', __SURUM__)
     if (gorulen !== null || eserVardi) yenilikleriGoster()
   }
+  await cokmeSorusu()
 }
