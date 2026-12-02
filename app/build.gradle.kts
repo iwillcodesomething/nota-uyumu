@@ -14,8 +14,8 @@ android {
         applicationId = "com.notauyumu.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 260
-        versionName = "2.6.0"
+        versionCode = 300
+        versionName = "3.0.0"
         // Yalnızca telefon işlemcileri (ONNX Runtime yerel kitaplıkları APK boyutunu büyütür)
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -105,6 +105,9 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")
+    // Görev 6 D3: ilk sese dokunuş sayımı (IlkSesTest)
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
 
 tasks.withType<Test>().configureEach {

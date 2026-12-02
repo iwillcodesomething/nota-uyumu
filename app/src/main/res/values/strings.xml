@@ -123,6 +123,7 @@
     <string name="gecikmeyi_olc">Gecikmeyi ölç</string>
     <string name="kulaklik_ipucu">Kablolu kulaklıkla mikrofon yalnız seni duyar; ölçüm daha doğru olur.</string>
     <string name="dinle">Dinle</string>
+    <string name="hazirlaniyor">Hazırlanıyor</string>
     <string name="soyle">Söyle</string>
     <string name="silme_baslik">Eser silinsin mi?</string>
     <string name="silme_metni">\"%1$s\" ve en iyi sonuçların bu telefondan silinir.</string>
@@ -209,7 +210,7 @@
     <string name="hukum_oturuyor">Yerine oturuyor.</string>
     <string name="hukum_zaman_ver">Bu bölüme biraz daha zaman ver.</string>
     <string name="en_iyi_sonucun">Bu partideki en iyi sonucun.</string>
-    <string name="hoparlor_degerlendirilemedi">Hoparlör yüzünden notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı. Tam değerlendirme için kulaklık tak.</string>
+    <string name="hoparlor_degerlendirilemedi">Arka planda başka sesler duyulduğu için notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.</string>
     <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
     <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
     <string name="bu_bolumu_calis">Bu bölümü çalış</string>
@@ -446,5 +447,48 @@
     <string name="form_sorun_coda_once">Coda (%1$s. ölçü), Coda\'ya git işaretinden sonra gelmeli.</string>
     <string name="form_sorun_donus_yok">%1$s. ölçüdeki Coda\'ya git ya da Fine yalnız D.S. ya da D.C. ile çalışır. Dönüş işaretini ekle ya da bunu kaldır.</string>
     <string name="form_sorun_segno_sonra">Segno (%1$s. ölçü), D.S.\'den önce gelmeli.</string>
+
+    <!-- Görev 6 D1–D3: korist ve hazırlayan modları, partiyi hatırlama, ilk açılış -->
+    <string name="gruptan_gelen_eseri_ac">Gruptan gelen eseri aç</string>
+    <string name="ayarlar">Ayarlar</string>
+    <string name="gizlilik_kisa">Kaydın telefonundan çıkmaz.</string>
+    <string name="gizlilik_bag">Gizlilik</string>
+    <string name="parti_soru">Partin ne?</string>
+    <string name="parti_aciklama">Her eser bu partiyle açılır. Sonra Ayarlar\'dan değiştirebilirsin.</string>
+    <string name="parti_ayar_aciklama">Her eser bu partiyle açılır. Eserde başka bir partiyi seçersen o eser onunla açılır.</string>
+    <string name="parti_S1">Soprano 1</string>
+    <string name="parti_S2">Soprano 2</string>
+    <string name="parti_A1">Alto 1</string>
+    <string name="parti_A2">Alto 2</string>
+    <string name="parti_T1">Tenor 1</string>
+    <string name="parti_T2">Tenor 2</string>
+    <string name="parti_B1">Bas 1</string>
+    <string name="parti_B2">Bas 2</string>
+    <string name="parti_bilmiyorum">Bilmiyorum</string>
+    <string name="parti_bilmiyorum_not">Her eser ilk partiyle açılır; eserde istediğin partiyi seçersin.</string>
+    <string name="parti_yok_baslik">Hangi partiyi çalışacaksın?</string>
+    <string name="parti_yok_metni">Bu eserde %1$s partisi yok. Çalışacağın partiyi seç; bu eser bir dahaki sefere onunla açılır.</string>
+    <string name="parti_kaydedildi">Partin %1$s olarak kaydedildi.</string>
+    <string name="parti_secili">%1$s, seçili</string>
+    <string name="hazirlayan_benim">Eser hazırlayan benim</string>
+    <string name="hazirlayan_aciklama">Şef ya da eseri hazırlayan kişi için. PDF ya da fotoğraftan nota okuma, ses kaydından parti çıkarma, kayıtla eşleştirme, düzeltme ve Koro Paketi hazırlama araçlarını açar.</string>
+    <string name="korist_pdf_uyari">Bu dosya bir PDF ya da fotoğraf. Notadan eser hazırlamak için Ayarlar\'da Eser hazırlayan benim\'i aç.</string>
+    <string name="rehber_baslik">Eserini aç</string>
+    <string name="rehber_metin">Koro grubundan gelen eser dosyasını iki adımda açarsın.</string>
+    <string name="rehber_adim1">1. Koro grubundaki eser dosyasına dokun.</string>
+    <string name="rehber_adim2">2. Açılan listede Nota Uyumu\'nu seç. Eser hemen açılır, partin seçili gelir.</string>
+    <string name="rehber_grup">Koro grubu</string>
+    <string name="rehber_sef">Şef</string>
+    <string name="rehber_dosya">Isınma Korali.notauyumu</string>
+    <string name="rehber_dosya_alt">Koro Paketi, 18 KB</string>
+    <string name="rehber_mesaj">Bu haftanın eseri.</string>
+    <string name="rehber_birlikte_ac">Birlikte aç</string>
+    <string name="rehber_dosyalar">Dosyalar</string>
+    <string name="ornek_eserle_dene">Örnek eserle dene</string>
+    <string name="ayar_yardim">Yardım</string>
+    <string name="ayar_gizlilik">Gizlilik</string>
+    <string name="ayar_hakkinda">Hakkında</string>
+    <string name="ayar_surum">Sürüm %1$s</string>
+    <string name="lisanslar_yenilikler">Lisanslar, yenilikler, sorun bildir</string>
 
 </resources>

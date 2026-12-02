@@ -1,2 +1,2 @@
 // Kotlin/JS çekirdeği (core/src/jsMain). `./gradlew :core:webCekirdek` ile src/cekirdek altına üretilir.
-export { Calisma, DokunTempo, PerdeBulucu, gecikmeBipleri, gecikmeHesapla, kalibrasyonSinyali, esnet, paketBilgisi, notaOzeti, formOzeti, perdeAdi, notaYenidenYaz, cekirdekSurumu } from './cekirdek/nota-uyumu-core.mjs'
+export { Calisma, DokunTempo, PerdeBulucu, gecikmeBipleri, gecikmeHesapla, kalibrasyonSinyali, esnet, paketBilgisi, notaOzeti, formOzeti, perdeAdi, notaYenidenYaz, cekirdekSurumu, partiEsle, partiKodlari } from './cekirdek/nota-uyumu-core.mjs'

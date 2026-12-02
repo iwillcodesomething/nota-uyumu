@@ -185,7 +185,7 @@ def arayuz_metinleri():
     """(dosya, satır no, metin) — Android strings.xml ve web metin modülü."""
     out = []
     for f in dosyalar():
-        if re.match(r"app/src/main/res/values[^/]*/strings\.xml$", f):
+        if re.match(r"app/src/main/res/values[^/]*/strings[^/]*\.xml$", f):
             for i, s in enumerate((oku(f) or "").splitlines(), 1):
                 m = re.search(r"<string[^>]*>(.*)</string>", s)
                 if m:
@@ -257,6 +257,10 @@ def surec():
             hata("surec", "PROGRESS.md DoD tablosu docs/olcumler/son.json ile tutarsız (python3 scripts/durum_tablosu.py çalıştır)")
     else:
         hata("surec", "PROGRESS.md'de otomatik DoD tablosu işaretleri ya da docs/olcumler/son.json yok")
+    # Görev 6 §0.1: başta etkin görevin tablosu, eski görevler Tamamlandı'da özet
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts/test_durum_tablosu.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("surec", "durum tablosu testi başarısız (scripts/test_durum_tablosu.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
     # Küçük ve sık commit (UYUM #41): tek commit'te 40'tan fazla dosya uyarı (birleştirme commit'leri hariç)
     if taban := os.environ.get("UYUM_ESKI"):
         for h in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD").split():
@@ -268,6 +272,9 @@ def surec():
     if taban:
         for satir in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD", "--", "docs/olcumler/son.json").split():
             mesaj = git("log", "-1", "--format=%B", satir)
+            # Gönderilmiş bir commit'in mesajı düzeltilemez (geçmiş yeniden yazılmaz); önce → sonra notu ayrı dosyada
+            notlar = json.loads(oku("docs/olcumler/commit-notlari.json") or "{}")
+            mesaj += "\n" + next((v for k, v in notlar.items() if satir.startswith(k)), "")
             if "→" not in mesaj and "->" not in mesaj:
                 hata("surec", f"son.json'u değiştiren commit {satir[:7]} mesajında önce → sonra yok")
 
@@ -281,7 +288,9 @@ def iddia():
     kaynaklar = []
     for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/olcumler/arka-plan.json", "docs/olcumler/orijinal-tempo.json", "docs/olcumler/onlemler.json", "docs/olcumler/g4-puanlama.json", "docs/olcumler/guven.json", "docs/gercek-test-gecmisi.json",
               # Görev 5: her T maddesinin ölçüm dosyası (docs/olcumler/g5-*.json)
-              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json")))):
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json"))),
+              # Görev 6: alt ajan ölçüm dosyaları (docs/olcumler/g6-*.json)
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g6-*.json")))):
         try:
             kaynaklar.append(json.load(open(os.path.join(KOK, k), encoding="utf-8")))
         except FileNotFoundError:

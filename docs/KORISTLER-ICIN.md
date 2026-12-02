@@ -27,3 +27,61 @@ Söyledikten sonra *Sonucumu şefe gönder*, sonra grubu seç. Sadece sonuç kar
 Çalışırken bazı ölçüler gri görünebilir: kayıt orada notaya tam oturmamıştır, o ölçüler puanına katılmaz. Tekrarlar ve dönüşler eser sayfasında yazar; yanlış görürsen şefe söyle.
 
 Ses kaydın telefonundan çıkmaz.
+
+---
+
+# Kurulum ve güncelleme rehberi
+
+Bu bölüm yukarıdaki kısa mesajın ayrıntısı. Uygulamada da aynısı var: kitaplığın altında *Kurulum, güncelleme ve yardım*.
+`> Görsel yeri` ile başlayan satırlar Ekrem'in ekran görüntüsü ekleyeceği yerler; WhatsApp'a yapıştırırken bu satırları sil.
+
+*Uygulamayı yükle (Android)*
+1. Telefonda Chrome'u aç, https://github.com/iwillcodesomething/nota-uyumu/releases/latest adresine git.
+2. Sayfanın altındaki `NotaUyumu.apk` dosyasına dokun. Chrome dosyanın zararlı olabileceğini söylerse *Yine de indir*'e dokun.
+3. İndirme bitince *Aç*'a dokun. Telefon izin isterse aşağıda kendi telefonunun adımlarını izle, sonra *Yükle*'ye dokun.
+
+> Görsel yeri: GitHub sürüm sayfası, `NotaUyumu.apk` satırı işaretli (Chrome, telefon ekranı).
+
+*Bilinmeyen uygulama izni*
+Android, Play Store dışından gelen uygulamayı yüklemeden önce izin ister. İzni, APK'yı açtığın uygulamaya (Chrome ya da Dosyalarım) bir kez verirsin. Menü adları telefonun sürümüne göre biraz değişebilir.
+
+*Samsung (One UI)*
+1. APK'ya dokununca çıkan uyarıda *Ayarlar*'a dokun.
+2. *Bu kaynaktan izin ver* anahtarını aç, geri dön.
+3. *Yükle*'ye dokun.
+Uyarı çıkmazsa: *Ayarlar*, *Uygulamalar*, sağ üstteki üç nokta, *Özel erişim*, *Bilinmeyen uygulamaları yükle*, *Chrome*, *İzin ver*.
+One UI 6 ve sonrasında *Otomatik Engelleyici* açıksa yükleme engellenir. *Ayarlar*, *Güvenlik ve gizlilik*, *Otomatik Engelleyici*'den kapat; yükledikten sonra yeniden açabilirsin.
+
+> Görsel yeri (Samsung): "Bu kaynaktan izin ver" anahtarı.
+> Görsel yeri (Samsung): Otomatik Engelleyici ayarı.
+
+*Xiaomi, Redmi, POCO (HyperOS, MIUI)*
+1. APK'ya dokununca çıkan uyarıda *Ayarlar*'a dokun.
+2. *Bu kaynaktan izin ver* anahtarını aç, geri dön.
+3. *Yükle*'ye dokun. Güvenlik taraması ya da uyarı ekranı çıkarsa birkaç saniye bekle, sonra *Yükle*'ye ya da *Yine de yükle*'ye dokun.
+Uyarı çıkmazsa: *Ayarlar*, *Uygulamalar*, *Özel uygulama erişimi*, *Bilinmeyen uygulamaları yükle*, *Chrome*, *İzin ver*. Eski MIUI'de yol: *Ayarlar*, *Gizlilik koruması*, *Özel izinler*, *Bilinmeyen uygulamaları yükle*.
+
+> Görsel yeri (Xiaomi): "Bu kaynaktan izin ver" anahtarı.
+> Görsel yeri (Xiaomi): yükleme sırasındaki güvenlik taraması ya da uyarı ekranı.
+
+*Google Pixel*
+1. APK'ya dokununca çıkan uyarıda *Ayarlar*'a dokun.
+2. *Bu kaynaktan izin ver* anahtarını aç, geri dön.
+3. *Yükle*'ye dokun. Play Protect uyarı verirse *Ayrıntılar*'a, sonra *Yine de yükle*'ye dokun.
+Uyarı çıkmazsa: *Ayarlar*, *Uygulamalar*, *Özel uygulama erişimi*, *Bilinmeyen uygulamaları yükle*, *Chrome*, *İzin ver*.
+
+> Görsel yeri (Pixel): "Bu kaynaktan izin ver" anahtarı ve Play Protect uyarısı. Bu iki ekran Android emülatöründe de çekilebilir.
+
+*Güncelleme*
+Yeni sürüm çıkınca şef grupta haber verir. Uygulama kendi kendine güncelleme aramaz ve internete bağlanmaz.
+1. Yeni `NotaUyumu.apk` dosyasını yukarıdaki gibi indir ve aç.
+2. Telefon uygulamayı güncellemek isteyip istemediğini sorar: *Güncelle*'ye dokun.
+Yeni sürüm eskisinin üzerine kurulur. Eserlerin, sonuçların, ayarların ve partin yerinde kalır. Eski uygulamayı önce *kaldırma*: kaldırırsan telefondaki eserler ve sonuçlar da silinir.
+Kurulu sürüm uygulamadaki Yardım sayfasının başında ve Hakkında penceresinde yazar; *Yenilikler* o sürümde neyin değiştiğini anlatır.
+
+> Görsel yeri: "Bu uygulamayı güncellemek istiyor musun?" penceresi.
+
+*Bir şey ters giderse*
+Uygulama beklenmedik şekilde kapanırsa bir sonraki açılışta hata raporunu paylaşmak isteyip istemediğini sorar. *Raporu paylaş*'a dokunup WhatsApp'ta şefi ya da e-postayı seç. Raporda ses kaydın ve notaların yok; sürüm, telefon modeli ve son iletiler var. Aynı raporu istediğin zaman Hakkında penceresindeki *Sorun bildir* ile de hazırlayabilirsin.
+
+*iPhone*: uygulama yüklenmez, Safari'deki sayfa kullanılır (yukarıdaki iPhone adımları). Sayfa güncellemeyi kendisi alır; eserlerin ve sonuçların telefonda kalır.

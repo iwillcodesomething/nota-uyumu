@@ -66,6 +66,8 @@ fun App(vm: AppViewModel) {
         )
     }
 
+    CokmeSorusu(vm) // GOREV-6 D5: önceki açılışta çöktüyse bir kez sorar
+
     Surface(Modifier.fillMaxSize(), color = Palette.Ink) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             AnimatedContent(
@@ -84,6 +86,7 @@ fun App(vm: AppViewModel) {
                     Screen.Result -> ResultScreen(vm)
                     Screen.Edit -> EditScreen(vm)
                     Screen.Form -> FormScreen(vm)
+                    Screen.Ayarlar -> AyarlarScreen(vm)
                 }
             }
             if (vm.busy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).padding(top = 0.dp))

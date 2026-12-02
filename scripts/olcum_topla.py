@@ -13,7 +13,7 @@ Her ölçüt: {"deger", "hedef", "yon": "en_az"|"en_cok", "birim", "tolerans", "
 import argparse, datetime, json, os, subprocess, sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CIKTI = os.path.join(KOK, "testdata-ozel", "cikti")
+CIKTI = os.environ.get("SES_CIKTI") or os.path.join(KOK, "testdata-ozel", "cikti")
 OLCUM = os.path.join(KOK, "docs", "olcumler")
 
 
@@ -69,6 +69,22 @@ def topla():
                                            kayitlar={ad: k["tempoSicrama"] for ad, k in ts.items()}, rapor=True)
             o["tempo_sicrama_isaretsiz"] = olcut(sum(len(v) for v in kalan.values()), 0, "en_cok", "sıçrama", 0, "T7",
                                                  kayitlar={ad: v for ad, v in kalan.items() if v})
+            # G6 T7: hakemin sınıflaması (testdata-ozel/hakem/tempo-sicrama.json, git dışı). Ölçüt yalnız "hizalama hatası"
+            # sınıfını sayar; hakemin hiç görmediği (yeni) sıçrama da temkinle hizalama hatası sayılır. Gerçek müzikal değişim
+            # ve notada olmayan bölüm ayrı anahtarlarla raporlanır.
+            hk = hakem_sicrama()
+            if hk is not None:
+                sinif = {"hizalama": {}, "muzikal": {}, "notada_yok": {}}
+                for ad, k in ts.items():
+                    for c in k.get("tempoSicramalari", []):
+                        s = (hk.get(ad) or {}).get(c.split(" ")[0], {}).get("sinif", "hizalama")
+                        sinif.setdefault(s, {}).setdefault(ad, []).append(c)
+                say = {s: sum(len(v) for v in d.values()) for s, d in sinif.items()}
+                o["tempo_sicrama_hizalama_hatasi"] = olcut(say["hizalama"], 0, "en_cok", "sıçrama", 0, "G6-T7", kayitlar=sinif["hizalama"],
+                                                          siniflanmamis=sum(1 for ad, k in ts.items() for c in k.get("tempoSicramalari", [])
+                                                                            if c.split(" ")[0] not in (hk.get(ad) or {})))
+                o["tempo_sicrama_muzikal"] = olcut(say["muzikal"], 0, "en_cok", "sıçrama", 0, "G6-T7", kayitlar=sinif["muzikal"], rapor=True)
+                o["tempo_sicrama_notada_yok"] = olcut(say["notada_yok"], 0, "en_cok", "sıçrama", 0, "G6-T7", kayitlar=sinif["notada_yok"], rapor=True)
     p = oku("puan-gercek.json")
     if p:
         for k in p["kayitlar"]:
@@ -82,6 +98,9 @@ def topla():
         if any("belirsizlikStd" in k for k in arka):
             o["t1_std_en_kotu"] = olcut(round(max(k["belirsizlikStd"] for k in arka if "belirsizlikStd" in k), 1), 15, "en_cok", "c", 1.0, "G5-T1",
                                         kayitlar={k["kayit"]: k.get("belirsizlikStd") for k in arka})
+        if any(k.get("belirsizlikKucukStd") is not None for k in arka):  # Görev 6 T1: ±40/±60 c pencerede
+            o["t1_std_kucuk_en_kotu"] = olcut(round(max(k["belirsizlikKucukStd"] for k in arka if k.get("belirsizlikKucukStd") is not None), 1), 15, "en_cok", "c", 1.0, "G6-T1",
+                                              kayitlar={k["kayit"]: k.get("belirsizlikKucukStd") for k in arka})
         if any("haksizCeza" in k for k in arka):
             o["t1_haksiz_en_kotu"] = olcut(round(100 * max(k["haksizCeza"] for k in arka if "haksizCeza" in k), 1), 5, "en_cok", "%", 0.5, "G5-T1",
                                            kayitlar={k["kayit"]: round(100 * k["haksizCeza"], 1) for k in arka if "haksizCeza" in k})
@@ -96,6 +115,8 @@ def topla():
             y = sum(sn[t][0] for t in hata); n = sum(sn[t][1] for t in hata)
             o["hata_yakalama"] = olcut(round(100.0 * y / max(1, n), 1), 99, "en_az", "%", 0.5, "4",
                                        siniflar={t: f"{sn[t][0]}/{sn[t][1]}" for t in hata})
+        if "oktav" in sn:  # Görev 6 T2: oktav hatası yakalama ayrıca ≥ %98
+            o["oktav_yakalama"] = olcut(round(100.0 * sn["oktav"][0] / max(1, sn["oktav"][1]), 1), 98, "en_az", "%", 1.0, "G6-T2", n=sn["oktav"][1])
         if "hata≥90" in sn:  # ölçüm belirsizliği payıyla (PROGRESS: EKREM'İN KARARI GEREKİYOR, DoD 4 tanımı)
             v = sn["hata≥90"]
             o["hata_yakalama_payli"] = olcut(round(100.0 * v[0] / max(1, v[1]), 1), 99, "en_az", "%", 0.5, "4", n=v[1])
@@ -152,6 +173,15 @@ def topla():
         o["hizalama_guveni_cv_yanlis_guvenilir"] = olcut(round(100 * cv.get("yanlisGuvenilirOrani", 0), 2), 1, "en_cok", "%", 0.2, "T8",
                                                        n=g["n"]["yanlis"], gercek_yanlis=f"{gy.get('guvenilir', 0)}/{gy.get('n', 0)}")
     return o
+
+
+def hakem_sicrama():
+    """G6 T7: kayıt → {"a→b": {"sinif": ...}} (testdata-ozel/hakem/tempo-sicrama.json); yoksa None."""
+    p = os.path.join(KOK, "testdata-ozel", "hakem", "tempo-sicrama.json")
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding="utf-8") as f:
+        return json.load(f).get("kayitlar", {})
 
 
 def oku_docs(ad):

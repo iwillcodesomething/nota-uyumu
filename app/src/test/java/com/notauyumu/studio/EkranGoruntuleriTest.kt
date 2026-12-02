@@ -92,6 +92,10 @@ class EkranGoruntuleriTest {
         val vm = AppViewModel(app)
         rule.mainClock.autoAdvance = false
         rule.setContent { NotaUyumuTheme { App(vm) } }
+        // Görev 6 D3: yeni kurulumda önce "Partin ne?", sonra ilk açılış rehberli kitaplık
+        shot("0-ilk-parti")
+        rule.runOnUiThread { vm.partiSecildi("B1") }
+        bekle { !vm.korist.partiSorulmadi }
         shot("1-kitaplik")
         rule.runOnUiThread { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
         bekle { vm.screen == Screen.Piece }
@@ -103,6 +107,16 @@ class EkranGoruntuleriTest {
         rule.runOnUiThread { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
         bekle { vm.screen == Screen.Practice }
         shot("3-calisma")
+        // Görev 6 D1–D2: Ayarlar (parti, "Eser hazırlayan benim")
+        rule.runOnUiThread { vm.back() }
+        bekle { vm.screen != Screen.Practice }
+        rule.runOnUiThread { if (vm.screen == Screen.Result) vm.back(); vm.back(); vm.ayarlariAc() }
+        bekle { vm.screen == Screen.Ayarlar }
+        shot("5-ayarlar")
+        // Hazırlayan modunda kitaplık: bugünkü bütün araçlar
+        rule.runOnUiThread { vm.korist.hazirlayanAyarla(true); vm.back() }
+        bekle { vm.screen == Screen.Library }
+        shot("6-kitaplik-hazirlayan")
         File(dir, "dokunma-hedefleri-$on.txt").writeText(kucukHedefler.joinToString("\n"))
         org.junit.Assert.assertTrue("48 dp altı dokunma hedefleri:\n" + kucukHedefler.joinToString("\n"), kucukHedefler.isEmpty())
     }

@@ -137,3 +137,32 @@ export async function soyle(page: Page, yol: 'kulaklik' | 'esliksiz' = 'kulaklik
 export async function deneyselHoparlor(page: Page) {
   await page.addInitScript(() => { try { localStorage.setItem('nu-hoparlor-deneysel', '1') } catch { /* */ } })
 }
+
+/**
+ * GOREV-6 D6: telifsiz, sentetik uzun eser. 24 sayfalık bir koro notasına denk: 672 ölçü (sayfa başı 28), dört parti
+ * (Soprano, Alto, Tenor, Bas), 4/4, 100 vuruş/dk, her ölçüde dört dörtlük (yaklaşık 27 dakika, 10 752 nota). Perdeler
+ * basit bir gam döngüsünden üretilir; hiçbir esere dayanmaz.
+ */
+export function uzunNota(olcuSayisi = 672): string {
+  const sn = 0.6 // 100 vuruş/dk'da bir dörtlük
+  const olculer = Array.from({ length: olcuSayisi }, (_, i) => ({
+    etiket: String(i + 1), bas: i * 4 * sn, son: (i + 1) * 4 * sn, vuruslar: [0, 1, 2, 3].map((b) => (i * 4 + b) * sn), ceyrek: 4,
+  }))
+  const gam = [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2]
+  const parti = (id: string, ad: string, kok: number, kayma: number) => ({
+    id, ad, parti: ad,
+    notalar: Array.from({ length: olcuSayisi * 4 }, (_, k) => [kok + gam[(k + kayma) % gam.length], k * sn, sn, Math.floor(k / 4) + 1, k + 1]),
+  })
+  return JSON.stringify({
+    bicim: 'nota-uyumu-nota', surum: 1, baslik: 'Uzun Deneme', besteci: null, tempo: 100, kayittan: false, olculer,
+    partiler: [parti('s', 'Soprano', 67, 0), parti('a', 'Alto', 60, 3), parti('t', 'Tenor', 55, 5), parti('b', 'Bas', 43, 7)],
+  })
+}
+
+export function uzunPaket(): Buffer {
+  const manifest = {
+    bicim: 'nota-uyumu-koro-paketi', surum: 1, uygulama: 'test', olusturma: '2026-12-02T00:00:00Z', baslik: 'Uzun Deneme',
+    eserler: [{ id: 'uzun', baslik: 'Uzun Deneme', besteci: null, tempo: 100, sesGruplari: ['Soprano', 'Alto', 'Tenor', 'Bas'], nota: 'eserler/1/nota.json', musicxml: null, sesler: [], sayfalar: [] }],
+  }
+  return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(uzunNota()) }))
+}

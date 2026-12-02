@@ -98,18 +98,45 @@ G5 = [
     ("—", "Gerileme", "tam_olcum.sh yeşil; önceki hiçbir ölçüt gerilemedi", []),
 ]
 
+# Görev 6 (v3.0) DoD (docs/GOREV-6.md §4). Hedef farklıysa (anahtar, (yön, hedef)).
+G6 = [
+    ("T1", "Arka planlı kayıt", "±25 haksız ceza ≤ %5; belirsizlik ≤ 15 c; Bisiklet gerilemez",
+     [("t1_haksiz_en_kotu", None), ("t1_std_kucuk_en_kotu", None), ("t1_bisiklet_haksiz", None)]),
+    ("T2", "Hata yakalama", "≥ %99; oktav hatası yakalama ≥ %98", [("hata_yakalama", None), ("oktav_yakalama", None)]),
+    ("T7", "Tempo sıçraması", "Hizalama hatası sınıfında 0; müzikal değişimler ayrı raporlu",
+     [("tempo_sicrama_hizalama_hatasi", None)]),
+    ("T9", "Tempo", "≥ 150 başlangıç/kayıt; tek parti ve tutti: medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2",
+     [(k, None) for k in ("tempo_az_dogru_veri", "tempo_tek_medyan", "tempo_tek_p95", "tempo_tek_kacirma", "tempo_tutti_medyan", "tempo_tutti_p95", "tempo_tutti_kacirma")]),
+    ("T11", "Şarkı sözü", "Deneysel; doğruluk raporlu", [("hece_esleme", None)]),
+    ("D1", "Korist modu", "Varsayılan; hazırlayan araçları gizli; Android ve web", []),
+    ("D2", "Parti hatırlama", "İlk açılışta sorulur, her eserde seçili", []),
+    ("D3", "İlk ses", "Paketle yeni kurulumda ≤ 3 dokunuş (test)", []),
+    ("D4", "Kurulum ve güncelleme", "Rehber hazır; v2.6 → v3 güncellemesinde veri korunur (test)", []),
+    ("D5", "Dayanıklılık", "Hata yakalayıcı + 7 hata senaryosu testi; uygulama ayakta kalır", []),
+    ("D6", "Performans", "Soğuk açılış ≤ 2 sn, Dinle → ses ≤ 300 ms", []),
+    ("—tablo", "Durum tablosu", "Etkin görevin DoD'u otomatik", []),
+    ("—gerileme", "Gerileme", "tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi", []),
+    ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise 3.0.0: imzalı APK + web + Türkçe sürüm notu", []),
+]
+
+# Etkin görev: PROGRESS.md'nin başındaki tablo (<!-- DOD-BAS --> … <!-- DOD-SON -->) bunun DoD'udur. Kapanan görevler
+# docs/olcumler/gorev-ozetleri.json'a tek satır özet olarak yazılır ve "Tamamlandı" bölümüne iner (<!-- ESKI-BAS -->).
+AKTIF = {"ad": "Görev 6 (v3.0)", "liste": G6, "baslangic": "g6-baslangic.json", "baslangic_adi": "v2.6.246", "elle": "dod-elle-g6.json"}
+
 ADLAR.update({
     "t1_std_en_kotu": "Ölçer titremesi, arka planlı kayıtta en kötü", "t1_haksiz_en_kotu": "Haksız ceza ±25, arka planlı kayıtta en kötü",
     "t1_degerlendirilemeyen_en_kotu": "Değerlendirilemeyen nota, en kötü", "t1_bisiklet_haksiz": "Haksız ceza ±25, Bisiklet",
     "tempo_sicrama_tum": "Tempo sıçraması (bütün kayıtlar)", "jentends_tempo_sicrama": "Tempo sıçraması (J'entends)",
     "hizalama_guveni_cv_yanlis_guvenilir": "Yanlış hizalanıp güvenilir (çapraz doğrulama)", "hizalama_guveni_cv_kapsama": "Güvenilir ölçü (çapraz doğrulama)",
     "tempo_sicrama_isaretsiz": "Tempo sıçraması (notada tempo işareti olmayan ölçüler)", "bag_dogrulugu": "Bağ doğruluğu", "hece_esleme": "Hece–nota eşleme",
+    "t1_std_kucuk_en_kotu": "Ölçer belirsizliği (±40/±60 c), arka planlı kayıtta en kötü", "oktav_yakalama": "Oktav hatası yakalama",
+    "tempo_sicrama_hizalama_hatasi": "Tempo sıçraması (hakeme göre hizalama hatası)",
 })
 
 
-def tablo_g5(son, bas, elle):
-    satir = ["| # | Ölçüt | Hedef | Başlangıç (v2.5.222) | Son | Durum |", "|---|---|---|---|---|---|"]
-    for no, ad, hedef, anahtarlar in G5:
+def tablo_g5(son, bas, elle, liste=None, bas_adi="v2.5.222"):
+    satir = [f"| # | Ölçüt | Hedef | Başlangıç ({bas_adi}) | Son | Durum |", "|---|---|---|---|---|---|"]
+    for no, ad, hedef, anahtarlar in (liste or G5):
         ms = []
         for k, ozel in anahtarlar:
             m = son["olcutler"].get(k)
@@ -127,8 +154,25 @@ def tablo_g5(son, bas, elle):
                 durum += " " + el
         else:
             bas_s = "—"; son_s = el or "açık"; durum = "✓" if son_s.startswith("✓") else ("ENGEL" if son_s.startswith("ENGEL") else "açık")
-        satir.append(f"| {no} | {ad} | {hedef} | {bas_s} | {son_s} | {durum} |")
+        satir.append(f"| {'—' if no.startswith('—') else no} | {ad} | {hedef} | {bas_s} | {son_s} | {durum} |")
     return "\n".join(satir) + f"\n\n_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i {son.get('commit')} ({son.get('tarih', '')})._\n"
+
+
+def tablo_aktif(son):
+    """Etkin görevin DoD tablosu (PROGRESS.md başı; uyum_kontrol bununla karşılaştırır)."""
+    return tablo_g5(son, yukle(AKTIF["baslangic"], {}), yukle(AKTIF["elle"], {}), AKTIF["liste"], AKTIF["baslangic_adi"])
+
+
+def ozetler():
+    """Kapanan görevlerin donmuş tek satırlık özetleri ("Tamamlandı" bölümü)."""
+    return "\n".join(f"- **{o['gorev']}:** {o['ozet']}" for o in yukle("gorev-ozetleri.json", []))
+
+
+def yerlestir(s, bas, son_, icerik):
+    if bas not in s:
+        return s
+    a = s.index(bas) + len(bas); b = s.index(son_)
+    return s[:a] + "\n" + icerik.strip() + "\n" + s[b:]
 
 
 def main():
@@ -147,25 +191,24 @@ def main():
         else:
             bas_s = "—"; son_s = elle.get(no, "ölçülmedi"); durum = "✓" if son_s.startswith("✓") else "✗"
         satir.append(f"| {no} | {ad} | {hedef} | {bas_s} | {son_s} | {durum} |")
-    tablo = "\n".join(satir) + f"\n\n_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i {son.get('commit')} ({son.get('tarih', '')})._\n"
+    tablo_g3 = "\n".join(satir) + f"\n\n_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i {son.get('commit')} ({son.get('tarih', '')})._\n"
     g5 = tablo_g5(son, yukle("g5-baslangic.json", {}), yukle("dod-elle-g5.json", {}))
+    aktif = tablo_aktif(son)
     if "--yazdir-g5" in sys.argv:
         print(g5.strip())
         return
-    if "--yazdir" in sys.argv:  # uyum_kontrol: yalnız üret, dosyaya yazma
-        print(tablo.strip())
+    if "--yazdir-g3" in sys.argv:
+        print(tablo_g3.strip())
+        return
+    if "--yazdir" in sys.argv:  # uyum_kontrol: etkin görevin tablosu, yalnız üret, dosyaya yazma
+        print(aktif.strip())
         return
     p = os.path.join(KOK, "PROGRESS.md")
     s = open(p, encoding="utf-8").read()
-    if "<!-- G5-DOD-BAS -->" in s:
-        a = s.index("<!-- G5-DOD-BAS -->") + len("<!-- G5-DOD-BAS -->")
-        b = s.index("<!-- G5-DOD-SON -->")
-        s = s[:a] + "\n" + g5.strip() + "\n" + s[b:]
-    a = s.index("<!-- DOD-BAS -->") + len("<!-- DOD-BAS -->")
-    b = s.index("<!-- DOD-SON -->")
-    s = s[:a] + "\n" + tablo.strip() + "\n" + s[b:]
+    s = yerlestir(s, "<!-- DOD-BAS -->", "<!-- DOD-SON -->", aktif)
+    s = yerlestir(s, "<!-- ESKI-BAS -->", "<!-- ESKI-SON -->", ozetler())
     open(p, "w", encoding="utf-8").write(s)
-    print(tablo)
+    print(aktif)
 
 
 if __name__ == "__main__":

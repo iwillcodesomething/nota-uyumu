@@ -28,11 +28,15 @@ export function onayGeriAl() {
   try { localStorage.removeItem(ONAY_ANAHTARI) } catch { /* depolama kapalı */ }
 }
 
+/** Onay penceresine eklenen bölüm (Görev 6 D3: "Partin ne?" sorusu). [bagla] bölümdeki düğmelere onay verdirebilir. */
+export interface OnayEki { html: string; bagla: (d: HTMLDialogElement, onayla: () => void) => void }
+
 /**
  * Onay varsa hemen true döner. Yoksa bilgilendirme penceresini açar; "Anladım, devam et" ile true, Escape ile false.
  * gizlilikAc: "Gizlilik metnini oku" bağlantısının açtığı pencere (ui.ts'teki metin penceresi).
+ * ek: pencerenin bilgilendirme metninden sonra gelen bölüm (Görev 6: parti sorusu; partiye dokunmak da onaydır).
  */
-export function onayIste(gizlilikAc: () => void): Promise<boolean> {
+export function onayIste(gizlilikAc: () => void, ek?: OnayEki): Promise<boolean> {
   if (onayVar()) return Promise.resolve(true)
   if (bekleyen) return bekleyen
   const bu: Promise<boolean> = new Promise<boolean>((coz) => {
@@ -45,14 +49,17 @@ export function onayIste(gizlilikAc: () => void): Promise<boolean> {
     d.innerHTML = `<h2 id="onay-baslik">${M.onay.baslik}</h2>
       <p id="onay-govde">${M.onay.govde}</p>
       <p><a href="#" class="dugme yalin" style="padding:0" id="onay-gizlilik">${M.onay.gizlilikOku}</a></p>
-      <button class="dugme birincil tam" id="onay-tamam" autofocus>${M.onay.dugme}</button>`
+      ${ek?.html ?? ''}
+      <button class="dugme ${ek ? 'ikincil' : 'birincil'} tam" id="onay-tamam" ${ek ? '' : 'autofocus'}>${M.onay.dugme}</button>`
     let sonuc = false
     // Pencere kapandığı anda sonuçlanır: Escape'te pencere hemen kapanır ama 'close' olayı sonraki görevde gelir; o
     // arada başlayan işlem (ör. dosya seçimi) bu sorunun "hayır"ına takılmasın, kendi sorusunu açsın (Görev 5 T12).
     let bitti = false
     const bitir = () => { if (bitti) return; bitti = true; if (bekleyen === bu) bekleyen = null; coz(sonuc) }
     d.querySelector('#onay-gizlilik')!.addEventListener('click', (e) => { e.preventDefault(); gizlilikAc() })
-    d.querySelector('#onay-tamam')!.addEventListener('click', () => { onayKaydet(); sonuc = true; d.close(); bitir() })
+    const onayla = () => { onayKaydet(); sonuc = true; d.close(); bitir() }
+    d.querySelector('#onay-tamam')!.addEventListener('click', onayla)
+    ek?.bagla(d, onayla)
     // Odak pencerede kalır: Tab ve Shift+Tab bağlantı ile düğme arasında döner
     d.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return
@@ -65,7 +72,10 @@ export function onayIste(gizlilikAc: () => void): Promise<boolean> {
     d.addEventListener('close', () => { d.remove(); bitir() })
     document.body.appendChild(d)
     d.showModal()
-    d.querySelector<HTMLElement>('#onay-tamam')!.focus()
+    // Parti sorusu varsa odak başlıkta (pencere baştan okunur, yanlışlıkla parti seçilmez), yoksa onay düğmesinde
+    const ilk = d.querySelector<HTMLElement>(ek ? '#onay-baslik' : '#onay-tamam')!
+    if (ek) ilk.tabIndex = -1
+    ilk.focus()
   })
   bekleyen = bu
   return bu

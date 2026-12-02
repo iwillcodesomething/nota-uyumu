@@ -127,11 +127,13 @@ test('çalışma sesi %70 tempoda perdesi korunarak yavaşlatılır ve nota şer
 
 test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı içermez', async ({ page }) => {
   await page.goto('./')
+  // Görev 6 D1: kitaplıkta yalnız eserler ve tek düğme; Yenilikler ve sorun bildir Ayarlar'da
+  await page.getByRole('button', { name: 'Ayarlar' }).click()
   await page.getByRole('link', { name: 'Yenilikler' }).click()
   await expect(page.locator('dialog')).toContainText('Piyanolu partisyonlar')
   await page.locator('dialog').getByRole('button', { name: 'Kapat' }).click()
   await page.getByRole('link', { name: 'sorun bildir' }).click()
-  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.6.0')
+  await expect(page.locator('dialog pre')).toContainText('Sürüm: 3.0.0')
   await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
 })
 
@@ -178,8 +180,10 @@ test('Koro Paketi her uzantıyla açılır: .notauyumu, eski .nuk, iPhone Dosyal
   }
   // Aynı paket üç kez açıldı: eser çoğalmaz
   await expect(page.locator('.eser')).toHaveCount(1)
+  // Görev 6 D1: adımlar Ayarlar'da; düğmenin adı "Gruptan gelen eseri aç"
+  await page.getByRole('button', { name: 'Ayarlar' }).click()
   await page.getByText('Gruptan gelen dosyayı nasıl açarım?').click()
-  await expect(page.locator('ol.adimlar')).toContainText('Koro Paketi aç')
+  await expect(page.locator('ol.adimlar')).toContainText('Gruptan gelen eseri aç')
 })
 
 /**

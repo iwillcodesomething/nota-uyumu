@@ -37,11 +37,6 @@ button, .dugme { font: inherit; color: inherit; cursor: pointer; border: 0; back
 .satir-btn .bilgi { flex: 1; min-width: 0; }
 .satir-btn .bilgi div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .satir-btn .ok { color: var(--soluk); }
-.parti[aria-checked="true"] .ad { color: var(--vurgu); }
-.parti .isaret { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--cizgi); flex: none; display: grid; place-items: center; }
-.parti[aria-checked="true"] .isaret { border-color: var(--vurgu); }
-.parti[aria-checked="true"] .isaret::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--vurgu); }
-.parti .en-iyi { text-align: right; font: var(--etiket); }
 
 /* Ayar bölümleri */
 .bolum { border-top: 1px solid var(--cizgi); padding-top: var(--b1); }
@@ -102,3 +97,36 @@ pre.lisans { white-space: pre-wrap; font: var(--kucuk); max-height: 60vh; overfl
 /* Ekran değişince odak başlığa taşınır (ekran okuyucu için); başlık etkileşimli değil, halka gösterilmez */
 h1[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Görev 6 D1–D3: korist kitaplığı, kompakt parti seçici, parti sorusu ve ilk açılış rehberi */
+h1.kucuk { font: var(--altbaslik); margin: 0; }
+h2[tabindex="-1"]:focus { outline: none; }
+.kitaplik-ust { margin-bottom: var(--b2); }
+.kitaplik-ust .simge { color: var(--soluk); }
+.ses-secici { display: flex; flex-wrap: wrap; gap: var(--b1); }
+.ses-secici .ses-sec { min-height: 48px; padding: 0 var(--b3); border: 1.5px solid var(--cizgi); border-radius: 24px; background: var(--yuzey); font: var(--etiket); font-size: 16px; display: inline-flex; align-items: center; gap: var(--b0); }
+.ses-secici .ses-sec[aria-checked="true"] { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); }
+/* Seçim yalnız renkle değil, işaretle de görünür */
+.ses-secici .ses-sec[aria-checked="true"] .tik::before, .secenek-izgara .secenek[aria-checked="true"] .tik::before { content: "✓"; font-weight: 700; }
+.secenek-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: var(--b1); margin: var(--b2) 0; }
+.secenek-izgara .secenek { padding: 0 var(--b1); font-size: 16px; }
+.secenek-izgara .genis { grid-column: 1 / -1; }
+.secenek-izgara .secenek[aria-checked="true"] { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); }
+dialog h3 { margin-top: var(--b4); }
+.rehber-adimlar { list-style: none; padding: 0; margin: var(--b2) 0; display: grid; gap: var(--b3); counter-reset: adim; }
+.rehber-adimlar li { counter-increment: adim; }
+.rehber figure { margin: 0; }
+.rehber figcaption { margin-top: var(--b1); }
+.rehber figcaption::before { content: counter(adim) ". "; font-weight: 700; }
+.gorsel { position: relative; border: 1px solid var(--cizgi); border-radius: var(--kose-panel); background: var(--yuzey2); padding: var(--b2); font: var(--kucuk); overflow: hidden; }
+.sohbet-ust { font: var(--etiket); color: var(--soluk); padding-bottom: var(--b1); border-bottom: 1px solid var(--cizgi); margin-bottom: var(--b2); }
+.balon { position: relative; background: var(--yuzey); border-radius: var(--kose-denetim); padding: var(--b1) var(--b2); max-width: 85%; display: grid; gap: var(--b0); }
+.kimden { font: var(--etiket); color: var(--vurgu); }
+.dosya { display: flex; gap: var(--b1); align-items: center; border: 1px solid var(--cizgi); border-radius: 8px; padding: var(--b1); }
+.dosya small { color: var(--soluk); }
+.dosya-simge { width: 28px; height: 34px; flex: none; border-radius: 4px; background: var(--vurgu); opacity: .85; }
+.mini-baslik { font: var(--etiket); margin-bottom: var(--b1); }
+.mini-satir { border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); padding: var(--b1) 0; color: var(--soluk); margin-bottom: var(--b2); }
+.mini-dugme { position: relative; background: var(--vurgu); color: var(--vurgu-ustu); border-radius: var(--kose-denetim); text-align: center; padding: var(--b2); font: var(--etiket); }
+/* Dokunuş işareti: parmağın değdiği yer */
+.dokunus { position: absolute; right: 6%; bottom: 10%; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--yakin); background: color-mix(in srgb, var(--yakin) 25%, transparent); pointer-events: none; }

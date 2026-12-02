@@ -175,9 +175,14 @@ class Calisma(
 
     /**
      * Eşliği tek seferde üretir (mono, [sampleRate]). [kendi]/[diger] 0..1 ses düzeyleri. Kendi partin kapalıysa
-     * ön sayımda yalnızca başlangıç notası verilir.
+     * ön sayımda yalnızca başlangıç notası verilir. Uzun eserde yavaş ve bellek ister; oynatma [karisimHazirla] ve
+     * [karisimParca] ile akış hâlinde üretir (GOREV-6 D6). Bu biçim hoparlör modunun referansı için kalır.
      */
-    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double, hoparlor: Boolean = false, kayitliPartiler: Array<String> = emptyArray()): FloatArray {
+    fun karisim(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double, hoparlor: Boolean = false, kayitliPartiler: Array<String> = emptyArray()): FloatArray =
+        tumu(karisimHazirla(sampleRate, kendi, diger, metronom, onSayim, piyano, hoparlor, kayitliPartiler))
+
+    /** [karisim] gibi kurar ama üretmez; toplam örnek sayısını döner. Örnekler [karisimParca] ile parça parça alınır. */
+    fun karisimHazirla(sampleRate: Int, kendi: Double, diger: Double, metronom: Boolean, onSayim: Boolean, piyano: Double, hoparlor: Boolean = false, kayitliPartiler: Array<String> = emptyArray()): Int {
         val mix = MixSettings(ownGain = kendi.toFloat(), othersGain = diger.toFloat(), metronome = metronom, countIn = onSayim, accompanimentGain = piyano.toFloat(), hoparlorTinisi = hoparlor && kayitliPartiler.isEmpty())
         // Ek görev 3 §4: gerçek kaydı olan partilerin sentezi susar (kendi partin dâhil: kendi kaydın çalar);
         // hoparlör değerlendiricisi çalan perdeleri yine tam düzenlemeden bilir.
@@ -189,20 +194,39 @@ class Calisma(
         gercekKayit = kayitli.isNotEmpty()
         oynatmaKaymasi = arr.scoreOffsetSec
         onSayimSn = arr.countInSec
-        return cal(sampleRate, arr, calMix)
+        return akisKur(sampleRate, arr, calMix)
     }
 
-    private fun cal(sampleRate: Int, arr: com.notauyumu.core.Arrangement, mix: MixSettings): FloatArray {
+    private var akis: com.notauyumu.core.SynthRenderer? = null
+    private var akisKalan = 0
+
+    private fun akisKur(sampleRate: Int, arr: com.notauyumu.core.Arrangement, mix: MixSettings): Int {
         val total = (arr.lengthSec * sampleRate).toInt().coerceAtLeast(1)
+        akis = com.notauyumu.core.SynthRenderer(sampleRate, arr, mix)
+        akisKalan = total
+        return total
+    }
+
+    /** Akıştaki sıradaki en çok [n] örnek; akış bitince boş dizi. Parçalar art arda eklenince [karisim] ile aynı ses. */
+    fun karisimParca(n: Int): FloatArray {
+        val r = akis ?: return FloatArray(0)
+        val m = minOf(n, akisKalan)
+        if (m <= 0) { akis = null; return FloatArray(0) }
+        val out = FloatArray(m)
+        r.render(out)
+        akisKalan -= m
+        if (akisKalan <= 0) akis = null
+        return out
+    }
+
+    private fun tumu(total: Int): FloatArray {
         val out = FloatArray(total)
-        val r = SynthRenderer(sampleRate, arr, mix)
-        val block = FloatArray(4096)
         var pos = 0
         while (pos < total) {
-            r.render(block)
-            val n = minOf(block.size, total - pos)
-            block.copyInto(out, pos, 0, n)
-            pos += n
+            val p = karisimParca(minOf(4096, total - pos))
+            if (p.isEmpty()) break
+            p.copyInto(out, pos)
+            pos += p.size
         }
         return out
     }
@@ -211,14 +235,17 @@ class Calisma(
      * Eşliksiz söyle (K-024): yalnız ön sayımda kendi partinin ilk notası ([akor]: öbür partilerin o andaki notalarıyla),
      * sonra eserin sonuna kadar sessizlik. Puanlama kulaklıklı yolla aynıdır.
      */
-    fun esliksizKarisim(sampleRate: Int, akor: Boolean): FloatArray {
+    fun esliksizKarisim(sampleRate: Int, akor: Boolean): FloatArray = tumu(esliksizHazirla(sampleRate, akor))
+
+    /** [esliksizKarisim] gibi kurar; örnekler [karisimParca] ile alınır. */
+    fun esliksizHazirla(sampleRate: Int, akor: Boolean): Int {
         val arr = com.notauyumu.core.Esliksiz.duzen(score, lineId, baslangic, bitis, akor)
         sonDuzen = null
         gercekKayit = false
         oynatmaKaymasi = arr.scoreOffsetSec
         onSayimSn = arr.countInSec
         esliksizSessizlik = arr.scoreOffsetSec + com.notauyumu.core.Esliksiz.sessizlikBaslangici(arr)
-        return cal(sampleRate, arr, com.notauyumu.core.Esliksiz.MIX)
+        return akisKur(sampleRate, arr, com.notauyumu.core.Esliksiz.MIX)
     }
 
     /** Eşliksiz oturumda çıkışın tamamen sustuğu eser saniyesi (karışım üretilmeden önce NaN). */

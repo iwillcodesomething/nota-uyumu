@@ -3,7 +3,7 @@ name: Cihaz testi (emülatör)
 on:
   push:
     branches: [pdf-okuma, 'ccr-*']
-    paths: ['app/src/androidTest/**', '.github/workflows/cihaz-testi.yml']
+    paths: ['app/src/androidTest/**', '.github/workflows/cihaz-testi.yml', 'scripts/guncelleme_testi.sh', 'scripts/android_olcum.sh']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,6 +18,8 @@ jobs:
       HOMR_DECODER: decoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # GOREV-6 D4: güncelleme testi eski sürümü (v2.6.246) etiketten derler
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v4
@@ -51,4 +53,7 @@ jobs:
             ./gradlew --no-daemon -Pemulator :app:connectedDebugAndroidTest || echo "TESTLER BASARISIZ" > /tmp/fail
             adb logcat -d -s NU_TEST:I AndroidRuntime:E TestRunner:* | grep -v "^-" | tail -n 300
             adb install -r app/build/outputs/apk/release/app-release.apk && adb logcat -c && adb shell am start -W -n com.notauyumu.studio/.MainActivity && sleep 8 && (adb shell pidof com.notauyumu.studio && echo "RELEASE ACILIS TAMAM" || (echo "RELEASE COKTU" > /tmp/fail)); adb logcat -d -s AndroidRuntime:E | tail -n 60
+            scripts/android_olcum.sh com.notauyumu.studio 7 || echo "SOGUK ACILIS HEDEFI TUTMADI" > /tmp/fail
+            scripts/guncelleme_testi.sh || echo "GUNCELLEME TESTI BASARISIZ" > /tmp/fail
+            adb logcat -d -s NU_TEST:I AndroidRuntime:E | grep -E 'D4|D6|AndroidRuntime' | tail -n 40 || true
             test ! -f /tmp/fail

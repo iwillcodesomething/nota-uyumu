@@ -79,6 +79,13 @@ class PracticeEngine(
 
     val samples = ConcurrentLinkedQueue<PitchSample>()
 
+    /**
+     * Görev 6 T1/T2: hedefli (kulaklıklı ya da eşliksiz) söylemede mikrofon sesi eser zamanıyla bellekte tutulur;
+     * sonuç hesabında oktav şüphesi olan notalar Basic Pitch'le sınanır ([com.notauyumu.core.OktavKarari]). Cihazdan
+     * çıkmaz, oturum bitince atılır.
+     */
+    val sesKaydi: com.notauyumu.core.ZamanliSes? = if (hedefli != null) com.notauyumu.core.ZamanliSes(ANALYSIS_RATE) else null
+
     /** Hata iletisinin kaynağı (strings.xml); arayüz metne çevirir. */
     @Volatile @StringRes var failure: Int? = null; private set
     @Volatile var finished = false; private set
@@ -277,7 +284,9 @@ class PracticeEngine(
                 System.arraycopy(window, HOP, window, 0, WINDOW - HOP)
                 for (i in 0 until HOP) window[WINDOW - HOP + i] = (raw[2 * i] + raw[2 * i + 1]) / 65536f
                 if (sweep != null && hoparlorBlok(window.copyOfRange(WINDOW - HOP, WINDOW))) continue
-                hedefli?.ekle(window.copyOfRange(WINDOW - HOP, WINDOW))
+                val yeni = window.copyOfRange(WINDOW - HOP, WINDOW)
+                hedefli?.ekle(yeni)
+                sesKaydi?.ekle(yeni, scoreTimeSec() - latencySec)
                 val res = yin.detect(window)
                 val midi = if (res.freq > 0 && res.confidence > 0.75) Pitch.freqToMidi(res.freq) else null
                 val smoothed = smoother.push(midi)

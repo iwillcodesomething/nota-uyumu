@@ -9,12 +9,18 @@ const chromium = {
 }
 
 /**
- * KVKK onayı (src/onay.ts) bütün testlerde önceden verilmiş sayılır; testler onay penceresine takılmaz.
+ * KVKK onayı (src/onay.ts) bütün testlerde önceden verilmiş sayılır; testler onay penceresine takılmaz. Parti de
+ * "Bilmiyorum" seçilmiş sayılır (Görev 6 D2: her eser ilk partiyle açılır, eski davranış); parti sorusunu
+ * tests/ilk-acilis.spec.ts sınar.
  * Onayın kendisini sınayan tests/onay.spec.ts bu ön onayı kaldırır (test.use({ storageState: ONAYSIZ })).
  */
+/** Yerelde aynı makinede paralel çalışan oturumlar çakışmasın diye kapı değiştirilebilir (PW_PORT); CI'da 4173. */
+const PORT = process.env.PW_PORT ?? '4173'
+const ADRES = `http://localhost:${PORT}`
+
 const ONAYLI = {
   cookies: [],
-  origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'kvkk-onay', value: '1' }] }],
+  origins: [{ origin: ADRES, localStorage: [{ name: 'kvkk-onay', value: '1' }, { name: 'nu-parti', value: '?' }] }],
 }
 
 // Uçtan uca testler üretim derlemesi (vite preview) üzerinde koşar: service worker ve çevrimdışı çalışma da sınanır.
@@ -32,7 +38,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4173/',
+    baseURL: `${ADRES}/`,
     locale: 'tr-TR',
     storageState: ONAYLI,
   },
@@ -42,5 +48,5 @@ export default defineConfig({
     // Safari motoru (iPhone görünümü). Yerelde WebKit kurulu değilse PW_WEBKIT=0 ile atlanır.
     ...(process.env.PW_WEBKIT === '0' ? [] : [{ name: 'iphone', use: { ...devices['iPhone 13'] } }]),
   ],
-  webServer: { command: 'npm run preview', url: 'http://localhost:4173/', reuseExistingServer: !process.env.CI, timeout: 60_000 },
+  webServer: { command: PORT === '4173' ? 'npm run preview' : `npx vite preview --port ${PORT} --strictPort`, url: `${ADRES}/`, reuseExistingServer: !process.env.CI, timeout: 60_000 },
 })

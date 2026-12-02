@@ -162,3 +162,19 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 
 - **Karar:** `@deneysel` etiketli Playwright testleri (deneysel hoparlör modu) zorunlu `build` işinden çıkarıldı, `deneysel` işinde (`DENEYSEL=1`, hata işi kırmaz) koşar. WebKit tekrar işi de aynı testleri 10 kez koşar.
 - **Gerekçe:** Bu testler WebKit'te 50 koşuda 3 kez kararsız düştü; kod K-024'ten beri kullanıcıya kapalı. Ürünün kullandığı yolların (kulaklıklı, eşliksiz, onay) testleri zorunlu işte kalır.
+
+## K-028 — Şarkı sözü okuma deneysel kalır (Ekrem, 02.12.2026)
+
+- **Karar:** PDF'ten şarkı sözü okuma (`SozOkuyucu`, Görev 5 T11, hece–nota eşleme %88,1) uygulamaya bağlanmaz, deneysel kalır. Doğruluk ≥ %95'e ulaşırsa yeniden değerlendirilir; karar yine Ekrem'de.
+- **Gerekçe:** Yanlış eşlenen hece melizma birimlerini (Scorer.birimler) bozar; koriste görünen puan değişir.
+
+## K-029 — Oktav kararı ikinci bir tahminciye (Basic Pitch) verilir (02.12.2026)
+
+- **Karar:** Sonuç hesabında, ölçümlerinin en az %25'i hedefin bir ya da iki oktavına düşen notada Basic Pitch'in nota olasılıklarına bakılır (`OktavKarari`). Basic Pitch hedef perdeyi (±1 yarım ses) hem güçlü (≥ 0,3) hem YIN'in gösterdiği oktavdan güçlü görüyorsa ölçümler hedef oktava taşınır; ikisi de alt oktavı gösteriyorsa oktav hatası kalır (K-018). Merkezi hedeften 50–100 cent sapan notada Basic Pitch hedefi komşu yarım sesten iki kat güçlü görüyorsa ölçüm "değerlendirilemedi" sayılır. Öbür partilerin o anki perdeleri kanıttan çıkarılır.
+- **Nerede:** Android, kulaklıklı ve eşliksiz söylemede, yalnız sonuç hesabında (oturum sesi bellekte tutulur, cihazdan çıkmaz; `ZamanliSes`). Canlı göstergede yok. Web'de Basic Pitch modeli olmadığı için yok.
+- **Ölçüm:** haksız ceza Soprano %7,5 → %3,9, Bas %9,4 → %7,8; belirsizlik (±40/±60) Soprano 192 → 10,4 c; oktav hatası yakalama %98,3 korunur (GERCEK-TEST-SONUCLARI, Görev 6 T1/T2).
+
+## K-030 — Korist modu varsayılan, hazırlama araçları "Eser hazırlayan benim" anahtarında (02.12.2026)
+
+- **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
+- **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).

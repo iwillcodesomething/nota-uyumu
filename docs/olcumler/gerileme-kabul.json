@@ -22,5 +22,9 @@
  "hizalama_guveni_yanlis_guvenilir": {
   "deger": 0.8,
   "neden": "Görev 5 T8: eşik iç çapraz doğrulamayla seçildi; güvenilir ölçü 74,2 → 89,4. Asıl ölçüt çapraz doğrulamalı değer: 1,07 → 0,86 (hedef ≤ 1). Eğitim verisindeki değer 0,52 → 0,8, hedefin (≤ 1) içinde."
+ },
+ "tempo_tutti_medyan": {
+  "deger": 20.6,
+  "neden": "Görev 6 A (56b6d89): tutti doğru başlangıç verisi parti kayıtlarıyla çapraz doğrulanıp genişledi (n 920 → 1416; Bisiklet Alto/Mezzo/Soprano karışımları). Kod gerilemesi değil, ölçüm verisi değişti; aynı kodla eski veride 12,6 ms (G6 başlangıç). Hedef ≤ 60 ms tutuyor."
  }
 }

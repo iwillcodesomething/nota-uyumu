@@ -1,6 +1,10 @@
 import './styles.css'
 import { baslat, bildir } from './ui'
 import { M } from './metinler'
+import { hataYakalayiciKur } from './hata'
+
+// GOREV-6 D5: yakalanmamış hatalar yerel günlüğe; bir sonraki açılışta rapor paylaşmak sorulur
+hataYakalayiciKur()
 
 window.addEventListener('unhandledrejection', (e) => {
   console.error(e.reason)

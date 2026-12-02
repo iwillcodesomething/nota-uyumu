@@ -6,6 +6,8 @@ import com.notauyumu.core.align.ScoreAligner
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
+import com.notauyumu.core.transcribe.OktavKanitlayici
+import com.notauyumu.core.transcribe.OrtBasicPitchModel
 import org.junit.Test
 import java.io.File
 import java.util.Random
@@ -62,10 +64,18 @@ class GercekPuanTest {
                 vibratoOrtalama = System.getenv("ONLEM") == "vibrato", portamentoPay = if (System.getenv("ONLEM") == "portamento") 0.15 else 0.0,
                 enAzSesliSn = if (System.getenv("ONLEM") == "unsuz") 0.12 else 0.0)
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
+            val oburNotalar = o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
-                HedefliOlcer(sr, line, o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes },
-                    calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
+                val s = HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
+                // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
+                if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> OktavKarari(line, oburNotalar, kl::kanit,
+                    esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3, sinirDenetimi = System.getenv("SINIR") != "0",
+                    sinirTani = if (System.getenv("OKTAV_TANI") == "1" && x === ses) { n, sp, h, k -> println("SINIRTANI t=%.2f ${Pitch.name(n.midi)} sapma=%+.0f hedef=%.2f komşu=%.2f".format(n.startSec, sp, h, k)) } else null,
+                    tani = if (System.getenv("OKTAV_TANI") == "1") { n, o, h, k -> println("OKTAVTANI t=%.2f ${Pitch.name(n.midi)} o=$o hedef=%.2f oktav=%.2f".format(n.startSec, h, k)) } else null).let { ok ->
+                    ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen; bpSure += kl.sureNs }
+                } }
             } else null
+            oktavSay.fill(0); bpSure = 0
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit)
             // Ceza alan notalar ve nedenleri
@@ -223,6 +233,7 @@ class GercekPuanTest {
                 val ort = belirsizlik.average(); val sd = kotlin.math.sqrt(belirsizlik.sumOf { (it - ort) * (it - ort) } / (belirsizlik.size - 1))
                 belirsizlikStd = sd
                 println("PUAN $ad G4 ölçer belirsizliği (±100 c kaydırma, ${belirsizlik.size} birim): std %.1f c, ortalama %+.1f c".format(sd, ort))
+            println("PUAN $ad G6 oktav kararı: şüpheli ${oktavSay[0]}, Basic Pitch'e bakılan ${oktavSay[1]}, düzeltilen ${oktavSay[2]} (tüm deneylerde toplam); Basic Pitch süresi %.1f sn".format(bpSure / 1e9))
                 tumBelirsizlik += belirsizlik
             }
             yakalama.forEach { (t, a) -> tumHatalar.getOrPut(t) { IntArray(4) }.let { b -> for (i in 0..3) b[i] += a[i] } }
@@ -237,6 +248,20 @@ class GercekPuanTest {
         println("PUAN TOPLU sınıfa göre: " + tumSiniflar.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))}), sarı/kırmızı ${a[2]}/${a[1]} (%${"%.1f".format(100.0 * a[2] / maxOf(1, a[1]))})" })
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
         File(ozel, "cikti/puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() })))
+    }
+
+    private val bpModel by lazy {
+        OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())
+    }
+    private val oktavSay = IntArray(3) // şüpheli, Basic Pitch'e bakılan, düzeltilen
+    private var bpSure = 0L
+
+    /** Uygulamanın yolu: ses [ZamanliSes]'e bloklar hâlinde yazılır (kayıt zamanı = eser zamanı), kanıt oradan çıkarılır. */
+    private fun bpKanitlayici(x: FloatArray): OktavKanitlayici {
+        val zs = ZamanliSes(sr)
+        var i = 0
+        while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
+        return OktavKanitlayici(bpModel, zs)
     }
 
     /** Uygulamanın perde ölçümü (Android ile aynı ayarlar). */
