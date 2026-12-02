@@ -109,6 +109,29 @@ Kurallar: ilk ölçüdeki tekrar başı yazılmaz (anlamsız), dolaplar sırayla
 
 **Uyarı:** kurallar aynı 10 eser üzerinde ayarlandı; yeni eserlerde doğruluk daha düşük olabilir. Bu yüzden uygulama okunan formu sade cümleyle gösterir ve düzeltmeye izin verir.
 
+## 10. Bağ ve legato (Görev 5 / T10)
+
+**Sözlük.** homr 566'nın `slur` çıktısı (`vocab.json`) kiriş ve bağ eğrisi belirteçlerini birlikte verir: `slurStart`, `slurStop`, `slurStart_slurStop`, `beamStart_slurStart` gibi. `articulation` çıktısı staccato, fermata, tenuto, nüans ve süsleri taşır. Anlamı homr 0.7.1'in kendi MusicXML üreticisinden doğrulandı (PyPI paketi, `music_xml_generator.py`): model bağı (tie) ve legato bağını **bilerek tek sınıf** olarak öğrenir. `slurStart` eğrinin bu notada başladığını, `slurStop` bittiğini söyler. `slurStart_slurStop` önceki eğriyi bitirip yenisini başlatır. homr'un kuralı: eğri bir notadan aynı sesteki bir sonraki olaya, aynı perdeye gidiyorsa bağdır. Eğri numarası yoktur.
+
+**Uygulama.** `HomrModel` iki çıktıyı da `OmrSymbol.slur` ve `OmrSymbol.articulation` olarak saklar. `OmrScoreBuilder.bagla`, homr'un kuralıyla bağları bulur ve MusicXML okuyucusundaki gibi tek uzun notaya birleştirir. Ölçü çizgisini ve sistem sonunu aşan bağlar da birleşir, çünkü bağ partinin bütün notaları üzerinde aranır. Kalan eğriler başlangıç ve bitişleri eşlenerek `Note.legato` bayrağına çevrilir. Kapanmayan ve 16 notadan uzun eğriler sayılmaz, böylece OMR'nin kaçırdığı bir bitiş eserin geri kalanını legato yapmaz. MusicXML okuyucusu `<slur>` ile aynı bayrağı doldurur. Dışa aktarım legato zincirini `<slur>` ile yazar; ölçü çizgisini aşan uzun notayı zaten bağla bölüyordu. Nota şeridi (Android ve web) legato notalarını alttan bir eğriyle bağlar. Paket biçimi: `docs/PAKET-BICIMI.md` (isteğe bağlı 7. alan).
+
+**Ölçüm** (`scripts/bag_olcum.py`, `docs/olcumler/g5-t10-bag.json`): doğru veri sayfa görüntülerinde gözle işaretlendi (`testdata-ozel/dogru/bag/`, git dışı): Kızılcıklar 1–26, Kırlara Doğru 1–10 ve Bisiklet 1–16, toplam 143 bağlı nota çifti (89 bağ, 54 legato). Sonuçlar `docs/GERCEK-TEST-SONUCLARI.md` "Görev 5 T10" bölümünde. Kısaca: bağların hepsi bulundu, legatonun 2'si kaçtı, yanlış bağ yok.
+
+**Koro doğruluğu ölçümü değişmedi:** doğru notalar bağlı nota başlarını ayrı yazdığı için `GercekOlcumTest` bağları birleştirmeden okur (`baglariBirlestir = false`). Bu kipte nota başları önceki okumayla (`skor-g3j`) altı eserde birebir aynı.
+
+## 11. Şarkı sözü okuma (Görev 5 / T11, DENEYSEL)
+
+Uygulamada yazı okuma yok (K-019). `SozOkuyucu` yalnız bir hece okuyucu (`OmrPipeline.read(soz = …)`) verilince çalışır. Android ve web bu okuyucuyu vermez. Yerelde ölçüm Tesseract'la yapıldı (`SozOlcumTest`).
+
+1. Portenin altındaki şerit kırpılır. Şerit bir sonraki porteye kadar uzanır, en çok 10 aralık.
+2. Harf boyundaki bileşenler taban çizgisine göre satırlara toplanır. En kalabalık satırın en az %40'ı kadar harfi olan ilk satır ilk kıtadır. <!-- olcum-disi: eşik değeri --> Taban çizgisi eğik olabilir; doğru uydurulur.
+3. Bileşenler hecelere ayrılır. Harf arası ve hece arası boşluk, boşluk dağılımındaki ilk büyük sıçramayla ayrılır. İki yanı boş ince yatay çizgi tiredir; tabandaki uzun çizgi uzatma (melizma) çizgisidir. Her hece ayrı okunur. Sıkışık yerde birleşik okunan grup Türkçe heceleme kuralıyla bölünür. Nüans işaretleri (p, mf, f) atılır.
+4. Eşleme: portedeki hece sayısı hece alabilecek nota sayısına eşitse sırayla eşlenir. Bağ eğrisinin içindeki notalar (ilki dışında) hece almaz. Sayı tutmazsa konum maliyetli sıralı hizalama kullanılır. Nota konumu ölçü çizgilerinden ve başlangıç zamanından tahmin edilir.
+
+**Ölçüm** (`scripts/soz_olcum.py`, `docs/olcumler/g5-t11-soz.json`): doğru veri ilk kıta için gözle yazıldı (`testdata-ozel/dogru/soz/`): Kızılcıklar (Soprano 1–18, Alto 6–18), Kırlara Doğru (dört parti, 1–10), Bisiklet (beş parti, 1–16). Kurallar Kızılcıklar ve Kırlara Doğru üzerinde ayarlandı; Bisiklet ayrı sınamadır. Eşleme, OCR'ın metin hatasından ayrı ölçülür. Sonuç hedefin altında: **ENGEL**, deneysel kalır. Sayılar ve hata sınıfları `docs/GERCEK-TEST-SONUCLARI.md` "Görev 5 T11" bölümünde.
+
+**Ürüne bağlamanın yolu (karar Ekrem'in, K-019):** cihazda 0 TL ve AGPL uyumlu seçenek Tesseract4Android'dir (Apache-2.0) ve `tur` dil verisi (tessdata_best, Apache-2.0). K-019'daki ölçüme göre APK'ya 20–30 MB eklenir. <!-- olcum-disi: K-019'daki tahmin --> Kod hazır: Android'de `Library.kt` `OmrPipeline.read`'e bir `HeceOkuyucu` verirse sözler notalara yazılır. Önce eşleme hedefi tutmalı ve K-019 değişmeli.
+
 ## Kaynaklar
 
 - homr: https://github.com/liebharc/homr (Changelog: 617 modeli, kirişler, oktav anahtarları)

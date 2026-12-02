@@ -358,3 +358,34 @@ Kızılcıklar (3 kayıt) ve Bisiklet Bas, hakemin doğruladığı notalarda (`G
 - Ölçer belirsizliği (±100 c kaydırmada ölçülen merkezin beklenenden farkı, std): Bisiklet 1,8–2,1 c (hedef ≤ 5 c), Kızılcıklar Alto 11 c, Bas 24–28 c, Soprano 235–261 c (ölçer arka plandaki partilere kayıyor).
 - Ara denemeler: (1) aykırı ölçüm atılmadan: Bisiklet haksız ceza %2,4 (ölçü 63'teki üç Re3 tek birim; ortadaki notada ölçer bir oktav aşağı kaydı ve birimin ortalamasını çekti). (2) Hata ekleme birimi kullanılırken arka plan kuralı yalnız ilk notaya bakıyordu: hata yakalama %96,9; kural birimin bütün notalarına uygulanınca düzeldi.
 - Kızılcıklar'da haksız ceza ≤ %2 tutmuyor (ENGEL, PROGRESS): Görev 3'teki neden (arka plandaki öbür partiler, arka plan oranı 0,28–0,48) sürüyor. Temiz kayıtta (Bisiklet) şart tutuyor.
+
+## Görev 5 T10: homr'un bağ çıktısı (02.12.2026)
+
+Doğru veri: sayfa görüntülerinde gözle işaretlenmiş bağ eğrileri (`testdata-ozel/dogru/bag/`, git dışı): Kızılcıklar 1–26, Kırlara Doğru 1–10, Bisiklet 1–16. Okunan ve doğru nota başları perde dizisiyle hizalanır, ardışık her çift için "bağlı mı" karşılaştırılır (`scripts/bag_olcum.py`, kaynak `docs/olcumler/g5-t10-bag.json`). Önce: `HomrModel` bağ çıktısını atıyordu, bağ bilgisi yoktu.
+
+| | Doğru bağlı çift | Bulunan | Yanlış bulunan |
+|---|---|---|---|
+| Bağ (aynı perde) | 89 | 89 | 0 |
+| Legato (farklı perde) | 54 | 52 | 0 |
+| Toplam | 143 | 141 (%98,6) | 0 (kesinlik %100) |
+
+- Kızılcıklar 97/99, Kırlara Doğru 10/10, Bisiklet 34/34. Kaçan iki legato Kızılcıklar'da.
+- Hizalanan 761 ardışık çiftin %99,7'si doğru sınıflandı.
+- Puanlama için önemli olan aynı perdeli ardışık çiftler (327): bugünkü kural ("aralıksız aynı perde = birleştir") bunların yalnız %27,2'sinde doğru (89 gerçek bağ); bağ bilgisiyle %100.
+- Puanlama birimleri (`BagBirimTest`, `skor-g3j` ile `skor-g5c`): 12 ses hattında 1330 birimin hiçbiri değişmedi (nota sayısı 2111 → 1908, bağlar birleşti). Bugünkü kuralla puan değişmez. Gerçek kayıtla hizalama ve puan (`GercekPuanTest`) bu alt görevde çalıştırılmadı: test ortak `testdata-ozel/hakem/` dosyalarını yazıyor.
+- Koro doğruluğu ölçümü bağları birleştirmeden okur; nota başları önceki okumayla altı eserde birebir aynı.
+
+## Görev 5 T11: PDF'ten şarkı sözü, hece–nota eşleme (02.12.2026, DENEYSEL)
+
+Doğru veri: ilk kıta, sayfada gözle (`testdata-ozel/dogru/soz/`). Yöntem `docs/OMR-ARASTIRMA.md` §11; OCR Tesseract `tur` (yalnız yerelde). Eşleme OCR'ın metin hatasından ayrı ölçülür: okunan heceler doğru hecelerle sırayla hizalanır, hece doğru notaya verildiyse doğru sayılır; melizma notasında hece yoksa doğru (`scripts/soz_olcum.py`, kaynak `docs/olcumler/g5-t11-soz.json`).
+
+| Eser | Rol | Hece–nota eşleme |
+|---|---|---|
+| Kızılcıklar | ayarlama | %94,8 |
+| Kırlara Doğru | ayarlama | %86,9 |
+| Bisiklet | ayrı sınama | %79,3 |
+| Toplam | | %88,1 (hedef ≥ %90) |
+
+- Ayarlama kümesinde %91,8, ayrı sınamada %79,3. Toplam hedefin altında: **ENGEL**, özellik deneysel kalır (uygulama OCR yapmaz, K-019).
+- Heceli notalarda eşleme %89,8, melizma notalarında %76. Hecenin metni tam doğru okunan pay %62,8 (tek harfli heceler: "e" çoğu kez "C" okunuyor).
+- Kalan hata sınıfları: (1) "Aa", "Oo", "Uu" gibi vokalizler Türkçe hecelemeyle ikiye bölünüyor (Bisiklet); (2) birkaç portede yanlış söz satırı seçiliyor (Bisiklet Alto, son ölçüdeki "Uu" yerine sonraki satır); (3) ölçü çizgisi yanlış bulununca bir hece eksik ya da fazla olduğunda eşleme bir nota kayıyor (Kırlara Doğru Bas); (4) bağ eğrisi olmadan kirişle gösterilen melizma (Kırlara Doğru Bas, ölçü 6).
