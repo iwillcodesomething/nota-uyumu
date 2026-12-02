@@ -169,7 +169,8 @@ test('7. arama gelince (ses bağlamı dışarıdan durdu) ve uygulamadan çıkı
 
 test('v2.x verisi v3 okuyucusuyla okunur ve taşınır: eser, en iyi sonuç, ayarlar ve son parti korunur', async ({ page }) => {
   // v2.6.246'nın yazdığı biçimde veri (paket.ts ve ui.ts o sürümde böyle yazıyordu); aynı kökenden, uygulama açılmadan
-  await page.goto('./manifest.webmanifest')
+  await page.route('**/bos.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>bos</title>' }))
+  await page.goto('./bos.html')
   await page.evaluate(async (nota) => {
     await new Promise<void>((tamam, hata) => {
       const r = indexedDB.open('nota-uyumu', 1)
