@@ -198,6 +198,11 @@ class GercekPuanTest {
                         // Ölçüm belirsizliği payıyla (çizginin 10 cent üstü ve 10 cent altı ayrıca): DoD 4 tanım kararı için
                         if (tad != "oktav" && sonuc >= 90) { val b = sinifSay.getOrPut("hata≥90") { IntArray(3) }; b[1]++; if (nr.accuracy < 0.5) b[0]++; if (nr.accuracy < 0.999) b[2]++ }
                         if (tad != "oktav" && sonuc > 45 && sonuc < 70) { val b = sinifSay.getOrPut("sınır 45–70") { IntArray(3) }; b[1]++; if (nr.accuracy < 0.5) b[0]++; if (nr.accuracy < 0.999) b[2]++ }
+                        if (sn == "hata" && nr.accuracy >= 0.5 && System.getenv("HATA_KARE") == "1") {
+                            val ks = olc(y).filter { it.timeSec >= n.startSec - 0.05 && it.timeSec < n.endSec + 0.05 }
+                            println("HATAKARE ${ad.take(10)} $tad t=%.2f yazılı=${Pitch.name(n.midi)} birim=${birimi(n).size} ".format(n.startSec) +
+                                ks.joinToString(" ") { k -> "%.2f:%s%s".format(k.timeSec, k.midi?.let { m -> "%+.0f".format((m - n.midi) * 100) } ?: "-", if (k.guvenilir) "" else "?") })
+                        }
                         if (sn == "hata" && nr.accuracy >= 0.5 && System.getenv("HATA_DETAY") == "1")
                             println("HATADETAY ${ad.take(12)} $tad öbür=${o.eser.lines.filter { it.id != line.id }.flatMap { l -> l.notes.filter { it.startSec < n.endSec && it.endSec > n.startSec }.map { "${l.name.take(4)}:${Pitch.name(it.midi)}" } }} t=%.2f süre=%.2f yazılı=${Pitch.name(n.midi)} temiz=%+.0f beklenen=%+.0f ölçülen=${nr.medyanSapma?.let { "%+.0f".format(it) }} sesli=%.2f puan=%.2f".format(n.startSec, n.durationSec, temizSapma[n] ?: 0.0, (temizSapma[n] ?: 0.0) + kayma, nr.voicedRatio, nr.accuracy))
                     }
