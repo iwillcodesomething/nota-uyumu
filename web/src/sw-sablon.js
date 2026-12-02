@@ -15,6 +15,25 @@ self.addEventListener('activate', (e) => {
   )
 })
 
+// Görev 6 D3: paylaşım hedefi (manifest share_target). WhatsApp'tan "Paylaş → Nota Uyumu" ile gelen paket bu
+// cihazdaki geçici önbelleğe konur, sayfa ?paylasilan ile açılır ve paketi oradan alır (ui.ts gelenPaket). Ağ yok.
+const PAYLASILAN = 'paylasilan'
+self.addEventListener('fetch', (e) => {
+  const req = e.request
+  const url = new URL(req.url)
+  if (req.method !== 'POST' || url.origin !== self.location.origin || !url.pathname.endsWith('/paylas-al')) return
+  e.respondWith((async () => {
+    try {
+      const f = (await req.formData()).get('paket')
+      if (f && typeof f !== 'string') {
+        const c = await caches.open(PAYLASILAN)
+        await c.put('paket', new Response(f, { headers: { 'x-ad': encodeURIComponent(f.name || 'paket.notauyumu') } }))
+      }
+    } catch { /* bozuk istek: sayfa paketsiz açılır */ }
+    return Response.redirect(new URL('./?paylasilan=1', self.location).href, 303)
+  })())
+})
+
 self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return

@@ -51,6 +51,8 @@ test('ilk açılışta pencere çıkar: metin birebir, başlıkla etiketli, moda
 
 test('klavye: odak düğmede açılır, Tab ve Shift+Tab pencerede kalır, Enter onaylar', async ({ page }, info) => {
   test.skip(info.project.name === 'iphone', 'klavye denetimi Chromium projelerinde')
+  // Görev 6: parti biliniyorsa pencerede yalnız bağlantı ve düğme var (parti sorusu yok); parti sorusunun klavyesi aşağıda
+  await page.addInitScript(() => { try { localStorage.setItem('nu-parti', 'B1') } catch { /* */ } })
   await page.goto('./')
   await expect(tamam(page)).toBeFocused()
   const bag = pencere(page).getByRole('link', { name: 'Gizlilik metnini oku' })
@@ -122,12 +124,14 @@ test('onay geri alınınca dinleme, söyleme ve gecikme ölçümü yeniden sorar
   await onayla(page)
   await page.locator('#paket-sec').setInputFiles({ name: 'T.notauyumu', mimeType: '', buffer: testPaketi() })
   await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
-  // Kitaplığın altındaki bağlantıyla geri al
+  // Ayarlar'daki bağlantıyla geri al (Görev 6 D1: kitaplıkta değil)
   await page.locator('#geri').click()
+  await page.getByRole('button', { name: 'Ayarlar' }).click()
   await page.getByRole('link', { name: 'Gizlilik onayını geri al' }).click()
   await expect(page.locator('#bildirim')).toContainText('Onayın geri alındı')
   expect(await kayit(page)).toBeNull()
   await expect(page.getByRole('link', { name: 'Gizlilik onayını geri al' })).toHaveCount(0)
+  await page.locator('#geri').click()
   await page.locator('.eser').click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
   for (const ad of ['Dinle', 'Söyle']) {
@@ -152,11 +156,12 @@ test('onay geri alınınca dinleme, söyleme ve gecikme ölçümü yeniden sorar
   await soru.getByRole('button', { name: 'Başla', exact: true }).click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
   await expect.poll(() => mikSayisi(page)).toBe(1)
-  // Bir sonraki açılışta yeniden sorulmaz
+  // Bir sonraki açılışta yeniden sorulmaz (parti seçilmediği için yalnız "Partin ne?" sorulur, Görev 6 D2)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Nota Uyumu' })).toBeVisible()
   await page.waitForTimeout(500)
   await expect(pencere(page)).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Partin ne?' })).toBeVisible()
 })
 
 for (const [ad, deger] of [['bozuk değer', 'evet'], ['eski sürüm', '0'], ['bilinmeyen sürüm', '2']] as const) {
