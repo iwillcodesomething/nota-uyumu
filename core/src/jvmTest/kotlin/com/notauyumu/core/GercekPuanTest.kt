@@ -62,7 +62,7 @@ class GercekPuanTest {
                 vibratoOrtalama = System.getenv("ONLEM") == "vibrato", portamentoPay = if (System.getenv("ONLEM") == "portamento") 0.15 else 0.0,
                 enAzSesliSn = if (System.getenv("ONLEM") == "unsuz") 0.12 else 0.0)
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
-            hedefli = if (System.getenv("OLCER") == "hedefli") { x ->
+            hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 HedefliOlcer(sr, line, o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes },
                     calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
             } else null
@@ -227,7 +227,7 @@ class GercekPuanTest {
             println("PUAN $ad hata yakalama (kırmızı/toplam; sınırda sarı+kırmızı): " + yakalama.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]}" + if (t.endsWith("40") || t.endsWith("60")) " (sarı/kırmızı ${a[3]})" else "" })
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "puanDogrulanmis" to puanD,
                 "nota" to rap.notes.size, "dogrulanmisNota" to dRap.size, "arkaPlanOrani" to arkaPlan, "hakem" to sayilar, "tempolar" to tempolar,
-                "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "belirsizlikStd" to belirsizlikStd, "belirsizlikKucukStd" to belirsizlikKucukStd, "olcer" to (System.getenv("OLCER") ?: "yin"), "yakalama" to yakalama.mapValues { it.value.toList() })
+                "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "belirsizlikStd" to belirsizlikStd, "belirsizlikKucukStd" to belirsizlikKucukStd, "olcer" to (System.getenv("OLCER") ?: "hedefli"), "yakalama" to yakalama.mapValues { it.value.toList() })
         }
         if (tumBelirsizlik.size >= 5) tumBelirsizlik.average().let { o -> println("PUAN TOPLU G4 ölçer belirsizliği: std %.1f c (${tumBelirsizlik.size} birim)".format(kotlin.math.sqrt(tumBelirsizlik.sumOf { (it - o) * (it - o) } / (tumBelirsizlik.size - 1)))) }
         println("PUAN TOPLU sınıfa göre: " + tumSiniflar.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))}), sarı/kırmızı ${a[2]}/${a[1]} (%${"%.1f".format(100.0 * a[2] / maxOf(1, a[1]))})" })
@@ -236,7 +236,7 @@ class GercekPuanTest {
     }
 
     /** Uygulamanın perde ölçümü (Android ile aynı ayarlar). */
-    /** Görev 5 T1: OLCER=hedefli ise hedef bilgili ölçer (öbür partiler notadan maskelenir); yoksa YIN. */
+    /** Görev 5 T1: varsayılan hedef bilgili ölçer (uygulamanın yolu); OLCER=yin eski kör YIN. */
     private var hedefli: ((FloatArray) -> List<PitchSample>)? = null
 
     private fun olc(x: FloatArray): List<PitchSample> {

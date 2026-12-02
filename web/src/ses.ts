@@ -238,6 +238,9 @@ export class Oturum {
     this.dugum = new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 })
     const bulucu = new PerdeBulucu(c.sampleRate)
     const yarimPencere = bulucu.pencereSn / 2
+    // Söylerken (dinlerken değil) ve deneysel hoparlör modu dışında hedef bilgili karar
+    const hedefli = !this.s.dinle && !this.s.hoparlor
+    if (hedefli) this.s.calisma.hedefliBaslat(c.sampleRate)
     let ilkKare = -1
     let girisSirasi = 0
     this.dugum.port.onmessage = (ev: MessageEvent<{ kare: number; veri: Float32Array }>) => {
@@ -248,11 +251,15 @@ export class Oturum {
       if (this.hoparlorBlok(c, kare, veri)) return
       if (ilkKare < 0) ilkKare = kare - girisSirasi
       const olc = bulucu.isle(veri)
+      if (hedefli) this.s.calisma.hedefliBlok(veri)
       girisSirasi += veri.length
       for (let i = 0; i + 1 < olc.length; i += 2) {
         const ctxZamani = (ilkKare + olc[i]) / c.sampleRate
         const eserZamani = ctxZamani - this.t0 + this.kayma - yarimPencere - this.s.gecikmeSn
-        this.s.olcum?.(eserZamani, olc[i + 1])
+        if (!hedefli) { this.s.olcum?.(eserZamani, olc[i + 1]); continue }
+        // GOREV-5 T1: hedef bilgili karar (Android ve ölçümlerle aynı çekirdek kodu)
+        const [m, g] = this.s.calisma.hedefliKarar(eserZamani, olc[i + 1])
+        this.s.olcum?.(eserZamani, m, g === 1)
       }
     }
     this.kaynakMik.connect(this.dugum)

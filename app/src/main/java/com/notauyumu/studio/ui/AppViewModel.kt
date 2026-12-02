@@ -580,6 +580,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         beginSession(m, yol)
     }
 
+    /** Görev 5 T1: söylenen parti ve öbür partilerle hedef bilgili perde kararı (analiz hızında). */
+    private fun hedefliAkis(score: com.notauyumu.core.Score, line: com.notauyumu.core.VoiceLine) =
+        com.notauyumu.core.HedefliAkis(PracticeEngine.ANALYSIS_RATE, line, score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes })
+
     private fun beginSession(m: Mode, yol: SoyleYolu?) {
         val p = piece ?: return
         val line = p.score.lines.firstOrNull { it.id == lineId } ?: return
@@ -592,7 +596,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // K-024: yalnız başlangıç notası (istenirse akor), sonra sessizlik; tempo ekranda görsel vuruşla verilir.
             // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
             val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
-            val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu)
+            val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu,
+                hedefli = hedefliAkis(scaled, sLine))
             oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave),
                 esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
                 .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
@@ -631,6 +636,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val hoparlor = if (speaker) com.notauyumu.studio.audio.HoparlorAyari(sLine,
             tamDuzen.events.map { it.copy(startSec = it.startSec + tamDuzen.scoreOffsetSec) }, gercekKayit = partiCal.isNotEmpty()) else null
         val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor, partiKayitlari = partiCal,
+            hedefli = if (m == Mode.SING && !speaker) hedefliAkis(scaled, sLine) else null,
             mikrofonKaynagi = if (m == Mode.SING) testMikrofonu else null)
         eng.ham = hamMikrofon()
         oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022

@@ -148,6 +148,25 @@ class Calisma(
      */
     fun hoparlorPuanGuvenilir(): Boolean = degerlendirici?.puanGuvenilir != false
 
+    private var hedefli: com.notauyumu.core.HedefliAkis? = null
+
+    /**
+     * Görev 5 T1: hedef bilgili perde kararı (kulaklıklı ve eşliksiz söyleme; Android ve ölçümlerle aynı kod). Mikrofon
+     * akışı başlarken [girisHizi] ile kurulur; her blok [hedefliBlok] ile verilir, her YIN ölçümü [hedefliKarar]'dan geçer.
+     */
+    fun hedefliBaslat(girisHizi: Int) {
+        hedefli = com.notauyumu.core.HedefliAkis(girisHizi, line, score.lines.filter { it.id != lineId && !it.accompaniment }.flatMap { it.notes })
+    }
+
+    fun hedefliBlok(blok: FloatArray) { hedefli?.ekle(blok) }
+
+    /** [t] eser zamanı, [midi] YIN ölçümü (NaN: sessiz). Dönen: [midi ya da NaN, güvenilir 1/0]. */
+    fun hedefliKarar(t: Double, midi: Double): DoubleArray {
+        val h = hedefli ?: return doubleArrayOf(midi, 1.0)
+        val k = h.karar(t, midi.takeIf { !it.isNaN() })
+        return doubleArrayOf(k.midi ?: Double.NaN, if (k.guvenilir) 1.0 else 0.0)
+    }
+
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set

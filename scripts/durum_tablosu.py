@@ -84,8 +84,8 @@ G5 = [
     ("T4", "Gösterge referansı", "tek referans; birim testi; Android = web", []),
     ("T5", "Zor yerler", "≤ 2 ölçülük döngüler, 100 alan dahil değil; birim testi", []),
     ("T6", "Tavsiye kuralı", "eşik koşullu; birim testi", []),
-    ("T7", "Tempo sıçraması", "0 (bütün kayıtlar)", [("tempo_sicrama_tum", None), ("jentends_tempo_sicrama", None)]),
-    ("T8", "Hizalama güveni", "CV ≤ %1, güvenilir ≥ %85", [("hizalama_guveni_yanlis_guvenilir", None), ("hizalama_guveni_cv", None), ("hizalama_guveni_kapsama", ("en_az", 85))]),
+    ("T7", "Tempo sıçraması", "0 (bütün kayıtlar)", [("tempo_sicrama_tum", None), ("tempo_sicrama_isaretsiz", None), ("jentends_tempo_sicrama", None)]),
+    ("T8", "Hizalama güveni", "CV ≤ %1, güvenilir ≥ %85", [("hizalama_guveni_cv_yanlis_guvenilir", ("en_cok", 1)), ("hizalama_guveni_cv_kapsama", ("en_az", 85)), ("hizalama_guveni_yanlis_guvenilir", None), ("hizalama_guveni_kapsama", ("en_az", 85))]),
     ("T9", "Tempo", "≥ 150 başlangıç/kayıt; medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2; yanlılık raporlu",
      [(k, None) for k in ("tempo_az_dogru_veri", "tempo_tek_medyan", "tempo_tek_p95", "tempo_tek_kacirma", "tempo_tutti_medyan", "tempo_tutti_p95", "tempo_tutti_kacirma")]),
     ("T10", "Bağ çıktısı", "modelde; doğruluk ölçülmüş; gerileme yok", [("bag_dogrulugu", None)]),
@@ -102,7 +102,8 @@ ADLAR.update({
     "t1_std_en_kotu": "Ölçer titremesi, arka planlı kayıtta en kötü", "t1_haksiz_en_kotu": "Haksız ceza ±25, arka planlı kayıtta en kötü",
     "t1_degerlendirilemeyen_en_kotu": "Değerlendirilemeyen nota, en kötü", "t1_bisiklet_haksiz": "Haksız ceza ±25, Bisiklet",
     "tempo_sicrama_tum": "Tempo sıçraması (bütün kayıtlar)", "jentends_tempo_sicrama": "Tempo sıçraması (J'entends)",
-    "hizalama_guveni_cv": "Yanlış hizalanıp güvenilir (çapraz doğrulama)", "bag_dogrulugu": "Bağ doğruluğu", "hece_esleme": "Hece–nota eşleme",
+    "hizalama_guveni_cv_yanlis_guvenilir": "Yanlış hizalanıp güvenilir (çapraz doğrulama)", "hizalama_guveni_cv_kapsama": "Güvenilir ölçü (çapraz doğrulama)",
+    "tempo_sicrama_isaretsiz": "Tempo sıçraması (notada tempo işareti olmayan ölçüler)", "bag_dogrulugu": "Bağ doğruluğu", "hece_esleme": "Hece–nota eşleme",
 })
 
 
