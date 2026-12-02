@@ -15,6 +15,9 @@ import com.notauyumu.core.hoparlor.HedefliPerde
  * [parti]: söylenen parti; [obur]: aynı eserin öbür partilerinin notaları (eser zamanında). Zaman ekseni: ses
  * örneği i, eser zamanı i / sr + [baslangicSn] anıdır.
  */
+/** YIN'in hedefe bu kadar (cent) yakın ölçümü doğrudan kabul edilir. */
+const val YIN_KABUL_CENT = 150.0
+
 class HedefliOlcer(
     val sr: Int,
     private val parti: VoiceLine,
@@ -39,6 +42,12 @@ class HedefliOlcer(
 
     /** Bütün kaydı ölçer; her [adim] örnekte bir ölçüm (pencerenin ortasının zamanıyla). */
     fun olc(ses: FloatArray): List<PitchSample> {
+        // Kör YIN (uygulamanın kulaklıklı yolu) ölçümleri, zamana göre
+        val pt = PitchTracker(sr)
+        val y = pt.push(ses)
+        val yinT = DoubleArray(y.size / 2) { (y[2 * it] - pt.windowSec * sr / 2) / sr + baslangicSn }
+        val yinM = DoubleArray(y.size / 2) { y[2 * it + 1].toDouble() }
+        var yi = 0
         val out = ArrayList<PitchSample>()
         val buf = FloatArray(pencere)
         var bas = 0
@@ -46,7 +55,10 @@ class HedefliOlcer(
             ses.copyInto(buf, 0, bas, bas + pencere)
             val t = baslangicSn + (bas + pencere / 2).toDouble() / sr
             val h = hedefler(t)
-            if (h.isEmpty()) out += PitchSample(t, null, true)
+            while (yi + 1 < yinT.size && kotlin.math.abs(yinT[yi + 1] - t) <= kotlin.math.abs(yinT[yi] - t)) yi++
+            val yin = if (yinT.isNotEmpty() && kotlin.math.abs(yinT[yi] - t) <= 0.03 && !yinM[yi].isNaN()) yinM[yi] else null
+            if (h.isEmpty()) out += PitchSample(t, yin, true)
+            else if (yin != null && h.any { kotlin.math.abs((yin - it) * 100) <= YIN_KABUL_CENT }) out += PitchSample(t, yin, true)
             else {
                 val k = bulucu.kare(buf, null, h, oburAt(t), adim.toDouble() / sr)
                 out += PitchSample(t, k.midi, k.guvenilir)
