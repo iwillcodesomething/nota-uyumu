@@ -54,6 +54,28 @@ class TempoOlcumTest {
         assertEquals(3.0, a[3]!!, 1e-9)
     }
 
+    /** G5 T9, yöntem C: perde farkı eksiden artıya geçip artıda kalınca aday; kısa sıçrama (titreşim) aday değil. */
+    @Test
+    fun perdeGecisiLegatoBaslangiciVerir() {
+        // 100 kare/sn; 0,50 sn'de kalıcı geçiş, 0,20 sn'de 2 karelik kısa artı
+        val fark = DoubleArray(100) { f -> if (f in 20..21) 0.5 else if (f >= 50) 1.0 + (f - 50) * 0.01 else -1.0 }
+        val c = TempoOlcum.perdeGecisleri(fark, 100.0, 0.0, sure = 0.06)
+        assertEquals(1, c.size)
+        assertEquals(0.495, c[0].t, 0.006)
+        assertTrue(c[0].guc > 1.5)
+    }
+
+    /** G5 T9: iki yöntemin 30 ms içinde uyuştuğu an kabul; yalnız bir yöntemin gördüğü an kabul değil. */
+    @Test
+    fun ucYontemdenIkisiUyusmali() {
+        val a = listOf(1.00, 2.00)
+        val b = listOf(TempoOlcum.Aday(1.02, 1.0), TempoOlcum.Aday(3.00, 1.0))
+        val c = listOf(TempoOlcum.Aday(2.01, 2.0), TempoOlcum.Aday(3.02, 1.0), TempoOlcum.Aday(4.0, 3.0))
+        val u = TempoOlcum.uzlas(a, b, c)
+        assertEquals(listOf(1.00, 2.00, 3.02), u.map { it.t })
+        assertEquals(2.0, u[1].guc, 1e-9) // A+C: C'nin gücü
+    }
+
     @Test
     fun istatistikKirpmadanVeKacirmaylaHesaplanir() {
         val h = List(95) { 20.0 } + List(5) { 900.0 }

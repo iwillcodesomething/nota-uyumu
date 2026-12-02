@@ -42,11 +42,12 @@ class TempoGercekTest {
         val yalniz = System.getenv("GERCEK_KAYIT")?.split(',')?.map { it.trim() }?.toSet()
         @Suppress("UNCHECKED_CAST")
         val kayitlar = (Json.parse(analiz.readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
-        val gorsel = File(ozel, "cikti/tempo").apply { mkdirs() }
+        val gorsel = File(System.getenv("TEMPO_CIKTI") ?: File(ozel, "cikti").path, "tempo").apply { mkdirs() }
         GercekSesTest.ortamAyarlari()
         System.getenv("PENCERE")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.refineWindow = it }
         System.getenv("TEPE")?.toFloatOrNull()?.let { com.notauyumu.core.align.ScoreAligner.refineMinPeak = it }
         val toplu = ArrayList<Double>(); val topluTek = ArrayList<Double>(); val topluCok = ArrayList<Double>()
+        val topluBaskin = ArrayList<Double>(); val topluOto = ArrayList<Double>()
         val sonuc = ArrayList<Map<String, Any?>>()
         for (k in kayitlar) {
             val ad = k["kayit"] as String
@@ -79,12 +80,22 @@ class TempoGercekTest {
             val baskinlikSarti = System.getenv("TEMPO_BASKIN") != "0"
             val dogruNota = HashMap<Note, Double>()
             var notaSayisi = 0
+            // G5 T9: nota durumları (otomatik uzlaşma, uyuşmazlık, perde baskınlığıyla elenen) ve elle etiketler
+            val durum = LinkedHashMap<String, String>()
+            val notaAnahtar = HashMap<Note, String>()
+            val adayKayit = LinkedHashMap<String, Map<String, Any?>>()
+            val etiketDosya = File(ozel, "dogru/tempo-etiket/$ad.json")
+            @Suppress("UNCHECKED_CAST")
+            val etiketler: Map<String, Map<String, Any?>> = if (etiketDosya.exists()) ((Json.parse(etiketDosya.readText()) as Map<String, Any?>)["notalar"] as List<Map<String, Any?>>)
+                .associateBy { it["anahtar"] as String } else emptyMap()
+            val perde = PerdeGucu(spek)
             // Kayıtta duyulan bütün notalar (perde yükselişini başka bir partinin aynı perdeli notası da verebilir)
             val duyulanNotalar = o.eser.lines.filter { it.id in duyulan }.flatMap { l -> l.notes.distinctBy { it.chordGroup } }
             for (l in o.eser.lines.filter { it.id in duyulan }) {
                 val notalar = l.notes.distinctBy { it.chordGroup }.sortedBy { it.startSec }
                 notaSayisi += notalar.size
                 val adaylar = notalar.mapIndexed { i, n ->
+                    val anahtar = "${l.id}#$i"; notaAnahtar[n] = anahtar
                     // Kök neden (systematic-debugging, Bisiklet Bas görseli): bağlı söylenen notanın kendi girişi perdeye özgü
                     // yükseliş vermez, aynı perdeli bir sonraki notanın (nefesten sonra) girişi verir ve ona atanırdı. Pencere,
                     // aynı perdeli en yakın komşu notaya olan uzaklığın yarısıyla sınırlanır: bir aday iki aynı perdeli notaya ait olamaz.
@@ -92,17 +103,33 @@ class TempoGercekTest {
                     // (ya da 2. harmoniği bu perdeye düşen, bir oktav pes) notasından da gelir; komşu bütün duyulan partilerde aranır.
                     val komsu = TempoOlcum.komsuUzaklik(n, if (System.getenv("TEMPO_TEK_HAT") == "1") notalar else duyulanNotalar)
                     val w = minOf(PENCERE, komsu / 2)
-                    val c = spek.yukselis(n.midi, n.startSec - w, n.startSec + w).mapNotNull { (t, g) ->
-                        val a = enYakin(zayifTepe, t) ?: return@mapNotNull null
-                        if (abs(a - t) > 0.03) return@mapNotNull null
-                        if (baskinlikSarti && baskin(n.midi, a + 0.02, a + n.durationSec.coerceIn(0.08, 0.3)) < 1.0) return@mapNotNull null
-                        TempoOlcum.Aday(a, g)
-                    }
+                    // Üç bağımsız yöntem (GOREV-3-EK §1.2, G5 T9): A spektral akı tepesi, B perdeye özgü enerji yükselişi,
+                    // C perde (f0) geçişi: önceki notanın perdesinden bu notanın perdesine geçiş ya da sessizlikten sonra bu
+                    // perdenin belirmesi. Legato geçişte A ve B tepki vermez, C verir. İki yöntemin 30 ms içinde uyuştuğu an kabul.
+                    val a0 = n.startSec - w; val a1 = n.startSec + w
+                    val aA = zayifTepe.filter { it in a0..a1 }
+                    val aB = spek.yukselis(n.midi, a0, a1).map { (t, g) -> TempoOlcum.Aday(t, g) }
+                    val onceki = notalar.getOrNull(i - 1)
+                    val aC = perde.gecis(n.midi, onceki?.takeIf { it.midi != n.midi && n.startSec - it.endSec < 0.08 }?.midi, a0, a1)
+                    val u = TempoOlcum.uzlas(aA, aB, aC)
+                    val ub = if (!baskinlikSarti) u else u.filter { baskin(n.midi, it.t + 0.02, it.t + n.durationSec.coerceIn(0.08, 0.3)) >= 1.0 }
                     // Tek belirgin aday yoksa nota belirsizdir: uygulamanın zamanına yakınlık seçim ölçütü değildir (yanlılık olmasın)
-                    val enb = c.maxOfOrNull { it.guc } ?: 0.0
-                    if (c.count { it.guc >= 0.6 * enb } == 1) c.filter { it.guc >= 0.6 * enb } else emptyList()
+                    val enb = ub.maxOfOrNull { it.guc } ?: 0.0
+                    val tek = if (ub.count { it.guc >= 0.6 * enb } == 1) ub.filter { it.guc >= 0.6 * enb } else emptyList()
+                    durum[anahtar] = when {
+                        tek.isNotEmpty() -> "otomatik"
+                        u.isNotEmpty() && ub.isEmpty() -> "baskinlik"
+                        aA.isEmpty() && aB.isEmpty() && aC.isEmpty() -> "aday-yok"
+                        else -> "uyusmazlik"
+                    }
+                    adayKayit[anahtar] = linkedMapOf("anahtar" to anahtar, "parti" to l.name, "midi" to n.midi, "perde" to Pitch.name(n.midi), "onceki" to onceki?.let { Pitch.name(it.midi) }, "oncekiMidi" to onceki?.midi,
+                        "uyg" to n.startSec, "sure" to n.durationSec, "olcu" to o.eser.measures.getOrNull(n.measureIndex - 1)?.label, "durum" to durum[anahtar],
+                        "A" to aA, "B" to aB.map { it.t }, "C" to aC.map { it.t }, "uzlasma" to u.map { it.t })
+                    tek
                 }
                 TempoOlcum.eslestir(adaylar).forEachIndexed { i, t -> if (t != null) dogruNota[notalar[i]] = t }
+                // Sıraya uymadığı için eşleştirmede düşen otomatik aday: uyuşmazlık sayılır
+                notalar.forEach { n -> val k = notaAnahtar.getValue(n); if (durum[k] == "otomatik" && n !in dogruNota) durum[k] = "uyusmazlik" }
                 if (System.getenv("TEMPO_DETAY") == "1") {
                     // Notanın perdesi o aralıkta baskın mı: yazılı perdenin harmonik toplamı / ±1..7 yarım sesteki en büyüğü
                     var uygHakli = 0; var dogruHakli = 0; var ikisi = 0; var hicbiri = 0
@@ -126,6 +153,33 @@ class TempoGercekTest {
                     }
                 }
             }
+            // G5 T9: elle (görselle) karara bağlanan notalar. Etiket: kayıttaki başlangıç (sn) ya da null (belirsiz, ölçüme girmez).
+            val elle = HashMap<Note, Double>(); val elleBaskin = HashMap<Note, Double>(); var elleBelirsiz = 0; var elleBaskinBelirsiz = 0
+            for ((n, k) in notaAnahtar) {
+                val e = etiketler[k] ?: continue
+                if ((e["midi"] as? Number)?.toInt() != n.midi) continue
+                val t = (e["t"] as? Number)?.toDouble()
+                val bas = e["kaynak"] == "baskinlik"
+                if (t == null) { if (bas) elleBaskinBelirsiz++ else elleBelirsiz++; dogruNota.remove(n); continue }
+                (if (bas) elleBaskin else elle)[n] = t
+                dogruNota[n] = t
+            }
+            // Örneklem (sabit tohum): uyuşmazlıklardan 30, baskınlıkla elenenlerden 10; görsel inceleme için adaylarıyla yazılır
+            val rnd = java.util.Random(ad.hashCode().toLong())
+            fun orneklem(d: String, k: Int) = durum.filter { it.value == d }.keys.toMutableList().also { java.util.Collections.shuffle(it, rnd) }.take(k)
+            val ornek = orneklem("uyusmazlik", 30).map { it to "uyusmazlik" } + orneklem("baskinlik", 10).map { it to "baskinlik" }
+            System.getenv("TEMPO_ORNEK_DIZIN")?.let { d ->
+                File(d).mkdirs()
+                File(d, "ornek-$ad.json").writeText(Json.write(mapOf("kayit" to ad, "notalar" to ornek.map { (k, kay) ->
+                    val dk = adayKayit.getValue(k)
+                    val t0 = (dk["uyg"] as Double) - 1.0; val t1 = (dk["uyg"] as Double) + 1.0
+                    val komsular = o.eser.lines.filter { it.id in duyulan }.flatMap { it.notes }.filter { it.endSec > t0 && it.startSec < t1 }.map { listOf(it.midi, it.startSec, it.durationSec) }
+                    dk + mapOf("kaynak" to kay, "komsular" to komsular)
+                })))
+            }
+            val sayim = durum.values.groupingBy { it }.eachCount()
+            println("TEMPO-DURUM $ad: $sayim; elle: uyuşmazlık ${elle.size} (+$elleBelirsiz belirsiz), baskınlık ${elleBaskin.size} (+$elleBaskinBelirsiz belirsiz)")
+            fun hataIst(m: Map<Note, Double>) = TempoOlcum.istatistik(m.map { (n, t) -> abs(n.startSec - t) * 1000 })
             val bolumler = TempoOlcum.bolumSec(o.eser) + ("tum" to o.eser.measures.indices)
             val tekParti = o.tur == KayitAnalizi.Tur.TEK_PARTI || o.tur == KayitAnalizi.Tur.BIRKAC_PARTI
             val bs = ArrayList<Map<String, Any?>>()
@@ -157,7 +211,12 @@ class TempoGercekTest {
             val belirsiz = 1.0 - dogruNota.size.toDouble() / maxOf(1, notaSayisi)
             println("TEMPO $ad doğru başlangıç ${dogruNota.size}/$notaSayisi nota (belirsiz %${"%.0f".format(belirsiz * 100)})")
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "tur" to o.tur.ad, "tekParti" to tekParti,
-                "akiTepe" to akiTepe.size, "dogru" to dogruNota.size, "nota" to notaSayisi, "belirsizOran" to belirsiz, "bolumler" to bs)
+                "akiTepe" to akiTepe.size, "dogru" to dogruNota.size, "nota" to notaSayisi, "belirsizOran" to belirsiz, "bolumler" to bs,
+                "durumlar" to sayim, "baskinlikElenenOran" to (sayim["baskinlik"] ?: 0).toDouble() / maxOf(1, notaSayisi),
+                "elle" to linkedMapOf("uyusmazlik" to elle.size, "uyusmazlikBelirsiz" to elleBelirsiz, "baskinlik" to elleBaskin.size, "baskinlikBelirsiz" to elleBaskinBelirsiz),
+                "hataOtomatik" to hataIst(dogruNota.filterKeys { it !in elle && it !in elleBaskin }), "hataElleUyusmazlik" to hataIst(elle), "hataElleBaskinlik" to hataIst(elleBaskin))
+            topluBaskin += elleBaskin.map { (n, t) -> abs(n.startSec - t) * 1000 }
+            topluOto += dogruNota.filterKeys { it !in elle && it !in elleBaskin }.map { (n, t) -> abs(n.startSec - t) * 1000 }
         }
         val gruplar = linkedMapOf<String, Any?>()
         for ((ad, h) in listOf("hepsi" to toplu, "tek parti" to topluTek, "tutti/piyanolu" to topluCok)) {
@@ -174,7 +233,11 @@ class TempoGercekTest {
             is List<*> -> x.map { temiz(it) }
             else -> x
         }
-        File(ozel, "cikti/tempo-gercek.json").writeText(Json.write(temiz(mapOf("kayitlar" to sonuc, "gruplar" to gruplar))))
+        // Yanlılık: perde baskınlığıyla elenip elle doğrulanan notalarda hata, otomatik kabul edilenlerle karşılaştırılır
+        val yanlilik = linkedMapOf("otomatik" to TempoOlcum.istatistik(topluOto), "baskinlikElenenElle" to TempoOlcum.istatistik(topluBaskin))
+        println("TEMPO YANLILIK: $yanlilik")
+        val cikti = System.getenv("TEMPO_CIKTI")?.let(::File) ?: File(ozel, "cikti")
+        File(cikti, "tempo-gercek.json").writeText(Json.write(temiz(mapOf("kayitlar" to sonuc, "gruplar" to gruplar, "yanlilik" to yanlilik))))
     }
 
     private fun enYakin(a: DoubleArray, t: Double): Double? {
@@ -261,6 +324,35 @@ class TempoGercekTest {
             for (f in f0..f1) if (d[f] >= 0.7 && d[f] >= d[f - 1] && d[f] > d[f + 1] && (maxOf(0, f - 5)..minOf(kare - 1, f + 5)).all { d[it] <= d[f] })
                 out += ((f * adim + n / 2).toDouble() / sr) to d[f]
             return out
+        }
+    }
+
+    /**
+     * G5 T9, yöntem C: perde gücü (harmonik toplam, ilk 5 harmonik 0,8^h ağırlıklı, ±30 cent içinde tepe; [Spektrum] üstünde,
+     * 5,8 ms adım, 3 kare yumuşatılmış). [gecis]: önceki perdeden ([onceki]) bu perdeye geçiş anları; önceki perde yoksa
+     * (sessizlikten sonra) perdenin kendi tepesinin %25'ini geçtiği an.
+     */
+    private inner class PerdeGucu(private val sp: Spektrum) {
+        private val onb = HashMap<Int, DoubleArray>()
+        private fun guc(midi: Int): DoubleArray = onb.getOrPut(midi) {
+            val f0 = Pitch.midiToFreq(midi.toDouble())
+            val e = DoubleArray(sp.kare)
+            for (h in 1..5) {
+                val lo = (h * f0 * Math.pow(2.0, -0.3 / 12) * sp.n / sr).toInt(); val hi = maxOf(lo, (h * f0 * Math.pow(2.0, 0.3 / 12) * sp.n / sr).toInt() + 1)
+                if (hi >= sp.bin) break
+                val w = Math.pow(0.8, h - 1.0)
+                for (f in 0 until sp.kare) { var m = 0f; for (k in lo..hi) if (sp.b[f][k] > m) m = sp.b[f][k]; e[f] += m * w }
+            }
+            DoubleArray(sp.kare) { f -> (maxOf(0, f - 1)..minOf(sp.kare - 1, f + 1)).sumOf { e[it] } / 3 }
+        }
+        fun gecis(midi: Int, onceki: Int?, t0: Double, t1: Double): List<TempoOlcum.Aday> {
+            val fps = sr.toDouble() / adim
+            val f0 = maxOf(0, ((t0 * sr - sp.n / 2) / adim).toInt()); val f1 = minOf(sp.kare - 1, ((t1 * sr - sp.n / 2) / adim).toInt())
+            if (f1 - f0 < 4) return emptyList()
+            val g = guc(midi)
+            val fark = if (onceki != null) { val p = guc(onceki); DoubleArray(f1 - f0 + 1) { ln(1e-3 + g[f0 + it]) - ln(1e-3 + p[f0 + it]) } }
+            else { val tepe = (f0..f1).maxOf { g[it] }; DoubleArray(f1 - f0 + 1) { ln(1e-3 + g[f0 + it]) - ln(1e-3 + 0.25 * tepe) } }
+            return TempoOlcum.perdeGecisleri(fark, fps, (f0 * adim + sp.n / 2).toDouble() / sr)
         }
     }
 

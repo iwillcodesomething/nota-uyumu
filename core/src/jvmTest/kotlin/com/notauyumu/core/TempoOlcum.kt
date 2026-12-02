@@ -37,6 +37,49 @@ object TempoOlcum {
     }
 
     /**
+     * G5 T9, yöntem C (f0 değişimi): [fark]`[f]` = log(notanın perdesinin gücü) − log(önceki perdenin gücü), kare başına
+     * ([fps] kare/sn, [t0] ilk karenin zamanı). Fark eksiden artıya geçip en az [sure] sn artıda kalan her geçiş bir aday;
+     * zaman doğrusal ara değerle, güç geçişten sonraki ortalama fark − önceki ortalama fark. Legato perde geçişinde enerji
+     * tepkisi olmadığı için A ve B'nin kaçırdığı başlangıçları verir.
+     */
+    fun perdeGecisleri(fark: DoubleArray, fps: Double, t0: Double, sure: Double = 0.06): List<Aday> {
+        val k = maxOf(1, (sure * fps).toInt())
+        val out = ArrayList<Aday>()
+        for (f in 1 until fark.size - k) {
+            if (!(fark[f - 1] < 0 && fark[f] >= 0)) continue
+            if ((f until f + k).any { fark[it] < 0 }) continue
+            val once = (maxOf(0, f - k) until f).map { fark[it] }.average()
+            val sonra = (f until f + k).map { fark[it] }.average()
+            val x = (f - 1) + (-fark[f - 1]) / (fark[f] - fark[f - 1])
+            out += Aday(t0 + x / fps, sonra - once)
+        }
+        return out
+    }
+
+    /**
+     * G5 T9: üç yöntemin uzlaşması. [a]: spektral akı tepeleri, [b]: perdeye özgü enerji yükselişi, [c]: perde geçişi. İki
+     * yöntemin [tol] sn içinde uyuştuğu her an bir uzlaşma adayıdır (zamanı: varsa A'nınki, akı en keskini; yoksa C'ninki);
+     * gücü uyuşan B ve C adaylarının güçlerinin toplamı. Birbirine [tol]'dan yakın uzlaşmalar birleştirilir.
+     */
+    fun uzlas(a: List<Double>, b: List<Aday>, c: List<Aday>, tol: Double = 0.03): List<Aday> {
+        val out = ArrayList<Aday>()
+        fun ekle(t: Double, g: Double) {
+            val i = out.indexOfFirst { abs(it.t - t) <= tol }
+            if (i >= 0) { if (g > out[i].guc) out[i] = Aday(out[i].t, g) } else out += Aday(t, g)
+        }
+        for (x in a) {
+            val bb = b.filter { abs(it.t - x) <= tol }.maxByOrNull { it.guc }
+            val cc = c.filter { abs(it.t - x) <= tol }.maxByOrNull { it.guc }
+            if (bb != null || cc != null) ekle(x, (bb?.guc ?: 0.0) + (cc?.guc ?: 0.0))
+        }
+        for (y in c) {
+            val bb = b.filter { abs(it.t - y.t) <= tol }.maxByOrNull { it.guc } ?: continue
+            if (a.none { abs(it - y.t) <= tol }) ekle(y.t, bb.guc + y.guc)
+        }
+        return out.sortedBy { it.t }
+    }
+
+    /**
      * [n]'nin perdeye özgü yükselişini verebilecek en yakın başka notaya uzaklık (sn): aynı perdeli ya da bir oktav pes
      * (2. harmoniği [n]'nin perdesinde) notalar, [n] ile aynı anda başlayanlar (unison/oktav akor) hariç. Yoksa 99.
      */
