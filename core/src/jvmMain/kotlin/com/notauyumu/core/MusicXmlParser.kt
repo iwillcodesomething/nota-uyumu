@@ -103,6 +103,9 @@ object MusicXmlParser {
         var durQ: Double,
         val measureIndex: Int,
         var lyric: String?,
+        /** Bu notada başlayan / biten bağ eğrisi (`<slur>`) sayısı (G5 T10). */
+        var slurBas: Int = 0,
+        var slurSon: Int = 0,
     )
 
     private data class RawMeasure(val label: String, val startQ: Double, val lengthQ: Double, val beats: Int, val beatType: Int)
@@ -224,13 +227,16 @@ object MusicXmlParser {
                             (el.child("notations")?.children("tied")?.map { it.getAttribute("type") } ?: emptyList())
                         val lyric = el.children("lyric").firstOrNull { it.getAttribute("number").let { n -> n.isEmpty() || n == "1" } }
                             ?.let(::lyricText)
+                        val slurs = el.children("notations").flatMap { it.children("slur") }.map { it.getAttribute("type") }
+                        val sBas = slurs.count { it == "start" }; val sSon = slurs.count { it == "stop" }
                         val key = "$voice/$midi"
                         val pending = openTies[key]
                         if ("stop" in ties && pending != null && kotlin.math.abs(pending.startQ + pending.durQ - start) < 1e-3) {
                             pending.durQ += durQ
+                            pending.slurBas += sBas; pending.slurSon += sSon
                             if ("start" !in ties) openTies.remove(key)
                         } else {
-                            val n = RawNote(partIndex, voice, midi, start, durQ, mi + 1, lyric)
+                            val n = RawNote(partIndex, voice, midi, start, durQ, mi + 1, lyric, sBas, sSon)
                             if (durQ > 0) out += n
                             if ("start" in ties) openTies[key] = n else openTies.remove(key)
                         }
@@ -268,6 +274,26 @@ object MusicXmlParser {
         }
     }
 
+    /**
+     * Sıralı notaların (başlayan, biten bağ eğrisi sayısı) çiftlerinden legato bayrakları (G5 T10): bir nota, kendisinden
+     * sonra kapanan bir eğrinin içindeyse sonraki notaya bağlıdır. Bitiş en yakın açık başlangıçla eşlenir (eğri
+     * numaraları kullanılmaz; homr da numara vermez). Aynı notada biten ve yeni başlayan eğri zinciri sürdürür.
+     * Kapanmayan başlangıç, eşleşmeyen bitiş ve [enUzun] notadan uzun eğri yok sayılır (OMR'nin kaçırdığı bitiş eserin
+     * geri kalanını legato yapmasın).
+     */
+    fun legatoBayraklari(egriler: List<Pair<Int, Int>>, enUzun: Int = Int.MAX_VALUE): List<Boolean> {
+        val out = BooleanArray(egriler.size)
+        val acik = ArrayList<Int>()
+        for ((i, e) in egriler.withIndex()) {
+            repeat(e.second) {
+                val b = acik.removeLastOrNull() ?: return@repeat
+                if (i - b <= enUzun) for (k in b until i) out[k] = true
+            }
+            repeat(e.first) { acik += i }
+        }
+        return out.toList()
+    }
+
     private fun buildLines(raw: List<RawNote>, partNames: List<String>, tempo: TempoMap): List<VoiceLine> {
         val result = ArrayList<VoiceLine>()
         var chordCounter = 0
@@ -284,10 +310,11 @@ object MusicXmlParser {
                 val sorted = vNotes.sortedWith(compareBy({ it.startQ }, { -it.midi }))
                 val mapped = ArrayList<Note>(sorted.size)
                 var lastStart = Double.NaN
-                for (n in sorted) {
+                val legato = legatoBayraklari(sorted.map { it.slurBas to it.slurSon })
+                for ((i, n) in sorted.withIndex()) {
                     if (n.startQ != lastStart) { chordCounter++; lastStart = n.startQ }
                     val s = tempo.toSec(n.startQ)
-                    mapped += Note(n.midi, s, tempo.toSec(n.startQ + n.durQ) - s, n.measureIndex, n.lyric, chordCounter)
+                    mapped += Note(n.midi, s, tempo.toSec(n.startQ + n.durQ) - s, n.measureIndex, n.lyric, chordCounter, legato[i])
                 }
                 result += VoiceLine("p$pi-v$voice", name, partName, mapped)
             }

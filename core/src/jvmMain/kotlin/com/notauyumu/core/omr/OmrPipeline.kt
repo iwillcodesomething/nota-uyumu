@@ -9,7 +9,8 @@ object OmrPipeline {
 
     /** [progress]: (0..1, açıklama). */
     /** [metin]: isteğe bağlı OCR; form metinlerini ("D.S. al Coda", "Fine", "To Coda") okumak için (Görev 3 A). */
-    fun read(title: String, pages: List<GrayImage>, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null, progress: (Float, String) -> Unit = { _, _ -> }): Score {
+    fun read(title: String, pages: List<GrayImage>, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null, baglariBirlestir: Boolean = true,
+             progress: (Float, String) -> Unit = { _, _ -> }): Score {
         val prepared = pages.mapIndexed { i, p ->
             progress(0.02f + 0.08f * i / pages.size, "Sayfa ${i + 1} hazırlanıyor")
             val page = StaffFinder.preparePage(p)
@@ -44,7 +45,7 @@ object OmrPipeline {
             }
         }
         val sistemOlculeri = ArrayList<Int>()
-        val score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, sistemOlculeri = sistemOlculeri)
+        val score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, sistemOlculeri = sistemOlculeri, baglariBirlestir = baglariBirlestir)
         if (score0.lines.isEmpty()) throw ScoreFormatException("Notalar okunamadı. Daha net bir görüntü deneyin.")
         val score = runCatching { formIsaretleriEkle(score0, sistemUstleri, sistemOlculeri, metin) }.getOrDefault(score0)
         progress(1f, "Hazır")

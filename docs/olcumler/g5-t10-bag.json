@@ -1,0 +1,74 @@
+{
+ "eserler": {
+  "k_z_lc_klar_oldu_mu_1": {
+   "dogru_bag": 99,
+   "okunan_bag": 97,
+   "dogru_okunan": 97,
+   "cift": 513,
+   "tie_dogru": 55,
+   "tie_bulunan": 55,
+   "legato_dogru": 44,
+   "legato_bulunan": 42,
+   "ayni_perde_cift": 253,
+   "ayni_perde_eski_dogru": 55,
+   "ayni_perde_yeni_dogru": 253
+  },
+  "Bisiklet_SSATB": {
+   "dogru_bag": 34,
+   "okunan_bag": 34,
+   "dogru_okunan": 34,
+   "cift": 145,
+   "tie_dogru": 34,
+   "tie_bulunan": 34,
+   "legato_dogru": 0,
+   "legato_bulunan": 0,
+   "ayni_perde_cift": 55,
+   "ayni_perde_eski_dogru": 34,
+   "ayni_perde_yeni_dogru": 55
+  },
+  "10.s_n_f_c_ok_sesli_koro_10": {
+   "dogru_bag": 10,
+   "okunan_bag": 10,
+   "dogru_okunan": 10,
+   "cift": 103,
+   "tie_dogru": 0,
+   "tie_bulunan": 0,
+   "legato_dogru": 10,
+   "legato_bulunan": 10,
+   "ayni_perde_cift": 19,
+   "ayni_perde_eski_dogru": 0,
+   "ayni_perde_yeni_dogru": 19
+  }
+ },
+ "toplam": {
+  "dogru_bag": 143,
+  "okunan_bag": 141,
+  "dogru_okunan": 141,
+  "cift": 761,
+  "tie_dogru": 89,
+  "tie_bulunan": 89,
+  "legato_dogru": 54,
+  "legato_bulunan": 52,
+  "ayni_perde_cift": 327,
+  "ayni_perde_eski_dogru": 89,
+  "ayni_perde_yeni_dogru": 327
+ },
+ "ozet": {
+  "bag_duyarlilik": 0.986,
+  "bag_kesinlik": 1.0,
+  "cift_dogrulugu": 0.997,
+  "tie_duyarlilik": 1.0,
+  "legato_duyarlilik": 0.963,
+  "ayni_perde_eski": 0.272,
+  "ayni_perde_yeni": 1.0
+ },
+ "puanlama_birimleri": {
+  "aciklama": "BagBirimTest: skor-g3j (bağ bilgisi yok) ve skor-g5c (bağlar birleşik) okumalarında Scorer.birimler birimleri (Bisiklet 5, Kızılcıklar 4, J'entends 3 ses hattı)",
+  "hat": 12,
+  "ayni_birim_hat": 12,
+  "nota_once": 2111,
+  "nota_sonra": 1908,
+  "birim": 1330,
+  "degisen_birim": 0
+ }
+}

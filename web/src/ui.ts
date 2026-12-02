@@ -541,6 +541,8 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   // GOREV-5 T4: hedefe göre sapma (çekirdek Gosterge.sapma, Android ile aynı)
   let sonSapma: CanliSapma | null = null
   const notalar = calisma.notalar()
+  // G5 T10: legato bağları [ilk orta, midi, sonraki orta, midi]
+  const baglar = calisma.baglar()
   const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string, boolean?]>
   // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
   const guvensiz = new Set(olculer.flatMap((o, i) => (o[3] === false ? [i + 1] : [])))
@@ -696,6 +698,14 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       g.beginPath(); g.roundRect(x0, y(m) - satir * 0.45, Math.max(4, x1 - x0 - 2), satir * 0.9, 5); g.fill()
       g.globalAlpha = 1
       g.fillStyle = renkler.metin; g.fillText(perdeAdi(m), x0 + 3, y(m) - satir * 0.5 - 3)
+    }
+    // legato bağları: alttan eğri
+    g.strokeStyle = renkler.soluk; g.lineWidth = 1.5
+    for (let i = 0; i < baglar.length; i += 4) {
+      const ta = baglar[i], tb = baglar[i + 2]
+      if (tb < now - once || ta > now + sonra) continue
+      const ya = y(baglar[i + 1]) + satir * 0.5, yb = y(baglar[i + 3]) + satir * 0.5
+      g.beginPath(); g.moveTo(x(ta), ya); g.quadraticCurveTo((x(ta) + x(tb)) / 2, Math.max(ya, yb) + 10, x(tb), yb); g.stroke()
     }
     // söylenen perde
     for (const c of canli) {

@@ -8,8 +8,17 @@ import java.io.Closeable
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 
-/** homr'un bir porteden çıkardığı tek sembol (ör. rhythm="note_4.", pitch="C4", lift="#"). */
-data class OmrSymbol(val rhythm: String, val pitch: String, val lift: String, val position: String)
+/**
+ * homr'un bir porteden çıkardığı tek sembol (ör. rhythm="note_4.", pitch="C4", lift="#").
+ * [slur]: homr'un `slur` sözlüğünden (G5 T10); kiriş ve bağ eğrisi belirteçleri "_" ile birleşik, ör. "beamStart_slurStart".
+ * homr bağı (tie) ve legato bağını bilerek tek sınıf olarak öğrenir (homr 0.7.1 `music_xml_generator.convert_ties`):
+ * "slurStart" eğrinin bu notada başladığı, "slurStop" bittiği notadır; aynı perdeli iki ardışık nota arasındaki eğri
+ * bağdır (tie). [articulation]: staccato, fermata vb. (yalnız saklanır).
+ */
+data class OmrSymbol(val rhythm: String, val pitch: String, val lift: String, val position: String, val articulation: String = ".", val slur: String = ".") {
+    val slurStart: Boolean get() = slur.split('_').contains("slurStart")
+    val slurStop: Boolean get() = slur.split('_').contains("slurStop")
+}
 
 /** homr sözlüğü (homr/transformer/vocabulary.py'den dışa aktarıldı). */
 class HomrVocab(json: String) {
@@ -17,6 +26,8 @@ class HomrVocab(json: String) {
     val pitch: List<String>
     val lift: List<String>
     val position: List<String>
+    val articulation: List<String>
+    val slur: List<String>
     val maxHeight: Int
     val maxWidth: Int
     val maxSeqLen: Int
@@ -34,6 +45,7 @@ class HomrVocab(json: String) {
         }
         fun num(key: String): Double = Regex("\"$key\"\\s*:\\s*([-0-9.eE]+)").find(json)!!.groupValues[1].toDouble()
         rhythm = list("rhythm"); pitch = list("pitch"); lift = list("lift"); position = list("position")
+        articulation = list("articulation"); slur = list("slur")
         maxHeight = num("max_height").toInt(); maxWidth = num("max_width").toInt(); maxSeqLen = num("max_seq_len").toInt()
         eos = num("eos").toInt(); depth = num("decoder_depth").toInt(); heads = num("decoder_heads").toInt(); dim = num("decoder_dim").toInt()
         mean = num("mean").toFloat(); std = num("std").toFloat()
@@ -104,7 +116,8 @@ class HomrModel(encoderPath: String, decoderPath: String, val vocab: HomrVocab =
                 r = argmax("out_rhythms"); p = argmax("out_pitchs"); l = argmax("out_lifts")
                 val pos = argmax("out_positions"); a = argmax("out_articulations"); s = argmax("out_slurs")
                 if (r.toInt() == vocab.eos) break
-                symbols += OmrSymbol(vocab.rhythm[r.toInt()], vocab.pitch[p.toInt()], vocab.lift[l.toInt()], vocab.position[pos.toInt()])
+                symbols += OmrSymbol(vocab.rhythm[r.toInt()], vocab.pitch[p.toInt()], vocab.lift[l.toInt()], vocab.position[pos.toInt()],
+                    vocab.articulation.getOrElse(a.toInt()) { "." }, vocab.slur.getOrElse(s.toInt()) { "." })
             }
         } finally {
             prevResult?.close()

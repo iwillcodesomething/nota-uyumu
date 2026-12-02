@@ -39,7 +39,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextMeasurer
@@ -256,6 +258,15 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             if (right - left > 30.dp.toPx() && barH > 11.dp.toPx())
                 label(tm, Pitch.solfege(n.midi), Offset(left + 6.dp.toPx(), cy), if (active) Palette.OnAccent else Palette.Text, 11, center = false, bold = true)
             n.lyric?.let { label(tm, it, Offset(left + 2.dp.toPx(), cy + barH / 2 + 8.dp.toPx()), if (active) Palette.Text else Palette.Muted, 11, center = false) }
+        }
+        // Legato bağı (G5 T10): sonraki notaya bağlı notadan ona alttan eğri
+        for ((i, n) in s.line.notes.withIndex()) {
+            if (!n.legato || n.endSec < tStart - 1 || n.startSec > tEnd) continue
+            val m = s.line.notes.getOrNull(i + 1) ?: continue
+            val ax = (x(n.startSec) + x(n.endSec)) / 2; val bx = (x(m.startSec) + x(m.endSec)) / 2
+            val ay = y(n.midi.toDouble()) + barH / 2 + 2.dp.toPx(); val by = y(m.midi.toDouble()) + barH / 2 + 2.dp.toPx()
+            val yol = Path().apply { moveTo(ax, ay); quadraticBezierTo((ax + bx) / 2, maxOf(ay, by) + 10.dp.toPx(), bx, by) }
+            drawPath(yol, Palette.Muted, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
         }
 
         // Söylenen perde izi

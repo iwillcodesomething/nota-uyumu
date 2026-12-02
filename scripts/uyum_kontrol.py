@@ -7,7 +7,7 @@ Kullanım: python3 scripts/uyum_kontrol.py [kontrol ...]   (boş: hepsi)
 Ortam: UYUM_ESKI=<commit> (surec ve telif geçmiş taraması için karşılaştırma tabanı; CI'da push öncesi commit),
        UYUM_ZORLA_ITILDI=true (CI: main'e zorla itme olayı).
 """
-import fnmatch, json, os, re, subprocess, sys
+import glob, fnmatch, json, os, re, subprocess, sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UYUM = os.path.join(KOK, "scripts", "uyum")
@@ -279,7 +279,9 @@ SAYI = re.compile(r"(?<![\w.,/-])(\d+(?:[.,]\d+)?)\s*(puan|ms|%)|%\s*(\d+(?:[.,]
 def iddia():
     # Kaynaklar: son ölçüm, başlangıç (DoD tablosunun başlangıç sütunu), PDF okuma ölçüm geçmişi
     kaynaklar = []
-    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/olcumler/arka-plan.json", "docs/olcumler/orijinal-tempo.json", "docs/olcumler/onlemler.json", "docs/olcumler/g4-puanlama.json", "docs/gercek-test-gecmisi.json"):
+    for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/olcumler/arka-plan.json", "docs/olcumler/orijinal-tempo.json", "docs/olcumler/onlemler.json", "docs/olcumler/g4-puanlama.json", "docs/gercek-test-gecmisi.json",
+              # Görev 5: her T maddesinin ölçüm dosyası (docs/olcumler/g5-*.json)
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json")))):
         try:
             kaynaklar.append(json.load(open(os.path.join(KOK, k), encoding="utf-8")))
         except FileNotFoundError:

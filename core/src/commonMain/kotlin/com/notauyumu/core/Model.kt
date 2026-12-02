@@ -68,6 +68,12 @@ data class Note(
     val lyric: String? = null,
     /** Aynı anda başlayan akor notaları aynı grupta toplanır. */
     val chordGroup: Int,
+    /**
+     * Bu nota aynı hattaki bir sonraki notaya bağ eğrisiyle (legato) bağlı: ikisi tek nefeste, yeni atak olmadan
+     * söylenir (G5 T10). Aynı perdeli bağ (tie) burada görünmez; o notalar zaten tek uzun notadır. Kaynaklar: MusicXML
+     * `<slur>`, OMR (homr `slurStart`/`slurStop`). false: bilgi yok ya da bağ yok.
+     */
+    val legato: Boolean = false,
 ) {
     val endSec: Double get() = startSec + durationSec
 }

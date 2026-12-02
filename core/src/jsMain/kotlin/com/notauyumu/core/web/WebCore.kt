@@ -224,6 +224,17 @@ class Calisma(
         return out.toDoubleArray()
     }
 
+    /** Legato bağları (G5 T10): [ilk notanın ortası, midi, sonraki notanın ortası, midi] dörtlüleri (düz dizi, eser zamanı). */
+    fun baglar(): DoubleArray {
+        val out = ArrayList<Double>()
+        for ((i, n) in line.notes.withIndex()) {
+            val m = line.notes.getOrNull(i + 1) ?: continue
+            if (!n.legato) continue
+            out += n.startSec + n.durationSec / 2; out += n.midi.toDouble(); out += m.startSec + m.durationSec / 2; out += m.midi.toDouble()
+        }
+        return out.toDoubleArray()
+    }
+
     /**
      * Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket", güvenilir], …]. güvenilir false: kayıt bu ölçüde notaya
      * tam oturmadı (GOREV-3-EK §2.1); ölçü gri gösterilir ve puana katılmaz.
