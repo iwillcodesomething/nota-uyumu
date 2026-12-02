@@ -479,3 +479,19 @@ Değişmemesi gereken ölçütler (önce → sonra): ölçü yolu örtüşmesi e
 - **ENGEL (T9):** tek partide ortanca ve kaçırma hedefin içinde, %95'in güven aralığı 150'nin iki yanında (belirsiz). Tuttide %95 ve kaçırma tutmuyor. Büyük hatalar (> 150 ms, d3 ölçümü) Bisiklet çalışma karışımlarında 33–44, J'entends piyanolu kayıtta 36, Kızılcık Bas'ta 17. Kalan 2 kayıttan Bisiklet Bas'ta yalnız 126 nota var, 150 başlangıç bu kayıtta olanaksız. Kızılcık Bas'ta 410 notadan 134'ü doğrulanabildi (arka planda öbür partiler).
 
 **T11** bu görevde yapılmadı (görev belgesinde "vakit kalırsa").
+
+## Görev 6 T1/T2: oktav kararı Basic Pitch'e (02.12.2026)
+
+Ölçer: YIN + hedefli kanıt (K-025) + oktav kararı ve sınır denetimi (K-029, `OktavKarari`). Doğrulanmış notalar, ±25 cent.
+
+| Kayıt | Haksız ceza (G6 başı → son) | Belirsizlik ±40/±60 c (G6 başı → son) |
+|---|---|---|
+| Bisiklet Bas | %0 → %0 | 2,2 → 2,2 c |
+| Kızılcıklar Alto | %2,2 → %1,5 | 4,8 → 5,2 c |
+| Kızılcıklar Soprano | %7,5 → %3,9 | 192 → 10,4 c |
+| Kızılcıklar Bas | %9,4 → %7,8 | 11,5 → 10,6 c |
+
+- Hata yakalama (≥ 80 c) %98,8 → %98,8; ±10 c payla %99,1; oktav hatası yakalama %98,3.
+- Kaynak ayrıştırması: alt ajan A'nın "tepe sahibi" kuralı (refineOnsets) açıkken hata yakalama %98,6, payla %98,8, haksız ceza en kötü %7,5 idi; kural kapatıldı.
+- Kalan 26 Bas cezası: 8'inde Basic Pitch de komşu yarım sesi gösteriyor (şarkıcı gerçekten tiz/pes, hakem bunları doğru sayıyor), 1'inde kanıt zayıf, 17'si sınır penceresi dışında (vibrato, portamento, kısa nota, ≥ 100 c). Görüntü kayıttan türediği için repoya girmez; sayısal kanıt `OKTAV_TANI=1` ile üretilir.
+- Süre (masaüstü JVM, bütün deneyler): Basic Pitch yalnız şüpheli notalarda çalışır; Bisiklet 128 not, 4–7 sn. Android'de süre sorun raporuna yazılır (`basic_pitch_ms`); S25+ ölçümü Ekrem'in cihaz testinde.
