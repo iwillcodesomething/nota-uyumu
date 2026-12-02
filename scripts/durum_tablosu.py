@@ -74,6 +74,63 @@ def tuttu(m):
     return m["deger"] >= m["hedef"] if m["yon"] == "en_az" else m["deger"] <= m["hedef"]
 
 
+# Görev 5 (v2.6) DoD: madde → ölçüt anahtarları (son.json) ve gerekirse bu görevin hedefi (anahtar, yön, hedef).
+# Ölçülmeyen maddeler docs/olcumler/dod-elle-g5.json'dan; başlangıç docs/olcumler/g5-baslangic.json'dan.
+G5 = [
+    ("T1", "Arka planlı kayıtta ölçer", "std ≤ 15 c; ±25 haksız ceza ≤ %5; değerlendirilemeyen ≤ %20; Bisiklet gerilemez",
+     [("t1_std_en_kotu", None), ("t1_haksiz_en_kotu", None), ("t1_degerlendirilemeyen_en_kotu", None), ("t1_bisiklet_haksiz", None)]),
+    ("T2", "Hata yakalama ≥ 80 c", "≥ %99", [("hata_yakalama", None)]),
+    ("T3", "Ölçü puanı", "süre ağırlıklı; birim testi", []),
+    ("T4", "Gösterge referansı", "tek referans; birim testi; Android = web", []),
+    ("T5", "Zor yerler", "≤ 2 ölçülük döngüler, 100 alan dahil değil; birim testi", []),
+    ("T6", "Tavsiye kuralı", "eşik koşullu; birim testi", []),
+    ("T7", "Tempo sıçraması", "0 (bütün kayıtlar)", [("tempo_sicrama_tum", None), ("tempo_sicrama_isaretsiz", None), ("jentends_tempo_sicrama", None)]),
+    ("T8", "Hizalama güveni", "CV ≤ %1, güvenilir ≥ %85", [("hizalama_guveni_cv_yanlis_guvenilir", ("en_cok", 1)), ("hizalama_guveni_cv_kapsama", ("en_az", 85)), ("hizalama_guveni_yanlis_guvenilir", None), ("hizalama_guveni_kapsama", ("en_az", 85))]),
+    ("T9", "Tempo", "≥ 150 başlangıç/kayıt; medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2; yanlılık raporlu",
+     [(k, None) for k in ("tempo_az_dogru_veri", "tempo_tek_medyan", "tempo_tek_p95", "tempo_tek_kacirma", "tempo_tutti_medyan", "tempo_tutti_p95", "tempo_tutti_kacirma")]),
+    ("T10", "Bağ çıktısı", "modelde; doğruluk ölçülmüş; gerileme yok", [("bag_dogrulugu", None)]),
+    ("T11", "Şarkı sözü OCR", "eşleme ≥ %90 ise üründe, değilse deneysel + ENGEL", [("hece_esleme", None)]),
+    ("T12", "WebKit testi", "kararlı (art arda 10 çalıştırmada yeşil)", []),
+    ("T13", "AppViewModel", "bölünmüş; davranış testleri yeşil", []),
+    ("T14", "Web kök adres", "200, duman testli", []),
+    ("T15", "Belgeler", "güncel", []),
+    ("T16", "Telif geçmişi", "karar notu hazır", []),
+    ("—", "Gerileme", "tam_olcum.sh yeşil; önceki hiçbir ölçüt gerilemedi", []),
+]
+
+ADLAR.update({
+    "t1_std_en_kotu": "Ölçer titremesi, arka planlı kayıtta en kötü", "t1_haksiz_en_kotu": "Haksız ceza ±25, arka planlı kayıtta en kötü",
+    "t1_degerlendirilemeyen_en_kotu": "Değerlendirilemeyen nota, en kötü", "t1_bisiklet_haksiz": "Haksız ceza ±25, Bisiklet",
+    "tempo_sicrama_tum": "Tempo sıçraması (bütün kayıtlar)", "jentends_tempo_sicrama": "Tempo sıçraması (J'entends)",
+    "hizalama_guveni_cv_yanlis_guvenilir": "Yanlış hizalanıp güvenilir (çapraz doğrulama)", "hizalama_guveni_cv_kapsama": "Güvenilir ölçü (çapraz doğrulama)",
+    "tempo_sicrama_isaretsiz": "Tempo sıçraması (notada tempo işareti olmayan ölçüler)", "bag_dogrulugu": "Bağ doğruluğu", "hece_esleme": "Hece–nota eşleme",
+})
+
+
+def tablo_g5(son, bas, elle):
+    satir = ["| # | Ölçüt | Hedef | Başlangıç (v2.5.222) | Son | Durum |", "|---|---|---|---|---|---|"]
+    for no, ad, hedef, anahtarlar in G5:
+        ms = []
+        for k, ozel in anahtarlar:
+            m = son["olcutler"].get(k)
+            if m is None:
+                continue
+            if ozel:
+                m = dict(m, yon=ozel[0], hedef=ozel[1])
+            ms.append((k, m))
+        el = elle.get(no)
+        if ms:
+            son_s = "; ".join(f"{sade_ad(k)}: {bicim(m)}" for k, m in ms)
+            bas_s = "; ".join(f"{sade_ad(k)}: {bicim(bas.get('olcutler', {}).get(k))}" for k, _ in ms)
+            durum = "✓" if all(tuttu(m) for _, m in ms) else "✗"
+            if el:
+                durum += " " + el
+        else:
+            bas_s = "—"; son_s = el or "açık"; durum = "✓" if son_s.startswith("✓") else ("ENGEL" if son_s.startswith("ENGEL") else "açık")
+        satir.append(f"| {no} | {ad} | {hedef} | {bas_s} | {son_s} | {durum} |")
+    return "\n".join(satir) + f"\n\n_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i {son.get('commit')} ({son.get('tarih', '')})._\n"
+
+
 def main():
     son = yukle("son.json", {"olcutler": {}, "commit": "?"})
     bas = yukle("baslangic.json", {"olcutler": {}})
@@ -91,11 +148,19 @@ def main():
             bas_s = "—"; son_s = elle.get(no, "ölçülmedi"); durum = "✓" if son_s.startswith("✓") else "✗"
         satir.append(f"| {no} | {ad} | {hedef} | {bas_s} | {son_s} | {durum} |")
     tablo = "\n".join(satir) + f"\n\n_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i {son.get('commit')} ({son.get('tarih', '')})._\n"
+    g5 = tablo_g5(son, yukle("g5-baslangic.json", {}), yukle("dod-elle-g5.json", {}))
+    if "--yazdir-g5" in sys.argv:
+        print(g5.strip())
+        return
     if "--yazdir" in sys.argv:  # uyum_kontrol: yalnız üret, dosyaya yazma
         print(tablo.strip())
         return
     p = os.path.join(KOK, "PROGRESS.md")
     s = open(p, encoding="utf-8").read()
+    if "<!-- G5-DOD-BAS -->" in s:
+        a = s.index("<!-- G5-DOD-BAS -->") + len("<!-- G5-DOD-BAS -->")
+        b = s.index("<!-- G5-DOD-SON -->")
+        s = s[:a] + "\n" + g5.strip() + "\n" + s[b:]
     a = s.index("<!-- DOD-BAS -->") + len("<!-- DOD-BAS -->")
     b = s.index("<!-- DOD-SON -->")
     s = s[:a] + "\n" + tablo.strip() + "\n" + s[b:]

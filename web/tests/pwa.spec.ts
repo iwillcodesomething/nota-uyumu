@@ -35,3 +35,17 @@ test('ana ekrana ekle: tarayıcı istemi bastırılır, eser varken yazılı dü
   await expect.poll(() => page.evaluate(() => (window as unknown as { __istem: number }).__istem)).toBe(1)
   await expect(page.getByRole('button', { name: 'Ana ekrana ekle' })).toHaveCount(0)
 })
+
+// GOREV-5 T14: GitHub Pages bilinmeyen adreste 404.html'i verir; sayfa uygulamanın köküne (/nota-uyumu/) yönlendirir
+test('404 sayfası bilinmeyen adresten uygulamanın köküne yönlendirir', async ({ page }) => {
+  const sayfa = await (await page.request.get('./404.html')).text()
+  expect(sayfa).toContain('location.replace')
+  await page.route('https://ornek.github.io/**', (r) => {
+    const yol = new URL(r.request().url()).pathname
+    if (yol === '/nota-uyumu/') return r.fulfill({ status: 200, contentType: 'text/html', body: '<title>kok</title>' })
+    return r.fulfill({ status: 404, contentType: 'text/html', body: sayfa })
+  })
+  await page.goto('https://ornek.github.io/nota-uyumu/boyle/bir/sayfa')
+  await expect(page).toHaveURL('https://ornek.github.io/nota-uyumu/')
+  await expect(page).toHaveTitle('kok')
+})

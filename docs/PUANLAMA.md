@@ -46,6 +46,8 @@ Tolerans koro hocalarının standardına göre varsayılan **±25 cent**; ayarla
 
 Ölçer, tutulan bir notanın merkez perdesini temiz kayıtta yaklaşık 2 centlik belirsizlikle bulur (Bisiklet Bas, ±100 centlik kaydırmada ölçülen merkezin beklenenden farkının standart sapması 1,8–2,1 c; hedef ≤ 5 c). Öbür partilerin de duyulduğu alıştırma kayıtlarında belirsizlik büyür (Kızılcıklar Alto 11 c), çünkü ölçer arka plandaki seslere kayabilir.
 
+**Görev 5 (v2.6, K-025):** perde kararı YIN ile hedefi bilen ölçerin birleşimidir. YIN'in ölçümü hedefe ya da oktavına 150 centten yakınsa kullanılır; değilse o anki notanın harmonik bantlarında, öbür partilerin harmonikleri dışarıda bırakılarak kanıt aranır. Hedef başka bir partiyle aynı perdede olduğu için karar verilemeyen an "değerlendirilemedi" sayılır ve puana katılmaz. Arka planlı kayıtlarda haksız ceza Soprano %27,6 → %7,5, Bas %23,4 → %9,4 (GERCEK-TEST-SONUCLARI, Görev 5 T1–T2).
+
 Hata yakalama ölçütü için **10 centlik ölçüm payı kabul edildi** (Ekrem, 01.12.2026): DoD'a esas olan, 90 cent ve üstü hataların yakalanma oranıdır; sınır için 45–70 cent. Ürünün eşikleri bundan etkilenmez ve 80 cent ve üstü hiçbir ayarda yeşil gösterilmez. Harfiyen tanım (80 cent ve üstü) da her ölçümde ayrıca raporlanır.
 
 Hata ekleme testinde hata, notanın birimine (bağ, legato, melizma) uygulanır; birim tek nota sayılır. Kayıtta öbür partiler de duyulduğu için, birimin herhangi bir notasında aynı anda aynı perdeyi söyleyen başka parti varsa o birim kullanılmaz.

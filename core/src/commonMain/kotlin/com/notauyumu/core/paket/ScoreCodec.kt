@@ -36,10 +36,12 @@ object ScoreCodec {
         "partiler" to s.lines.map { l ->
             linkedMapOf(
                 "id" to l.id, "ad" to l.name, "parti" to l.partName,
-                // [midi, başlangıç sn, süre sn, ölçü sırası, akor grubu, (söz)]
+                // [midi, başlangıç sn, süre sn, ölçü sırası, akor grubu, (söz), (legato: 1)]
                 "notalar" to l.notes.map { n ->
                     val a = arrayListOf<Any?>(n.midi, n.startSec, n.durationSec, n.measureIndex, n.chordGroup)
-                    if (n.lyric != null) a += n.lyric
+                    if (n.lyric != null || n.legato) a += n.lyric
+                    // G5 T10: isteğe bağlı 7. alan; eski okuyucular yok sayar
+                    if (n.legato) a += 1
                     a
                 },
             )
@@ -88,6 +90,7 @@ object ScoreCodec {
                         measureIndex = (a[3] as Number).toInt(),
                         lyric = a.getOrNull(5) as? String,
                         chordGroup = (a[4] as Number).toInt(),
+                        legato = (a.getOrNull(6) as? Number)?.toInt() == 1,
                     )
                 },
             )

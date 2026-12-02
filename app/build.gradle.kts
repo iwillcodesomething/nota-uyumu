@@ -14,8 +14,8 @@ android {
         applicationId = "com.notauyumu.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 250
-        versionName = "2.5.0"
+        versionCode = 260
+        versionName = "2.6.0"
         // Yalnızca telefon işlemcileri (ONNX Runtime yerel kitaplıkları APK boyutunu büyütür)
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

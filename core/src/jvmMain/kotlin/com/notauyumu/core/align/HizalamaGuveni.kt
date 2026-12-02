@@ -39,23 +39,36 @@ object HizalamaGuveni {
      *   (≥ 0). Benzer ezgili ikinci kıtaya oturan ölçüyü yakalar (kayıtta gerçekte söylenen ölçü daha iyi uyar).
      * - [beklenmeyenSicrama]: [sicrama] gibi, ama yalnız eserin formunda olmayan sıçramalar (formuna göre açılmış eserde
      *   art arda gelmeyen iki ölçü). Formdaki tekrar doğaldır; formda olmayan sıçrama hizalama hatası belirtisidir.
+     * - [f0Uyum] (G5 T8): yerel f0-nota uyumu. Ölçünün kayıt dilimlerinde baskın perdenin (Basic Pitch'in en etkin perdesi,
+     *   ≥ 0,3) o anda çalan bir notanın perde sınıfına düşen payı (0..1; oktav affedilir). Kroma bütün etkinliği toplar, bu
+     *   yalnız en güçlü sese bakar (koristin söylediği sese).
+     * - [notadaYok] (G5 T8): hizalamanın "notada yok" saydığı kayıt bölümüne ([ScoreAligner.Alignment.notadaYok]) yakınlık:
+     *   1 / (1 + uzaklık / ölçü süresi); bölüm yoksa 0.
+     * - [komsu] (G5 T8): komşu ölçü tutarlılığı: iki komşu ölçünün [kroma] ortalaması (komşusu olmayan yanda kendi değeri).
+     *   Yanlış hizalama genellikle birkaç ölçüyü birlikte bozar.
      */
     data class Ozellik(
         val maliyetOrani: Double, val kroma: Double, val onset: Double, val tempo: Double, val sicrama: Double, val destek: Double,
         val kaymaKazanci: Double, val alternatifKazanci: Double, val beklenmeyenSicrama: Double,
+        val f0Uyum: Double = 0.5, val notadaYok: Double = 0.0, val komsu: Double = 0.0,
     ) {
-        fun vektor() = doubleArrayOf(maliyetOrani, kroma, onset, tempo, sicrama, destek, kaymaKazanci, alternatifKazanci, beklenmeyenSicrama)
+        fun vektor() = doubleArrayOf(maliyetOrani, kroma, onset, tempo, sicrama, destek, kaymaKazanci, alternatifKazanci, beklenmeyenSicrama, f0Uyum, notadaYok, komsu)
 
         companion object {
-            fun vektorden(v: DoubleArray) = Ozellik(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8])
+            fun vektorden(v: DoubleArray) = Ozellik(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11])
         }
     }
 
-    val OZELLIK_ADLARI = listOf("maliyetOrani", "kroma", "onset", "tempo", "sicrama", "destek", "kaymaKazanci", "alternatifKazanci", "beklenmeyenSicrama")
+    val OZELLIK_ADLARI = listOf("maliyetOrani", "kroma", "onset", "tempo", "sicrama", "destek", "kaymaKazanci", "alternatifKazanci", "beklenmeyenSicrama",
+        "f0Uyum", "notadaYok", "komsu")
 
-    /** Lojistik model: P(doğru) = σ(SABIT + Σ AGIRLIK·özellik). Ölçümle bulundu (docs/olcumler/guven.json). */
-    @JvmStatic var AGIRLIK = doubleArrayOf(-0.868, 1.964, 1.297, -0.512, -0.905, 0.870, -1.641, -2.315, -2.991)
-    @JvmStatic var SABIT = 0.587
+    /**
+     * Lojistik model: P(doğru) = σ(SABIT + Σ AGIRLIK·özellik). Ölçümle bulundu (docs/olcumler/guven.json, G5 T8). [Ozellik.f0Uyum]
+     * ve [Ozellik.notadaYok] çapraz doğrulamada iyileştirmediği için ağırlığı 0 (f0Uyum: %0,98 → %1,04; notadaYok: → %1,04;
+     * notadaYok'un kaydın ucundaki doğru ölçülerle karışan işareti yapay bozmalara göre yanlı).
+     */
+    @JvmStatic var AGIRLIK = doubleArrayOf(-1.378, 0.012, 1.380, -1.265, -0.798, -0.246, -1.445, -1.374, -4.487, 0.0, 0.0, 4.395)
+    @JvmStatic var SABIT = 0.332
 
     fun olasilik(o: Ozellik, w: DoubleArray = AGIRLIK, b: Double = SABIT): Double {
         val v = o.vektor()
@@ -72,8 +85,9 @@ object HizalamaGuveni {
      */
     fun isaretle(
         eser: Score, act: BasicPitch.Activations, partiler: Set<String>? = null, asil: Score? = null, time: (Int) -> Double = BasicPitch::frameToTime,
+        notadaYok: List<ClosedFloatingPointRange<Double>> = emptyList(),
     ): Score {
-        val oz = ozellikler(eser, act, partiler, asil, time)
+        val oz = ozellikler(eser, act, partiler, asil, time, notadaYok)
         return eser.copy(measures = eser.measures.mapIndexed { i, m -> m.copy(guven = oz[i]?.let { (olasilik(it) * 1000).roundToInt() / 1000.0 }) })
     }
 
@@ -82,7 +96,7 @@ object HizalamaGuveni {
      * [KayitAnalizi.Ozet.eser]; ör. oktav düzeltmesinden sonraki hâli) ölçülerine güveni yazar. [score]: analize verilen eser.
      */
     fun kayitIcin(score: Score, ozet: KayitAnalizi.Ozet, act: BasicPitch.Activations, eser: Score = ozet.eser, time: (Int) -> Double = BasicPitch::frameToTime): Score =
-        isaretle(eser, act, duyulanPartiler(score, ozet), asilEser(score, ozet, eser), time)
+        isaretle(eser, act, duyulanPartiler(score, ozet), asilEser(score, ozet, eser), time, ozet.notadaYok)
 
     /** Kayıtta duyulan partiler (uyumu [KayitAnalizi.VAR] ve üstü; öne çıkarılmış partili çalışma kaydında hepsi). */
     fun duyulanPartiler(score: Score, ozet: KayitAnalizi.Ozet): Set<String>? =
@@ -104,6 +118,7 @@ object HizalamaGuveni {
     /** Ölçü başına özellikler (ölçü sırasıyla); kayıttaki partilerin notası olmayan ölçüde null. */
     fun ozellikler(
         eser: Score, act: BasicPitch.Activations, partiler: Set<String>? = null, asil: Score? = null, time: (Int) -> Double = BasicPitch::frameToTime,
+        notadaYok: List<ClosedFloatingPointRange<Double>> = emptyList(),
     ): List<Ozellik?> {
         val ms = eser.measures
         if (ms.isEmpty() || act.nFrames < 2) return ms.map { null }
@@ -177,6 +192,30 @@ object HizalamaGuveni {
         val izinli = (asil ?: eser).measures.zipWithNext().map { (a, b) -> a.label to b.label }.toSet()
         val beklenmeyen = sinir.filter { i -> (ms[i - 1].label to ms[i].label) !in izinli }
         fun yakinlik(s: List<Int>, i: Int) = s.minOfOrNull { b -> if (i >= b) i - b else b - 1 - i }?.let { 1.0 / (1 + it) } ?: 0.0
+        // Yerel f0-nota uyumu: kare başına baskın perde (en etkin, ≥ 0,3)
+        val baskin = IntArray(act.nFrames) { f -> var bp = -1; var bv = 0.3f; val r = act.note[f]; for (p in r.indices) if (r[p] > bv) { bv = r[p]; bp = p }; if (bp < 0) -1 else (bp + BasicPitch.MIDI_OFFSET) % 12 }
+        val sirali = notalar.sortedBy { it.startSec }
+        fun f0Uyum(m: com.notauyumu.core.Measure): Double {
+            val a = (m.startSec * fps).roundToInt().coerceAtLeast(0); val b = (m.endSec * fps).roundToInt().coerceAtMost(act.nFrames - 1)
+            var say = 0; var uy = 0
+            val calan = sirali.filter { it.startSec < m.endSec && it.endSec > m.startSec }
+            for (f in a..b) {
+                val pc = baskin[f]; if (pc < 0) continue
+                val t = f / fps
+                val ns = calan.filter { it.startSec <= t && it.endSec > t }
+                if (ns.isEmpty()) continue
+                say++
+                if (ns.any { Math.floorMod(it.midi, 12) == pc }) uy++
+            }
+            return if (say == 0) 0.5 else uy.toDouble() / say
+        }
+        fun yokYakin(m: com.notauyumu.core.Measure): Double {
+            if (notadaYok.isEmpty()) return 0.0
+            val d = (m.endSec - m.startSec).coerceAtLeast(0.1)
+            val u = notadaYok.minOf { r -> when { r.endInclusive < m.startSec -> m.startSec - r.endInclusive; r.start > m.endSec -> r.start - m.endSec; else -> 0.0 } }
+            return 1.0 / (1 + u / d)
+        }
+        val yerelKroma = yerel.map { if (it.isEmpty()) Double.NaN else it.average() }
         return ms.mapIndexed { i, m ->
             val icindeki = notalar.filter { it.startSec >= m.startSec - 1e-6 && it.startSec < m.endSec - 1e-6 }
             val y = yerel[i]
@@ -206,7 +245,8 @@ object HizalamaGuveni {
                 }
                 if (w > 0) t / w - d0 else 0.0
             }?.coerceAtLeast(0.0) ?: 0.0
-            Ozellik(maliyetOrani, kroma, onset, tSapma, sicrama, d0, kazanc, alternatif, yakinlik(beklenmeyen, i))
+            val kom = listOfNotNull(yerelKroma.getOrNull(i - 1)?.takeIf { !it.isNaN() }, yerelKroma.getOrNull(i + 1)?.takeIf { !it.isNaN() }).ifEmpty { listOf(kroma) }.average()
+            Ozellik(maliyetOrani, kroma, onset, tSapma, sicrama, d0, kazanc, alternatif, yakinlik(beklenmeyen, i), f0Uyum(m), yokYakin(m), kom)
         }
     }
 

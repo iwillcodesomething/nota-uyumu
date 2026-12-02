@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  *    a) içerik kayması: bölümün yerine k = ±1, ±2, ±4 ölçü ötedeki ölçüler konur (hizalama kaydı başka ölçüye oturtmuş gibi);
  *    b) zaman kayması: bölümün içi ±0,35 ve ±0,6 ölçü kaydırılır (ilk ve son ölçü gerilir/sıkışır).
  *
- * Model: dokuz özellikli lojistik regresyon (sınıflar eşit ağırlıklı, [HizalamaGuveni.Ozellik]). Eşik: yanlış hizalanmış
+ * Model: on iki özellikli lojistik regresyon (sınıflar eşit ağırlıklı, [HizalamaGuveni.Ozellik]). Eşik: yanlış hizalanmış
  * ölçülerin ≤ %1'inin "güvenilir" sayıldığı en düşük eşik (kapsama en yüksek). Uygulamadaki ağırlık ve eşikle
  * ([HizalamaGuveni.AGIRLIK], [OlcuGuveni.ESIK]) ölçülen değerler DoD 8'in sonucudur; ayrıca kayıt dışarıda bırakılarak (bir
  * kayıt test, öbürleri eğitim; model ve eşik eğitimde seçilir) çapraz doğrulama raporlanır.
@@ -61,11 +61,11 @@ class HizalamaGuveniGercekTest {
             val yolDosyasi = File(ozel, "dogru/yol/$ad.txt")
             if (!yolDosyasi.exists()) {
                 // Doğru yolu olmayan kayıt (J'entends): yalnız güvenilir pay raporlanır
-                etiketsiz[ad] = HizalamaGuveni.guvenilirPay(HizalamaGuveni.isaretle(o.eser, act, duyulan, asil))
+                etiketsiz[ad] = HizalamaGuveni.guvenilirPay(HizalamaGuveni.isaretle(o.eser, act, duyulan, asil, notadaYok = o.notadaYok))
                 continue
             }
             val dogruYol = yolDosyasi.readLines().filter { !it.startsWith("#") && it.isNotBlank() }.joinToString(",").split(',').map { it.trim() }
-            val oz = HizalamaGuveni.ozellikler(o.eser, act, duyulan, asil)
+            val oz = HizalamaGuveni.ozellikler(o.eser, act, duyulan, asil, notadaYok = o.notadaYok)
             val sesler = score.lines.filter { it.id in duyulan && !it.accompaniment }.map { it.id }.toSet()
             // Gerçek etiketler (GercekSesTest yol örtüşmesiyle aynı: kayıtta söylenen partinin notası olan ölçüler)
             val soyleyen = o.partiler.toSet()
@@ -115,7 +115,7 @@ class HizalamaGuveniGercekTest {
                 for (k in intArrayOf(1, -1, 2, -2, 4, -4)) {
                     if (bolum.first + k < 1 || bolum.last + k > n) continue
                     val bozuk = icerikKaydir(o.eser, bolum, k)
-                    val bo = HizalamaGuveni.ozellikler(bozuk, act, duyulan, asil)
+                    val bo = HizalamaGuveni.ozellikler(bozuk, act, duyulan, asil, notadaYok = o.notadaYok)
                     for (i in bolum) {
                         val mi = o.eser.measures[i - 1]; val mk = o.eser.measures[i + k - 1]
                         if (uyusmazlik(o.eser, mi.startSec to mi.endSec, o.eser, mk.startSec to mk.endSec, sesler) < YANLIS) continue
@@ -125,7 +125,7 @@ class HizalamaGuveniGercekTest {
                 }
                 for (yon in doubleArrayOf(0.6, -0.6, 0.35, -0.35)) {
                     val bozuk = zamanKaydir(o.eser, bolum, yon)
-                    val bo = HizalamaGuveni.ozellikler(bozuk, act, duyulan, asil)
+                    val bo = HizalamaGuveni.ozellikler(bozuk, act, duyulan, asil, notadaYok = o.notadaYok)
                     for (i in bolum) {
                         // Kayıtta bu anda söylenen ile bozuk eserin o anki hedefi: zaman aralığı aynı, eser farklı
                         val m = o.eser.measures[i - 1]; val mb = bozuk.measures[i - 1]
@@ -146,18 +146,23 @@ class HizalamaGuveniGercekTest {
             ornekler.joinToString("") { o -> "${o.kayit},${o.kaynak},${if (o.dogru) 1 else 0}," + o.x.joinToString(",") + "\n" }) }
 
         // 1) Modeli bütün veriyle uydur (yeni ağırlık önerisi)
-        val (w, b) = uydur(ornekler)
+        // G5 T8: modelde kullanılan özellikler (öbürlerinin ağırlığı 0) ve eşik hedefi iç çapraz doğrulamayla seçilir
+        val secim = System.getenv("GUVEN_OZELLIK")?.split(',')?.map { HizalamaGuveni.OZELLIK_ADLARI.indexOf(it.trim()) }?.filter { it >= 0 }?.toSet() ?: KULLANILAN
+        val maske = { o: List<Ornek> -> o.map { Ornek(DoubleArray(it.x.size) { i -> if (i in secim) it.x[i] else 0.0 }, it.dogru, it.kayit, it.kaynak) } }
+        val tumMaskeli = maske(ornekler)
+        val (w, b) = uydur(tumMaskeli)
+        val hedef = hedefSec(tumMaskeli)
         println("GÜVEN uydurulan model: sabit %.3f, ağırlıklar %s".format(b, HizalamaGuveni.OZELLIK_ADLARI.zip(w.toList()).joinToString { "${it.first}=%.3f".format(it.second) }))
-        val uydurulanEsik = esikSec(ornekler.map { p(it.x, w, b) to it.dogru })
-        println("GÜVEN uydurulan modelin eşiği: %.3f".format(uydurulanEsik))
+        val uydurulanEsik = esikSec(tumMaskeli.map { p(it.x, w, b) to it.dogru }, hedef)
+        println("GÜVEN uydurulan modelin eşiği: %.3f (eğitimde yanlışların en çok %%%.1f'i; hedef iç çapraz doğrulamayla)".format(uydurulanEsik, hedef * 100))
         // 2) Kayıt dışarıda çapraz doğrulama (uydur + eşik seç, dışarıdaki kayıtta ölç)
         val kayitlar = ornekler.map { it.kayit }.distinct()
         var cvYG = 0; var cvY = 0; var cvDG = 0; var cvD = 0
         val cvKayit = LinkedHashMap<String, Map<String, Any?>>()
         for (kd in kayitlar) {
-            val egitim = ornekler.filter { it.kayit != kd }; val test = ornekler.filter { it.kayit == kd }
+            val egitim = tumMaskeli.filter { it.kayit != kd }; val test = tumMaskeli.filter { it.kayit == kd }
             val (cw, cb) = uydur(egitim)
-            val ce = esikSec(egitim.map { p(it.x, cw, cb) to it.dogru })
+            val ce = esikSec(egitim.map { p(it.x, cw, cb) to it.dogru }, hedefSec(egitim))
             val yg = test.count { !it.dogru && p(it.x, cw, cb) >= ce }; val y = test.count { !it.dogru }
             val dg = test.count { it.dogru && p(it.x, cw, cb) >= ce }; val d = test.count { it.dogru }
             cvYG += yg; cvY += y; cvDG += dg; cvD += d
@@ -194,7 +199,8 @@ class HizalamaGuveniGercekTest {
             "kaynaklar" to kaynaklar,
             "caprazDogrulama" to linkedMapOf("yontem" to "kayıt dışarıda (uydur + eşik seç eğitimde, ölç dışarıdaki kayıtta)",
                 "yanlisGuvenilirOrani" to oran(cvYG, cvY), "kapsama" to oran(cvDG, cvD), "yanlisGuvenilir" to cvYG, "yanlis" to cvY, "kayitlar" to cvKayit),
-            "uydurulan" to linkedMapOf("sabit" to b, "agirlik" to w.toList(), "esik" to uydurulanEsik),
+            "uydurulan" to linkedMapOf("sabit" to b, "agirlik" to w.toList(), "esik" to uydurulanEsik, "esikHedefi" to hedef,
+                "kullanilanOzellikler" to secim.sorted().map { HizalamaGuveni.OZELLIK_ADLARI[it] }),
             "kayitlar" to kayitlarSonuc,
             "dogruYoluOlmayanKayitlardaGuvenilirPay" to etiketsiz,
         )
@@ -248,10 +254,33 @@ class HizalamaGuveniGercekTest {
         return x
     }
 
-    /** Yanlışların ≤ %1'inin geçtiği en düşük eşik (kapsama en yüksek). */
-    private fun esikSec(p: List<Pair<Double, Boolean>>): Double {
+    /**
+     * G5 T8: eşik hedefi (eğitimdeki yanlışların en çok bu payı geçer) iç çapraz doğrulamayla: [o] içinde kayıt dışarıda
+     * bırakılarak %1, %0,9, … %0,3 denenir; dışarıdaki kayıtlarda yanlış güvenilir payı ≤ %1 olan en büyük hedef. Hedef %1
+     * doğrudan seçilince örneklem dışında %1'i aşıyordu (%1,07 → %1,19).
+     */
+    private fun hedefSec(o: List<Ornek>): Double {
+        val kayitlar = o.map { it.kayit }.distinct()
+        for (h in doubleArrayOf(0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004, 0.003)) {
+            var yg = 0; var n = 0
+            for (k in kayitlar) {
+                val e = o.filter { it.kayit != k }; val t = o.filter { it.kayit == k }
+                val (cw, cb) = uydur(e)
+                val es = esikSec(e.map { p(it.x, cw, cb) to it.dogru }, h)
+                yg += t.count { !it.dogru && p(it.x, cw, cb) >= es }; n += t.count { !it.dogru }
+            }
+            if (yg <= 0.01 * n) return h
+        }
+        return 0.003
+    }
+
+    /** G5 T8: modelde kullanılan özellikler ([HizalamaGuveni.OZELLIK_ADLARI] sırası); ölçümle seçildi (GERCEK-TEST-SONUCLARI). */
+    private val KULLANILAN = setOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 11)
+
+    /** Yanlışların ≤ [hedef] payının geçtiği en düşük eşik (kapsama en yüksek). */
+    private fun esikSec(p: List<Pair<Double, Boolean>>, hedef: Double = 0.01): Double {
         val y = p.filter { !it.second }.map { it.first }.sortedDescending()
-        val izin = (y.size * 0.01).toInt() // en çok bu kadar yanlış eşiği geçebilir
+        val izin = (y.size * hedef).toInt() // en çok bu kadar yanlış eşiği geçebilir
         // izin kadar yanlış eşiği geçer: eşik, (izin+1). en yüksek yanlış puanın hemen üstü
         return if (y.size <= izin) 0.0 else Math.nextUp(y[izin])
     }

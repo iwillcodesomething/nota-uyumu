@@ -1,3 +1,14 @@
+Sürüm 2.6
+
+Arka planda başka sesler varken daha doğru perde
+Kulaklıkla ya da eşliksiz söylerken uygulama o an hangi notayı söylemen gerektiğini bilir ve sesini öbür partilerin seslerinden ayırarak ölçer. Kayıtta ya da odada başka sesler de varken puan daha az şaşar. Senin notan başka bir partiyle aynı perdedeyse o an değerlendirilmez.
+
+Bağlı notalar
+Notadaki bağlar okunur; bağlı notalar tek nota olarak puanlanır.
+
+Daha sade sonuç ekranı
+Zor yer önerileri en fazla iki ölçülük parçalar hâlinde gelir. Perde eğilimi yalnız notaların çoğunu etkilediğinde yazılır.
+
 Sürüm 2.5
 
 Perde toleransı ±25 cent

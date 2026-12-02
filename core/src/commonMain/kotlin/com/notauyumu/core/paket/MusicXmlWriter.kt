@@ -77,7 +77,10 @@ object MusicXmlWriter {
         val starts: IntArray = IntArray(measures.size + 1).also { for (i in measures.indices) it[i + 1] = it[i] + lengthQ[i] }
     }
 
-    private class Ev(val start: Int, var end: Int, val midis: List<Int>, val lyric: String?)
+    /** [legato]: sonraki olaya bağ eğrisiyle bağlı (G5 T10); [egriBas]/[egriSon] yazım sırasında doldurulur. */
+    private class Ev(val start: Int, var end: Int, val midis: List<Int>, val lyric: String?, val legato: Boolean = false) {
+        var egriBas = false; var egriSon = false
+    }
 
     private fun writePart(sb: StringBuilder, id: String, line: VoiceLine, score: Score, g: MeasureGrid) {
         // Notaları (akorlar birlikte) mutlak bölüm konumlarına çevir
@@ -88,7 +91,7 @@ object MusicXmlWriter {
                 val (me, pe) = g.locate(n0.endSec)
                 val s = g.starts[ms] + ps
                 val e = max(s + 1, g.starts[me] + pe)
-                Ev(s, e, grp.map(Note::midi).distinct().sorted(), grp.firstNotNullOfOrNull { it.lyric })
+                Ev(s, e, grp.map(Note::midi).distinct().sorted(), grp.firstNotNullOfOrNull { it.lyric }, grp.any { it.legato })
             }
             .sortedBy { it.start }
             .toMutableList()
@@ -97,11 +100,18 @@ object MusicXmlWriter {
         for (e in evs) {
             val last = merged.lastOrNull()
             if (last != null && last.start == e.start) {
-                merged[merged.size - 1] = Ev(last.start, max(last.end, e.end), (last.midis + e.midis).distinct().sorted(), last.lyric ?: e.lyric)
+                merged[merged.size - 1] = Ev(last.start, max(last.end, e.end), (last.midis + e.midis).distinct().sorted(), last.lyric ?: e.lyric, last.legato || e.legato)
             } else {
                 if (last != null && last.end > e.start) last.end = e.start
                 merged += e
             }
+        }
+        // Legato zinciri: ilk olayda eğri başlar, zincirin son olayında biter
+        for (i in merged.indices) {
+            val onceki = i > 0 && merged[i - 1].legato
+            if (merged[i].legato && !onceki && i + 1 < merged.size) merged[i].egriBas = true
+            if (onceki && !merged[i].legato) merged[i].egriSon = true
+            if (onceki && merged[i].legato && i + 1 == merged.size) merged[i].egriSon = true
         }
         val median = line.notes.map { it.midi }.sorted().let { if (it.isEmpty()) 60 else it[it.size / 2] }
         val clef = when {
@@ -214,10 +224,14 @@ object MusicXmlWriter {
                 if (tStart) sb.append("<tie type=\"start\"/>")
                 sb.append("<voice>1</voice>")
                 typeTags(sb, d, accidental(midi).takeIf { !tStop })
-                if (tStop || tStart) {
+                val egriBas = ci == 0 && pi == 0 && !tieIn && e.egriBas
+                val egriSon = ci == 0 && pi == 0 && !tieIn && e.egriSon
+                if (tStop || tStart || egriBas || egriSon) {
                     sb.append("<notations>")
                     if (tStop) sb.append("<tied type=\"stop\"/>")
                     if (tStart) sb.append("<tied type=\"start\"/>")
+                    if (egriSon) sb.append("<slur number=\"1\" type=\"stop\"/>")
+                    if (egriBas) sb.append("<slur number=\"1\" type=\"start\"/>")
                     sb.append("</notations>")
                 }
                 if (ci == 0 && pi == 0 && lyric != null) {

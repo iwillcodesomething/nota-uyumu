@@ -146,3 +146,19 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Kulaklık algılama:** Hoparlör kalibrasyonu (sweep) kalktığı için Android'de çıkış aygıtlarının türünden karar verilir (kablolu, USB, Bluetooth kulaklık, işitme cihazı: takılı; yalnız telefon hoparlörü ya da dış hoparlör: yok; türü belli olmayan çıkış ya da boş liste: belirsiz, kullanıcıya sorulur). Kural `core` içinde (`KulaklikAlgilama`). Tarayıcı kulaklığı güvenilir algılayamaz: web her seferinde sorar.
 - **Gerekçe:** Ekrem'in S25+ üzerindeki gerçek testi (v2.4.211): "Uygulama kendi sesini duyuyor, puan anlamsız". Ölçümler de aynı yönde: gerçek sesle orta ve yüksek hoparlör sesinde haksız ceza %11–39 (K-022, ENGEL); K-023 kapısı bu koşullarda puanı gizledi ama bu kez kullanıcı çoğu oturumda puan alamıyordu. Kulaklıksız puanı güvenilir kılmanın ölçülmüş bir yolu yok; eşliksiz söylemede mikrofona uygulamanın sesi hiç girmez.
 - **Test:** `EsliksizTest` (JVM: düzenleme yalnız başlangıç notası/akor, sonrası tam sessiz; sahte söyleyişle normal puan), `web/tests/esliksiz.spec.ts` (Playwright: hoparlör seçeneği yok, ses çıkışı başlangıçtan sonra 0, sahte mikrofonla puan, hareket azaltma), emülatör `UcuncuUcTest.t18_esliksizSoyleUctanUca` (enjekte ses).
+
+## K-025 — Hedefi bilen perde ölçer kulaklıklı ve eşliksiz söylemede varsayılan (02.12.2026)
+
+- **Karar:** Perde kararı YIN ile hedefi bilen ölçerin (`HedefliAkis`, `core`) birleşimidir; Android (`PracticeEngine`), web (`ses.ts`) ve gerçek kayıt ölçümü (`GercekPuanTest`) aynı kodu kullanır. YIN'in ölçtüğü perde hedefe ya da oktavına 150 centten yakınsa YIN geçerli. Değilse o anki hedef notanın harmonik bantlarında kanıt aranır; notadan bilinen öbür partilerin o anki perdelerinin ilk 6 harmoniğiyle çakışan bantlar sayılmaz. Hedefte ses bulunursa o perde, güvenle ses yoksa YIN'in ölçümü (yanlış söyleyiş hata olarak görünür), yeterli serbest bant kalmazsa "değerlendirilemedi" (puana katılmaz).
+- **Gerekçe:** Alıştırma kayıtlarında YIN öbür partilere kayıyordu: ölçüm belirsizliği Soprano ve Bas'ta 15 centin üstündeydi. Hedefli ölçerle dört kaydın hepsinde ≤ 15 c (GERCEK-TEST-SONUCLARI, Görev 5). Saf hedefli ölçer değerlendirilemeyen oranını %32–50'ye çıkardığı ve oktav hatalarını kaçırdığı için YIN ile birleştirildi.
+- **Kapsam dışı:** Hoparlör deneysel modu kendi hedefli değerlendiricisini kullanır (K-024). `OLCER=yin` ölçümde eski ölçeri seçer.
+
+## K-026 — Aynı perdeli notaları birleştirme kuralı değişmedi (02.12.2026)
+
+- **Karar:** Bağ okunduktan sonra (T10) "aralıksız ardışık aynı perdeli notalar tek birim" kuralı yalnız bağ ve legato işaretli notalarla sınırlanmadı.
+- **Gerekçe:** Denendi, ölçüldü, geri alındı: Bisiklet Bas haksız ceza %0 → %1,0, Kızılcıklar Soprano %11'e çıktı. Koristler yazılı bağ olmasa da aynı perdeyi kesmeden söylüyor; ayrı ayrı puanlamak haksız ceza üretiyor.
+
+## K-027 — Hoparlör e2e testleri ayrı, zorunlu olmayan işte (02.12.2026)
+
+- **Karar:** `@deneysel` etiketli Playwright testleri (deneysel hoparlör modu) zorunlu `build` işinden çıkarıldı, `deneysel` işinde (`DENEYSEL=1`, hata işi kırmaz) koşar. WebKit tekrar işi de aynı testleri 10 kez koşar.
+- **Gerekçe:** Bu testler WebKit'te 50 koşuda 3 kez kararsız düştü; kod K-024'ten beri kullanıcıya kapalı. Ürünün kullandığı yolların (kulaklıklı, eşliksiz, onay) testleri zorunlu işte kalır.

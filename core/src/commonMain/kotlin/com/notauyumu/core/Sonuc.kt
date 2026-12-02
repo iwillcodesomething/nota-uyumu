@@ -1,0 +1,78 @@
+package com.notauyumu.core
+
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Sonuç ekranında önerilen çalışma döngüsü: [ilk]..[son] ölçü sırası (1 tabanlı; en fazla 2 ölçü, ikisi komşu), [puan] döngünün en düşük ölçü puanı. */
+data class ZorYer(val ilk: Int, val son: Int, val ilkEtiket: String, val sonEtiket: String, val puan: Double)
+
+/** Perde eğilimi kararı (GOREV-5 T6). Metin platformda (strings.xml, metinler.ts). */
+enum class EgilimYonu { PES, TIZ, DENGEDE }
+
+data class EgilimKarari(val yon: EgilimYonu, val cent: Int) {
+    /** Sapma küçük ("biraz tiz"); [Sonuc.BIRAZ_CENT] ve üstünde metin "biraz" demez. */
+    val biraz: Boolean get() = cent < Sonuc.BIRAZ_CENT
+}
+
+/**
+ * Sonuç ekranının kararları (GOREV-5 T5, T6): Android ve web aynı fonksiyonları kullanır. Çekirdek metin üretmez,
+ * yalnız karar ve değer döndürür.
+ */
+object Sonuc {
+    /** Bu puanın altındaki ölçü "zor yer" sayılır. */
+    const val ZOR_ESIK = 0.85
+    /** En fazla öneri. */
+    const val EN_FAZLA_ONERI = 3
+    /** Tavsiye için en az eğilim (cent). */
+    const val EGILIM_CENT = 15.0
+    /** Tavsiye için en az sarı ya da kırmızı nota oranı. */
+    const val SAPAN_ORAN = 0.30
+    /** Bu eğilimden (cent) itibaren metin "biraz" demez. */
+    const val BIRAZ_CENT = 50
+
+    /**
+     * Zor yerler: eşiğin altındaki ölçüler en düşük puanlıdan başlanarak en fazla 2 ölçülük döngülere toplanır. Bir
+     * ölçünün komşusu da eşiğin altındaysa ve henüz bir döngüde değilse ona katılır (iki komşudan puanı düşük olan).
+     * Eşiği geçen ölçü hiçbir döngüye girmez. En fazla [enFazla] döngü, öncelik sırasıyla (en düşük puanlı önce).
+     */
+    fun zorYerler(olculer: List<MeasureResult>, esik: Double = ZOR_ESIK, enFazla: Int = EN_FAZLA_ONERI): List<ZorYer> {
+        val zayif = olculer.filter { it.accuracy < esik }.associateBy { it.measureIndex }
+        val kullanilan = HashSet<Int>()
+        val out = ArrayList<ZorYer>()
+        for (m in zayif.values.sortedWith(compareBy<MeasureResult> { it.accuracy }.thenBy { it.measureIndex })) {
+            if (out.size >= enFazla) break
+            if (m.measureIndex in kullanilan) continue
+            val komsu = listOfNotNull(zayif[m.measureIndex - 1], zayif[m.measureIndex + 1])
+                .filter { it.measureIndex !in kullanilan }
+                .minWithOrNull(compareBy<MeasureResult> { it.accuracy }.thenBy { it.measureIndex })
+            val ilk = if (komsu != null && komsu.measureIndex < m.measureIndex) komsu else m
+            val son = if (komsu != null && komsu.measureIndex > m.measureIndex) komsu else m
+            kullanilan += ilk.measureIndex; kullanilan += son.measureIndex
+            out += ZorYer(ilk.measureIndex, son.measureIndex, ilk.label, son.label, minOf(ilk.accuracy, son.accuracy))
+        }
+        return out
+    }
+
+    /** Eşiğin altındaki en zayıf [count] ölçü, ölçü sırasıyla (paylaşım kartı ve metni için). */
+    fun enZayifOlculer(olculer: List<MeasureResult>, count: Int = 3, esik: Double = ZOR_ESIK): List<MeasureResult> =
+        olculer.filter { it.accuracy < esik }.sortedBy { it.accuracy }.take(count).sortedBy { it.measureIndex }
+
+    /**
+     * Perde eğilimi kararı. Tavsiye (PES ya da TIZ) yalnız eğilim en az [EGILIM_CENT] cent ve değerlendirilen notaların
+     * en az [SAPAN_ORAN] kadarı tolerans dışında (sarı ya da kırmızı) olduğunda verilir. Eğilim [EGILIM_CENT]'ten küçükse
+     * DENGEDE; eğilim büyük ama notalar tolerans içindeyse null (söylenecek bir şey yok).
+     */
+    fun egilim(r: PerformanceReport, toleransCent: Double): EgilimKarari? {
+        val c = r.tendencyCents ?: return null
+        if (abs(c) < EGILIM_CENT) return EgilimKarari(EgilimYonu.DENGEDE, abs(c).roundToInt())
+        if (sapanOran(r, toleransCent) < SAPAN_ORAN) return null
+        return EgilimKarari(if (c > 0) EgilimYonu.TIZ else EgilimYonu.PES, abs(c).roundToInt())
+    }
+
+    /** Değerlendirilen ve sesi olan notalardan merkez perdesi tolerans dışında kalanların oranı (sarı ya da kırmızı). */
+    fun sapanOran(r: PerformanceReport, toleransCent: Double): Double {
+        val n = r.notes.filter { it.evaluated && it.medyanSapma != null }
+        if (n.isEmpty()) return 0.0
+        return n.count { abs(it.medyanSapma!!) > toleransCent + Scorer.ESIK_PAYI }.toDouble() / n.size
+    }
+}

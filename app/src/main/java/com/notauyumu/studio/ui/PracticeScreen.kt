@@ -39,7 +39,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextMeasurer
@@ -55,6 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.notauyumu.studio.R
 import androidx.compose.ui.unit.sp
+import com.notauyumu.core.CanliSapma
+import com.notauyumu.core.EgilimYonu
+import com.notauyumu.core.Gosterge
 import com.notauyumu.core.Grade
 import com.notauyumu.core.Pitch
 import com.notauyumu.core.OlcuGuveni
@@ -254,6 +259,15 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
                 label(tm, Pitch.solfege(n.midi), Offset(left + 6.dp.toPx(), cy), if (active) Palette.OnAccent else Palette.Text, 11, center = false, bold = true)
             n.lyric?.let { label(tm, it, Offset(left + 2.dp.toPx(), cy + barH / 2 + 8.dp.toPx()), if (active) Palette.Text else Palette.Muted, 11, center = false) }
         }
+        // Legato bağı (G5 T10): sonraki notaya bağlı notadan ona alttan eğri
+        for ((i, n) in s.line.notes.withIndex()) {
+            if (!n.legato || n.endSec < tStart - 1 || n.startSec > tEnd) continue
+            val m = s.line.notes.getOrNull(i + 1) ?: continue
+            val ax = (x(n.startSec) + x(n.endSec)) / 2; val bx = (x(m.startSec) + x(m.endSec)) / 2
+            val ay = y(n.midi.toDouble()) + barH / 2 + 2.dp.toPx(); val by = y(m.midi.toDouble()) + barH / 2 + 2.dp.toPx()
+            val yol = Path().apply { moveTo(ax, ay); quadraticBezierTo((ax + bx) / 2, maxOf(ay, by) + 10.dp.toPx(), bx, by) }
+            drawPath(yol, Palette.Muted, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+        }
 
         // Söylenen perde izi
         if (vm.mode == Mode.SING) {
@@ -296,7 +310,11 @@ private fun DrawScope.label(tm: TextMeasurer, text: String, at: Offset, color: C
 }
 
 /** Gösterge kutusunun ekranda görünen değerleri; yalnız bunlar değişince kutu yeniden oluşturulur. */
-private data class HudDurumu(val hedef: String?, val soz: String?, val varHedef: Boolean, val sen: String?, val cent: String?)
+private data class HudDurumu(val hedef: String?, val soz: String?, val varHedef: Boolean, val sapma: CanliSapma?)
+
+/** GOREV-5 T4: o anki sapma, hedefe göre (Android ve web aynı çekirdek fonksiyonu kullanır). */
+private fun SessionView.canliSapma(): CanliSapma? =
+    Gosterge.sapma(lastSungMidi, targetsAt(now).map { it.midi }, settings.forgiveOctave)
 
 @Composable
 private fun Hud(vm: AppViewModel, s: SessionView) {
@@ -304,7 +322,8 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
         derivedStateOf {
             vm.frame
             val t = s.targetsAt(s.now).firstOrNull()
-            HudDurumu(t?.let { Pitch.name(it.midi) }, t?.lyric, t != null, s.lastSungMidi?.let { Pitch.nearestName(it) }, s.liveCentsLabel())
+            // Cent tam sayıya yuvarlanır: kutu yalnız gösterilen değer değişince yeniden oluşturulur
+            HudDurumu(t?.let { Pitch.name(it.midi) }, t?.lyric, t != null, s.canliSapma()?.let { it.copy(cent = it.cent.roundToInt().toDouble()) })
         }
     }
     val sing = vm.mode == Mode.SING
@@ -320,10 +339,19 @@ private fun Hud(vm: AppViewModel, s: SessionView) {
         }
         if (sing) {
             Box(Modifier.weight(1f).height(56.dp).padding(horizontal = 8.dp)) { CentsMeter(s, durum.varHedef) { vm.frame } }
-            Column(Modifier.width(84.dp), horizontalAlignment = Alignment.End) {
+            Column(Modifier.width(112.dp), horizontalAlignment = Alignment.End) {
+                val sp = durum.sapma
                 Text(stringResource(R.string.sen), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                Text(durum.sen ?: stringResource(R.string.bos_deger), style = MaterialTheme.typography.headlineSmall, color = Palette.Text)
-                Text(durum.cent?.let { stringResource(R.string.cent, it) } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(
+                    when (sp?.yon) {
+                        null -> stringResource(R.string.bos_deger)
+                        EgilimYonu.TIZ -> stringResource(R.string.canli_tiz, sp.hedefden, sp.gosterilenCent)
+                        EgilimYonu.PES -> stringResource(R.string.canli_pes, sp.hedefden, sp.gosterilenCent)
+                        EgilimYonu.DENGEDE -> stringResource(R.string.canli_tam, Pitch.name(sp.hedefMidi))
+                    },
+                    style = MaterialTheme.typography.titleSmall, color = Palette.Text, textAlign = TextAlign.End, minLines = 2, maxLines = 2,
+                )
+                Text(sp?.yakina?.let { stringResource(R.string.canli_yakin, it) } ?: " ", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1)
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -340,7 +368,7 @@ private fun CentsMeter(s: SessionView, hasTarget: Boolean, frame: () -> Long) {
     val tol = s.settings.toleranceCents.toFloat()
     Canvas(Modifier.fillMaxSize()) {
         frame() // kare sayacı çizimde okunur: ibre her karede kayar, kutu yeniden oluşturulmaz
-        val cents = s.lastCents
+        val cents = s.canliSapma()?.cent // göstergedeki metinle aynı referans (hedef)
         val range = 100f
         val mid = size.width / 2
         fun cx(c: Float) = mid + (c.coerceIn(-range, range) / range) * (size.width / 2)

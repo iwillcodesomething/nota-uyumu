@@ -27,7 +27,8 @@ class GercekOlcumTest {
                 if (pages.isEmpty()) return@forEach
                 val t = System.nanoTime()
                 val result = runCatching {
-                    OmrPipeline.read(eser.name, pages.map { loadGray(it) }, OmrPipeline.Reader { m.read(it) })
+                    // Doğru notalar bağlı nota başlarını ayrı yazar: ölçüt nota başı okumayı ölçer, bağlar birleştirilmez (G5 T10)
+                    OmrPipeline.read(eser.name, pages.map { loadGray(it) }, OmrPipeline.Reader { m.read(it) }, baglariBirlestir = false)
                 }
                 val sec = (System.nanoTime() - t) / 1e9
                 val obj = LinkedHashMap<String, Any?>()

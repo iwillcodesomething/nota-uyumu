@@ -1,0 +1,8 @@
+{
+ "aciklama": "G5 T7: notada gözle doğrulanmış tempo işaretleri (PDF sayfaları). OMR bunları okumuyor (Score modelinde alan yok); KayitAnalizi.tempoSicramalari'nın 'notada işaretli ölçüde sayılmaz' kuralı ölçümde bu listeyle uygulanır. Ölçü: işaretin bulunduğu ölçü; işaretli ölçü ve sonraki ölçü serbest sayılır.",
+ "eserler": {
+  "Bisiklet_SSATB": {"7": "fermata", "8": "♩=135 (önce ♪=135)", "32": "♩=110 [B]", "42": "♩=135 [C]", "67": "♩=110 [D]"},
+  "k_z_lc_klar_oldu_mu_1": {"22": "rit.", "23": "fermata", "24": "A tempo"},
+  "jentends_le_moulin": {}
+ }
+}

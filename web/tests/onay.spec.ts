@@ -90,6 +90,9 @@ test('onaysız paket açılmaz, örnek eser açılmaz; onay verilince seçilen p
   await page.locator('label[for=paket-sec]').click()
   await expect(pencere(page)).toBeVisible()
   await page.keyboard.press('Escape')
+  // Pencere kapanınca kitaplık yeniden çizilir (dosya alanı yenilenir); kapanmadan dosya verilirse eski alana gider
+  await expect(pencere(page)).toHaveCount(0)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kitaplik')
   // Dosya bir yoldan seçilse de açılmadan önce sorulur; vazgeçilirse açılmaz
   await page.locator('#paket-sec').setInputFiles({ name: 'T.notauyumu', mimeType: '', buffer: testPaketi() })
   await expect(pencere(page)).toBeVisible()

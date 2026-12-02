@@ -33,7 +33,9 @@ object ScoreAligner {
     /** Notadaki bir ölçünün kayıtta söylendiği bir geçiş (tekrarlarda aynı ölçü birden çok kez geçer). */
     class Visit(val measure: Int, val recStart: Double, val recEnd: Double)
 
-    class Alignment(val scoreSec: DoubleArray, val recSec: DoubleArray, val cost: Double, val visits: List<Visit>? = null, val pathJumped: Boolean = false) {
+    /** [notadaYok]: kaydın notada karşılığı olmayan bölümleri (sn; G5 T7): hiçbir ölçüye bağlanmaz, güvensizdir. */
+    class Alignment(val scoreSec: DoubleArray, val recSec: DoubleArray, val cost: Double, val visits: List<Visit>? = null, val pathJumped: Boolean = false,
+                    val notadaYok: List<ClosedFloatingPointRange<Double>> = emptyList()) {
         /** Kayıt notada geri ya da ileri atladı mı (tekrar, D.S., 1./2. bitiş)? */
         val hasJumps: Boolean get() = visits != null && visits.zipWithNext().any { (a, b) -> b.measure != a.measure + 1 }
 
@@ -147,8 +149,29 @@ object ScoreAligner {
     /** Formuna göre açılmış eserde bölüm sınırında yeniden başlama/atlama cezası (Görev 3 A; ölçümle ayarlanır). */
     @JvmStatic var formSicramaCezasi = 25.0f
 
-    /** Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). */
-    @JvmStatic var jumpPenalty = 8.0f
+    /**
+     * G5 T7: kaydın notada olmayan bir dilimine (giriş, kuyruk, notadan sapma) bağlanmanın dilim başına maliyeti (0: kapalı).
+     * Kroma uyumsuzluğuyla aynı birim (0 tam uyum, 1 hiç uyum yok); ölçümle seçilir.
+     */
+    @JvmStatic var notadaYokMaliyet = 0.45f
+
+    /**
+     * Kayda göre "notada yok" maliyeti: ilk geçişin yolundaki (sesli dilimlerde) ortalama uyumsuzluğun bu katı, en az
+     * [notadaYokMaliyet], en çok [notadaYokUst] (0: hep [notadaYokMaliyet]). Gürültülü kayıtta (Kızılcıklar Bas, ortalama
+     * 0,24) sabit 0,45 gerçekten söylenen son ölçüleri "notada yok"a atıyordu (yol örtüşmesi %98,5 → %95,4).
+     */
+    @JvmStatic var notadaYokKat = 2.8f
+    @JvmStatic var notadaYokUst = 0.7f
+
+    /** G5 T7: bölüm sınırında "kayıt notadan sapıyor" durumuna giriş ve oradan dönüş cezası (her biri). */
+    @JvmStatic var sapmaCezasi = 8.0f
+
+    /**
+     * Tekrar sıçraması cezası (ortalama uyumsuzluk birimiyle, ≈ birkaç saniyelik kötü eşleşme). G5 T7: 8 → 20; notada
+     * olmayan giriş/kuyruk artık "notada yok" durumuna düşüyor, ucuz sıçrama onları rastgele ölçülere bağlıyordu
+     * (J'entends soprano-tenor kuyruğu 96 → 55–57).
+     */
+    @JvmStatic var jumpPenalty = 20.0f
 
     /** Nota başlangıcını kayıttaki başlangıca oturtma: arama penceresi (sn) ve en küçük başlangıç olasılığı. */
     @JvmStatic var refineWindow = 0.15
@@ -305,7 +328,10 @@ object ScoreAligner {
     /** Ardışık iki ölçünün yerel tempo oranı bu kattan fazla değişirse akla yatkın sayılmaz (EK §2.1). */
     const val SICRAMA_ESIK = 1.4
 
-    fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames? = null, duzgun: Boolean = false): Alignment? {
+    fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames? = null, duzgun: Boolean = false): Alignment? =
+        align(sc, rawRec, mf, duzgun, null)
+
+    private fun align(sc: Array<DoubleArray>, rawRec: Array<DoubleArray>, mf: MeasureFrames?, duzgun: Boolean, cXZorla: Float?): Alignment? {
         if (sc.isEmpty() || rawRec.isEmpty()) return null
         val en = rawRec.map(::energy)
         val loud = en.sorted()[(en.size * 0.9).toInt().coerceAtMost(en.size - 1)]
@@ -318,30 +344,58 @@ object ScoreAligner {
         val silentScore = BooleanArray(sc.size) { energy(sc[it]) < 1e-9 }
 
         val n = rec.size; val m = sc.size
-        fun cost(i: Int, j: Int): Float {
-            if (silentRec[i] || silentScore[j]) return if (silentRec[i] && silentScore[j]) 0f else 0.6f
+        fun benzemezlik(i: Int, j: Int): Float {
             var d = 0.0
             for (k in 0 until 12) d += rec[i][k] * sc[j][k]
             return (1.0 - d).toFloat()
         }
+        // G5 T7: "notada yok" maliyeti kaydın kendi eşleşme kalitesine göre ([notadaYokKat]; ilk geçişin yolundaki uyumsuzluk
+        // medyanının katı, [notadaYokMaliyet]..[notadaYokUst] aralığında). Kötü kayıtta (gürültü, arka plan) gerçek eşleşmeler de
+        // pahalıdır; sabit bir değer onları "notada yok"a atardı.
+        val cX: Float = cXZorla ?: notadaYokMaliyet.coerceAtLeast(0f)
+        // Notanın sustuğu yerde kayıtta ses: notada olmayan sestir; "notada yok" durumundan pahalı olmamalı (yoksa yol,
+        // susulan ölçüleri atlayıp sesi rastgele bir ölçüye bağlar).
+        val susmaMaliyeti = if (cX > 0f) minOf(0.6f, cX) else 0.6f
+        fun cost(i: Int, j: Int): Float {
+            if (silentRec[i] && silentScore[j]) return 0f
+            if (silentRec[i]) return 0.6f
+            if (silentScore[j]) return susmaMaliyeti
+            return benzemezlik(i, j)
+        }
         // D[i][j]: kaydın 0..i'si notanın j'de biten bir bölümüne eşlendiğinde en düşük maliyet.
         // Adımlar (kayıt, nota): (1,1), (1,2), (2,1) → yerel tempo oranı 1/2..2.
+        // G5 T7: üç "notada yok" durumu (dilim başına [notadaYokMaliyet]): Xb kaydın başı (notaya girmeden önce), Xs kaydın
+        // sonu (notadan çıktıktan sonra), Xo bölüm sınırında notadan sapma (ölçü sonundan girilir, ölçü başına dönülür; giriş
+        // ve dönüş [sapmaCezasi]). Bu durumlardaki kayıt dilimleri hiçbir ölçüye bağlanmaz.
         val inf = Float.MAX_VALUE / 4
         var prev2 = FloatArray(m) { inf }
         var prev = FloatArray(m) { cost(0, it) } // serbest başlangıç
         val back = Array(n) { ByteArray(m) }
         val jumpFrom = IntArray(n) { -1 }
         val isStart = BooleanArray(m).also { a -> mf?.starts?.forEachIndexed { k, it -> if (it in 0 until m && (mf.hedef == null || mf.hedef[k])) a[it] = true } }
+        val xb = FloatArray(n) { inf }; val xs = FloatArray(n) { inf }; val xo = FloatArray(n) { inf }
+        val xsFrom = IntArray(n) { -1 }; val xoFrom = IntArray(n) { -1 }
+        val xVar = cX > 0f
+        if (xVar) xb[0] = cX
         for (i in 1 until n) {
             val cur = FloatArray(m) { inf }
             // Tekrar: önceki dilimde herhangi bir ölçünün sonundaysa herhangi bir ölçünün başına sıçrayabilir
             var jumpBase = inf
+            var sapmaGiris = inf; var sapmaKaynak = -1
             if (mf != null) {
                 val ceza = mf.ceza ?: jumpPenalty
                 for ((k, e) in mf.ends.withIndex()) {
                     if (mf.kaynak != null && !mf.kaynak[k]) continue
                     if (e in 0 until m && prev[e] + ceza < jumpBase) { jumpBase = prev[e] + ceza; jumpFrom[i] = e }
+                    if (xVar && e in 0 until m && prev[e] + sapmaCezasi < sapmaGiris) { sapmaGiris = prev[e] + sapmaCezasi; sapmaKaynak = e }
                 }
+            }
+            if (xVar) {
+                xb[i] = xb[i - 1] + cX
+                var sj = -1; var sv = xs[i - 1]
+                for (j in 0 until m) if (prev[j] < sv) { sv = prev[j]; sj = j }
+                xs[i] = sv + cX; xsFrom[i] = sj
+                if (xo[i - 1] <= sapmaGiris) { xo[i] = xo[i - 1] + cX; xoFrom[i] = -1 } else { xo[i] = sapmaGiris + cX; xoFrom[i] = sapmaKaynak }
             }
             for (j in 0 until m) {
                 // Her kayıt dilimi tam bir kez ücretlendirilir → toplam/n = ortalama uyumsuzluk
@@ -351,18 +405,33 @@ object ScoreAligner {
                 if (j >= 2) { val v = prev[j - 2] + (c + cost(i, j - 1)) / 2; if (v < best) { best = v; dir = 2 } }
                 if (i >= 2 && j >= 1) { val v = prev2[j - 1] + c + cost(i - 1, j); if (v < best) { best = v; dir = 3 } }
                 if (isStart[j] && jumpBase + c < best && jumpFrom[i] != j - 1) { best = jumpBase + c; dir = 4 }
+                if (xVar && xb[i - 1] + c < best) { best = xb[i - 1] + c; dir = 5 }
+                if (xVar && isStart[j] && xo[i - 1] + sapmaCezasi + c < best) { best = xo[i - 1] + sapmaCezasi + c; dir = 6 }
                 cur[j] = best; back[i][j] = dir
             }
             prev2 = prev; prev = cur
         }
-        // Serbest bitiş: son satırda en düşük maliyet
+        // Serbest bitiş: son satırda en düşük maliyet (ya da kaydın sonu notada yok)
         var jEnd = 0
         for (j in 1 until m) if (prev[j] < prev[jEnd]) jEnd = j
-        if (prev[jEnd] >= inf) return null
-        val total = prev[jEnd].toDouble()
+        val sonX = xVar && xs[n - 1] < prev[jEnd]
+        if (!sonX && prev[jEnd] >= inf) return null
+        val total = (if (sonX) xs[n - 1] else prev[jEnd]).toDouble()
         val ps = ArrayList<Int>(); val pr = ArrayList<Int>()
+        val xSatir = BooleanArray(n)
         var i = n - 1; var j = jEnd
+        // Durum: 0 nota, 1 Xs, 2 Xo, 3 Xb
+        var durum = if (sonX) 1 else 0
         while (true) {
+            if (durum == 1 || durum == 2) {
+                xSatir[i] = true
+                if (i == 0) break
+                val f = if (durum == 1) xsFrom[i] else xoFrom[i]
+                i -= 1
+                if (f >= 0) { j = f; durum = 0 }
+                continue
+            }
+            if (durum == 3) { xSatir[i] = true; if (i == 0) break; i -= 1; continue }
             ps += j; pr += i
             if (i == 0) break
             when (back[i][j].toInt()) {
@@ -370,18 +439,38 @@ object ScoreAligner {
                 2 -> { i -= 1; j -= 2 }
                 3 -> { pr += i - 1; ps += j; i -= 2; j -= 1 }
                 4 -> { j = jumpFrom[i]; i -= 1 }
+                5 -> { i -= 1; durum = 3 }
+                6 -> { i -= 1; durum = 2 }
                 else -> break
             }
         }
         ps.reverse(); pr.reverse()
-        val visits0 = if (mf != null) visits(ps, pr, first, mf) else null
+        if (ps.isEmpty()) return null
+        if (cXZorla == null && cX > 0f && notadaYokKat > 0f) {
+            val yc = ps.indices.filter { !silentRec[pr[it]] && !silentScore[ps[it]] }.map { cost(pr[it], ps[it]) }.sorted()
+            if (yc.isNotEmpty()) {
+                val yeni = (yc.average().toFloat() * notadaYokKat).coerceIn(cX, maxOf(cX, notadaYokUst))
+                if (yeni > cX + 1e-3f) return align(sc, rawRec, mf, duzgun, yeni)
+            }
+        }
+        // Notada olmayan kayıt bölümleri (sn)
+        val notadaYok = ArrayList<ClosedFloatingPointRange<Double>>()
+        run {
+            var a = -1
+            for (r in 0..n) {
+                val x = r < n && xSatir[r]
+                if (x && a < 0) a = r
+                if (!x && a >= 0) { notadaYok += ((first + a) * STEP)..((first + r) * STEP); a = -1 }
+            }
+        }
+        val visits0 = if (mf != null) visits(ps, pr, first, mf, xSatir) else null
         // EK §2.2: tempo akla yatkınlığı. Kare kare DTW'nin ölçü sınırları, ölçü düzeyinde eğim kısıtı ve tempo
         // düzgünlüğü cezasıyla yeniden kurulur ([duzgunSinirlar]).
         val visits = if (visits0 != null && duzgun && tempoDuzgunluk > 0) duzgunSinirlar(visits0, mf!!, first, n, m, ::cost) else visits0
-        val sicradi = (1 until ps.size).any { ps[it] < ps[it - 1] || ps[it] - ps[it - 1] > 2 }
+        val sicradi = (1 until ps.size).any { ps[it] < ps[it - 1] || ps[it] - ps[it - 1] > 2 || pr[it] - pr[it - 1] > 2 }
         if (visits != null && sicradi) {
             // Sıçramalı yol (tekrar ya da notada olmayan giriş): zaman eşlemesi ölçü geçişlerinden kurulur
-            return Alignment(doubleArrayOf(0.0), doubleArrayOf(0.0), total / n, visits, pathJumped = true)
+            return Alignment(doubleArrayOf(0.0), doubleArrayOf(0.0), total / n, visits, pathJumped = true, notadaYok = notadaYok)
         }
         // Aynı nota diliminin birden çok kayıt dilimine eşlendiği yerlerde ortalama al → kesin artan dizi
         val sOut = ArrayList<Double>(); val rOut = ArrayList<Double>()
@@ -414,9 +503,9 @@ object ScoreAligner {
             s += s1; r += r1
             for (i in sOut.indices) if (sOut[i] > s1 + 1e-9 && rOut[i] > r1 + 1e-6) { s += sOut[i]; r += rOut[i] }
             for (i in 1 until r.size) if (r[i] < r[i - 1]) r[i] = r[i - 1]
-            return Alignment(s.toDoubleArray(), r.toDoubleArray(), total / n, visits)
+            return Alignment(s.toDoubleArray(), r.toDoubleArray(), total / n, visits, notadaYok = notadaYok)
         }
-        return Alignment(sOut.toDoubleArray(), rOut.toDoubleArray(), total / n, visits)
+        return Alignment(sOut.toDoubleArray(), rOut.toDoubleArray(), total / n, visits, notadaYok = notadaYok)
     }
 
     /**
@@ -424,13 +513,13 @@ object ScoreAligner {
      * noktalarından (yerel tempo ile) dışa doğru kestirilir; kaydın ortasından başladığı/bittiği
      * yarım ölçüler atılır.
      */
-    private fun visits(ps: List<Int>, pr: List<Int>, first: Int, mf: MeasureFrames): List<Visit> {
+    private fun visits(ps: List<Int>, pr: List<Int>, first: Int, mf: MeasureFrames, xSatir: BooleanArray? = null): List<Visit> {
         fun measureOf(j: Int): Int { val k = mf.starts.binarySearch(j); return if (k >= 0) k else (-k - 2).coerceAtLeast(0) }
         class G(val m: Int, val s: ArrayList<Double> = ArrayList(), val r: ArrayList<Double> = ArrayList())
         val groups = ArrayList<G>()
         for (k in ps.indices) {
             val mi = measureOf(ps[k])
-            val back = k > 0 && ps[k] < ps[k - 1]
+            val back = k > 0 && (ps[k] < ps[k - 1] || pr[k] - pr[k - 1] > 2)
             if (groups.isEmpty() || groups.last().m != mi || back) groups += G(mi)
             groups.last().s += ps[k] * STEP; groups.last().r += (first + pr[k]) * STEP + STEP / 2
         }
@@ -451,8 +540,19 @@ object ScoreAligner {
         val firstJump = (0 until raw.size - 1).firstOrNull { raw[it + 1].first.first != raw[it].first.first + 1 }
         if (firstJump != null && firstJump <= 1 && raw.size > 4) repeat(firstJump + 1) { raw.removeAt(0) }
         val out = raw.map { it.first }.map { Triple(it.first, it.second, it.third) }.toMutableList()
-        // Komşu geçişlerin sınırlarını birleştir
+        // Komşu geçişlerin sınırlarını birleştir (aralarında notada olmayan bölüm yoksa; varsa o bölüme taşmasınlar)
+        fun xArasi(a: Double, b: Double): ClosedFloatingPointRange<Double>? {
+            if (xSatir == null) return null
+            var lo = -1; var hi = -1
+            for (r in xSatir.indices) if (xSatir[r]) { val t = (first + r) * STEP + STEP / 2; if (t > a - STEP && t < b + STEP) { if (lo < 0) lo = r; hi = r } }
+            return if (lo < 0) null else ((first + lo) * STEP)..((first + hi + 1) * STEP)
+        }
         for (k in 0 until out.size - 1) {
+            val x = xArasi(minOf(out[k].third, out[k + 1].second), maxOf(out[k].third, out[k + 1].second))
+            if (x != null) {
+                out[k] = Triple(out[k].first, out[k].second, minOf(out[k].third, x.start)); out[k + 1] = Triple(out[k + 1].first, maxOf(out[k + 1].second, x.endInclusive), out[k + 1].third)
+                continue
+            }
             val mid = (out[k].third + out[k + 1].second) / 2
             out[k] = Triple(out[k].first, out[k].second, mid); out[k + 1] = Triple(out[k + 1].first, mid, out[k + 1].third)
         }
@@ -535,19 +635,29 @@ object ScoreAligner {
      * haritalanır. Böylece rubato, ritardando ve fermata sonrası kayma giderilir; tempo haritası ölçü/vuruş
      * zamanlarında saklanır (docs/PAKET-BICIMI.md).
      */
-    fun refineOnsets(retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = refineWindow, minPeak: Float = refineMinPeak): Score {
+    fun refineOnsets(
+        retimed: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, window: Double = refineWindow, minPeak: Float = refineMinPeak,
+        /** G5 T7: çapalar yalnız bu partilerin notalarından (kaydın eşlendiği partiler); null: hepsi. Kayıtta olmayan partinin
+         *  perdesindeki rastgele başlangıç tepeleri ölçü sınırlarını kaydırıyordu (Bisiklet Bas, tenor notaları). */
+        capaPartileri: Set<String>? = null,
+    ): Score {
         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
         val fi = frameIndex(act, time)
         val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
         // Başlangıç zamanı → düzeltmeler
         val groups = java.util.TreeMap<Long, MutableList<Double>>()
-        for (l in retimed.lines) for (n in l.notes) {
+        for (l in retimed.lines.filter { capaPartileri == null || it.id in capaPartileri }) for ((ni, n) in l.notes.withIndex()) {
             val p = n.midi - BasicPitch.MIDI_OFFSET
             if (p !in 0 until BasicPitch.N_PITCH) continue
+            // G5 T7: aynı perdeli bitişik notanın devamı (bağ, aynı perdeden yeniden hece): tutulan seste Basic Pitch zayıf
+            // başlangıç tepeleri verir (Bisiklet Bas 49,2 sn: 0,64, kayıtta yeniden atak yok); daha güçlü tepe istenir.
+            val onceki = l.notes.getOrNull(ni - 1)
+            val devam = onceki != null && onceki.midi == n.midi && abs(onceki.startSec + onceki.durationSec - n.startSec) < 0.06
+            val esik = if (devam) maxOf(minPeak, ayniPerdeTepe) else minPeak
             val a = fi(n.startSec - window).coerceAtLeast(0); val b = fi(n.startSec + window).coerceAtMost(act.nFrames - 1)
             var best = -1; var bv = 0f
             for (f in a..b) { val v = act.onset[f][p]; if (v > bv) { bv = v; best = f } }
-            if (best < 0 || bv < minPeak) continue
+            if (best < 0 || bv < esik) continue
             // Tepenin alt-kare konumu (parabolik)
             var tf = best.toDouble()
             if (best in 1 until act.nFrames - 1) {
@@ -575,6 +685,7 @@ object ScoreAligner {
         while (k >= 0) { anchors += cand[k]; k = prev[k] }
         anchors.reverse()
         if (anchors.size < 2) return retimed
+        if (muzikalAraDeger && retimed.measures.size >= 2) return muzikalHaritala(retimed, anchors)
         fun map(t: Double): Double {
             if (t <= anchors.first().first) return t + (anchors.first().second - anchors.first().first)
             if (t >= anchors.last().first) return t + (anchors.last().second - anchors.last().first)
@@ -586,6 +697,46 @@ object ScoreAligner {
         return retimed.copy(
             lines = retimed.lines.map { l -> l.copy(notes = l.notes.map { n -> val s0 = map(n.startSec); n.copy(startSec = s0, durationSec = max(0.05, map(n.endSec) - s0)) }) },
             measures = retimed.measures.map { m -> m.copy(startSec = map(m.startSec), endSec = map(m.endSec), beats = m.beats.map { map(it) }) },
+        )
+    }
+
+    /**
+     * G5 T7: çapalar arasındaki her şey (ölçü sınırları, çapası olmayan notalar) müzik zamanında (çeyrek) doğrusal yerleşir,
+     * yani iki gözlenen başlangıç arasında tempo sabittir. Kök neden (Bisiklet Bas görseli): bağlı/uzun ya da aynı perdeli
+     * notaların içine düşen ölçü sınırı kayıtta gözlenemez; DTW onu rastgele yere koyar (kroma iki yanda aynı) ve ölçü
+     * temposu ×2 / ×0,5 sıçrar. Çapanın olmadığı yerde DTW'nin ayrıntısı bilgi taşımadığı için atılır.
+     */
+    @JvmStatic var muzikalAraDeger = true
+
+    /** Aynı perdeli bitişik notanın devamında çapa için en küçük başlangıç olasılığı (G5 T7; ölçümle seçilir). */
+    @JvmStatic var ayniPerdeTepe = 0.75f
+
+    private fun muzikalHaritala(retimed: Score, anchors: List<Pair<Double, Double>>): Score {
+        val ms = retimed.measures
+        val q0 = DoubleArray(ms.size + 1)
+        for (i in ms.indices) q0[i + 1] = q0[i] + (if (ms[i].quarters > 0) ms[i].quarters else (ms[i].endSec - ms[i].startSec).coerceAtLeast(1e-3))
+        // Kayıt zamanı → müzik zamanı (ölçü içinde doğrusal; ölçülerin dışında ilk/son ölçünün hızıyla)
+        fun q(t: Double): Double {
+            var i = ms.indexOfLast { it.startSec <= t + 1e-9 }
+            if (i < 0) i = 0
+            val m = ms[i]; val d = (m.endSec - m.startSec).coerceAtLeast(1e-6)
+            return q0[i] + (t - m.startSec) / d * (q0[i + 1] - q0[i])
+        }
+        // Çapalar müzik zamanında; aynı q'ya düşenlerden ilki
+        val aq = ArrayList<Double>(); val ar = ArrayList<Double>()
+        for ((t, r) in anchors) { val x = q(t); if (aq.isEmpty() || x > aq.last() + 1e-6) { aq += x; ar += r } }
+        if (aq.size < 2) return retimed
+        fun map(t: Double): Double {
+            val x = q(t)
+            if (x <= aq.first()) return t + (ar.first() - anchors.first().first)
+            if (x >= aq.last()) return t + (ar.last() - anchors.last().first)
+            var lo = 0; var hi = aq.size - 1
+            while (hi - lo > 1) { val mid = (lo + hi) / 2; if (aq[mid] <= x) lo = mid else hi = mid }
+            return ar[lo] + (x - aq[lo]) / (aq[hi] - aq[lo]) * (ar[hi] - ar[lo])
+        }
+        return retimed.copy(
+            lines = retimed.lines.map { l -> l.copy(notes = l.notes.map { n -> val s0 = map(n.startSec); n.copy(startSec = s0, durationSec = max(0.05, map(n.endSec) - s0)) }) },
+            measures = ms.map { m -> m.copy(startSec = map(m.startSec), endSec = map(m.endSec), beats = m.beats.map { map(it) }) },
         )
     }
 

@@ -57,9 +57,13 @@ test('doğru söyleyen sahte mikrofon yüksek puan alır; sonuç kartı paylaş�
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
   await soyle(page)
+  // GOREV-5 T4: doğru söylerken en yakın nota hedefin kendisi; ayrıca yazılmaz
+  await expect(page.locator('#cent')).toHaveText(/^(Tam \S+|\S+'(ten|tan|den|dan) \d{1,2} cent (tiz|pes))$/, { timeout: 20_000 })
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeGreaterThanOrEqual(80)
+  // GOREV-5 T6: notalar tolerans içinde, eğilim tavsiyesi yok
+  await expect(page.locator('#egilim')).not.toHaveText(/kalıyorsun/)
   await expect(page.getByText('en iyi sonucun')).toBeVisible()
   // Paylaşım: başsız tarayıcıda Web Share yok → görsel indirilir
   const indirme = page.waitForEvent('download')
@@ -73,10 +77,19 @@ test('yanlış perdeden söyleyen sahte mikrofon düşük puan alır ve zor öl�
   await page.getByRole('radio', { name: /Bas/ }).click()
   await gecikmeSifirla(page)
   await soyle(page)
+  // GOREV-5 T4: canlı göstergede cent ve nota adı aynı referansa (hedefe) bağlı: "Do3'ten 300 cent tiz (Mi♭3'e yakın)"
+  await expect(page.locator('#cent')).toHaveText(/^\S+'(ten|tan|den|dan) (29\d|30\d) cent tiz \(\S+'(e|a|ye|ya) yakın\)$/, { timeout: 20_000 })
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 30_000 })
   const yuzde = Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))
   expect(yuzde).toBeLessThan(30)
-  await page.getByRole('button', { name: /Zor yerleri çalış/ }).click()
+  // GOREV-5 T6: yarım sesi aşan eğilim "biraz" demez
+  await expect(page.locator('#egilim')).toHaveText(/^Notaların çoğunda tiz kalıyorsun, ortalama \d+ cent\.$/)
+  // GOREV-5 T5: en fazla 3 döngü önerisi; ilki en düşük puanlı yer
+  await expect(page.getByRole('heading', { name: 'Zor yerleri çalış' })).toBeVisible()
+  const zor = page.getByRole('button', { name: /^Zor yeri çalış: / })
+  expect(await zor.count()).toBeGreaterThan(0)
+  expect(await zor.count()).toBeLessThanOrEqual(3)
+  await zor.first().click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
 })
 
@@ -118,7 +131,7 @@ test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı 
   await expect(page.locator('dialog')).toContainText('Piyanolu partisyonlar')
   await page.locator('dialog').getByRole('button', { name: 'Kapat' }).click()
   await page.getByRole('link', { name: 'sorun bildir' }).click()
-  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.5.0')
+  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.6.0')
   await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
 })
 
@@ -174,9 +187,10 @@ test('Koro Paketi her uzantıyla açılır: .notauyumu, eski .nuk, iPhone Dosyal
  * zayıflamayla "odadan" duyar (kalibrasyon sweep'i dâhil). Korist de duyduğuyla senkron, 120 ms geç ve harmonikli
  * bir sesle doğru söyler. Beklenen: kalibrasyon hoparlörü bulur ("Hoparlör modu"), puan yüksek; aynı korist yarım ses
  * kaydırınca puan düşük (yanlışı doğru sayma yok).
+ * [mikGecikmeMs]: sahte mikrofonun açılması bu kadar sürer (WebKit'te mikrofon akışı geç başlar; GOREV-5 T12).
  */
-async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: number) {
-  await page.addInitScript((k) => {
+async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: number, mikGecikmeMs = 0) {
+  await page.addInitScript(([k, gecikmeMs]) => {
     const w = window as unknown as Record<string, any>
     const asil = AudioNode.prototype.connect as (...a: unknown[]) => unknown
     // Oda: hoparlöre (destination) bağlanan her düğüm, sayfa açılışından itibaren, ayrıca 120 ms gecikmeli ve
@@ -197,6 +211,7 @@ async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: nu
       return sonuc
     }
     Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
+      if (gecikmeMs > 0) await new Promise((r) => setTimeout(r, gecikmeMs))
       const c: AudioContext = w.__nuSesBaglami
       const { dest } = oda(c)
       // Korist: harmonikli ses (1/k, 10 harmonik)
@@ -219,11 +234,11 @@ async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: nu
         g.gain.setValueAtTime(0, t + du - 0.03)
       }
     }
-  }, kaydirma)
+  }, [kaydirma, mikGecikmeMs] as const)
 }
 
 for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 0, 'yuksek'], ['yarım ses kayan düşük puan alır', 1, 'dusuk']] as const) {
-  test(`hoparlör modu (kulaklık yok): korist ${ad}`, async ({ page }) => {
+  test(`hoparlör modu (kulaklık yok): korist ${ad} @deneysel`, async ({ page }) => {
     await deneyselHoparlor(page)
     await hoparlorluOda(page, kaydirma)
     await paketAc(page)
@@ -241,7 +256,21 @@ for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 
   })
 }
 
-test('deneysel hoparlör modu: söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
+// GOREV-5 T12: kalibrasyon sweep'i mikrofonun ilk bloğundan sonra zamanlanır. Eskiden sweep mikrofon açılmadan önce
+// zamanlanıyordu; mikrofon geç açılınca (WebKit) sweep'in başı kaçıyor, oda "gürültülü", "yankılı" ya da "kulaklık"
+// sanılıyordu (Chromium'da 560 ms gecikmeyle "Ortam gürültülü", 700 ms ile "Kulaklık algılandı" yeniden üretildi).
+test('deneysel hoparlör modu: mikrofon geç açılsa da (700 ms) kalibrasyon hoparlörü bulur @deneysel', async ({ page }) => {
+  await deneyselHoparlor(page)
+  await hoparlorluOda(page, 0, 700)
+  await paketAc(page)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect(page.locator('#durum')).toContainText('Hoparlör modu: Hazır', { timeout: 15_000 })
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 40_000 })
+  expect(Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))).toBeGreaterThanOrEqual(85)
+})
+
+test('deneysel hoparlör modu: söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez @deneysel', async ({ page }) => {
   await deneyselHoparlor(page)
   await hoparlorluOda(page, 0)
   await paketAc(page)

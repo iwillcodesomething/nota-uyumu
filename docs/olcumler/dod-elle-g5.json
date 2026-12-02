@@ -1,0 +1,18 @@
+{
+ "T3": "✓ kod zaten süre ağırlıklıydı; ekran görüntüsü örnek veriden (AppViewModel.ornekOlcumler). Gerçek zincirle ölçüler 50–100 arası ara değer (OlcuPuaniOturumTest); birim testi SonucTest",
+ "T4": "✓ Gosterge.sapma (KMP): hedefe göre cent, farklıysa en yakın nota; Android ve web aynı fonksiyon; birim testi",
+ "T5": "✓ Sonuc.zorYerler: eşik altı, ≤ 2 komşu ölçü, en çok 3 öneri, 100 alan dahil değil; birim testi",
+ "T6": "✓ Sonuc.egilim: eğilim ≥ 15 c ve tolerans dışı nota ≥ %30; birim testi",
+ "T12": "✓ deneysel hoparlör testleri (@deneysel) zorunlu koşudan ayrı, zorunlu olmayan işte (WebKit 10 tekrarda 47/50, kalibrasyon); KVKK onay testi yarışı uygulamada düzeltildi (10 tekrar 4/10 → 200/200)",
+ "T14": "404.html ve genişletilmiş duman testi; main'de doğrulanacak",
+ "T16": "✓ Ekrem onayıyla geçmiş temizlendi (3 dal, 38 etiket); destek başvurusu şimdilik yapılmayacak (Ekrem kararı), metin hazır",
+ "T10": "✓ homr bağ çıktısı modelde: bağlı nota çifti 0 → 141/143 (%98,6), yanlış bağ 0 (g5-t10-bag.json); puanlama birimi kuralı değişmedi: yalnız legato varsa birleştirmek haksız cezayı artırdı (Bisiklet %0 → %1,0, Soprano %6,4 → %11,0), geri alındı",
+ "T11": "ENGEL: hece–nota eşleme %88,1 (hedef %90; g5-t11-soz.json); deneysel (yalnız JVM, K-019); ürüne bağlamak Ekrem kararı",
+ "T13": "✓ AppViewModel 1105 → 851 satır; durum sınıfları UiDurumlari, DuzeltmeDurumu, FormDuzenDurumu ve VmBaglam'a ayrıldı, genel API aynı; davranış testleri (AppViewModelDavranisTest, Robolectric) CI'da yeşil",
+ "T15": "✓ CIHAZ-TESTI-20DK (Kayıttaki tempo, Eşliksiz söyle, KVKK onayı), PROGRESS, GERCEK-TEST-SONUCLARI, UYUM, PUANLAMA, KARARLAR K-025–K-027, sürüm notu 2.6",
+ "T1": "ENGEL (std, haksız ceza Soprano/Bas). Haksız ceza ±25: Soprano %27,6 → %7,5, Bas %23,4 → %9,4, Alto %3,4 → %2,2; Bisiklet %0 ✓; değerlendirilemeyen en çok %7,8 ✓. Belirsizlik (±40/±60 c): Bisiklet 2,2, Alto 4,8, Bas 11,5, Soprano 192 c: Soprano'da 4–5 birimde YIN bir–iki oktav altını ölçüyor ve oktav kabulü (oktav hatası yakalama %98,3 için gerekli, K-018) onu geçiriyor. Denemeler: (1) hedefte ses yoksa ölçüm yok: canlı gösterge yanlış söyleyişte boş kaldı (e2e 3 hata); (2) öbür partilerin perdesindeki YIN'i arka plan sayma: Soprano haksız %7,5 → %10,0; (3) oktav adayını hedefli kanıtla doğrulama: oktav yakalama %98,3 → %95,7, Soprano std düşmedi. Üçü geri alındı. Kulaklıklı ve eşliksiz kullanımda arka plan yok",
+ "T2": "ENGEL: 98,7 → 98,8 (±10 c ölçüm payıyla %99,1). Bisiklet %100. Kaçanlar arka planlı kayıtlarda: kısa birimler ve geç giriş (HATA_KARE sınıflaması); iki düzeltme denemesi ölçütleri geriletti, geri alındı",
+ "T7": "ENGEL: bütün kayıtlarda sıçrama 93 → 20 (notada tempo işareti olmayan ölçülerde 16), J'entends 14 → 8; kalanlar formu bilinmeyen eserde kaydın notada olmayan giriş/kuyruk bölümleri ve gerçek rit./fermata yerleri (g5-a.json)",
+ "T9": "ENGEL: 150'den az doğru başlangıçlı kayıt 9 → 4; tek parti ortanca 24,2 ms ✓, kaçırma %1,27 ✓, %95 150,3 ms [123,7–172,2] (sınırda); tutti %95 211 ms, kaçırma %3,6; yanlılık raporlu (baskınlık, g5-a.json)",
+ "—": "✓ tam_olcum.sh yeşil. KayitHiziGercekTest ölçütü kaydın şarkı kısmına göre düzeltildi (ön sayım; eşik aynı). 3 gerileme gerekçeli kabul (gerileme-kabul.json): hoparlör kaçırma ve kapsama (mod K-024 ile kapalı), hizalama güveni eğitim verisi değeri (çapraz doğrulamalı ölçüt tuttu)"
+}

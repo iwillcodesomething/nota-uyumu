@@ -249,6 +249,11 @@ export const M = {
     kisaKayit: 'Değerlendirmek için biraz daha uzun söyle.',
     sesYoluDegisti: 'Ses yolu değişti: puan için baştan başlat (ses yeniden ayarlanır)',
     oturmadi: 'Kayıt burada notaya tam oturmadı',
+    // GOREV-5 T4: cent ve nota adı aynı referansa (hedefe) bağlı; ekli adlar çekirdekten gelir ("Mi5'ten", "Fa5'e")
+    canliTiz: (hedeften: string, cent: number) => `${hedeften} ${cent} cent tiz`,
+    canliPes: (hedeften: string, cent: number) => `${hedeften} ${cent} cent pes`,
+    canliTam: (hedef: string) => `Tam ${hedef}`,
+    canliYakin: (yakina: string) => ` (${yakina} yakın)`,
   },
   sonuc: {
     geri: 'Esere dön',
@@ -265,7 +270,15 @@ export const M = {
     olculer: 'Ölçüler',
     olcuEtiketi: (etiket: string, yuzde: number) => `${olcuAdi(etiket)}: yüzde ${yuzde}. Yalnız bu ölçüyü çalış`,
     olcuIpucu: 'Bir ölçüye dokun, yalnız onu çalış.',
-    zorYerler: (aralik: string) => `Zor yerleri çalış: ${aralik}`,
+    // GOREV-5 T5: en fazla 3 döngü, her biri en fazla 2 ölçü
+    zorBaslik: 'Zor yerleri çalış',
+    zorYer: (aralik: string) => `Zor yeri çalış: ${aralik}`,
+    // GOREV-5 T6: tavsiye yalnız eğilim en az 15 cent ve notaların en az %30'u sarı ya da kırmızıysa (karar çekirdekte)
+    egilimTiz: (cent: number) => `Notaların çoğunda biraz tiz kalıyorsun, ortalama ${cent} cent.`,
+    egilimPes: (cent: number) => `Notaların çoğunda biraz pes kalıyorsun, ortalama ${cent} cent.`,
+    egilimTizCok: (cent: number) => `Notaların çoğunda tiz kalıyorsun, ortalama ${cent} cent.`,
+    egilimPesCok: (cent: number) => `Notaların çoğunda pes kalıyorsun, ortalama ${cent} cent.`,
+    egilimDengede: 'Perden dengede; ne pes ne tiz.',
     gonder: 'Sonucumu şefe gönder',
     gonderNot: 'Şefe yalnız sonuç kartı gider; ses kaydın telefonunda kalır.',
     tekrar: 'Tekrar söyle',

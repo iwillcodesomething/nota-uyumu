@@ -52,6 +52,23 @@ def topla():
             o["jentends_oktav_ikizi"] = olcut(sum(1 for k in s["kayitlar"] if k.get("eser") == "jentends_le_moulin" and k.get("ikizler")),
                                               1, "en_az", "kayıt", 0, "6",
                                               karar="soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)")
+        # G5 T7: bütün kayıtlarda ardışık ölçüler arası > ×1,4 tempo sıçraması. "tum": ham sayı (ürünün uyarısı);
+        # "isaretsiz": notada gözle doğrulanmış tempo işaretli ölçülere (docs/olcumler/tempo-isaretleri.json; OMR okumuyor)
+        # değmeyenler — KayitAnalizi.tempoSicramalari'nın kuralı, işaretler okunabilseydi uygulanacak olan.
+        ts = {k["kayit"]: k for k in s["kayitlar"] if "tempoSicrama" in k}
+        if ts:
+            isaret = (oku_docs("tempo-isaretleri.json") or {}).get("eserler", {})
+
+            def isaretli(k, cift):
+                a, b = cift.split(" ")[0].split("→")
+                ms = isaret.get(k.get("eser"), {})
+                serbest = set(ms) | {str(int(x) + 1) for x in ms if x.isdigit()}
+                return a in serbest or b in serbest
+            kalan = {ad: [c for c in k.get("tempoSicramalari", []) if not isaretli(k, c)] for ad, k in ts.items()}
+            o["tempo_sicrama_tum"] = olcut(sum(k["tempoSicrama"] for k in ts.values()), 0, "en_cok", "sıçrama", 0, "T7",
+                                           kayitlar={ad: k["tempoSicrama"] for ad, k in ts.items()}, rapor=True)
+            o["tempo_sicrama_isaretsiz"] = olcut(sum(len(v) for v in kalan.values()), 0, "en_cok", "sıçrama", 0, "T7",
+                                                 kayitlar={ad: v for ad, v in kalan.items() if v})
     p = oku("puan-gercek.json")
     if p:
         for k in p["kayitlar"]:
@@ -59,6 +76,20 @@ def topla():
             deger = k.get("puanDogrulanmis", k["puan"])
             o[f"puan:{ad}"] = olcut(round(deger, 1), 95, "en_az", "puan", 1.0, "3",
                                     dogrulanmis="puanDogrulanmis" in k, nota=k.get("nota"))
+        # Görev 5 T1: arka planlı kayıtlar (Kızılcıklar) ve temiz kayıt (Bisiklet) ayrı
+        arka = [k for k in p["kayitlar"] if k.get("eser") != "Bisiklet_SSATB"]
+        temiz = [k for k in p["kayitlar"] if k.get("eser") == "Bisiklet_SSATB"]
+        if any("belirsizlikStd" in k for k in arka):
+            o["t1_std_en_kotu"] = olcut(round(max(k["belirsizlikStd"] for k in arka if "belirsizlikStd" in k), 1), 15, "en_cok", "c", 1.0, "G5-T1",
+                                        kayitlar={k["kayit"]: k.get("belirsizlikStd") for k in arka})
+        if any("haksizCeza" in k for k in arka):
+            o["t1_haksiz_en_kotu"] = olcut(round(100 * max(k["haksizCeza"] for k in arka if "haksizCeza" in k), 1), 5, "en_cok", "%", 0.5, "G5-T1",
+                                           kayitlar={k["kayit"]: round(100 * k["haksizCeza"], 1) for k in arka if "haksizCeza" in k})
+        if any("degerlendirilemeyen" in k for k in p["kayitlar"]):
+            o["t1_degerlendirilemeyen_en_kotu"] = olcut(round(100 * max(k["degerlendirilemeyen"] for k in p["kayitlar"] if "degerlendirilemeyen" in k), 1), 20, "en_cok", "%", 1.0, "G5-T1")
+        for k in temiz:
+            if "haksizCeza" in k:
+                o["t1_bisiklet_haksiz"] = olcut(round(100 * k["haksizCeza"], 1), 2, "en_cok", "%", 0.5, "G5-T1")
         sn = p.get("siniflar", {})  # sınıf → [kırmızı, toplam, sarı/kırmızı]; PUANLAMA.md
         hata = [t for t in ("hata", "oktav") if t in sn]
         if hata:
@@ -115,6 +146,11 @@ def topla():
                           f"{gy.get('n', 0)} ölçünün {gy.get('guvenilir', 0)} tanesi güvenilir").replace(".", ",")
         o["hizalama_guveni_kapsama"] = olcut(round(100 * sec["kapsama"], 1), 0, "en_az", "%", 1.0, "8", rapor=True,
                                            n=g["n"]["dogru"], capraz_dogrulama=round(100 * cv.get("kapsama", 0), 1))
+        # G5 T8: çapraz doğrulamada güvenilir ölçü oranı ≥ %85 (yanlış güvenilir ≤ %1 ile birlikte)
+        o["hizalama_guveni_cv_kapsama"] = olcut(round(100 * cv.get("kapsama", 0), 1), 85, "en_az", "%", 1.0, "T8",
+                                              n=g["n"]["dogru"], esik=sec["esik"])
+        o["hizalama_guveni_cv_yanlis_guvenilir"] = olcut(round(100 * cv.get("yanlisGuvenilirOrani", 0), 2), 1, "en_cok", "%", 0.2, "T8",
+                                                       n=g["n"]["yanlis"], gercek_yanlis=f"{gy.get('guvenilir', 0)}/{gy.get('n', 0)}")
     return o
 
 

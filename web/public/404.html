@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nota Uyumu</title>
+<script>
+  // GOREV-5 T14: GitHub Pages bilinmeyen adreste bu sayfayı verir. Uygulamanın köküne (/nota-uyumu/) yönlendirir;
+  // yerel önizlemede (kök /) da çalışır.
+  (function () {
+    var p = location.pathname.split('/').filter(Boolean)
+    var kok = location.hostname.endsWith('github.io') && p.length ? '/' + p[0] + '/' : '/'
+    location.replace(kok)
+  })()
+</script>
+</head>
+<body>
+<p><a href="./">Nota Uyumu</a></p>
+</body>
+</html>

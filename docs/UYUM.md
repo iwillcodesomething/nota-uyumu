@@ -383,3 +383,13 @@ Bu denetimde dosyalara dokunulmadı; aşağıdakiler kod değiştirmeden yapıla
 6. `docs/GERCEK-TEST-SONUCLARI.md`: Kızılcıklar toplam ölçü sayısı (#75), Bisiklet kapsam değişikliği notu (#88), 2c134b8 / 6dd1336 sayılarının ölçüm koşulu (#63).
 7. `docs/KORISTLER-ICIN.md`: paragraf başı emojiler (#97), istenirse.
 8. `.gitignore` (belge değil ama kod da değil): `.claude/worktrees/` (#10).
+
+## 12. Görev 5 (v2.6) durumu, 02.12.2026
+
+| Kural | Durum | Kanıt |
+|---|---|---|
+| Ölçmeden iddia yok; gerileme yok | ✓ | `tam_olcum.sh` yeşil (2344673). 3 gerileme gerekçeli kabul: `docs/olcumler/gerileme-kabul.json`. KayitHizi ölçütü şarkı kısmına göre düzeltildi, eşik aynı. |
+| Ölçütü gevşetme yok; 3 denemede ENGEL | ✓ | T1, T2, T7, T9, T11 ENGEL; denemeler PROGRESS DoD tablosunda ve GERCEK-TEST-SONUCLARI'nda. |
+| Telif: geçmişte telifli içerik yok | ✓ | T16: `fotograf.jpg` geçmişten silindi; `uyum_kontrol: telif` blob'un geri gelmesini reddeder. |
+| KVKK, 0 TL, AGPL | ✓ | Yeni bağımlılık ve sunucu yok; hedefli ölçer cihazda çalışır. |
+| Belgeler güncel (T15) | ✓ | CIHAZ-TESTI-20DK, PUANLAMA, KARARLAR K-025–K-027, sürüm notu 2.6, GERCEK-TEST-SONUCLARI. |

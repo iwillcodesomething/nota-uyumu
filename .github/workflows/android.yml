@@ -150,8 +150,8 @@ jobs:
         if: env.SIGNED == '1' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.5.${{ github.run_number }}
-          name: Nota Uyumu 2.5.${{ github.run_number }}
+          tag_name: v2.6.${{ github.run_number }}
+          name: Nota Uyumu 2.6.${{ github.run_number }}
           files: NotaUyumu.apk
           # Türkçe sürüm notları: uygulamadaki "Yenilikler" ile aynı metin
           body_path: app/src/main/assets/yenilikler.txt
@@ -160,12 +160,72 @@ jobs:
         if: env.SIGNED == '1' && github.event_name == 'push' && (github.ref == 'refs/heads/pdf-okuma' || startsWith(github.ref, 'refs/heads/ccr-'))
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.5.0-deneme.${{ github.run_number }}
-          name: Nota Uyumu 2.5, önizleme ${{ github.run_number }}
+          tag_name: v2.6.0-deneme.${{ github.run_number }}
+          name: Nota Uyumu 2.6, önizleme ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk
           body: "${{ github.ref_name }} dalından imzalı önizleme sürümü. Uyum kontrolü (scripts/uyum_kontrol.sh) bu çalışmada yeşil; ayrıntı docs/UYUM.md ve PROGRESS.md."
+
+  # GOREV-5 T12: deneysel hoparlör modunun testleri (@deneysel, K-024) zorunlu koşudan çıkarıldı. Bu iş onları her
+  # gönderimde bütün tarayıcılarda çalıştırır; sonucu zorunlu değildir (kural setinde yalnız uyum ve build zorunlu).
+  deneysel:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-cekirdek
+          path: web/src/cekirdek
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Deneysel hoparlör testleri (zorunlu değil)
+        working-directory: web
+        env:
+          DENEYSEL: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps chromium webkit
+          npx playwright test --trace off
+
+  # GOREV-5 T12: deneysel hoparlör testlerinin WebKit'te kararlılığı, art arda 10 çalıştırma, yeniden deneme yok.
+  # Yalnız elle başlatılınca (workflow_dispatch) çalışır; APK ve Pages yayınını etkilemez.
+  webkit-tekrar:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-cekirdek
+          path: web/src/cekirdek
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: WebKit'te hoparlör testleri (10 kez)
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps webkit
+          DENEYSEL=1 npx playwright test --project=iphone --repeat-each=10 --retries=0 --trace off
+      - name: Playwright raporu
+        if: failure()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: playwright-raporu-webkit-tekrar
+          path: web/playwright-report/
+          retention-days: 7
 
   # Web oynatıcı GitHub Pages'te (HTTPS; mikrofon için şart). Yalnızca main dalından.
   pages:
@@ -179,13 +239,13 @@ jobs:
     steps:
       - id: yayin
         uses: actions/deploy-pages@v4
-      - name: Duman testi (sayfa 200, manifest ve service worker yerinde)
+      - name: Duman testi (kök adres, 404.html, manifest ve service worker yerinde)
         env:
           ADRES: ${{ steps.yayin.outputs.page_url }}
         run: |
           set -u
           adres="${ADRES%/}/"
-          for yol in "" "manifest.webmanifest" "sw.js" "ornek.nuk"; do
+          for yol in "" "manifest.webmanifest" "sw.js" "ornek.nuk" "404.html"; do
             ok=0
             for deneme in 1 2 3 4 5 6 7 8 9 10; do
               kod=$(curl -s -o /tmp/govde -w '%{http_code}' "${adres}${yol}?v=${GITHUB_SHA}" || echo 000)
@@ -196,3 +256,17 @@ jobs:
             echo "${adres}${yol} → 200"
           done
           curl -s "${adres}" | grep -q 'manifest.webmanifest' || { echo "::error::index.html manifest bağlantısı yok"; exit 1; }
+          # GOREV-5 T14: kök adres önbelleği atlatan sorgu olmadan da 200 (son eğik çizgili ve çizgisiz; çizgisiz
+          # adres GitHub'ın yönlendirmesiyle kök adrese varmalı), index.html ve 404.html yerinde, bilinmeyen adres
+          # 404 sayfasıyla köke yönlendirilir.
+          for url in "${adres}" "${adres%/}" "${adres}index.html" "${adres}404.html"; do
+            sonuc=$(curl -sL -o /tmp/govde -w '%{http_code} %{url_effective}' "$url" || echo "000 -")
+            echo "$url → $sonuc"
+            [ "${sonuc%% *}" = "200" ] || { echo "::error::$url 200 dönmedi ($sonuc)"; exit 1; }
+            case "$url" in *404.html) ;; *) grep -q 'manifest.webmanifest' /tmp/govde || { echo "::error::$url uygulama sayfası değil"; exit 1; } ;; esac
+          done
+          son=$(curl -sL -o /dev/null -w '%{url_effective}' "${adres%/}")
+          [ "${son%/}/" = "$adres" ] || { echo "::error::${adres%/} köke varmadı ($son)"; exit 1; }
+          kod=$(curl -s -o /tmp/govde -w '%{http_code}' "${adres}boyle-bir-sayfa-yok")
+          echo "${adres}boyle-bir-sayfa-yok → $kod"
+          [ "$kod" = "404" ] && grep -q 'location.replace' /tmp/govde || { echo "::error::bilinmeyen adres 404.html yönlendirmesini vermedi ($kod)"; exit 1; }

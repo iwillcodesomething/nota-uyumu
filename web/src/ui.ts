@@ -22,9 +22,15 @@ interface Ozet {
 }
 /** Eserin formu (çekirdek formOzeti): sade metin ve çalınma sırası. */
 interface FormOzeti { var: boolean; metin: string; yol: string; kullanici: boolean }
+/** Canlı gösterge (çekirdek Calisma.canliSapma). */
+interface CanliSapma { hedef: string; hedefden: string; cent: number; isaretli: number; yon: 'tiz' | 'pes' | 'dengede'; yakina: string | null }
 interface Rapor {
   parti: string; genel: number; olculer: Array<{ sira: number; etiket: string; dogruluk: number }>
-  zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null; egilimMetni: string | null
+  zor: Array<{ sira: number; etiket: string; dogruluk: number }>; egilimCent: number | null
+  /** GOREV-5 T6: eğilim kararı (çekirdek); tavsiye yoksa null. */
+  egilim: { yon: 'pes' | 'tiz' | 'dengede'; cent: number; biraz: boolean } | null
+  /** GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce. */
+  zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number }>
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
   degerlendirilenOlcuOrani?: number; kayitKontrolOnerilir?: boolean
 }
@@ -532,8 +538,11 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   const canli: Canli[] = []
   let puanYok = false
   let puanNedeni = ''
-  let sonCent = NaN
+  // GOREV-5 T4: hedefe göre sapma (çekirdek Gosterge.sapma, Android ile aynı)
+  let sonSapma: CanliSapma | null = null
   const notalar = calisma.notalar()
+  // G5 T10: legato bağları [ilk orta, midi, sonraki orta, midi]
+  const baglar = calisma.baglar()
   const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string, boolean?]>
   // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
   const guvensiz = new Set(olculer.flatMap((o, i) => (o[3] === false ? [i + 1] : [])))
@@ -559,7 +568,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       const d = calisma.ornekEkleG(t, midi, guv)
       canli.push({ t, midi: calisma.gosterilenMidi, derece: d })
       if (canli.length > 4000) canli.splice(0, 1000)
-      sonCent = calisma.sonCent
+      sonSapma = JSON.parse(calisma.canliSapma()) as CanliSapma | null
     },
   })
   oturum?.durdur()
@@ -690,6 +699,14 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       g.globalAlpha = 1
       g.fillStyle = renkler.metin; g.fillText(perdeAdi(m), x0 + 3, y(m) - satir * 0.5 - 3)
     }
+    // legato bağları: alttan eğri
+    g.strokeStyle = renkler.soluk; g.lineWidth = 1.5
+    for (let i = 0; i < baglar.length; i += 4) {
+      const ta = baglar[i], tb = baglar[i + 2]
+      if (tb < now - once || ta > now + sonra) continue
+      const ya = y(baglar[i + 1]) + satir * 0.5, yb = y(baglar[i + 3]) + satir * 0.5
+      g.beginPath(); g.moveTo(x(ta), ya); g.quadraticCurveTo((x(ta) + x(tb)) / 2, Math.max(ya, yb) + 10, x(tb), yb); g.stroke()
+    }
     // söylenen perde
     for (const c of canli) {
       if (c.t < now - once || isNaN(c.midi)) continue
@@ -712,10 +729,14 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     const ot = $('#oturmadi')
     if (ot.textContent !== oturmadi) ot.textContent = oturmadi
     const cent = $('#cent')
-    if (!dinle && !isNaN(sonCent)) {
-      cent.textContent = `${sonCent >= 0 ? '+' : '−'}${Math.abs(Math.round(sonCent))}¢`
+    if (!dinle && sonSapma) {
+      const C = M.calisma, sp = sonSapma
+      const yazi = (sp.yon === 'tiz' ? C.canliTiz(sp.hedefden, sp.cent) : sp.yon === 'pes' ? C.canliPes(sp.hedefden, sp.cent) : C.canliTam(sp.hedef))
+        + (sp.yakina ? C.canliYakin(sp.yakina) : '')
+      if (cent.textContent !== yazi) cent.textContent = yazi
       // PUANLAMA.md: kırmızı eşiği toleransla ölçeklenir, hiçbir ayarda 80 centi aşmaz
-      cent.style.color = Math.abs(sonCent) <= ayarlar.tolerans ? 'var(--dogru)' : Math.abs(sonCent) < Math.min(80, ayarlar.tolerans * 80 / 35) ? 'var(--yakin)' : 'var(--uzak)'
+      const c = Math.abs(sp.isaretli)
+      cent.style.color = c <= ayarlar.tolerans ? 'var(--dogru)' : c < Math.min(80, ayarlar.tolerans * 80 / 35) ? 'var(--yakin)' : 'var(--uzak)'
     } else cent.textContent = ''
     $('#ilerleme').style.width = `${yeni.ilerleme() * 100}%`
     if (yeni.bitti || now > calisma.bitis + 0.4) return bitir(false)
@@ -748,9 +769,10 @@ function sonucEkrani() {
   const r = sonRapor!, s = secim!
   const S = M.sonuc
   const pct = Math.round(r.genel * 100)
-  const zor = r.zor
-  const aralikMetni = zor.length === 0 ? '' : olcuAraligi(
-    s.ozet.olculer[Math.min(...zor.map((m) => m.sira)) - 1], s.ozet.olculer[Math.max(...zor.map((m) => m.sira)) - 1])
+  const zor = r.zorYerler
+  const egilimMetni = r.egilim == null ? null
+    : r.egilim.yon === 'dengede' ? S.egilimDengede
+    : (r.egilim.yon === 'tiz' ? (r.egilim.biraz ? S.egilimTiz : S.egilimTizCok) : (r.egilim.biraz ? S.egilimPes : S.egilimPesCok))(r.egilim.cent)
   const temiz = r.olculer.filter((m) => m.dogruluk >= 0.8).length
   const degerlendirilen = r.degerlendirilenOran ?? 1
   ekran('sonuc', `
@@ -758,7 +780,7 @@ function sonucEkrani() {
     <p class="yuzde" id="yuzde"><span class="gorunmez">${S.genel}</span>%${pct}</p>
     <p>${esc(S.hukum(r.genel))} ${r.olculer.length ? S.temizOlcu(r.olculer.length, temiz) : ''}</p>
     ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">${S.enIyi}</p>` : ''}
-    ${r.egilimMetni ? `<div class="not-kutusu">${esc(r.egilimMetni)}</div>` : ''}
+    ${egilimMetni ? `<div class="not-kutusu" id="egilim">${esc(egilimMetni)}</div>` : ''}
     ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
     ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
     ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
@@ -766,7 +788,11 @@ function sonucEkrani() {
     <h2 class="ara">${S.olculer}</h2>
     <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="${esc(S.olcuEtiketi(m.etiket, Math.round(m.dogruluk * 100)))}"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 10%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
     <p class="alt">${S.olcuIpucu}</p>
-    ${zor.length ? `<button class="dugme ikincil tam" id="zor">${esc(S.zorYerler(aralikMetni))}</button>` : ''}
+    ${zor.length ? `<h2 class="ara">${S.zorBaslik}</h2>
+    <div class="zor-yerler" style="display:flex;flex-wrap:wrap;gap:8px">${zor.map((z, i) => {
+      const aralik = olcuAraligi(z.ilkEtiket, z.sonEtiket)
+      return `<button class="dugme ikincil zor" data-zor="${i}" aria-label="${esc(S.zorYer(aralik))}">${esc(aralik)}</button>`
+    }).join('')}</div>` : ''}
     <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
     <p class="gizlilik">${S.gonderNot}</p>
     <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">${S.tekrar}</button></div></div>
@@ -776,9 +802,9 @@ function sonucEkrani() {
   app().querySelectorAll<HTMLButtonElement>('.olcu').forEach((b) => b.addEventListener('click', () => {
     const k = Number(b.dataset.sira); s.ilk = k; s.son = k; void eserEkrani()
   }))
-  on('#zor', 'click', () => {
-    s.ilk = Math.min(...zor.map((m) => m.sira)); s.son = Math.max(...zor.map((m) => m.sira)); void eserEkrani()
-  })
+  app().querySelectorAll<HTMLButtonElement>('.zor').forEach((b) => b.addEventListener('click', () => {
+    const z = zor[Number(b.dataset.zor)]; s.ilk = z.ilk; s.son = z.son; void eserEkrani()
+  }))
   on('#paylas', 'click', async () => {
     const parti = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? r.parti
     const tumu = s.ilk === 1 && s.son === s.ozet.olculer.length
@@ -806,7 +832,8 @@ export async function baslat() {
   const eserVardi = (await db.eserler().catch(() => [])).length > 0
   await kitaplik()
   // KVKK: ilk açılışta bir kez bilgilendirme ve onay; vazgeçilirse ilk işlemde yeniden sorulur
-  if (!onayVar()) { await onayli(); void kitaplik() }
+  // Vazgeçilirse ekranda değişen bir şey yok: yeniden çizim kullanıcının o anki işlemiyle yarışmasın (T12 sırasında bulundu)
+  if (!onayVar() && (await onayli())) void kitaplik()
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {

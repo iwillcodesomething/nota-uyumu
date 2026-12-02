@@ -128,8 +128,8 @@ data class PerformanceReport(
 
     companion object { const val MIN_DEGERLENDIRILEN_ORAN = 0.5 }
 
-    fun weakestMeasures(count: Int = 3): List<MeasureResult> =
-        measures.filter { it.accuracy < 0.85 }.sortedBy { it.accuracy }.take(count).sortedBy { it.measureIndex }
+    /** Paylaşım kartı ve metni için en zayıf ölçüler; çalışma önerisi [Sonuc.zorYerler] (GOREV-5 T5). */
+    fun weakestMeasures(count: Int = 3): List<MeasureResult> = Sonuc.enZayifOlculer(measures, count)
 }
 
 object Scorer {
@@ -371,13 +371,5 @@ object Scorer {
         var i = lo
         while (i < samples.size && samples[i].timeSec < to) { out += samples[i]; i++ }
         return out
-    }
-
-    /** Kullanıcıya gösterilecek kısa yorum. */
-    fun tendencyText(cents: Double?): String? = when {
-        cents == null -> null
-        cents <= -12 -> "Genelde ${(-cents).toInt()} cent pes kalıyorsun. Notaya biraz yukarıdan yaklaş."
-        cents >= 12 -> "Genelde ${cents.toInt()} cent tiz kalıyorsun. Sesi biraz gevşet."
-        else -> "Perden dengede; ne pes ne tiz."
     }
 }

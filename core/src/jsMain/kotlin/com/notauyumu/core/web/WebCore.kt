@@ -148,6 +148,25 @@ class Calisma(
      */
     fun hoparlorPuanGuvenilir(): Boolean = degerlendirici?.puanGuvenilir != false
 
+    private var hedefli: com.notauyumu.core.HedefliAkis? = null
+
+    /**
+     * Görev 5 T1: hedef bilgili perde kararı (kulaklıklı ve eşliksiz söyleme; Android ve ölçümlerle aynı kod). Mikrofon
+     * akışı başlarken [girisHizi] ile kurulur; her blok [hedefliBlok] ile verilir, her YIN ölçümü [hedefliKarar]'dan geçer.
+     */
+    fun hedefliBaslat(girisHizi: Int) {
+        hedefli = com.notauyumu.core.HedefliAkis(girisHizi, line, score.lines.filter { it.id != lineId && !it.accompaniment }.flatMap { it.notes })
+    }
+
+    fun hedefliBlok(blok: FloatArray) { hedefli?.ekle(blok) }
+
+    /** [t] eser zamanı, [midi] YIN ölçümü (NaN: sessiz). Dönen: [midi ya da NaN, güvenilir 1/0]. */
+    fun hedefliKarar(t: Double, midi: Double): DoubleArray {
+        val h = hedefli ?: return doubleArrayOf(midi, 1.0)
+        val k = h.karar(t, midi.takeIf { !it.isNaN() })
+        return doubleArrayOf(k.midi ?: Double.NaN, if (k.guvenilir) 1.0 else 0.0)
+    }
+
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set
@@ -224,6 +243,17 @@ class Calisma(
         return out.toDoubleArray()
     }
 
+    /** Legato bağları (G5 T10): [ilk notanın ortası, midi, sonraki notanın ortası, midi] dörtlüleri (düz dizi, eser zamanı). */
+    fun baglar(): DoubleArray {
+        val out = ArrayList<Double>()
+        for ((i, n) in line.notes.withIndex()) {
+            val m = line.notes.getOrNull(i + 1) ?: continue
+            if (!n.legato) continue
+            out += n.startSec + n.durationSec / 2; out += n.midi.toDouble(); out += m.startSec + m.durationSec / 2; out += m.midi.toDouble()
+        }
+        return out.toDoubleArray()
+    }
+
     /**
      * Ölçü başlangıçları ve etiketleri: JSON [[bas, son, "etiket", güvenilir], …]. güvenilir false: kayıt bu ölçüde notaya
      * tam oturmadı (GOREV-3-EK §2.1); ölçü gri gösterilir ve puana katılmaz.
@@ -259,6 +289,18 @@ class Calisma(
         return when (g) { Grade.HIT -> 0; Grade.NEAR -> 1; Grade.MISS -> 2; Grade.SILENT -> 3 }
     }
 
+    /**
+     * Canlı gösterge (GOREV-5 T4, Android ile aynı fonksiyon): son ölçümün hedefe göre sapması. JSON
+     * {hedef: "Mi5", hedefden: "Mi5'ten", cent: 60 (işaretsiz), isaretli: 60.3, yon: "tiz" | "pes" | "dengede", yakina: "Fa5'e" | null};
+     * ses ya da hedef yoksa "null".
+     */
+    fun canliSapma(): String {
+        val p = samples.lastOrNull() ?: return "null"
+        val s = com.notauyumu.core.Gosterge.sapma(p.midi.takeIf { p.guvenilir }, Scorer.targetsAt(line, p.timeSec).map { it.midi }, settings.forgiveOctave)
+            ?: return "null"
+        return Json.write(linkedMapOf("hedef" to Pitch.name(s.hedefMidi), "hedefden" to s.hedefden, "cent" to s.gosterilenCent, "isaretli" to s.cent, "yon" to s.yon.name.lowercase(), "yakina" to s.yakina))
+    }
+
     /** O anki hedef notaların MIDI değerleri. */
     fun hedefler(t: Double): IntArray = Scorer.targetsAt(line, t).map { it.midi }.toIntArray()
 
@@ -278,7 +320,10 @@ class Calisma(
             "olculer" to r.measures.map { linkedMapOf("sira" to it.measureIndex, "etiket" to it.label, "dogruluk" to it.accuracy) },
             "zor" to r.weakestMeasures(3).map { linkedMapOf("sira" to it.measureIndex, "etiket" to it.label, "dogruluk" to it.accuracy) },
             "egilimCent" to r.tendencyCents,
-            "egilimMetni" to Scorer.tendencyText(r.tendencyCents),
+            // GOREV-5 T6: karar çekirdekte, metin web/src/metinler.ts'te. yon: "pes" | "tiz" | "dengede"; söylenecek yoksa null
+            "egilim" to com.notauyumu.core.Sonuc.egilim(r, settings.toleranceCents)?.let { linkedMapOf("yon" to it.yon.name.lowercase(), "cent" to it.cent, "biraz" to it.biraz) },
+            // GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce
+            "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan) },
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,

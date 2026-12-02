@@ -1,0 +1,112 @@
+package com.notauyumu.core
+
+import com.notauyumu.core.hoparlor.HedefliPerde
+import kotlin.math.abs
+
+/** YIN'in hedefe (ya da oktavına) bu kadar (cent) yakın ölçümü doğrudan kabul edilir. */
+const val YIN_KABUL_CENT = 150.0
+
+/**
+ * Görev 5 T1: hedef bilgili, çok perdeli perde kararı (kulaklıklı ve eşliksiz söyleme; Android, web ve ölçüm aynı kod).
+ *
+ * Kör YIN tek bir "en baskın" perde bulur; mikrofonda ya da kayıtta başka sesler de varsa (alıştırma kayıtlarında öbür
+ * partiler) ona kayabilir. Birleşik karar:
+ * - YIN'in bulduğu perde hedefe ya da hedefin bir oktav altına/üstüne [YIN_KABUL_CENT] yakınsa YIN kullanılır (temiz
+ *   seste daha hassastır; oktav farkı K-018'e göre hata sayılır, hedefli kanıt alttan oktavı göremez).
+ * - Değilse (ses yok, başka bir sese kaymış ya da gerçekten yanlış) hedefli kanıt kullanılır ([HedefliPerde]): o an
+ *   söylenmesi gereken notanın harmonik bantlarında (±130 cent arama, ±12 oktav adayı) kanıt aranır, notadan bilinen
+ *   öbür partilerin o anki perdelerinin harmonikleriyle çakışan bantlar hesaba katılmaz. Hedef parti başka bir partiyle
+ *   aynı perdede ya da oktavda olduğu için yeterli serbest bant kalmazsa ölçüm "değerlendirilemedi"
+ *   ([PitchSample.guvenilir] = false) olur ve puana katılmaz.
+ *
+ * Akış hâlinde: [ekle] mikrofon bloklarını alır (giriş hızı; 32 kHz ve üstü YIN'deki gibi ikiye seyreltilir, son
+ * [pencere] örnek tutulur), [karar] o anın YIN ölçümüne kuralı uygular. [parti]: söylenen parti; [obur]: öbür
+ * partilerin notaları (eser zamanında).
+ */
+class HedefliAkis(
+    girisHizi: Int,
+    private val parti: VoiceLine,
+    obur: List<Note>,
+    /** Öbür partilerin kaç harmoniği "dolu" sayılır (insan sesi; hoparlör sentezinden az). */
+    calanHarmonik: Int = 6,
+) {
+    private val seyrelt = if (girisHizi >= 32000) 2 else 1
+    val sr = girisHizi / seyrelt
+    private val bulucu = HedefliPerde(sr, null, calanHarmonik = calanHarmonik)
+    val pencere = bulucu.pencere
+    private val notalar = parti.notes.sortedBy { it.startSec }
+    private val oburSirali = obur.sortedBy { it.startSec }
+    private val halka = FloatArray(pencere)
+    private var yazilan = 0L
+    private var bekleyen = Float.NaN
+    private val buf = FloatArray(pencere)
+    private var sonKareT = Double.NEGATIVE_INFINITY
+
+    /** Mikrofon bloğu (giriş hızında). */
+    fun ekle(blok: FloatArray) {
+        for (x in blok) {
+            if (seyrelt == 2) {
+                if (bekleyen.isNaN()) { bekleyen = x; continue }
+                yaz((bekleyen + x) / 2f); bekleyen = Float.NaN
+            } else yaz(x)
+        }
+    }
+
+    private fun yaz(x: Float) { halka[(yazilan % pencere).toInt()] = x; yazilan++ }
+
+    private fun hedefler(t: Double): IntArray = notalar.filter { it.startSec <= t && it.endSec > t }.map { it.midi }.toIntArray()
+
+    private fun oburAt(t: Double): IntArray {
+        val yarim = pencere / 2.0 / sr
+        return oburSirali.filter { it.startSec < t + yarim && it.endSec > t - yarim }.map { it.midi }.distinct().toIntArray()
+    }
+
+    /** [t] eser zamanında YIN [yin] (null: ses yok) ölçtü; son [pencere] örneğe bakarak birleşik karar. */
+    fun karar(t: Double, yin: Double?): PitchSample {
+        val h = hedefler(t)
+        if (h.isEmpty()) return PitchSample(t, yin, true)
+        if (yin != null && h.any { m -> intArrayOf(0, -12, 12).any { o -> abs((yin - m - o) * 100) <= YIN_KABUL_CENT } }) return PitchSample(t, yin, true)
+        if (yazilan < pencere) return PitchSample(t, yin, true)
+        val bas = (yazilan % pencere).toInt()
+        for (k in 0 until pencere) buf[k] = halka[(bas + k) % pencere]
+        val adim = if (sonKareT.isInfinite()) 0.023 else (t - sonKareT).coerceIn(0.005, 0.1)
+        sonKareT = t
+        val k = bulucu.kare(buf, null, h, oburAt(t), adim)
+        // Hedefte ses bulundu (YIN arka plana kaymış) ya da karar verilemedi (maskeleme): hedefli sonuç.
+        // Hedefte güvenle ses yok ama YIN bir perde ölçtü: şarkıcı başka bir perdede söylüyor; YIN'in ölçümü (hata ve
+        // canlı gösterge için gerekli).
+        if (k.midi != null || !k.guvenilir || yin == null) return PitchSample(t, k.midi, k.guvenilir)
+        return PitchSample(t, yin, true)
+    }
+}
+
+/**
+ * Bütün bir kaydı [HedefliAkis] ile ölçer (gerçek kayıt ölçümleri; uygulamanın akışıyla aynı sıra ve zaman eşlemesi:
+ * YIN ölçümü pencerenin ortasına yazılır, hedefli pencere o ana kadar gelen son örneklerdir).
+ */
+class HedefliOlcer(
+    val sr: Int,
+    private val parti: VoiceLine,
+    private val obur: List<Note>,
+    private val baslangicSn: Double = 0.0,
+    private val calanHarmonik: Int = 6,
+) {
+    fun olc(ses: FloatArray): List<PitchSample> {
+        val pt = PitchTracker(sr)
+        val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
+        val out = ArrayList<PitchSample>()
+        val blok = 512
+        var i = 0
+        while (i < ses.size) {
+            val b = ses.copyOfRange(i, minOf(ses.size, i + blok))
+            akis.ekle(b)
+            val y = pt.push(b)
+            for (j in 0 until y.size / 2) {
+                val t = (y[2 * j] - pt.windowSec * sr / 2) / sr + baslangicSn
+                out += akis.karar(t, y[2 * j + 1].takeIf { !it.isNaN() })
+            }
+            i += blok
+        }
+        return out
+    }
+}

@@ -77,7 +77,8 @@ class AudioCoreTest {
         val flat = Scorer.evaluate(l, m, sing(l) { -20.0 }, st)
         assertTrue(flat.overall > 0.97)
         assertEquals(-20.0, flat.tendencyCents!!, 0.5)
-        assertTrue(Scorer.tendencyText(flat.tendencyCents)!!.contains("pes"))
+        // GOREV-5 T6: notalar tolerans içinde, eğilim için tavsiye yok
+        assertEquals(null, Sonuc.egilim(flat, st.toleranceCents))
 
         val wrong = Scorer.evaluate(l, m, sing(l) { n -> if (n.measureIndex == 2) 100.0 else 0.0 }, st)
         assertEquals(0.5, wrong.overall, 0.03)

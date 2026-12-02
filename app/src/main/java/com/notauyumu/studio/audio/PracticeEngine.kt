@@ -63,11 +63,16 @@ class PracticeEngine(
     private val partiKayitlari: List<BackingTrack> = emptyList(),
     /** Verilirse mikrofon yerine bu kaynak dinlenir (cihaz testi). */
     private val mikrofonKaynagi: MikrofonKaynagi? = null,
+    /**
+     * Görev 5 T1: hedef bilgili perde kararı (kulaklıklı ve eşliksiz söyleme). Verilirse her YIN ölçümü
+     * [com.notauyumu.core.HedefliAkis.karar]'dan geçer; ölçümlerle aynı kod. Analiz hızında (22,05 kHz) kurulmalı.
+     */
+    private val hedefli: com.notauyumu.core.HedefliAkis? = null,
 ) {
     companion object {
         const val OUT_RATE = 44100
         const val IN_RATE = 44100
-        private const val ANALYSIS_RATE = IN_RATE / 2
+        const val ANALYSIS_RATE = IN_RATE / 2
         private const val WINDOW = 1024 // 22.05 kHz'te ≈46 ms
         private const val HOP = 512
     }
@@ -272,12 +277,13 @@ class PracticeEngine(
                 System.arraycopy(window, HOP, window, 0, WINDOW - HOP)
                 for (i in 0 until HOP) window[WINDOW - HOP + i] = (raw[2 * i] + raw[2 * i + 1]) / 65536f
                 if (sweep != null && hoparlorBlok(window.copyOfRange(WINDOW - HOP, WINDOW))) continue
+                hedefli?.ekle(window.copyOfRange(WINDOW - HOP, WINDOW))
                 val res = yin.detect(window)
                 val midi = if (res.freq > 0 && res.confidence > 0.75) Pitch.freqToMidi(res.freq) else null
                 val smoothed = smoother.push(midi)
                 // Pencerenin ortası ≈ şimdi - pencere/2; bir de cihaz gecikmesi
                 val t = scoreTimeSec() - windowSec / 2 - latencySec
-                samples.add(PitchSample(t, smoothed))
+                samples.add(hedefli?.karar(t, smoothed) ?: PitchSample(t, smoothed))
             }
         } catch (e: Exception) {
             if (running) failure = R.string.mikrofon_kesildi

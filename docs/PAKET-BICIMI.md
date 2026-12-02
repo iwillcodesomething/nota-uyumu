@@ -89,7 +89,8 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 ```
 
 - `olculer[]`: sırası ölçü sırasıdır (1 tabanlı). `etiket` notada yazan numaradır (anakruz için `"0"`, tekrarlar açıldıysa aynı etiket birden çok kez geçebilir). `ceyrek`: ölçünün çeyrek nota cinsinden uzunluğu (4/4 → 4, 6/8 → 3; bilinmiyorsa 0).
-- `partiler[].notalar[]`: `[midi, başlangıç_sn, süre_sn, ölçü_sırası, akor_grubu, söz?]`. Aynı `akor_grubu` aynı anda başlayan akor notalarıdır. `söz` isteğe bağlıdır; hece tireleri metnin içinde tutulur (`"a-"`, `"-ma"`).
+- `partiler[].notalar[]`: `[midi, başlangıç_sn, süre_sn, ölçü_sırası, akor_grubu, söz?, legato?]`. Aynı `akor_grubu` aynı anda başlayan akor notalarıdır. `söz` isteğe bağlıdır; hece tireleri metnin içinde tutulur (`"a-"`, `"-ma"`).
+- `legato` (isteğe bağlı 7. alan, G5 T10): `1` ise nota aynı hattaki bir sonraki notaya bağ eğrisiyle bağlıdır (yeni atak yok). Sözsüz legato notasında 6. alan `null` yazılır. Aynı perdeli bağ (tie) bu alanla değil, notaların tek uzun notaya birleştirilmesiyle taşınır. Alan yoksa `false`; eski okuyucular alanı yok sayar.
 - `kayittan: true` ise eser bir ses kaydına göre zamanlanmıştır (ör. "nota + kayıt" hizalaması).
 - `olculer[].guven` (isteğe bağlı, 0..1): kayda göre zamanlanmış eserde ölçünün kayda doğru oturduğunun olasılığı (GOREV-3-EK §2.1). `OlcuGuveni.ESIK` (0,88) altındaki ölçüler puana katılmaz ve nota şeridinde gri görünür. Alan yoksa ölçü güvenilir sayılır; eski okuyucular alanı yok sayar.
 - **Tempo haritası:** ayrı bir alan değildir; `olculer[].baslangic/bitis/vuruslar` ve nota başlangıçları kaydın gerçek zamanlamasını (rubato, ritardando, fermata, tekrarlar açılmış) taşır. Ölçüler eşit uzunlukta değilse okuyucu tempoyu bunlardan çıkarır; "Orijinal tempo" bu zamanların kendisidir. Yöntem: `docs/KARARLAR.md` K-013.
