@@ -200,9 +200,11 @@ test('v2.x verisi v3 okuyucusuyla okunur ve taşınır: eser, en iyi sonuç, aya
     })
   }, testNotasi())
   await page.goto('./')
-  // Sürüm değiştiği için Yenilikler açılır; kapatılır
+  // Sürüm değiştiği (2.6.0 → güncel) ve eser olduğu için Yenilikler açılır; beklenip kapatılır
   const yenilikler = page.getByRole('dialog', { name: 'Yenilikler' })
-  if (await yenilikler.isVisible().catch(() => false)) await yenilikler.getByRole('button', { name: 'Kapat' }).click()
+  await expect(yenilikler).toBeVisible()
+  await yenilikler.getByRole('button', { name: 'Kapat' }).click()
+  await expect(yenilikler).toHaveCount(0)
   await page.getByRole('button', { name: /Test Korali/ }).click()
   await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
   await expect(page.getByRole('radio', { name: /Bas/ })).toHaveAttribute('aria-checked', 'true')
