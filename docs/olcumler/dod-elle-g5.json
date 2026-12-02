@@ -7,5 +7,7 @@
  "T14": "404.html ve genişletilmiş duman testi; main'de doğrulanacak",
  "T16": "✓ Ekrem onayıyla geçmiş temizlendi (3 dal, 38 etiket); destek başvurusu şimdilik yapılmayacak (Ekrem kararı), metin hazır",
  "T10": "✓ homr bağ çıktısı modelde: bağlı nota çifti 0 → 141/143 (%98,6), yanlış bağ 0 (g5-t10-bag.json); puanlama birimi kuralı değişmedi: yalnız legato varsa birleştirmek haksız cezayı artırdı (Bisiklet %0 → %1,0, Soprano %6,4 → %11,0), geri alındı",
- "T11": "ENGEL: hece–nota eşleme %88,1 (hedef %90; g5-t11-soz.json); deneysel (yalnız JVM, K-019); ürüne bağlamak Ekrem kararı"
+ "T11": "ENGEL: hece–nota eşleme %88,1 (hedef %90; g5-t11-soz.json); deneysel (yalnız JVM, K-019); ürüne bağlamak Ekrem kararı",
+ "T13": "✓ AppViewModel 1105 → 851 satır; durum sınıfları UiDurumlari, DuzeltmeDurumu, FormDuzenDurumu ve VmBaglam'a ayrıldı, genel API aynı; davranış testleri (AppViewModelDavranisTest, Robolectric) CI'da yeşil",
+ "T15": "✓ CIHAZ-TESTI-20DK (Kayıttaki tempo, Eşliksiz söyle, KVKK onayı), PROGRESS, GERCEK-TEST-SONUCLARI, UYUM, PUANLAMA, KARARLAR K-025–K-027, sürüm notu 2.6"
 }
