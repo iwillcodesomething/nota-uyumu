@@ -8,7 +8,7 @@ Ayrıntılı uzun liste `docs/CIHAZ-KONTROL.md`'de. Bu plan onun en önemli kıs
 
 - S25+'a son önizleme APK'yı kur. Bağlantı `PROGRESS.md`'nin başında ya da sürüm sayfasında: https://github.com/iwillcodesomething/nota-uyumu/releases (en üstteki "önizleme").
 - Kızılcıklar PDF'i ve bas çalışma sesi telefonda olsun (WhatsApp'tan kendine göndermen yeter).
-- Kablolu ya da Bluetooth bir kulaklık, bir de Tab S10+ yanında olsun.
+- Kablolu ya da Bluetooth bir kulaklık ve Tab S10+ yanında olsun.
 - Kronometreyi aç.
 
 ## 1. Galaxy S25+ (asıl cihaz), 10 dakika
@@ -19,13 +19,14 @@ Ayrıntılı uzun liste `docs/CIHAZ-KONTROL.md`'de. Bu plan onun en önemli kıs
 | 1.2 | **Eser hazırla**, Kızılcıklar PDF'ini seç. Kronometreye bak | "Nota okunuyor" ilerlemesi; eser sayfası açılır. **Sayfa başına süreyi yaz** (toplam süre ÷ sayfa sayısı) | |
 | 1.3 | Eser sayfasında formu aç (tekrar ve D.S. bilgisi) | Form sade cümleyle yazılı (ör. "1–4 iki kez, D.S. al Coda"). Notadakiyle aynı mı? Değilse düzelt ve kaydet | |
 | 1.4 | **Çalışma sesini seç**, bas kaydını seç | "Kayıt notayla eşleştiriliyor"; düzeltme ekranı açılır | |
+| 1.4a | Eser sayfasında **Dinle** | Tempo satırında "Kayıttaki tempo, %100" yazar; kayıt normal hızında çalar (yavaş değil), nota şeridi kayıtla birlikte gider | |
 | 1.5 | Kırmızı notaları **Sonraki kırmızı nota** ile gez, öneri varsa uygula | **Elle düzelttiğin nota sayısını yaz** | |
 | 1.6 | **Koro Paketi olarak paylaş**, WhatsApp'ta kendine gönder | Paket gider | |
 | 1.7 | WhatsApp'ta gönderdiğin pakete dokun, **Birlikte aç**, **Nota Uyumu** | Eser kitaplıkta; aynı paketi ikinci kez açınca çoğalmaz | |
-| 1.8 | Kulaklık tak, Bas partisini **Söyle** (bir bölüm yeter) | Canlı perde şeridi; sonunda puan. **Puanı ve gri ölçü oranını yaz** (gri: "Kayıt burada notaya tam oturmadı") | |
-| 1.9 | Kulaklığı çıkar, sessiz odada aynı bölümü **Söyle** (hoparlörle) | Önce kısa bir tarama sesi, sonra "Hoparlör modu: Hazır". **Puanı yaz**. Kulaklıklı puanla farkı 5'ten az olmalı | |
+| 1.8 | Kulaklık tak, Bas partisini **Söyle** (bir bölüm yeter) | Canlı göstergede hedefe göre sapma yazar (ör. "Mi3'ten 20 cent tiz"); sonunda puan. **Puanı ve gri ölçü oranını yaz** (gri: "Kayıt burada notaya tam oturmadı") | |
+| 1.9 | Kulaklığı çıkar, aynı bölümde **Söyle** | "Kulaklık tak" ve "Eşliksiz söyle" sorulur. **Eşliksiz söyle**: başlangıç notası çalar, sonra telefon susar, tempo ekranda yanıp sönen vuruşla verilir. **Puanı yaz**; kulaklıklı puana yakın olmalı | |
 | 1.10 | Gelişmiş ayarlar, **Gecikmeyi ölç** (kulaklıksız, sessiz oda) | Yaklaşık 7 saniye bip; "Gecikme … ms ölçüldü". **Değeri yaz** (beklenen 80–200 ms) | |
-| 1.11 | 1.9'un sonuç ekranında **Nota nota ayrıntıyı dışa aktar (CSV)**, bana gönder | CSV'nin ilk satırında `islemci_orani` (işlem yükü) ve `cihaz` yazar | |
+| 1.11 | 1.8'in sonuç ekranında **Nota nota ayrıntıyı dışa aktar (CSV)**, bana gönder | CSV açılır; her nota için sapma ve puan yazar | |
 
 ## 2. Galaxy Tab S10+, 3 dakika
 
@@ -35,16 +36,15 @@ Ayrıntılı uzun liste `docs/CIHAZ-KONTROL.md`'de. Bu plan onun en önemli kıs
 | 2.2 | Tableti dik ve yatay tut, eser ve söyleme ekranına bak | Yazılar kesilmez, düğmeler üst üste binmez, nota şeridi ekranı doldurur | |
 | 2.3 | Bölünmüş ekran: WhatsApp ile Nota Uyumu'nu yan yana aç, **Dinle** | İkisi de çalışır, ses kesilmez | |
 
-## 3. İki cihazla hoparlör testi, 3 dakika
+## 3. Eşliksiz söyle ve ayar, 3 dakika (S25+)
 
-S25+ uygulamayı çalıştırır, Tab S10+ "test koristi" sesini çalar (koristin yerine geçer).
+Hoparlörden müzik çalarken puanlama kapatıldı (K-024); kulaklık yoksa "Eşliksiz söyle" kullanılır. Eski iki cihazlı hoparlör testi gerekmiyor.
 
 | # | Şunu yap | Şunu görmelisin | Sonuç |
 |---|---|---|---|
-| 3.1 | `docs/cihaz-testi/test-koristi-soprano.wav` dosyasını tablete al (GitHub'da dosyaya dokun, indir) | Dosya tablette | |
-| 3.2 | S25+'ı masaya koy, tableti 30–50 cm yanına, hoparlörü telefona dönük. S25+'ta Isınma Korali, Soprano, **Söyle** | Tarama sesi, sonra ön sayım | |
-| 3.3 | Ön sayımın **ilk vuruşunda** tablette dosyayı çal | Telefon öbür partileri çalar, tablet sopranoyu söyler | |
-| 3.4 | Sonuç ekranında **CSV** dışa aktar, bana gönder | Beklenen değerler `docs/cihaz-testi/beklenen.md`'de; sonucu ben karşılaştırırım | |
+| 3.1 | Kulaklıksız **Söyle** → **Eşliksiz söyle**, "Başlangıçta akoru da çal" açık | Önce akor, sonra hiç ses yok; vuruş noktaları ölçüyle birlikte yanıp söner | |
+| 3.2 | Bilerek bir notayı yarım ses yanlış söyle | O nota kırmızı; canlı göstergede "…'ten 100 cent pes/tiz" | |
+| 3.3 | Ayarlarda perde payını **Rahat (±40)** yap, aynı bölümü söyle | Puan biraz artar; 80 cent ve üstü sapma yine kırmızı | |
 
 ## 4. MacBook Air M4: Safari ve iOS Simülatörü, 5 dakika (iPhone yerine)
 
@@ -59,7 +59,7 @@ iPhone ve ücretli Apple Developer hesabı yok; bu yüzden iPhone yerine Mac'tek
 
 | # | Şunu yap | Şunu görmelisin | Sonuç |
 |---|---|---|---|
-| 4.1 | Mac'te **Safari**'de https://iwillcodesomething.github.io/nota-uyumu/ aç | Kitaplık açılır | |
+| 4.1 | Mac'te **Safari**'de https://iwillcodesomething.github.io/nota-uyumu/ aç | Önce "Başlamadan önce" penceresi (IP ve gizlilik bilgisi); **Anladım, devam et** ile kitaplık açılır | |
 | 4.2 | 1.6'daki paketi Mac'e al (WhatsApp Web ya da AirDrop), **Koro Paketi aç** ile seç, **Dinle** | Ses dokunuştan hemen sonra başlar | |
 | 4.3 | Safari'de **Söyle**, mikrofon izni ver, bir bölüm söyle | Canlı şerit, sonunda puan | |
 | 4.4 | Simülatördeki iPhone'da Safari'yi aç, aynı adrese git; paylaş simgesi, **Ana Ekrana Ekle** | Ana ekranda Nota Uyumu simgesi; simgeden tam ekran açılır | |
