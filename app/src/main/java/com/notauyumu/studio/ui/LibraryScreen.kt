@@ -44,6 +44,8 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -105,76 +107,98 @@ fun LibraryScreen(vm: AppViewModel) {
     }
     vm.pendingAudio?.let { uri -> RecordingKindDialog(onDismiss = { vm.pendingAudio = null }) { kind, voices -> vm.importRecording(uri, kind, voices) } }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
-    var showCredits by rememberSaveable { mutableStateOf(false) }
-    if (showCredits) CreditsDialog(vm) { showCredits = false }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.kitaplik_alt_baslik),
-                style = MaterialTheme.typography.bodyLarge, color = Palette.Muted,
-            )
-            Spacer(Modifier.height(20.dp))
-            PrepareCard(onStart = { vm.prepareStep = 1; picker.launch(arrayOf("application/pdf", "image/*")) })
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { picker.launch(arrayOf("*/*")) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
-            ) {
-                Icon(Icons.Outlined.FileOpen, null)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.kitaplik_ac), style = MaterialTheme.typography.labelLarge)
-            }
-            Spacer(Modifier.height(10.dp))
-            // Büyük yazıda iki düğme yan yana sığmaz (kelime bölünür): alt alta
-            val buyukYazi = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
-            val fotoDugme: @Composable (Modifier) -> Unit = { m ->
-                OutlinedButton(onClick = { takePhoto() }, modifier = m.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
-                    Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_fotograf_cek))
+    var gizlilikAcik by rememberSaveable { mutableStateOf(false) }
+    if (gizlilikAcik) AlertDialog(
+        onDismissRequest = { gizlilikAcik = false },
+        title = { Text(stringResource(R.string.ayar_gizlilik)) },
+        text = { Text(stringResource(R.string.gizlilik_notu), style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = { TextButton(onClick = { gizlilikAcik = false }) { Text(stringResource(R.string.kapat)) } },
+        containerColor = Palette.SurfaceHigh,
+    )
+    // Görev 6 D3: yeni kurulumda önce parti sorulur (paketle açılışta bu soru eser ekranında gelir)
+    if (vm.korist.partiSorulmadi) { IlkPartiSorusu(vm); return }
+    val hazirlayan = vm.korist.hazirlayan
+    val sirali = remember(vm.entries, vm.korist.surum) { vm.korist.sirala(vm.entries) }
+    val yalnizOrnek = sirali.all { it.isDemo }
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.weight(1f),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Görev 6 D1: küçük başlık, en üstte eser listesi (son çalışılan en üstte), altta tek ana düğme
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = Modifier.weight(1f).semantics { heading() })
+                    IconButton(onClick = vm::ayarlariAc) { Icon(Icons.Outlined.Settings, stringResource(R.string.ayarlar), tint = Palette.Muted) }
                 }
             }
-            val galeriDugme: @Composable (Modifier) -> Unit = { m ->
+            if (yalnizOrnek && !hazirlayan) {
+                item { IlkAcilisRehberi() }
+                item { SectionLabel(stringResource(R.string.ornek_eserle_dene)) }
+            }
+            items(sirali, key = { it.id }) { e -> PieceCard(e) { vm.openPiece(e) } }
+            if (hazirlayan) item {
+                // Hazırlayan modu: bugünkü bütün eser hazırlama araçları
+                SectionLabel(stringResource(R.string.eser_hazirla))
+                PrepareCard(onStart = { vm.prepareStep = 1; picker.launch(arrayOf("application/pdf", "image/*")) })
+                Spacer(Modifier.height(10.dp))
+                // Büyük yazıda iki düğme yan yana sığmaz (kelime bölünür): alt alta
+                val buyukYazi = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+                val fotoDugme: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(onClick = { takePhoto() }, modifier = m.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
+                        Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_fotograf_cek))
+                    }
+                }
+                val galeriDugme: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(
+                        onClick = { gallery.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        modifier = m.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
+                    ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_galeriden)) }
+                }
+                if (buyukYazi) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { fotoDugme(Modifier.fillMaxWidth()); galeriDugme(Modifier.fillMaxWidth()) }
+                else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { fotoDugme(Modifier.weight(1f)); galeriDugme(Modifier.weight(1f)) }
+                Spacer(Modifier.height(10.dp))
                 OutlinedButton(
-                    onClick = { gallery.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = m.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
-                ) { Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.kitaplik_galeriden)) }
+                    onClick = { audioPicker.launch(arrayOf("audio/*")) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    shape = MaterialTheme.shapes.small,
+                ) {
+                    Icon(Icons.Outlined.GraphicEq, null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.kitaplik_ses_kaydindan), style = MaterialTheme.typography.labelLarge)
+                }
             }
-            if (buyukYazi) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { fotoDugme(Modifier.fillMaxWidth()); galeriDugme(Modifier.fillMaxWidth()) }
-            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { fotoDugme(Modifier.weight(1f)); galeriDugme(Modifier.weight(1f)) }
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = { audioPicker.launch(arrayOf("audio/*")) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                shape = MaterialTheme.shapes.small,
-            ) {
-                Icon(Icons.Outlined.GraphicEq, null)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.kitaplik_ses_kaydindan), style = MaterialTheme.typography.labelLarge)
+            item {
+                // Gizlilik: tek satır ve bağlantı
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.gizlilik_kisa), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    TextButton(onClick = { gizlilikAcik = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.gizlilik_bag)) }
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            SectionLabel(stringResource(R.string.kitaplik_eserlerin))
         }
-        items(vm.entries, key = { it.id }) { e -> PieceCard(e) { vm.openPiece(e) } }
-        item {
-            Spacer(Modifier.height(8.dp))
-            GruptanAcmaYardimi()
-            Spacer(Modifier.height(8.dp))
-            HelpCard()
-            Spacer(Modifier.height(12.dp))
-            PrivacyNote()
-            Text(
-                stringResource(R.string.kitaplik_lisans_satiri),
-                style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { showCredits = true }.padding(vertical = 14.dp),
-            )
+        Button(
+            onClick = { picker.launch(arrayOf("*/*")) },
+            modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
+            shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+        ) {
+            Icon(Icons.Outlined.FileOpen, null)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.gruptan_gelen_eseri_ac), style = MaterialTheme.typography.labelLarge)
         }
+    }
+}
+
+/** Görev 6 D3, ilk adım: "Partin ne?" (yeni kurulum). Seçince kitaplık ilk açılış rehberiyle açılır. */
+@Composable
+private fun IlkPartiSorusu(vm: AppViewModel) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.Muted)
+        Text(stringResource(R.string.parti_soru), style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
+        Text(stringResource(R.string.parti_aciklama), style = MaterialTheme.typography.bodyLarge, color = Palette.Muted)
+        Spacer(Modifier.height(4.dp))
+        PartiIzgarasi(null) { vm.partiSecildi(it) }
     }
 }
 
@@ -205,7 +229,7 @@ private fun PieceCard(e: PieceEntry, onClick: () -> Unit) {
 
 /** "Gruptan gelen dosyayı nasıl açarım": WhatsApp'tan gelen Koro Paketi için adım adım (Android). */
 @Composable
-private fun GruptanAcmaYardimi() {
+internal fun GruptanAcmaYardimi() {
     var acik by remember { mutableStateOf(false) }
     // Ok yalnız çizimde döner (graphicsLayer); açıklama açılırken yukarıdan iner
     val okAcisi by animateFloatAsState(if (acik) 90f else 0f, tween(Hareket.KISA, easing = Hareket.Vurgulu), label = "okAcisi")
@@ -230,7 +254,7 @@ private fun GruptanAcmaYardimi() {
 }
 
 @Composable
-private fun HelpCard() {
+internal fun HelpCard() {
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface.copy(alpha = 0.6f)).padding(16.dp),
     ) {
@@ -321,7 +345,7 @@ internal fun ImportProgressDialog(title: String, fraction: Float, label: String,
 }
 
 @Composable
-private fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
+internal fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val text = remember(context) {
         runCatching {
@@ -365,7 +389,7 @@ private fun PrepareCard(onStart: () -> Unit) {
 }
 
 @Composable
-private fun PrivacyNote() {
+internal fun PrivacyNote() {
     Text(
         stringResource(R.string.gizlilik_notu),
         style = MaterialTheme.typography.labelMedium, color = Palette.Muted,

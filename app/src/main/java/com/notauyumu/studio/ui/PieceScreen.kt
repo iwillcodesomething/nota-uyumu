@@ -104,6 +104,9 @@ fun PieceScreen(vm: AppViewModel) {
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
     val partiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.partiKaydiEkle(uri) }
     val partiVar = remember(piece.entry.id, vm.partiKayitSurumu) { vm.partiKaydiVar() }
+    // Görev 6 D1: korist modunda eser hazırlama araçları (düzeltme, paketleme, kayıt eşleme, parti kaydı, tempo) görünmez
+    val hazirlayan = vm.korist.hazirlayan
+    vm.partiSorusu?.let { PartiSorusuDialog(vm, it) }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
 
@@ -126,8 +129,8 @@ fun PieceScreen(vm: AppViewModel) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
             Spacer(Modifier.weight(1f))
-            if (!piece.entry.isDemo) IconButton(onClick = { vm.openEditor() }) { Icon(Icons.Outlined.Edit, stringResource(R.string.notayi_duzelt), tint = Palette.Muted) }
-            IconButton(onClick = { showShare = true }) { Icon(Icons.Outlined.Share, stringResource(R.string.paylas), tint = Palette.Muted) }
+            if (hazirlayan && !piece.entry.isDemo) IconButton(onClick = { vm.openEditor() }) { Icon(Icons.Outlined.Edit, stringResource(R.string.notayi_duzelt), tint = Palette.Muted) }
+            if (hazirlayan) IconButton(onClick = { showShare = true }) { Icon(Icons.Outlined.Share, stringResource(R.string.paylas), tint = Palette.Muted) }
             if (!piece.entry.isDemo) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.eseri_sil), tint = Palette.Muted) }
         }
         Column(
@@ -151,7 +154,7 @@ fun PieceScreen(vm: AppViewModel) {
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
             // Görev 4 B: parti kaydı eklenmiş eserde tempo kayıttan gelir; elle değiştirilemez
-            if (score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL && !partiVar) {
+            if (hazirlayan && score.composer == com.notauyumu.core.omr.OmrScoreBuilder.SOURCE_LABEL && !partiVar) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.notadaki_tempo), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val bpm = score.tempoBpm.roundToInt()
@@ -163,14 +166,21 @@ fun PieceScreen(vm: AppViewModel) {
                 }
                 TapTempoButton { vm.setBaseTempo(it) }
             }
-            if (aligned) Text(
+            if (!hazirlayan) {
+                // Korist: referans kaydı kartı yok; kayıt varsa yalnız hangi tempoda çalındığı
+                if (rec || partiVar) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                    Icon(Icons.Outlined.Headphones, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.kayittaki_tempo_yuzde, p.tempoPercent), style = MaterialTheme.typography.bodyLarge)
+                }
+            } else if (aligned) Text(
                 stringResource(R.string.eslesmis_notu),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             ) else if (rec) Text(
                 stringResource(R.string.kayittan_notu),
                 style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
             )
-            if (!rec) Row(
+            if (hazirlayan && !rec) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                     .clickable(onClickLabel = stringResource(R.string.kayit_sec)) { referencePicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
@@ -191,7 +201,7 @@ fun PieceScreen(vm: AppViewModel) {
                 val satir = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = (if (piece.entry.isDemo) satir else satir.clickable(onClickLabel = stringResource(R.string.formu_duzelt)) { vm.formuAc() })
+                    modifier = (if (piece.entry.isDemo || !hazirlayan) satir else satir.clickable(onClickLabel = stringResource(R.string.formu_duzelt)) { vm.formuAc() })
                         .heightIn(min = 48.dp).padding(vertical = 8.dp),
                 ) {
                     Icon(Icons.Outlined.Repeat, null, tint = Palette.Accent, modifier = Modifier.size(22.dp))
@@ -200,10 +210,10 @@ fun PieceScreen(vm: AppViewModel) {
                         Text(stringResource(R.string.form_satiri), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                         Text(formMetni, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                     }
-                    if (!piece.entry.isDemo) Text(stringResource(R.string.formu_duzelt), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
+                    if (hazirlayan && !piece.entry.isDemo) Text(stringResource(R.string.formu_duzelt), style = MaterialTheme.typography.labelLarge, color = Palette.Accent)
                 }
             }
-            if (!piece.entry.isDemo) Row(
+            if (hazirlayan && !piece.entry.isDemo) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                     .clickable(onClickLabel = stringResource(R.string.parti_kaydi_sec)) { partiPicker.launch(arrayOf("audio/*")) }.padding(vertical = 8.dp),
@@ -218,13 +228,17 @@ fun PieceScreen(vm: AppViewModel) {
                     )
                 }
             }
-            if (partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text(stringResource(R.string.parti_kayitlarini_kaldir)) }
+            if (hazirlayan && partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text(stringResource(R.string.parti_kayitlarini_kaldir)) }
             SectionLabel(stringResource(R.string.bolum_partin))
-            Column(Modifier.fillMaxWidth().selectableGroup()) {
-                HorizontalDivider(color = Palette.Line)
-                score.voices.forEach { line ->
-                    LineRow(line, selected = line.id == vm.lineId, best = vm.best(line.id)) { vm.selectLine(line.id) }
-                }
+            // Görev 6 D2: parti kartları yerine kompakt seçici; seçili partinin aralığı ve en iyi sonucu tek satırda
+            KompaktPartiSecici(score.voices, vm.lineId) { vm.selectLine(it) }
+            score.voices.firstOrNull { it.id == vm.lineId }?.let { line ->
+                val best = vm.best(line.id)
+                Text(
+                    pluralStringResource(R.plurals.parti_ozeti, line.notes.size, line.rangeLabel, line.notes.size) +
+                        (best?.let { ", " + stringResource(R.string.en_iyi) + " " + stringResource(R.string.yuzde, (it * 100).roundToInt()) } ?: ""),
+                    style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                )
             }
             if (score.hasAccompaniment) Text(
                 stringResource(R.string.piyano_esligi_notu),
@@ -443,33 +457,6 @@ private fun SwitchRow(label: String, checked: Boolean, modifier: Modifier = Modi
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(checked, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
-    }
-}
-
-@Composable
-private fun LineRow(line: VoiceLine, selected: Boolean, best: Double?, onClick: () -> Unit) {
-    // Kart yerine çizgiyle ayrılmış satır; seçim yalnız renkle değil, dolu işaret ve vurgu rengiyle (web ile aynı)
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(22.dp).border(2.dp, if (selected) Palette.Accent else Palette.Line, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(Palette.Accent)) }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(line.name, style = MaterialTheme.typography.titleMedium, color = if (selected) Palette.Accent else Palette.Text)
-                Text(pluralStringResource(R.plurals.parti_ozeti, line.notes.size, line.rangeLabel, line.notes.size), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-            }
-            if (best != null) Column(horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.yuzde, (best * 100).roundToInt()), style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(best))
-                Text(stringResource(R.string.en_iyi), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            }
-        }
-        HorizontalDivider(color = Palette.Line)
     }
 }
 

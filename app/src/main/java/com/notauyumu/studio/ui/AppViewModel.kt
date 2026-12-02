@@ -44,6 +44,8 @@ sealed interface Screen {
     data object Result : Screen
     data object Edit : Screen
     data object Form : Screen
+    /** Görev 6 D1–D2: parti, hazırlayan modu, yardım, gizlilik, hakkında. */
+    data object Ayarlar : Screen
 }
 
 
@@ -74,7 +76,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun yeniliklerKontrol() {
         val sp = getApplication<Application>().getSharedPreferences("surum", android.content.Context.MODE_PRIVATE)
-        if (sp.getString("gorulen", null) != surum) { yenilikleriAc(); sp.edit().putString("gorulen", surum).apply() }
+        // Görev 6 D3: yeni kurulumda gösterilmez (söylenecek yenilik yok; ilk sese giden yola dokunuş eklemesin)
+        val gorulen = sp.getString("gorulen", null)
+        if (gorulen != surum) { if (gorulen != null) yenilikleriAc(); sp.edit().putString("gorulen", surum).apply() }
+    }
+
+    // ---------------------------------------------------------------- korist (Görev 6 D1–D2)
+
+    /** Korist/hazırlayan modu, koristin partisi, son çalışılan sırası. */
+    val korist = KoristDurumu(app)
+
+    /** Eser ekranında açık parti sorusu (null: yok). */
+    var partiSorusu by mutableStateOf<PartiSorusu?>(null); private set
+
+    fun ayarlariAc() { screen = Screen.Ayarlar }
+
+    /** "Partin ne?" cevabı (ilk açılış, eser ekranı ya da Ayarlar). Açık eserde parti yeniden eşlenir. */
+    fun partiSecildi(kod: String) {
+        korist.partiKaydet(kod)
+        partiSorusu = null
+        val p = piece ?: return
+        if (screen != Screen.Piece) return
+        val a = korist.acilis(p.score.voices, library.lastLine(p.entry.id))
+        a.lineId?.let { lineId = it }
+        if (a.sor) partiSorusu = PartiSorusu.YOK
+    }
+
+    /** Eserde kayıtlı parti yok: seçilen parti bu eser için hatırlanır. */
+    fun partiSorusunuKapat(secilen: String?) {
+        partiSorusu = null
+        if (secilen != null) selectLine(secilen)
     }
 
     /** Sorun raporunu paylaşma ekranına verir (metin dosyası + metnin kendisi). */
@@ -366,6 +397,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun import(uri: Uri) {
         if (busy || importProgress != null) return
         val kind = runCatching { PageLoader.kindOf(getApplication(), uri) }.getOrDefault(PageLoader.Kind.MUSICXML)
+        // Görev 6 D1: korist modunda nota okuma (PDF, fotoğraf) yok; ne yapılacağı söylenir
+        if (kind != PageLoader.Kind.MUSICXML && !korist.hazirlayan) { message = m(R.string.korist_pdf_uyari); return }
         if (kind != PageLoader.Kind.MUSICXML) { importScanned(listOf(uri), kind); return }
         busy = true
         viewModelScope.launch {
@@ -395,8 +428,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 piece = LoadedPiece(entry, score, yazili)
                 // Görev 4 B: kayıtlı eser kayıttaki tempoda, %100 açılır (yavaşlatma ayarı başka eserden kalmasın)
                 if (prefs.tempoPercent != 100 && withContext(Dispatchers.IO) { library.hasRecording(entry.id, yazili) }) updatePrefs(prefs.copy(tempoPercent = 100))
-                val last = library.lastLine(entry.id)
-                lineId = score.voices.firstOrNull { it.id == last }?.id ?: (score.voices.firstOrNull() ?: score.lines.first()).id
+                // Görev 6 D2: bu eserde elle seçilen parti, yoksa kayıtlı partinin en yakın eşleşmesi; yoksa sorulur
+                val acilis = korist.acilis(score.voices, library.lastLine(entry.id))
+                lineId = acilis.lineId ?: (score.voices.firstOrNull() ?: score.lines.first()).id
+                partiSorusu = when {
+                    acilis.sor -> PartiSorusu.YOK
+                    korist.partiSorulmadi && acilis.lineId == null && score.voices.size > 1 -> PartiSorusu.GENEL
+                    else -> null
+                }
                 range = 1..score.measures.size
                 screen = Screen.Piece
             } catch (e: Exception) {
@@ -489,6 +528,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Screen.Edit -> closeEditor(save = false)
             Screen.Form -> formDuzen?.let { if (it.dirty) it.cikisSor = true else formuKapat(kaydet = false) }
             Screen.Piece -> { screen = Screen.Library; prepareStep = null }
+            Screen.Ayarlar -> screen = Screen.Library
             Screen.Library -> Unit
         }
     }
@@ -496,6 +536,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startSession(m: Mode, secilenYol: SoyleYolu? = null) {
         val p = piece ?: return
         val yol = if (m == Mode.SING) secilenYol ?: soyleYolu() ?: return else null
+        korist.calisildi(p.entry.id) // Görev 6 D1: kitaplıkta son çalışılan en üstte
         // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
         val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || yol == SoyleYolu.KULAKLIK)
         val pct = prefs.tempoPercent
