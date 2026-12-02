@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, perdeAdi } from './core'
+import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -7,7 +7,7 @@ import { PaketHatasi, paketiAc } from './paket'
 import { MikrofonIzniYok, Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 import { M, olcuAraligi } from './metinler'
-import { onayGeriAl, onayIste, onayVar } from './onay'
+import { onayGeriAl, onayIste, onayVar, type OnayEki } from './onay'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -91,7 +91,7 @@ function odakSecicisi(): string | null {
   const el = document.activeElement as HTMLElement | null
   if (!el || !app().contains(el)) return null
   if (el.id) return '#' + CSS.escape(el.id)
-  for (const a of ['parti', 'tol', 'sira', 'id']) {
+  for (const a of ['ses', 'tol', 'sira', 'id']) {
     const v = el.dataset[a]
     if (v !== undefined) return `[data-${a}="${CSS.escape(v)}"]`
   }
@@ -140,40 +140,160 @@ function ios(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
+// ------------------------------------------------------------------ parti (Görev 6 D2)
+
+/** Koristin partisi: S1…B2 (çekirdek partiKodlari) ya da BILMIYORUM. Yalnız bu tarayıcıda (localStorage) saklanır. */
+const PARTI_ANAHTARI = 'nu-parti'
+const BILMIYORUM = '?'
+/** Depolama kapalıysa bu sayfa oturumunda seçilen parti bellekte tutulur. */
+let bellekteParti: string | null = null
+
+function kayitliParti(): string | null {
+  if (bellekteParti) return bellekteParti
+  try { return localStorage.getItem(PARTI_ANAHTARI) } catch { return null }
+}
+function partiKaydet(kod: string) {
+  bellekteParti = kod
+  try { localStorage.setItem(PARTI_ANAHTARI, kod) } catch { /* depolama kapalı: bu oturumda geçerli */ }
+}
+/** Parti hiç sorulmadı (ya da kayıt okunamıyor): ilk açılışta sorulur. */
+function partiSorulmadi(): boolean {
+  const k = kayitliParti()
+  return k !== BILMIYORUM && !partiKodlari().includes(k ?? '')
+}
+const partiAdi = (kod: string | null) => (kod && M.partiSecimi.adlar[kod]) || M.partiSecimi.bilmiyorum
+
+/** Parti seçenekleri: dokununca seçilen düğmeler (soru penceresi) ya da radyo grubu (Ayarlar). */
+function partiIzgarasi(secili: string | null, radyo: boolean): string {
+  const kodlar = [...partiKodlari(), BILMIYORUM]
+  return `<div class="secenek-izgara" ${radyo ? `role="radiogroup" aria-labelledby="ayar-parti"` : ''}>${kodlar.map((k) => radyo
+    ? `<button class="dugme ikincil secenek${k === BILMIYORUM ? ' genis' : ''}" role="radio" aria-checked="${k === secili}" tabindex="${k === secili || (!secili && k === kodlar[0]) ? 0 : -1}" data-kod="${k}"><span class="tik" aria-hidden="true"></span>${partiAdi(k)}</button>`
+    : `<button class="dugme ikincil secenek${k === BILMIYORUM ? ' genis' : ''}" data-kod="${k}">${partiAdi(k)}</button>`).join('')}</div>`
+}
+
+/** KVKK onay penceresine eklenen parti sorusu: partiye dokunmak hem partiyi kaydeder hem onaydır (tek dokunuş). */
+function partiEki(): OnayEki {
+  return {
+    html: `<h3 id="psoru">${M.partiSecimi.soru}</h3><p class="alt">${M.partiSecimi.aciklama}</p>${partiIzgarasi(null, false)}<p class="alt">${M.partiSecimi.onayNotu}</p>`,
+    bagla: (d, onayla) => d.querySelectorAll<HTMLButtonElement>('[data-kod]').forEach((b) => b.addEventListener('click', () => { partiKaydet(b.dataset.kod!); onayla() })),
+  }
+}
+
+/** Onay verilmiş ama parti sorulmamışsa (önceki sürümden gelen) yalnız parti sorulur. Escape: bir dahaki açılışta yeniden. */
+function partiSor(): Promise<void> {
+  return new Promise((coz) => {
+    const d = document.createElement('dialog')
+    d.id = 'psorusu'
+    d.setAttribute('aria-labelledby', 'psoru')
+    d.innerHTML = `<h2 id="psoru" tabindex="-1">${M.partiSecimi.soru}</h2><p class="alt">${M.partiSecimi.aciklama}</p>${partiIzgarasi(null, false)}`
+    document.body.appendChild(d)
+    d.addEventListener('close', () => { d.remove(); coz() })
+    d.querySelectorAll<HTMLButtonElement>('[data-kod]').forEach((b) => b.addEventListener('click', () => { partiKaydet(b.dataset.kod!); d.close() }))
+    d.showModal()
+    d.querySelector<HTMLElement>('#psoru')!.focus()
+  })
+}
+
+/**
+ * Eserin açılacağı parti: bu eserde elle seçilen (son-parti) varsa o; yoksa kayıtlı partinin en yakın eşleşmesi
+ * (çekirdek partiEsle, Android ile aynı kural); eşleşme yoksa ilk parti ve sorulur ([sor] true).
+ */
+function acilacakParti(sesler: Ozet['partiler'], sonParti: string | null): { id: string | null; sor: boolean } {
+  const el = sesler.find((p) => p.id === sonParti)
+  if (el) return { id: el.id, sor: false }
+  const k = kayitliParti()
+  if (!k || !partiKodlari().includes(k)) return { id: null, sor: false }
+  const i = partiEsle(k, sesler.map((p) => p.ad))
+  return i >= 0 ? { id: sesler[i].id, sor: false } : { id: null, sor: sesler.length > 1 }
+}
+
+/** Eserde kayıtlı parti yok: hangi partinin çalışılacağı sorulur; seçim bu eser için hatırlanır. */
+function partiYokSor(s: Secim) {
+  const sesler = s.ozet.partiler.filter((p) => !p.eslik)
+  const d = document.createElement('dialog')
+  d.id = 'pyok'
+  d.setAttribute('aria-labelledby', 'pyok-baslik')
+  d.setAttribute('aria-describedby', 'pyok-metni')
+  d.innerHTML = `<h2 id="pyok-baslik" tabindex="-1">${M.partiSecimi.yokBaslik}</h2><p id="pyok-metni">${M.partiSecimi.yok(esc(partiAdi(kayitliParti())))}</p>
+    <div class="secenek-izgara">${sesler.map((p) => `<button class="dugme ikincil secenek" data-id="${esc(p.id)}">${esc(p.ad)}</button>`).join('')}</div>
+    <form method="dialog"><button class="dugme yalin tam">${M.genel.kapat}</button></form>`
+  document.body.appendChild(d)
+  d.addEventListener('close', () => d.remove())
+  d.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((b) => b.addEventListener('click', () => {
+    d.close()
+    s.parti = b.dataset.id!; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani()
+  }))
+  d.showModal()
+  d.querySelector<HTMLElement>('#pyok-baslik')!.focus()
+}
+
 // ------------------------------------------------------------------ kitaplık
+
+/** Son çalışılan eser en üstte (Görev 6 D1): eser başına son Dinle/Söyle zamanı. */
+async function sonCalismalar(): Promise<Record<string, number>> { return db.oku('son-calisma', {} as Record<string, number>) }
+async function sonCalismaYaz(id: string) {
+  const m = await sonCalismalar(); m[id] = Date.now(); await db.yaz('son-calisma', m)
+}
+
+const AYAR_SIMGESI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+
+/** İlk açılış rehberi (Görev 6 D3): koro grubundaki dosya ve açma düğmesi, kendi örnek eserimizle çizilmiş iki görsel. */
+function rehber(): string {
+  const K = M.kitaplik
+  return `<section class="rehber" aria-labelledby="rehber-baslik">
+    <h2 class="ara" id="rehber-baslik">${K.rehberBaslik}</h2>
+    <p>${K.rehberMetin}</p>
+    <ol class="rehber-adimlar">
+      <li><figure>
+        <div class="gorsel sohbet" aria-hidden="true">
+          <div class="sohbet-ust">${K.rehberGrup}</div>
+          <div class="balon"><div class="kimden">${K.rehberSef}</div>
+            <div class="dosya"><span class="dosya-simge"></span><span><b>${K.rehberDosya}</b><br><small>${K.rehberDosyaAlt}</small></span></div>
+            <div>${K.rehberMesaj}</div><span class="dokunus"></span></div>
+        </div>
+        <figcaption>${ios() ? K.rehberAdim1Ios : K.rehberAdim1Android}</figcaption>
+      </figure></li>
+      <li><figure>
+        <div class="gorsel uygulama" aria-hidden="true">
+          <div class="mini-baslik">${M.uygulama.ad}</div>
+          <div class="mini-satir">${K.rehberDosya}</div>
+          <div class="mini-dugme">${K.paketAc}<span class="dokunus"></span></div>
+        </div>
+        <figcaption>${K.rehberAdim2}</figcaption>
+      </figure></li>
+    </ol>
+  </section>`
+}
 
 export async function kitaplik() {
   oturum?.durdur(); oturum = null
   // IndexedDB kapalıysa (bazı özel pencereler) boş ekran yerine ne yapılacağı söylenir
   let list: EserKaydi[] = [], depoYok = false
   try { list = await db.eserler() } catch { depoYok = true }
+  // Son çalışılan (ya da son eklenen) en üstte
+  const son = await sonCalismalar().catch(() => ({} as Record<string, number>))
+  list.sort((a, b) => Math.max(son[b.id] ?? 0, b.eklenme) - Math.max(son[a.id] ?? 0, a.eklenme))
+  const K = M.kitaplik
   ekran('kitaplik', `
-    <h1>${M.uygulama.ad}</h1>
-    <p class="alt">${M.kitaplik.altBaslik}</p>
-    <label class="dugme birincil tam" for="paket-sec" style="margin-top:var(--b3)">${M.kitaplik.paketAc}</label>
-    <!-- accept verilmez: iPhone tanımadığı uzantıyı (.notauyumu, .nuk) "accept" listesinde gri gösterip seçtirmez -->
-    <input id="paket-sec" class="gorunmez" type="file" aria-label="${M.kitaplik.dosyaSecEtiketi}">
-    <p class="alt">${M.kitaplik.dosyaIpucu}</p>
-    <h2 class="ara">${M.kitaplik.eserlerin}</h2>
-    ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ""}
-    ${list.length === 0 && !depoYok ? (location.protocol !== 'file:' ? `<p class="alt">${M.kitaplik.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${M.kitaplik.ornekAc}</button>` : `<p class="alt">${M.kitaplik.bos}</p>`) : ''}
-    <div class="liste" id="eserler">
+    <div class="ust kitaplik-ust"><h1 class="kucuk">${M.uygulama.ad}</h1><span class="bosluk"></span>
+      <button class="geri simge" id="ayarlar" aria-label="${K.ayarlar}">${AYAR_SIMGESI}</button></div>
+    ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ''}
+    ${list.length > 0 ? `<div class="liste" id="eserler" role="list" aria-label="${K.eserlerin}">
       ${list.map((e) => `
-        <button class="satir-btn eser" data-id="${esc(e.id)}">
+        <div role="listitem"><button class="satir-btn eser" data-id="${esc(e.id)}">
           <span class="bilgi"><div class="ad">${esc(e.baslik)}</div>
           <div class="alt">${esc([e.paketBaslik, e.besteci].filter(Boolean).join(', '))}</div></span>
           <span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
-        </button>`).join('')}
-    </div>
-    ${kurulumIstegi && list.length > 0 && !standalone() ? `<p><button class="dugme ikincil tam" id="kur">${M.kitaplik.anaEkranaEkle}</button></p><p class="alt">${M.kitaplik.anaEkranaEkleNot}</p>` : ""}
-    <details>
-      <summary>${M.kitaplik.nasilAcarim}</summary>
-      <ol class="adimlar">${(ios() ? M.kitaplik.adimlarIos : M.kitaplik.adimlarAndroid).map((a) => `<li>${a}</li>`).join('')}</ol>
-      ${!standalone() ? `<p>${ios() ? M.kitaplik.anaEkranIos : M.kitaplik.anaEkranDiger} ${M.kitaplik.anaEkranSonra}</p>` : ''}
-    </details>
-    <p class="gizlilik">${M.kitaplik.gizlilik}${onayVar() ? ` <a href="#" id="onay-geri">${M.onay.geriAl}</a>` : ''}</p>
-    <p class="gizlilik">${M.kitaplik.acikKaynak} <a href="${KAYNAK}" target="_blank" rel="noopener">${M.kitaplik.kaynakKodu}</a>, <a href="#" id="lisanslar">${M.kitaplik.lisanslar}</a></p>
-    <p class="gizlilik">${M.kitaplik.surum(__SURUM__)} <a href="#" id="yenilikler">${M.kitaplik.yenilikler}</a>, <a href="#" id="sorun">${M.kitaplik.sorunBildir}</a></p>
+        </button></div>`).join('')}
+    </div>` : depoYok ? '' : `${rehber()}
+      ${location.protocol !== 'file:' ? `<p class="alt">${K.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${K.ornekAc}</button>` : `<p class="alt">${K.bos}</p>`}`}
+    ${kurulumIstegi && list.length > 0 && !standalone() ? `<p><button class="dugme yalin" id="kur">${K.anaEkranaEkle}</button></p>` : ''}
+    <p class="gizlilik">${K.gizlilikKisa} <a href="#" id="gizlilik">${K.gizlilikBag}</a></p>
+    <!-- accept verilmez: iPhone tanımadığı uzantıyı (.notauyumu, .nuk) "accept" listesinde gri gösterip seçtirmez -->
+    <input id="paket-sec" class="gorunmez" type="file" aria-label="${K.dosyaSecEtiketi}">
+    <div class="alt-cubuk"><div class="ic">
+      <label class="dugme birincil" for="paket-sec">${K.paketAc}</label>
+    </div></div>
   `)
   // KVKK: onay yoksa dosya seçici açılmadan önce sorulur
   on('label[for="paket-sec"]', 'click', (e) => {
@@ -187,14 +307,13 @@ export async function kitaplik() {
     if (f) await paketYukle(f)
     girdi.value = ''
   })
-  on('#onay-geri', 'click', (e) => { e.preventDefault(); onayGeriAl(); bildir(M.onay.geriAlindi); void kitaplik() })
   on('#ornek', 'click', async () => {
     if (!(await onayli())) return
     try {
       const r = await fetch('./ornek.nuk')
       if (!r.ok) throw new Error()
       await paketYukle(new File([await r.arrayBuffer()], 'ornek.nuk'))
-    } catch { bildir(M.kitaplik.ornekYok) }
+    } catch { bildir(K.ornekYok) }
   })
   app().querySelectorAll<HTMLButtonElement>('.eser').forEach((b) => b.addEventListener('click', () => eserAc(b.dataset.id!)))
   on('#kur', 'click', async () => {
@@ -203,13 +322,56 @@ export async function kitaplik() {
     await istek.prompt()
     void kitaplik()
   })
+  on('#gizlilik', 'click', (e) => { e.preventDefault(); gizlilikGoster() })
+  on('#ayarlar', 'click', () => void ayarlarEkrani())
+}
+
+// ------------------------------------------------------------------ ayarlar (Görev 6 D1, D2)
+
+async function ayarlarEkrani() {
+  const A = M.ayarlar, K = M.kitaplik
+  const eserSayisi = (await db.eserler().catch(() => [])).length
+  ekran('ayarlar', `
+    <div class="ust"><button class="geri" id="geri" aria-label="${A.geri}">${GERI_SIMGESI}</button></div>
+    <h1 class="sayfa">${A.baslik}</h1>
+    <h2 class="ara" id="ayar-parti">${A.partin}</h2>
+    <p class="alt">${M.partiSecimi.ayarAciklama}</p>
+    ${partiIzgarasi(kayitliParti(), true)}
+    ${kayitliParti() === BILMIYORUM ? `<p class="alt">${M.partiSecimi.bilmiyorumNot}</p>` : ''}
+    <h2 class="ara">${A.yardim}</h2>
+    <details>
+      <summary>${K.nasilAcarim}</summary>
+      <ol class="adimlar">${(ios() ? K.adimlarIos : K.adimlarAndroid).map((a) => `<li>${a}</li>`).join('')}</ol>
+      ${!standalone() ? `<p>${ios() ? K.anaEkranIos : K.anaEkranDiger} ${K.anaEkranSonra}</p>` : ''}
+    </details>
+    <h2 class="ara">${A.gizlilik}</h2>
+    <p class="gizlilik">${K.gizlilik}${onayVar() ? ` <a href="#" id="onay-geri">${M.onay.geriAl}</a>` : ''}</p>
+    <h2 class="ara">${A.hakkinda}</h2>
+    <p class="gizlilik">${K.acikKaynak} <a href="${KAYNAK}" target="_blank" rel="noopener">${K.kaynakKodu}</a>, <a href="#" id="lisanslar">${K.lisanslar}</a></p>
+    <p class="gizlilik">${K.surum(__SURUM__)} <a href="#" id="yenilikler">${K.yenilikler}</a>, <a href="#" id="sorun">${K.sorunBildir}</a></p>
+  `)
+  on('#geri', 'click', () => void kitaplik())
+  const secenekler = [...app().querySelectorAll<HTMLButtonElement>('[data-kod]')]
+  const sec = (b: HTMLButtonElement) => { partiKaydet(b.dataset.kod!); bildir(M.partiSecimi.kaydedildi(partiAdi(b.dataset.kod!))); void ayarlarEkrani() }
+  secenekler.forEach((b, i) => {
+    b.addEventListener('click', () => sec(b))
+    // Radyo grubu: oklarla seçim değişir, grup tek Tab durağıdır
+    b.addEventListener('keydown', (e) => {
+      const yon = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+      if (!yon) return
+      e.preventDefault()
+      const sonraki = secenekler[(i + yon + secenekler.length) % secenekler.length]
+      sonraki.focus(); sec(sonraki)
+    })
+  })
+  on('#onay-geri', 'click', (e) => { e.preventDefault(); onayGeriAl(); bildir(M.onay.geriAlindi); void ayarlarEkrani() })
   on('#yenilikler', 'click', (e) => { e.preventDefault(); yenilikleriGoster() })
-  on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(list.length) })
+  on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(eserSayisi) })
   on('#lisanslar', 'click', async (e) => {
     e.preventDefault()
-    let metin: string = M.kitaplik.lisansOkunamadi
+    let metin: string = K.lisansOkunamadi
     try { metin = await (await fetch('./lisanslar.txt')).text() } catch { /* çevrimdışı ve önbellekte yok */ }
-    metinPenceresi(M.kitaplik.lisansBasligi, metin)
+    metinPenceresi(K.lisansBasligi, metin)
   })
 }
 
@@ -222,7 +384,7 @@ function metinPenceresi(baslik: string, metin: string, ek = '') {
 }
 
 /** KVKK onayı (onay.ts): paket açma, dinleme ve mikrofon bu kapıdan geçer. */
-const onayli = () => onayIste(gizlilikGoster)
+const onayli = () => onayIste(gizlilikGoster, partiSorulmadi() ? partiEki() : undefined)
 function gizlilikGoster() { metinPenceresi(M.onay.gizlilikBasligi, `${M.kitaplik.gizlilik}\n\n${M.onay.gizlilikEk}`) }
 
 function yenilikleriGoster() { metinPenceresi(M.kitaplik.yenilikler, yeniliklerMetni) }
@@ -277,13 +439,17 @@ export async function eserAc(id: string) {
   const ozet = JSON.parse(notaOzeti(e.nota)) as Ozet
   const sonParti = await db.oku<string | null>('son-parti|' + id, null)
   const sesler = ozet.partiler.filter((p) => !p.eslik)
-  const parti = sesler.find((p) => p.id === sonParti)?.id ?? (sesler[0] ?? ozet.partiler[0]).id
-  if (!secim || secim.eser.id !== id) {
+  // Görev 6 D2: eserde elle seçilen parti, yoksa kayıtlı partinin en yakın eşleşmesi; eşleşme yoksa sorulur
+  const acilacak = acilacakParti(sesler, sonParti)
+  const parti = acilacak.id ?? (sesler[0] ?? ozet.partiler[0]).id
+  const yeni = !secim || secim.eser.id !== id
+  if (yeni) {
     secim = { eser: e, ozet, parti, ilk: 1, son: ozet.olculer.length }
     // Görev 4 B: kayıtlı eser kayıttaki tempoda, %100 açılır (yavaşlatma ayarı başka eserden kalmasın)
     if (kayitli(secim) && ayarlar.tempo !== 100) { ayarlar.tempo = 100; ayarKaydet() }
-  } else secim = { ...secim, eser: e, ozet }
+  } else secim = { ...secim!, eser: e, ozet }
   await eserEkrani()
+  if (yeni && acilacak.sor) partiYokSor(secim!)
 }
 
 /** Eserde kayıt var mı (kayda göre zamanlanmış, tutti kaydı ya da parti kayıtları). */
@@ -306,6 +472,7 @@ async function eserEkrani() {
   const tumu = s.ilk === 1 && s.son === o.olculer.length
   const F = M.form
   const form = JSON.parse(formOzeti(s.eser.nota, JSON.stringify(F.sablon))) as FormOzeti
+  const seciliParti = s.parti
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
@@ -320,16 +487,16 @@ async function eserEkrani() {
         <p class="alt">${F.aciklama}</p>
       </div>
     </section>` : ''}
-    <h2 class="ara">${E.partin}</h2>
-    <div class="liste" role="radiogroup" aria-label="${E.parti}">
-      ${o.partiler.filter((p) => !p.eslik).map((p) => {
-        const r = rekor[s.eser.id + '|' + p.id]
-        return `<button class="satir-btn parti" role="radio" aria-checked="${p.id === s.parti}" tabindex="${p.id === s.parti ? 0 : -1}" data-parti="${esc(p.id)}">
-          <span class="isaret" aria-hidden="true"></span><span class="bilgi"><div class="ad">${esc(p.ad)}</div><div class="alt">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}</div></span>
-          ${r !== undefined ? `<span class="en-iyi"><span class="alt">${E.enIyi}</span> <span style="color:${renk(r)}">%${Math.round(r * 100)}</span></span>` : ''}
-        </button>`
-      }).join('')}
+    <h2 class="ara" id="pbaslik">${E.partin}</h2>
+    <div class="ses-secici" role="radiogroup" aria-labelledby="pbaslik" aria-describedby="pbilgi">
+      ${o.partiler.filter((p) => !p.eslik).map((p) => `<button class="ses-sec" role="radio" aria-checked="${p.id === seciliParti}" tabindex="${p.id === seciliParti ? 0 : -1}" data-ses="${esc(p.id)}"><span class="tik" aria-hidden="true"></span>${esc(p.ad)}</button>`).join('')}
     </div>
+    ${(() => {
+      // Görev 6 D2: parti kartları kompakt seçiciye döndü; seçili partinin aralığı ve en iyi sonucu tek satırda
+      const p = o.partiler.find((x) => x.id === s.parti)
+      const r = rekor[s.eser.id + '|' + s.parti]
+      return p ? `<p class="alt" id="pbilgi">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}${r !== undefined ? `, ${E.enIyi} <span style="color:${renk(r)}">%${Math.round(r * 100)}</span>` : ''}</p>` : ''
+    })()}
     <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
       <label class="alan" for="tempo">${E.tempo} <span class="deger">${tempoYazisi(s)}</span></label>
@@ -381,16 +548,16 @@ async function eserEkrani() {
     await db.eserSil(s.eser.id); secim = null; bildir(E.silindi); await kitaplik()
   })
   const partiSec = (id: string) => { s.parti = id; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani() }
-  const partiDugmeleri = [...app().querySelectorAll<HTMLButtonElement>('.parti')]
+  const partiDugmeleri = [...app().querySelectorAll<HTMLButtonElement>('.ses-sec')]
   partiDugmeleri.forEach((b, i) => {
-    b.addEventListener('click', () => partiSec(b.dataset.parti!))
+    b.addEventListener('click', () => partiSec(b.dataset.ses!))
     // Radyo grubu: oklarla parti değişir (WAI-ARIA radio group); grup tek Tab durağıdır
     b.addEventListener('keydown', (e) => {
       const yon = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
       if (!yon) return
       e.preventDefault()
       const sonraki = partiDugmeleri[(i + yon + partiDugmeleri.length) % partiDugmeleri.length]
-      sonraki.focus(); partiSec(sonraki.dataset.parti!)
+      sonraki.focus(); partiSec(sonraki.dataset.ses!)
     })
   })
   const aralik = (id: string, fn: (v: number) => void) => on(id, 'change', (e) => { fn(Number((e.target as HTMLInputElement).value)); ayarKaydet(); void eserEkrani() })
@@ -501,6 +668,7 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
 async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) {
   if (!(await onayli())) return
   const s = secim!
+  void sonCalismaYaz(s.eser.id).catch(() => { /* depolama kapalı: sıralama eklenme zamanına göre kalır */ })
   // Hazırlık (kayıt çözme, esnetme) birkaç saniye sürebilir: düğmeler kilitlenir, basılan "Hazırlanıyor…" der.
   // Böylece ikinci dokunuş ikinci bir oturum başlatmaz.
   const dugmeler = [...app().querySelectorAll<HTMLButtonElement>('#dinle, #soyle, #tekrar')]
@@ -822,6 +990,42 @@ function sonucEkrani() {
 
 // ------------------------------------------------------------------ başlangıç
 
+/** Web Share Target ile gelen paketin service worker'daki geçici yeri (sw-sablon.js ile aynı ad). */
+const PAYLASILAN_ONBELLEK = 'paylasilan'
+
+/**
+ * Görev 6 D3: uygulama bir paketle açıldı mı? İki yol: (1) Android'de ana ekrana eklenmiş uygulamaya WhatsApp'tan
+ * "Paylaş" (Web Share Target: service worker dosyayı önbelleğe koyar, sayfayı ?paylasilan ile açar); (2) masaüstünde
+ * kurulu uygulamada dosyaya çift tıklama (File Handling API, launchQueue). Ağ çağrısı yok; dosya cihazda kalır.
+ */
+async function gelenPaket(): Promise<File | null> {
+  if (new URLSearchParams(location.search).has('paylasilan')) {
+    history.replaceState(null, '', location.pathname)
+    try {
+      const c = await caches.open(PAYLASILAN_ONBELLEK)
+      const r = await c.match('paket')
+      if (r) {
+        await c.delete('paket')
+        return new File([await r.blob()], decodeURIComponent(r.headers.get('x-ad') ?? 'paket.notauyumu'))
+      }
+    } catch { /* önbellek kapalı */ }
+    return null
+  }
+  const kuyruk = (window as unknown as { launchQueue?: { setConsumer: (f: (p: { files?: Array<{ getFile: () => Promise<File> }> }) => void) => void } }).launchQueue
+  if (!kuyruk) return null
+  return new Promise((coz) => {
+    let ilk = true
+    kuyruk.setConsumer((p) => {
+      const h = p.files?.[0]
+      if (ilk) { ilk = false; if (h) void h.getFile().then(coz, () => coz(null)); else coz(null); return }
+      // Uygulama açıkken yeni dosya: doğrudan açılır
+      if (h) void h.getFile().then((f) => paketYukle(f))
+    })
+    // Dosyasız açılışta tüketici hiç çağrılmayabilir
+    setTimeout(() => { if (ilk) { ilk = false; coz(null) } }, 500)
+  })
+}
+
 export async function baslat() {
   const kayitli = await db.oku<Partial<Ayarlar>>('ayarlar', {})
   if ((kayitli.ayarSurumu ?? 1) < 2) delete kayitli.oktavAffet // K-018: oktav varsayılanı artık "hata"
@@ -830,10 +1034,16 @@ export async function baslat() {
   ayarlar = { ...db.VARSAYILAN_AYARLAR, ...kayitli, ayarSurumu: 3 }
   // Kitaplık çizilmeden önce bakılır: ilk açılışta kullanıcı hemen paket açarsa Yenilikler o eserin üstüne çıkmasın
   const eserVardi = (await db.eserler().catch(() => [])).length > 0
+  const gelen = gelenPaket()
   await kitaplik()
   // KVKK: ilk açılışta bir kez bilgilendirme ve onay; vazgeçilirse ilk işlemde yeniden sorulur
   // Vazgeçilirse ekranda değişen bir şey yok: yeniden çizim kullanıcının o anki işlemiyle yarışmasın (T12 sırasında bulundu)
-  if (!onayVar() && (await onayli())) void kitaplik()
+  // Görev 6 D3: parti sorusu aynı pencerede; partiye dokunmak onaydır (paketle açılışta ilk sese 2 dokunuş: parti, Dinle)
+  if (!onayVar()) { if (await onayli()) await kitaplik() }
+  else if (partiSorulmadi()) await partiSor()
+  // Uygulama bir paketle açıldıysa (paylaşım hedefi ya da dosya ilişkilendirmesi) doğrudan o esere gidilir
+  const f = await gelen
+  if (f) await paketYukle(f)
   // Sürüm değiştiyse Yenilikler bir kez gösterilir (ilk kurulumda değil: o zaman söylenecek yenilik yok)
   const gorulen = await db.oku<string | null>('gorulenSurum', null)
   if (gorulen !== __SURUM__) {

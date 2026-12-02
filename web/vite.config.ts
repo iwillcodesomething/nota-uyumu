@@ -28,6 +28,14 @@ const manifest = {
     { src: 'ikon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
     { src: 'ikon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
+  // Görev 6 D3: uygulama bir Koro Paketi ile açılabilir. Android'de ana ekrana eklenmiş uygulama paylaşım listesinde
+  // çıkar (WhatsApp → Paylaş → Nota Uyumu; sw-sablon.js dosyayı alır); masaüstünde dosya ilişkilendirmesi (launchQueue).
+  share_target: {
+    action: './paylas-al', method: 'POST', enctype: 'multipart/form-data',
+    params: { files: [{ name: 'paket', accept: ['.notauyumu', '.nuk', 'application/zip', 'application/octet-stream', 'application/x-zip-compressed'] }] },
+  },
+  file_handlers: [{ action: './', accept: { 'application/x-notauyumu': ['.notauyumu', '.nuk'] } }],
+  launch_handler: { client_mode: 'focus-existing' },
 }
 
 /** index.html'deki %nu:...% yer tutucularını ve manifest'i metin modülünden doldurur (geliştirme ve derleme). */

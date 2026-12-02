@@ -9,12 +9,14 @@ const chromium = {
 }
 
 /**
- * KVKK onayı (src/onay.ts) bütün testlerde önceden verilmiş sayılır; testler onay penceresine takılmaz.
+ * KVKK onayı (src/onay.ts) bütün testlerde önceden verilmiş sayılır; testler onay penceresine takılmaz. Parti de
+ * "Bilmiyorum" seçilmiş sayılır (Görev 6 D2: her eser ilk partiyle açılır, eski davranış); parti sorusunu
+ * tests/ilk-acilis.spec.ts sınar.
  * Onayın kendisini sınayan tests/onay.spec.ts bu ön onayı kaldırır (test.use({ storageState: ONAYSIZ })).
  */
 const ONAYLI = {
   cookies: [],
-  origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'kvkk-onay', value: '1' }] }],
+  origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'kvkk-onay', value: '1' }, { name: 'nu-parti', value: '?' }] }],
 }
 
 // Uçtan uca testler üretim derlemesi (vite preview) üzerinde koşar: service worker ve çevrimdışı çalışma da sınanır.
