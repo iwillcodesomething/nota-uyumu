@@ -52,6 +52,23 @@ def topla():
             o["jentends_oktav_ikizi"] = olcut(sum(1 for k in s["kayitlar"] if k.get("eser") == "jentends_le_moulin" and k.get("ikizler")),
                                               1, "en_az", "kayıt", 0, "6",
                                               karar="soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)")
+        # G5 T7: bütün kayıtlarda ardışık ölçüler arası > ×1,4 tempo sıçraması. "tum": ham sayı (ürünün uyarısı);
+        # "isaretsiz": notada gözle doğrulanmış tempo işaretli ölçülere (docs/olcumler/tempo-isaretleri.json; OMR okumuyor)
+        # değmeyenler — KayitAnalizi.tempoSicramalari'nın kuralı, işaretler okunabilseydi uygulanacak olan.
+        ts = {k["kayit"]: k for k in s["kayitlar"] if "tempoSicrama" in k}
+        if ts:
+            isaret = (oku_docs("tempo-isaretleri.json") or {}).get("eserler", {})
+
+            def isaretli(k, cift):
+                a, b = cift.split(" ")[0].split("→")
+                ms = isaret.get(k.get("eser"), {})
+                serbest = set(ms) | {str(int(x) + 1) for x in ms if x.isdigit()}
+                return a in serbest or b in serbest
+            kalan = {ad: [c for c in k.get("tempoSicramalari", []) if not isaretli(k, c)] for ad, k in ts.items()}
+            o["tempo_sicrama_tum"] = olcut(sum(k["tempoSicrama"] for k in ts.values()), 0, "en_cok", "sıçrama", 0, "T7",
+                                           kayitlar={ad: k["tempoSicrama"] for ad, k in ts.items()}, rapor=True)
+            o["tempo_sicrama_isaretsiz"] = olcut(sum(len(v) for v in kalan.values()), 0, "en_cok", "sıçrama", 0, "T7",
+                                                 kayitlar={ad: v for ad, v in kalan.items() if v})
     p = oku("puan-gercek.json")
     if p:
         for k in p["kayitlar"]:

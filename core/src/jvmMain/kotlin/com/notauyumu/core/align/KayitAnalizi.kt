@@ -238,10 +238,11 @@ object KayitAnalizi {
         val match = e.match
         // Eşleme formuna göre açılmış esere yapıldı; zamanlama da onun üstüne kurulur
         val acik = score.formaGoreAc(e.donusteTekrar)
-        val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time)
+        val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time,
+            capaPartileri = e.altKume.toSet())
         val uyum = ScoreAligner.agreement(eser, act, time)
         val guc = ScoreAligner.meanSupport(eser, act, time)
-        val varolan = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else score.lines.filter { (uyum[it.id] ?: 0.0) >= VAR }
+        val varolan = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else varolanPartiler(score, uyum, guc)
         val sesler = score.lines.filter { !it.accompaniment }
         val sesVar = varolan.filter { !it.accompaniment }
         val piyanoVar = varolan.any { it.accompaniment }
@@ -276,6 +277,21 @@ object KayitAnalizi {
             kapsam.first, kapsam.second, tamami, tekrar, tempo, degisim, aciklanmayan, eser, ikizler,
             tempoSicramalari(eser, acik), e.donusteTekrar)
     }
+
+    /**
+     * Kayıtta var sayılan partiler: uyumu [VAR] ve üstünde olanlar; G5 T7: ayrıca ortalama duyulma gücü en güçlü partininkinin
+     * en az [GUC_ORANI] katı. Kök neden: ölçü sınırları kayda daha iyi oturunca Bisiklet Bas kaydında (yalnız bas) tenor
+     * notalarının uyumu 0,43 → 0,57 çıkıp tenor "var" sayılıyordu; gücü ise basınkinin 0,37'si (gerçek çok partili
+     * kayıtlarda en zayıf parti en güçlünün ≥ 0,51'i: Bisiklet çalışma kayıtları, J'entends).
+     */
+    fun varolanPartiler(score: Score, uyum: Map<String, Double>, guc: Map<String, Double>): List<com.notauyumu.core.VoiceLine> {
+        val aday = score.lines.filter { (uyum[it.id] ?: 0.0) >= VAR }
+        val enGuclu = aday.maxOfOrNull { guc[it.id] ?: 0.0 } ?: 0.0
+        return aday.filter { (guc[it.id] ?: 0.0) >= GUC_ORANI * enGuclu }
+    }
+
+    /** [varolanPartiler]: var sayılan partinin gücünün en güçlü partininkine en küçük oranı. */
+    var GUC_ORANI = 0.45
 
     /** Kayıtta notada olmayan ses payı bu ve üstündeyse özette uyarı verilir. */
     var FARKLI_DUZENLEME = 0.12
@@ -327,6 +343,9 @@ object KayitAnalizi {
             val a = m[i - 1].label.toIntOrNull(); val b = m[i].label.toIntOrNull()
             if (a == null || b == null || b != a + 1) continue
             if (m[i].label in serbestEtiket || m[i - 1].label in serbestEtiket) continue
+            // G5 T7: kaydın son ölçüsünün sonu gözlenmez (tutulan ses kaydın sonuna, sönümüne dek sürer; Bisiklet çalışma
+            // kayıtları 77. ölçüde biter): temposu ölçülemez, sıçrama sayılmaz.
+            if (i == m.size - 1) continue
             val t0 = tempo(m[i - 1]) ?: continue; val t1 = tempo(m[i]) ?: continue
             val r = t1 / t0
             if (r > SICRAMA || r < 1 / SICRAMA) out += TempoDegisimi(m[i - 1].label, m[i].label, if (r > 1) "hızlanma" else "yavaşlama", r)
