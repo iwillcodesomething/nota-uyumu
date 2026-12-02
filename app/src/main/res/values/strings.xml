@@ -123,6 +123,7 @@
     <string name="gecikmeyi_olc">Gecikmeyi ölç</string>
     <string name="kulaklik_ipucu">Kablolu kulaklıkla mikrofon yalnız seni duyar; ölçüm daha doğru olur.</string>
     <string name="dinle">Dinle</string>
+    <string name="hazirlaniyor">Hazırlanıyor</string>
     <string name="soyle">Söyle</string>
     <string name="silme_baslik">Eser silinsin mi?</string>
     <string name="silme_metni">\"%1$s\" ve en iyi sonuçların bu telefondan silinir.</string>

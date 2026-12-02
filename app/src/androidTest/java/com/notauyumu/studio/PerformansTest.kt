@@ -61,20 +61,38 @@ class PerformansTest {
         return mi.totalPss / 1024 to ((rt.totalMemory() - rt.freeMemory()) / 1_048_576).toInt()
     }
 
-    /** Dinle'ye basıştan ses çıkışının ilerlemeye başladığı ana (ms). Ses aygıtı yoksa null. */
+    /**
+     * Dinle'ye basıştan ses çıkışının ilerlemeye başladığı ana (ms). Hazırlık sürüyorsa "Hazırlanıyor" beklemesi de
+     * dahil (oturum hazırlık bitince kendiliğinden başlar). Ses aygıtı yoksa null.
+     */
     private fun dinleGecikmesi(vm: AppViewModel): Long? {
         val t0 = System.nanoTime()
         ana { vm.startSession(Mode.LISTEN) }
-        val ilk = ana { vm.motor?.scoreTimeSec() }
+        var ilk: Double? = null
         var t1 = -1L
-        while (System.nanoTime() - t0 < 5_000_000_000L) {
+        while (System.nanoTime() - t0 < 8_000_000_000L) {
             val m = vm.motor
-            if (m != null && ilk != null && m.scoreTimeSec() != ilk) { t1 = System.nanoTime(); break }
+            if (m != null) {
+                val t = m.scoreTimeSec()
+                if (ilk == null) ilk = t else if (t != ilk) { t1 = System.nanoTime(); break }
+            }
             Thread.sleep(1)
         }
         return if (t1 < 0) null else (t1 - t0) / 1_000_000
     }
 
+    /** Eseri açar; eser ekranı görününce döner. */
+    private fun ac(vm: AppViewModel, giris: com.notauyumu.studio.data.PieceEntry) {
+        ana { vm.openPiece(giris) }
+        assertTrue("eser açılmadı", bekle(30_000) { vm.screen == Screen.Piece && vm.piece?.entry?.id == giris.id })
+    }
+
+    /**
+     * Görev 6 D6 (Ekrem'in tanımı): iki ölçüt ayrı raporlanır.
+     *  - Soğuk ilk basış: eser ekranı görünür görünmez Dinle (hazırlık bitmeden); hedef ≤ 1000 ms.
+     *  - Eser ekranı açıldıktan 2 sn sonra ilk basış (hazırlık arka planda bitmiş); hedef ≤ 300 ms.
+     * Her biri yeni bir görünüm modeliyle eseri yeniden açarak 3 kez; ortanca. İlk soğuk ölçüm süreçteki ilk basıştır.
+     */
     @Test fun uzunEserPaketDinleBellek() {
         val app = ctx.applicationContext as android.app.Application
         val lib = Library(ctx)
@@ -84,30 +102,37 @@ class PerformansTest {
         val giris = lib.importPackage(bayt).first()
         log("D6 paket açma (24 sayfa, ${bayt.size / 1024} KB): ${System.currentTimeMillis() - t} ms")
 
-        lateinit var vm: AppViewModel
-        ana { vm = AppViewModel(app) }
-        val t2 = System.currentTimeMillis()
-        ana { vm.openPiece(giris) }
-        assertTrue("eser açılmadı", bekle(30_000) { vm.screen == Screen.Piece && vm.piece?.entry?.id == giris.id })
-        log("D6 eser açma (24 sayfa): ${System.currentTimeMillis() - t2} ms")
-
-        val sureler = ArrayList<Long>()
-        repeat(3) {
-            val g = dinleGecikmesi(vm)
-            if (g != null) sureler += g
-            Thread.sleep(if (it == 0) 3000 else 500)
+        val soguk = ArrayList<Long>(); val sicak = ArrayList<Long>()
+        repeat(3) { tur ->
+            lateinit var vm: AppViewModel
+            ana { vm = AppViewModel(app) }
+            val t2 = System.currentTimeMillis()
+            ac(vm, giris)
+            if (tur == 0) log("D6 eser açma (24 sayfa): ${System.currentTimeMillis() - t2} ms")
+            dinleGecikmesi(vm)?.let { soguk += it }
+            Thread.sleep(if (tur == 0) 3000 else 500)
             assertTrue("çalma sırasında oturum düştü: ${ana { vm.message }}", ana { vm.screen == Screen.Practice })
-            if (it == 0) {
+            if (tur == 0) {
                 val (pss, yigin) = bellekMB()
                 log("D6 bellek, uzun eser çalarken: PSS $pss MB (önce $pss0), Java yığını $yigin MB (önce $yigin0)")
             }
             ana { vm.stopSession(abandon = true) }
+
+            lateinit var vm2: AppViewModel
+            ana { vm2 = AppViewModel(app) }
+            ac(vm2, giris)
+            Thread.sleep(2000)
+            dinleGecikmesi(vm2)?.let { sicak += it }
+            Thread.sleep(500)
+            ana { vm2.stopSession(abandon = true) }
         }
-        assumeTrue("ses çıkışı ilerlemedi (ses aygıtı yok)", sureler.size == 3)
-        val ortanca = sureler.sorted()[1]
-        log("D6 Dinle → ses (uzun eser): ${sureler.joinToString()} ms, ortanca $ortanca ms")
-        assertTrue("Dinle → ses $ortanca ms (hedef ≤ 300)", ortanca <= 300)
-        ana { vm.deletePiece(giris) }
+        assumeTrue("ses çıkışı ilerlemedi (ses aygıtı yok)", soguk.size == 3 && sicak.size == 3)
+        val sogukO = soguk.sorted()[1]; val sicakO = sicak.sorted()[1]
+        log("D6 Dinle → ses (uzun eser), soğuk ilk basış: ${soguk.joinToString()} ms, ortanca $sogukO ms (hedef ≤ 1000)")
+        log("D6 Dinle → ses (uzun eser), eser ekranından 2 sn sonra ilk basış: ${sicak.joinToString()} ms, ortanca $sicakO ms (hedef ≤ 300)")
+        assertTrue("soğuk ilk basış $sogukO ms (hedef ≤ 1000)", sogukO <= 1000)
+        assertTrue("2 sn sonra ilk basış $sicakO ms (hedef ≤ 300)", sicakO <= 300)
+        lib.delete(giris.id)
     }
 
     @Test fun ornekEserDinleGecikmesi() {
@@ -116,6 +141,7 @@ class PerformansTest {
         ana { vm = AppViewModel(app) }
         ana { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
         assertTrue(bekle(15_000) { vm.screen == Screen.Piece })
+        Thread.sleep(2000) // eser ekranı açıldıktan 2 sn sonra
         val sureler = (0 until 3).mapNotNull { dinleGecikmesi(vm).also { Thread.sleep(400); ana { vm.stopSession(abandon = true) } } }
         assumeTrue("ses çıkışı ilerlemedi (ses aygıtı yok)", sureler.size == 3)
         val ortanca = sureler.sorted()[1]

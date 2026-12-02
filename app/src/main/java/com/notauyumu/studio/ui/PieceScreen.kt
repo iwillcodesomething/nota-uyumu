@@ -1,5 +1,8 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -323,6 +326,13 @@ fun PieceScreen(vm: AppViewModel) {
                 Text(stringResource(R.string.kulaklik_ipucu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
             }
             Spacer(Modifier.height(8.dp))
+        }
+        // Görev 6 D6: Dinle'ye hazırlık bitmeden basıldıysa kısa bilgi; oturum hazır olunca kendiliğinden başlar
+        if (vm.hazirlaniyor) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Palette.Muted)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.hazirlaniyor), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {

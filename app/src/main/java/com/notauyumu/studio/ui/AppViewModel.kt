@@ -438,6 +438,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 range = 1..score.measures.size
                 screen = Screen.Piece
+                hazirla() // Görev 6 D6
             } catch (e: Exception) {
                 message = (e as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
             } finally {
@@ -459,6 +460,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun selectLine(id: String) {
         lineId = id
         piece?.let { library.setLastLine(it.entry.id, id) }
+        hazirla()
     }
 
     /** Görev 4 B: hangi tempo ve hızda çalındığı ("Kayıttaki tempo, %100" ya da "%80, 72 vuruş/dk"). */
@@ -480,7 +482,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Paketle birlikte gruba giden açıklama: dosyanın ne olduğu ve iki platformda nasıl açılacağı, adım adım. */
     private fun paylasimMetni(ad: String) = m(R.string.paket_paylasim_metni, ad)
 
-    fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p) }
+    fun updatePrefs(p: PracticePrefs) { prefs = p; library.savePrefs(p); if (screen == Screen.Piece) hazirla() }
 
     var gecikmeOlculuyor by mutableStateOf(false); private set
 
@@ -517,7 +519,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val n = piece?.score?.measures?.size ?: return
         val a = r.first.coerceIn(1, n); val b = r.last.coerceIn(a, n)
         range = a..b
+        hazirla()
     }
+
+    // ---------------------------------------------------------------- oynatma hazırlığı (Görev 6 D6)
+
+    /** Dinle'ye basıldığında hazırlık bitmemişse "Hazırlanıyor" gösterilir; ekran donmaz. */
+    var hazirlaniyor by mutableStateOf(false); private set
+    private var hazirlik: kotlinx.coroutines.Job? = null
+    /** Son hazırlanan Dinle düzeni ve anahtarı (eser, parti, ayarlar, aralık). */
+    @Volatile private var hazirDuzen: Pair<String, Duzen>? = null
+
+    private fun dinleAnahtari(p: LoadedPiece, line: String, pr: com.notauyumu.studio.data.PracticePrefs, r: IntRange) =
+        "${p.entry.id}|$line|$pr|$r"
+
+    /**
+     * Görev 6 D6: eser ekranı açılır açılmaz (ve parti, tempo, aralık değişince) oynatma hazırlığı arka planda yapılır:
+     * kayıtlar diskten okunur, gerekiyorsa perdesi korunarak esnetilir, Dinle düzeni kurulur, sentez kodu ısıtılır.
+     * Dinle'ye basıldığında yalnız ses başlatılır.
+     */
+    fun hazirla() {
+        val p = piece ?: return
+        val line = lineId ?: return
+        val pr = prefs; val r = range
+        hazirlik?.cancel()
+        hazirlik = viewModelScope.launch(Dispatchers.Default) {
+            runCatching {
+                val pct = pr.tempoPercent
+                val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
+                if (p.score.fromRecording && pr.backingGain > 0f) {
+                    val orig = p.backing ?: library.backing(p.entry.id)?.also { p.backing = it }
+                    if (orig != null && pct != 100 && p.stretched[pct] == null)
+                        p.stretched[pct] = BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+                }
+                kotlinx.coroutines.ensureActive()
+                if (partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null) p.partiEsnetilmis[pct] = partiler.map { b ->
+                    BackingTrack(com.notauyumu.core.TimeStretch.stretch(b.samples, b.sampleRate, pct / 100.0), b.sampleRate, b.lineId)
+                }
+                kotlinx.coroutines.ensureActive()
+                val d = duzenKur(p, line, Mode.LISTEN, speaker = false, pr, r) ?: return@runCatching
+                hazirDuzen = dinleAnahtari(p, line, pr, r) to d
+                // Sentez kodunu ısıt (ilk basışta sınıf yükleme ve derleme beklemesin); ses çıkmaz
+                val sr = com.notauyumu.core.SynthRenderer(PracticeEngine.OUT_RATE, d.arrangement, d.mix, d.backing, d.from, d.until, d.partiCal)
+                val buf = FloatArray(1024); repeat(8) { sr.render(buf) }
+            }
+        }
+    }
+
+    /** Bir oturumun çalma düzeni (eşliksiz hariç). */
+    private class Duzen(
+        val scaled: com.notauyumu.core.Score, val sLine: com.notauyumu.core.VoiceLine, val from: Double, val until: Double,
+        val arrangement: com.notauyumu.core.Arrangement, val tamDuzen: com.notauyumu.core.Arrangement, val mix: MixSettings,
+        val backing: BackingTrack?, val partiCal: List<BackingTrack>, val partiTum: List<BackingTrack>,
+    )
 
     // ---------------------------------------------------------------- oturum
 
@@ -538,6 +592,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // GOREV-6 D5: izin sonradan geri alındıysa (ayarlardan) mikrofon açılmaya çalışılmaz; ne yapılacağı söylenir
         if (m == Mode.SING && testMikrofonu == null && !mikrofonIzniVar()) { message = this@AppViewModel.m(R.string.mikrofon_izni_ayarlar); return }
         val yol = if (m == Mode.SING) secilenYol ?: soyleYolu() ?: return else null
+        // Görev 6 D6: hazırlık sürüyorsa "Hazırlanıyor" gösterilir, bitince oturum kendiliğinden başlar (ekran donmaz)
+        val h = hazirlik
+        if (h != null && h.isActive) {
+            if (hazirlaniyor) return
+            hazirlaniyor = true
+            viewModelScope.launch { h.join(); hazirlaniyor = false; if (screen == Screen.Piece) startSession(m, yol ?: secilenYol) }
+            return
+        }
         korist.calisildi(p.entry.id) // Görev 6 D1: kitaplıkta son çalışılan en üstte
         // Kayıt %100 dışında çalınacaksa önce perdesi korunarak esnetilir (bir kez; tempo başına saklanır)
         val wantsBacking = p.score.fromRecording && prefs.backingGain > 0f && (m == Mode.LISTEN || yol == SoyleYolu.KULAKLIK)
@@ -569,32 +631,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         beginSession(m, yol)
     }
 
-    /** Görev 5 T1: söylenen parti ve öbür partilerle hedef bilgili perde kararı (analiz hızında). */
-    private fun hedefliAkis(score: com.notauyumu.core.Score, line: com.notauyumu.core.VoiceLine) =
-        com.notauyumu.core.HedefliAkis(PracticeEngine.ANALYSIS_RATE, line, score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes })
-
-    private fun beginSession(m: Mode, yol: SoyleYolu?) {
-        val p = piece ?: return
-        val line = p.score.lines.firstOrNull { it.id == lineId } ?: return
-        stopEngine()
+    /** Oturumun çalma düzeni (Dinle ve kulaklıkla/hoparlörle söyleme); arka plan hazırlığı da bunu kullanır. */
+    private fun duzenKur(p: LoadedPiece, lineId: String, m: Mode, speaker: Boolean, prefs: PracticePrefs, range: IntRange): Duzen? {
+        val line = p.score.lines.firstOrNull { it.id == lineId } ?: return null
         val scaled = p.score.scaled(prefs.tempoPercent / 100.0)
         val sLine = scaled.lines.first { it.id == line.id }
         val from = scaled.measures[range.first - 1].startSec
         val until = scaled.measures[range.last - 1].endSec
-        if (m == Mode.SING && yol == SoyleYolu.ESLIKSIZ) {
-            // K-024: yalnız başlangıç notası (istenirse akor), sonra sessizlik; tempo ekranda görsel vuruşla verilir.
-            // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
-            val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
-            val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu,
-                hedefli = hedefliAkis(scaled, sLine))
-            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave),
-                esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
-                .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
-            return
-        }
         // Hoparlörden çalarken mikrofon kendi partini duyup "doğru söylüyorsun" sanmasın: kendi partin kapanır,
         // ön sayımda yalnızca başlangıç notası verilir. Kulaklıkta tam eşlik.
-        val speaker = m == Mode.SING && yol == SoyleYolu.HOPARLOR
         val mix = MixSettings(
             ownGain = when { m == Mode.LISTEN -> maxOf(prefs.ownGain, 0.6f); speaker -> 0f; else -> prefs.ownGain },
             othersGain = if (speaker) prefs.othersGain * 0.6f else prefs.othersGain,
@@ -621,6 +666,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val calinan = if (kayitliPartiler.isEmpty()) scaled else scaled.copy(lines = scaled.lines.map { l -> if (l.id != line.id && l.id in kayitliPartiler) l.copy(notes = emptyList()) else l })
         val arrangement = ArrangementBuilder.build(calinan, line.id, finalMix, from, until)
         val tamDuzen = if (calinan === scaled) arrangement else ArrangementBuilder.build(scaled, line.id, finalMix.copy(ownGain = 0f), from, until)
+        return Duzen(scaled, sLine, from, until, arrangement, tamDuzen, finalMix, backing, partiCal, partiTum)
+    }
+
+    /** Görev 5 T1: söylenen parti ve öbür partilerle hedef bilgili perde kararı (analiz hızında). */
+    private fun hedefliAkis(score: com.notauyumu.core.Score, line: com.notauyumu.core.VoiceLine) =
+        com.notauyumu.core.HedefliAkis(PracticeEngine.ANALYSIS_RATE, line, score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes })
+
+    private fun beginSession(m: Mode, yol: SoyleYolu?) {
+        val p = piece ?: return
+        val line = p.score.lines.firstOrNull { it.id == lineId } ?: return
+        stopEngine()
+        if (m == Mode.SING && yol == SoyleYolu.ESLIKSIZ) {
+            val scaled = p.score.scaled(prefs.tempoPercent / 100.0)
+            val sLine = scaled.lines.first { it.id == line.id }
+            val from = scaled.measures[range.first - 1].startSec
+            val until = scaled.measures[range.last - 1].endSec
+            // K-024: yalnız başlangıç notası (istenirse akor), sonra sessizlik; tempo ekranda görsel vuruşla verilir.
+            // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
+            val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
+            val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu,
+                hedefli = hedefliAkis(scaled, sLine))
+            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave),
+                esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
+                .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
+            return
+        }
+        val speaker = m == Mode.SING && yol == SoyleYolu.HOPARLOR
+        // Görev 6 D6: Dinle düzeni eser ekranında arka planda hazırlandıysa o kullanılır
+        val d = hazirDuzen?.takeIf { m == Mode.LISTEN && it.first == dinleAnahtari(p, line.id, prefs, range) }?.second
+            ?: duzenKur(p, line.id, m, speaker, prefs, range) ?: return
+        val arrangement = d.arrangement; val finalMix = d.mix; val backing = d.backing; val partiCal = d.partiCal; val partiTum = d.partiTum
+        val tamDuzen = d.tamDuzen
+        val scaled = d.scaled; val sLine = d.sLine; val from = d.from; val until = d.until
         // Hoparlörle söyleme: kalibrasyon + hedefi bilen değerlendirme (çalan olaylar eser zamanına çevrilir)
         val hoparlor = if (speaker) com.notauyumu.studio.audio.HoparlorAyari(sLine,
             tamDuzen.events.map { it.copy(startSec = it.startSec + tamDuzen.scoreOffsetSec) }, gercekKayit = partiCal.isNotEmpty()) else null
