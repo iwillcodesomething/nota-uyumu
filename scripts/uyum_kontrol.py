@@ -257,6 +257,10 @@ def surec():
             hata("surec", "PROGRESS.md DoD tablosu docs/olcumler/son.json ile tutarsız (python3 scripts/durum_tablosu.py çalıştır)")
     else:
         hata("surec", "PROGRESS.md'de otomatik DoD tablosu işaretleri ya da docs/olcumler/son.json yok")
+    # Görev 6 §0.1: başta etkin görevin tablosu, eski görevler Tamamlandı'da özet
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts/test_durum_tablosu.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("surec", "durum tablosu testi başarısız (scripts/test_durum_tablosu.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
     # Küçük ve sık commit (UYUM #41): tek commit'te 40'tan fazla dosya uyarı (birleştirme commit'leri hariç)
     if taban := os.environ.get("UYUM_ESKI"):
         for h in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD").split():

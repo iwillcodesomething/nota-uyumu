@@ -162,3 +162,8 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 
 - **Karar:** `@deneysel` etiketli Playwright testleri (deneysel hoparlör modu) zorunlu `build` işinden çıkarıldı, `deneysel` işinde (`DENEYSEL=1`, hata işi kırmaz) koşar. WebKit tekrar işi de aynı testleri 10 kez koşar.
 - **Gerekçe:** Bu testler WebKit'te 50 koşuda 3 kez kararsız düştü; kod K-024'ten beri kullanıcıya kapalı. Ürünün kullandığı yolların (kulaklıklı, eşliksiz, onay) testleri zorunlu işte kalır.
+
+## K-028 — Şarkı sözü okuma deneysel kalır (Ekrem, 02.12.2026)
+
+- **Karar:** PDF'ten şarkı sözü okuma (`SozOkuyucu`, Görev 5 T11, hece–nota eşleme %88,1) uygulamaya bağlanmaz, deneysel kalır. Doğruluk ≥ %95'e ulaşırsa yeniden değerlendirilir; karar yine Ekrem'de.
+- **Gerekçe:** Yanlış eşlenen hece melizma birimlerini (Scorer.birimler) bozar; koriste görünen puan değişir.
