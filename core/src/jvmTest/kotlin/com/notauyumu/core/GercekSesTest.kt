@@ -211,6 +211,7 @@ class GercekSesTest {
             System.getenv("TEPE_SAHIBI")?.let { com.notauyumu.core.align.ScoreAligner.tepeSahibi = it != "0" }
             System.getenv("CAPA_CEZA")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaCeza = it }
             System.getenv("CAPA_ORAN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaOran = it }
+            System.getenv("CAPA_PAY")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaPay = it }
         }
 
         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {

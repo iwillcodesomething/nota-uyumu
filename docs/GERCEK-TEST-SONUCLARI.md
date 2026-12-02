@@ -438,16 +438,16 @@ Sonuç: bütün kayıtlarda 93 → 20 sıçrama, J'entends 14 → 8. Notada göz
 
 ## Görev 6 A: tempo sıçraması ve tempo doğru verisi (T7, T9; 02.12.2026)
 
-Sayıların kaynağı: `docs/olcumler/g6-a.json`. Önce: G5 sonu (54cde5d), aynı önbellekler (`skor-g3j`, etkinlikler). Sonra: commit 56b6d89.
+Sayıların kaynağı: `docs/olcumler/g6-a.json`. Önce: G5 sonu (54cde5d), aynı önbellekler (`skor-g3j`, etkinlikler).
 
 **T7, hakem.** G5 sonundaki 20 sıçramanın her biri iki kanıtla incelendi. Birincisi doğru başlangıçlardan ölçü temposu: TempoGercekTest'in bağımsız bulduğu nota başlangıçları müzik zamanına karşı doğruyla uyduruldu. İkincisi görsel: perde-zaman spektrogramının üstüne kayıt zamanındaki notalar, ölçü sınırları ve doğru başlangıçlar çizildi (`TempoSicramaGorselTest`). Sınıflama `testdata-ozel/hakem/tempo-sicrama.json`'da (git dışı).
 
 | Sınıf | G5 sonu | Sonra |
 |---|---|---|
-| Hizalama hatası | 5 | 2 |
-| Gerçek müzikal değişim | 12 | 11 |
-| Notada olmayan bölüm | 3 | 2 |
-| Toplam | 20 | 15 |
+| Hizalama hatası | 5 | 3 |
+| Gerçek müzikal değişim | 12 | 12 |
+| Notada olmayan bölüm | 3 | 3 |
+| Toplam | 20 | 18 |
 
 - Gerçek müzikal değişim: notada işaretli 4 yer (Bisiklet 7. ölçü fermata, Kızılcıklar 23 fermata / 24 a tempo) ve kayıtta açıkça duyulan değişimler. Örnekler: Bisiklet Bas'ın son yavaşlaması (doğru başlangıçlarla oran 0,56), J'entends piyanolu kaydın 39→40'ı (1,63) ve 74→75'i (0,70), Kızılcık Soprano'nun 22'deki rit. öncesi yavaşlaması (0,64), J'entends soprano-tenor kaydında 95. ölçünün uzatılması.
 - Notada olmayan bölüm: kaydın eşlendiği partilerin o ölçülerde notası yok (J'entends Alto-Bas girişi ve araları, Kızılcık Alto girişi). Ölçü sınırı orada gözlenemiyor.
@@ -456,25 +456,26 @@ Sayıların kaynağı: `docs/olcumler/g6-a.json`. Önce: G5 sonu (54cde5d), ayn�
 **T7, düzeltmeler** (çapa seçimi, `ScoreAligner.refineOnsets`):
 1. Tepe sahibi: başka bir notanın (aynı perde ya da bir oktav pes) beklenen başlangıcına daha yakın tepe çapa olmaz. 5 → 4.
 2. Oktav sızıntısı: bir oktav pesteki perdede de aynı karede tepe varsa ve notada o perdede yakında başka bir nota başlıyorsa, tepe onundur. J'entends piyanolu kayıtta 4. ölçü başındaki B3'ün çapası yarım vuruş önceki B2'nin başlangıcına oturuyordu (3→4, oran 0,60; doğru veriyle 1,00). 4 → 3.
-3. Yumuşak tempo zinciri: çapa zinciri, her çapanın önceki iki çapanın tempo doğrusundan 50 ms artı aralığın %25'i kadar cezasız sapmasına izin verir; fazlası cezalıdır. Kademeli rit. ve accel. cezasız kalır. Tek başına sapan çapa düşer. Kalıcı tempo değişimi (fermata, yeni tempo) yalnız bir ceza doğurduğu için korunur. J'entends Alto-Bas 27→28'de iki çapa bir önceki sekizliğin başlangıcına oturmuştu; 28. ölçü başı 38,88 → 39,19 sn (doğru veriyle ≈ 39,18). 3 → 2.
+3. Yumuşak tempo zinciri (denendi, varsayılan kapalı): çapa, önceki iki çapanın tempo doğrusundan 50 ms artı aralığın %25'i kadar cezasız sapar; fazlası cezalı. J'entends Alto-Bas 27→28'i düzeltti (3 → 2) ama amatör söyleyişte doğru çapaları da düşürdü: Kızılcık Bas haksız ceza %9,9 → %12,8, puan 79,6 → 77,2; Kızılcık Alto başlangıç %95'i 117 → 136 ms. Daha geniş izinle (0,25 sn + %50) kazanç da kayboldu. `ScoreAligner.capaCeza = 0` ile kapalı; kod ve ölçüm duruyor.
 
-Formu bilinmeyen eserde baş ve son "ekleme" durumları ile bölüm sınırında cezalı sapma G5'te eklenmişti; bu görevde kalan sıçramaların hiçbiri onlarla ilgili çıkmadı.
+Formu bilinmeyen eserde baş ve son "ekleme" durumları ile bölüm sınırında cezalı sapma G5'te eklenmişti; kalan sıçramaların hiçbiri onlarla ilgili çıkmadı.
 
-Değişmemesi gereken ölçütler: ölçü yolu örtüşmesi en düşük %98,5 → %98,5. Hizalama güveni: yanlış hizalanıp güvenilir sayılan %0,80 → %0,66, kapsama %89,4 → %89,0. Çapraz doğrulamada yanlış-güvenilir %0,86 → %0,92 (tolerans 0,2 içinde, hedef ≤ %1), kapsama %88,9 → %88,9. Bisiklet Bas puanı 99,9 → 100,0, haksız ceza %0. Kayıt hızı ±%1 içinde.
+Değişmemesi gereken ölçütler (önce → sonra): ölçü yolu örtüşmesi en düşük %98,5 → %98,5. Hizalama güveni: yanlış-güvenilir %0,80 → %0,81, kapsama %89,4 → %89,6; çapraz doğrulamada yanlış-güvenilir %0,86 → %0,86, kapsama %88,9 → %88,3. Doğrulanmış notalarda puan: Bisiklet Bas 100,0 → 100,0, Kızılcık Alto 94,9 → 95,0, Soprano 87,9 → 87,6, Bas 79,8 → 79,6. Haksız ceza (±25): Bisiklet %0 → %0, Kızılcık Alto %2,2 → %1,8, Soprano %7,5 → %8,4, Bas %9,4 → %9,9 (tolerans 0,5 sınırında). Kayıt hızı ±%1 içinde.
 
-**ENGEL (T7, hizalama hatası 0):** Kızılcık Bas'ta 17→18 ve 20→21 kaldı. Bu kayıtta öbür partiler arka planda, bu ölçülerde doğru başlangıç 1–2 nota. Görselde 17. ölçünün Bb2'si 142 çeyrek/dk civarında, ardından gelen B2'ler kısa söyleniyor. Sıçramanın bir kısmı söyleyiş olabilir ama doğrulanamadı, bu yüzden hizalama hatası sayıldı. 20. ölçünün başı doğru veriye göre 216 ms erken.
+**ENGEL (T7, hizalama hatası 0):** 3 kaldı. J'entends Alto-Bas 27→28: 28. ölçünün ilk iki çapası bir önceki sekizliğin başlangıcına oturuyor, ölçü sınırı 0,3 sn erken; düzelten yumuşak zincir puanı gerilettiği için kapalı. Kızılcık Bas 17→18 ve 20→21: kayıtta öbür partiler arka planda, bu ölçülerde doğru başlangıç 1–2 nota. Görselde 17. ölçünün Bb2'si 142 çeyrek/dk civarında, ardından gelen B2'ler kısa söyleniyor; sıçramanın bir kısmı söyleyiş olabilir ama doğrulanamadı, bu yüzden hizalama hatası sayıldı. 20. ölçünün başı doğru veriye göre 216 ms erken.
 
-**T9, doğru veri.** Bisiklet'in Alto, Mezzo ve Soprano çalışma kayıtları aynı icranın farklı karışımları: süreleri aynı (137,89 sn), zarf korelasyonunda kayma 0 ms. Bir notanın doğru başlangıcı birden çok karışımda bulunduysa karşılaştırılıyor. 50 ms içinde uyuşursa ortancası alınıyor, uyuşmazsa nota hepsinden çıkarılıyor. Yalnız bir karışımda bulunan doğru başlangıç öbürlerine de yazılıyor. Ortak 42 notada fark ortancası 11 ms, %95'i 43 ms. 15 nota çelişkili çıktı ve atıldı. Doğru başlangıç sayısı: Alto 132 → 302, Mezzo 106 → 302, Soprano 150 → 303. 150'den az doğru başlangıcı olan kayıt 4 → 2.
+**T9, doğru veri.** Bisiklet'in Alto, Mezzo ve Soprano çalışma kayıtları aynı icranın farklı karışımları: süreleri aynı (137,89 sn), zarf korelasyonunda kayma 0 ms. Bir notanın doğru başlangıcı birden çok karışımda bulunduysa karşılaştırılıyor. 50 ms içinde uyuşursa ortancası alınıyor, uyuşmazsa nota hepsinden çıkarılıyor. Yalnız bir karışımda bulunan doğru başlangıç öbürlerine de yazılıyor. Ortak 43 notada fark ortancası 11 ms, %95'i 43 ms; 20 nota çelişkili çıktı ve atıldı. Doğru başlangıç sayısı: Alto 132 → 294, Mezzo 106 → 294, Soprano 152 → 295. 150'den az doğru başlangıcı olan kayıt 4 → 2.
 
 | Grup | n | Ortanca | %95 | Kaçırma |
 |---|---|---|---|---|
 | Tek parti, G5 sonu | 1098 | 24,2 ms [22,1–26,6] | 150,3 ms [124,9–172,2] | %1,27 |
-| Tek parti, sonra | 1099 | 24,0 ms [21,8–26,7] | 139,2 ms [121,6–158,0] | %1,36 |
+| Tek parti, sonra | 1101 | 23,7 ms [21,8–25,9] | 155,3 ms [130,9–178,4] | %1,27 |
 | Tutti, G5 sonu | 920 | 12,6 ms [10,6–14,6] | 211,4 ms [170,3–280,2] | %3,59 |
-| Tutti, sonra (aynı veri) | 924 | 13,5 ms [12,2–15,9] | 210,6 ms [169,1–310,3] | %3,79 |
-| Tutti, sonra (çapraz doğrulanmış veri) | 1443 | 22,4 ms [20,6–25,2] | 235,1 ms [209,1–261,0] | %3,40 |
+| Tutti, sonra (aynı veri yöntemi) | 923 | 12,6 ms [10,8–14,4] | 219,0 ms [174,8–280,2] | %3,68 |
+| Tutti, sonra (çapraz doğrulanmış veri) | 1416 | 20,7 ms [18,0–22,5] | 228,2 ms [196,1–264,3] | %3,53 |
 
-- Tuttide başlangıç için iki yeni yöntem denendi, ikisi de geri alındı. (1) Aynı anda başlayan partilerin başlangıç olasılıklarını toplayıp toplamın tepesini almak: tutti %95 214,0 ms, kaçırma %4,02. (2) Partilerin düzeltmeleri 80 ms'den çok ayrışırsa o anda çapa kurmamak: tutti %95 229,2 ms, kaçırma %4,62.
-- **ENGEL (T9):** tek partide ortanca ve kaçırma hedefin içinde; %95 139,2 ms ama güven aralığının üst ucu 158 ms (belirsiz). Tuttide %95 ve kaçırma tutmuyor. Büyük hatalar (> 150 ms) Bisiklet çalışma karışımlarında 33–44, J'entends piyanolu kayıtta 36, Kızılcık Bas'ta 17. Kalan 2 kayıttan Bisiklet Bas'ta yalnız 126 nota var, 150 başlangıç bu kayıtta olanaksız. Kızılcık Bas'ta 410 notadan 134'ü doğrulanabildi (arka planda öbür partiler).
+- Tek parti %95'teki 150,3 → 155,3 ms artış tolerans (10 ms) ve güven aralığı içinde; tepe kurallarından geliyor.
+- Tuttide başlangıç için iki yeni yöntem denendi, ikisi de geri alındı. (1) Aynı anda başlayan partilerin başlangıç olasılıklarını toplayıp toplamın tepesini almak: tutti %95 214,0 ms, kaçırma %4,02. (2) Partilerin düzeltmeleri 80 ms'den çok ayrışırsa o anda çapa kurmamak: tutti %95 229,2 ms, kaçırma %4,62. Yumuşak tempo zinciri tek partide %95'i 139,2 ms'ye indirdi, tuttiyi değiştirmedi (210,6 ms); T7'deki puan gerilemesi yüzünden kapalı.
+- **ENGEL (T9):** tek partide ortanca ve kaçırma hedefin içinde, %95'in güven aralığı 150'nin iki yanında (belirsiz). Tuttide %95 ve kaçırma tutmuyor. Büyük hatalar (> 150 ms, d3 ölçümü) Bisiklet çalışma karışımlarında 33–44, J'entends piyanolu kayıtta 36, Kızılcık Bas'ta 17. Kalan 2 kayıttan Bisiklet Bas'ta yalnız 126 nota var, 150 başlangıç bu kayıtta olanaksız. Kızılcık Bas'ta 410 notadan 134'ü doğrulanabildi (arka planda öbür partiler).
 
 **T11** bu görevde yapılmadı (görev belgesinde "vakit kalırsa").

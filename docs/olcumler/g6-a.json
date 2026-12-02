@@ -1,5 +1,5 @@
 {
- "aciklama": "Görev 6 A (T7, T9). Önce: G5 sonu kodu (54cde5d), aynı önbellekler (skor-g3j, act). Ara adımlar: d1 tepe sahibi, d2 + oktav sızıntısı, d3 + yumuşak tempo çapa zinciri (commit 56b6d89). T9 denemeleri tempo-only. Hakem: testdata-ozel/hakem/tempo-sicrama.json (git dışı).",
+ "aciklama": "Görev 6 A (T7, T9). Önce: G5 sonu kodu (54cde5d), aynı önbellekler (skor-g3j, act). Ara adımlar: d1 tepe sahibi, d2 + oktav sızıntısı, d3 + yumuşak tempo çapa zinciri (56b6d89; Kızılcık puanını gerilettiği için varsayılan kapatıldı). Sonra = d2 kodu (capaCeza 0) + doğru başlangıç çapraz doğrulaması (d7). T9 denemeleri tempo-only. Hakem: testdata-ozel/hakem/tempo-sicrama.json (git dışı).",
  "T7": {
   "once": {
    "tempo_sicrama_tum": {
@@ -269,7 +269,7 @@
     }
    }
   },
-  "sonra_d3": {
+  "d3_yumusak_zincir_kapatildi": {
    "tempo_sicrama_tum": {
     "deger": 15,
     "kayitlar": {
@@ -351,7 +351,94 @@
     }
    }
   },
-  "koruma": {
+  "sonra": {
+   "tempo_sicrama_tum": {
+    "deger": 18,
+    "kayitlar": {
+     "Bisiklet_Alto_C_al_s_ma.wav": 0,
+     "Bisiklet_Bass_yeni.wav": 4,
+     "Bisiklet_Mezzo_C_al_s_ma.wav": 1,
+     "Bisiklet_Soprano_C_al_s_ma.wav": 1,
+     "J_etends_le_moulin_-_Alto_Bas.m4a": 3,
+     "Jentends_le_moulin_soprano-tenor.m4a": 1,
+     "K_z_lc_k_-_Alto.m4a": 1,
+     "K_z_lc_k_-_Soprano.m4a": 2,
+     "K_z_lc_klar_Bass_F_rat.mp3": 3,
+     "jentends_le_moulin.mp3": 2
+    }
+   },
+   "tempo_sicrama_hizalama_hatasi": {
+    "deger": 3,
+    "kayitlar": {
+     "J_etends_le_moulin_-_Alto_Bas.m4a": [
+      "27→28 ×0.61"
+     ],
+     "K_z_lc_klar_Bass_F_rat.mp3": [
+      "17→18 ×0.64",
+      "20→21 ×0.59"
+     ]
+    }
+   },
+   "tempo_sicrama_muzikal": {
+    "deger": 12,
+    "kayitlar": {
+     "Bisiklet_Bass_yeni.wav": [
+      "7→8 ×2.19",
+      "38→39 ×1.74",
+      "39→40 ×0.58",
+      "73→74 ×0.43"
+     ],
+     "Bisiklet_Mezzo_C_al_s_ma.wav": [
+      "7→8 ×2.51"
+     ],
+     "Bisiklet_Soprano_C_al_s_ma.wav": [
+      "30→31 ×1.43"
+     ],
+     "Jentends_le_moulin_soprano-tenor.m4a": [
+      "94→95 ×0.47"
+     ],
+     "K_z_lc_k_-_Soprano.m4a": [
+      "20→21 ×0.71",
+      "23→24 ×2.15"
+     ],
+     "K_z_lc_klar_Bass_F_rat.mp3": [
+      "23→24 ×0.62"
+     ],
+     "jentends_le_moulin.mp3": [
+      "39→40 ×1.43",
+      "74→75 ×0.69"
+     ]
+    }
+   },
+   "tempo_sicrama_notada_yok": {
+    "deger": 3,
+    "kayitlar": {
+     "J_etends_le_moulin_-_Alto_Bas.m4a": [
+      "4→5 ×1.51",
+      "30→31 ×1.62"
+     ],
+     "K_z_lc_k_-_Alto.m4a": [
+      "5→6 ×1.54"
+     ]
+    }
+   },
+   "yol_ortusme_en_dusuk": {
+    "deger": 98.5,
+    "kayitlar": {
+     "Bisiklet_Alto_C_al_s_ma.wav": 100,
+     "Bisiklet_Bass_yeni.wav": 100,
+     "Bisiklet_Mezzo_C_al_s_ma.wav": 100,
+     "Bisiklet_Soprano_C_al_s_ma.wav": 100,
+     "J_etends_le_moulin_-_Alto_Bas.m4a": 100,
+     "Jentends_le_moulin_soprano-tenor.m4a": 100,
+     "K_z_lc_k_-_Alto.m4a": 100,
+     "K_z_lc_k_-_Soprano.m4a": 100,
+     "K_z_lc_klar_Bass_F_rat.mp3": 98.5,
+     "jentends_le_moulin.mp3": 100
+    }
+   }
+  },
+  "koruma_sonra": {
    "yol_ortusme_en_dusuk": {
     "once": 98.5,
     "sonra": 98.5
@@ -359,29 +446,56 @@
    "hizalama_guveni": {
     "yanlis_guvenilir_yuzde": {
      "once": 0.8,
-     "sonra": 0.66
+     "sonra": 0.81
     },
     "kapsama_yuzde": {
      "once": 89.42,
-     "sonra": 89.01
+     "sonra": 89.56
     },
     "capraz_yanlis_guvenilir_yuzde": {
      "once": 0.86,
-     "sonra": 0.92
+     "sonra": 0.86
     },
     "capraz_kapsama_yuzde": {
      "once": 88.87,
-     "sonra": 88.87
-    },
-    "esik": 0.815
+     "sonra": 88.32
+    }
    },
-   "bisiklet_bas_puan_dogrulanmis": {
-    "once": 99.9,
-    "sonra": 100.0
+   "puan_dogrulanmis": {
+    "Bisiklet_Bass_yeni.wav": [
+     100.0,
+     100.0
+    ],
+    "K_z_lc_k_-_Alto.m4a": [
+     94.9,
+     95.0
+    ],
+    "K_z_lc_k_-_Soprano.m4a": [
+     87.9,
+     87.6
+    ],
+    "K_z_lc_klar_Bass_F_rat.mp3": [
+     79.8,
+     79.6
+    ]
    },
-   "bisiklet_bas_haksiz_ceza_yuzde": {
-    "once": 0.0,
-    "sonra": 0.0
+   "haksiz_ceza_25_yuzde": {
+    "Bisiklet_Bass_yeni.wav": [
+     0.0,
+     0.0
+    ],
+    "K_z_lc_k_-_Alto.m4a": [
+     2.2,
+     1.8
+    ],
+    "K_z_lc_k_-_Soprano.m4a": [
+     7.5,
+     8.4
+    ],
+    "K_z_lc_klar_Bass_F_rat.mp3": [
+     9.4,
+     9.9
+    ]
    },
    "kayit_hizi_sarki_orani": {
     "K_z_lc_klar_Bass_F_rat.mp3": 1.0031,
@@ -389,19 +503,67 @@
     "hedef": "±%1"
    }
   },
+  "yumusak_zincir_geri_alindi": {
+   "sicrama_hizalama": {
+    "d2": 3,
+    "d3": 2
+   },
+   "haksiz_ceza_25_yuzde": {
+    "K_z_lc_k_-_Soprano.m4a": [
+     8.4,
+     9.0
+    ],
+    "K_z_lc_klar_Bass_F_rat.mp3": [
+     9.9,
+     12.8
+    ]
+   },
+   "puan_dogrulanmis": {
+    "K_z_lc_k_-_Soprano.m4a": [
+     87.6,
+     86.7
+    ],
+    "K_z_lc_klar_Bass_F_rat.mp3": [
+     79.6,
+     77.2
+    ]
+   },
+   "kizilcik_alto_tempo_p95_ms": [
+    117,
+    136
+   ],
+   "genis_ayar_pay_025_oran_05": {
+    "sicrama_hizalama": 4,
+    "tek_p95": 155.3,
+    "K_z_lc_klar_Bass_F_rat.mp3_haksiz": 10.2
+   },
+   "karar": "varsayılan kapalı (ScoreAligner.capaCeza = 0); amatör söyleyişte doğru çapaları da düşürüyor"
+  },
   "engel": {
    "kalan_hizalama": {
+    "J_etends_le_moulin_-_Alto_Bas.m4a": [
+     "27→28"
+    ],
     "K_z_lc_klar_Bass_F_rat.mp3": [
      "17→18",
      "20→21"
     ]
    },
    "denemeler": [
-    "tepe sahibi (beklenen başlangıca yakınlık): 5 → 4",
+    "tepe sahibi: 5 → 4",
     "oktav sızıntısı: 4 → 3",
-    "yumuşak tempo çapa zinciri: 3 → 2"
+    "yumuşak tempo çapa zinciri: 3 → 2, Kızılcık puanını gerilettiği için kapatıldı"
    ],
    "kanit": {
+    "27→28": {
+     "dogru_tempo_28": 97.8,
+     "dogru_n": [
+      1,
+      3
+     ],
+     "uyg_oran": 0.61,
+     "capa_hatasi_sn": 0.3
+    },
     "17→18": {
      "dogru_oran": 0.75,
      "dogru_n": [
@@ -418,8 +580,7 @@
      "uyg_oran": 0.59,
      "olcu_20_bas_hata_ms": 216
     }
-   },
-   "not": "Kayıtta öbür partiler arka planda; 17 ve 20'de doğru başlangıç az. Görselde 17'nin Bb2'si 142 çeyrek/dk civarında, B2'ler kısa söyleniyor: sıçramanın bir kısmı söyleyiş olabilir, doğrulanamadığı için hizalama hatası sayıldı."
+   }
   }
  },
  "T9": {
@@ -639,7 +800,7 @@
     ]
    }
   },
-  "sonra_d3_capraz": {
+  "d3_capraz": {
    "tek": {
     "n": 1099,
     "medyan": 24.0,
@@ -720,6 +881,87 @@
     }
    }
   },
+  "sonra": {
+   "tek": {
+    "n": 1101,
+    "medyan": 23.7,
+    "medyanGA": [
+     21.8,
+     25.9
+    ],
+    "p95": 155.3,
+    "p95GA": [
+     130.9,
+     178.4
+    ],
+    "kacirma": 1.27
+   },
+   "tutti": {
+    "n": 1416,
+    "medyan": 20.7,
+    "medyanGA": [
+     18.0,
+     22.5
+    ],
+    "p95": 228.2,
+    "p95GA": [
+     196.1,
+     264.3
+    ],
+    "kacirma": 3.53
+   },
+   "dogru_baslangic": {
+    "Bisiklet_Alto_C_al_s_ma.wav": [
+     294,
+     688
+    ],
+    "Bisiklet_Bass_yeni.wav": [
+     71,
+     126
+    ],
+    "Bisiklet_Mezzo_C_al_s_ma.wav": [
+     294,
+     688
+    ],
+    "Bisiklet_Soprano_C_al_s_ma.wav": [
+     295,
+     688
+    ],
+    "J_etends_le_moulin_-_Alto_Bas.m4a": [
+     254,
+     618
+    ],
+    "Jentends_le_moulin_soprano-tenor.m4a": [
+     229,
+     296
+    ],
+    "K_z_lc_k_-_Alto.m4a": [
+     169,
+     300
+    ],
+    "K_z_lc_k_-_Soprano.m4a": [
+     244,
+     398
+    ],
+    "K_z_lc_klar_Bass_F_rat.mp3": [
+     134,
+     410
+    ],
+    "jentends_le_moulin.mp3": [
+     533,
+     1273
+    ]
+   },
+   "capraz": {
+    "Bisiklet_Alto_C_al_s_ma.wav+Bisiklet_Mezzo_C_al_s_ma.wav+Bisiklet_Soprano_C_al_s_ma.wav": {
+     "uyusan": 43,
+     "celisen": 20,
+     "tasinan": 536,
+     "farkMedyanMs": 11.1,
+     "farkP95Ms": 42.9
+    }
+   }
+  },
   "denemeler": {
    "ortak_kanit_toplam_egri": {
     "tek_p95": 142.4,
@@ -737,7 +979,7 @@
     "tek_p95": 139.2,
     "tutti_p95": 210.6,
     "tutti_kacirma": 3.79,
-    "karar": "tutuldu (T7)"
+    "karar": "kapatıldı (T7, puan gerilemesi)"
    }
   },
   "az_dogru_veri": {
@@ -745,7 +987,7 @@
    "sonra": 2,
    "kalan": {
     "Bisiklet_Bass_yeni.wav": [
-     72,
+     71,
      126
     ],
     "K_z_lc_klar_Bass_F_rat.mp3": [
@@ -753,34 +995,7 @@
      410
     ]
    },
-   "not": "Bisiklet Bas kaydında yalnız 126 nota var: 150 başlangıç bu kayıtta yapısal olarak olanaksız."
-  },
-  "buyuk_hata_dagilimi_sonra": {
-   "Bisiklet_Alto_C_al_s_ma.wav": {
-    "n": 302,
-    "gt150": 39,
-    "gt300": 11
-   },
-   "Bisiklet_Mezzo_C_al_s_ma.wav": {
-    "n": 302,
-    "gt150": 44,
-    "gt300": 12
-   },
-   "Bisiklet_Soprano_C_al_s_ma.wav": {
-    "n": 303,
-    "gt150": 33,
-    "gt300": 9
-   },
-   "jentends_le_moulin.mp3": {
-    "n": 536,
-    "gt150": 36,
-    "gt300": 17
-   },
-   "K_z_lc_klar_Bass_F_rat.mp3": {
-    "n": 134,
-    "gt150": 17,
-    "gt300": 10
-   }
+   "not": "Bisiklet Bas kaydında yalnız 126 nota var: 150 başlangıç bu kayıtta olanaksız."
   },
   "capraz_karisim_kaymasi_ms": {
    "Bisiklet_Mezzo_C_al_s_ma.wav": 0,

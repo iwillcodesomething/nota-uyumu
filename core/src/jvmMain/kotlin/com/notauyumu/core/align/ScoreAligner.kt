@@ -745,8 +745,10 @@ object ScoreAligner {
      * doğurur ve düşer; kalıcı tempo değişimi (fermata, yeni tempo) tek ceza doğurur, çapalar korunur. Kök neden (J'entends
      * Alto-Bas 27→28, ×0,61): 28. ölçünün ilk iki çapası bir önceki sekizliğin başlangıcına oturmuş, ölçü sınırı 0,3 sn erken.
      * Önceki çapa en çok [CAPA_KOMSU] aday geride aranır. 0: eski en uzun artan zincir.
+     * Varsayılan kapalı (G6 ölçümü, docs/olcumler/g6-a.json): 27→28'i düzeltiyor ama amatör söyleyişte doğru çapaları da
+     * düşürüyor; Kızılcık Bas haksız ceza %9,9 → %12,8, puan 79,6 → 77,2.
      */
-    @JvmStatic var capaCeza = 1.0
+    @JvmStatic var capaCeza = 0.0
     @JvmStatic var capaPay = 0.05
     @JvmStatic var capaOran = 0.25
     private const val CAPA_KOMSU = 16
