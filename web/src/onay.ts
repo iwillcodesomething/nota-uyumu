@@ -35,7 +35,7 @@ export function onayGeriAl() {
 export function onayIste(gizlilikAc: () => void): Promise<boolean> {
   if (onayVar()) return Promise.resolve(true)
   if (bekleyen) return bekleyen
-  bekleyen = new Promise<boolean>((coz) => {
+  const bu: Promise<boolean> = new Promise<boolean>((coz) => {
     const d = document.createElement('dialog')
     d.id = 'onay'
     d.className = 'onay'
@@ -47,8 +47,12 @@ export function onayIste(gizlilikAc: () => void): Promise<boolean> {
       <p><a href="#" class="dugme yalin" style="padding:0" id="onay-gizlilik">${M.onay.gizlilikOku}</a></p>
       <button class="dugme birincil tam" id="onay-tamam" autofocus>${M.onay.dugme}</button>`
     let sonuc = false
+    // Pencere kapandığı anda sonuçlanır: Escape'te pencere hemen kapanır ama 'close' olayı sonraki görevde gelir; o
+    // arada başlayan işlem (ör. dosya seçimi) bu sorunun "hayır"ına takılmasın, kendi sorusunu açsın (Görev 5 T12).
+    let bitti = false
+    const bitir = () => { if (bitti) return; bitti = true; if (bekleyen === bu) bekleyen = null; coz(sonuc) }
     d.querySelector('#onay-gizlilik')!.addEventListener('click', (e) => { e.preventDefault(); gizlilikAc() })
-    d.querySelector('#onay-tamam')!.addEventListener('click', () => { onayKaydet(); sonuc = true; d.close() })
+    d.querySelector('#onay-tamam')!.addEventListener('click', () => { onayKaydet(); sonuc = true; d.close(); bitir() })
     // Odak pencerede kalır: Tab ve Shift+Tab bağlantı ile düğme arasında döner
     d.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return
@@ -57,10 +61,12 @@ export function onayIste(gizlilikAc: () => void): Promise<boolean> {
       if (e.shiftKey && (document.activeElement === ilk || !d.contains(document.activeElement))) { e.preventDefault(); son.focus() }
       else if (!e.shiftKey && (document.activeElement === son || !d.contains(document.activeElement))) { e.preventDefault(); ilk.focus() }
     })
-    d.addEventListener('close', () => { d.remove(); bekleyen = null; coz(sonuc) })
+    d.addEventListener('cancel', () => bitir()) // Escape: pencere bu olaydan hemen sonra kapanır (engellenmiyor)
+    d.addEventListener('close', () => { d.remove(); bitir() })
     document.body.appendChild(d)
     d.showModal()
     d.querySelector<HTMLElement>('#onay-tamam')!.focus()
   })
-  return bekleyen
+  bekleyen = bu
+  return bu
 }
