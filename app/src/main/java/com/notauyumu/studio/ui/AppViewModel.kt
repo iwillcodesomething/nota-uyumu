@@ -543,28 +543,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val line = lineId ?: return
         val pr = prefs; val r = range
         hazirlik?.cancel()
+        val duzenHazir = kotlinx.coroutines.CompletableDeferred<Unit>()
+        dinleHazir = duzenHazir
         hazirlik = viewModelScope.launch(Dispatchers.Default) {
-            runCatching {
-                val pct = pr.tempoPercent
-                val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
-                if (p.score.fromRecording && pr.backingGain > 0f) {
-                    val orig = p.backing ?: library.backing(p.entry.id)?.also { p.backing = it }
-                    if (orig != null && pct != 100 && p.stretched[pct] == null)
-                        p.stretched[pct] = BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+            val t0 = System.nanoTime()
+            fun ms(t: Long) = (System.nanoTime() - t) / 1_000_000
+            try {
+                runCatching {
+                    val pct = pr.tempoPercent
+                    val partiler = p.partiKayitlari ?: library.partRecordings(p.entry.id).also { p.partiKayitlari = it }
+                    if (p.score.fromRecording && pr.backingGain > 0f) {
+                        val orig = p.backing ?: library.backing(p.entry.id)?.also { p.backing = it }
+                        if (orig != null && pct != 100 && p.stretched[pct] == null)
+                            p.stretched[pct] = BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
+                    }
+                    kotlinx.coroutines.yield()
+                    if (partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null) p.partiEsnetilmis[pct] = partiler.map { b ->
+                        BackingTrack(com.notauyumu.core.TimeStretch.stretch(b.samples, b.sampleRate, pct / 100.0), b.sampleRate, b.lineId)
+                    }
+                    val kayitMs = ms(t0)
+                    kotlinx.coroutines.yield()
+                    val t1 = System.nanoTime()
+                    val d = duzenKur(p, line, Mode.LISTEN, speaker = false, pr, r) ?: return@runCatching
+                    hazirDuzen = dinleAnahtari(p, line, pr, r) to d
+                    val duzenMs = ms(t1)
+                    duzenHazir.complete(Unit) // Dinle artık başlayabilir; ısıtma arkadan sürer
+                    // Sentez kodunu ısıt (ilk basışta sınıf yükleme ve derleme beklemesin); ses çıkmaz
+                    val t2 = System.nanoTime()
+                    val sr = com.notauyumu.core.SynthRenderer(PracticeEngine.OUT_RATE, d.arrangement, d.mix, d.backing, d.from, d.until, d.partiCal)
+                    val buf = FloatArray(1024); repeat(8) { sr.render(buf) }
+                    sonHazirlik = "kayitlar=${kayitMs} ms duzen=${duzenMs} ms isitma=${ms(t2)} ms toplam=${ms(t0)} ms"
                 }
-                kotlinx.coroutines.yield()
-                if (partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null) p.partiEsnetilmis[pct] = partiler.map { b ->
-                    BackingTrack(com.notauyumu.core.TimeStretch.stretch(b.samples, b.sampleRate, pct / 100.0), b.sampleRate, b.lineId)
-                }
-                kotlinx.coroutines.yield()
-                val d = duzenKur(p, line, Mode.LISTEN, speaker = false, pr, r) ?: return@runCatching
-                hazirDuzen = dinleAnahtari(p, line, pr, r) to d
-                // Sentez kodunu ısıt (ilk basışta sınıf yükleme ve derleme beklemesin); ses çıkmaz
-                val sr = com.notauyumu.core.SynthRenderer(PracticeEngine.OUT_RATE, d.arrangement, d.mix, d.backing, d.from, d.until, d.partiCal)
-                val buf = FloatArray(1024); repeat(8) { sr.render(buf) }
-            }
+            } finally { duzenHazir.complete(Unit) }
         }
     }
+
+    /** Dinle düzeni hazır olunca tamamlanır (ısıtma beklenmez). */
+    private var dinleHazir: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    /** Son hazırlığın adım süreleri (performans testi ve sorun raporu için). */
+    @Volatile var sonHazirlik: String? = null; private set
 
     /** Bir oturumun çalma düzeni (eşliksiz hariç). */
     private class Duzen(
@@ -593,11 +611,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (m == Mode.SING && testMikrofonu == null && !mikrofonIzniVar()) { message = this@AppViewModel.m(R.string.mikrofon_izni_ayarlar); return }
         val yol = if (m == Mode.SING) secilenYol ?: soyleYolu() ?: return else null
         // Görev 6 D6: hazırlık sürüyorsa "Hazırlanıyor" gösterilir, bitince oturum kendiliğinden başlar (ekran donmaz)
-        val h = hazirlik
-        if (h != null && h.isActive) {
+        val h = dinleHazir
+        if (m == Mode.LISTEN && h != null && !h.isCompleted) {
             if (hazirlaniyor) return
             hazirlaniyor = true
-            viewModelScope.launch { h.join(); hazirlaniyor = false; if (screen == Screen.Piece) startSession(m, yol ?: secilenYol) }
+            viewModelScope.launch { h.await(); hazirlaniyor = false; if (screen == Screen.Piece) startSession(m, yol ?: secilenYol) }
             return
         }
         korist.calisildi(p.entry.id) // Görev 6 D1: kitaplıkta son çalışılan en üstte

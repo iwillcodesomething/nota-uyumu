@@ -110,6 +110,7 @@ class PerformansTest {
             ac(vm, giris)
             if (tur == 0) log("D6 eser açma (24 sayfa): ${System.currentTimeMillis() - t2} ms")
             dinleGecikmesi(vm)?.let { soguk += it }
+            log("D6 hazırlık adımları (soğuk tur ${tur + 1}): ${ana { vm.sonHazirlik }}")
             Thread.sleep(if (tur == 0) 3000 else 500)
             assertTrue("çalma sırasında oturum düştü: ${ana { vm.message }}", ana { vm.screen == Screen.Practice })
             if (tur == 0) {
