@@ -1,3 +1,20 @@
+Sürüm 3.0
+
+Koristler için sade açılış
+Uygulama ilk açılışta partini sorar ve her eseri o partiyle açar. Kitaplıkta yalnız eserlerin ve "Gruptan gelen eseri aç" düğmesi var. Eser hazırlama araçları Ayarlar'daki "Eser hazırlayan benim" anahtarının arkasında.
+
+Gruptan gelen dosyaya dokun, dinle
+WhatsApp'tan gelen eser dosyasına dokununca uygulama doğrudan o esere gider; partini seçip Dinle'ye basman yeter.
+
+Odada başka sesler varken daha doğru puan
+Bir notayı oktav kaymış ölçtüğünde uygulama ikinci bir yöntemle kontrol eder. Arka planda başka sesler duyulduğu için güvenle değerlendirilemeyen notalar gri kalır ve sonuçta yazar.
+
+Çökmeye karşı
+Uygulama beklenmedik şekilde kapanırsa bir sonraki açılışta hata raporunu paylaşmak isteyip istemediğini sorar. Bozuk dosya, dolu depolama, kulaklığın çıkması ya da gelen arama uygulamayı kapatmaz; ne olduğunu söyler.
+
+Yardım
+Ayarlar'da kurulum ve güncelleme rehberi var. Yeni sürümü eskisinin üzerine kurarsan eserlerin ve sonuçların kaybolmaz.
+
 Sürüm 2.6
 
 Arka planda başka sesler varken daha doğru perde

@@ -133,7 +133,7 @@ test('Yenilikler ve sorun raporu açılır; rapor sürümü içerir, ses kaydı 
   await expect(page.locator('dialog')).toContainText('Piyanolu partisyonlar')
   await page.locator('dialog').getByRole('button', { name: 'Kapat' }).click()
   await page.getByRole('link', { name: 'sorun bildir' }).click()
-  await expect(page.locator('dialog pre')).toContainText('Sürüm: 2.6.0')
+  await expect(page.locator('dialog pre')).toContainText('Sürüm: 3.0.0')
   await expect(page.locator('dialog')).toContainText('Ses kaydın bu rapora girmez')
 })
 
