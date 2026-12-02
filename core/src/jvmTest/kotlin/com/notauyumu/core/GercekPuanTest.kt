@@ -200,8 +200,10 @@ class GercekPuanTest {
                     }
                 }
             }
+            var belirsizlikStd: Double? = null
             if (belirsizlik.size >= 5) {
                 val ort = belirsizlik.average(); val sd = kotlin.math.sqrt(belirsizlik.sumOf { (it - ort) * (it - ort) } / (belirsizlik.size - 1))
+                belirsizlikStd = sd
                 println("PUAN $ad G4 ölçer belirsizliği (±100 c kaydırma, ${belirsizlik.size} birim): std %.1f c, ortalama %+.1f c".format(sd, ort))
                 tumBelirsizlik += belirsizlik
             }
@@ -211,7 +213,7 @@ class GercekPuanTest {
             println("PUAN $ad hata yakalama (kırmızı/toplam; sınırda sarı+kırmızı): " + yakalama.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]}" + if (t.endsWith("40") || t.endsWith("60")) " (sarı/kırmızı ${a[3]})" else "" })
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "puanDogrulanmis" to puanD,
                 "nota" to rap.notes.size, "dogrulanmisNota" to dRap.size, "arkaPlanOrani" to arkaPlan, "hakem" to sayilar, "tempolar" to tempolar,
-                "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "olcer" to (System.getenv("OLCER") ?: "yin"), "yakalama" to yakalama.mapValues { it.value.toList() })
+                "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "belirsizlikStd" to belirsizlikStd, "olcer" to (System.getenv("OLCER") ?: "yin"), "yakalama" to yakalama.mapValues { it.value.toList() })
         }
         if (tumBelirsizlik.size >= 5) tumBelirsizlik.average().let { o -> println("PUAN TOPLU G4 ölçer belirsizliği: std %.1f c (${tumBelirsizlik.size} birim)".format(kotlin.math.sqrt(tumBelirsizlik.sumOf { (it - o) * (it - o) } / (tumBelirsizlik.size - 1)))) }
         println("PUAN TOPLU sınıfa göre: " + tumSiniflar.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))}), sarı/kırmızı ${a[2]}/${a[1]} (%${"%.1f".format(100.0 * a[2] / maxOf(1, a[1]))})" })

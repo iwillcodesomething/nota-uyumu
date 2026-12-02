@@ -1,0 +1,9 @@
+{
+ "T3": "✓ kod zaten süre ağırlıklıydı; ekran görüntüsü örnek veriden (AppViewModel.ornekOlcumler). Gerçek zincirle ölçüler 50–100 arası ara değer (OlcuPuaniOturumTest); birim testi SonucTest",
+ "T4": "✓ Gosterge.sapma (KMP): hedefe göre cent, farklıysa en yakın nota; Android ve web aynı fonksiyon; birim testi",
+ "T5": "✓ Sonuc.zorYerler: eşik altı, ≤ 2 komşu ölçü, en çok 3 öneri, 100 alan dahil değil; birim testi",
+ "T6": "✓ Sonuc.egilim: eğilim ≥ 15 c ve tolerans dışı nota ≥ %30; birim testi",
+ "T12": "kök neden: kalibrasyon taraması mikrofon açılmadan çalınıyordu; düzeltildi; WebKit 10 tekrar CI'da",
+ "T14": "404.html ve genişletilmiş duman testi; main'de doğrulanacak",
+ "T16": "✓ Ekrem onayıyla geçmiş temizlendi (3 dal, 38 etiket); destek başvurusu şimdilik yapılmayacak (Ekrem kararı), metin hazır"
+}

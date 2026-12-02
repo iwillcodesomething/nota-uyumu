@@ -9,23 +9,25 @@
 <!-- G5-DOD-BAS -->
 | # | Ölçüt | Hedef | Başlangıç (v2.5.222) | Son | Durum |
 |---|---|---|---|---|---|
-| T1 | Arka planlı kayıtta ölçer | std ≤ 15 c; ±25 haksız ceza ≤ %5; değerlendirilemeyen ≤ %20; Bisiklet gerilemez | ölçülüyor | — | açık |
-| T2 | Hata yakalama ≥ 80 c | ≥ %99 | ölçülüyor | — | açık |
-| T3 | Ölçü puanı | süre ağırlıklı; birim testi | — | — | açık |
-| T4 | Gösterge referansı | tek referans; birim testi; Android = web | — | — | açık |
-| T5 | Zor yerler | ≤ 2 ölçülük döngüler, 100 alan dahil değil; birim testi | — | — | açık |
-| T6 | Tavsiye kuralı | eşik koşullu; birim testi | — | — | açık |
-| T7 | Tempo sıçraması | 0 (bütün kayıtlar) | ölçülüyor | — | açık |
-| T8 | Hizalama güveni | CV ≤ %1, güvenilir ≥ %85 | ölçülüyor | — | açık |
-| T9 | Tempo | ≥ 150 başlangıç/kayıt; medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2; yanlılık raporlu | ölçülüyor | — | açık |
-| T10 | Bağ çıktısı | modelde; doğruluk ölçülmüş; gerileme yok | — | — | açık |
-| T11 | Şarkı sözü OCR | eşleme ≥ %90 ise üründe, değilse deneysel + ENGEL | — | — | açık |
-| T12 | WebKit testi | kararlı (art arda 10 çalıştırmada yeşil) | — | — | açık |
-| T13 | AppViewModel | bölünmüş; davranış testleri yeşil | 1.099 satır | — | açık |
-| T14 | Web kök adres | 200, duman testli | — | — | açık |
-| T15 | Belgeler | güncel | — | — | açık |
-| T16 | Telif geçmişi | karar notu hazır | fotograf.jpg geçmişte (3 yol, 38 etiket, 9 PR referansı) | Ekrem onayladı (02.12); git filter-repo ile 3 dal ve 38 etiketten silindi, zorla gönderildi (Ekrem, Termux; main 6f35818 → 6bd98aa); temiz kopyada 0; uyum kontrolü geri gelmesini engelliyor; 9 kapalı PR referansı GitHub desteği olmadan silinemez; Ekrem kararı (02.12): başvuru şimdilik yapılmayacak, telif bildirimi gelirse hazır metin `docs/TELIF-GECMIS-BASVURU.md` | ✓ |
-| — | Gerileme | `tam_olcum.sh` yeşil; önceki hiçbir ölçüt gerilemedi | — | — | açık |
+| T1 | Arka planlı kayıtta ölçer | std ≤ 15 c; ±25 haksız ceza ≤ %5; değerlendirilemeyen ≤ %20; Bisiklet gerilemez | — | açık | açık |
+| T2 | Hata yakalama ≥ 80 c | ≥ %99 | Yakalanan hata: 98,7 % | Yakalanan hata: 98,7 % | ✗ |
+| T3 | Ölçü puanı | süre ağırlıklı; birim testi | — | ✓ kod zaten süre ağırlıklıydı; ekran görüntüsü örnek veriden (AppViewModel.ornekOlcumler). Gerçek zincirle ölçüler 50–100 arası ara değer (OlcuPuaniOturumTest); birim testi SonucTest | ✓ |
+| T4 | Gösterge referansı | tek referans; birim testi; Android = web | — | ✓ Gosterge.sapma (KMP): hedefe göre cent, farklıysa en yakın nota; Android ve web aynı fonksiyon; birim testi | ✓ |
+| T5 | Zor yerler | ≤ 2 ölçülük döngüler, 100 alan dahil değil; birim testi | — | ✓ Sonuc.zorYerler: eşik altı, ≤ 2 komşu ölçü, en çok 3 öneri, 100 alan dahil değil; birim testi | ✓ |
+| T6 | Tavsiye kuralı | eşik koşullu; birim testi | — | ✓ Sonuc.egilim: eğilim ≥ 15 c ve tolerans dışı nota ≥ %30; birim testi | ✓ |
+| T7 | Tempo sıçraması | 0 (bütün kayıtlar) | Tempo sıçraması (J'entends): 14 sıçrama | Tempo sıçraması (J'entends): 14 sıçrama | ✗ |
+| T8 | Hizalama güveni | CV ≤ %1, güvenilir ≥ %85 | Yanlış hizalanıp güvenilir sayılan ölçü: 0,52 % (belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir); Güvenilir sayılan ölçü: 74,2 % | Yanlış hizalanıp güvenilir sayılan ölçü: 0,52 % (belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir); Güvenilir sayılan ölçü: 74,2 % | ✗ |
+| T9 | Tempo | ≥ 150 başlangıç/kayıt; medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2; yanlılık raporlu | 150'den az doğru başlangıcı olan kayıt: 9 kayıt; Tek parti, ortanca hata: 31,6 ms [güven aralığı 28–38] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 197,9 ms [güven aralığı 162–298] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 3,54 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 9,6 ms [güven aralığı 8–12] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 314,6 ms [güven aralığı 219–338] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 5,42 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | 150'den az doğru başlangıcı olan kayıt: 9 kayıt; Tek parti, ortanca hata: 31,6 ms [güven aralığı 28–38] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 197,9 ms [güven aralığı 162–298] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 3,54 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 9,6 ms [güven aralığı 8–12] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 314,6 ms [güven aralığı 219–338] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 5,42 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ |
+| T10 | Bağ çıktısı | modelde; doğruluk ölçülmüş; gerileme yok | — | açık | açık |
+| T11 | Şarkı sözü OCR | eşleme ≥ %90 ise üründe, değilse deneysel + ENGEL | — | açık | açık |
+| T12 | WebKit testi | kararlı (art arda 10 çalıştırmada yeşil) | — | kök neden: kalibrasyon taraması mikrofon açılmadan çalınıyordu; düzeltildi; WebKit 10 tekrar CI'da | açık |
+| T13 | AppViewModel | bölünmüş; davranış testleri yeşil | — | açık | açık |
+| T14 | Web kök adres | 200, duman testli | — | 404.html ve genişletilmiş duman testi; main'de doğrulanacak | açık |
+| T15 | Belgeler | güncel | — | açık | açık |
+| T16 | Telif geçmişi | karar notu hazır | — | ✓ Ekrem onayıyla geçmiş temizlendi (3 dal, 38 etiket); destek başvurusu şimdilik yapılmayacak (Ekrem kararı), metin hazır | ✓ |
+| — | Gerileme | tam_olcum.sh yeşil; önceki hiçbir ölçüt gerilemedi | — | açık | açık |
+
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 7b8ac6c (2026-12-01)._
 <!-- G5-DOD-SON -->
 
 ## İş dağılımı (§4)
@@ -78,7 +80,7 @@
 | 4 | Hata yakalama (≥ 80 c, yanlış nota, oktav) | ≥ %99 | Yakalanan hata: 98,4 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): — | Yakalanan hata: 98,7 %; Yakalanan hata (10 cent ölçüm payıyla, ≥ 90 c): 99 % | ✗ |
 | 4a | Sınır (35–80 c) sarı/kırmızı | ≥ %90 | Sınır sapması gösterimi (10 cent payla, 45–70 c): —; Sarı ya da kırmızı gösterilen sınır sapması: 92,5 % | Sınır sapması gösterimi (10 cent payla, 45–70 c): 100 %; Sarı ya da kırmızı gösterilen sınır sapması: 94,5 % | ✓ |
 | 5 | Tempo (≥ 150 başlangıç/kayıt) | medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, ortanca hata: 318,4 ms [güven aralığı 245–409] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 942,6 ms [güven aralığı 918–975] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 51,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 249,5 ms [güven aralığı 206–293] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 937,7 ms [güven aralığı 906–968] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 46,58 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 6 kayıt | Tek parti, ortanca hata: 31,6 ms [güven aralığı 28–38] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 197,9 ms [güven aralığı 162–298] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 3,54 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 9,6 ms [güven aralığı 8–12] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 314,6 ms [güven aralığı 219–338] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 5,42 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); 150'den az doğru başlangıcı olan kayıt: 9 kayıt | ✗ doğru veri yöntemi henüz güvenilir değil (PROGRESS Aktif iş) |
-| 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | jentends_tempo_sicrama: —; jentends_oktav_ikizi: — | jentends_tempo_sicrama: 14 sıçrama; jentends_oktav_ikizi: 0 kayıt (soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)) | ✗ notada olmayan ses açıklandı (OMR hatası; kalan hizalama ±0,2 sn); oktav ikizi ve sıçrama 0 tutmadı (PROGRESS Aktif iş) |
+| 6 | J'entends | oktav katlamalı parti, fazlalık açıklanır, sıçrama 0 | Tempo sıçraması (J'entends): —; jentends_oktav_ikizi: — | Tempo sıçraması (J'entends): 14 sıçrama; jentends_oktav_ikizi: 0 kayıt (soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)) | ✗ notada olmayan ses açıklandı (OMR hatası; kalan hizalama ±0,2 sn); oktav ikizi ve sıçrama 0 tutmadı (PROGRESS Aktif iş) |
 | 7 | Hoparlör (gerçek kayıt) | haksız ≤ %1, kaçırma ≤ %1, fark ≤ 5, kapsama ≥ %90 | En kötü haksız ceza: 100 %; En kötü hata kaçırma: 4,8 %; En düşük kapsama: 37,4 %; En büyük puan farkı: 44,3 puan | En kötü haksız ceza: 0 %; En kötü hata kaçırma: 23,1 %; En düşük kapsama: 68,8 %; En büyük puan farkı: 0,2 puan | ✗ gerçek kayıtla deney kuruldu (Bisiklet, K-022): yanlışı doğru %0; haksız ceza orta/yüksek seste ENGEL |
 | 8 | Hizalama güveni | yanlış hizalının ≤ %1'i güvenilir | Yanlış hizalanıp güvenilir sayılan ölçü: —; Güvenilir sayılan ölçü: — | Yanlış hizalanıp güvenilir sayılan ölçü: 0,52 % (belirsiz: çapraz doğrulamada %1,07, gerçek yanlış hizalanmış 13 ölçünün 5 tanesi güvenilir); Güvenilir sayılan ölçü: 74,2 % | ✗ ✓ ürün davranışı (gri, puan dışı, oran, öneri) |
 | 9 | Web oynatıcı | canlı + duman testi | — | yayın günlüğü başarılı (8fafe3e); duman testi main'e birleştirmede çalışacak | ✗ |

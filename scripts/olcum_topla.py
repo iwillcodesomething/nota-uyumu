@@ -59,6 +59,20 @@ def topla():
             deger = k.get("puanDogrulanmis", k["puan"])
             o[f"puan:{ad}"] = olcut(round(deger, 1), 95, "en_az", "puan", 1.0, "3",
                                     dogrulanmis="puanDogrulanmis" in k, nota=k.get("nota"))
+        # Görev 5 T1: arka planlı kayıtlar (Kızılcıklar) ve temiz kayıt (Bisiklet) ayrı
+        arka = [k for k in p["kayitlar"] if k.get("eser") != "Bisiklet_SSATB"]
+        temiz = [k for k in p["kayitlar"] if k.get("eser") == "Bisiklet_SSATB"]
+        if any("belirsizlikStd" in k for k in arka):
+            o["t1_std_en_kotu"] = olcut(round(max(k["belirsizlikStd"] for k in arka if "belirsizlikStd" in k), 1), 15, "en_cok", "c", 1.0, "G5-T1",
+                                        kayitlar={k["kayit"]: k.get("belirsizlikStd") for k in arka})
+        if any("haksizCeza" in k for k in arka):
+            o["t1_haksiz_en_kotu"] = olcut(round(100 * max(k["haksizCeza"] for k in arka if "haksizCeza" in k), 1), 5, "en_cok", "%", 0.5, "G5-T1",
+                                           kayitlar={k["kayit"]: round(100 * k["haksizCeza"], 1) for k in arka if "haksizCeza" in k})
+        if any("degerlendirilemeyen" in k for k in p["kayitlar"]):
+            o["t1_degerlendirilemeyen_en_kotu"] = olcut(round(100 * max(k["degerlendirilemeyen"] for k in p["kayitlar"] if "degerlendirilemeyen" in k), 1), 20, "en_cok", "%", 1.0, "G5-T1")
+        for k in temiz:
+            if "haksizCeza" in k:
+                o["t1_bisiklet_haksiz"] = olcut(round(100 * k["haksizCeza"], 1), 2, "en_cok", "%", 0.5, "G5-T1")
         sn = p.get("siniflar", {})  # sınıf → [kırmızı, toplam, sarı/kırmızı]; PUANLAMA.md
         hata = [t for t in ("hata", "oktav") if t in sn]
         if hata:
