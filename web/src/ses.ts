@@ -81,6 +81,17 @@ export class Oturum {
   private kalibre = false
   private kulaklik = false
   private eksenSayac = 0
+  private mikrofonAkiyor = false
+  private mikrofonGeldi: (() => void) | null = null
+
+  /** Mikrofondan ilk blok gelene kadar bekler (en çok [ms]); akış bazı tarayıcılarda açıldıktan sonra geç başlar. */
+  private ilkMikrofonBlogu(ms: number): Promise<void> {
+    if (this.mikrofonAkiyor) return Promise.resolve()
+    return new Promise((tamam) => {
+      const sure = setTimeout(() => { this.mikrofonGeldi = null; tamam() }, ms)
+      this.mikrofonGeldi = () => { clearTimeout(sure); this.mikrofonGeldi = null; tamam() }
+    })
+  }
 
   /** Eksen örneği j'de hoparlöre giden ses (sweep ya da eşlik; doğrusal ara değer). */
   private refAt(j: number): number {
@@ -149,17 +160,23 @@ export class Oturum {
       : this.s.calisma.karisim(SENTEZ_HIZI, this.s.kendi, this.s.diger, this.s.metronom, true, this.s.piyano, hop, kayitli)
     this.pcm = pcm
     if (hop) {
-      // Kalibrasyon sweep'i eşlikten hemen önce çalar; mikrofon aynı ses bağlamının saatine göre eksene yerleşir
       this.hsr = Math.round(c.sampleRate / 2)
       this.sweep = kalibrasyonSinyali(this.hsr)
-      const sb = c.createBuffer(1, this.sweep.length, this.hsr)
+      this.ts = Infinity // sweep zamanlanana kadar gelen mikrofon blokları atılır
+    }
+    if (!this.s.dinle) await this.mikrofonAc(c)
+    if (hop) {
+      // GOREV-5 T12: sweep, mikrofonun ilk bloğu geldikten sonra zamanlanır. Önce zamanlanınca mikrofon geç açılan
+      // tarayıcıda (WebKit) sweep'in başı ya da tamamı kaçıyor, kalibrasyon gürültülü, yankılı ya da kulaklık sanıyordu.
+      await this.ilkMikrofonBlogu(2000)
+      // Kalibrasyon sweep'i eşlikten hemen önce çalar; mikrofon aynı ses bağlamının saatine göre eksene yerleşir
+      const sb = c.createBuffer(1, this.sweep!.length, this.hsr)
       sb.copyToChannel(this.sweep as Float32Array<ArrayBuffer>, 0)
       const sn = c.createBufferSource(); sn.buffer = sb; sn.connect(c.destination)
       this.ts = c.currentTime + 0.25
       sn.start(this.ts)
       this.kaynaklar.push(sn)
     }
-    if (!this.s.dinle) await this.mikrofonAc(c)
     this.kayma = this.s.calisma.oynatmaKaymasi
     this.onSayimSn = this.s.calisma.onSayimSn
     const buf = c.createBuffer(1, pcm.length, SENTEZ_HIZI)
@@ -226,6 +243,8 @@ export class Oturum {
     this.dugum.port.onmessage = (ev: MessageEvent<{ kare: number; veri: Float32Array }>) => {
       if (this.bitti) return
       const { kare, veri } = ev.data
+      this.mikrofonAkiyor = true
+      this.mikrofonGeldi?.()
       if (this.hoparlorBlok(c, kare, veri)) return
       if (ilkKare < 0) ilkKare = kare - girisSirasi
       const olc = bulucu.isle(veri)

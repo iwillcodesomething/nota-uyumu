@@ -187,9 +187,10 @@ test('Koro Paketi her uzantıyla açılır: .notauyumu, eski .nuk, iPhone Dosyal
  * zayıflamayla "odadan" duyar (kalibrasyon sweep'i dâhil). Korist de duyduğuyla senkron, 120 ms geç ve harmonikli
  * bir sesle doğru söyler. Beklenen: kalibrasyon hoparlörü bulur ("Hoparlör modu"), puan yüksek; aynı korist yarım ses
  * kaydırınca puan düşük (yanlışı doğru sayma yok).
+ * [mikGecikmeMs]: sahte mikrofonun açılması bu kadar sürer (WebKit'te mikrofon akışı geç başlar; GOREV-5 T12).
  */
-async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: number) {
-  await page.addInitScript((k) => {
+async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: number, mikGecikmeMs = 0) {
+  await page.addInitScript(([k, gecikmeMs]) => {
     const w = window as unknown as Record<string, any>
     const asil = AudioNode.prototype.connect as (...a: unknown[]) => unknown
     // Oda: hoparlöre (destination) bağlanan her düğüm, sayfa açılışından itibaren, ayrıca 120 ms gecikmeli ve
@@ -210,6 +211,7 @@ async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: nu
       return sonuc
     }
     Object.defineProperty(MediaDevices.prototype, 'getUserMedia', { configurable: true, writable: true, value: async () => {
+      if (gecikmeMs > 0) await new Promise((r) => setTimeout(r, gecikmeMs))
       const c: AudioContext = w.__nuSesBaglami
       const { dest } = oda(c)
       // Korist: harmonikli ses (1/k, 10 harmonik)
@@ -232,7 +234,7 @@ async function hoparlorluOda(page: import('@playwright/test').Page, kaydirma: nu
         g.gain.setValueAtTime(0, t + du - 0.03)
       }
     }
-  }, kaydirma)
+  }, [kaydirma, mikGecikmeMs] as const)
 }
 
 for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 0, 'yuksek'], ['yarım ses kayan düşük puan alır', 1, 'dusuk']] as const) {
@@ -253,6 +255,20 @@ for (const [ad, kaydirma, beklenen] of [['doğru söyleyen yüksek puan alır', 
     expect(yuk.ms / 1000 / yuk.sn).toBeLessThan(0.25)
   })
 }
+
+// GOREV-5 T12: kalibrasyon sweep'i mikrofonun ilk bloğundan sonra zamanlanır. Eskiden sweep mikrofon açılmadan önce
+// zamanlanıyordu; mikrofon geç açılınca (WebKit) sweep'in başı kaçıyor, oda "gürültülü", "yankılı" ya da "kulaklık"
+// sanılıyordu (Chromium'da 560 ms gecikmeyle "Ortam gürültülü", 700 ms ile "Kulaklık algılandı" yeniden üretildi).
+test('deneysel hoparlör modu: mikrofon geç açılsa da (700 ms) kalibrasyon hoparlörü bulur', async ({ page }) => {
+  await deneyselHoparlor(page)
+  await hoparlorluOda(page, 0, 700)
+  await paketAc(page)
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await page.getByRole('button', { name: 'Söyle', exact: true }).click()
+  await expect(page.locator('#durum')).toContainText('Hoparlör modu: Hazır', { timeout: 15_000 })
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 40_000 })
+  expect(Number((await page.locator('#yuzde').innerText()).replace(/\D/g, ''))).toBeGreaterThanOrEqual(85)
+})
 
 test('deneysel hoparlör modu: söylerken ses yolu değişirse (kulaklık takıldı/çıkarıldı) bu oturumda puan verilmez', async ({ page }) => {
   await deneyselHoparlor(page)
