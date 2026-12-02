@@ -552,11 +552,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     if (orig != null && pct != 100 && p.stretched[pct] == null)
                         p.stretched[pct] = BackingTrack(com.notauyumu.core.TimeStretch.stretch(orig.samples, orig.sampleRate, pct / 100.0), orig.sampleRate)
                 }
-                kotlinx.coroutines.ensureActive()
+                kotlinx.coroutines.yield()
                 if (partiler.isNotEmpty() && pct != 100 && p.partiEsnetilmis[pct] == null) p.partiEsnetilmis[pct] = partiler.map { b ->
                     BackingTrack(com.notauyumu.core.TimeStretch.stretch(b.samples, b.sampleRate, pct / 100.0), b.sampleRate, b.lineId)
                 }
-                kotlinx.coroutines.ensureActive()
+                kotlinx.coroutines.yield()
                 val d = duzenKur(p, line, Mode.LISTEN, speaker = false, pr, r) ?: return@runCatching
                 hazirDuzen = dinleAnahtari(p, line, pr, r) to d
                 // Sentez kodunu ısıt (ilk basışta sınıf yükleme ve derleme beklemesin); ses çıkmaz
