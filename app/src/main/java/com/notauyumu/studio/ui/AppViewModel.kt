@@ -46,59 +46,6 @@ sealed interface Screen {
     data object Form : Screen
 }
 
-/** Paylaşılacak dosya: arayüz bunu sistem paylaşım penceresiyle açar (WhatsApp vb.). */
-data class ShareRequest(val file: java.io.File, val mime: String, val text: String)
-
-/** Nota düzeltme ekranının durumu. Her işlem yeni bir Score üretir; geri alma yığını tutulur. */
-class EditorState(val entry: PieceEntry, initial: Score, val act: com.notauyumu.core.transcribe.BasicPitch.Activations?) {
-    var score by mutableStateOf(initial)
-    var lineId by mutableStateOf(initial.lines.first().id)
-    var selected by mutableStateOf<com.notauyumu.core.edit.ScoreEditor.Ref?>(null)
-    var hints by mutableStateOf<Map<String, List<com.notauyumu.core.align.ScoreAligner.NoteHint>>>(emptyMap())
-    var dirty by mutableStateOf(false)
-    val undo = ArrayDeque<Score>()
-    val line: VoiceLine get() = score.lines.first { it.id == lineId }
-}
-
-/** Form düzenleyicinin durumu (Görev 3 A.3). Her işlem yeni bir Form üretir; geri alma yığını tutulur. */
-class FormDuzenState(val entry: PieceEntry, olcuEtiketleri: List<String>, ilk: com.notauyumu.core.Form) {
-    val etiketler: List<String> = olcuEtiketleri
-    var form by mutableStateOf(ilk)
-    var secili by mutableStateOf<Int?>(null)
-    var dirty by mutableStateOf(false)
-    /** Değişiklik varken geri tuşuna basıldı: kaydet/kaydetme sorusu. */
-    var cikisSor by mutableStateOf(false)
-    val undo = ArrayDeque<com.notauyumu.core.Form>()
-    val sorunlar: List<com.notauyumu.core.FormDuzenleyici.Sorun> get() = com.notauyumu.core.FormDuzenleyici.denetle(form, etiketler.size)
-    val calmaSirasi: List<Int> get() = com.notauyumu.core.FormDuzenleyici.calmaSirasi(form, etiketler.size)
-}
-
-enum class Mode { LISTEN, SING }
-
-/** Söyleme yolu (K-024): kulaklıkla tam eşlik, eşliksiz (başlangıç notasından sonra sessiz) ya da deneysel hoparlör. */
-enum class SoyleYolu { KULAKLIK, ESLIKSIZ, HOPARLOR }
-
-/**
- * Kulaklık takılı değilken (ya da anlaşılamadığında) "Söyle"nin sorusu. [bekliyor]: kullanıcı "Kulaklık tak"ı seçti,
- * kulaklık algılanınca (ya da "Başla"ya basınca) kulaklıklı oturum başlar.
- */
-class SoyleSorusu(val belirsiz: Boolean) { var bekliyor by mutableStateOf(false) }
-
-/** Çizim için zenginleştirilmiş canlı ölçüm. [shownMidi] oktav katlaması uygulanmış perdedir. */
-data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Grade)
-
-/**
- * [score]: çalınacak hâli (form açılmış: tekrarlar, dolaplar, D.S./D.C. sırasıyla); [yazili]: notada yazıldığı sırayla
- * (form düzenleyici ve ölçü sayısı için).
- */
-class LoadedPiece(val entry: PieceEntry, val score: Score, val yazili: Score = score) {
-    var backing: BackingTrack? = null
-    /** Perdesi korunarak esnetilmiş kayıtlar (tempo yüzdesi → kayıt). */
-    val stretched = HashMap<Int, BackingTrack>()
-    /** Ek görev 3 §4: ayrı parti kayıtları (%100) ve tempo yüzdesine göre esnetilmişleri. */
-    var partiKayitlari: List<BackingTrack>? = null
-    val partiEsnetilmis = HashMap<Int, List<BackingTrack>>()
-}
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val library = Library(app)
@@ -209,7 +156,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val hoparlorDurumu: String? get() = engine?.let { e -> e.hoparlorDurumuKaynak?.let { m(it) } ?: e.hoparlorDurumu }
 
     // --- düzeltme, paylaşım, eser hazırlama ---
-    var editor by mutableStateOf<EditorState?>(null); private set
     var share by mutableStateOf<ShareRequest?>(null)
 
     init { yeniliklerKontrol() }
@@ -702,169 +648,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ---------------------------------------------------------------- düzeltme
+    // ---------------------------------------------------------------- düzeltme ve form (Görev 5 T13: ayrı durum sınıfları)
 
-    fun openEditor(entry: PieceEntry? = piece?.entry) {
-        val e = entry ?: return
-        if (e.isDemo) { message = m(R.string.ornek_duzeltilemez); return }
-        viewModelScope.launch {
-            busy = true
-            try {
-                val (raw, act) = withContext(Dispatchers.IO) { library.load(e.id) to library.activations(e.id) }
-                val taslak = withContext(Dispatchers.IO) { library.loadDraft(e.id) }
-                if (raw.lines.isEmpty()) { message = m(R.string.duzeltilecek_nota_yok); return@launch }
-                editor = EditorState(e, taslak ?: raw, act).also {
-                    if (taslak != null) { it.dirty = true; it.undo.addLast(raw); message = m(R.string.taslak_geri_geldi) }
-                    refreshHints(it)
-                }
-                screen = Screen.Edit
-            } catch (x: Exception) {
-                message = (x as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
-            } finally { busy = false }
-        }
+    private val baglam = object : VmBaglam {
+        override val library get() = this@AppViewModel.library
+        override val kapsam get() = viewModelScope
+        override fun m(id: Int, vararg args: Any) = this@AppViewModel.m(id, *args)
+        override var message: String?
+            get() = this@AppViewModel.message
+            set(v) { this@AppViewModel.message = v }
+        override fun ekranAc(s: Screen) { screen = s }
+        override fun mesgul(b: Boolean) { busy = b }
+        override val piece get() = this@AppViewModel.piece
+        override var prepareStep: Int?
+            get() = this@AppViewModel.prepareStep
+            set(v) { this@AppViewModel.prepareStep = v }
+        override val entries get() = this@AppViewModel.entries
+        override fun girisleriYenile() { this@AppViewModel.entries = this@AppViewModel.library.entries() }
+        override fun openPiece(e: PieceEntry) = this@AppViewModel.openPiece(e)
+        override fun partiKayitlariDegisti() { partiKayitSurumu++ }
     }
+    private val duzeltme = DuzeltmeDurumu(baglam)
+    private val formDurumu = FormDuzenDurumu(baglam)
 
-    private fun refreshHints(ed: EditorState) {
-        val act = ed.act ?: return
-        val s = ed.score
-        viewModelScope.launch {
-            val h = withContext(Dispatchers.Default) { com.notauyumu.core.align.ScoreAligner.noteHints(s, act) }
-            if (ed.score === s) ed.hints = h
-        }
-    }
+    val editor: EditorState? get() = duzeltme.editor
+    fun openEditor(entry: PieceEntry? = piece?.entry) = duzeltme.openEditor(entry)
+    fun edit(op: (Score) -> Score) = duzeltme.edit(op)
+    fun editInsert(op: (Score) -> Pair<Score, com.notauyumu.core.edit.ScoreEditor.Ref>) = duzeltme.editInsert(op)
+    fun toggleAccompaniment() = duzeltme.toggleAccompaniment()
+    fun undoEdit() = duzeltme.undoEdit()
+    fun closeEditor(save: Boolean) = duzeltme.closeEditor(save)
 
-    /** Seçili nota üzerinde düzeltme uygular. */
-    fun edit(op: (Score) -> Score) {
-        val ed = editor ?: return
-        val before = ed.score
-        val after = runCatching { op(before) }.getOrNull() ?: return
-        if (after == before) return
-        ed.undo.addLast(before); if (ed.undo.size > 200) ed.undo.removeFirst()
-        ed.score = after; ed.dirty = true
-        refreshHints(ed); taslakKaydet(ed)
-    }
-
-    /** Yeni nota ekleyen işlemler: eklenen nota seçilir. */
-    fun editInsert(op: (Score) -> Pair<Score, com.notauyumu.core.edit.ScoreEditor.Ref>) {
-        val ed = editor ?: return
-        val (after, ref) = runCatching { op(ed.score) }.getOrNull() ?: return
-        ed.undo.addLast(ed.score)
-        ed.score = after; ed.selected = ref; ed.dirty = true
-        refreshHints(ed); taslakKaydet(ed)
-    }
-
-    /** Seçili partinin rolünü değiştirir: eşlik (piyano) ya da ses partisi. */
-    fun toggleAccompaniment() {
-        val ed = editor ?: return
-        val l = ed.line
-        edit { s -> com.notauyumu.core.edit.ScoreEditor.setAccompaniment(s, l.id, !l.accompaniment) }
-    }
-
-    fun undoEdit() {
-        val ed = editor ?: return
-        val prev = ed.undo.removeLastOrNull() ?: return
-        ed.score = prev; ed.dirty = ed.undo.isNotEmpty()
-        taslakKaydet(ed)
-        val sel = ed.selected
-        if (sel != null && com.notauyumu.core.edit.ScoreEditor.note(prev, sel) == null) ed.selected = null
-        refreshHints(ed)
-    }
-
-    private var taslakIsi: kotlinx.coroutines.Job? = null
-
-    /** Düzeltmeler her değişiklikten kısa süre sonra taslak olarak yazılır; uygulama kapansa da kaybolmaz. */
-    private fun taslakKaydet(ed: EditorState) {
-        taslakIsi?.cancel()
-        val s = ed.score; val id = ed.entry.id; val kirli = ed.dirty
-        taslakIsi = viewModelScope.launch {
-            kotlinx.coroutines.delay(600)
-            withContext(Dispatchers.IO) { if (kirli) library.saveDraft(id, s) else library.deleteDraft(id) }
-        }
-    }
-
-    fun closeEditor(save: Boolean) {
-        val ed = editor ?: return
-        taslakIsi?.cancel()
-        viewModelScope.launch(Dispatchers.IO) { library.deleteDraft(ed.entry.id) }
-        if (save && ed.dirty) {
-            viewModelScope.launch {
-                busy = true
-                try {
-                    withContext(Dispatchers.IO) { library.saveEdited(ed.entry.id, ed.score) }
-                    entries = library.entries()
-                    editor = null
-                    if (prepareStep != null) prepareStep = 4
-                    openPiece(entries.firstOrNull { it.id == ed.entry.id } ?: ed.entry)
-                    message = m(R.string.duzeltmeler_kaydedildi)
-                } catch (x: Exception) {
-                    message = m(R.string.kaydedilemedi, x.message ?: x.javaClass.simpleName)
-                } finally { busy = false }
-            }
-        } else {
-            editor = null
-            if (save && prepareStep != null) prepareStep = 4
-            screen = Screen.Piece
-            if (piece?.entry?.id != ed.entry.id) openPiece(ed.entry)
-        }
-    }
-
-    // ---------------------------------------------------------------- form düzenleyici (Görev 3 A.3)
-
-    var formDuzen by mutableStateOf<FormDuzenState?>(null); private set
-
-    /** Açık eserin formunu düzenlemeye açar. Kayda göre zamanlanmış eserde ölçüler zaten kayıttaki sırada olduğu için açılmaz. */
-    fun formuAc() {
-        val p = piece ?: return
-        if (p.entry.isDemo) { message = m(R.string.form_ornek_degismez); return }
-        if (p.yazili.fromRecording) return
-        formDuzen = FormDuzenState(p.entry, p.yazili.measures.map { it.label }, p.yazili.form ?: com.notauyumu.core.Form())
-        screen = Screen.Form
-    }
-
-    fun formDegistir(op: (com.notauyumu.core.Form) -> com.notauyumu.core.Form) {
-        val d = formDuzen ?: return
-        val yeni = op(d.form)
-        if (yeni == d.form) return
-        d.undo.addLast(d.form); if (d.undo.size > 200) d.undo.removeFirst()
-        d.form = yeni; d.dirty = true
-    }
-
-    fun formGeriAl() {
-        val d = formDuzen ?: return
-        d.form = d.undo.removeLastOrNull() ?: return
-        d.dirty = d.undo.isNotEmpty()
-    }
-
-    /**
-     * Formu kaydeder (kaynak "kullanici"; Koro Paketi'ne de bu form gider) ve eseri yeni sırayla yeniden açar. Parti
-     * kayıtları eski çalınma sırasına göre yerleştirildiği için kaldırılır.
-     */
-    fun formuKapat(kaydet: Boolean) {
-        val d = formDuzen ?: return
-        d.cikisSor = false
-        if (!kaydet || !d.dirty || d.sorunlar.isNotEmpty()) {
-            if (kaydet && d.sorunlar.isNotEmpty()) return
-            formDuzen = null; screen = Screen.Piece; return
-        }
-        viewModelScope.launch {
-            busy = true
-            try {
-                val partiVardi = withContext(Dispatchers.IO) {
-                    val raw = library.load(d.entry.id)
-                    val f = d.form.copy(kaynak = com.notauyumu.core.Form.KAYNAK_KULLANICI)
-                    library.saveEdited(d.entry.id, raw.copy(form = f))
-                    library.hasPartRecordings(d.entry.id).also { if (it) library.deletePartRecordings(d.entry.id) }
-                }
-                if (partiVardi) partiKayitSurumu++
-                formDuzen = null
-                entries = library.entries()
-                openPiece(entries.firstOrNull { it.id == d.entry.id } ?: d.entry)
-                message = m(if (partiVardi) R.string.form_parti_kayitlari_kalkti else R.string.form_kaydedildi)
-            } catch (x: Exception) {
-                message = m(R.string.kaydedilemedi, x.message ?: x.javaClass.simpleName)
-            } finally { busy = false }
-        }
-    }
+    val formDuzen: FormDuzenState? get() = formDurumu.formDuzen
+    fun formuAc() = formDurumu.formuAc()
+    fun formDegistir(op: (com.notauyumu.core.Form) -> com.notauyumu.core.Form) = formDurumu.formDegistir(op)
+    fun formGeriAl() = formDurumu.formGeriAl()
+    fun formuKapat(kaydet: Boolean) = formDurumu.formuKapat(kaydet)
 
     // ---------------------------------------------------------------- paylaşım
 
@@ -1029,77 +848,4 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() { soyleSorusunuKapat(); stopEngine() }
-}
-
-/** Ekranın okuduğu canlı oturum verisi. Yalnızca ana iş parçacığında değiştirilir. */
-class SessionView(
-    val score: Score,
-    val line: VoiceLine,
-    val from: Double,
-    val until: Double,
-    val countIn: Double,
-    val settings: ScoringSettings,
-    /** Kulaklık yok: kendi partin çalınmıyor. */
-    val speakerMode: Boolean = false,
-    /** Eşliksiz söyle (K-024): başlangıç notasından sonra ses yok, tempo görsel vuruşla. */
-    val esliksiz: Boolean = false,
-    val vuruslar: List<com.notauyumu.core.Esliksiz.Vurus> = emptyList(),
-) {
-    /** Şu ana kadar gelmiş son vuruş ve üzerinden geçen süre (sn); vuruş yoksa null. */
-    fun vurus(): Pair<com.notauyumu.core.Esliksiz.Vurus, Double>? =
-        com.notauyumu.core.Esliksiz.simdikiVurus(vuruslar, now).takeIf { it >= 0 }?.let { vuruslar[it] to (now - vuruslar[it].t) }
-
-    var now: Double = from - countIn
-    /** Görev 4 B: çalışma ekranında gösterilecek tempo ve hız. */
-    var tempoMetni: String = ""
-    val raw = ArrayList<PitchSample>()
-    val live = ArrayList<LiveSample>()
-    /** Nota başına canlı isabet sayacı: (isabet, toplam). Anahtar: chordGroup. */
-    val noteStats = HashMap<Int, IntArray>()
-    var lastSungMidi: Double? = null; private set
-    var lastCents: Double? = null; private set
-
-    fun targetsAt(t: Double): List<Note> = Scorer.targetsAt(line, t)
-
-    private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
-
-    fun add(p: PitchSample) {
-        raw += p
-        val targets = targetsAt(p.timeSec)
-        val m0 = p.midi
-        if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
-            tuning.push(p.timeSec, targets.map { Pitch.centsOff(m0, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
-        }
-        val grade = Scorer.grade(p.midi, targets.map { it.midi }, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
-        val m = p.midi
-        var shown = m
-        var cents: Double? = null
-        if (m != null && targets.isNotEmpty()) {
-            val nearest = targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) }
-            cents = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
-            if (settings.forgiveOctave) shown = nearest.midi + cents / 100.0
-            val st = noteStats.getOrPut(nearest.chordGroup) { IntArray(2) }
-            st[1]++
-            if (grade == Grade.HIT) st[0]++
-        } else if (targets.isNotEmpty()) {
-            val st = noteStats.getOrPut(targets.first().chordGroup) { IntArray(2) }
-            st[1]++
-        }
-        lastSungMidi = m
-        lastCents = cents
-        live += LiveSample(p.timeSec, shown, grade)
-        if (live.size > 6000) live.subList(0, 1000).clear()
-    }
-
-    fun noteAccuracy(n: Note): Double? = noteStats[n.chordGroup]?.let { if (it[1] >= 3) it[0].toDouble() / it[1] else null }
-
-    fun measureLabelAt(t: Double): String = score.measureAt(t)?.label ?: ""
-
-    fun progress(): Float = ((now - from) / (until - from)).toFloat().coerceIn(0f, 1f)
-
-    fun countdown(): Int? = if (now < from) ((from - now) / (countIn / maxOf(1, beatsInCountIn())) ).toInt() + 1 else null
-
-    private fun beatsInCountIn(): Int = score.measureAt(from)?.beats?.size?.coerceIn(2, 6) ?: 4
-
-    fun liveCentsLabel(): String? = lastCents?.let { c -> (if (c >= 0) "+" else "−") + abs(c).roundToInt() }
 }
