@@ -644,6 +644,27 @@ object ScoreAligner {
         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
         val fi = frameIndex(act, time)
         val fps = (act.nFrames - 1).coerceAtLeast(1) / time(act.nFrames - 1).coerceAtLeast(1e-6)
+        // G6 T7: tepenin sahibi. Aynı perdeli ya da bir oktav pes (2. harmoniği bu perdeye düşen) başka bir notanın beklenen
+        // başlangıcı tepeye daha yakınsa tepe o notanındır. Kök neden (J'entends piyanolu kayıt, 3→4 ×0,60): 4. ölçü başındaki
+        // B3'ün çapası yarım vuruş önceki B2'nin başlangıcına oturuyor, ölçü sınırı 0,33 sn erkene kayıyordu.
+        val sahipler = HashMap<Int, DoubleArray>()
+        if (tepeSahibi) {
+            val g = HashMap<Int, ArrayList<Double>>()
+            for (l in retimed.lines) for (n in l.notes) g.getOrPut(n.midi) { ArrayList() } += n.startSec
+            for ((k, v) in g) sahipler[k] = v.distinct().sorted().toDoubleArray()
+        }
+        fun baskasinin(n: Note, t: Double): Boolean {
+            val kendi = abs(t - n.startSec)
+            for (d in intArrayOf(0, -12)) {
+                val a = sahipler[n.midi + d] ?: continue
+                var i = a.binarySearch(t); if (i < 0) i = -i - 1
+                for (j in intArrayOf(i - 1, i)) {
+                    val s = a.getOrNull(j) ?: continue
+                    if (abs(s - n.startSec) > 0.02 && abs(t - s) < kendi) return true
+                }
+            }
+            return false
+        }
         // Başlangıç zamanı → düzeltmeler
         val groups = java.util.TreeMap<Long, MutableList<Double>>()
         for (l in retimed.lines.filter { capaPartileri == null || it.id in capaPartileri }) for ((ni, n) in l.notes.withIndex()) {
@@ -665,6 +686,13 @@ object ScoreAligner {
                 val den = (y0 - 2 * y1 + y2).toDouble()
                 if (abs(den) > 1e-9) tf += (0.5 * (y0 - y2) / den).coerceIn(-0.5, 0.5)
             }
+            if (tepeSahibi && baskasinin(n, tf / fps)) continue
+            // Oktav sızıntısı: bir oktav pesteki perdede de aynı karede başlangıç tepesi var ve notada o perdede yakında başka
+            // bir nota başlıyor: tepe onun 2. harmoniğidir.
+            if (tepeSahibi && p >= 12 && act.onset[best][p - 12] >= 0.5f * bv) {
+                val alt = sahipler[n.midi - 12]
+                if (alt != null && alt.any { abs(it - n.startSec) in 0.02..(window + 0.25) }) continue
+            }
             groups.getOrPut((n.startSec * 1000).roundToLong()) { ArrayList() } += tf / fps - n.startSec
         }
         // Aday çapalar: grup medyanı
@@ -680,10 +708,12 @@ object ScoreAligner {
                 if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
             }
         }
-        val anchors = ArrayList<Pair<Double, Double>>()
+        var anchors = ArrayList<Pair<Double, Double>>()
         var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
         while (k >= 0) { anchors += cand[k]; k = prev[k] }
         anchors.reverse()
+        if (capaCeza > 0) anchors = yumusakZincir(cand)
+        capaDinleyici?.invoke(cand, anchors)
         if (anchors.size < 2) return retimed
         if (muzikalAraDeger && retimed.measures.size >= 2) return muzikalHaritala(retimed, anchors)
         fun map(t: Double): Double {
@@ -707,6 +737,69 @@ object ScoreAligner {
      * temposu ×2 / ×0,5 sıçrar. Çapanın olmadığı yerde DTW'nin ayrıntısı bilgi taşımadığı için atılır.
      */
     @JvmStatic var muzikalAraDeger = true
+
+    /**
+     * G6 T7: yumuşak tempo modeliyle çapa zinciri. Zincirin her çapası 1 puan; her çapa, önceki iki çapanın belirlediği tempo
+     * doğrusundan [capaPay] sn + aralığın [capaOran] payı kadar sapabilir (kademeli rit./accel. ve başlangıç titremesi cezasız),
+     * fazlası her 0,05 sn için [capaCeza] puan cezadır. Tek başına sapan (komşu notanın başlangıcına oturmuş) çapa iki ceza
+     * doğurur ve düşer; kalıcı tempo değişimi (fermata, yeni tempo) tek ceza doğurur, çapalar korunur. Kök neden (J'entends
+     * Alto-Bas 27→28, ×0,61): 28. ölçünün ilk iki çapası bir önceki sekizliğin başlangıcına oturmuş, ölçü sınırı 0,3 sn erken.
+     * Önceki çapa en çok [CAPA_KOMSU] aday geride aranır. 0: eski en uzun artan zincir.
+     * Varsayılan kapalı (G6 ölçümü, docs/olcumler/g6-a.json): 27→28'i düzeltiyor ama amatör söyleyişte doğru çapaları da
+     * düşürüyor; Kızılcık Bas haksız ceza %9,9 → %12,8, puan 79,6 → 77,2.
+     */
+    @JvmStatic var capaCeza = 0.0
+    @JvmStatic var capaPay = 0.05
+    @JvmStatic var capaOran = 0.25
+    private const val CAPA_KOMSU = 16
+
+    private fun yumusakZincir(cand: List<Pair<Double, Double>>): ArrayList<Pair<Double, Double>> {
+        val n = cand.size; val kk = CAPA_KOMSU
+        val ninf = -1e18
+        // S[j][d]: son çapa j, ondan önceki j-d (d=0: zincir j'de başlıyor)
+        val s = Array(n) { DoubleArray(kk + 1) { ninf } }
+        val geri = Array(n) { IntArray(kk + 1) { -1 } }
+        fun artan(i: Int, j: Int) = cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03
+        for (j in 0 until n) {
+            val kendi = 1.0 - 1e-3 * abs(cand[j].second - cand[j].first)
+            s[j][0] = kendi
+            for (d in 1..minOf(kk, j)) {
+                val i = j - d
+                if (!artan(i, j)) continue
+                var en = ninf; var ed = -1
+                for (d2 in 0..kk) {
+                    val p = s[i][d2]; if (p <= ninf) continue
+                    var ceza = 0.0
+                    if (d2 > 0) {
+                        val h = i - d2
+                        val r = ((cand[i].second - cand[h].second) / (cand[i].first - cand[h].first)).coerceIn(0.25, 4.0)
+                        val beklenen = r * (cand[j].first - cand[i].first)
+                        val sapma = abs(cand[j].second - cand[i].second - beklenen)
+                        ceza = capaCeza * maxOf(0.0, sapma - capaPay - capaOran * beklenen) / 0.05
+                    }
+                    if (p - ceza > en) { en = p - ceza; ed = d2 }
+                }
+                if (ed >= 0) { s[j][d] = en + kendi; geri[j][d] = ed }
+            }
+        }
+        var bj = -1; var bd = -1; var b = ninf
+        for (j in 0 until n) for (d in 0..kk) if (s[j][d] > b) { b = s[j][d]; bj = j; bd = d }
+        val out = ArrayList<Pair<Double, Double>>()
+        while (bj >= 0) {
+            out += cand[bj]
+            if (bd == 0) break
+            val i = bj - bd; val d2 = geri[bj][bd]
+            bj = i; bd = d2
+        }
+        out.reverse()
+        return out
+    }
+
+    /** İnceleme kancası (yalnız testler): aday çapalar ve seçilen zincir, (nota zamanı, kayıt zamanı). */
+    @JvmStatic var capaDinleyici: ((List<Pair<Double, Double>>, List<Pair<Double, Double>>) -> Unit)? = null
+
+    /** G6 T7: başka bir notanın (aynı perde ya da oktav pes) beklenen başlangıcına daha yakın tepe çapa olmaz ([refineOnsets]). */
+    @JvmStatic var tepeSahibi = true
 
     /** Aynı perdeli bitişik notanın devamında çapa için en küçük başlangıç olasılığı (G5 T7; ölçümle seçilir). */
     @JvmStatic var ayniPerdeTepe = 0.75f

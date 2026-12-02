@@ -288,7 +288,9 @@ def iddia():
     kaynaklar = []
     for k in ("docs/olcumler/son.json", "docs/olcumler/baslangic.json", "docs/olcumler/g3-baslangic.json", "docs/olcumler/karar3-akort.json", "docs/olcumler/hakem-ozet.json", "docs/olcumler/arka-plan.json", "docs/olcumler/orijinal-tempo.json", "docs/olcumler/onlemler.json", "docs/olcumler/g4-puanlama.json", "docs/olcumler/guven.json", "docs/gercek-test-gecmisi.json",
               # Görev 5: her T maddesinin ölçüm dosyası (docs/olcumler/g5-*.json)
-              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json")))):
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json"))),
+              # Görev 6: alt ajan ölçüm dosyaları (docs/olcumler/g6-*.json)
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g6-*.json")))):
         try:
             kaynaklar.append(json.load(open(os.path.join(KOK, k), encoding="utf-8")))
         except FileNotFoundError:
