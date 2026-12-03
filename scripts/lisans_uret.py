@@ -51,10 +51,13 @@ def gradle_listesi():
     """Gradle releaseRuntimeClasspath ağacından g:a:sürüm kümesi (BOM ve kısıt satırları hariç)."""
     komut = [os.path.join(KOK, "gradlew"), "-q", ":app:dependencies", "--configuration", "releaseRuntimeClasspath"]
     r = subprocess.run(komut + ["--offline"], cwd=KOK, capture_output=True, text=True)
-    if r.returncode != 0:  # yerel önbellekte yoksa Gradle'ın kendi davranışı (CI'da önbellek ya da Maven)
+    # Çevrimdışı çözülemeyen paket "FAILED" yazılır, alt ağacı görünmez ama çıkış 0 olur (CI önbelleği main'den
+    # geldiğinde yeni bağımlılığın alt paketleri listeden düşer) → o zaman ağdan yeniden çöz.
+    if r.returncode != 0 or " FAILED" in r.stdout:
         r = subprocess.run(komut, cwd=KOK, capture_output=True, text=True)
-    if r.returncode != 0:
-        raise Hata("Gradle bağımlılık raporu alınamadı:\n" + r.stderr[-2000:])
+    if r.returncode != 0 or " FAILED" in r.stdout:
+        raise Hata("Gradle bağımlılık raporu alınamadı:\n" + r.stderr[-2000:]
+                   + "\n".join(x for x in r.stdout.splitlines() if " FAILED" in x)[:2000])
     out = set()
     for satir in r.stdout.splitlines():
         if "(c)" in satir:
