@@ -126,7 +126,7 @@ V41 = [
     ("E2", "Tek parti algılama (M-E2)", "Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez", []),
     ("X0", "Yanlış sonucu bildirme (EK3 X0)", "Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh", []),
     ("X1", "Tek kayıt silme (EK3 X1)", "Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0", []),
-    ("X2", "Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2)", "Korist susarken puanlanan yabancı kare ≤ %1; yanında melodi haksız ≤ %5; hata yakalama gürültüde ≥ %98", []),
+    ("X2", "Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2)", "Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10", []),
     ("X3", "Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3)", "Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır", []),
     ("X4", "Sesten çıkarma (EK3 X4; M-X4)", "Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98", []),
     ("E4", "Arka planda çalışma (M-E4, R-4)", "Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok", []),

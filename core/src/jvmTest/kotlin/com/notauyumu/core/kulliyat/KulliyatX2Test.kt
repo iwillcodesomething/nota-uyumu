@@ -22,11 +22,16 @@ import kotlin.math.abs
  * KulliyatPuanTest'inkiyle aynı (HedefliOlcer → OktavKarari → Scorer, varsayılan ayarlar).
  *
  * Ölçütler (METRIKLER M-X2.*):
- * - M-X2.1 (sus_konusma, sus_tv, sus_sarkici; K-040: sus_ayni kapsam dışı): korist hiç söylemiyorken, partinin söylenecek notası olan karelerden puana giren (ölçülmüş ve
+ * K-045: hedef yalnız konuşma, TV ve ani bağırma; başka şarkıcı (sus_sarkici, melodi_*, melodi_hatali_5) ve K-040'taki
+ * aynı parti kapsam dışıdır, ölçülmez.
+ * - M-X2.1 (sus_konusma, sus_tv, sus_bagirma; tür başına ayrı; bağırmada yalnız bağırma aralıkları): korist hiç söylemiyorken, partinin söylenecek notası olan karelerden puana giren (ölçülmüş ve
  *   güvenilir) karelerin oranı. Hedef ≤ %1. Ayrıca bu karelerin karar dalı (yol tablosu), kesintisiz yabancı dizinin
  *   uzunluğu (< 150 ms "kısa", değilse "uzun") ve nota düzeyinde: yabancı sesle puanlanmış nota oranı.
- * - M-X2.2 (melodi_0/5/10, konusma_5): temiz korist + yabancı ses; hatasız notada haksız ceza (değerlendirilen
- *   notalarda kırmızı) ve değerlendirilemeyen oranı. Hedef ≤ %5.
+ * - M-X2.2 (konusma_5, tv_5): temiz korist + yabancı ses; hatasız notada haksız ceza (değerlendirilen notalarda kırmızı)
+ *   ve değerlendirilemeyen oranı (bilgi; temizdeki haksız cezayla karşılaştırılır).
+ * - M-X2.9 (konusma_5, tv_5, bagirma; K-045 korist koruma): korist söylerken arkada yabancı ses varken, temiz kayıtta
+ *   ölçülmüş ve güvenilir olan hatasız nota karelerinden yabancılı kayıtta da ölçülmüş kalanlar (korist kalan ≥ %90) ve
+ *   hatasız notalardan değerlendirilemeyenler (≤ %10), tür başına ayrı.
  * - M-X2.3 (bagirma): temizde kırmızı olmayan ama bağırma aralığına değen notalardan bağırmalı kayıtta kırmızı olanlar.
  *   Hedef ≤ %1.
  * - M-X2.4 (*_hatali*): eklenen gerçek hatalardan (|sapma| ≥ 80 c ve oktav) kırmızı yakalananlar. Hedef ≥ %98.
@@ -64,7 +69,7 @@ class KulliyatX2Test {
             val line = score.lines.first { it.id == et["parti"] }
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
             @Suppress("UNCHECKED_CAST") val adlar = listOf("temiz") + (x2["senaryolar"] as Map<String, Map<String, Any?>>)
-                .filter { (ad, sen) -> sen["yabanci"] != "ayni" && File(p, "ses/x2/$ad.wav").exists() }.keys.map { "x2/$it" }
+                .filter { (ad, sen) -> sen["yabanci"] !in KAPSAM_DISI && File(p, "ses/x2/$ad.wav").exists() }.keys.map { "x2/$it" }
             val olculer = adlar.associateWith { ad ->
                 val yollar = ArrayList<Pair<PitchSample, HedefliYol>>()
                 olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) { k, y -> yollar += k to y }
@@ -85,6 +90,25 @@ class KulliyatX2Test {
                 return Scorer.evaluate(line, score.measures, k.map { it.first }, ScoringSettings(), bas, bit)
             }
             val temiz = puanla("temiz").notes.associateBy { it.note }
+            // M-X2.9: korist koruma. Kare zaman ızgarası temiz ve yabancılı kayıtta aynı (aynı uzunluk, aynı ölçer).
+            fun korumaOlc(ad: String, tur: String) {
+                val kT = hz.olculer.getValue("temiz"); val kY = hz.olculer.getValue("x2/$ad")
+                val r = puanla("x2/$ad").notes.associateBy { it.note }
+                for ((i, n) in notalar) {
+                    if (etiketler[i]["hata"] != null) continue
+                    val b = r[n] ?: continue
+                    s("x2.9_degerlendirilemeyen_nota:$tur").ekle(!b.evaluated)
+                    s("x2.9_degerlendirilemeyen_nota_temiz:$tur").ekle(temiz[n]?.evaluated != true)
+                }
+                for (j in 0 until minOf(kT.size, kY.size)) {
+                    val t = kT[j].first
+                    if (t.midi == null || !t.guvenilir || t.timeSec !in bas..bit) continue
+                    val i = notalar.indexOfFirst { (_, n) -> t.timeSec >= n.startSec && t.timeSec < n.endSec }
+                    if (i < 0 || etiketler[notalar[i].index]["hata"] != null) continue
+                    s("x2.9_korist_kalan:$tur").ekle(kY[j].first.midi != null)
+                    s("x2.9_korist_kapida_atilan:$tur").ekle(kY[j].second == HedefliYol.KAPI)
+                }
+            }
             val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to et["parti_ad"])
             @Suppress("UNCHECKED_CAST") val senaryolar = x2["senaryolar"] as Map<String, Map<String, Any?>>
             for ((ad, sen) in senaryolar) {
@@ -93,7 +117,9 @@ class KulliyatX2Test {
                 @Suppress("UNCHECKED_CAST") val araliklar = (sen["araliklar"] as List<List<Number>>).map { it[0].toDouble() to it[1].toDouble() }
                 val tur = sen["yabanci"] as String
                 // K-040: "yanımda aynı partiyi söyleyen" kapsam dışı (korist o durumda kayıt almaz); eski külliyatta durabilir
-                if (tur == "ayni") continue
+                // K-045: arkada başka şarkıcı kapsam dışı (korist sessiz ortamda söyler)
+                if (tur in KAPSAM_DISI) continue
+                if (sen["korist"] == "temiz") korumaOlc(ad, tur)
                 when {
                     ad.startsWith("sus_") -> {
                         // M-X2.1: kare düzeyi; yalnız partinin söylenecek notası olan anlar (teşhis için yol ve dizi uzunluğu)
@@ -102,7 +128,9 @@ class KulliyatX2Test {
                         // Kare puana girer: değerlendirilen bir notanın içinde, perdesi ölçülmüş ve güvenilir. "ham": not
                         // değerlendirilmese de ölçülmüş ve güvenilir (zincirin karar katmanına ulaşan yabancı kare).
                         val degerlendirilen = r.notes.filter { it.evaluated }.map { it.note }
-                        val notaAni = kareler.filter { (k, _) -> k.timeSec in bas..bit && notalar.any { (_, n) -> k.timeSec >= n.startSec && k.timeSec < n.endSec } }
+                        val notaAni = kareler.filter { (k, _) -> k.timeSec in bas..bit && notalar.any { (_, n) -> k.timeSec >= n.startSec && k.timeSec < n.endSec } &&
+                            // bağırma kısa ve seyrek (1–3 × 0,3–0,7 sn): yalnız bağırma anları; öbür türler bütün kayıt boyunca
+                            (tur != "bagirma" || araliklar.any { (a, b) -> k.timeSec >= a && k.timeSec < b }) }
                         var dizi = 0
                         val diziler = ArrayList<Int>()
                         for ((k, y) in notaAni) {
@@ -145,7 +173,6 @@ class KulliyatX2Test {
                             if (!b.evaluated) continue
                             s("x2.2_haksiz:$ad").ekle(b.accuracy < 0.5); np++; if (b.accuracy < 0.5) hp++
                             temiz[n]?.takeIf { it.evaluated }?.let { s("x2.2_haksiz_temiz:$ad").ekle(it.accuracy < 0.5) }
-                            if (ad != "konusma_5") s("x2.2_haksiz_melodi_hepsi").ekle(b.accuracy < 0.5)
                         }
                         satir["$ad:haksiz"] = if (np > 0) 100.0 * hp / np else null
                     }
@@ -186,6 +213,11 @@ class KulliyatX2Test {
         yollar.forEach { (sen, m) -> println("X2 YOL $sen: " + m.entries.sortedByDescending { it.value }.joinToString { "${it.key}=${it.value}" }) }
         KulliyatVeri.sonucYaz(kok, kume, "x2", linkedMapOf("kume" to kume, "parca" to parcaSay, "olcutler" to olcutler, "yollar" to yollar,
             "parcalar" to satirlar, "sure_sn" to (System.nanoTime() - t0) / 1e9))
+    }
+
+    private companion object {
+        /** K-040 (aynı parti) ve K-045 (başka şarkıcı): kapsam dışı yabancı ses türleri. */
+        val KAPSAM_DISI = setOf("ayni", "sarkici")
     }
 
     private data class Hazir(val et: Map<String, Any?>, val x2: Map<String, Any?>, val score: com.notauyumu.core.Score, val line: VoiceLine,

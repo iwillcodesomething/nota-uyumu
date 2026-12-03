@@ -1,93 +1,79 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 23:20 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 00:40 (İstanbul).
 
 ## Şu an ne yapılıyor
 
-- Etkin görev: **v4.1** (K-036, K-038, K-040, **K-043**). K-043 sırası: 1) X2 (ana oturum), 2) E4 tamamlama, 3) A3–A5,
-  sonra X3(c) → X4 → v4.1'in kalanı → v4.2 → v4.3.
-- **Bitti ve birleşti (bu dal):** E1, E2 (kısmen), X0, X1 (+ eser silme düzeltmesi), X3 (a)(b), E4 ilk kısım (f501743).
-  Son önizleme **v4.1.0-deneme.294** (5db20fe), Ekrem'e not verildi.
-- **03.12 gece birleşenler (8d3386f, CI bekleniyor):** E4 ağır işler genel altyapı (569154b; omr, kayit, esle, parti,
-  soyle, paket; adım kontrol noktası, K-044, CIHAZ-KONTROL E12–E18; AgirIslerTest yalnız CI'da koşar); A3–A5 yamaları
-  (20f6d8b…8d3386f; çakışmalar: docs/KARARLAR.md taşınmış → K-031 hafıza KARARLAR'a; GercekPuanTest HEAD; GERCEK-TEST-SONUCLARI
-  iki taraf). Külliyat testleri 4 çekirdekte (2be9c20, çıktı bayt bayt aynı). KareKapisi arayüzü (48e4f3c).
-- **X2 durumu:** SwiftF0 korist söylerken her ölçütte önde (X2 ve puan tabloları PROGRESS), M-X2.1 %23,6 → %35,9. Kare
-  kapısı keşfi (güven/dizi/düzey/harmoniklik) yetmedi; sınıflandırıcı fizibilitesi (27f75d5): mn04 + lojistik + SwiftF0
-  güveni konuşma %0,4, TV %0,9, başka şarkıcı %19,9 geçiyor; korist söylerken yabancı varsa korist karesi %47–81 kalıyor.
-  mn04 kapı prototipi (jvmTest, ORT) alt ajanda; sonra kuyrukta dev + test ölçümü.
-- **X1 açığı (Ekrem, 03.12 akşam):** Android "Eseri sil" en iyi sonuçları da siliyordu (veri kaybı). a857897: eser çöpe
-  taşınır, 10 sn Geri al; sonuçlar ve son parti hiç silinmez; aynı MusicXML yeniden eklenince SHA-256 ile yeni esere geçer
-  (kayıttan/OMR'den gelen eserde geçmez, sonuç yine saklıdır). EserSilmeTest (5) CI'da geçti. Lint iki hatası (E4 kodu:
-  bildirim izni, media3 SessionError) giderildi; CI artık bütün lint hatalarını yazar.
-  Web'de eser silme sonuçlara dokunmuyor (db.ts eserSil yalnız eser kaydını siler; 'en-iyi' kalır).
-- **K-040 (Ekrem, 03.12 akşam):** X2 hedefi aynı (TV, konuşma, bağırma, müzik, başka melodi, arkadaki partiler puanlanmaz);
-  "yanımda aynı partiyi söyleyen" kapsam dışı (KulliyatX2Test'ten çıktı); kişisel ses imzası/tanıma kaydı yok (Y-21).
-  M-X2.1 önce (deneme.271 zinciri, K-040 kapsamı): %23,6, hedef ≤ %1.
-- **X2.3:** SwiftF0 (MIT, 135 KB) ham perde izleyici olarak YIN'den her senaryoda iyi (temiz RPA %96,5 / %75,9; konuşma
-  5 dB %82,6 / %42,3). Saf Kotlin aktarımı alt ajanda (altın test ONNX'e karşı); zincire bağlama ana oturumda.
-- **CI:** Robolectric jar önbelleği + ağ hatasında yeniden deneme eklendi (862136f); lisans denetimi çevrimdışı FAILED
-  durumunda ağdan yeniden çözüyor (30af535); web: çalışma başlarken gizlenen sayfa artık kaçmıyor (a7c12c9), Media
-  Session testi WebKit'te prototipte sarılıyor. Son tam yeşil CI bekleniyor (Robolectric'in hepsi ilk kez önbellekle).
-- Ortam: Android SDK `/opt/android-sdk`; WebKit kurulamıyor (cdn.playwright.dev engelli) → iphone projesi yalnız CI'da;
-  `testdata-ozel/ses` (gerçek kayıtlar) bu kapta YOK; WeSpeaker modelleri `testdata-ozel/modeller/` (yalnız kayıt için).
+- Etkin görev: **v4.1** (K-036, K-038, K-040, K-043, **K-045**). Sıra: X2 (ana oturum, öncelik 1) → X3(c) → X4 →
+  v4.1'in kalanı (A1/A2 yeniden ölçüm, test kümesi bir kez, tam_olcum.sh, PR, v4.N) → v4.2 → v4.3.
+- **K-045 (Ekrem, 03.12 gece):** X2 hedefi yalnız konuşma, TV, ani bağırma. Arkada başka şarkıcı / başka parti kapsam
+  dışı; nota bilgili ayırma X2'de yok (Y-22); X4'teki hocanın kaydından parti ayırma aynen sürer. Yeni ölçüt M-X2.9
+  korist koruma: korist söylerken arkada konuşma/TV/bağırma varken korist kalan ≥ %90, değerlendirilemeyen nota ≤ %10.
+  Kapı kararı yarım saniye / nota düzeyinde, SwiftF0 güveniyle birlikte. Ölçütler tutarsa SwiftF0 varsayılan olur.
+- **Bu oturumda yapılanlar:** K-045 belgelere işlendi (KARARLAR, YASAKLI Y-22, GOREV-v4-EK3 M-X2 tablosu, DoD, PROGRESS
+  X2 tablolarından başka şarkıcı/melodi satırları çıktı). `x2_kulliyat.py` SURUM 3: tv_5, tv_hatali_5, sus_bagirma eklendi,
+  başka şarkıcı dosyaları yazılmaz/silinir (öbür senaryolar bayt bayt aynı). `KulliyatX2Test`: kapsam dışı türler atlanır,
+  M-X2.1 tür başına (bağırmada yalnız bağırma anları), M-X2.9 (x2.9_korist_kalan, x2.9_degerlendirilemeyen_nota,
+  x2.9_korist_kapida_atilan). `x2_kapi_egit.py` etiketleri K-045'e göre (yabancı: konuşma, TV, bağırma; korist: temiz +
+  konusma_5/tv_5/bagirma). Dışarıda tutulan değerlendirme altyapısı (b90e2e7): dev çift sıralı 47 parçayla eğit
+  (X2_YARI=cift), tek sıralı 46 parçada ölç (KULLIYAT_YARI=tek, X2_KAPI_AGIRLIK).
+- **Alt ajan (çalışıyor):** mn04 + lojistik kapının saf Kotlin ürün aktarımı (commonMain; ağırlık ikili dosya APK/web
+  varlığı; altın test ORT'ye karşı; MIT lisansı uygulamaya). Uygulamaya bağlama ve karar kuralı ana oturumda.
+- **Kuyruk:** #11/#12 (tek yarı, SwiftF0 kapısız; X2 ve puan) bitti; #13/#14 (eski etiketli çift yarı ağırlıkla kapı) çalışıyor;
+  #15 X2 külliyatı SURUM 3 yeniden üretimi (dev) bekliyor.
+- **A3–A5 sentetik tempo (#2/#10):** fark yok denecek kadar küçük (tek kaçırma %18,5 → %18,3); DoD A3–A5 gerçek kayıtla.
+- Ortam: Android SDK `/opt/android-sdk`; `testdata-ozel/ses` ve eser PDF'leri bu kapta YOK; lojistik yarı ağırlıklar
+  `testdata-ozel/x2kapi/`.
 
 ## Açık hipotezler
 
-- X2.1 kök nedenleri (dev 93 parça): YIN_UZAK (YIN yabancı perdeyi koristin yanlış perdesi sayıyor) ~%60, HEDEFLI_BULDU
-  %10–23, YIN_KABUL %16–28; konuşma/TV'de dizilerin çoğu < 150 ms. Beklenti: SwiftF0 güveni + kısa ses elemesi +
-  düzey/yakınlık + yüksek bant harmonikliği birlikte (hedefe bakmayan kapı, K-040 madde 2) YIN_UZAK ve kısa dizileri
-  keser. Tek başına düzey, uzaklık, gömme %33–99 geçiriyor (PROGRESS X2.2) → birleşim şart; ölçülmedi.
-- Kızılcık Bas haksız ceza (%7,0) ve değerlendirilemeyen (%10,6) büyük ölçüde arkadaki öbür partilerden; nota bilgili
-  perde ayırma (K-040 madde 3) ve X4 bunu düşürebilir. E2'nin T1'e etkisi 0 çıktı.
-- Kontur denetimi (F-c) kısa birimde yakalamayı düşürüyor (28'in 15'i, %53,6; hedef ≥ %95): eşikler (50/80 c) ve komşu
-  seçimi yeniden ele alınmalı, gerekirse F-c YASAKLI'ya.
+- mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
+  korist karelerinin atılması (konuşma 5 dB'de pencere düzeyinde %47). Beklenti: yeni etiketler (korist + yabancı pencereler
+  korist sayılır) ve yarım saniye/nota düzeyinde karar + SwiftF0 güveni M-X2.9'u (≥ %90, değ. yok ≤ %10) tutturur.
+- Bağırma: kısa ve yüksek; pencere 1 sn olduğundan kapı bağırmayı yakalarken çevresindeki korist notalarını da değerlendirilemez
+  yapabilir (3 parçalık göstergede bağırmada değ. yok %23,7 → %63,2). Yarım saniye düzeyi ve sus_bagirma etiketi bunu düşürmeli.
+- Kızılcık Bas haksız ceza (%7,0) ve değerlendirilemeyen (%10,6): K-045 ile X2'de ele alınmaz; X4 parti ayırma sonrası
+  yeniden ölçülür.
+- Kontur denetimi (F-c) kısa birimde yakalamayı düşürüyor (%53,6; hedef ≥ %95): eşikler yeniden ele alınmalı.
 
 ## Sıradaki 3 adım
 
-1. mn04 kapı prototipi gelince birleştir; kuyruğa X2 + puan (dev, SwiftF0 + kapı) ve aynı çiftin test kümesi koşusu. Önce/
-   sonra M-X2.1–M-X2.4 + puan, değerlendirilemeyen oranıyla. Başka şarkıcı için madde 3 (nota bilgili ayırma) gerekecek;
-   birleşim de tutmazsa gerekçeli ENGEL (K-043 d).
-2. CI (8d3386f) yeşil → önizleme + Ekrem'e 6 satır (E4 ağır işler, S25+ E12–E18). Kırmızıysa önce o.
-3. #10 KulliyatTempoTest (A3–A5 sonrası) sonucu → önce/sonra (tempo.json #2 ile). Gerçek kayıt ölçümleri (GercekPuanTest,
-   TempoGercekTest) kayıtlar geri yüklenince.
+1. #15 bitince: yeni etiketlerle çift yarı ağırlık eğit (`X2_YARI=cift python3 -I scripts/x2_kapi_egit.py ... --birlikte`),
+   karar kuralını (yarım saniye/nota, SwiftF0 güveni) çekirdekte yaz, kuyruğa tek yarı önce/sonra (X2 + puan; kapısız ve
+   kapılı). Tablo: M-X2.1 (konuşma/TV/bağırma), M-X2.3, M-X2.4, M-X2.9, A2 yakalama, temiz haksız ceza; değ. yok her satırda.
+2. Alt ajanın saf Kotlin kapısını birleştir, uygulamaya (Android + web, aynı kural) bağla; tutarsa SwiftF0 varsayılan.
+   Üç yöntem tutmazsa gerekçeli ENGEL. Sonra önizleme + Ekrem'e 6 satır.
+3. CI (88c6d48 ve sonrası) yeşil mi bak; kırmızıysa önce o.
 
 ## Takvim (İstanbul saati; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
 
 | İş | Ajan saati | Tahmini bitiş |
 |---|---|---|
-| E4 ağır işler CI + önizleme + Ekrem notu | 1–2 | 4 Aralık sabah |
-| X2: mn04 kapı ölçümü; madde 3 nota bilgili ayırma; olumluysa saf Kotlin (2–4 gün) ya da ENGEL | 8–20 | 5–7 Aralık |
-| A3–A5: birleşti; külliyat tempo ölçümü kuyrukta; gerçek kayıt ölçümü kayıtlar dönünce | 1 | 4 Aralık |
-| X3 (c) + X4 (A, B, C) | 12–18 | 7 Aralık |
-| v4.1'in kalanı (A1/A2 yeniden ölçüm, test kümesi bir kez, tam ölçüm, PR, v4.N) | 6–8 | 8 Aralık |
-| v4.2 (Görev 7 §5–6) | 16–20 | 10 Aralık |
-| v4.3 (Görev 7 §7) | 8–10 | 11 Aralık |
+| X2 (K-045): yeni etiketler, karar kuralı, ölçüm, saf Kotlin kapı ürüne, önizleme | 10–14 | 5 Aralık |
+| X3 (c) kayıttan alt parti | 4–6 | 6 Aralık |
+| X4 (nota çıkarma ≥ %98, parti ayırma SDR ≥ 8 dB, çok partili tanıma ≥ %98; ağır iş, E4 altyapısıyla) | 12–18 | 8 Aralık |
+| v4.1'in kalanı (A1/A2 yeniden ölçüm, test kümesi bir kez, tam ölçüm, PR, v4.N) | 6–8 | 9 Aralık |
+| v4.2 (Görev 7 §5–6) | 16–20 | 11 Aralık |
+| v4.3 (Görev 7 §7) | 8–10 | 12 Aralık |
 
 ## Dikkat
 
-- **Birleştirilmemiş iş:** G7 A3–A5 alt ajanının 5 commit'i (yerel hizalama, nota bilgili NMF, hece çukuru, K-031)
-  `docs/hafiza/devir-yamalari/g7-a3-a5/*.patch` olarak saklandı (dal yalnız eski kapta vardı). Uygulama:
-  `git am docs/hafiza/devir-yamalari/g7-a3-a5/*.patch`; GercekPuanTest.kt ve olcum_topla.py'de çakışma beklenir. Ölçümleri
-  yeniden koşulacak.
-- **Ölçüm durumu:** kuyruk #13'ün kök nedeni (`kulliyat_nota._yazim`: bemollü tonda natürel perde) 2af5acb'de düzeldi;
-  külliyat bu kapta yeniden üretildi (kuyruk #1) ve dev ölçümü yeniden koştu (#2; eski #14'ün yerine geçer). X2 külliyatı
-  SURUM 2 (K-040): eski kapta kalan `sus_ayni.wav`/`tanima.wav` yeniden üretimde silinir; KulliyatX2Test zaten atlar.
-  #7 OMR 24 sayfa bellek ölçümü makine meşgulken alındı (süre geçersiz; bellek sayısı tek sürece ait).
-- OMR belleği 544 MB (hedef ≤ 300 MB) **gerekçeli ENGEL olarak kabul** (K-038). Kızılcık Bas haksız ceza ve hata
-  yakalama X2 ve X4'ten sonra yeniden ölçülür; ENGEL ancak o zaman yazılır.
-- Ölçümler `SKOR_DIZIN=skor-g3j` ister (eski `cikti/skor` önbelleği bozuk eşleme verir).
-- `./gradlew --stop` asla; ağır ölçüm yalnız kuyruktan (`python3 scripts/olcum_kuyrugu.py calistir` ana kopyadan, tek).
-  Kuyruk PROGRESS.md'deki bloğu her işte yazar; commit'e dahil et.
-- Gönderim ana kopyadan (pre-push kancası jvmTest + jsTest; geçici worktree'de homr modelleri olmadığından 2 test düşer).
-- testdata-ozel asla commit edilmez; test kümesi kilometre taşı başına bir kez (`kulliyat_olc.py --kume test`).
-- Model eklenebilir (K-037): lisans (AGPL uyumu), cihazda süre ve bellek ölçülüp yazılır; model APK içinde gelir.
+- K-045: KulliyatX2Test kapsam dışı türleri (`ayni`, `sarkici`) atlar; eski x2.json'larda dursalar da ölçülmez. #15'ten önceki
+  külliyatta tv_5 / sus_bagirma yok: M-X2.9 TV ve M-X2.1 bağırma satırları ancak #15 sonrası koşularda dolar.
+- Kapı lojistik ağırlığı eğitim verisi ve ölçüm parçaları ayrık olmalı (çift yarı eğit, tek yarı ölç); 93 parçanın hepsiyle
+  eğitilen `kapi-lojistik.json` ile dev ölçümü örneklem içidir, ölçüt sayılmaz.
+- `./gradlew --stop` asla; ağır ölçüm yalnız kuyruktan (çalıştırıcı ana kopyadan, `setsid nohup ... &` ile ayrık). Kuyruk
+  PROGRESS.md'deki bloğu her işte yazar; commit'e dahil et. Gradle kuyruk işleri `/home/user/g7-olcum`'da (b90e2e7);
+  yeni kodla ölçmeden önce oraya `git fetch` + `checkout --detach`, yalnız kuyruk boşken.
+- Gönderim ana kopyadan (pre-push kancası jvmTest + jsTest); kanca sürerken ikinci itme yok (aynı ağaçta iki Gradle).
+- OMR belleği 544 MB gerekçeli ENGEL kabul (K-038). Ölçümler `SKOR_DIZIN=skor-g3j` ister.
+- testdata-ozel asla commit edilmez; test kümesi kilometre taşı başına bir kez (test kümesinde ses yok, X2 dev yarılarıyla).
 
 ## Ekrem'den beklenen
 
-- Yeni önizleme çıkınca telefonda deneme ve yanlış bulunan sonuçlar için "Bu sonuç yanlış" paketlerini WhatsApp/Drive
-  ile gönderme (testdata-ozel/saha/'ya konur, commit edilmez). Ses imzası için kayıt istenmiyor (K-040).
+- Gerçek kayıtlar (tek satır): Kızılcıklar Oldu mu'nun Soprano, Alto ve Bas kayıtlarını; Bisiklet'in Soprano, Mezzo, Alto
+  ve Bas kayıtlarını; J'entends le moulin'in Soprano-Tenor, Alto-Bas ve piyanolu tam kaydını (toplam 10 ses) ve bu üç eserin
+  nota PDF'lerini yeniden yükle.
+- Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
-- **Karar:** Söyle sonrası puanın oktav adımı ağır iş kuyruğunda (K-044); kuyrukta uzun OMR varsa puan bekler. Öneri:
-  Söyle puanı kuyruğun önüne alınsın.
-- Gerçek kayıtların (`testdata-ozel/ses`) bu kaba yeniden yüklenmesi: A3–A5 ve GercekPuanTest ölçümleri için.
+- **Karar bekliyor:** Söyle puanının oktav adımı ağır iş kuyruğunda (K-044); öneri: Söyle puanı kuyruğun önüne alınsın.

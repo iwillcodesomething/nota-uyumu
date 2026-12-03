@@ -6,17 +6,16 @@ Veri: YALNIZ `testdata-ozel/kulliyat/dev` (test kümesi değerlendirme içindir,
 t'ye merkezi en yakın pencereyi kullanır, adım 0,25 sn'de merkez en çok 0,125 sn uzakta kalır).
 Ön işleme Kotlin'dekinin eşidir: 22 050 Hz → 32 kHz `YenidenOrnekleyici` (Kaiser sinc, burada numpy aktarımı), EfficientAT
 log-mel (preemphasis 0,97, STFT 1024 / pencere 800 / adım 320, kaldi mel 128 bant 0–15 kHz, log(x + 1e-5), (x + 4,5) / 5).
-Etiket: temiz.wav pencereleri, süresinin ≥ yarısı korist notası içindeyse korist (1); sus_konusma / sus_tv / sus_sarkici
-pencereleri, ≥ yarısı yabancı sesin etkin aralığındaysa yabancı (0). `--birlikte` ile melodi_5 ve konusma_5'in korist
-pencereleri de korist sayılır (korist söylerken arkada yabancı ses: kapının görevi koristin sesini geçirmek; bu pencereler
-korist dışı sayılırsa kapı M-X2.2'de değerlendirilemeyeni yükseltir). Hangisinin seçildiği ve gerekçe çıktı JSON'unda.
+Etiket (K-045: hedef konuşma, TV, ani bağırma; başka şarkıcı kapsam dışı): temiz.wav pencereleri, süresinin ≥ yarısı korist
+notası içindeyse korist (1); sus_konusma / sus_tv pencereleri ≥ yarısı, sus_bagirma pencereleri ≥ %30'u yabancı sesin etkin
+aralığındaysa yabancı (0; bağırma 0,3–0,7 sn sürer, 1 sn pencerenin yarısını nadiren doldurur). `--birlikte` ile
+konusma_5, tv_5 ve bagirma'nın korist pencereleri de korist sayılır (korist söylerken arkada yabancı ses: kapının görevi
+koristin sesini geçirmek, M-X2.9); bagirma'da bağırmaya değen pencereler iki sınıfa da girmez. Seçim çıktı JSON'unda.
 Lojistik: L2 düzenlemeli, sınıf ağırlıkları dengeli, L-BFGS; standartlaştırma ağırlığa katlanır (527 ağırlık + sabit).
 Eşik: dev temiz korist pencerelerinin %95'i kalacak biçimde (örneklem içi). Ayrıca parça grubu dışarıda bırakmalı 3 katlı
 çapraz doğrulama sayıları yazılır (eşik eğitim katından).
-Seçim (03.12.2026, `--cv`, 93 dev parçası, 3 kat ÇD): `--birlikte` melodi_5 / konusma_5 korist kalanını %76 / %59'dan
-%95 / %97'ye çıkarırken yabancı geçeni az artırdı (başka şarkıcı %3,4 → %5,0, konuşma %0,0 → %0,4); L2 = 1, denenen
-1 / 10 / 100 / 1000 içinde başka şarkıcı geçeni en düşük olandı. Gerekçe: korist söylerken kapı kapanırsa
-değerlendirilemeyen yükselir (KURALLAR: o yoldan gelen iyileşme sayılmaz).
+Seçim (03.12.2026, K-045 öncesi kapsam, `--cv`, 93 dev parçası): `--birlikte` korist söylerken yabancı varken korist kalanını
+belirgin artırdı, yabancı geçeni az artırdı; L2 = 1. K-045 kapsamında seçim yeniden yapılır (PROGRESS).
 
 Kullanım:
   python3 -I scripts/x2_kapi_egit.py <külliyat/dev> <mn04.onnx> <önbellek dizini> <çıktı.json> [--birlikte] [--l2 X] [--is N]
@@ -29,8 +28,9 @@ import numpy as np
 
 SR32 = 32000
 PEN, ADIM = 100, 25  # mel karesi (10 ms): 1 sn pencere, 0,25 sn adım
-YABANCI = ['sus_konusma', 'sus_tv', 'sus_sarkici']
-BIRLIKTE = ['melodi_5', 'konusma_5']
+YABANCI = ['sus_konusma', 'sus_tv', 'sus_bagirma']
+BIRLIKTE = ['konusma_5', 'tv_5', 'bagirma']
+YABANCI_KAPLAMA = {'sus_bagirma': 0.3}  # öbürleri 0,5
 
 
 # ------------------------------------------------------------------ sentetik sinyal (altın test ve uçtan uca örnek)
@@ -185,8 +185,13 @@ def _parca_isle(arg):
             x, sr = wav_oku(yol)
             L, bas = m.logit(x, sr)
             np.savez(anahtar, L=L, bas=bas)
-        ar = xj[sen]['araliklar'] if sen in YABANCI else notalar
-        sonuc[sen] = (L, kaplama(bas, ar) >= 0.5)
+        if sen in YABANCI:
+            sec = kaplama(bas, xj[sen]['araliklar']) >= YABANCI_KAPLAMA.get(sen, 0.5)
+        else:
+            sec = kaplama(bas, notalar) >= 0.5
+            if sen == 'bagirma':  # bağırmaya değen korist penceresi etiketsiz
+                sec &= kaplama(bas, xj[sen]['araliklar']) == 0
+        sonuc[sen] = (L, sec)
     return os.path.basename(os.path.dirname(d)), sonuc
 
 
@@ -272,8 +277,8 @@ def tablo_satiri(ad, r):
     return f'| {ad} | ' + ' | '.join(f'%{100 * r[s][0]:.1f} (n={r[s][1]})' for s in ['temiz'] + YABANCI + BIRLIKTE) + ' |'
 
 
-BASLIK = ('| Kural | Korist kalan (temiz) | Konuşma geçen | TV geçen | Başka şarkıcı geçen | melodi_5 korist kalan | '
-          'konusma_5 korist kalan |\n|---|---|---|---|---|---|---|')
+BASLIK = ('| Kural | Korist kalan (temiz) | Konuşma geçen | TV geçen | Bağırma geçen | konusma_5 korist kalan | '
+          'tv_5 korist kalan | bagirma korist kalan |\n|---|---|---|---|---|---|---|---|')
 
 
 def main():
@@ -283,7 +288,7 @@ def main():
         print(f'{len(veri)} parça (dev), 3 kat ÇD\n' + BASLIK)
         for birlikte in (False, True):
             for l2 in (1.0, 10.0, 100.0, 1000.0):
-                print(tablo_satiri(f'{"temiz + melodi_5/konusma_5" if birlikte else "yalnız temiz"} korist, L2 {l2:g}', capraz(veri, birlikte, l2)), flush=True)
+                print(tablo_satiri(f'{"temiz + konusma_5/tv_5/bagirma" if birlikte else "yalnız temiz"} korist, L2 {l2:g}', capraz(veri, birlikte, l2)), flush=True)
         return
     kok, model, ob, cikti = a[0], a[1], a[2], a[3]
     birlikte = '--birlikte' in a
@@ -305,8 +310,8 @@ def main():
         'pencere_sn': PEN * 0.01, 'adim_sn': ADIM * 0.01,
         'agirlik': [round(float(v), 8) for v in w], 'sabit': round(float(b), 8), 'esik': round(esik, 8),
         'egitim': {'kume': 'dev', 'yari': os.environ.get('X2_YARI', 'hepsi'), 'parca': len(veri), 'l2': l2, 'birlikte_korist': birlikte,
-                   'etiket': 'korist: temiz' + (' + melodi_5/konusma_5' if birlikte else '') + ' (≥ yarısı nota içinde); yabancı: '
-                             + ', '.join(YABANCI) + ' (≥ yarısı etkin aralıkta)',
+                   'etiket': 'korist: temiz' + (' + konusma_5/tv_5/bagirma (bağırmaya değmeyen)' if birlikte else '') + ' (≥ yarısı nota içinde); yabancı: '
+                             + ', '.join(YABANCI) + ' (≥ yarısı etkin aralıkta; sus_bagirma ≥ %30)',
                    'esik_kurali': 'dev temiz korist pencerelerinin %95i kalır (örneklem içi)',
                    'orneklem_ici': {s: {'oran': round(o, 4), 'n': n} for s, (o, n) in ic.items()},
                    'capraz_dogrulama_3kat': {s: {'oran': round(o, 4), 'n': n} for s, (o, n) in cv.items()}},

@@ -7,18 +7,18 @@ mikrofonundan geçen yabancı sesler eklenir. Yabancı kaynaklar kulliyat_ses'in
 
 - konuşma: hece hecelik (0,12–0,28 sn) süzülen perde, ünlü formantları, ünsüz gürültüsü, cümle sonu düşüşü, duraklar;
 - TV: konuşma + müzik (eşlik sentezi) + bant sınırı (300–5000 Hz);
-- başka şarkıcı, farklı melodi: rastgele bir ton ve aralıkta, korist partisinin notalarından bağımsız ezgi; farklı tını;
+- (K-045 kapsam dışı) başka şarkıcı, farklı melodi: kaynak yalnız rastgele sıra korunsun diye üretilir, yazılmaz;
 - (K-040 kapsam dışı) aynı partiyi söyleyen ikinci şarkıcı: kaynak yalnız rastgele sıra korunsun diye üretilir, yazılmaz;
 - bağırma: 1–3 kez 0,3–0,7 sn, korist düzeyinin +6…+12 dB üstünde.
 
 Yabancı kaynak koristten uzaktadır: aynı oda tepkisi (RT60) ama doğrudan/yankı oranı (DRR) korist ortamından
 6–12 dB düşük. Senaryolar (her parça, <parça>/ses/x2/):
 
-  sus_konusma, sus_tv, sus_sarkici             korist hiç söylemiyor; yalnız yabancı ses + oda gürültüsü (M-X2.1)
-  melodi_0, melodi_5, melodi_10                 temiz korist + farklı melodi (SNR 0/5/10 dB) (M-X2.2)
-  melodi_hatali_5, konusma_hatali_5             hatalı korist + yabancı ses (5 dB) (M-X2.4)
-  bagirma, bagirma_hatali                       temiz/hatalı korist + bağırma (M-X2.3)
-  konusma_5                                     temiz korist + konuşma (5 dB, TV/konuşma açıkken söyleme)
+  sus_konusma, sus_tv, sus_bagirma              korist hiç söylemiyor; yalnız yabancı ses + oda gürültüsü (M-X2.1)
+  konusma_hatali_5, tv_hatali_5                 hatalı korist + yabancı ses (5 dB) (M-X2.4)
+  bagirma, bagirma_hatali                       temiz/hatalı korist + bağırma (M-X2.3, M-X2.9)
+  konusma_5, tv_5                               temiz korist + konuşma / TV (5 dB; açıkken söyleme) (M-X2.2, M-X2.9)
+  (K-045 kapsam dışı, yazılmaz: sus_sarkici, melodi_0/5/10, melodi_hatali_5)
 
 Etiket: <parça>/ses/x2/x2.json: senaryo başına yabancı kaynak türü, düzeyi, yabancı sesin etkin olduğu aralıklar
 (bağırma aralıkları dahil). Ses dosyaları testdata-ozel altında kalır (commit edilmez).
@@ -36,7 +36,7 @@ import kulliyat_ses as ks  # noqa: E402
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VARSAYILAN = os.path.join(KOK, "testdata-ozel", "kulliyat")
-SURUM = 2  # 2: sus_ayni ve tanima kaldırıldı (K-040); öbür senaryolar birebir aynı
+SURUM = 3  # 2: sus_ayni ve tanima kaldırıldı (K-040); 3: başka şarkıcı kaldırıldı, tv_5 / tv_hatali_5 eklendi (K-045); öbürleri birebir aynı
 SR = ks.SR
 
 
@@ -191,17 +191,19 @@ def _parca(is_):
         senaryolar[ad] = {"yabanci": tur, "snr_db": snr, "araliklar": araliklar, "korist": "yok" if ad.startswith("sus_") else ("hatali" if "hatali" in ad else "temiz")}
 
     # Korist susuyor: yabancı ses, koristin olağan düzeyinin 3 ya da 10 dB altında (yakın TV ve uzaktaki konuşma)
-    for ad, k, snr in (("sus_konusma", "konusma", 10.0), ("sus_tv", "tv", 3.0), ("sus_sarkici", "sarkici", 6.0)):
+    for ad, k, snr in (("sus_konusma", "konusma", 10.0), ("sus_tv", "tv", 3.0)):
         yaz(ad, karistir(gurultu, kaynak[k][0], snr, ref, sr), k, snr, kaynak[k][1])
-    for snr in (0, 5, 10):
-        yaz(f"melodi_{snr}", karistir(temiz, kaynak["sarkici"][0], float(snr), ref, sr), "sarkici", float(snr), kaynak["sarkici"][1])
-    yaz("melodi_hatali_5", karistir(hatali, kaynak["sarkici"][0], 5.0, ref, sr), "sarkici", 5.0, kaynak["sarkici"][1])
     yaz("konusma_5", karistir(temiz, kaynak["konusma"][0], 5.0, ref, sr), "konusma", 5.0, kaynak["konusma"][1])
     yaz("konusma_hatali_5", karistir(hatali, kaynak["konusma"][0], 5.0, ref, sr), "konusma", 5.0, kaynak["konusma"][1])
     b_snr = -rnd.uniform(6, 12)
     yaz("bagirma", karistir(temiz, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
     yaz("bagirma_hatali", karistir(hatali, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
-    for eski in ("sus_ayni.wav", "tanima.wav"):  # SURUM 1 kalıntısı (K-040)
+    # SURUM 3 (K-045): korist söylerken TV açık; rastgele sayı kullanmaz, öbür senaryolar değişmez
+    yaz("tv_5", karistir(temiz, kaynak["tv"][0], 5.0, ref, sr), "tv", 5.0, kaynak["tv"][1])
+    yaz("tv_hatali_5", karistir(hatali, kaynak["tv"][0], 5.0, ref, sr), "tv", 5.0, kaynak["tv"][1])
+    yaz("sus_bagirma", karistir(gurultu, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
+    for eski in ("sus_ayni.wav", "tanima.wav",  # SURUM 1 kalıntısı (K-040)
+                 "sus_sarkici.wav", "melodi_0.wav", "melodi_5.wav", "melodi_10.wav", "melodi_hatali_5.wav"):  # SURUM 2 (K-045)
         if os.path.exists(os.path.join(xd, eski)):
             os.remove(os.path.join(xd, eski))
     with open(os.path.join(xd, "x2.json"), "w", encoding="utf-8") as f:

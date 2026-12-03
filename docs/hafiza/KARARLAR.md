@@ -315,3 +315,24 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Bellek (Bölüm D):** Her adımın öncesi ve sonrası VmRSS ve VmHWM `bellek.log`a yazılır; cihaz testi NU_TEST
   satırında raporlar. OMR bütçesi (≤ 300 MB, K-038 ENGEL) değişmedi; öbür işlerin değerleri CI emülatöründe ölçülüp
   METRIKLER'e yazılacak (bu kararda ölçüm yok).
+
+## K-045 — X2'de "arkada başka şarkıcı / başka parti" kapsam dışı; nota bilgili ayırma X2'de yok; korist koruma ölçütü (Ekrem, 03.12.2026 gece)
+
+- **Karar:** Korist sessiz bir ortamda söyler. X2'de "arkada başka şarkıcı söylüyor" ve "arkada başka parti söylüyor"
+  senaryoları kapsam dışıdır. Sentetik külliyatta `sus_sarkici`, `melodi_0/5/10`, `melodi_hatali_5` ölçüt değildir;
+  M-X2.2'nin farklı melodi kolu DoD'dan, `KulliyatX2Test` ölçütlerinden ve PROGRESS X2 tablolarından çıkar.
+  Nota bilgili ayırma X2 için yapılmaz (K-040 madde 3 ve K-043'teki "+ nota bilgili ayırma" bu kararla düşer).
+  YASAKLI-YONTEMLER Y-22.
+- **Değişmeyen:** X4'teki "hocanın kaydından parti ayırma" ayrı iştir, aynen sürer.
+- **X2 hedefi:** yalnız üç yabancı ses: konuşma, TV, ani bağırma. Kapı = SwiftF0 + EfficientAT mn04 lojistik; ürüne
+  saf Kotlin girer (APK ve web'de aynı kural, ağsız, MIT lisansı LISANSLAR'da). Hedef notaya bakmaz (Y-1); atılan kare
+  kırmızı olmaz, "değerlendirilemedi" olur (R-3). Kapı kararı tek kareden değil, yarım saniye / nota düzeyinde,
+  SwiftF0 güveniyle birlikte verilir.
+- **Yeni ölçüt (M-X2.9, korist koruma):** korist söylerken arkada konuşma, TV ya da bağırma varken korist kalan ≥ %90 ve
+  değerlendirilemeyen nota ≤ %10 (üç ses türü ayrı ayrı). Külliyata "korist + TV (5 dB)" senaryosu eklenir (`tv_5`,
+  `tv_hatali_5`; x2_kulliyat SURUM 3; öbür senaryolar bayt bayt aynı).
+- **Ölçütler (dışarıda tutulan küme, önce/sonra):** M-X2.1 ≤ %1 (konuşma, TV, bağırma ayrı ayrı), M-X2.3 ≤ %1,
+  M-X2.4 ≥ %98, A2 hata yakalama ≥ %99 gerilemez, temiz kümede haksız ceza gerilemez; her satırda değerlendirilemeyen.
+- **Varsayılan perde kaynağı:** kapıyla birlikte ölçütler tutarsa SwiftF0 varsayılan olur, tutmazsa YIN kalır.
+- **Gerekçe:** Ürün kararı (korist o durumda kayıt almaz); ölçüt gevşetmesi değildir. Kalan üç ses türünün hedefleri
+  ve küme tanımları değişmedi.

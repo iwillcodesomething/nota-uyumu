@@ -17,7 +17,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17) | açık |
 | X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | ✓ birleşti (2e6eaff): 'Bu sonuç yanlış' düğmesi (yalnız hazırlayan), yerel hata paketi (hata.json, analiz.json; kayıt yalnız açık onayla), scripts/hata_paketi_ac.sh; web 4/4; Android HataPaketiTest beklemesi 459a867'de düzeltildi, CI'da doğrulanıyor | ✓ |
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
-| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Korist susarken puanlanan yabancı kare ≤ %1; yanında melodi haksız ≤ %5; hata yakalama gürültüde ≥ %98 | — | sürüyor: X2.1 teşhis ✓ (dev 93 parça: M-X2.1 %23,6 K-040 kapsamında, hedef ≤ %1); X2.2 kişisel ses imzası kapsam dışı (K-040, Y-21); X2.3 SwiftF0 seçildi (ham RPA temiz %96,5 / YIN %75,9), çekirdeğe aktarılıyor; sonra hedefe bakmayan kare kapısı ve nota bilgili parti ayırma | açık |
+| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | sürüyor (K-045: hedef konuşma, TV, bağırma; başka şarkıcı ve nota bilgili ayırma kapsam dışı): X2.1 teşhis ✓; X2.3 SwiftF0 çekirdekte (varsayılan YIN, kapıyla ölçüt tutarsa SwiftF0); mn04 lojistik kapı ölçüm prototipi ✓, saf Kotlin ürüne alınıyor; korist koruma (M-X2.9) ve dışarıda tutulan önce/sonra ölçümleri sürüyor | açık |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma X4'ü bekler (≥ %95 hedefi açık) | açık |
 | X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | başlamadı | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: birleşti (f501743) — Dinle kilit ekranı/bildirim, Söyle önplan servisi + parça parça kayıt, OMR WorkManager, web Media Session; Robolectric ArkaPlanTest ve cihaz senaryoları CI'da doğrulanacak; S25+ adımları CIHAZ-KONTROL E1–E11. Eksik (K-043): ağır işlerden yalnız OMR arka planda; referans/parti kaydı analizi, Söyle sonrası hizalama+puan, paket hazırlama ve X4 için genel altyapı yok → bunlar bitmeden ✓ olmaz | açık |
@@ -39,28 +39,29 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 
+**K-045 (03.12.2026 gece):** X2'de hedef yalnız konuşma, TV ve ani bağırma. Arkada başka şarkıcı / başka parti kapsam dışı;
+bu bölümdeki X2 tablolarından o satırlar ve sütunlar çıkarıldı (eski değerler git geçmişinde). Keşif tablolarındaki
+"farklı melodi / başka şarkıcı" sütunları yalnız kayıt içindir, ölçüt değildir.
+
 Ölçüm: `KulliyatX2Test` (`scripts/x2_kulliyat.py` senaryoları; yabancı kaynak aynı odada, DRR 6–12 dB düşük, aynı telefon
 mikrofonu). Ham sonuç `testdata-ozel/kulliyat/sonuc/dev/x2.json`. Her satırda değerlendirilemeyen oranı yanında.
 
 | X2 ölçütü | Hedef | Önce (deneme.271) | Değerlendirilemeyen |
 |---|---|---|---|
-| M-X2.1 korist susarken puanlanan yabancı kare (K-040: konuşma, TV, farklı melodi) | ≤ %1 | %23,6 (n=636 819 kare; aynı x2.json'dan, aynı parti çıkarılarak) | kare %0,1 (dört senaryonun toplamı; senaryo başına ayrı yazılmamıştı) |
-| – konuşma (−10 dB) / TV (−3 dB) / farklı melodi (−6 dB) | | %15,2 / %17,5 / %38,0 | |
-| – (kapsam dışı, K-040) aynı parti ikinci şarkıcı (−6 dB); eski toplam dördüyle %35,0 | | %69,5 | |
-| M-X2.2 yanında melodi, haksız ceza: 0 / 5 / 10 dB | ≤ %5 | %18,9 / %5,5 / %2,2 (temiz %0,5–0,7) | %26,4 / %16,4 / %8,9 (temiz %3,9) |
+| M-X2.1 korist susarken puanlanan yabancı kare, toplam (K-045 öncesi kapsam, farklı melodi dahil; yeni kapsamda sınıf satırlarına bak) | ≤ %1 | %23,6 (n=636 819 kare) | kare %0,1 (senaryoların toplamı; senaryo başına ayrı yazılmamıştı) |
+| – konuşma (−10 dB) / TV (−3 dB) | | %15,2 / %17,5 | |
 | M-X2.2 konuşma 5 dB, haksız ceza | ≤ %5 | %3,3 | %17,5 |
 | M-X2.3 bağırmadan kırmızı | ≤ %1 | %11,2 (n=187) | %8,6 |
-| M-X2.4 gürültüde hata yakalama (hepsi) | ≥ %98 | %97,8 (melodi %96,1; konuşma %98,2; bağırma %99,0) | hatalı notada %24–34 |
+| M-X2.4 gürültüde hata yakalama | ≥ %98 | konuşma %98,2; bağırma %99,0 (K-045 öncesi toplam %97,8 melodi dahildi) | hatalı notada %24–34 |
 
 **Kök nedenler (puanlanan yabancı karelerin karar dalı, `HedefliYol`):**
 
 | Kök neden (EK3 X2.1 sınıfı) | Kanıt | Pay |
 |---|---|---|
 | Ses etkinliği tespiti eksik: "bu ses koristin mi?" kapısı yok | YIN'in tek kapısı RMS 0,008 ve güven 0,75; her periyodik ses aday | bütün yabancı kareler |
-| YIN'in yabancı sese kilitlenmesi (YIN_UZAK: hedefte ses yok, YIN'in yabancı perdesi koristin yanlış perdesi sayılıyor) | konuşma %59, TV %62, farklı melodi %62 | en büyük |
-| Hedefli aramanın yabancı sesin harmoniğini hedef bantta bulması (HEDEFLI_BULDU) | konuşma %22, TV %23, melodi %10, aynı parti %16 | ikinci |
-| Rastlantısal yakınlık: yabancı perde hedefin ±150 c'unda (YIN_KABUL) | konuşma %19, TV %16, melodi %28 | üçüncü |
-| Başka şarkıcı, aynı parti: perde koristinkiyle aynı (YIN_KABUL %82) | kapsam dışı (K-040: korist o durumda kayıt almaz) | — |
+| YIN'in yabancı sese kilitlenmesi (YIN_UZAK: hedefte ses yok, YIN'in yabancı perdesi koristin yanlış perdesi sayılıyor) | konuşma %59, TV %62 | en büyük |
+| Hedefli aramanın yabancı sesin harmoniğini hedef bantta bulması (HEDEFLI_BULDU) | konuşma %22, TV %23 | ikinci |
+| Rastlantısal yakınlık: yabancı perde hedefin ±150 c'unda (YIN_KABUL) | konuşma %19, TV %16 | üçüncü |
 | Kısa sesler (< 150 ms dizi) | konuşmada 8157 kısa / 11 uzun dizi; TV 9566 / 43 | konuşma/TV'de baskın |
 | Uzun süreli konuşma/TV | uzun dizi az; ama dizilerin toplamı notaların %46–50'sini puanlatıyor | |
 | Kulaklık sızıntısı | sentetik kümede yok; saha paketleri (X0) gerekli | ölçülmedi |
@@ -110,14 +111,8 @@ kararı burada yok: bu ham perde izleyici karşılaştırmasıdır, puan değil.
 | sahne x2/bagirma | YIN | %71.5 | %72.6 | %13.7 | %85.1 | 37828 / 1244 |
 | sahne x2/konusma_5 | SwiftF0 | %82.6 | %85.4 | %6.0 | %92.6 | 54919 / 1244 |
 | sahne x2/konusma_5 | YIN | %42.3 | %43.2 | %41.9 | %71.9 | 37828 / 1244 |
-| sahne x2/melodi_0 | SwiftF0 | %59.7 | %63.7 | %5.0 | %66.4 | 54919 / 1244 |
-| sahne x2/melodi_0 | YIN | %27.0 | %28.8 | %42.3 | %45.5 | 37828 / 1244 |
-| sahne x2/melodi_10 | SwiftF0 | %90.0 | %92.5 | %2.6 | %96.7 | 54919 / 1244 |
-| sahne x2/melodi_10 | YIN | %60.8 | %62.0 | %21.1 | %78.6 | 37828 / 1244 |
-| sahne x2/melodi_5 | SwiftF0 | %79.3 | %82.3 | %4.1 | %87.8 | 54919 / 1244 |
-| sahne x2/melodi_5 | YIN | %45.0 | %46.2 | %31.7 | %65.8 | 37828 / 1244 |
 
-Sonuç: SwiftF0 her senaryoda önde (temiz %96,5 / YIN %75,9; konuşma 5 dB %82,6 / %42,3; melodi 0 dB %59,7 / %27,0) ve
+Sonuç: SwiftF0 her senaryoda önde (temiz %96,5 / YIN %75,9; konuşma 5 dB %82,6 / %42,3; K-045 ile kapsam dışı kalan melodi satırları çıkarıldı) ve
 ölçülemeyen kare oranını da düşürüyor. M-X2.7 (gürültülü vokalde ≥ %97) henüz tutmuyor. Karar: SwiftF0 çekirdeğe saf
 Kotlin olarak alınır (Android ve web aynı kod, ONNX Runtime gerekmez), sonra zincirde KulliyatPuanTest/KulliyatX2Test
 ile önce/sonra ölçülür.
@@ -134,14 +129,12 @@ Kör perde kaynağı dışında zincir aynı (kapı yok). Her satırda değerlen
 
 | Ölçüt (hedef) | YIN | SwiftF0 | Değerlendirilemeyen YIN / SwiftF0 |
 |---|---|---|---|
-| M-X2.1 korist susarken puanlanan yabancı kare (≤ %1) | %23,6 | %35,9 | %0,0 / %0,0 (n 636 819) |
+| M-X2.1 korist susarken puanlanan yabancı kare, toplam (K-045 öncesi kapsam, farklı melodi dahil) | %23,6 | %35,9 | %0,0 / %0,0 (n 636 819) |
 | M-X2.1 alt sınıf konuşma | %15,2 | %33,8 | sınıf içinde aynı |
 | M-X2.1 alt sınıf TV | %17,5 | %23,4 | sınıf içinde aynı |
-| M-X2.1 alt sınıf farklı melodi | %38,0 | %50,5 | sınıf içinde aynı |
-| M-X2.2 yanında melodi, haksız ceza (≤ %5) | %8,3 | %6,0 | 0 dB %26,4 / %13,4; 5 dB %16,4 / %5,0; 10 dB %8,9 / %1,4 |
 | M-X2.2 yanında konuşma 5 dB, haksız ceza | %3,3 | %1,8 | %17,5 / %3,6 |
 | M-X2.3 bağırmadan kırmızı nota (≤ %1) | %11,2 | %5,5 | %8,6 / %5,0 |
-| M-X2.4 hata yakalama, gürültülü (≥ %98) | %97,8 | %99,5 | melodi %29,9 / %23,7; konuşma %34,1 / %23,5; bağırma %24,0 / %20,5 |
+| M-X2.4 hata yakalama, gürültülü (≥ %98; K-045 öncesi toplam, melodi dahil) | %97,8 | %99,5 | konuşma %34,1 / %23,5; bağırma %24,0 / %20,5 |
 | Temiz kümede haksız ceza (bilgi) | %0,5–0,7 | %0,03 | %3,8 / %0,2 |
 | Ölçüm süresi | 22,8 dk | 90,4 dk | — |
 
@@ -260,12 +253,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 20:22._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 20:44._
 
-Bekleyen 3, çalışan 1.
+Bekleyen 1, çalışan 1.
 
-- #1 EK1 §2 külliyat üretimi (tam, #13 yeniden) (diger, ekleyen nota-uyumu): bitti, 13.1 dk
-- #2 EK1 §2 külliyat dev ölçümü (#14 yeniden) (diger, ekleyen nota-uyumu): bitti, 30.3 dk
 - #3 EK3 X2.5 yabancı ses külliyatı üretimi (diger, ekleyen nota-uyumu): bitti, 10.8 dk
 - #4 EK3 X2.1 teşhis: KulliyatX2Test dev (önce, v4.1.0-deneme.271 zinciri) (diger, ekleyen nota-uyumu): iptal
 - #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): bitti, 23.4 dk
@@ -274,14 +265,14 @@ Bekleyen 3, çalışan 1.
 - #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 16963), iş yarım kaldı; yeniden eklenmeli
 - #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): bitti, 30.4 dk
 - #10 G7 A3–A5 sonrası: KulliyatTempoTest dev (8d3386f) (diger, ekleyen nota-uyumu): bitti, 1.4 dk
-- #11 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #12 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatPuanTest SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
-- #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
+- #11 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 18.2 dk
+- #12 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatPuanTest SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 3.8 dk
+- #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 - #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #10 G7 A3–A5 sonrası: KulliyatTempoTest dev (8d3386f), 1.4 dk
+- diger: #12 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatPuanTest SwiftF0 kapısız (b90e2e7), 3.8 dk
 
 Bütçe aşımları:
 

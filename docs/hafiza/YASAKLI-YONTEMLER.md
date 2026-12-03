@@ -26,6 +26,7 @@ Burada ölçümle denenmiş ve iyileştirmediği için geri alınmış yöntemle
 | Y-19 | Hakem güncellemesini (KAYIT_SAPMASI) ölçüte katmak | G7 A1 | 4 kayıtta yalnız 2 nota, biri zayıf kanıt; Bas %7,53 → %6,97 | kanıt yetersiz, ölçüte katılmadı |
 | Y-20 | OMR girdi bölmesini (tile) küçültmek | G7 K-035 | model girdisi sabit 256×1280 | uygulanamaz (modele dokunmadan) |
 | Y-21 | Kişiye özgü ses imzası (WeSpeaker CAM++/ResNet34 gömmesi, tanıma kaydı, enrollment) ile kare kapısı | EK3 X2.2 | korist %99 kalırken susma anında geçen yabancı kare: CAM++ 1 sn %78–97, ResNet34 1 sn %33–95 (`scripts/x2_fizibilite_gomme.py`) | kapsam dışı (K-040): ses imzası ve 25–28 MB model eklenmez |
+| Y-22 | X2'de nota bilgili ayırma (arkada başka şarkıcı / başka parti için) | EK3 X2 | denenmedi; mn04 kapısıyla başka şarkıcı geçen %5,0 (3 kat ÇD, dev) | kapsam dışı (K-045): korist sessiz ortamda söyler; X4 parti ayırma ayrı iş |
 
 Anahtar sözcükler (arama için): oktav, hedefli, YIN, tepe, arka plan, hoparlör (K-024: puanlama kapalı), AEC (K-017:
-yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek), ses imzası / konuşmacı gömmesi / enrollment (Y-21, K-040).
+yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek), ses imzası / konuşmacı gömmesi / enrollment (Y-21, K-040), başka şarkıcı / nota bilgili ayırma (Y-22, K-045).

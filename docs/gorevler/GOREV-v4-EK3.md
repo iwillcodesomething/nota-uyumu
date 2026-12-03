@@ -124,14 +124,15 @@ Gürültü azaltma adayları (RNNoise, DeepFilterNet, WebRTC, platform efektleri
 
 | Kimlik | Ölçüt | Hedef |
 |---|---|---|
-| M-X2.1 | Korist susarken, yabancı sesin (konuşma/TV/başka şarkıcı) puanlanan kare oranı (K-040: aynı partiyi söyleyen ikinci şarkıcı kapsam dışı) | ≤ %1 |
-| M-X2.2 | Korist söylerken yanında başka bir melodi (SNR 0–10 dB): doğru söylenen notada haksız ceza | ≤ %5 |
+| M-X2.1 | Korist susarken, yabancı sesin (konuşma/TV/bağırma, ayrı ayrı) puanlanan kare oranı (K-040: aynı partiyi söyleyen ikinci şarkıcı, K-045: başka şarkıcı kapsam dışı) | ≤ %1 |
+| M-X2.2 | ~~Korist söylerken yanında başka bir melodi (SNR 0–10 dB): doğru söylenen notada haksız ceza~~ (K-045: kapsam dışı; konuşma/TV yanında haksız ceza M-X2.9 ile izlenir) | ~~≤ %5~~ |
 | M-X2.3 | Tek bir bağırma yüzünden kırmızı nota | ≤ %1 |
 | M-X2.4 | Hata yakalama (gürültülü kümede gerçek hatalar) | ≥ %98; temizde ≥ %99 korunur |
 | M-X2.5 | Temiz kümede gerileme | ≤ 0,5 puan |
 | M-X2.6 | Saha kümesi (Ekrem'in hata paketleri) | Her paketin kök nedeni yazılı. Düzeltilenler önce/sonra tablosuyla. Hiçbiri "kalıcı sınır" ilan edilmeden önce 3 yöntem denenmiş olmalı |
 | M-X2.7 | Perde çıkarma doğruluğu (RPA, ±50 c), gürültülü vokal külliyatında | seçilen yöntemle ≥ %97 |
 | M-X2.8 | Dinle/Söyle gecikmesi | Bölüm D içinde; model eklenince de |
+| M-X2.9 | Korist koruma (K-045): korist söylerken arkada konuşma, TV ya da bağırma (ayrı ayrı); korist kalan kare ve değerlendirilemeyen nota | korist kalan ≥ %90, değerlendirilemeyen nota ≤ %10 |
 
 ---
 
