@@ -64,7 +64,7 @@ mikrofonu). Ham sonuç `testdata-ozel/kulliyat/sonuc/dev/x2.json`. Her satırda 
 | Kısa sesler (< 150 ms dizi) | konuşmada 8157 kısa / 11 uzun dizi; TV 9566 / 43 | konuşma/TV'de baskın |
 | Uzun süreli konuşma/TV | uzun dizi az; ama dizilerin toplamı notaların %46–50'sini puanlatıyor | |
 | Kulaklık sızıntısı | sentetik kümede yok; saha paketleri (X0) gerekli | ölçülmedi |
-| Eşikler | düzey, periyodiklik, tayf eğimi dağılımları korist ve yabancıda örtüşüyor (keşif: 2 parça) | eşik ayarıyla çözülmez |
+| Eşik ayarı | düzey, periyodiklik, tayf eğimi dağılımları korist ve yabancıda örtüşüyor (keşif: 2 parça) | eşik ayarıyla çözülmez |
 
 **YASAKLI farkı:** Y-1 (hedefte ses yoksa ölçmeme) ve Y-2 (öbür partilerin perdesinde YIN'i arka plan sayma) hedefe ya da
 notaya bakarak eliyordu. X2.2 kapısı hedef notaya bakmaz: yalnız koristin kendi ses imzasına (tanıma kaydından tını, düzey,
