@@ -270,3 +270,17 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   eserlerde geçerlidir; eserde elle seçilen parti varsa sorulmaz.
 - **Gerekçe:** Ayrı hat, mevcut hat başına işleyen bütün yolları korur; sürümü yalnız gerektiğinde artırmak eski paketleri
   ve eski uygulamaları bozmaz.
+
+## K-043 — Öncelik ve X2 son yöntem: ses türü sınıflandırıcısı; E4 ağır işlerin hepsi (Ekrem, 03.12.2026 gece)
+
+- **Sıra:** 1) X2 (ana oturum), 2) E4 tamamlama (alt ajan, paralel), 3) A3–A5 yamaları (kuyruk boşken), sonra X3(c) → X4.
+- **X2, ENGEL'den önce zorunlu:** açık lisanslı ses türü sınıflandırıcısı (YAMNet Apache-2.0 ya da benzeri; şarkı /
+  konuşma / müzik / TV). Kişiye özgü değildir, K-040'a uyar. APK içinde, ağsız, AGPL ile uyumlu. Kapı = SwiftF0 +
+  sınıflandırıcı + nota bilgili ayırma birlikte; hedef notaya bakmaz (Y-1); atılan kare "değerlendirilemedi" (R-3).
+  M-X2.1–M-X2.4 ve KulliyatPuanTest önce/sonra, değerlendirilemeyen oranıyla. Tutmazsa gerekçeli ENGEL; ölçüt gevşemez.
+  Külliyat testleri 4 çekirdeğe dağıtılır.
+- **E4:** "Ağır işler" satırı tamamen: referans/parti kaydı analizi, Söyle sonrası hizalama ve puanlama, paket hazırlama
+  ve X4 sesten çıkarma için genel altyapı (OMR'ye özel değil). Adım düzeyinde kontrol noktası, idempotent, tek ağır iş +
+  kuyruk, ağsız, Bölüm D bellek bütçesi; her iş için ArkaPlanCihazTest'te "süreç öldürüldü → devam etti → sonuç aynı".
+  S25+ adımları CIHAZ-KONTROL'e. Bu dört iş bitmeden E4 ✓ olmaz.
+- **A3–A5:** `docs/hafiza/devir-yamalari/g7-a3-a5` kuyruk boşalınca `git am`, çakışmalar çözülür, ölçümler yeniden.
