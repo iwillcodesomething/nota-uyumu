@@ -18,6 +18,21 @@
 - **Hafıza:** `docs/hafiza/` (bu klasör); durum `PROGRESS.md`.
 
 
+### Kayıt silme ve geri alma (EK3 X1)
+
+- **Android, parti kayıtları** (`data/Library.kt`, `ui/KayitSilme.kt`, `AppViewModel.partiKaydiniSil` /
+  `butunPartiKayitlariniSil` / `silmeyiGeriAl`): her kaydın kendi düğmesi ("Bas kaydını kaldır"), iki ve daha çok kayıtta
+  ayrı toplu silme; ikisi de onay sorar. Silinen dosyalar tek `rename` ile `scores/cop/<eser>/<süreç>-<işlem>/` altına
+  taşınır; Snackbar'daki "Geri al" 10 sn (`GeriAlma.SURE_MS`) geri taşır, süre dolunca (ya da yeni silme, kayıt ekleme,
+  görünüm modeli kapanınca) çöp kalıcı silinir. Son kayıt da gidince eksen dosyası en son çöpe gider (eser notanın
+  zamanına döner); geri alınca önce eksen döner. Açılışta `Library` başka (ölmüş) süreçten kalan çöpü kalıcı siler ve
+  kaydı kalmamış eserin eksenini kaldırır; aynı süreçteki ikinci `Library` örneği bekleyen çöpe dokunmaz (`SUREC`).
+  En iyi sonuçlar (`best`), son parti ve tempo silmeden etkilenmez. Testler: `KayitSilmeTest` (Robolectric).
+  `deletePartRecordings` (hemen, kalıcı) yalnız form değişince ve eser silinince kullanılır.
+- **Web, "Eseri bu cihazdan sil"** (`ui.ts` `eserSilGeriAlinir`): onaydan sonra eser kaydı hemen silinir ve bellekte
+  tutulur; "Geri al" (10 sn, `GERI_ALMA_MS`) aynı kaydı parti kayıtlarıyla geri yazar. Sekme kapanırsa silme tamamdır.
+  `kv` deposundaki en iyi sonuçlar ve son parti silinmez. Test: `web/tests/eser-silme.spec.ts`.
+
 ### Güvenli içe aktarma (EK2 E1)
 
 Kullanıcının seçtiği ya da başka bir uygulamadan gelen her dosya güvenilmez girdidir. Uzantıya ve MIME türüne bakılmaz;
