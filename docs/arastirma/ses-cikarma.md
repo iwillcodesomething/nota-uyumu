@@ -1,14 +1,218 @@
 # Sesten çıkarma: aday model araştırması (EK3 X4.1)
 
-Tarih: 03.12.2026. Kapsam: (A) tek parti kaydından nota/perde, (B) çok partili kayıttan parti ayırma, (C) parti tanıma.
-Koşullar: uygulama AGPL-3.0, ağ çağrısı yok, modeller APK içinde, çalışma zamanı ONNX Runtime (mevcut: Basic Pitch
-`nmp.onnx` 230 444 bayt, homr kodlayıcı/çözücü ~53 MB + ~47 MB).
+Tarih: 03.12.2026 (ilk sürüm: kaynak taraması), güncelleme 03.12.2026 gece (bu makinede ölçüm, öneriler, deney tasarımı,
+(A) prototip duman ölçümü). Kapsam: (A) tek parti kaydından nota/perde, (B) çok partili kayıttan parti ayırma,
+(C) parti tanıma. Koşullar: uygulama AGPL-3.0, ağ çağrısı yok (R-1), modeller APK içinde (K-037), hazırlayan tarafında
+ağır iş olarak (X4.2, K-044). Mevcut modeller: Basic Pitch `nmp.onnx` 230 444 bayt (ONNX Runtime), SwiftF0 saf Kotlin
+(K-041, ~145 KB), homr kodlayıcı/çözücü ~53 MB + ~47 MB.
+
+## Özet (03.12.2026 gece)
+
+- **(A) en güçlü aday: SwiftF0 (zaten çekirdekte) + yeni perde-izi bölütleyicisi.** Duman ölçümünde (dev, 10 parça,
+  511 nota, 49 085 kare, `scripts/x4_nota_olc.py`) nota F1 %80,6 → %86,2 (Basic Pitch zinciri → SwiftF0 + bölütleyici,
+  Basic Pitch'siz), RPA %56,3 → %95,6. FCPE aynı bölütleyiciyle F1 %87,4, RPA %93,7, ama +43 MB ve torch/ORT gerektirir.
+  Bölütleyici ayarları aynı 10 parçada seçildi (örneklem içi); tam ölçüm dışarıda tutulan 83 parçada kuyruğa bırakıldı.
+  Hedef M-X4.1 ≥ %98 ve M-X4.2 ≥ %98 **tutmuyor**. Kalan hatanın neredeyse hepsi zaman: perde yanlış nota 0/511;
+  kaçırılanlar geç başlangıç (> 50 ms, 33) ve birleşen tekrarlı nota (45). Darboğaz perde değil, **nota başlangıcı**.
+- **(B) önerilen yol: mevcut `NmfAyirma`'yı (nota bilgili NMF) yumuşak maske + yeniden sentezle genişletmek.** Ağırlık
+  yok, lisans temiz, APK +0. Tutmazsa ikinci yol: kendi sentetik SATB külliyatımızla eğitilecek, nota koşullu küçük maske
+  ağı. Demucs/HTDemucs partileri ayırmaz, M-X4.3'e katkısı yok.
+- **(C) önerilen yol:** E2 `PartiVarligi` + nota bilgili varlık + NMF parti enerjisi, dev kümesinde lojistik birleştirici.
+  Model yok.
+- Elenenler (bu makinede ölçümle): CREPE full (4 dk ses tek iş parçacığında ~19 dk CPU), CREPE tiny ve PESTO (bu
+  külliyatta RPA %57 / %47, nota F1 %33 / %39). Ölçülmeden elenenler lisans nedeniyle: RMVPE (ağırlık lisansı belirsiz,
+  indirilmedi), SOME, umxl (NC), ROSVOT (M4Singer NC), MT3/YourMT3 (ağırlık lisansı belirsiz, JAX/T5, cihaz için ağır).
+
+## Bu makinede ölçüm: süre, bellek, ONNX (X4.1)
+
+Betik: `scripts/x4_aday_sure.py`; sonuç: `docs/olcumler/x4-aday-sure.json`. Ses: dev kümesindeki sıralı `temiz.wav`'lar uç
+uca, **240 sn** (telifsiz sentetik), 16 kHz. Her aday ayrı süreçte, **tek iş parçacığı** (ORT intra/inter 1, torch 1,
+OMP/MKL 1). Makine: Intel Xeon 2,30 GHz, 4 sanal çekirdek. **Ölçüm sırasında makinede başka işler vardı** (load average
+4–15): CPU süresi (process_time) duvar süresinden az etkilenir, yine de sayılar üst sınır gibi okunmalı. Bellek: sürecin
+tepe RSS'i (VmHWM); torch adaylarında torch'un kendi ~608 MB'ı dahil, "artış" sütunu ondan sonrası (4 dk ses dizileri dahil).
+
+**S25+ tahmini:** cihazda ölçülmedi. `docs/PERFORMANS.md`'deki mevcut varsayım "telefonda 3–6 kat yavaş" kullanıldı:
+tahmin = ölçülen CPU × 3 (iyimser) … × 6 (kötümser). Varsayım: S25+ ağır işi tek çekirdekte koşar; çok çekirdek
+kullanılırsa daha kısa. M-X4.8 hedefi: 4 dk eser ≤ 3 dk (180 sn) arka planda.
+
+| Aday | Kod / ağırlık lisansı | AGPL | Parametre | Dosya (fp32) | CPU 4 dk (sn) | RTF | Tepe / artış (MB) | S25+ tahmini (sn) | ONNX dışa aktarım (bu makinede) | Saf Kotlin aktarım (K-041 deseni) | Şarkı verisiyle eğitim |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Basic Pitch** (mevcut, ORT) | Apache-2.0 / Apache-2.0 | evet | doğrulanamadı | 0,23 MB | **4,4** | 0,018 | 260 / 214 | 13–27 | hazır (`nmp.onnx`) | orta (CQT + küçük Conv2d); gerek yok, ORT zaten APK'da | evet (iKala, MedleyDB vokal) |
+| **SwiftF0** (ORT; çekirdekte saf Kotlin) | MIT / MIT | evet (veri NC notu) | 14 386 | 0,135 MB | **3,5** (ilk koşu 2,3) | 0,014 | 284 / 238 | ORT 10–21; saf Kotlin (JVM RTF 0,058, K-041) 4 dk ≈ 14 sn → 42–84 | hazır | **yapıldı** (K-041) | kısmen (MDB-stem-synth vokal; koro yok) |
+| **FCPE** (`fcpe_c_v001.pt`, torch) | MIT / MIT (pip `torchfcpe` 0.0.4) | evet | **10 832 592** | 43,4 MB | **9,3** | 0,039 | 1 233 / 625 | 28–56 (ORT Android'de benzer varsayıldı) | **başarılı**: ağ (mel girişli) 43,3 MB, en büyük fark 1,8e-7; op: Conv, LayerNorm, InstanceNorm, MatMul, Sigmoid, LeakyRelu… (13 tür). Mel ön işlemesi ağın dışında | orta-zor: 13 op + mel; saf Kotlin hızı SwiftF0'daki gibi ORT'nin ~13 katı yavaşsa 4 dk ≈ 2 dk masaüstü → S25+ 6–12 dk: **M-X4.8'i aşar**, bu yüzden ORT ile | doğrulanamadı |
+| **CREPE tiny** (torchcrepe 0.0.24) | MIT / MIT | evet | 486 552 | 1,96 MB | **59,3** | 0,25 | 902 / 293 | 178–356 | başarılı (1,96 MB, fark 1,8e-7; Conv/BN/MaxPool/Gemm) | kolay ama yavaş (1024 örnek/10 ms çerçeve) | evet (MIR-1K, MDB-stem-synth) |
+| **CREPE full** | MIT / MIT | evet | 22 239 976 | 89,0 MB | **1 143** (30 sn'den ölçekli) | 4,8 | 1 544 / 935 | 3 400–6 900 | başarılı (89 MB) | anlamsız (çok yavaş) | evet |
+| **PESTO** (`mir-1k_g7`, pip `pesto-pitch` 2.0.1) | LGPL-3.0 / LGPL-3.0 | evet | 130 574 | 0,53 MB | **30,1** | 0,13 | 4 375 / 3 767 (bütün ses tek CQT; `num_chunks` ile düşer) | 90–180 | torch.onnx.export **başarısız** (izleyici "state_dict changed"); depodaki `realtime.export_onnx` denenmedi | orta (CQT + küçük ağ) | evet (MIR-1K) |
+| RMVPE | Apache-2.0 (resmî kod) / **belirsiz** | belirsiz | ~90 M (arama özeti) | ~181 MB | ölçülmedi (indirilmedi) | — | — | — | — | — | evet (M4Singer NC dahil) |
+| MT3 / YourMT3 | Apache-2.0 / GPL-3.0; ağırlık belirsiz | belirsiz | T5 boyutu | — | ölçülmedi | — | — | — | yok (JAX/T5X) | çok zor | kısmen |
+| Onsets and Frames | Apache-2.0; ağırlık MAESTRO NC | belirsiz | — | — | ölçülmedi | — | — | — | yok | — | hayır (piyano) |
+
+Sürelere bölütleyici eklenir: 4 dk için zarf 0,1 sn + Viterbi bölütleme 0,4 sn (Python, bu makinede; `x4_ortak.perdeden_notalar`).
+Paketler ve ağırlıklar yalnız scratch'teki sanal ortama kuruldu (PyPI; `download.pytorch.org` ağ kuralıyla kapalıydı),
+depoya ve `testdata-ozel`'e hiçbir model eklenmedi.
+
+## (A) prototip duman ölçümü (Basic Pitch zinciri → aday)
+
+Betik: `scripts/x4_nota_olc.py --n 10 --kaynaklar swiftf0,fcpe,crepe_tiny,pesto`; sonuç `docs/olcumler/x4-a-duman.json`.
+Küme: `testdata-ozel/kulliyat/dev`, KulliyatVeri düzeni, eşit aralıklı **10 parça** (7 Bach, 3 prosedürel; partiler:
+Bas 6, Soprano 2, Alto 2), **552,9 sn** ses, **511 nota**, **49 085 sesli kare** (10 ms). Kayıt: `ses/temiz.wav`
+(tek parti, oda yankısı RT60 ve gürültü SNR etikette).
+
+**Doğru cevap.** Nota: `etiket.json` (bas, son, midi; temizde hata yok, merkez = doğal + kayma). Perde (RPA): etiketteki
+zamanlar 4 basamağa yuvarlı olduğundan sentezin rastgele sayı akışı etiketten kurulamıyor (vibrato fazı kayıyor); bu
+yüzden parça `kulliyat_uret`'teki gibi yeniden kurulur ve sentezdeki perde izinin **aynısı** alınır
+(`x4_ortak.sentez_perde_izi`; yeniden üretilen nota listesi etiketle birebir aynı değilse o parça RPA'da atlanır;
+10/10 parçada aynıydı).
+
+**Ölçütler.** M-X4.1: birebir eşleme, başlangıç ±50 ms ve perde |100·midi − gerçek merkez| ≤ 50 c (mir_eval
+"onset-only" ile aynı ölçüt), F1 ana sayı; kesinlik ve duyarlık ayrıca. Değerlendirilemeyen: hiçbir tahminle zamanda
+örtüşmeyen ref notası oranı (yöntem orada çıktı vermedi; bu notalar yine kaçırma sayılır). M-X4.2: RPA ±50 c, ref sesli
+karelerde, tahminin sessiz dediği kare yanlış sayılır; değerlendirilemeyen = o karelerin oranı. "Ham" sütunu sesli/sessiz
+kararını yok sayar (yalnız perde kalitesi).
+
+**Taban çizgisi:** uygulamadaki tek parti zinciri, Basic Pitch → `BasicPitch.notes(36..84)` → `VoiceSplitter.monophonic`
+(`x4_ortak`'ta birebir Python aktarımı; `scripts/test_x4_ortak.py` Kotlin `TranscribeLogicTest` beklentilerini sınar).
+RPA için Basic Pitch kontur çıktısı (3 kutu/yarım ses, tepe çevresi ağırlıklı ortalama, güven ≥ 0,3).
+
+**Aday bölütleyici** (`x4_ortak.perdeden_notalar`): perde izi (güven ≥ 0,5) → 80 ms hareketli ortalama → Viterbi
+(sessiz + 36..84, değişim cezası) → aynı perdeli koşular arasındaki < 150 ms boşluk köprülenir → tekrarlanan nota
+zarf çukurunda (ve istenirse Basic Pitch onset'inde) bölünür → bütün sınırlar 40 ms öne alınır. "Yalın" = Basic Pitch'siz
+(yalnız perde + zarf).
+
+| Yöntem (n = 10 parça) | M-X4.1 F1 | Kesinlik | Duyarlık | Değ. yok (nota) | M-X4.2 RPA | RPA ham | Değ. yok (kare) | Kaçırma sınıfları (perde / geç / birleşik / yok) |
+|---|---|---|---|---|---|---|---|---|
+| **Önce:** Basic Pitch zinciri (mevcut) | %80,55 | %75,21 | %86,69 | %1,96 | %56,30 | %73,56 | %31,84 | 0 / 21 / 36 / 11 |
+| **Sonra:** SwiftF0 + bölütleyici, yalın | **%86,23** | %87,98 | %84,54 | %0,20 | **%95,56** | %96,45 | %1,34 | 0 / 33 / 45 / 1 |
+| SwiftF0 + bölütleyici + BP onset | %84,48 | %81,34 | %87,87 | %0,20 | %95,56 | %96,45 | %1,34 | 0 / 31 / 30 / 1 |
+| FCPE + bölütleyici, yalın | %87,37 | %91,08 | %83,95 | %1,96 | %93,74 | %93,74 | %3,47 | 0 / 15 / 52 / 15 |
+| FCPE + bölütleyici + BP onset | %85,63 | %83,86 | %87,48 | %1,96 | %93,74 | %93,74 | %3,47 | 0 / 15 / 34 / 15 |
+| CREPE tiny + bölütleyici, yalın | %33,66 | %29,10 | %39,92 | %6,26 | %57,24 | %59,17 | %7,38 | 95 / 88 / 18 / 105 |
+| PESTO + bölütleyici, yalın | %39,09 | %39,64 | %38,55 | %17,81 | %46,74 | %68,41 | %25,58 | 50 / 94 / 17 / 153 |
+
+Kaçırma sınıfları tanı içindir (`x4_ortak.hata_siniflari`, n = 511 ref nota): "perde" başlangıç tutuyor perde yanlış,
+"geç" aynı perdeli tahmin var ama başlangıcı > 50 ms geç, "birleşik" tekrarlanan nota bir öncekiyle birleşmiş, "yok"
+hiçbir şey. Gözlemler:
+
+1. Değerlendirilemeyen oranı düşerek geldi (nota %1,96 → %0,20, kare %31,84 → %1,34); iyileşme bu oranı yükselterek
+   gelmedi.
+2. SwiftF0 ve FCPE'de perde yanlışı 0. Kalan hata nota başlangıcı (geç) ve tekrarlı notanın bölünememesi. Parça başı RPA
+   %82–99 (en düşük pro-02212 Bas 1). bach-bwv1.6'da bir notada izin vibrato tepelerini yankı yüzünden basık gösterdiği
+   görüldü (tek örnek, sayılmadı).
+3. Basic Pitch onset'i eklemek kesinliği düşürüyor (vibratoda onset tepeleri): yalın daha iyi; Basic Pitch bu zincirde gereksiz.
+4. CREPE tiny'de oktav hatası çok (oktavsız RPA %72,7), PESTO'da güven ölçeği sesli/sessiz için uygun değil (ham %68,4).
+   İkisi için de ayar denenmedi (varsayılan çözücü/eşik; `weighted_argmax`, güven ≥ 0,5): adil olmayabilir, ama süre ve
+   boyutta da SwiftF0'ın gerisindeler.
+5. Örneklem içi uyarısı: bölütleyici ayarları (80 ms, değişim cezası 12, bölme eşiği 1,5, −40 ms) bu 10 parçada küçük ızgarayla
+   seçildi. Denenip seçilmeyenler fonksiyonun açıklamasında. Tam ölçüm aşağıdaki kuyruk komutuyla dışarıda tutulan 83 parçada.
+6. Duman kümesinde Bas ağırlıklı (6/10); parti başına sayılar tam ölçümde.
+
+## Önerilen yollar (her iş için tek yol ya da birleşim)
+
+**(A) Tek parti → nota/perde.** Önerilen: **SwiftF0 (saf Kotlin, mevcut) + perde-izi bölütleyici + öğrenilmiş nota başı
+dedektörü**. Gerekçe: RPA'da en iyi (%95,6, değ. yok %1,3), APK +0, Android ve web aynı kod, 4 dk için tahmini 42–84 sn
+(M-X4.8 içinde). Bölütleme darboğaz olduğu için iki ek kol: (1) **nota başı dedektörü**: zarf + log-mel + SwiftF0
+özelliklerinden "burada nota başlıyor" olasılığı veren küçük bir ağ ya da lojistik model, kendi sentetik külliyatımızla
+eğitilir (veri telifsiz ve bizim; lisans sorunu yok). (2) **X3(c) için nota bilgili bölütleme**: alt partinin ritmi
+porteden bilindiğinde başlangıçlar DTW hizalamasından gelir, yalnız perde kayıttan okunur. Bu, M-X4.1'in X3(c) kullanımında
+en güçlü yol. FCPE ikinci perde kaynağı olarak faktöriyel deneyde kalır. Ancak SwiftF0'a göre RPA'da kazancı yok, F1'de
++1,1 puan (n = 10, örneklem içi). Tam ölçümde ≥ 1 puan fark ve M-X4.8 tutmazsa eklenmez (+43 MB).
+
+**(B) Tutti → parti ayırma.** Önerilen: **nota bilgili NMF (`NmfAyirma`) + yumuşak (Wiener) maske + ISTFT**. Gerekçe:
+literatürde gerçek koro kaydında en iyi bildirilen açık yöntem (Gover ve Depalle 2020, arama özeti), ağırlık yok, kod
+elimizde. `NmfAyirma` bugün yalnız başlangıç için kullanılıyor; maske ve yeniden sentez eklenmeli. Ölçüm kolay:
+külliyatta `temiz.wav` (yalnız hedef parti) ve `arkaplan_temiz.wav` (hedef + öbür partiler) var, SDR artışı
+SDR(ayrılmış, temiz) − SDR(karışım, temiz). Yedek: NMF 8 dB'i tutmazsa nota koşullu maske ağı (U-Net benzeri, giriş
+log-spektrogram + hedef partinin piyano rulosu), sentetik SATB külliyatıyla eğitilir, ORT ile Android'de. umss (Apache-2.0)
+aynı fikrin yayınlanmış biçimi, ağırlığı yok.
+
+**(C) Parti tanıma.** Önerilen: **E2 `PartiVarligi` + nota bilgili varlık + NMF parti enerjisi, lojistik birleştirici**
+(dev'de eğitilir, eşik dev'de seçilir). Gerekçe: E2 test kümesinde M-E2.3 %85, M-E2.4 %87,5. Kalan hatalar "Basic Pitch
+partiyi hiç duymadı" ve "üst parti alttakinin harmoniği". NMF enerjisi, notadaki zamanında o partiye ayrılan enerjiye
+baktığı için harmonik çakışmada da kanıt verir. Model yok.
+
+## Faktöriyel deney tasarımı (X4)
+
+Ortak kurallar: seçim dev kümesinde, test kümesi kilometre taşı başına bir kez; her satırda n ve değerlendirilemeyen
+oranı; değerlendirilemeyeni yükselterek gelen iyileşme sayılmaz; elenen yöntem ölçümüyle YASAKLI'ya. Bloklar (her
+etkende ayrı raporlanır): parti (S/A/T/B), oda (RT60 < 0,5 / ≥ 0,5 sn), SNR (< 20 / ≥ 20 dB), kaynak (Bach / prosedürel).
+
+**(A)** 2 × 4 × 2 + taban çizgisi:
+- P, perde kaynağı: SwiftF0 | FCPE (taban: Basic Pitch kontur).
+- S, bölütleme: perde-Viterbi + zarf (yalın) | + Basic Pitch onset | + öğrenilmiş nota başı | + nota bilgili (partisyon
+  ritmi, X3(c) senaryosu) (taban: `BasicPitch.notes` + `monophonic`).
+- K, başlangıç düzeltmesi: sabit −40 ms | yok.
+- Kayıt koşulu (ayrı tablo): `temiz` | `arkaplan_temiz` (öbür partiler −5…−15 dB) | X2 senaryoları (konuşma/TV).
+- Ölçütler: **M-X4.1** F1 (+ kesinlik, duyarlık, kaçırma sınıfları), **M-X4.2** RPA (+ ham), değ. yok (nota ve kare),
+  **M-X4.8** 4 dk CPU (tek iş parçacığı) + S25+ tahmini, tepe bellek.
+
+**(B)** 2 × 2 × 2 × 2 + üst sınır:
+- Y, yöntem: NMF + Wiener maske | NMF + harmonik ikili maske (ileride: nota koşullu ağ).
+- T, NMF etkinlik toleransı: 0,2 | 0,4 sn. I, yineleme: 30 | 60. H, harmonik sayısı: 8 | 12.
+- Hizalama: mevcut DTW (gerçekçi) | etiket zamanları (üst sınır; yöntem farkını hizalama hatasından ayırmak için).
+- Ölçütler: **M-X4.3** SDR artışı (dB; parti başına; değ. yok = notadaki zamanında bileşeni sıfır kalan nota oranı),
+  **M-X4.4** ayrılmış partiyle haksız ceza − temiz kayıtla haksız ceza (puan; değ. yok iki tarafta), **M-X4.8** süre ve bellek.
+
+**(C)** 7 × 2:
+- Kanıt alt kümesi: {E2, nota bilgili varlık, NMF enerjisi}'nin boş olmayan 7 alt kümesi.
+- Birleştirici: tek eşik (dev'de ızgara) | lojistik (dev'de eğitim).
+- Ölçütler: **M-X4.5** çok partili doğru tanıma, **M-X4.6** ikilide iki parti, **M-X4.7** tek parti korunur (≥ %99),
+  M-E2.5 sahte parti ≤ %1; değ. yok = "sorulan" kayıt oranı (her satırda).
+
+Veri notu: (B) ve (C) için E2 külliyatı (`testdata-ozel/e2`, tutti ve ikililer) bu kapta yok. `scripts/e2_parti_uret.py`
+ile yeniden üretilmeli. Kulliyat `arkaplan_temiz` hedef + öbür partileri içerir, (B) SDR'ı için yeterli.
+
+## Ürüne aktarma önerisi (bu görevde yapılmadı)
+
+- **SwiftF0:** zaten `core/commonMain`'de saf Kotlin (K-041). Bölütleyici (Viterbi + zarf) saf Kotlin'e kolay (~150 satır,
+  model yok). Altın test: `x4_ortak.perdeden_notalar` çıktısıyla aynı notalar (K-041'deki gibi). APK etkisi 0.
+- **FCPE (yalnız tam ölçüm kazanç gösterirse):** saf Kotlin değil, **ORT Android** (ORT zaten APK'da; hazırlayan yalnız
+  Android'de, web eser hazırlamaz, K-005). `fcpe.onnx` (mel girişli, 43,3 MB) + mel ön işlemesi Kotlin'de (torchfcpe'nin
+  STFT ve mel süzgeçlerinin altın testli aktarımı). APK +~43 MB (fp32 ağırlık zor sıkışır): K-035 +10 MB sınırını aşar,
+  `docs/olcumler/apk-boyut.json`'a ölçüm gerekçesi gerekir (K-037). Lisans: MIT → `LISANSLAR`.
+- **Nota başı dedektörü:** küçük (≤ 50 K parametre) bir model hedeflenir. SwiftF0 gibi saf Kotlin'e çıkarılır (K-041 deseni:
+  ağırlık → Kotlin kaynağı, ORT'ye karşı altın test).
+- **(B) NMF maske ve sentez:** saf Kotlin (`NmfAyirma` + `dsp.Fft`), model yok. Bellek: 4 dk, 22 050 Hz, hop 256 →
+  ~20 700 kare × 150 kutu float ≈ 12 MB spektrogram. W, H küçük. Bölüm D bütçesi içinde (hesap, ölçülmedi).
+- **E4 bağlantısı (K-044):** yeni iş türü "sesten çıkarma". Adımlar ve kontrol noktaları:
+  (1) çöz → PCM float32 (mevcut). (2) perde → SwiftF0 f0 + güven float32. (3) bölütle → notalar double. Yalnız (B)/(C):
+  (4) hizala → DTW sonucu (mevcut referans eşleme adımı). (5) NMF → her 10 yinelemede W ve H float32 (süreç ölürse en çok 10
+  yineleme yeniden). (6) maske ve sentez → parti sesleri float32. (7) varlık → parti kararı. Her adım atomik yazılır,
+  idempotent, `bellek.log`. Sonuç pakete girer (X4.2), koristin telefonu yeniden yapmaz.
+
+## Tam ölçüm için kuyruk komutları (ana oturum ekler)
+
+<WT> = bu dalın worktree'si (ana oturumda birleştirildiyse ana kopya). Duman parçaları `--atla-duman` ile dışarıda (83 parça).
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-dev-swiftf0 --tur faktoriyel --butce-dk 30 \
+  --komut "python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-dev.json"
+```
+
+Yalnız `onnxruntime`, `numpy`, `scipy` ister (sistem Python'unda var). `swift-f0` paketi yoksa depodaki aynı model
+(`core/src/jvmTest/resources/swiftf0/model.onnx`, sha256 6385e8c2…) kullanılır. FCPE kolu torch ister, sistem Python'unda
+yok: torch + torchfcpe kurulu bir sanal ortamla `--kaynaklar swiftf0,fcpe` (ayrı iş, `--cikti docs/olcumler/x4-a-dev-fcpe.json`).
+Tahmini süre: aynı komut sistem Python'uyla 10 duman parçasında 20 sn duvar süresi sürdü (yük 14 iken). 83 parça
+için ≈ 3 dk. Sistem Python'u ve depodaki model ile duman sonuçları: F1 aynı, RPA %95,61 (pip paketiyle %95,56; ORT
+sürüm farkı).
+
+## Açık kalanlar
+
+- Tam ölçüm (yukarıdaki kuyruk işi); parti başına ve blok başına tablolar.
+- Nota başı dedektörü (A'nın asıl iyileştirme kolu): veri üretimi ve eğitim. Tekrarlı nota ve legato başlangıçları hedef.
+- (B) NMF maske ve sentez kodu ve SDR ölçümü; (C) birleştirici. İkisi de E2 külliyatını yeniden üretmeyi ister.
+- S25+'ta gerçek süre ve bellek (CIHAZ-KONTROL); 3–6 kat varsayımı doğrulanmadı.
+- PESTO'nun kendi ONNX betiği ve CREPE'nin Viterbi çözücüsü denenmedi (ikisi de süre/boyutta SwiftF0'ın gerisinde).
+- RMVPE: ağırlık lisansı netleşirse yalnız çevrimdışı "altın referans" olarak ölçüme girebilir.
+
+---
+
+# Kaynak taraması (ilk sürüm, 03.12.2026)
 
 ## Yöntem ve güvenilirlik notu
 
 - Kod lisansları, deponun **LICENSE dosyasından** okundu (`raw.githubusercontent.com/<depo>/HEAD/LICENSE`, 03.12.2026).
   README'deki lisans rozeti esas alınmadı. LICENSE dosyası olmayan depolar ayrıca belirtildi.
-- Dosya boyutları depodaki dosyanın HTTP `content-length` değerinden ya da GitHub sürüm sayfasından alındı. Model dosyası indirilmedi.
+- Dosya boyutları depodaki dosyanın HTTP `content-length` değerinden ya da GitHub sürüm sayfasından alındı. İlk sürümde model dosyası indirilmedi. Gece güncellemesinde lisansı uygun olanlar (SwiftF0, FCPE, CREPE, PESTO) pip paketleriyle yalnız scratch'e kuruldu. Ölçümler yukarıda.
 - **Bu oturumdan açılamayan kaynaklar:** `huggingface.co`, `arxiv.org`, `frontiersin.org`, `modelscope.cn` ağ kuralı
   nedeniyle açılamadı. Bu kaynaklardan gelen bilgiler yalnız web araması özetinden alındı ve "(arama özeti)" diye işaretlendi.
   Birincil kaynaktan doğrulanmadılar. Hiçbir kaynakta bulunamayan bilgiler "doğrulanamadı" diye yazıldı.
@@ -89,7 +293,7 @@ modeli kullanılırsa ~15 MB, kullanılmazsa 0.
 
 ---
 
-## Öneri: faktöriyel deneye girecek adaylar (lisans önce)
+## İlk öneri: faktöriyel deneye girecek adaylar (lisans önce; güncel öneri yukarıda "Önerilen yollar")
 
 **(A) Tek parti → nota/perde (en fazla 3):**
 1. **Basic Pitch (mevcut)**: Apache-2.0, 0,23 MB, taban çizgisi. Onset ve nota olayı verir.
