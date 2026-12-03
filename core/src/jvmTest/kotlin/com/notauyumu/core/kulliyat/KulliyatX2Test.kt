@@ -83,13 +83,18 @@ class KulliyatX2Test {
                         // M-X2.1: kare düzeyi; yalnız partinin söylenecek notası olan anlar (teşhis için yol ve dizi uzunluğu)
                         val kareler = ArrayList<Pair<PitchSample, HedefliYol>>()
                         val r = puanla(KulliyatVeri.wav(wav)) { k, y -> kareler += k to y }
+                        // Kare puana girer: değerlendirilen bir notanın içinde, perdesi ölçülmüş ve güvenilir. "ham": not
+                        // değerlendirilmese de ölçülmüş ve güvenilir (zincirin karar katmanına ulaşan yabancı kare).
+                        val degerlendirilen = r.notes.filter { it.evaluated }.map { it.note }
                         val notaAni = kareler.filter { (k, _) -> k.timeSec in bas..bit && notalar.any { (_, n) -> k.timeSec >= n.startSec && k.timeSec < n.endSec } }
                         var dizi = 0
                         val diziler = ArrayList<Int>()
                         for ((k, y) in notaAni) {
-                            val puanlanan = k.midi != null && k.guvenilir
+                            val ham = k.midi != null && k.guvenilir
+                            val puanlanan = ham && degerlendirilen.any { k.timeSec >= it.startSec && k.timeSec < it.endSec }
                             s("x2.1_puanlanan_kare").ekle(puanlanan)
                             s("x2.1_puanlanan_kare:$tur").ekle(puanlanan)
+                            s("x2.1_ham_kare:$tur").ekle(ham)
                             s("x2.1_degerlendirilemeyen_kare").ekle(k.midi != null && !k.guvenilir)
                             if (puanlanan) { yol(ad, y.name); dizi++ } else if (dizi > 0) { diziler += dizi; dizi = 0 }
                         }
@@ -98,7 +103,7 @@ class KulliyatX2Test {
                         for (d in diziler) yol(ad, if (d < 26) "dizi:kisa(<150ms)" else "dizi:uzun")
                         val puanlananNota = r.notes.count { it.evaluated && it.voicedRatio > 0.0 }
                         notalar.forEach { (_, n) -> r.notes.firstOrNull { it.note == n }?.let { s("x2.1_yabanciyla_puanlanan_nota:$tur").ekle(it.evaluated && it.voicedRatio > 0.0) } }
-                        satir["$ad:kare"] = 100.0 * notaAni.count { it.first.midi != null && it.first.guvenilir } / maxOf(1, notaAni.size)
+                        satir["$ad:kare"] = 100.0 * notaAni.count { (k, _) -> k.midi != null && k.guvenilir && degerlendirilen.any { k.timeSec >= it.startSec && k.timeSec < it.endSec } } / maxOf(1, notaAni.size)
                         satir["$ad:nota"] = puanlananNota
                     }
                     ad == "bagirma" -> {
