@@ -253,11 +253,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 20:44._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 21:09._
 
 Bekleyen 1, çalışan 1.
 
-- #3 EK3 X2.5 yabancı ses külliyatı üretimi (diger, ekleyen nota-uyumu): bitti, 10.8 dk
 - #4 EK3 X2.1 teşhis: KulliyatX2Test dev (önce, v4.1.0-deneme.271 zinciri) (diger, ekleyen nota-uyumu): iptal
 - #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): bitti, 23.4 dk
 - #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): bitti, 22.8 dk
@@ -267,12 +266,13 @@ Bekleyen 1, çalışan 1.
 - #10 G7 A3–A5 sonrası: KulliyatTempoTest dev (8d3386f) (diger, ekleyen nota-uyumu): bitti, 1.4 dk
 - #11 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 18.2 dk
 - #12 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatPuanTest SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 3.8 dk
-- #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
+- #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 24.9 dk
+- #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #15 EK3 X2 külliyatı SURUM 3 (K-045: tv_5, tv_hatali_5, sus_bagirma; başka şarkıcı silinir), dev (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #12 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatPuanTest SwiftF0 kapısız (b90e2e7), 3.8 dk
+- diger: #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7), 24.9 dk
 
 Bütçe aşımları:
 
