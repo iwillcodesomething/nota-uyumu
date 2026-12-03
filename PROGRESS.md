@@ -93,6 +93,17 @@ Kaynak: `docs/olcumler/x4-a-nota-basi-tek.json`, `x4-a-nota-basi-tek-cift47.json
 
 Hedef ≥ %98 tutmadı (kalan 1,7 puan). RPA (M-X4.2) dev 83 parçada %71,38 → %97,04 (`docs/olcumler/x4-a-dev.json`).
 
+## EK3 X4 (B) nota bilgili parti ayırma (dev tek yarı, 46 parça; kuyruk #24)
+
+Kaynak: `docs/olcumler/x4-b-dev-tek.json`. Ayar dev çift yarıda seçildi. Değerlendirilemeyen parça 0/46, nota %0.
+
+| X4 parti ayırma, SDR artışı (dB) | Hedef | Mevcut NMF + yalın maske | Yeni (nota koşullu NMF + Wiener) | Kâhin IRM |
+|---|---|---|---|---|
+| X4 eşit düzey (0 dB tutti), ortalama | ≥ 8 | 4,75 | 7,85 (ortanca 8,96) | 12,93 |
+| X4 özgün külliyat (öbür partiler −3…−20 dB), ortalama | ≥ 8 | −5,88 | −0,60 (ortanca −0,12) | 8,74 |
+
+Hedef tutmadı: eşit düzeyde ortalama 7,85 dB (ortanca 8,96; 12 parçalık dumanda 9,10 idi). Özgün koşulda kâhin bile 8,74.
+
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 
 **K-045 (03.12.2026 gece):** X2'de hedef yalnız konuşma, TV ve ani bağırma. Arkada başka şarkıcı / başka parti kapsam dışı;
@@ -309,11 +320,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 23:33._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 23:45._
 
-Bekleyen 3, çalışan 1.
+Bekleyen 2, çalışan 1.
 
-- #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 7.5 dk
 - #15 EK3 X2 külliyatı SURUM 3 (K-045: tv_5, tv_hatali_5, sus_bagirma; başka şarkıcı silinir), dev (diger, ekleyen nota-uyumu): bitti, 8.0 dk
 - #16 EK3 X2 önce (K-045, SURUM 3 külliyat, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (cf18ef7) (diger, ekleyen nota-uyumu): bitti, 29.6 dk
 - #17 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatX2Test SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): bitti, 62.6 dk
@@ -323,15 +333,15 @@ Bekleyen 3, çalışan 1.
 - #21 X3(c) önce/sonra dev: KulliyatX3cTest (5a8a5dd) (diger, ekleyen nota-uyumu): bitti, 1.0 dk
 - #22 X4 (A) nota başı önce/sonra, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (1caf895) (faktoriyel, ekleyen nota-uyumu): bitti, 7.3 dk; bütçe 40.0 dk
 - #23 X3(c) sonra dev: KulliyatX3cTest, kısa sahte nota eşiği (8443b15) (diger, ekleyen nota-uyumu): bitti, 29.2 sn
-- #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
-- #25 EK3 X2 yöntem 2 önce: KulliyatX2Test YIN kapısız, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): bekliyor
+- #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3) (faktoriyel, ekleyen nota-uyumu): bitti, 11.9 dk; bütçe 90.0 dk
+- #25 EK3 X2 yöntem 2 önce: KulliyatX2Test YIN kapısız, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 - #26 EK3 X2 yöntem 2 sonra: KulliyatX2Test YIN + mn04 kapı dizi 4,009, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): bekliyor
 - #27 EK3 X2 tanı: M-X2.3 kırmızı nota ayrıntısı, SwiftF0 + mn04 kapı dizi 4,009, dev tek yarı (570183c) (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #23 X3(c) sonra dev: KulliyatX3cTest, kısa sahte nota eşiği (8443b15), 29.2 sn
-- faktoriyel: #22 X4 (A) nota başı önce/sonra, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (1caf895), 7.3 dk (bütçe 40.0 dk)
+- faktoriyel: #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3), 11.9 dk (bütçe 90.0 dk)
 
 Bütçe aşımları:
 
