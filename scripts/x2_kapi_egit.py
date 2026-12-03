@@ -195,6 +195,11 @@ def veri_oku(kok, model, ob, is_sayisi=1):
         raise SystemExit('eğitim yalnız dev kümesiyle: ' + kok)
     os.makedirs(ob, exist_ok=True)
     parcalar = sorted(glob.glob(kok + '/*/ses/x2/x2.json'))
+    # Dışarıda bırakma (K-043 c): X2_YARI=cift → yalnız çift sıralı parçalarla eğit; tek sıralılar ölçüm için ayrılır
+    # (KULLIYAT_YARI=tek ile Kotlin ölçümü aynı ad sırasıyla tek sıralıları seçer). Test kümesinde ses yok.
+    yari = os.environ.get('X2_YARI')
+    if yari in ('cift', 'tek'):
+        parcalar = parcalar[(0 if yari == 'cift' else 1)::2]
     isler = [(os.path.dirname(os.path.dirname(p)), model, ob) for p in parcalar]
     if is_sayisi > 1:
         from concurrent.futures import ProcessPoolExecutor
@@ -299,7 +304,7 @@ def main():
         'model': 'EfficientAT mn04_as (MIT), core/src/jvmTest/resources/siniflandirici/mn04.onnx',
         'pencere_sn': PEN * 0.01, 'adim_sn': ADIM * 0.01,
         'agirlik': [round(float(v), 8) for v in w], 'sabit': round(float(b), 8), 'esik': round(esik, 8),
-        'egitim': {'kume': 'dev', 'parca': len(veri), 'l2': l2, 'birlikte_korist': birlikte,
+        'egitim': {'kume': 'dev', 'yari': os.environ.get('X2_YARI', 'hepsi'), 'parca': len(veri), 'l2': l2, 'birlikte_korist': birlikte,
                    'etiket': 'korist: temiz' + (' + melodi_5/konusma_5' if birlikte else '') + ' (≥ yarısı nota içinde); yabancı: '
                              + ', '.join(YABANCI) + ' (≥ yarısı etkin aralıkta)',
                    'esik_kurali': 'dev temiz korist pencerelerinin %95i kalır (örneklem içi)',

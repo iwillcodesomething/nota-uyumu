@@ -26,8 +26,12 @@ object KulliyatVeri {
     /** Kümenin parça klasörleri (ad sırasıyla); KULLIYAT_SINIR ile ilk N parça. */
     fun parcalar(kok: File, kume: String = kume()): List<File> {
         val l = File(kok, kume).listFiles { f -> f.isDirectory && File(f, "nota.json").exists() }?.sortedBy { it.name } ?: emptyList()
-        val n = System.getenv("KULLIYAT_SINIR")?.toIntOrNull() ?: return l
-        return l.take(n)
+        // K-043 c: KULLIYAT_YARI=tek|cift → yalnız tek/çift sıralı parçalar (x2_kapi_egit.py X2_YARI ile aynı ad sırası;
+        // x2.json'u olan parçalar arasında). Dışarıda bırakma ölçümü için.
+        val yari = System.getenv("KULLIYAT_YARI")
+        val y = if (yari == "tek" || yari == "cift") l.filter { File(it, "ses/x2/x2.json").exists() }.let { x -> x.filterIndexed { i, _ -> i % 2 == (if (yari == "cift") 0 else 1) } } else l
+        val n = System.getenv("KULLIYAT_SINIR")?.toIntOrNull() ?: return y
+        return y.take(n)
     }
 
     /** Commit edilen duman alt kümesi (core/src/jvmTest/resources/kulliyat-duman). */
@@ -97,8 +101,11 @@ object KulliyatVeri {
 
     fun sonucYaz(kok: File, kume: String, ad: String, veri: Map<String, Any?>) {
         val d = File(kok, "sonuc/$kume").apply { mkdirs() }
-        val ek = (if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else "") + (if (kapiAdi() != null) "-kapi" else "")
-        File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok"))))
+        val ek = (if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else "") + (if (kapiAdi() != null) "-kapi" else "") +
+            (if (kapiAdi() != null && System.getenv("X2_KAPI_AGIRLIK") != null) "-yariegitim" else "") +
+            (System.getenv("KULLIYAT_YARI")?.takeIf { it == "tek" || it == "cift" }?.let { "-yari$it" } ?: "")
+        File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
+            ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi"))))
     }
 
     /** K-043: külliyat ölçümünün iş parçacığı sayısı (KULLIYAT_IS; varsayılan çekirdek sayısı). */

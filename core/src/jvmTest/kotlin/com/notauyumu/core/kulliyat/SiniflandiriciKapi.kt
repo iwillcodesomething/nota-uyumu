@@ -56,7 +56,9 @@ class SiniflandiriciKapi(
 
         /** Lojistik katman: (ağırlık [527], sabit, eşik). */
         val lojistik: Triple<DoubleArray, Double, Double> by lazy {
-            val t = SiniflandiriciKapi::class.java.getResourceAsStream("/siniflandirici/kapi-lojistik.json")!!.readBytes().decodeToString()
+            // X2_KAPI_AGIRLIK: başka bir ağırlık dosyası (ör. dev'in yarısıyla eğitilmiş; dışarıda bırakma ölçümü)
+            val t = System.getenv("X2_KAPI_AGIRLIK")?.let { java.io.File(it).readText() }
+                ?: SiniflandiriciKapi::class.java.getResourceAsStream("/siniflandirici/kapi-lojistik.json")!!.readBytes().decodeToString()
             @Suppress("UNCHECKED_CAST") val j = Json.parse(t) as Map<String, Any?>
             @Suppress("UNCHECKED_CAST") val w = (j["agirlik"] as List<Number>).map { it.toDouble() }.toDoubleArray()
             require(w.size == 527) { "kapi-lojistik.json: 527 ağırlık bekleniyor, ${w.size}" }
