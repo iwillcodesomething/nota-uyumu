@@ -1,15 +1,21 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 22:20 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 23:20 (İstanbul).
 
 ## Şu an ne yapılıyor
 
-- Etkin görev: **v4.1 = EK3 + EK2 + Görev 7 + Ek 1** (K-036, K-038, K-040). Sıra: X0 → X1 → X2 (E3 dahil) → X3 → X4 → E4,
-  sonra v4.1'in kalanı → v4.2 → v4.3.
-- **Bitti ve birleşti (bu dal):** E1, E2 (kısmen), X0 ("Bu sonuç yanlış" + yerel hata paketi), X1 (kayıt başına silme +
-  Geri al), E4 (Dinle kilit ekranı/bildirim, Söyle önplan servisi + parça parça kayıt, OMR WorkManager, web Media
-  Session; f501743), X3 (a)(b) (alt partiler S1/S2…B1/B2, akordan çıkarma ve öneri sentetikte %100; 0228482).
-  Son önizleme **v4.1.0-deneme.294** (5db20fe; X0, X1 + eser silme düzeltmesi, E4, X3): CI tam yeşil, Ekrem'e not verildi.
+- Etkin görev: **v4.1** (K-036, K-038, K-040, **K-043**). K-043 sırası: 1) X2 (ana oturum), 2) E4 tamamlama, 3) A3–A5,
+  sonra X3(c) → X4 → v4.1'in kalanı → v4.2 → v4.3.
+- **Bitti ve birleşti (bu dal):** E1, E2 (kısmen), X0, X1 (+ eser silme düzeltmesi), X3 (a)(b), E4 ilk kısım (f501743).
+  Son önizleme **v4.1.0-deneme.294** (5db20fe), Ekrem'e not verildi.
+- **03.12 gece birleşenler (8d3386f, CI bekleniyor):** E4 ağır işler genel altyapı (569154b; omr, kayit, esle, parti,
+  soyle, paket; adım kontrol noktası, K-044, CIHAZ-KONTROL E12–E18; AgirIslerTest yalnız CI'da koşar); A3–A5 yamaları
+  (20f6d8b…8d3386f; çakışmalar: docs/KARARLAR.md taşınmış → K-031 hafıza KARARLAR'a; GercekPuanTest HEAD; GERCEK-TEST-SONUCLARI
+  iki taraf). Külliyat testleri 4 çekirdekte (2be9c20, çıktı bayt bayt aynı). KareKapisi arayüzü (48e4f3c).
+- **X2 durumu:** SwiftF0 korist söylerken her ölçütte önde (X2 ve puan tabloları PROGRESS), M-X2.1 %23,6 → %35,9. Kare
+  kapısı keşfi (güven/dizi/düzey/harmoniklik) yetmedi; sınıflandırıcı fizibilitesi (27f75d5): mn04 + lojistik + SwiftF0
+  güveni konuşma %0,4, TV %0,9, başka şarkıcı %19,9 geçiyor; korist söylerken yabancı varsa korist karesi %47–81 kalıyor.
+  mn04 kapı prototipi (jvmTest, ORT) alt ajanda; sonra kuyrukta dev + test ölçümü.
 - **X1 açığı (Ekrem, 03.12 akşam):** Android "Eseri sil" en iyi sonuçları da siliyordu (veri kaybı). a857897: eser çöpe
   taşınır, 10 sn Geri al; sonuçlar ve son parti hiç silinmez; aynı MusicXML yeniden eklenince SHA-256 ile yeni esere geçer
   (kayıttan/OMR'den gelen eserde geçmez, sonuç yine saklıdır). EserSilmeTest (5) CI'da geçti. Lint iki hatası (E4 kodu:
@@ -39,20 +45,20 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. #8 (KulliyatPuanTest dev, SwiftF0) bitince puan önce/sonra tablosunu PROGRESS'e yaz (X2 önce/sonra tablosu yazıldı:
-   SwiftF0 korist söylerken her ölçütte önde, M-X2.1 %23,6 → %35,9 kötü). Varsayılan perde kaynağı YIN kalır.
-2. Kare kapısı (madde 2) keşfi: korist %95 kalırken yabancı en az %55 geçiyor (PROGRESS) → tek başına yetmez. Madde 3
-   (nota bilgili ayırma) ve kapıyı SwiftF0 ile birlikte dene; tutmazsa gerekçeli ENGEL (madde 4).
-3. Kulliyat testlerini parçalara göre 4 çekirdeğe dağıt (SwiftF0 ölçümü 90 dk sürdü). Sonra A3–A5 yamaları (aşağıda).
+1. mn04 kapı prototipi gelince birleştir; kuyruğa X2 + puan (dev, SwiftF0 + kapı) ve aynı çiftin test kümesi koşusu. Önce/
+   sonra M-X2.1–M-X2.4 + puan, değerlendirilemeyen oranıyla. Başka şarkıcı için madde 3 (nota bilgili ayırma) gerekecek;
+   birleşim de tutmazsa gerekçeli ENGEL (K-043 d).
+2. CI (8d3386f) yeşil → önizleme + Ekrem'e 6 satır (E4 ağır işler, S25+ E12–E18). Kırmızıysa önce o.
+3. #10 KulliyatTempoTest (A3–A5 sonrası) sonucu → önce/sonra (tempo.json #2 ile). Gerçek kayıt ölçümleri (GercekPuanTest,
+   TempoGercekTest) kayıtlar geri yüklenince.
 
 ## Takvim (İstanbul saati; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
 
 | İş | Ajan saati | Tahmini bitiş |
 |---|---|---|
-| CI yeşil + önizleme (X0, X1, E4, X3) + Ekrem notu | 1 | 3 Aralık gece |
-| X2: SwiftF0 bağlama + ölçüm | 3–4 | 4 Aralık öğle |
-| X2: kare kapısı (madde 2) + ölçüm; gerekirse madde 3 | 6–8 | 5 Aralık |
-| A3–A5 yamalarının birleştirilmesi (`devir-yamalari/g7-a3-a5`, çakışma GercekPuanTest/olcum_topla) + yeniden ölçüm | 3–4 | 5 Aralık (X2 ölçümleriyle aynı kuyrukta) |
+| E4 ağır işler CI + önizleme + Ekrem notu | 1–2 | 4 Aralık sabah |
+| X2: mn04 kapı ölçümü; madde 3 nota bilgili ayırma; olumluysa saf Kotlin (2–4 gün) ya da ENGEL | 8–20 | 5–7 Aralık |
+| A3–A5: birleşti; külliyat tempo ölçümü kuyrukta; gerçek kayıt ölçümü kayıtlar dönünce | 1 | 4 Aralık |
 | X3 (c) + X4 (A, B, C) | 12–18 | 7 Aralık |
 | v4.1'in kalanı (A1/A2 yeniden ölçüm, test kümesi bir kez, tam ölçüm, PR, v4.N) | 6–8 | 8 Aralık |
 | v4.2 (Görev 7 §5–6) | 16–20 | 10 Aralık |
@@ -82,4 +88,6 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - Yeni önizleme çıkınca telefonda deneme ve yanlış bulunan sonuçlar için "Bu sonuç yanlış" paketlerini WhatsApp/Drive
   ile gönderme (testdata-ozel/saha/'ya konur, commit edilmez). Ses imzası için kayıt istenmiyor (K-040).
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
-- Bekleyen karar yok.
+- **Karar:** Söyle sonrası puanın oktav adımı ağır iş kuyruğunda (K-044); kuyrukta uzun OMR varsa puan bekler. Öneri:
+  Söyle puanı kuyruğun önüne alınsın.
+- Gerçek kayıtların (`testdata-ozel/ses`) bu kaba yeniden yüklenmesi: A3–A5 ve GercekPuanTest ölçümleri için.
