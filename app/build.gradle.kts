@@ -64,7 +64,13 @@ android {
 
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     // Ekran görüntüleri (Robolectric + Roborazzi): ./gradlew :app:testDebugUnitTest --tests '*EkranGoruntuleri*'
-    testOptions { unitTests { isIncludeAndroidResources = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            // CI günlüğünde assert iletisi ve yığın görünsün (rapor artefakt değil)
+            all { it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL; events("failed") } }
+        }
+    }
     androidResources { noCompress += "onnx" }
     // Erişilebilirlik ve metin denetimleri (android-ux, UYUM-GOREVI §3): uyarı değil hata.
     lint {
