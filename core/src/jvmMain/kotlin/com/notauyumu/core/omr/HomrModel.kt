@@ -61,14 +61,30 @@ class HomrVocab(json: String) {
  * transformer kod çözücü. `homr/transformer/staff2score.py` ve `decoder_inference.py`
  * dosyalarının Kotlin aktarımıdır (açgözlü çözümleme, anahtar/değer önbelleği).
  */
-class HomrModel(encoderPath: String, decoderPath: String, val vocab: HomrVocab = HomrVocab.bundled()) : Closeable {
+class HomrModel(encoderPath: String, decoderPath: String, val vocab: HomrVocab = HomrVocab.bundled(), val ayar: Ayar = Ayar()) : Closeable {
+    /** ONNX Runtime çalışma ayarları (G7 §4.4 bellek ölçümleri; varsayılanlar uygulamanınki). [optSeviyesi] null: ORT varsayılanı. */
+    data class Ayar(val isParcacigi: Int = 4, val optSeviyesi: OrtSession.SessionOptions.OptLevel? = null) {
+        companion object {
+            /** Ölçüm testleri için BELLEK_AYAR ortam değişkeninden: "t2" iki iş parçacığı, "temel"/"genis" iyileştirme düzeyi. */
+            fun ortamdan(): Ayar {
+                val m = System.getenv("BELLEK_AYAR") ?: ""
+                return Ayar(if ("t2" in m) 2 else 4, when {
+                    "temel" in m -> OrtSession.SessionOptions.OptLevel.BASIC_OPT
+                    "genis" in m -> OrtSession.SessionOptions.OptLevel.EXTENDED_OPT
+                    else -> null
+                })
+            }
+        }
+    }
+
     private val env = OrtEnvironment.getEnvironment()
     // G7 §4.4: bellek deseni önbelleği ve CPU bellek havuzu kapalı. Havuz, en büyük ara tensör kadar belleği oturum
     // boyunca tutar; desen önbelleği her girdi boyu için ayrı plan saklar (kod çözücüde her adımda boy değişir).
     // Ölçüm (JVM, 2 sayfa, RSS artışı tepesi): ikisi açık 647 MB, kapalı 455 MB. Denenip bırakılanlar: tek iş parçacığı
     // 419 MB ama iki kat yavaş; ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş.
     private val opts = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(4)
+        setIntraOpNumThreads(ayar.isParcacigi)
+        ayar.optSeviyesi?.let { setOptimizationLevel(it) }
         setMemoryPatternOptimization(false)
         setCPUArenaAllocator(false)
     }

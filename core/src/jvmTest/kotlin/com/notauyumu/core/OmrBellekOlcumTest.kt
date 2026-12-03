@@ -40,13 +40,15 @@ class OmrBellekOlcumTest {
         val t0 = System.currentTimeMillis()
         val n = System.getenv("BELLEK_SAYFA")?.toInt() ?: 24
         var rssModel = 0L
-        val olcu = HomrModel.ortak(e.path, d.path).use { m ->
+        val ayar = HomrModel.Ayar.ortamdan()
+        val olcu = HomrModel(e.path, d.path, ayar = ayar).use { m ->
             rssModel = rssMb() - rssTaban
             val r = OmrPipeline.Reader { m.read(it) }
             if (yol == "liste") OmrPipeline.read("uzun", List(n) { loadGray(resource("tabi.png")) }, r).measures.size
             else OmrPipeline.oku("uzun", n, { loadGray(resource("tabi.png")) }, r).score.measures.size
         }
         sur = false; izci.join()
+        println("BELLEK ayar=%s".format(ayar))
         println("BELLEK sayfa=%d rss_model_yuklenince=%d MB jvm_ayrilan_yigin_artisi=%d MB".format(n, rssModel, (ayrilanTepe - ayrilanTaban) shr 20))
         println("BELLEK yol=%s yigin_tepe=%d MB canli_yigin_tepe=%d MB rss_artis_tepe=%d MB sure=%.0f sn olcu=%d encoder=%.1f MB xmx=%d MB".format(
             yol, (tepe - taban) shr 20, (canliTepe - canliTaban) shr 20, rssTepe - rssTaban, (System.currentTimeMillis() - t0) / 1000.0, olcu,
