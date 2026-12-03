@@ -37,6 +37,40 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 <!-- DOD-SON -->
 
+## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
+
+Ölçüm: `KulliyatX2Test` (`scripts/x2_kulliyat.py` senaryoları; yabancı kaynak aynı odada, DRR 6–12 dB düşük, aynı telefon
+mikrofonu). Ham sonuç `testdata-ozel/kulliyat/sonuc/dev/x2.json`. Her satırda değerlendirilemeyen oranı yanında.
+
+| Ölçüt | Hedef | Önce (deneme.271) | Değerlendirilemeyen |
+|---|---|---|---|
+| M-X2.1 korist susarken puanlanan yabancı kare (hepsi) | ≤ %1 | %35,0 (n=849 092 kare) | kare %0,1 |
+| – konuşma (−10 dB) / TV (−3 dB) | | %15,2 / %17,5 | |
+| – farklı melodi (−6 dB) / aynı parti ikinci şarkıcı (−6 dB) | | %38,0 / %69,5 | |
+| M-X2.2 yanında melodi, haksız ceza: 0 / 5 / 10 dB | ≤ %5 | %18,9 / %5,5 / %2,2 (temiz %0,5–0,7) | %26,4 / %16,4 / %8,9 (temiz %3,9) |
+| M-X2.2 konuşma 5 dB, haksız ceza | ≤ %5 | %3,3 | %17,5 |
+| M-X2.3 bağırmadan kırmızı | ≤ %1 | %11,2 (n=187) | %8,6 |
+| M-X2.4 gürültüde hata yakalama (hepsi) | ≥ %98 | %97,8 (melodi %96,1; konuşma %98,2; bağırma %99,0) | hatalı notada %24–34 |
+
+**Kök nedenler (puanlanan yabancı karelerin karar dalı, `HedefliYol`):**
+
+| Kök neden (EK3 X2.1 sınıfı) | Kanıt | Pay |
+|---|---|---|
+| Ses etkinliği tespiti eksik: "bu ses koristin mi?" kapısı yok | YIN'in tek kapısı RMS 0,008 ve güven 0,75; her periyodik ses aday | bütün yabancı kareler |
+| YIN'in yabancı sese kilitlenmesi (YIN_UZAK: hedefte ses yok, YIN'in yabancı perdesi koristin yanlış perdesi sayılıyor) | konuşma %59, TV %62, farklı melodi %62 | en büyük |
+| Hedefli aramanın yabancı sesin harmoniğini hedef bantta bulması (HEDEFLI_BULDU) | konuşma %22, TV %23, melodi %10, aynı parti %16 | ikinci |
+| Rastlantısal yakınlık: yabancı perde hedefin ±150 c'unda (YIN_KABUL) | konuşma %19, TV %16, melodi %28 | üçüncü |
+| Başka şarkıcı, aynı parti: perde koristinkiyle aynı (YIN_KABUL %82) | perdeyle ayrılamaz; yalnız ses imzası/yakınlıkla | aynı parti senaryosunun tamamı |
+| Kısa sesler (< 150 ms dizi) | konuşmada 8157 kısa / 11 uzun dizi; TV 9566 / 43 | konuşma/TV'de baskın |
+| Uzun süreli konuşma/TV | uzun dizi az; ama dizilerin toplamı notaların %46–50'sini puanlatıyor | |
+| Kulaklık sızıntısı | sentetik kümede yok; saha paketleri (X0) gerekli | ölçülmedi |
+| Eşikler | düzey, periyodiklik, tayf eğimi dağılımları korist ve yabancıda örtüşüyor (keşif: 2 parça) | eşik ayarıyla çözülmez |
+
+**YASAKLI farkı:** Y-1 (hedefte ses yoksa ölçmeme) ve Y-2 (öbür partilerin perdesinde YIN'i arka plan sayma) hedefe ya da
+notaya bakarak eliyordu. X2.2 kapısı hedef notaya bakmaz: yalnız koristin kendi ses imzasına (tanıma kaydından tını, düzey,
+yakınlık) göre "bu kare koristin mi?" diye sorar. Emin değilse kare `guvenilir=false` (DEG_YOK_ARKAPLAN) olur, susmuş
+sayılmaz (kırmızıya dönüşmez, R-5), ama hatası gizlenmez: M-X2.4 ve hatalı notada değerlendirilemeyen oranı birlikte izlenir.
+
 ## İş dağılımı
 
 - Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.
@@ -64,19 +98,19 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 14:51._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 15:15._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
 - #1 EK1 §2 külliyat üretimi (tam, #13 yeniden) (diger, ekleyen nota-uyumu): bitti, 13.1 dk
 - #2 EK1 §2 külliyat dev ölçümü (#14 yeniden) (diger, ekleyen nota-uyumu): bitti, 30.3 dk
 - #3 EK3 X2.5 yabancı ses külliyatı üretimi (diger, ekleyen nota-uyumu): bitti, 10.8 dk
 - #4 EK3 X2.1 teşhis: KulliyatX2Test dev (önce, v4.1.0-deneme.271 zinciri) (diger, ekleyen nota-uyumu): iptal
-- #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): bitti, 23.4 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #3 EK3 X2.5 yabancı ses külliyatı üretimi, 10.8 dk
+- diger: #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası), 23.4 dk
 
 Bütçe aşımları:
 
