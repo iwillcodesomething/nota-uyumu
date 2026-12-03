@@ -192,36 +192,126 @@ object NotaBasi {
     }
 
     /**
-     * `x4_ortak.nb_uygula` (modelin uygulama ayarıyla): her notanın başı [bas − 0,5 sn, bas + 80 ms] içindeki ≥ 0,7
-     * tepelerin başa en yakınına taşınır; notanın içinde (kenarlardan ≥ 80 ms) ≥ 0,93 tepe varsa orada bölünür.
+     * `x4_ortak.nb_uygula` ayarı. Varsayılan [MODEL]: model JSON'unun `uygula_ayar`'ı ([NotaBasiAgirlik]).
+     * [yaslaSecim]: 0 en büyük tepe, 1 başa en yakın tepe, 2 uzaklık (p − [yaslaCeza] · |Δt| en büyük).
      */
-    fun uygula(notalar: List<CikanNota>, p: DoubleArray): List<CikanNota> {
-        val A = NotaBasiAgirlik
+    data class UygulaAyar(
+        val bolEsik: Double = NotaBasiAgirlik.BOL_ESIK,
+        val bolKenarSn: Double = NotaBasiAgirlik.BOL_KENAR_SN,
+        val yaslaEsik: Double = NotaBasiAgirlik.YASLA_ESIK,
+        val yaslaOnceSn: Double = NotaBasiAgirlik.YASLA_ONCE_SN,
+        val yaslaSonraSn: Double = NotaBasiAgirlik.YASLA_SONRA_SN,
+        val yaslaSecim: Int = NotaBasiAgirlik.YASLA_SECIM,
+        val yaslaCeza: Double = NotaBasiAgirlik.YASLA_CEZA,
+        val minSn: Double = NotaBasiAgirlik.MIN_SN,
+        val birlestirEsik: Double = NotaBasiAgirlik.BIRLESTIR_ESIK,
+        val birlestirBoslukSn: Double = NotaBasiAgirlik.BIRLESTIR_BOSLUK_SN,
+        val kanitSn: Double = NotaBasiAgirlik.KANIT_SN,
+        val kisaSn: Double = NotaBasiAgirlik.KISA_SN,
+        val kisaEsik: Double = NotaBasiAgirlik.KISA_ESIK,
+        val kisaIleriEsik: Double = NotaBasiAgirlik.KISA_ILERI_ESIK,
+        val boslukYaslaSn: Double = NotaBasiAgirlik.BOSLUK_YASLA_SN,
+        val boslukYaslaKaymaSn: Double = NotaBasiAgirlik.BOSLUK_YASLA_KAYMA_SN,
+    ) {
+        companion object {
+            val MODEL = UygulaAyar()
+        }
+    }
+
+    /**
+     * `x4_ortak.nb_uygula`: her notanın başı [bas − yaslaOnce, bas + yaslaSonra] içindeki ≥ yaslaEsik tepelerden
+     * birine ([UygulaAyar.yaslaSecim]) taşınır; tepe yoksa ve önceki (başka perdeli) bölütleyici notası en çok
+     * boslukYaslaSn önce bitiyorsa baş onun sonuna alınır (legato perde değişimi). Notanın içinde (kenarlardan
+     * ≥ bolKenar) ≥ bolEsik tepe varsa orada bölünür. Sonra [temizle]: desteksiz aynı perdeli sınır birleşir, kısa
+     * geçiş parçası komşusuna katılır.
+     */
+    fun uygula(notalar: List<CikanNota>, p: DoubleArray, A: UygulaAyar = UygulaAyar.MODEL): List<CikanNota> {
         if (notalar.isEmpty() || p.isEmpty()) return notalar.toList()
-        val tep = tepeler(p, min(A.BOL_ESIK, A.YASLA_ESIK))
+        val tep = tepeler(p, min(A.bolEsik, A.yaslaEsik))
         val tz = DoubleArray(tep.size) { tep[it] * HOP_SN }
         val tp = DoubleArray(tep.size) { p[tep[it]] }
         val out = ArrayList<CikanNota>()
+        var onceki: CikanNota? = null
         for (nota in notalar) {
             val b = nota.basSn; val e = nota.sonSn
             var bas = b
             var sec = -1
             for (i in tz.indices) {
-                if (tz[i] >= b - A.YASLA_ONCE_SN && tz[i] <= b + A.YASLA_SONRA_SN && tp[i] >= A.YASLA_ESIK) {
+                if (tz[i] >= b - A.yaslaOnceSn && tz[i] <= b + A.yaslaSonraSn && tp[i] >= A.yaslaEsik) {
                     if (sec < 0) { sec = i; continue }
-                    if (A.YASLA_EN_YAKIN) { if (abs(tz[i] - b) < abs(tz[sec] - b)) sec = i } else if (tp[i] > tp[sec]) sec = i
+                    when (A.yaslaSecim) {
+                        1 -> if (abs(tz[i] - b) < abs(tz[sec] - b)) sec = i
+                        2 -> if (tp[i] - A.yaslaCeza * abs(tz[i] - b) > tp[sec] - A.yaslaCeza * abs(tz[sec] - b)) sec = i
+                        else -> if (tp[i] > tp[sec]) sec = i
+                    }
                 }
             }
+            val o = onceki
+            if (sec < 0 && A.boslukYaslaSn > 0 && o != null && o.midi != nota.midi &&
+                b - o.sonSn > 0 && b - o.sonSn <= A.boslukYaslaSn) bas = o.sonSn + A.boslukYaslaKaymaSn
+            onceki = nota
             if (sec >= 0) bas = tz[sec]
             val kes = arrayListOf(bas)
             for (i in tz.indices) {
-                if (tz[i] >= bas + A.BOL_KENAR_SN && tz[i] <= e - A.BOL_KENAR_SN && tp[i] >= A.BOL_ESIK &&
-                    tz[i] - kes.last() >= A.BOL_KENAR_SN) kes += tz[i]
+                if (tz[i] >= bas + A.bolKenarSn && tz[i] <= e - A.bolKenarSn && tp[i] >= A.bolEsik &&
+                    tz[i] - kes.last() >= A.bolKenarSn) kes += tz[i]
             }
             kes += e
-            for (u in 0 until kes.size - 1) if (kes[u + 1] - kes[u] >= A.MIN_SN) out += nota.copy(basSn = kes[u], sonSn = kes[u + 1])
+            for (u in 0 until kes.size - 1) if (kes[u + 1] - kes[u] >= A.minSn) out += nota.copy(basSn = kes[u], sonSn = kes[u + 1])
         }
-        return PerdeBolutleyici.sirala(out, A.MIN_SN)
+        val sirali = PerdeBolutleyici.sirala(out, A.minSn)
+        return if (A.birlestirEsik > 0 || A.kisaSn > 0) temizle(sirali, p, A) else sirali
+    }
+
+    /** `x4_ortak._nb_kanit`: t ± w içindeki karelerin (zaman k · HOP_SN) en büyük olasılığı. */
+    private fun kanit(p: DoubleArray, t: Double, w: Double): Double {
+        var m = 0.0
+        var bulundu = false
+        for (k in p.indices) {
+            val z = k * HOP_SN
+            if (z >= t - w - 1e-9 && z <= t + w + 1e-9) { m = if (bulundu) max(m, p[k]) else p[k]; bulundu = true }
+        }
+        return m
+    }
+
+    /** `x4_ortak._nb_temizle` (nb_uygula sürüm 2). */
+    private fun temizle(girdi: List<CikanNota>, p: DoubleArray, A: UygulaAyar): List<CikanNota> {
+        var out = girdi
+        val bos = A.birlestirBoslukSn
+        if (A.birlestirEsik > 0 && out.isNotEmpty()) {
+            val r = arrayListOf(out[0])
+            for (o in out.drop(1)) {
+                val q = r.last()
+                if (q.midi == o.midi && o.basSn - q.sonSn <= bos && kanit(p, o.basSn, A.kanitSn) < A.birlestirEsik) {
+                    r[r.size - 1] = q.copy(sonSn = o.sonSn)
+                } else r += o
+            }
+            out = r
+        }
+        if (A.kisaSn > 0) {
+            val g = out.toMutableList()
+            val r = ArrayList<CikanNota>()
+            var i = 0
+            while (i < g.size) {
+                val o = g[i]
+                if (o.sonSn - o.basSn < A.kisaSn) {
+                    val k = kanit(p, o.basSn, A.kanitSn)
+                    if (k < A.kisaEsik && r.isNotEmpty() && o.basSn - r.last().sonSn <= bos) {
+                        r[r.size - 1] = r.last().copy(sonSn = o.sonSn)   // geçiş parçası: önceki notaya
+                        i++; continue
+                    }
+                    if (k >= A.kisaEsik && i + 1 < g.size && g[i + 1].midi != o.midi && g[i + 1].basSn - o.sonSn <= bos &&
+                        kanit(p, g[i + 1].basSn, A.kanitSn) < A.kisaIleriEsik) {
+                        g[i + 1] = g[i + 1].copy(basSn = o.basSn)       // atakta yanlış perdeli kısa parça
+                        i++; continue
+                    }
+                }
+                r += o
+                i++
+            }
+            out = r
+        }
+        return out
     }
 
     /** Çözülmüş ağırlıklar (ilk kullanımda bir kez). */

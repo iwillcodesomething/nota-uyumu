@@ -33,7 +33,11 @@ OZELLIKLER = ["zarf_db", "zarf_d1", "zarf_d3", "cukur", "tiz_oran", "aki", "guve
               "zarf_taban", "aki_dusuk", "aki_orta", "aki_yuksek", "aki_tiz", "perde_sicrama1", "perde_sicrama6",
               "vib_once", "vib_sonra"]
 UYGULA_VARSAYILAN = {"bol_esik": 0.5, "bol_kenar_sn": 0.08, "yasla_esik": 0.3, "yasla_once_sn": 0.06,
-                     "yasla_sonra_sn": 0.08, "yasla_secim": "en_buyuk", "min_sn": 0.06}  # x4_ortak.nb_uygula
+                     "yasla_sonra_sn": 0.08, "yasla_secim": "en_buyuk", "min_sn": 0.06, "yasla_ceza": 1.0,
+                     "birlestir_esik": 0.0, "birlestir_bosluk_sn": 0.03, "kanit_sn": 0.03,
+                     "kisa_sn": 0.0, "kisa_esik": 0.5, "kisa_ileri_esik": 0.9,
+                     "bosluk_yasla_sn": 0.0, "bosluk_yasla_kayma_sn": 0.0}  # x4_ortak.nb_uygula (sürüm 2 dahil)
+YASLA_SECIM = {"en_buyuk": 0, "en_yakin": 1, "uzaklik": 2}  # NotaBasi.UygulaAyar.yaslaSecim
 
 
 def kt_sayi(v):
@@ -61,7 +65,7 @@ def kotlin(yol):
     parcalar = [b64[i:i + PARCA] for i in range(0, len(b64), PARCA)]
     a = dict(UYGULA_VARSAYILAN)
     a.update(m.get("uygula_ayar") or {})
-    if a["yasla_secim"] not in ("en_yakin", "en_buyuk"):
+    if a["yasla_secim"] not in YASLA_SECIM:
         raise SystemExit(f"bilinmeyen yasla_secim: {a['yasla_secim']}")
     sha = hashlib.sha256(ham).hexdigest()
     s = []
@@ -87,8 +91,18 @@ def kotlin(yol):
     s.append(f"    const val YASLA_ESIK = {kt_sayi(a['yasla_esik'])}")
     s.append(f"    const val YASLA_ONCE_SN = {kt_sayi(a['yasla_once_sn'])}")
     s.append(f"    const val YASLA_SONRA_SN = {kt_sayi(a['yasla_sonra_sn'])}")
-    s.append(f"    const val YASLA_EN_YAKIN = {'true' if a['yasla_secim'] == 'en_yakin' else 'false'}")
+    s.append(f"    /** 0 en_buyuk, 1 en_yakin, 2 uzaklik (p − YASLA_CEZA · |Δt|). */")
+    s.append(f"    const val YASLA_SECIM = {YASLA_SECIM[a['yasla_secim']]}")
+    s.append(f"    const val YASLA_CEZA = {kt_sayi(a['yasla_ceza'])}")
     s.append(f"    const val MIN_SN = {kt_sayi(a['min_sn'])}")
+    s.append(f"    const val BIRLESTIR_ESIK = {kt_sayi(a['birlestir_esik'])}")
+    s.append(f"    const val BIRLESTIR_BOSLUK_SN = {kt_sayi(a['birlestir_bosluk_sn'])}")
+    s.append(f"    const val KANIT_SN = {kt_sayi(a['kanit_sn'])}")
+    s.append(f"    const val KISA_SN = {kt_sayi(a['kisa_sn'])}")
+    s.append(f"    const val KISA_ESIK = {kt_sayi(a['kisa_esik'])}")
+    s.append(f"    const val KISA_ILERI_ESIK = {kt_sayi(a['kisa_ileri_esik'])}")
+    s.append(f"    const val BOSLUK_YASLA_SN = {kt_sayi(a['bosluk_yasla_sn'])}")
+    s.append(f"    const val BOSLUK_YASLA_KAYMA_SN = {kt_sayi(a['bosluk_yasla_kayma_sn'])}")
     s.append("")
     s.append("    /** base64(ort, olcek, W1 satır öncelikli, b1, W2, b2), float64 küçük sonlu. */")
     s.append("    val PARCALAR: Array<String> = arrayOf(")

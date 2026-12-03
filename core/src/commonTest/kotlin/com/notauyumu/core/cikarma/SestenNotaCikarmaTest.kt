@@ -32,6 +32,40 @@ class SestenNotaCikarmaTest {
             Triple(1.99, 2.472, 53)), legato)
     }
 
+    /** `test_x4_ortak.test_uygula_surum2_secenekleri` ile aynı durumlar (nb_uygula sürüm 2 seçenekleri). */
+    @Test
+    fun uygulaSurum2Secenekleri() {
+        val n = 300
+        fun pTepe(vararg t: Pair<Double, Double>) = DoubleArray(n).also { p -> for ((z, v) in t) p[kotlin.math.round(z / NotaBasi.HOP_SN).toInt()] = v }
+        fun nota(b: Double, e: Double, m: Int) = CikanNota(b, e, m, 0.9)
+        fun ozet(l: List<CikanNota>) = l.map { Triple(kotlin.math.round(it.basSn * 100) / 100, kotlin.math.round(it.sonSn * 100) / 100, it.midi) }
+        val kapali = NotaBasi.UygulaAyar(bolEsik = 0.93, yaslaEsik = 0.7, yaslaOnceSn = 0.5, yaslaSonraSn = 0.08, yaslaSecim = 1,
+            birlestirEsik = 0.0, kisaSn = 0.0, boslukYaslaSn = 0.0)
+        val dar = kapali.copy(yaslaOnceSn = 0.06)
+        val bolunmus = listOf(nota(0.5, 0.65, 60), nota(0.65, 0.8, 60), nota(0.8, 1.5, 60))
+        var p = pTepe(0.5 to 1.0)
+        assertEquals(3, NotaBasi.uygula(bolunmus, p, dar).size)
+        assertEquals(listOf(Triple(0.5, 1.5, 60)), ozet(NotaBasi.uygula(bolunmus, p, dar.copy(birlestirEsik = 0.8))))
+        assertEquals(2, NotaBasi.uygula(bolunmus.take(2), pTepe(0.5 to 1.0, 0.65 to 0.95), dar.copy(birlestirEsik = 0.8)).size)
+        p = pTepe(1.0 to 1.0, 1.17 to 0.75)
+        val tek = listOf(nota(1.2, 2.0, 62))
+        assertEquals(1.17, NotaBasi.uygula(tek, p, kapali)[0].basSn, 1e-9)
+        assertEquals(1.0, NotaBasi.uygula(tek, p, kapali.copy(yaslaSecim = 2, yaslaCeza = 0.75))[0].basSn, 1e-9)
+        val gecis = listOf(nota(0.5, 1.0, 60), nota(1.0, 1.12, 61), nota(1.12, 2.0, 62))
+        assertEquals(listOf(Triple(0.5, 1.12, 60), Triple(1.12, 2.0, 62)),
+            ozet(NotaBasi.uygula(gecis, pTepe(0.5 to 1.0, 1.12 to 1.0), dar.copy(kisaSn = 0.2, kisaEsik = 0.7))))
+        val atak = listOf(nota(1.0, 1.15, 55), nota(1.17, 2.0, 67))
+        assertEquals(listOf(Triple(1.0, 2.0, 67)), ozet(NotaBasi.uygula(atak, pTepe(1.0 to 1.0, 1.17 to 0.75),
+            kapali.copy(kisaSn = 0.2, kisaEsik = 0.7, kisaIleriEsik = 0.9, birlestirBoslukSn = 0.05))))
+        val legato = listOf(nota(0.5, 1.0, 60), nota(1.09, 2.0, 62))
+        p = pTepe(0.5 to 1.0)
+        assertEquals(1.09, NotaBasi.uygula(legato, p, dar)[1].basSn, 1e-9)
+        assertEquals(1.0, NotaBasi.uygula(legato, p, dar.copy(boslukYaslaSn = 0.25))[1].basSn, 1e-9)
+        assertEquals(1.4, NotaBasi.uygula(listOf(nota(0.5, 1.0, 60), nota(1.4, 2.0, 62)), p, dar.copy(boslukYaslaSn = 0.25))[1].basSn, 1e-9)
+        // modelin ayarı Python'daki uygula_ayar'la aynı (NotaBasiAgirlik, disa_aktar üretir)
+        assertEquals(2, NotaBasi.UygulaAyar.MODEL.yaslaSecim)
+    }
+
     @Test
     fun bosKisaVeSessizSes() {
         assertEquals(emptyList(), SestenNotaCikarma.cikar(FloatArray(0), 16000))
