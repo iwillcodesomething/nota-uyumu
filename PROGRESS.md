@@ -122,6 +122,11 @@ Sonuç: SwiftF0 her senaryoda önde (temiz %96,5 / YIN %75,9; konuşma 5 dB %82,
 Kotlin olarak alınır (Android ve web aynı kod, ONNX Runtime gerekmez), sonra zincirde KulliyatPuanTest/KulliyatX2Test
 ile önce/sonra ölçülür.
 
+**Saf Kotlin SwiftF0 (K-041, 03.12.2026; zincire bağlı değil):** `core/commonMain` `SwiftF0.kt`. Altın test
+(`SwiftF0AltinTest`, ONNX Runtime ile, 16 sentetik giriş, 4313 kare / 3790 sesli): en büyük |Δperde| 0,244 cent, |Δgüven|
+0,0049 (ölçüt ±1 cent / ±0,01), sesli kararı farklı kare 0. 10 sn ses: JVM 583 ms (RTF 0,058), Node.js 2016 ms (RTF 0,20);
+akış (256 ms blok) JVM 1327 ms. Akış gecikmesi 176 ms + blok. Android süresi/belleği zincire bağlanınca ölçülecek (M-X2.8).
+
 ## İş dağılımı
 
 - Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.

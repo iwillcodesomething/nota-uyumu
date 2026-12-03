@@ -5,7 +5,8 @@
     "AGPL-3.0": "lisans/AGPL-3.0.txt",
     "Apache-2.0": "lisans/Apache-2.0.txt",
     "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
-    "OFL-1.1": "lisans/OFL-atkinson.txt"
+    "OFL-1.1": "lisans/OFL-atkinson.txt",
+    "MIT-swiftf0": "lisans/MIT-swiftf0.txt"
   },
   "bilesenler": [
     {
@@ -41,6 +42,22 @@
         "Lisans ve NOTICE modelle birlikte dağıtılır: `app/src/main/assets/basic-pitch/LICENSE.txt`, `NOTICE.txt`.",
         "`core/src/jvmMain/kotlin/com/notauyumu/core/transcribe/BasicPitch.kt`, `basic_pitch/inference.py` ve `basic_pitch/note_creation.py` dosyalarının Kotlin'e aktarımıdır.",
         "Bittner, R. M., Bosch, J. J., Rubinstein, D., Meseguer-Brocal, G., & Ewert, S. (2022). A Lightweight Instrument-Agnostic Model for Polyphonic Note Transcription and Multipitch Estimation. ICASSP 2022."
+      ]
+    },
+    {
+      "id": "swiftf0",
+      "ad": "SwiftF0",
+      "sahip": "Lars Nieradzik",
+      "lisans": "MIT",
+      "url": "https://github.com/lars76/swift-f0",
+      "nerede": "ikisi",
+      "aciklama": "Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna aktarıldı; ONNX Runtime gerekmez.",
+      "metin": "MIT-swiftf0",
+      "ayrinti": [
+        "Model: swift-f0 0.3.0 tekerleğindeki `swift_f0/model.onnx`, değiştirilmeden `core/src/jvmTest/resources/swiftf0/model.onnx` (SHA-256 `6385e8c2ebc3872e82c9ff5946228de44cd3be77a750ea53698b7dbfe94b0a22`; yalnız testte ONNX Runtime ile karşılaştırma için).",
+        "Uygulamaya ve web oynatıcıya giren ağırlıklar ve sabit tablolar `scripts/swiftf0_disa_aktar.py` ile bu modelden çıkarılır: `core/src/commonMain/kotlin/com/notauyumu/core/SwiftF0Agirliklar.kt`.",
+        "`core/src/commonMain/kotlin/com/notauyumu/core/SwiftF0.kt`, modelin hesap grafiğinin ve swift-f0'ın `swift_f0/core.py` ön/son işleminin Kotlin aktarımıdır.",
+        "Nieradzik, L. (2025). SwiftF0: Fast and Accurate Monophonic Pitch Detection. https://arxiv.org/abs/2508.18440"
       ]
     },
     {

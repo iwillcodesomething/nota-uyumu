@@ -5,7 +5,8 @@
   "AGPL-3.0": "lisans/AGPL-3.0.txt",
   "Apache-2.0": "lisans/Apache-2.0.txt",
   "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
-  "OFL-1.1": "lisans/OFL-atkinson.txt"
+  "OFL-1.1": "lisans/OFL-atkinson.txt",
+  "MIT-swiftf0": "lisans/MIT-swiftf0.txt"
  },
  "gruplar": [
   {
@@ -27,6 +28,14 @@
      "aciklama": "Ses kaydından nota çıkarır. Model dosyası değiştirilmeden uygulamaya girer.",
      "metin": "Apache-2.0",
      "notice": "basic-pitch/NOTICE.txt"
+    },
+    {
+     "ad": "SwiftF0",
+     "sahip": "Lars Nieradzik",
+     "lisans": "MIT",
+     "url": "https://github.com/lars76/swift-f0",
+     "aciklama": "Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna aktarıldı; ONNX Runtime gerekmez.",
+     "metin": "MIT-swiftf0"
     },
     {
      "ad": "ONNX Runtime",
@@ -263,6 +272,14 @@
   {
    "id": "web",
    "bilesenler": [
+    {
+     "ad": "SwiftF0",
+     "sahip": "Lars Nieradzik",
+     "lisans": "MIT",
+     "url": "https://github.com/lars76/swift-f0",
+     "aciklama": "Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna aktarıldı; ONNX Runtime gerekmez.",
+     "metin": "MIT-swiftf0"
+    },
     {
      "ad": "Kotlin standart kitaplığı",
      "sahip": "JetBrains",

@@ -35,6 +35,17 @@ Ses kaydından nota çıkarır. Model dosyası değiştirilmeden uygulamaya gire
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
 - NOTICE: `app/src/main/assets/basic-pitch/NOTICE.txt`
 
+### SwiftF0 (Lars Nieradzik): MIT License
+
+Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna aktarıldı; ONNX Runtime gerekmez.
+
+- Kaynak: https://github.com/lars76/swift-f0
+- Model: swift-f0 0.3.0 tekerleğindeki `swift_f0/model.onnx`, değiştirilmeden `core/src/jvmTest/resources/swiftf0/model.onnx` (SHA-256 `6385e8c2ebc3872e82c9ff5946228de44cd3be77a750ea53698b7dbfe94b0a22`; yalnız testte ONNX Runtime ile karşılaştırma için).
+- Uygulamaya ve web oynatıcıya giren ağırlıklar ve sabit tablolar `scripts/swiftf0_disa_aktar.py` ile bu modelden çıkarılır: `core/src/commonMain/kotlin/com/notauyumu/core/SwiftF0Agirliklar.kt`.
+- `core/src/commonMain/kotlin/com/notauyumu/core/SwiftF0.kt`, modelin hesap grafiğinin ve swift-f0'ın `swift_f0/core.py` ön/son işleminin Kotlin aktarımıdır.
+- Nieradzik, L. (2025). SwiftF0: Fast and Accurate Monophonic Pitch Detection. https://arxiv.org/abs/2508.18440
+- Lisans metni: `app/src/main/assets/lisans/MIT-swiftf0.txt`
+
 ### ONNX Runtime (Microsoft): MIT License
 
 homr ve Basic Pitch modellerini telefonda çalıştırır.
@@ -143,7 +154,7 @@ Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.
 
 ## Web oynatıcıda (yayımlanan sayfaya girer)
 
-Android bölümündeki Kotlin standart kitaplığı, Atkinson Hyperlegible Next web oynatıcıya da girer.
+Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next web oynatıcıya da girer.
 
 ### fflate 0.8.3 (101arrowz): MIT License
 
