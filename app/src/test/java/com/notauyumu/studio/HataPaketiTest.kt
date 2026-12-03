@@ -1,0 +1,147 @@
+package com.notauyumu.studio
+
+import android.app.Application
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.notauyumu.core.MeasureResult
+import com.notauyumu.core.PerformanceReport
+import com.notauyumu.core.Score
+import com.notauyumu.core.ZamanliSes
+import com.notauyumu.core.hata.HataAnalizi
+import com.notauyumu.core.hata.HataBilgisi
+import com.notauyumu.core.hata.HataPaketi
+import com.notauyumu.studio.data.Library
+import com.notauyumu.studio.ui.AppViewModel
+import com.notauyumu.studio.ui.HATA_DUGMESI
+import com.notauyumu.studio.ui.HATA_HAZIRLA
+import com.notauyumu.studio.ui.HATA_KAYIT_KUTUSU
+import com.notauyumu.studio.ui.KoristDurumu
+import com.notauyumu.studio.ui.NotaUyumuTheme
+import com.notauyumu.studio.ui.ResultContent
+import com.notauyumu.studio.ui.Screen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.zip.ZipFile
+
+/** EK3 X0: "Bu sonuç yanlış" düğmesinin görünürlüğü ve hata paketinin içeriği (Robolectric). */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class HataPaketiTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+
+    private val rapor = PerformanceReport("Bas", 0.75, emptyList(), listOf(MeasureResult(1, "1", 0.75)), tendencyCents = null, voicedRatio = 1.0)
+
+    private fun ciz(gorunur: Boolean, sonuc: (String, Boolean) -> Unit = { _, _ -> }) {
+        rule.setContent {
+            NotaUyumuTheme {
+                ResultContent(rapor, Score("Deneme", null, emptyList(), emptyList(), 72.0), newRecord = false, toleransCent = 25.0,
+                    onBack = {}, onPracticeMeasures = {}, onShareResult = {}, onExportCsv = {}, onSingAgain = {},
+                    hataGorunur = gorunur, onHataPaketi = sonuc)
+            }
+        }
+    }
+
+    @Test
+    fun gorunurlukKurali() {
+        assertFalse(KoristDurumu.hataDugmesiGorunur(hazirlayan = false, gelistiriciYardimi = false))
+        assertTrue(KoristDurumu.hataDugmesiGorunur(hazirlayan = true, gelistiriciYardimi = false))
+        assertTrue(KoristDurumu.hataDugmesiGorunur(hazirlayan = false, gelistiriciYardimi = true))
+        val k = KoristDurumu(app)
+        assertFalse("varsayılan: korist modu, geliştirici yardımı kapalı", k.hataDugmesiGorunur)
+        k.gelistiriciYardimiAyarla(true)
+        assertTrue(KoristDurumu(app).gelistiriciYardimi) // kalıcı
+        assertTrue(k.hataDugmesiGorunur)
+        k.gelistiriciYardimiAyarla(false); k.hazirlayanAyarla(true)
+        assertTrue(k.hataDugmesiGorunur)
+    }
+
+    @Test
+    fun dugmeYalnizGorunurkenVar() {
+        ciz(false)
+        rule.onNodeWithTag(HATA_DUGMESI).assertDoesNotExist()
+    }
+
+    @Test
+    fun pencereKayitVarsayilanKapali() {
+        var gelen: Pair<String, Boolean>? = null
+        ciz(true) { n, k -> gelen = n to k }
+        rule.onNodeWithTag(HATA_DUGMESI).assertExists().performClick()
+        rule.onNodeWithTag(HATA_HAZIRLA).performClick()
+        assertEquals("" to false, gelen)
+        // İşaretlenirse onay true gelir
+        rule.onNodeWithTag(HATA_DUGMESI).performClick()
+        rule.onNodeWithTag(HATA_KAYIT_KUTUSU).performClick()
+        rule.onNodeWithTag(HATA_HAZIRLA).performClick()
+        assertEquals("" to true, gelen)
+    }
+
+    private fun bekle(aciklama: String, kosul: () -> Boolean) {
+        repeat(400) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (kosul()) return
+            Thread.sleep(25)
+        }
+        error("beklenen durum gelmedi: $aciklama")
+    }
+
+    @Test
+    fun paketIcerigiOnaysizKayitYok() {
+        val vm = AppViewModel(app)
+        vm.korist.gelistiriciYardimiAyarla(true)
+        vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID })
+        bekle("örnek eser açılır") { vm.screen == Screen.Piece && vm.piece != null }
+        OrnekVeri.sonucGoster(vm)
+        bekle("sonuç") { vm.screen == Screen.Result }
+        val r = vm.report!!
+        // Oturumun sesi (cihazda hedefli söylemede PracticeEngine.sesKaydi): 1 sn, 22,05 kHz
+        vm.hataSesi = ZamanliSes(22050).apply { ekle(FloatArray(22050) { kotlin.math.sin(it * 0.06).toFloat() * 0.3f }, 1.0) }
+
+        val onaysiz = vm.hataPaketiKur("arkada TV vardı", kayitEkle = false, simdi = java.util.Date(0))!!
+        assertTrue(onaysiz.name.matches(Regex("""nota-uyumu-hata-\d{8}-\d{6}\.zip""")))
+        ZipFile(onaysiz).use { z ->
+            assertEquals(setOf("hata.json", "analiz.json"), z.entries().toList().map { it.name }.toSet())
+            val b = HataBilgisi.oku(z.getInputStream(z.getEntry("hata.json")).readBytes().decodeToString())
+            assertEquals("android", b.platform)
+            assertEquals(vm.piece!!.entry.id, b.eserId)
+            assertEquals(vm.lineId, b.lineId)
+            assertEquals("arkada TV vardı", b.not)
+            assertFalse(b.hamKayitVar); assertFalse(b.onay)
+            assertEquals("kulaklik", b.ayarlar["yol"])
+            assertNotNull(b.ayarlar["tempoYuzde"]); assertNotNull(b.ayarlar["gecikmeMs"])
+            val a = HataAnalizi.oku(z.getInputStream(z.getEntry("analiz.json")).readBytes().decodeToString())
+            assertEquals(r.notes.size, a.notalar.size)
+            assertEquals(r.overall, a.genel, 1e-6)
+            assertTrue("kare kare perde", a.kareler.size > 50)
+        }
+
+        val onayli = vm.hataPaketiKur("", kayitEkle = true)!!
+        ZipFile(onayli).use { z ->
+            assertNotNull(z.getEntry("kayit.wav"))
+            val b = HataBilgisi.oku(z.getInputStream(z.getEntry("hata.json")).readBytes().decodeToString())
+            assertTrue(b.hamKayitVar); assertTrue(b.onay)
+            val (pcm, hiz) = HataPaketi.wavOku(z.getInputStream(z.getEntry("kayit.wav")).readBytes())
+            assertEquals(22050, hiz); assertEquals(22050, pcm.size)
+        }
+        // Eski paket silinir (ses içerebilir); yalnız sonuncusu kalır
+        assertEquals(1, onayli.parentFile!!.listFiles { f -> f.name.startsWith("nota-uyumu-hata-") }!!.size)
+
+        // Paylaşım isteği zip olarak açılır
+        vm.hataPaketiPaylas("", kayitEkle = false)
+        bekle("paylaşım") { vm.share != null }
+        assertEquals("application/zip", vm.share!!.mime)
+        assertTrue(vm.share!!.file.name.endsWith(".zip"))
+    }
+}

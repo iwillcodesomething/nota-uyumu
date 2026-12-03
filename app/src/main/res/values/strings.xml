@@ -501,6 +501,19 @@
     <string name="parti_secili">%1$s, seçili</string>
     <string name="hazirlayan_benim">Eser hazırlayan benim</string>
     <string name="hazirlayan_aciklama">Şef ya da eseri hazırlayan kişi için. PDF ya da fotoğraftan nota okuma, ses kaydından parti çıkarma, kayıtla eşleştirme, düzeltme ve Koro Paketi hazırlama araçlarını açar.</string>
+    <!-- EK3 X0: "Bu sonuç yanlış" hata paketi -->
+    <string name="gelistirici_yardimi">Geliştirici yardımı</string>
+    <string name="gelistirici_aciklama">Sonuç ekranına \"Bu sonuç yanlış\" düğmesini ekler. Uygulama yanlış puan verdiğinde geliştiriciye kendin gönderebileceğin bir dosya hazırlar.</string>
+    <string name="hata_dugmesi">Bu sonuç yanlış</string>
+    <string name="hata_baslik">Bu sonuç yanlış mı?</string>
+    <string name="hata_aciklama">Bu söyleyişin ölçümleri bir dosyada toplanır. Dosyayı geliştiriciye WhatsApp ya da Drive ile sen gönderirsin.</string>
+    <string name="hata_not">Kısa not (isteğe bağlı)</string>
+    <string name="hata_not_ornek">Örneğin: burada doğru söyledim, arkada TV vardı</string>
+    <string name="hata_kayit_ekle">Ham kaydı ekle</string>
+    <string name="hata_kvkk">Ses kaydın yalnız bu cihazda dosyaya eklenir; uygulama onu hiçbir yere göndermez. Dosyayı kime göndereceğine sen karar verirsin. İşaretlemezsen dosyada ses olmaz, yalnız ölçümler olur.</string>
+    <string name="hata_hazirla">Dosyayı hazırla</string>
+    <string name="hata_paylasim_metni">Nota Uyumu hata dosyası: %1$s</string>
+    <string name="hata_hazirlanamadi">Hata dosyası hazırlanamadı.</string>
     <string name="korist_pdf_uyari">Bu dosya bir PDF ya da fotoğraf. Notadan eser hazırlamak için Ayarlar\'da Eser hazırlayan benim\'i aç.</string>
     <string name="rehber_baslik">Eserini aç</string>
     <string name="rehber_metin">Koro grubundan gelen eser dosyasını iki adımda açarsın.</string>

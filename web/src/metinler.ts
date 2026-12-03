@@ -132,6 +132,24 @@ export const M = {
     yardim: 'Yardım',
     gizlilik: 'Gizlilik',
     hakkinda: 'Hakkında',
+    // EK3 X0
+    gelistirici: 'Geliştirici yardımı',
+    gelistiriciAciklama: 'Sonuç ekranına "Bu sonuç yanlış" düğmesini ekler. Uygulama yanlış puan verdiğinde geliştiriciye kendin gönderebileceğin bir dosya hazırlar. Açıkken söylediğin ses, dosyaya eklemeyi seçersen diye yalnız bu sekmede tutulur; sekmeyi kapatınca silinir.',
+  },
+  /** EK3 X0: "Bu sonuç yanlış" hata dosyası (src/hata-paketi.ts) */
+  hata: {
+    dugme: 'Bu sonuç yanlış',
+    baslik: 'Bu sonuç yanlış mı?',
+    aciklama: 'Bu söyleyişin ölçümleri bir dosyada toplanır. Dosyayı geliştiriciye WhatsApp ya da Drive ile sen gönderirsin.',
+    not: 'Kısa not (isteğe bağlı)',
+    notOrnek: 'Örneğin: burada doğru söyledim, arkada TV vardı',
+    kayitEkle: 'Ham kaydı ekle',
+    kvkk: 'Ses kaydın yalnız bu cihazda dosyaya eklenir; uygulama onu hiçbir yere göndermez. Dosyayı kime göndereceğine sen karar verirsin. İşaretlemezsen dosyada ses olmaz, yalnız ölçümler olur.',
+    hazirla: 'Dosyayı hazırla',
+    vazgec: 'Vazgeç',
+    paylasimMetni: (eser: string) => `Nota Uyumu hata dosyası: ${eser}`,
+    indirildi: 'Hata dosyası indirildi. Geliştiriciye WhatsApp ya da Drive ile gönderebilirsin.',
+    hazirlanamadi: 'Hata dosyası hazırlanamadı.',
   },
   // KVKK bilgilendirmesi (docs/GOREV-4.md §0.1); başlık, gövde ve düğme metni Ekrem'in onayladığı biçimde
   onay: {

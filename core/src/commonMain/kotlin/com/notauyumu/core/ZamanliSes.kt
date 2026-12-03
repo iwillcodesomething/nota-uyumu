@@ -41,6 +41,10 @@ class ZamanliSes(val sr: Int, private val enCokSn: Double = 900.0) {
         return lo
     }
 
+    /** EK3 X0 (hata paketi): bütün oturum sesi (16 bit) ve ilk örneğin eser zamanı. */
+    fun tumu(): ShortArray = buf.copyOf(uzunluk)
+    val baslangicSn: Double get() = zaman(0.0)
+
     /** [t0, t1) eser zamanı aralığının sesi ve ilk örneğin sırası. */
     fun dilim(t0: Double, t1: Double): Pair<FloatArray, Int>? {
         val a = sira(t0).coerceIn(0, uzunluk); val b = sira(t1).coerceIn(a, uzunluk)

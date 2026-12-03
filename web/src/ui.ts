@@ -11,6 +11,7 @@ import { onayGeriAl, onayIste, onayVar, type OnayEki } from './onay'
 import { bekleyenCokme, cokmeSoruldu, gunlukSatirlari } from './hata'
 import { kesintiIzle } from './kesinti'
 import { lisanslarGoster } from './lisanslar'
+import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -396,6 +397,8 @@ async function ayarlarEkrani() {
     <p class="alt">${M.partiSecimi.ayarAciklama}</p>
     ${partiIzgarasi(kayitliParti(), true)}
     ${kayitliParti() === BILMIYORUM ? `<p class="alt">${M.partiSecimi.bilmiyorumNot}</p>` : ''}
+    ${anahtar('gelistirici', A.gelistirici, gelistiriciAcik())}
+    <p class="alt">${A.gelistiriciAciklama}</p>
     <h2 class="ara">${A.yardim}</h2>
     <details>
       <summary>${K.nasilAcarim}</summary>
@@ -422,6 +425,7 @@ async function ayarlarEkrani() {
       sonraki.focus(); sec(sonraki)
     })
   })
+  on('#gelistirici', 'change', (e) => gelistiriciAyarla((e.target as HTMLInputElement).checked)) // EK3 X0
   on('#onay-geri', 'click', (e) => { e.preventDefault(); onayGeriAl(); bildir(M.onay.geriAlindi); void ayarlarEkrani() })
   on('#yenilikler', 'click', (e) => { e.preventDefault(); yenilikleriGoster() })
   on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(eserSayisi) })
@@ -797,6 +801,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
   const guvensiz = new Set(olculer.flatMap((o, i) => (o[3] === false ? [i + 1] : [])))
   const griEtiketler = olculer.filter((o) => o[3] === false && o[1] > calisma.baslangic + 1e-6 && o[0] < calisma.bitis - 1e-6).map((o) => o[2]).join(',')
+  hataIcinSakla(null)
   const yeni = new Oturum({
     calisma, dinle,
     kendi: dinle ? Math.max(ayarlar.kendi, 0.6) : hoparlor ? 0 : ayarlar.kendi,
@@ -808,6 +813,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     gecikmeSn: ayarlar.gecikmeMs / 1000,
     hoparlor,
     esliksiz: esliksiz ? { akor } : undefined,
+    kayitTut: !dinle && gelistiriciAcik(), // EK3 X0
     hoparlorDurumu: (durum, yok) => {
       puanYok = yok
       if (yok) puanNedeni = durum === M.calisma.sesYoluDegisti ? `${durum}.` : ''
@@ -915,6 +921,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       bildir(M.calisma.kisaKayit)
       return void eserEkrani()
     }
+    hataIcinSakla({ calisma, oturum: yeni, bitisAni: elle ? son : calisma.bitis, yol }) // EK3 X0
     void sonucHesapla(calisma, elle ? son : calisma.bitis)
   }
 
@@ -1055,6 +1062,7 @@ function sonucEkrani() {
     }).join('')}</div>` : ''}
     <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
     <p class="gizlilik">${S.gonderNot}</p>
+    ${hataDugmesi()}
     <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">${S.tekrar}</button></div></div>
   `)
   on('#geri', 'click', () => void eserEkrani())
@@ -1065,6 +1073,7 @@ function sonucEkrani() {
   app().querySelectorAll<HTMLButtonElement>('.zor').forEach((b) => b.addEventListener('click', () => {
     const z = zor[Number(b.dataset.zor)]; s.ilk = z.ilk; s.son = z.son; void eserEkrani()
   }))
+  on('#hata-bildir', 'click', () => hataBildir()) // EK3 X0
   on('#paylas', 'click', async () => {
     const parti = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? r.parti
     const tumu = s.ilk === 1 && s.son === s.ozet.olculer.length
@@ -1078,6 +1087,16 @@ function sonucEkrani() {
     const sonuc = await kartPaylas(kart, metin)
     if (sonuc === 'indirildi') bildir(S.kartIndirildi)
   })
+}
+
+/** EK3 X0: "Bu sonuç yanlış" penceresi; eser ve ayarlar buradan, analiz ve ses çekirdekteki oturumdan. */
+function hataBildir() {
+  const s = secim!
+  hataPenceresi({
+    eserBaslik: s.ozet.baslik, eserId: s.eser.id, partiAdi: s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? '',
+    ayarlar: { tempoYuzde: ayarlar.tempo, gecikmeMs: ayarlar.gecikmeMs, kendiDuzey: ayarlar.kendi, digerDuzey: ayarlar.diger,
+      piyanoDuzey: ayarlar.piyano, kayitDuzey: ayarlar.eslik, metronom: ayarlar.metronom, hoparlorDeneysel: HOPARLOR_DENEYSEL },
+  }, bildir)
 }
 
 // ------------------------------------------------------------------ başlangıç

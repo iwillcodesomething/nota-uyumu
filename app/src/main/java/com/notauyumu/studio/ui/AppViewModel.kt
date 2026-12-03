@@ -928,9 +928,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val until = minOf(s.until, s.now)
         if (until - s.from < 1.5 || s.raw.isEmpty()) { screen = Screen.Piece; message = m(R.string.daha_uzun_soyle); return }
         busy = true
+        hataIcinSakla(s, sesKaydi, until)
         viewModelScope.launch {
             val r = withContext(Dispatchers.Default) {
-                Scorer.evaluate(s.line, s.score.measures, oktavKarari(s, sesKaydi, s.raw.toList()), s.settings, s.from, until)
+                Scorer.evaluate(s.line, s.score.measures, oktavKarari(s, sesKaydi, s.raw.toList()).also { hataKareleri = it }, s.settings, s.from, until)
             }
             if (!r.puanGosterilir) {
                 busy = false; screen = Screen.Piece
@@ -1035,6 +1036,73 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         share = ShareRequest(f, "text/csv", m(R.string.csv_paylasim_metni, p.score.title))
     }
     private var sonKalibrasyon: String? = null
+
+    // ---------------------------------------------------------------- EK3 X0: "Bu sonuç yanlış" hata paketi
+
+    /** Son puanlanan oturum, puanlamaya giren kareler ve (hedefli söylemede) mikrofon sesi; yalnız bellekte. */
+    private var hataOturumu: SessionView? = null
+    private var hataBitis = 0.0
+    private var hataKareleri: List<PitchSample> = emptyList()
+    @androidx.annotation.VisibleForTesting
+    internal var hataSesi: com.notauyumu.core.ZamanliSes? = null
+
+    private fun hataIcinSakla(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, bitis: Double) {
+        // Ses yalnız düğme görünürken tutulur (bellekte; sonraki oturumda atılır)
+        hataOturumu = s; hataSesi = ses?.takeIf { korist.hataDugmesiGorunur }; hataBitis = bitis; hataKareleri = s.raw.toList()
+    }
+
+    /** Hata paketini kurar ve dosyaya yazar (cacheDir/paylas). Ağ çağrısı yok (R-1). Rapor yoksa null. */
+    @androidx.annotation.VisibleForTesting
+    internal fun hataPaketiKur(not: String, kayitEkle: Boolean, simdi: java.util.Date = java.util.Date()): java.io.File? {
+        val r = report ?: return null
+        val p = piece ?: return null
+        val s = hataOturumu ?: return null
+        val ctx = getApplication<Application>()
+        val (surumAdi, surumKodu) = com.notauyumu.studio.data.SorunRaporu.surum(ctx)
+        val tarih = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT).format(simdi)
+        val olculer = p.score.measures
+        val yol = when { s.esliksiz -> "esliksiz"; s.speakerMode -> "hoparlor"; else -> "kulaklik" }
+        val bilgi = com.notauyumu.core.hata.HataBilgisi(
+            uygulamaSurumu = surumAdi, uygulamaKodu = surumKodu, platform = "android",
+            cihaz = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
+            tarih = tarih, eserBaslik = p.score.title, eserId = p.entry.id, lineId = s.line.id, partiAdi = s.line.name,
+            ilkOlcu = range.first, sonOlcu = range.last,
+            ilkOlcuEtiketi = olculer.getOrNull(range.first - 1)?.label, sonOlcuEtiketi = olculer.getOrNull(range.last - 1)?.label,
+            ayarlar = linkedMapOf(
+                "yol" to yol, "tempoYuzde" to prefs.tempoPercent, "gecikmeMs" to prefs.latencyMs, "toleransCent" to prefs.toleranceCents,
+                "oktavAffet" to prefs.forgiveOctave, "kendiDuzey" to prefs.ownGain.toDouble(), "digerDuzey" to prefs.othersGain.toDouble(),
+                "metronom" to prefs.metronome, "kayitDuzey" to prefs.backingGain.toDouble(), "piyanoDuzey" to prefs.accompanimentGain.toDouble(),
+                "esliksizAkor" to esliksizAkor, "hazirlayan" to korist.hazirlayan, "gelistiriciYardimi" to korist.gelistiriciYardimi,
+                "hoparlorDeneysel" to com.notauyumu.studio.audio.HoparlorDeneysel.acik,
+            ),
+            not = not.takeIf { it.isNotBlank() }, onay = kayitEkle,
+        )
+        val ek = linkedMapOf<String, Any?>(
+            "kalibrasyon" to sonKalibrasyon, "oktavKarari" to sonOktavKarari, "baslangicSn" to s.from, "bitisSn" to hataBitis,
+            "toleransCent" to s.settings.toleranceCents, "hataCent" to s.settings.hataCent, "sertSinir" to s.settings.sertSinir,
+            "hamKareSayisi" to s.raw.size,
+        )
+        val ses = hataSesi?.takeIf { kayitEkle && it.uzunluk > 0 }?.let { com.notauyumu.core.hata.KayitSesi(it.tumu(), it.sr, it.baslangicSn) }
+        val zip = com.notauyumu.core.hata.HataPaketi.paketle(bilgi, com.notauyumu.core.hata.HataAnalizi.kur(hataKareleri, r, ek), ses)
+        val klasor = java.io.File(ctx.cacheDir, "paylas").apply { mkdirs() }
+        // Eski hata paketleri birikmesin (ses içerebilir)
+        klasor.listFiles { f -> f.name.startsWith("nota-uyumu-hata-") }?.forEach { it.delete() }
+        return java.io.File(klasor, com.notauyumu.core.hata.HataPaketi.dosyaAdi(tarih)).apply { writeBytes(zip) }
+    }
+
+    /** "Bu sonuç yanlış" → "Dosyayı hazırla": paket kurulur, sistem paylaşım sayfası açılır. */
+    fun hataPaketiPaylas(not: String, kayitEkle: Boolean) {
+        val baslik = piece?.score?.title ?: return
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.Default) { hataPaketiKur(not, kayitEkle) } ?: return@launch
+                share = ShareRequest(f, "application/zip", m(R.string.hata_paylasim_metni, baslik))
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                message = m(R.string.hata_hazirlanamadi)
+            }
+        }
+    }
 
     fun shareResult() {
         val r = report ?: return

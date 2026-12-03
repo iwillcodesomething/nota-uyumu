@@ -76,6 +76,7 @@ fun ResultScreen(vm: AppViewModel) {
         onBack = vm::back, onPracticeMeasures = vm::practiceMeasures, onShareResult = vm::shareResult,
         onExportCsv = vm::ayrintiyiPaylas, onSingAgain = { vm.startSession(Mode.SING) },
         hazirlayan = vm.korist.hazirlayan,
+        hataGorunur = vm.korist.hataDugmesiGorunur, onHataPaketi = vm::hataPaketiPaylas,
     )
 }
 
@@ -94,6 +95,9 @@ internal fun ResultContent(
     onSingAgain: () -> Unit,
     /** K-030, G7 §4.3: geliştirici ve hazırlayan araçları (nota nota CSV) yalnız "Eser hazırlayan benim" açıkken. */
     hazirlayan: Boolean = false,
+    /** EK3 X0: "Bu sonuç yanlış" (hazırlayan modu ya da Ayarlar → Geliştirici yardımı). */
+    hataGorunur: Boolean = false,
+    onHataPaketi: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -207,6 +211,7 @@ internal fun ResultContent(
             }
             Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
             if (hazirlayan) TextButton(onClick = onExportCsv, modifier = Modifier.testTag(CSV_DUGMESI)) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
+            if (hataGorunur) HataBildirDugmesi(onHataPaketi)
             Spacer(Modifier.height(8.dp))
         }
         Button(
