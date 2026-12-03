@@ -30,6 +30,8 @@ object KayittanAltParti {
     var EN_KISA_SN = 0.09
     /** Aynı perdeli iki çıkan nota arasındaki bu kadar boşluk (sn) birleştirilir (porte orada yeni nota başlatmıyorsa). */
     var BIRLESTIR_SN = 0.12
+    /** Portenin başlangıcı olmayan yerde aynı perdeden yeniden başlayan nota bu kadar boşlukla (sn) öncekine katılır (nefes, ünsüz). */
+    var BIRLESTIR_UZAK_SN = 0.4
     /** Bitişi sonraki notanın başına bu kadar yakınsa (sn) bağlı (legato) sayılır, araya sus konmaz. */
     var BITIS_SN = 0.20
     /**
@@ -138,7 +140,7 @@ object KayittanAltParti {
         val surekli = ArrayList<CikanNota>()
         for (e in perdeli) {
             val o = surekli.lastOrNull()
-            if (o != null && o.midi == e.midi && e.basSn - o.sonSn < BIRLESTIR_SN && p.none { abs(it.startSec - e.basSn) < CEKME_SN }) {
+            if (o != null && o.midi == e.midi && e.basSn - o.sonSn < BIRLESTIR_UZAK_SN && p.none { abs(it.startSec - e.basSn) < CEKME_SN }) {
                 surekli[surekli.size - 1] = o.copy(sonSn = max(o.sonSn, e.sonSn), guc = max(o.guc, e.guc))
             } else surekli += e
         }

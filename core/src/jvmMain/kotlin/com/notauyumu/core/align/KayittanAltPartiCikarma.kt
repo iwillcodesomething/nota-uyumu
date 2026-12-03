@@ -34,6 +34,8 @@ object KayittanAltPartiCikarma {
     var KAYMA_CEZASI = 2.0
     /** Ritim eşlemesinin geçerli sayılması için en az çapa. */
     var EN_AZ_CAPA = 4
+    /** Kaydın hızının notaya oranı için akla yatkın aralık (varsayım: hoca notanın temposunun yarısı ile iki katı arasında söyler). */
+    var HIZ_ARALIGI = 0.5..2.0
 
     /** Geliştirme tanısı (testler). */
     var tani: ((String) -> Unit)? = null
@@ -93,13 +95,14 @@ object KayittanAltPartiCikarma {
             o.copy(midi = m)
         })
         // Hız adayları: kroma eşlemesinin eğimi (alt parti porteden uzun süre ayrılınca yanılabilir) ve başlangıçların
-        // yayılımı; ritim puanı en yüksek olan seçilir
+        // yayılımı (ikisi de [HIZ_ARALIGI] içindeyse) ve 1; ritim puanı en yüksek olan seçilir
         val sp = acikPorte.last().startSec - acikPorte.first().startSec
         val sr = (tek.lastOrNull()?.basSn ?: 0.0) - (tek.firstOrNull()?.basSn ?: 0.0)
         val hizlar = listOfNotNull(
-            ((al.recEnd - al.recStart) / (al.scoreEnd - al.scoreStart)).takeIf { it.isFinite() && it > 0.2 && it < 5 },
-            (sr / sp).takeIf { sp > 0 && sr > 0 && it.isFinite() && it > 0.2 && it < 5 },
-        ).ifEmpty { listOf(1.0) }
+            ((al.recEnd - al.recStart) / (al.scoreEnd - al.scoreStart)).takeIf { it.isFinite() && it in HIZ_ARALIGI },
+            (sr / sp).takeIf { sp > 0 && sr > 0 && it.isFinite() && it in HIZ_ARALIGI },
+            1.0, // kayıt eserin zamanına gerilmişse (uygulamada saklı parti kaydı) hız 1
+        ).distinct()
         // Ton adayları: −EN_COK_KAYMA..+EN_COK_KAYMA (kroma eşlemesinin bulduğu ton bunun dışındaysa alt parti uzun süre
         // porteden ayrı söylüyordur: ör. hep üçlü aşağıda; ton sayılmaz). Kaymasız ton küçük bir önsel üstünlük alır.
         var hiz0 = hizlar[0]
