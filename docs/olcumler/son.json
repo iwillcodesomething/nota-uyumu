@@ -1,7 +1,7 @@
 {
- "tarih": "2026-12-02",
- "commit": "d6b976a",
- "etiket": "G6 son (tepe sahibi kapalı)",
+ "tarih": "2026-12-03",
+ "commit": "999f3fc",
+ "etiket": "G7 başlangıç (v3.0.259)",
  "olcutler": {
   "form_isaret": {
    "deger": 97.8,

@@ -96,7 +96,6 @@ export const M = {
     surum: (s: string) => `Sürüm ${s}.`,
     yenilikler: 'Yenilikler',
     sorunBildir: 'sorun bildir',
-    lisansBasligi: 'Açık kaynak lisanslar',
     /** Görev 6 D1: kitaplıkta tek satır gizlilik notu ve bağlantısı */
     gizlilikKisa: 'Kaydın telefonundan çıkmaz.',
     gizlilikBag: 'Gizlilik',
@@ -112,7 +111,6 @@ export const M = {
     rehberDosyaAlt: 'Koro Paketi, 18 KB',
     rehberSef: 'Şef',
     rehberMesaj: 'Bu haftanın eseri.',
-    lisansOkunamadi: 'Lisans metni okunamadı. İnternete bağlanınca yeniden dene.',
   },
   /** Görev 6 D2: partiyi hatırlama */
   partiSecimi: {
@@ -145,6 +143,23 @@ export const M = {
     gizlilikEk: 'Onayın yalnız bu tarayıcıda saklanır. Geri almak istersen Ayarlar\'daki "Gizlilik onayını geri al" bağlantısına dokun. Sonra paket açmak ya da çalışmak istediğinde yeniden sorulur.',
     geriAl: 'Gizlilik onayını geri al',
     geriAlindi: 'Onayın geri alındı. Paket açmak ya da çalışmak istediğinde yeniden sorulur.',
+  },
+  /** GOREV-7 B1: Lisanslar penceresi (src/lisanslar.ts); bileşen adları ve açıklamaları app/src/main/assets/lisans/bilesenler.json'dan */
+  lisanslar: {
+    baslik: 'Lisanslar',
+    giris: 'Nota Uyumu açık kaynak, GNU AGPL-3.0 ile lisanslı. Bu sürümün kaynak kodu:',
+    kaynakBag: (etiket: string) => `Kaynak kodu, ${etiket}`,
+    agplMetni: 'GNU AGPL-3.0 metni',
+    grupWeb: 'Bu oynatıcıda',
+    grupUygulama: 'Android uygulamasında',
+    grupGelistirme: 'Yalnız geliştirme ve testte',
+    gelistirmeNot: 'Bunlar oynatıcıya ve uygulamaya girmez, yalnız derlemede ve testte kullanılır.',
+    ozet: (ad: string, lisans: string) => `${ad}, ${lisans}`,
+    paketSayisi: (n: number) => `${n} paket`,
+    projeSayfasi: (ad: string) => `${ad} proje sayfası`,
+    lisansMetni: 'Lisans metni',
+    notice: 'Telif bildirimi',
+    yuklenemedi: 'Lisans metni yüklenemedi. Sayfayı yenileyip yeniden dene.',
   },
   rapor: {
     baslik: 'Sorun raporu',

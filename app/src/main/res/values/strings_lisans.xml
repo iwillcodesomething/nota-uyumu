@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GOREV-7 B1: Hakkında → Lisanslar ekranı (ui/LisanslarScreen.kt). Bileşen adları ve açıklamaları assets/lisans/bilesenler.json'da. -->
+<resources>
+    <string name="lisanslar_baslik">Lisanslar</string>
+    <string name="lisanslar_giris">Nota Uyumu açık kaynak, GNU AGPL-3.0 ile lisanslı. Bu sürümün kaynak kodu:</string>
+    <string name="lisanslar_kaynak_bag">Kaynak kodu, %1$s</string>
+    <string name="lisanslar_kaynak_not">Bağlantı tarayıcında açılır. Uygulamanın kendisi internete bağlanmaz.</string>
+    <string name="lisanslar_agpl_metni">GNU AGPL-3.0 metni</string>
+    <string name="lisanslar_grup_uygulama">Bu uygulamada</string>
+    <string name="lisanslar_grup_web">Web oynatıcıda</string>
+    <string name="lisanslar_grup_gelistirme">Yalnız geliştirme ve testte</string>
+    <string name="lisanslar_gelistirme_not">Bunlar uygulamaya ve web oynatıcıya girmez, yalnız derlemede ve testte kullanılır.</string>
+    <string name="lisanslar_ozet">%1$s, %2$s</string>
+    <string name="lisanslar_paket_sayisi">%1$d paket</string>
+    <string name="lisanslar_proje_sayfasi">%1$s proje sayfası</string>
+    <string name="lisanslar_metni">Lisans metni</string>
+    <string name="lisanslar_notice">Telif bildirimi</string>
+    <string name="lisanslar_acik">Açık</string>
+    <string name="lisanslar_kapali">Kapalı</string>
+    <string name="lisanslar_okunamadi">Lisans metni okunamadı. Uygulamayı kapatıp yeniden aç.</string>
+</resources>

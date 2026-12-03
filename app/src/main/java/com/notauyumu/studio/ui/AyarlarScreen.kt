@@ -41,7 +41,7 @@ import com.notauyumu.studio.R
 fun AyarlarScreen(vm: AppViewModel) {
     val context = LocalContext.current
     var showCredits by rememberSaveable { mutableStateOf(false) }
-    if (showCredits) CreditsDialog(vm) { showCredits = false }
+    if (showCredits) LisanslarEkrani(vm.surum, vm::yenilikleriAc, vm::sorunBildir) { showCredits = false }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }

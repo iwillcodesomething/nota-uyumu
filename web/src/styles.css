@@ -130,3 +130,8 @@ dialog h3 { margin-top: var(--b4); }
 .mini-dugme { position: relative; background: var(--vurgu); color: var(--vurgu-ustu); border-radius: var(--kose-denetim); text-align: center; padding: var(--b2); font: var(--etiket); }
 /* Dokunuş işareti: parmağın değdiği yer */
 .dokunus { position: absolute; right: 6%; bottom: 10%; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--yakin); background: color-mix(in srgb, var(--yakin) 25%, transparent); pointer-events: none; }
+/* GOREV-7 B1: Lisanslar penceresi; özet satırları 44 px dokunma hedefi */
+dialog.lisanslar ul.bilesenler { list-style: none; padding: 0; margin: 0; }
+dialog.lisanslar summary { min-height: 44px; display: flex; align-items: center; }
+dialog.lisanslar details > p { margin: var(--b1) 0; }
+dialog.lisanslar h4 { font: var(--etiket); margin: var(--b2) 0 var(--b0); }
