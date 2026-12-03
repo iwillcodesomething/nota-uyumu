@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.notauyumu.core.MeasureResult
@@ -78,7 +79,7 @@ class HataPaketiTest {
     fun pencereKayitVarsayilanKapali() {
         var gelen: Pair<String, Boolean>? = null
         ciz(true) { n, k -> gelen = n to k }
-        rule.onNodeWithTag(HATA_DUGMESI).assertExists().performClick()
+        rule.onNodeWithTag(HATA_DUGMESI).assertExists().performScrollTo().performClick()
         pencereAcilsin()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
         // Pencere (AlertDialog) ayrı bir pencerede; Robolectric'te tıklama ana döngü boşalınca işlenir
@@ -86,7 +87,7 @@ class HataPaketiTest {
         assertEquals("" to false, gelen)
         // İşaretlenirse onay true gelir
         gelen = null
-        rule.onNodeWithTag(HATA_DUGMESI).performClick()
+        rule.onNodeWithTag(HATA_DUGMESI).performScrollTo().performClick()
         pencereAcilsin()
         rule.onNodeWithTag(HATA_KAYIT_KUTUSU).performClick()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
@@ -94,7 +95,7 @@ class HataPaketiTest {
         assertEquals("" to true, gelen)
     }
 
-    /** AlertDialog ayrı pencerede açılır; Robolectric'te ana döngü boşalmadan düğümleri görünmez (CI 47159609210). */
+    /** AlertDialog ayrı pencerede açılır; açılmasını bekler. Düğme sonuç ekranının altında: tıklamadan önce kaydırılır. */
     private fun pencereAcilsin() {
         rule.waitForIdle()
         bekle("pencere açılır") { runCatching { rule.onNodeWithTag(HATA_HAZIRLA).assertExists() }.isSuccess }
