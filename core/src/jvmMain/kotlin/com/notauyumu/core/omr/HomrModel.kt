@@ -63,7 +63,13 @@ class HomrVocab(json: String) {
  */
 class HomrModel(encoderPath: String, decoderPath: String, val vocab: HomrVocab = HomrVocab.bundled()) : Closeable {
     private val env = OrtEnvironment.getEnvironment()
-    private val opts = OrtSession.SessionOptions().apply { setIntraOpNumThreads(4) }
+    // G7 §4.4: bellek deseni önbelleği ve CPU bellek havuzu kapalı. Havuz, en büyük ara tensör kadar belleği oturum
+    // boyunca tutar; desen önbelleği her girdi boyu için ayrı plan saklar (kod çözücüde her adımda boy değişir).
+    private val opts = OrtSession.SessionOptions().apply {
+        setIntraOpNumThreads(4)
+        setMemoryPatternOptimization(false)
+        setCPUArenaAllocator(false)
+    }
     private val encoder = env.createSession(encoderPath, opts)
     private val decoder = env.createSession(decoderPath, opts)
     private val outNames = listOf("out_rhythms", "out_pitchs", "out_lifts", "out_positions", "out_articulations", "out_slurs")
@@ -126,7 +132,46 @@ class HomrModel(encoderPath: String, decoderPath: String, val vocab: HomrVocab =
         return symbols
     }
 
-    override fun close() { encoder.close(); decoder.close() }
+    override fun close() { encoder.close(); decoder.close(); opts.close() }
+
+    /** [ortak]'tan alınan paylaşımlı model; kapatılınca kullanım sayısı düşer, son kullanan bırakınca oturum kapanır. */
+    class Paylasim internal constructor(val model: HomrModel) : Closeable {
+        private var kapali = false
+        fun read(staffImage: GrayImage) = model.read(staffImage)
+        override fun close() { if (!kapali) { kapali = true; birak() } }
+    }
+
+    companion object {
+        private var ortakModel: HomrModel? = null
+        private var ortakAnahtar = ""
+        private var kullanan = 0
+
+        /**
+         * G7 §4.4: süreç başına tek ONNX oturumu. Aynı anda iki okuma (ör. iki içe aktarma) modeli iki kez yüklemez; son
+         * kullanan bırakınca bellek geri verilir.
+         */
+        @Synchronized
+        fun ortak(encoderPath: String, decoderPath: String): Paylasim {
+            val anahtar = "$encoderPath|$decoderPath"
+            val m = ortakModel
+            if (m == null || ortakAnahtar != anahtar) {
+                if (m != null && kullanan == 0) m.close()
+                ortakModel = HomrModel(encoderPath, decoderPath); ortakAnahtar = anahtar; kullanan = 0
+            }
+            kullanan++
+            return Paylasim(ortakModel!!)
+        }
+
+        @Synchronized
+        private fun birak() {
+            kullanan--
+            if (kullanan <= 0) { ortakModel?.close(); ortakModel = null; kullanan = 0 }
+        }
+
+        /** Test ve ölçüm için: şu an açık ortak oturum sayısı (0 ya da 1). */
+        @Synchronized
+        fun ortakAcik(): Int = if (ortakModel != null) 1 else 0
+    }
 
     @Suppress("unused") private fun OnnxValue.asTensor() = this as OnnxTensor
 }

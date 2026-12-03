@@ -29,6 +29,7 @@ import com.notauyumu.core.VoiceLine
 import com.notauyumu.studio.audio.PracticeEngine
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.data.PageLoader
+import com.notauyumu.studio.data.BellekIzci
 import com.notauyumu.studio.data.PieceEntry
 import com.notauyumu.studio.data.PracticePrefs
 import kotlinx.coroutines.Dispatchers
@@ -234,21 +235,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val ctx = getApplication<Application>()
-                val entry = withContext(Dispatchers.Default) {
+                // G7 §4.4: sayfalar sırası gelince yüklenir; düşük bellek uyarısında okuma durur, okunan sayfalar kaydedilir
+                val sonuc = withContext(Dispatchers.Default) {
                     val report = ilerleme()
-                    val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, m(R.string.asama_pdf_sayfalari)) }
-                    else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, m(R.string.asama_fotograf_aciliyor, i + 1)); PageLoader.image(ctx, u) }
+                    report(0f, m(if (kind == PageLoader.Kind.PDF) R.string.asama_pdf_sayfalari else R.string.asama_fotograf_aciliyor, 1))
+                    val kaynak = if (kind == PageLoader.Kind.PDF) PageLoader.pdfKaynagi(ctx, uris.first()) else PageLoader.fotografKaynagi(ctx, uris)
                     val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: m(R.string.fotograftan_okunan_nota)
-                    val e = library.importScanned(title, pages) { f, label -> report(0.05f + f * 0.95f, label) }
+                    val r = kaynak.use { k ->
+                        BellekIzci(ctx).baslat().use { izci ->
+                            library.importScanned(title, k.sayi, k::sayfa, izci::durmali) { f, label -> report(f, label) }
+                        }
+                    }
                     // UYUM #186: PDF'in metin katmanındaki tempo işareti ("♩ = 112", "Andante"); taranmış PDF'te yoktur
-                    if (kind == PageLoader.Kind.PDF) pdfTempo(ctx, uris.first())?.let { t -> library.setBaseTempo(e.id, t.bpm); okunanTempo = t.bpm }
-                    e
+                    if (kind == PageLoader.Kind.PDF) pdfTempo(ctx, uris.first())?.let { t -> library.setBaseTempo(r.entry.id, t.bpm); okunanTempo = t.bpm }
+                    r
                 }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) prepareStep = 2
-                openPiece(entry)
+                openPiece(sonuc.entry)
                 okunanTempo?.let { message = m(R.string.tempo_pdften_okundu, it.roundToInt()) }
+                if (sonuc.okunanSayfa < sonuc.toplamSayfa) message = m(R.string.bellek_azaldi_yarim, sonuc.okunanSayfa, sonuc.toplamSayfa)
+            } catch (e: com.notauyumu.core.omr.OmrPipeline.Durduruldu) {
+                message = m(R.string.bellek_azaldi_baslayamadi)
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {

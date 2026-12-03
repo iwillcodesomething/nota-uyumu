@@ -297,6 +297,8 @@
 
     <!-- İletiler -->
     <string name="fotograftan_okunan_nota">Fotoğraftan okunan nota</string>
+    <string name="bellek_azaldi_yarim">Telefonun belleği azaldığı için okuma durdu. %2$d sayfanın ilk %1$d sayfası okundu ve kaydedildi. Kalan sayfaları ayrı bir dosya olarak oku.</string>
+    <string name="bellek_azaldi_baslayamadi">Telefonun belleği az olduğu için okuma başlayamadı. Açık uygulamaları kapatıp yeniden dene.</string>
     <string name="bellek_yetmedi">Telefonun belleği yetmedi. Daha az sayfayla dene.</string>
     <string name="nota_okunamadi">Nota okunamadı: %1$s</string>
     <string name="kayit_cozumlenemedi">Kayıt çözümlenemedi: %1$s</string>

@@ -28,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/assets/homr/*.onnx
-          key: homr-566-ab4135c1
+          key: homr-566-int8-57bfb1e2
       - name: homr modellerini indir
         if: steps.homr-cache.outputs.cache-hit != 'true'
         run: ./scripts/homr_modelleri.sh
@@ -50,10 +50,52 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -c
-            ./gradlew --no-daemon -Pemulator :app:connectedDebugAndroidTest || echo "TESTLER BASARISIZ" > /tmp/fail
+            ./gradlew --no-daemon -Pemulator :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.notauyumu.studio.OmrBellekTest || echo "TESTLER BASARISIZ" > /tmp/fail
             adb logcat -d -s NU_TEST:I AndroidRuntime:E TestRunner:* | grep -v "^-" | tail -n 300
             adb install -r app/build/outputs/apk/release/app-release.apk && adb logcat -c && adb shell am start -W -n com.notauyumu.studio/.MainActivity && sleep 8 && (adb shell pidof com.notauyumu.studio && echo "RELEASE ACILIS TAMAM" || (echo "RELEASE COKTU" > /tmp/fail)); adb logcat -d -s AndroidRuntime:E | tail -n 60
             scripts/android_olcum.sh com.notauyumu.studio 7 || echo "SOGUK ACILIS HEDEFI TUTMADI" > /tmp/fail
             scripts/guncelleme_testi.sh || echo "GUNCELLEME TESTI BASARISIZ" > /tmp/fail
             adb logcat -d -s NU_TEST:I AndroidRuntime:E | grep -E 'D4|D6|AndroidRuntime' | tail -n 40 || true
+            test ! -f /tmp/fail
+
+  # G7 §4.4: nota okuma belleği, 2 GB RAM'li cihaz profili. 24 sayfalık PDF çökmeden okunur (tepe PSS ≤ 300 MB);
+  # düşük bellek uyarısında okuma durur, okunan sayfalar kaydedilir (OmrBellekTest).
+  emulator-2gb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '17', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: homr modellerini önbellekten al
+        id: homr-cache
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/homr/*.onnx
+          key: homr-566-int8-57bfb1e2
+      - name: homr modellerini indir ve kodlayıcıyı nicemle
+        if: steps.homr-cache.outputs.cache-hit != 'true'
+        run: ./scripts/homr_modelleri.sh
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: APK'ları derle (x86_64 emülatör için -Pemulator)
+        run: ./gradlew --no-daemon -Pemulator :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: 2 GB RAM'li emülatörde nota okuma belleği
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 2048M
+          heap-size: 256M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb logcat -c
+            ./gradlew --no-daemon -Pemulator :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.notauyumu.studio.OmrBellekTest || echo "OMR BELLEK TESTI BASARISIZ" > /tmp/fail
+            adb logcat -d -s NU_TEST:I AndroidRuntime:E TestRunner:* | grep -v "^-" | tail -n 80
             test ! -f /tmp/fail

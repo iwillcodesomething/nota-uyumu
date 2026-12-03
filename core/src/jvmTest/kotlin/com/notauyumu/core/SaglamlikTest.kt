@@ -20,6 +20,23 @@ import kotlin.concurrent.thread
 class SaglamlikTest {
     private fun file(rel: String) = listOf("../$rel", rel).map(::File).firstOrNull { it.exists() }
 
+    /** Sürecin yerleşik belleği (VmRSS, MB): Java yığını + ONNX Runtime'ın yerel belleği. Linux dışında 0. */
+    private fun rssMb(): Long = runCatching {
+        File("/proc/self/status").readLines().first { it.startsWith("VmRSS:") }.split(Regex("\\s+"))[1].toLong() / 1024
+    }.getOrDefault(0L)
+
+    /**
+     * G7 §4.4: [blok] süresince (a) kullanılan Java yığınının en yüksek artışı ve (b) süreç yerleşik belleğinin (RSS) en
+     * yüksek artışı (yerel bellek tahmini: model ağırlıkları, ONNX ara tensörleri dahil). Ölçüm 20 ms'de bir.
+     */
+    private fun <T> bellekRss(blok: () -> T): Triple<T, Long, Long> {
+        val rt = Runtime.getRuntime(); System.gc()
+        val taban = rt.totalMemory() - rt.freeMemory(); val rssTaban = rssMb()
+        var tepe = taban; var rssTepe = rssTaban; var sur = true
+        val izci = thread(isDaemon = true) { while (sur) { tepe = maxOf(tepe, rt.totalMemory() - rt.freeMemory()); rssTepe = maxOf(rssTepe, rssMb()); Thread.sleep(20) } }
+        try { return Triple(blok(), (tepe - taban) / 1_048_576, rssTepe - rssTaban) } finally { sur = false; izci.join() }
+    }
+
     /** [blok] çalışırken kullanılan yığının en yüksek değerini (MB) ölçer. */
     private fun <T> bellekle(blok: () -> T): Pair<T, Long> {
         val rt = Runtime.getRuntime(); System.gc()
@@ -84,15 +101,60 @@ class SaglamlikTest {
             }.exceptionOrNull() is Iptal
             assertTrue("iptal yayılmadı", iptalOldu)
             assertTrue("iptalden sonra çalışmaya devam etti ($sonSayfa)", sonSayfa <= 5)
-            // 2) 24 sayfanın tamamı
-            val t0 = System.currentTimeMillis()
-            val (s, mb) = bellekle { OmrPipeline.read("uzun", sayfalar, OmrPipeline.Reader { model.read(it) }) { _, _ -> } }
-            val sn = (System.currentTimeMillis() - t0) / 1000.0
             val tek = OmrPipeline.read("tek", listOf(sayfa), OmrPipeline.Reader { model.read(it) }) { _, _ -> }
+            // 2) 24 sayfanın tamamı, sayfa sayfa (G7 §4.4: her sayfa o an yüklenir, uygulamadaki PDF/fotoğraf kaynağı gibi)
+            val t0 = System.currentTimeMillis()
+            val (s, mb) = bellekle { OmrPipeline.oku("uzun", 24, { loadGray(resource("tabi.png")) }, OmrPipeline.Reader { model.read(it) }).score }
+            val sn = (System.currentTimeMillis() - t0) / 1000.0
             println("SAGLAMLIK omr_24_sayfa sure=%.1f sn (sayfa basi %.1f sn) tepe_bellek=%d MB olcu=%d".format(sn, sn / 24, mb, s.measures.size))
             assertEquals(tek.measures.size * 24, s.measures.size)
-            assertTrue("bellek $mb MB", mb < 1500)
+            assertTrue("bellek $mb MB (hedef ≤ 300)", mb <= 300)
         }
+    }
+
+    /**
+     * G7 §4.4: model yükleme dahil bütün okumanın yığın ve RSS tepesi (ONNX oturumu ortak, tek örnek). RSS artışı JVM'de
+     * yerel belleğin tahminidir (Android'de PSS emülatörde OmrBellekTest ile ölçülür).
+     */
+    @Test
+    fun yirmiDortSayfaninToplamBellegi() {
+        val e = file("app/src/main/assets/homr/encoder.onnx"); val d = file("app/src/main/assets/homr/decoder.onnx")
+        assumeTrue("homr modelleri yok", e != null && d != null)
+        val (olcu, mb, rss) = bellekRss {
+            HomrModel.ortak(e!!.path, d!!.path).use { m ->
+                OmrPipeline.oku("uzun", 24, { loadGray(resource("tabi.png")) }, OmrPipeline.Reader { m.read(it) }).score.measures.size
+            }
+        }
+        assertEquals(0, HomrModel.ortakAcik())
+        println("SAGLAMLIK omr_24_sayfa_toplam yigin_tepe=%d MB rss_artis_tepe=%d MB olcu=%d encoder=%.1f MB".format(mb, rss, olcu, e!!.length() / 1e6))
+        assertTrue("yığın $mb MB", mb <= 300)
+    }
+
+    /** G7 §4.4: düşük bellek uyarısında okuma sayfa sonunda durur; o ana kadarki sayfalar eser olarak döner. */
+    @Test
+    fun dusukBellekUyarisindaDururOkunanSayfalarKorunur() {
+        val m = homr(); assumeTrue("homr modelleri yok", m != null)
+        m!!.use { model ->
+            val sayfa = loadGray(resource("tabi.png"))
+            val tek = OmrPipeline.read("tek", listOf(sayfa), OmrPipeline.Reader { model.read(it) })
+            var yuklenen = 0
+            val r = OmrPipeline.oku("yarim", 24, { yuklenen++; sayfa }, OmrPipeline.Reader { model.read(it) }, durdur = { yuklenen >= 3 })
+            assertTrue(r.yarim)
+            assertEquals(3, r.okunanSayfa); assertEquals(24, r.toplamSayfa); assertEquals(3, yuklenen)
+            assertEquals(tek.measures.size * 3, r.score.measures.size)
+            // Hiç sayfa okunamadan durdurma istenirse (ilk sayfa her zaman okunur): ilk sayfa
+            val bir = OmrPipeline.oku("bir", 24, { sayfa }, OmrPipeline.Reader { model.read(it) }, durdur = { true })
+            assertEquals(1, bir.okunanSayfa)
+        }
+    }
+
+    /** G7 §4.4: sayfa sıkıştırması kayıpsız (form ve söz aşaması sayfayı aynen geri alır). */
+    @Test
+    fun sikistirilmisSayfaKayipsiz() {
+        val p = com.notauyumu.core.omr.StaffFinder.preparePage(loadGray(resource("tabi.png")))
+        val z = OmrPipeline.SikiSayfa.sikistir(p)
+        assertTrue(p.pixels.contentEquals(z.ac().pixels))
+        println("SAGLAMLIK sayfa_sikistirma %d KB -> %d KB".format(p.pixels.size / 1024, z.boyut / 1024))
     }
 
     /** 2.8: hoparlör modu değerlendiricisinin işlemci yükü (gerçek zaman oranı: işlem süresi / ses süresi). */
