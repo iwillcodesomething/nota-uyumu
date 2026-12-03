@@ -101,7 +101,7 @@ object BozukKulliyat {
     fun girdiler(): List<Girdi> = listOf(
         Girdi("0 bayt", "notauyumu", IceHataKodu.BOS_DOSYA) { ByteArray(0) },
         Girdi("rastgele bayt", "notauyumu", IceHataKodu.YANLIS_TUR) { rastgele(64 * 1024, 1) },
-        Girdi("PK ile başlayan rastgele", "notauyumu", IceHataKodu.ZIP_BOZUK) { byteArrayOf(0x50, 0x4b, 3, 4) + rastgele(8192, 2) },
+        Girdi("PK ile başlayan rastgele", "notauyumu", IceHataKodu.ZIP_KESIK) { byteArrayOf(0x50, 0x4b, 3, 4) + rastgele(8192, 2) },
         Girdi("PDF (.notauyumu uzantılı)", "notauyumu", IceHataKodu.YANLIS_TUR) { PDF },
         Girdi("PDF", "pdf", IceHataKodu.YANLIS_TUR) { PDF },
         Girdi("JPG", "jpg", IceHataKodu.YANLIS_TUR) { JPEG },
