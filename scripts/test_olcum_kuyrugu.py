@@ -169,6 +169,17 @@ class ProgressBlokTest(unittest.TestCase):
             self.assertNotIn("eski", s)
             self.assertIn("tam ölçüm", s)
             self.assertTrue(s.endswith("<!-- KUYRUK-SON -->\n\nson\n"))
+            # PROGRESS.md'deki tablolar yalnız etkin görevin DoD'u olabilir (test_durum_tablosu): kuyruk liste olarak yazılır
+            blok = s[s.index("<!-- KUYRUK-BAS -->"):s.index("<!-- KUYRUK-SON -->")]
+            self.assertFalse([l for l in blok.splitlines() if l.startswith("|")])
+            self.assertIn("- #1 tam ölçüm", blok)
+
+    def test_varsayilan_progress_ana_calisma_kopyasinda(self):
+        # Çalıştırıcı hangi çalışma ağacından açılırsa açılsın ana kopyanın PROGRESS.md'sini günceller
+        ana = ok.ana_progress()
+        self.assertTrue(ana.endswith("PROGRESS.md"))
+        self.assertNotIn(os.path.join(".claude", "worktrees"), ana)
+        self.assertEqual(ok.ana_progress(ortam={"OLCUM_PROGRESS": "/x/P.md"}), "/x/P.md")
 
     def test_isaret_yoksa_dosyaya_dokunmaz(self):
         with tempfile.TemporaryDirectory() as d:

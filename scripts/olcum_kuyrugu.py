@@ -20,6 +20,9 @@ Başlarken makine boş değilse ya da iş sürerken başka süreçler ortalama 0
 "geçersiz" işaretlenir: o koşunun süre ve bellek değerleri kullanılmaz. Tepe bellek işin süreç ağacının en büyük
 RSS'idir (Gradle işlerinde --no-daemon kullan; daemon'un belleği ağaca girmez).
 
+PROGRESS.md: çalıştırıcı ana çalışma kopyasının PROGRESS.md'sindeki KUYRUK-BAS/KUYRUK-SON bloğunu yeniler (hangi
+çalışma ağacından açılırsa açılsın; OLCUM_PROGRESS ile başka dosya). Blok madde listesidir, tablo değil.
+
 Kuyruk dizini: OLCUM_KUYRUK_DIZIN, yoksa testdata-ozel/kuyruk (çalışma ağaçlarında testdata-ozel ana kopyaya bağ
 olduğundan bütün ajanlar aynı kuyruğu görür), o da yoksa ~/.cache/nota-uyumu/kuyruk.
 """
@@ -161,7 +164,7 @@ class Kuyruk:
                 with self.durum_kilidi() as d:
                     sira = next((i for i in d["isler"] if i["durum"] == "bekliyor"), None)
                     if sira:
-                        sira.update(durum="calisiyor", calistirici_pid=os.getpid())
+                        sira.update(durum="calisiyor", calistirici_pid=os.getpid(), baslama=time.time())
                 if not sira:
                     if not bekleme:
                         return 0
@@ -292,6 +295,44 @@ def rapor_metni(isler):
     return "\n".join(L)
 
 
+def durum_listesi(isler, son=10):
+    """PROGRESS.md için madde listesi (orada tablo yalnız etkin görevin DoD'u olabilir, test_durum_tablosu)."""
+    acik = [i for i in isler if i["durum"] in ("bekliyor", "calisiyor")]
+    biten = [i for i in isler if i["durum"] not in ("bekliyor", "calisiyor")][-son:]
+    L = [f"Bekleyen {sum(i['durum'] == 'bekliyor' for i in isler)}, çalışan {sum(i['durum'] == 'calisiyor' for i in isler)}.", ""]
+    for i in biten + acik:
+        sure = i["sure_sn"]
+        if i["durum"] == "calisiyor" and i.get("baslama"):
+            sure = time.time() - i["baslama"]
+        ek = []
+        if i.get("butce_dk") is not None:
+            ek.append(f"bütçe {i['butce_dk']} dk" + (", aşıldı" if i.get("butce_asildi") else ""))
+        if i.get("performans_gecerli") is False:
+            ek.append("süre ve bellek geçersiz")
+        if i["durum"] == "basarisiz" and i.get("cikis_kodu") is not None:
+            ek.append(f"çıkış {i['cikis_kodu']}")
+        if i.get("not") and "geçersiz" not in i["not"]:
+            ek.append(i["not"])
+        L.append(f"- #{i['no']} {i['ad']} ({i['tur']}, ekleyen {i.get('ekleyen', '?')}): {DURUM_AD.get(i['durum'], i['durum'])}"
+                 + (f", {sure_metni(sure)}" if sure is not None else "") + (f"; {'; '.join(ek)}" if ek else ""))
+    return "\n".join(L)
+
+
+def ana_progress(ortam=None):
+    """Güncellenecek PROGRESS.md: OLCUM_PROGRESS, yoksa ana çalışma kopyasınınki (çalışma ağaçları ortak git dizinini paylaşır)."""
+    ortam = os.environ if ortam is None else ortam
+    if ortam.get("OLCUM_PROGRESS"):
+        return ortam["OLCUM_PROGRESS"]
+    try:
+        ortak = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=KOK,
+                               capture_output=True, text=True, timeout=10).stdout.strip()
+        if ortak:
+            return os.path.join(os.path.dirname(ortak), "PROGRESS.md")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return os.path.join(KOK, "PROGRESS.md")
+
+
 def progress_guncelle(yol, isler):
     """PROGRESS.md'de KUYRUK-BAS/KUYRUK-SON arasını yeniler. İşaret yoksa dokunmaz, False döner."""
     if not os.path.exists(yol):
@@ -301,7 +342,7 @@ def progress_guncelle(yol, isler):
         return False
     a, b = s.index(BAS) + len(BAS), s.index(SON)
     govde = (f"\n_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; "
-             f"son güncelleme {time.strftime('%Y-%m-%d %H:%M')}._\n\n" + durum_metni(isler) + "\n\n" + rapor_metni(isler) + "\n")
+             f"son güncelleme {time.strftime('%Y-%m-%d %H:%M')}._\n\n" + durum_listesi(isler) + "\n\n" + rapor_metni(isler) + "\n")
     open(yol, "w", encoding="utf-8").write(s[:a] + govde + s[b:])
     return True
 
@@ -321,7 +362,7 @@ def main(argv=None):
     i = alt.add_parser("iptal"); i.add_argument("no", type=int)
     a = ap.parse_args(argv)
     k = Kuyruk()
-    progress = os.path.join(KOK, "PROGRESS.md")
+    progress = ana_progress()
     if a.islem == "ekle":
         no = k.ekle(a.ad, a.komut, a.dizin, a.tur, a.butce_dk)
         sira = sum(1 for x in k.isler() if x["durum"] in ("bekliyor", "calisiyor"))
