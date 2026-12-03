@@ -106,6 +106,49 @@ hiçbir şey. Gözlemler:
    seçildi. Denenip seçilmeyenler fonksiyonun açıklamasında. Tam ölçüm aşağıdaki kuyruk komutuyla dışarıda tutulan 83 parçada.
 6. Duman kümesinde Bas ağırlıklı (6/10); parti başına sayılar tam ölçümde.
 
+## (A) öğrenilmiş nota başı dedektörü (X4, 03.12.2026 gece)
+
+Betikler: `scripts/x4_nota_basi.py` (önbellek, eğitim, eşik araması, hızlı değerlendirme), `x4_ortak.nb_*` (özellikler,
+model, bölütleyiciye uygulama), `x4_nota_olc.py` yeni satır `swiftf0_yalin_nb`. Model `scripts/x4_nota_basi_model.json`
+(65 KB JSON): girdi 19 kare özelliği × ±8 kare (±80 ms) = 323, 16 gizli birim (ReLU), sigmoid; 5 201 parametre, numpy.
+Dış ağırlık yok, ağ çağrısı yok.
+
+**Özellikler** (10 ms kare, yalnız 16 kHz ses + SwiftF0): 20 ms RMS zarfı (dB, parça içi göreli), 1/3 karelik artışı,
+zarf çukuru, 2,5–8 kHz / 0,1–2,5 kHz oranı (ünsüz), spektral akı (toplam ve 4 bant), SwiftF0 güveni ve değişimi,
+perde sıçraması (±1, ±3, ±6 kare), sesli bayrağı, gürültü tabanına göre düzey, vibrato şiddeti (önceki/sonraki 150 ms;
+gerçek nota başından sonra vibrato 150–350 ms gecikir, vibrato başlangıcı sahte baş veriyordu).
+**Uygulama** (`nb_uygula`, yalın bölütleyicinin çıktısına): her notanın başı en yakın olasılık tepesine (≥ 0,7,
+[−500, +80] ms penceresi) yaslanır; nota içinde ≥ 0,93 tepe varsa orada bölünür (aynı perdeli tekrar).
+
+**Ölçüm disiplini.** dev'in `temiz.wav`'lı 93 parçası adla sıralandı; sıra indeksi çift = EĞİTİM yarısı (47), tek =
+ÖLÇÜM yarısı (46). Hızlı deneme sınırı nedeniyle eğitimde çift yarıdan eşit aralıklı **20 parça** kullanıldı (duman
+kümesinin çift yarıdaki 6 parçası bunların içinde). Model ve eşik seçimi bu 20 parçada 2 katlı iç doğrulamayla
+(10 parçada eğit, öbür 10'da eşik seç ve ölç; iki katta ortak en iyi ayar); son model 20 parçanın hepsiyle eğitildi.
+Ölçüm yarısından eşit aralıklı 20 parça (duman parçası **yok**) yalnız bir kez değerlendirildi. Test kümesine dokunulmadı.
+
+| Küme | Yöntem | M-X4.1 F1 | Kesinlik | Duyarlık | Değ. yok (nota) | Kaçırma (perde / geç / birleşik / yok) |
+|---|---|---|---|---|---|---|
+| EĞİTİM yarısı, 20 parça, iç doğrulama (kat dışı) | önce: SwiftF0 + yalın bölütleyici | %82,76 | %85,06 | %80,58 | %0,10 | 3 / 50 / 132 / 3 |
+| ″ | sonra: + nota başı | %96,96 | %96,71 | %97,21 | %0,10 | 1 / 15 / 8 / 3 |
+| **ÖLÇÜM yarısı, 20 parça (duman yok)** | önce: SwiftF0 + yalın bölütleyici | %78,13 | %80,10 | %76,26 | %0,23 | 3 / 58 / 144 / 3 |
+| ″ | **sonra: + nota başı** | **%95,33** | %93,91 | %96,80 | %0,23 | 3 / 17 / 5 / 3 |
+| ÖLÇÜM yarısı, 10 parça (`x4_nota_olc --yari tek --n 10`; 4'ü duman parçası) | Basic Pitch zinciri (uygulama) | %87,83 | %87,47 | %88,19 | %1,83 | 7 / 21 / 20 / 10 |
+| ″ | SwiftF0 + yalın bölütleyici | %86,74 | %84,96 | %88,59 | %0,61 | 0 / 27 / 26 / 3 |
+| ″ | SwiftF0 + yalın + nota başı | %97,08 | %96,02 | %98,17 | %0,61 | 1 / 4 / 1 / 3 |
+
+Sonuç dosyaları: `docs/olcumler/x4-a-nota-basi-tek20.json`, `docs/olcumler/x4-a-nota-basi-olc-tek10.json`.
+M-X4.2 (RPA) değişmez: nota başı perde izine dokunmaz (10 parçada SwiftF0 RPA %96,43, değ. yok kare %1,47; Basic
+Pitch RPA %68,70, değ. yok kare %23,69). Değerlendirilemeyen nota oranı önce ve sonra aynı; iyileşme o oranı yükselterek
+gelmedi. M-X4.1 hedefi (≥ %98) hızlı denemelerde tutmadı (%95,3 dışarıda tutulan 20 parça).
+
+Model seçiminde denenip seçilmeyenler (EĞİTİM yarısı, iç doğrulama, ortak en iyi ayarda F1): lojistik (gizli 0) %87,40;
+MLP 32 gizli %92,64 (16 gizli %93,31; ikisi de ilk 10 özellik, ±60 ms); L2 0,01 %95,92 (L2 1e-4 %96,96). Sürüm 2
+özellikleri (bantlı akı, taban, sıçrama ±1/±6; ±80 ms) %93,31 → %94,20; sürüm 3 (vibrato) → %94,95; yaslamayı en yakın
+tepeye ve uzun geri pencereye almak → %96,96.
+
+Kalan hatalar (yalnız EĞİTİM yarısında incelendi): düşük SNR'li parçalarda (≈ 10 dB) perde değişimli notanın başı 57–147 ms
+geç (tepe < 0,7), uzun notalarda vibrato/yankı kaynaklı sahte bölme, nota geçişlerinde kısa yanlış perdeli parçalar.
+
 ## Önerilen yollar (her iş için tek yol ya da birleşim)
 
 **(A) Tek parti → nota/perde.** Önerilen: **SwiftF0 (saf Kotlin, mevcut) + perde-izi bölütleyici + öğrenilmiş nota başı
@@ -188,6 +231,14 @@ python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-dev-swiftf0 --tur f
   --komut "python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-dev.json"
 ```
 
+Nota başı dedektörü (dışarıda tutulan sonuç; 1. adım depodaki 20 parçalık modelle, 2. adım EĞİTİM yarısının 47
+parçasıyla yeniden eğitip aynı yarıda; eşikler depodaki modelden):
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-nota-basi-tek --tur faktoriyel --butce-dk 40 \
+  --komut "nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-nota-basi-tek.json && nice -n 10 python3 scripts/x4_nota_basi.py onbellek --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek && nice -n 10 python3 scripts/x4_nota_basi.py egit --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek --gizli 16 --baglam 8 --adim 800 --cikti /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47.json && nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --nb-model /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47.json --cikti docs/olcumler/x4-a-nota-basi-tek-cift47.json"
+```
+
 Yalnız `onnxruntime`, `numpy`, `scipy` ister (sistem Python'unda var). `swift-f0` paketi yoksa depodaki aynı model
 (`core/src/jvmTest/resources/swiftf0/model.onnx`, sha256 6385e8c2…) kullanılır. FCPE kolu torch ister, sistem Python'unda
 yok: torch + torchfcpe kurulu bir sanal ortamla `--kaynaklar swiftf0,fcpe` (ayrı iş, `--cikti docs/olcumler/x4-a-dev-fcpe.json`).
@@ -198,7 +249,9 @@ sürüm farkı).
 ## Açık kalanlar
 
 - Tam ölçüm (yukarıdaki kuyruk işi); parti başına ve blok başına tablolar.
-- Nota başı dedektörü (A'nın asıl iyileştirme kolu): veri üretimi ve eğitim. Tekrarlı nota ve legato başlangıçları hedef.
+- Nota başı dedektörü: hızlı denemede (20 + 20 parça) F1 %78,1 → %95,3; tam ölçüm (ÖLÇÜM yarısının duman dışı 42
+  parçası) ve EĞİTİM yarısının tamamıyla (47 parça) yeniden eğitim kuyrukta (aşağıda). %98 için kalan: düşük SNR'de
+  perde değişimli notanın başı, vibrato/yankı sahte bölmesi.
 - (B) NMF maske ve sentez kodu ve SDR ölçümü; (C) birleştirici. İkisi de E2 külliyatını yeniden üretmeyi ister.
 - S25+'ta gerçek süre ve bellek (CIHAZ-KONTROL); 3–6 kat varsayımı doğrulanmadı.
 - PESTO'nun kendi ONNX betiği ve CREPE'nin Viterbi çözücüsü denenmedi (ikisi de süre/boyutta SwiftF0'ın gerisinde).

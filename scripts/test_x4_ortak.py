@@ -2,6 +2,7 @@
 """EK3 X4 araştırma yardımcılarının (scripts/x4_ortak.py) birim testleri. Basic Pitch aktarımının beklentileri
 core/src/jvmTest/.../TranscribeLogicTest.kt'dekilerle aynıdır (Kotlin ↔ Python aynı davranış)."""
 import importlib.util
+import json
 import os
 import unittest
 
@@ -82,6 +83,95 @@ class BolutleyiciTest(unittest.TestCase):
         out = xo.perdeden_notalar(z, hz, g, ayar={"bas_kayma": 0.0})
         self.assertEqual([o[2] for o in out], [60, 62])
         self.assertLess(abs(out[1][0] - 1.0), 0.06)
+
+
+def _tekrarli_ses(sr=16000, baslar=(0.2, 0.7, 1.2), sure=0.4, f0=220.0):
+    """Aynı perdede üç nota (40 ms atak, 50 ms bırakma, aralarında 100 ms sessizlik)."""
+    n = int(1.8 * sr)
+    t = np.arange(n) / sr
+    x = np.zeros(n)
+    for b in baslar:
+        i0, i1 = int(b * sr), int((b + sure) * sr)
+        e = np.ones(i1 - i0)
+        ka, kb = int(0.04 * sr), int(0.05 * sr)
+        e[:ka] = np.linspace(0, 1, ka)
+        e[-kb:] = np.linspace(1, 0, kb)
+        x[i0:i1] = 0.3 * e * np.sin(2 * np.pi * f0 * t[i0:i1])
+    x += 1e-3 * np.random.default_rng(0).normal(size=n)      # kayıt gürültüsü (−50 dB): sayısal tabanın üstünde
+    z = np.arange(0, 1.8, 0.016)
+    g = np.zeros(len(z))
+    for b in baslar:
+        g[(z >= b + 0.03) & (z < b + sure - 0.03)] = 0.95
+    return x.astype(np.float32), z, np.full(len(z), f0), g
+
+
+class NotaBasiTest(unittest.TestCase):
+    def test_ozellikler_boyut_ve_kazanctan_bagimsizlik(self):
+        x, z, hz, g = _tekrarli_ses()
+        O = xo.nb_ozellikler(x, z, hz, g)
+        self.assertEqual(O.shape, (len(x) // 160, len(xo.NB_OZ_ADLARI)))
+        self.assertTrue(np.isfinite(O).all())
+        O2 = xo.nb_ozellikler(0.1 * x, z, hz, g)   # −20 dB: özellikler (göreli) değişmemeli
+        self.assertLess(float(np.abs(O - O2).max()), 1e-2)   # yalnız 1e-7 sayısal taban (≈ 0,01 dB)
+        # nota başında zarf artışı (zarf_d3) en büyük değerlerinden birini alır
+        d3 = O[:, xo.NB_OZ_ADLARI.index("zarf_d3")]
+        for b in (0.2, 0.7, 1.2):
+            k = int(round(b / xo.NB_HOP))
+            self.assertGreater(d3[k:k + 6].max(), 1.0)
+
+    def test_yigin_ve_etiket(self):
+        O = np.arange(10, dtype=np.float32).reshape(5, 2)
+        X = xo.nb_yigin(O, 1)
+        self.assertEqual(X.shape, (5, 6))
+        np.testing.assert_array_equal(X[0], [0, 1, 0, 1, 2, 3])      # sol kenar ilk kareyle dolar
+        np.testing.assert_array_equal(X[4], [6, 7, 8, 9, 8, 9])
+        y = xo.nb_etiket(20, [0.05, 0.151], yaricap=1)
+        self.assertEqual(np.nonzero(y)[0].tolist(), [4, 5, 6, 14, 15, 16])
+
+    def test_olasilik_lojistik_ve_mlp(self):
+        O = np.random.default_rng(0).normal(size=(30, 3)).astype(np.float32)
+        d = 3 * 3
+        loj = {"baglam": 1, "n_oz": 3, "ort": [0.0] * d, "olcek": [1.0] * d, "w": [0.0] * d, "b": 0.0}
+        np.testing.assert_allclose(xo.nb_olasilik(loj, O), 0.5)
+        mlp = {"baglam": 1, "n_oz": 3, "ort": [0.0] * d, "olcek": [1.0] * d, "W1": np.zeros((d, 4)).tolist(),
+               "b1": [1.0] * 4, "W2": [1.0] * 4, "b2": -4.0}
+        np.testing.assert_allclose(xo.nb_olasilik(mlp, O), 0.5)
+        # n_oz: fazladan sütunlar (sonraki özellik sürümleri) yok sayılır
+        np.testing.assert_allclose(xo.nb_olasilik(loj, np.hstack([O, O])), 0.5)
+
+    def test_tepeler(self):
+        p = np.array([0, 0.2, 0.9, 0.3, 0, 0, 0.6, 0.65, 0.1, 0, 0, 0, 0.4])
+        self.assertEqual(xo.nb_tepeler(p, 0.5, yaricap=1).tolist(), [2, 7])
+
+    def test_uygula_tekrarli_notayi_boler_ve_basi_yaslar(self):
+        notalar = [(0.25, 1.6, 57, 0.9)]                       # bölütleyici üç notayı birleştirmiş ve geç başlatmış
+        zn = np.arange(0, 1.8, xo.NB_HOP)
+        p = np.zeros(len(zn))
+        for b in (0.2, 0.7, 1.2):
+            p[int(round(b / xo.NB_HOP))] = 0.98
+        out = xo.nb_uygula(notalar, zn, p, {"bol_esik": 0.9, "yasla_esik": 0.7, "yasla_once_sn": 0.1,
+                                             "yasla_sonra_sn": 0.08, "yasla_secim": "en_yakin"})
+        self.assertEqual([round(o[0], 2) for o in out], [0.2, 0.7, 1.2])
+        self.assertEqual([o[2] for o in out], [57, 57, 57])
+        self.assertAlmostEqual(out[-1][1], 1.6)
+        self.assertLessEqual(out[0][1], out[1][0])
+        # eşiğin altındaki tepe bölmez; olasılık yoksa liste aynı kalır
+        self.assertEqual(len(xo.nb_uygula(notalar, zn, 0.5 * p, {"bol_esik": 0.9, "yasla_esik": 0.9})), 1)
+        self.assertEqual(xo.nb_uygula(notalar, zn[:0], p[:0]), notalar)
+
+    def test_egitim_ayrilabilir_veride_ogrenir(self):
+        spec2 = importlib.util.spec_from_file_location("x4_nota_basi", os.path.join(KOK, "scripts", "x4_nota_basi.py"))
+        nb = importlib.util.module_from_spec(spec2)
+        spec2.loader.exec_module(nb)
+        rng = np.random.default_rng(1)
+        O = rng.normal(size=(400, 2)).astype(np.float32)
+        y = (O[:, 0] > 1.0).astype(np.float64)
+        X = xo.nb_yigin(O, 0).astype(np.float64)
+        for gizli in (0, 4):
+            m = nb.egit(X, y, gizli=gizli, adim=300, oran=0.05, baglam=0, n_oz=2)
+            p = xo.nb_olasilik(m, O)
+            self.assertGreater(((p > 0.5) == (y > 0.5)).mean(), 0.95)
+        self.assertEqual(json.loads(json.dumps(nb._yuvarla(m)))["n_oz"], 2)
 
 
 if __name__ == "__main__":
