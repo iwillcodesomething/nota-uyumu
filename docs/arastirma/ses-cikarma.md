@@ -206,6 +206,15 @@ ile yeniden üretilmeli. Kulliyat `arkaplan_temiz` hedef + öbür partileri içe
 
 ## Ürüne aktarma önerisi (bu görevde yapılmadı)
 
+**Güncelleme (03.12.2026):** (A) zinciri (SwiftF0 + yalın bölütleyici + nota başı) çekirdeğe saf Kotlin olarak alındı:
+`SestenNotaCikarma.cikar(ses, sr)` (bkz. `docs/hafiza/MIMARI.md`). Altın test: Python'un perde iziyle özellik farkı
+≤ 5e-6 (JSON yuvarlaması), olasılık ≤ 2e-15, notalar bit bit aynı; uçtan uca (Kotlin SwiftF0) sınır farkı ≤ 5e-16 sn.
+Duman (dev 10 parça, `X4_DUMAN=1`): Kotlin ve Python F1 aynı (%98,93; 509/511 eşleşen, 518 tahmin; nota başı modelinin
+eğitim yarısındaki 6 parça içeride, örneklem içi). Akışlı `YenidenOrnekleyici` ile 2 nota farklı eşleşiyordu (%98,73);
+ürün bu yüzden `resample_poly` hesabını kullanır (`PoliFazOrnekleme`). Süre (60 sn ses, 16 kHz, bu makine, yüklü):
+JVM ≈ 4,1 sn, Node ≈ 9,9 sn. Uygulamaya iş türü olarak henüz bağlı değil (E4).
+
+
 - **SwiftF0:** zaten `core/commonMain`'de saf Kotlin (K-041). Bölütleyici (Viterbi + zarf) saf Kotlin'e kolay (~150 satır,
   model yok). Altın test: `x4_ortak.perdeden_notalar` çıktısıyla aynı notalar (K-041'deki gibi). APK etkisi 0.
 - **FCPE (yalnız tam ölçüm kazanç gösterirse):** saf Kotlin değil, **ORT Android** (ORT zaten APK'da; hazırlayan yalnız
