@@ -163,7 +163,7 @@ object AgirIsler {
         id: String = "$tur-" + java.util.UUID.randomUUID(), oncekiIs: String? = null, ortakAdimlar: List<String> = emptyList(),
         dosyalar: (File) -> Unit = {},
     ): String {
-        require(turler.containsKey(tur)) { "bilinmeyen iş türü: $tur" }
+        require(turler.containsKey(tur)) { tur }
         val d = klasor(ctx, id).apply { deleteRecursively(); mkdirs() }
         uris.forEachIndexed { i, u ->
             val hedef = File(d, "girdi-$i")

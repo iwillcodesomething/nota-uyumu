@@ -284,3 +284,28 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   kuyruk, ağsız, Bölüm D bellek bütçesi; her iş için ArkaPlanCihazTest'te "süreç öldürüldü → devam etti → sonuç aynı".
   S25+ adımları CIHAZ-KONTROL'e. Bu dört iş bitmeden E4 ✓ olmaz.
 - **A3–A5:** `docs/hafiza/devir-yamalari/g7-a3-a5` kuyruk boşalınca `git am`, çakışmalar çözülür, ölçümler yeniden.
+
+## K-044 — Ağır işler tek genel altyapıda; adım kontrol noktası; Söyle puanı da kuyruktan (E4 ajanı, 03.12.2026)
+
+- **Karar:** Bütün ağır işler `AgirIsler` altyapısında, tek WorkManager zincirinde (aynı anda bir iş, öbürleri sırada,
+  ağ kısıtı yok). Bir iş türü yalnız adım listesi ve adım işlevidir; kontrol noktası, iptal, ön plan bildirimi (Android
+  15+ mediaProcessing, eskilerde dataSync), "iş bitti" bildirimi ve bildirimden sonuca gitme altyapıdan gelir. Türler:
+  nota okuma (oku, tempo; adım içinde porte kontrol noktası), kayıttan eser (çöz, ayır), referans kaydı eşleme (çöz,
+  eşle), parti kaydı (çöz, eşle), Söyle sonrası analiz (ölçüm, oktav kararı), Koro Paketi (eser başına bir adım, zip).
+  X4 yeni bir tür olarak eklenir.
+- **Kontrol noktası:** Adım çıktısı önce atomik yazılır (kayıpsız ikili; ses float32, Basic Pitch etkinliği float32,
+  notalar ve ölçümler double), sonra adım işareti. Süreç ölürse en çok yarım kalan adım yeniden yapılır (M-E4.4).
+  Değişken girdiler iş kurulurken sabitlenir: iş kimliği (eser bu kimlikle yazılır), parti kaydında "ilk kayıt mı",
+  pakette oluşturma zamanı, Söyle'de hedef ve öbür partilerin notaları. Böylece aynı girdi aynı baytları verir.
+- **Söyle:** Hedefli söylemede (mikrofon sesi tutuluyorsa) oktav kararı (Basic Pitch) ağır iştir ve kuyruğa girer;
+  ekran kapalıyken ve uygulama kapatılınca da biter. Puan (Scorer) model içermez, bu kontrol noktasından görünüm
+  modelinde hesaplanır. Ses kaydı yoksa (hoparlör yolu) iş kurulmaz, akış eskisi gibi. Sonuç: kuyrukta uzun bir nota
+  okuma varken Söyle puanı onu bekler (tek ağır iş kuralı); bu nadir durum kabul edildi.
+- **Referans eşleme:** Eşleme özeti (kaydın zamanına taşınmış nota) büyük bir nesnedir, süreç içinde tutulur. Süreç
+  özet gösterilmeden ölürse özet, diskteki çözümlemeden (adımın girdisi) bir kez yeniden kurulur; bu, M-E4.4'ün
+  "≤ 1 adım" payı içindedir ve `adimlar.log`a "esle-yeniden" olarak yazılır.
+- **Parti kaydı sorusu:** Soru da işin sonucudur; cevap yeni bir iştir ve çözümlemeyi önceki işten devralır (Basic
+  Pitch yeniden koşmaz). Soru kapanınca iş klasörü silinir.
+- **Bellek (Bölüm D):** Her adımın öncesi ve sonrası VmRSS ve VmHWM `bellek.log`a yazılır; cihaz testi NU_TEST
+  satırında raporlar. OMR bütçesi (≤ 300 MB, K-038 ENGEL) değişmedi; öbür işlerin değerleri CI emülatöründe ölçülüp
+  METRIKLER'e yazılacak (bu kararda ölçüm yok).
