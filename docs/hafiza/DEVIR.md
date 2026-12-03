@@ -1,6 +1,6 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 21:10 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 22:20 (İstanbul).
 
 ## Şu an ne yapılıyor
 
@@ -9,10 +9,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - **Bitti ve birleşti (bu dal):** E1, E2 (kısmen), X0 ("Bu sonuç yanlış" + yerel hata paketi), X1 (kayıt başına silme +
   Geri al), E4 (Dinle kilit ekranı/bildirim, Söyle önplan servisi + parça parça kayıt, OMR WorkManager, web Media
   Session; f501743), X3 (a)(b) (alt partiler S1/S2…B1/B2, akordan çıkarma ve öneri sentetikte %100; 0228482).
-  Son otomatik önizleme v4.1.0-deneme.273 (X0+X1); E4 ve X3 içeren önizleme CI yeşil olunca çıkar.
+  Son önizleme **v4.1.0-deneme.294** (5db20fe; X0, X1 + eser silme düzeltmesi, E4, X3): CI tam yeşil, Ekrem'e not verildi.
 - **X1 açığı (Ekrem, 03.12 akşam):** Android "Eseri sil" en iyi sonuçları da siliyordu (veri kaybı). a857897: eser çöpe
   taşınır, 10 sn Geri al; sonuçlar ve son parti hiç silinmez; aynı MusicXML yeniden eklenince SHA-256 ile yeni esere geçer
-  (kayıttan/OMR'den gelen eserde geçmez, sonuç yine saklıdır). EserSilmeTest (5) yalnız CI'da koşar (yerelde Maven 429).
+  (kayıttan/OMR'den gelen eserde geçmez, sonuç yine saklıdır). EserSilmeTest (5) CI'da geçti. Lint iki hatası (E4 kodu:
+  bildirim izni, media3 SessionError) giderildi; CI artık bütün lint hatalarını yazar.
   Web'de eser silme sonuçlara dokunmuyor (db.ts eserSil yalnız eser kaydını siler; 'en-iyi' kalır).
 - **K-040 (Ekrem, 03.12 akşam):** X2 hedefi aynı (TV, konuşma, bağırma, müzik, başka melodi, arkadaki partiler puanlanmaz);
   "yanımda aynı partiyi söyleyen" kapsam dışı (KulliyatX2Test'ten çıktı); kişisel ses imzası/tanıma kaydı yok (Y-21).
@@ -38,11 +39,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. SwiftF0 alt ajanı bitince birleştir; zincire bağla (PitchTracker yerine/yanında, HedefliAkis girişinde), önce/sonra
-   `KulliyatPuanTest` + `KulliyatX2Test` dev (kuyruktan, ölçüm kopyası `/home/user/g7-olcum`), değerlendirilemedi oranıyla.
-2. Hedefe bakmayan kare kapısı (K-040 madde 2): SwiftF0 güveni, düzey/yakınlık, yüksek bant harmonikliği, < 150 ms eleme;
-   atılan kare `guvenilir=false` (R-3). M-X2.1–M-X2.5 önce/sonra; tutmazsa madde 3 (nota bilgili parti ayırma), sonra 4 (ENGEL).
-3. CI tam yeşil (EserSilmeTest dahil) → Ekrem'e 6 satır teknik terimsiz önizleme notu (X0, X1 + eser silme, E4, X3). Sonra A3–A5 yamaları (aşağıda).
+1. #8 (KulliyatPuanTest dev, SwiftF0) bitince puan önce/sonra tablosunu PROGRESS'e yaz (X2 önce/sonra tablosu yazıldı:
+   SwiftF0 korist söylerken her ölçütte önde, M-X2.1 %23,6 → %35,9 kötü). Varsayılan perde kaynağı YIN kalır.
+2. Kare kapısı (madde 2) keşfi: korist %95 kalırken yabancı en az %55 geçiyor (PROGRESS) → tek başına yetmez. Madde 3
+   (nota bilgili ayırma) ve kapıyı SwiftF0 ile birlikte dene; tutmazsa gerekçeli ENGEL (madde 4).
+3. Kulliyat testlerini parçalara göre 4 çekirdeğe dağıt (SwiftF0 ölçümü 90 dk sürdü). Sonra A3–A5 yamaları (aşağıda).
 
 ## Takvim (İstanbul saati; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
 
