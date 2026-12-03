@@ -360,5 +360,46 @@ class UretimTest(unittest.TestCase):
             self.assertIn("acilim", bilgi)
 
 
+import kulliyat_olc as ko  # noqa: E402
+
+
+class OlcumBetigiTest(unittest.TestCase):
+    def test_kilometre_tasi(self):
+        self.assertEqual(ko.kilometre_tasi('        versionName = "3.1.4"\n'), "v3.1")
+        self.assertEqual(ko.kilometre_tasi('versionName = "3.0.0"'), "v3.0")
+
+    def test_test_kumesi_bir_kez(self):
+        kayit = []
+        izin, mesaj = ko.test_izni(kayit, "v3.1", None)
+        self.assertTrue(izin)
+        ko.test_kaydet(kayit, "v3.1", "abc123", None, {"haksiz_ceza": 1.0})
+        izin, mesaj = ko.test_izni(kayit, "v3.1", None)
+        self.assertFalse(izin)
+        self.assertIn("gerekçe", mesaj)
+        izin, mesaj = ko.test_izni(kayit, "v3.1", "kod değişmedi, makine yükü yüzünden süre geçersizdi")
+        self.assertTrue(izin)
+        self.assertIn("UYARI", mesaj)
+        self.assertTrue(ko.test_izni(kayit, "v3.2", None)[0])
+
+    def test_genelleme_acigi_ve_asiri_uyum(self):
+        dev = {"haksiz_ceza": 2.0, "hata_yakalama": 99.5, "tempo_tek_medyan": 40.0, "oktav_yakalama": 99.0}
+        test = {"haksiz_ceza": 4.5, "hata_yakalama": 99.2, "tempo_tek_medyan": 52.0, "oktav_yakalama": 97.0}
+        r = {x["olcut"]: x for x in ko.genelleme(dev, test)}
+        self.assertAlmostEqual(r["haksiz_ceza"]["acik"], 2.5)
+        self.assertTrue(r["haksiz_ceza"]["asiri_uyum"])           # % ölçüt, kötü yönde > 2 puan
+        self.assertTrue(r["haksiz_ceza"]["kabul"])                # ikisi de ≤ 5
+        self.assertFalse(r["hata_yakalama"]["asiri_uyum"])
+        self.assertTrue(r["tempo_tek_medyan"]["asiri_uyum"])      # ms ölçüt, %30 kötüleşme > %20
+        self.assertFalse(r["oktav_yakalama"]["kabul"])            # test'te 98'in altında
+        self.assertFalse(r["oktav_yakalama"]["asiri_uyum"])         # açık tam 2 puan: sınırda, işaret yok
+
+    def test_toplama(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "sonuc", "dev"))
+            json.dump({"olcutler": {"haksiz_ceza": {"deger": 3.0, "birim": "%", "n": 10}}}, open(os.path.join(d, "sonuc", "dev", "puan.json"), "w"))
+            json.dump({"olcutler": {"tempo_tek_medyan": {"deger": 20.0, "birim": "ms", "n": 5}}}, open(os.path.join(d, "sonuc", "dev", "tempo.json"), "w"))
+            self.assertEqual(ko.topla(d, "dev"), {"haksiz_ceza": 3.0, "tempo_tek_medyan": 20.0})
+
+
 if __name__ == "__main__":
     unittest.main()
