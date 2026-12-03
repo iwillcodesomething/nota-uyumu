@@ -134,7 +134,7 @@
     <string name="hazirlaniyor">Hazırlanıyor</string>
     <string name="soyle">Söyle</string>
     <string name="silme_baslik">Eser silinsin mi?</string>
-    <string name="silme_metni">\"%1$s\" ve en iyi sonuçların bu telefondan silinir.</string>
+    <string name="silme_metni">\"%1$s\" bu telefondan silinir. En iyi sonuçların silinmez; 10 saniye içinde geri alabilirsin.</string>
     <string name="duzeltilmis_eslesme">Düzeltilmiş eşleşme</string>
     <string name="bu_kayit">Bu kayıt</string>
     <string name="kayit_ozeti">Kayıt özeti: %1$s</string>
@@ -325,6 +325,8 @@
         <item quantity="other">%d kayıt kaldırıldı.</item>
     </plurals>
     <string name="kayit_geri_alindi">Kayıt geri alındı.</string>
+    <string name="eser_silindi">\"%1$s\" silindi.</string>
+    <string name="eser_geri_alindi">Eser geri alındı.</string>
     <string name="kayit_eklenemedi">Kayıt eklenemedi: %1$s</string>
     <string name="eslestirme_yapilamadi">Eşleştirme yapılamadı: %1$s</string>
     <string name="dosya_acilamadi">Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.</string>

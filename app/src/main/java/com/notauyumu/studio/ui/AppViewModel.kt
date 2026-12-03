@@ -460,7 +460,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- EK3 X1: parti kaydı silme ve geri alma
 
     /** Silinen kayıtlar çöpte bekliyor; [metin] Snackbar'da "Geri al" ile gösterilir. */
-    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi) {
+    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi? = null, internal val eser: Library.EserCopIslemi? = null) {
         companion object { const val SURE_MS = 10_000L }
     }
 
@@ -499,16 +499,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun silmeyiGeriAl() {
         val g = geriAlma ?: return
         geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
-        library.geriAl(g.islem)
-        if (piece?.entry?.id == g.islem.eserId) parcaKayitlariniYenile() else partiKayitSurumu++
-        message = m(R.string.kayit_geri_alindi)
+        g.islem?.let { islem ->
+            library.geriAl(islem)
+            if (piece?.entry?.id == islem.eserId) parcaKayitlariniYenile() else partiKayitSurumu++
+            message = m(R.string.kayit_geri_alindi)
+        }
+        g.eser?.let { e ->
+            library.eseriGeriAl(e)
+            entries = library.entries()
+            message = m(R.string.eser_geri_alindi)
+        }
     }
 
     /** Geri alma süresi bitti (ya da yeni bir silme, kayıt ekleme başladı): çöpteki dosyalar kalıcı silinir. */
     fun silmeyiKesinlestir() {
         val g = geriAlma ?: return
         geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
-        library.kesinlestir(g.islem)
+        g.islem?.let(library::kesinlestir)
+        g.eser?.let(library::eseriKesinlestir)
     }
 
     private fun parcaKayitlariniYenile() {
@@ -630,10 +638,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * EK3 X1: eser çöpe taşınır, 10 sn Snackbar'da "Geri al" kalır; koristin en iyi sonuçları hiç silinmez (eskiden
+     * eserle birlikte siliniyordu: veri kaybı).
+     */
     fun deletePiece(entry: PieceEntry) {
-        library.delete(entry.id)
+        silmeyiKesinlestir()
+        val islem = library.eseriCopeTasi(entry.id) ?: return
         entries = library.entries()
         if (piece?.entry?.id == entry.id) { piece = null; screen = Screen.Library }
+        geriAlma = GeriAlma(m(R.string.eser_silindi, islem.baslik), eser = islem)
+        geriAlmaZamanlayici = viewModelScope.launch { kotlinx.coroutines.delay(GeriAlma.SURE_MS); silmeyiKesinlestir() }
     }
 
     fun best(lineId: String): Double? = piece?.let { library.best(it.entry.id, lineId) }

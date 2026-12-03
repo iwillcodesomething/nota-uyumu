@@ -84,6 +84,8 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     companion object {
         const val DEMO_ID = "demo-isinma-korali"
+        /** EK3 X1: çöpteki eser klasöründe eserin kitaplık kaydı. */
+        private const val ESER_KAYDI = "eser.json"
         /** EK3 X1: bu sürecin kimliği; çöpte başka (ölmüş) süreçten kalan silmeler açılışta kesinleşir. */
         val SUREC: String = UUID.randomUUID().toString().take(8)
         /** Nota + kayıt eşleştirmesiyle oluşturulan eserlerin kaynak etiketi. */
@@ -618,19 +620,73 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis())
         val arr = JSONArray(prefs.getString("pieces", "[]")).put(o)
         prefs.edit().putString("pieces", arr.toString()).apply()
+        sonuclariDevral(id, bytes)
         return PieceEntry(id, score.title, score.composer, score.lines.map { it.name }, o.getLong("addedAt"), false)
     }
 
-    fun delete(id: String) {
-        if (id == DEMO_ID) return
+    /**
+     * Eseri hemen ve kalıcı siler (cihaz testlerinin temizliği). Koristin en iyi sonuçları ve son partisi silinmez
+     * (EK3 X1 madde 4). Arayüzdeki silme geri alınabilir: [eseriCopeTasi].
+     */
+    fun delete(id: String) { eseriCopeTasi(id)?.let(::eseriKesinlestir) }
+
+    // ---------------------------------------------------------------- EK3 X1: geri alınabilir eser silme
+
+    /** Çöpe taşınmış bir eser: kitaplık kaydı ve eserin bütün dosyaları `scores/cop/<eser>/<islem>/` altında bekler. */
+    class EserCopIslemi internal constructor(val eserId: String, val baslik: String, val klasor: File)
+
+    /**
+     * Eseri kitaplıktan çıkarır, dosyalarını (nota, ses, etkinlik, parti kayıtları, eksen) çöpe taşır; dosya bu sırada
+     * silinmez. Koristin ilerlemesi (en iyi sonuçlar, son parti) hiç silinmez: eser geri alınınca ya da aynı nota yeniden
+     * içe alınınca ([sonuclariDevral]) yine görünür. Önce kitaplık kaydı çıkar, sonra dosyalar taşınır: arada süreç ölürse
+     * kitaplıkta dosyasız eser kalmaz (taşınamamış dosyalar diskte kalır; veri kaybı olmaz). Örnek eser ve olmayan eser için null.
+     */
+    fun eseriCopeTasi(id: String): EserCopIslemi? {
+        if (id == DEMO_ID) return null
         val arr = JSONArray(prefs.getString("pieces", "[]"))
-        val out = JSONArray()
-        for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != id) out.put(arr.getJSONObject(i))
-        deletePartRecordings(id); File(dir, id).delete(); File(dir, "$id.json").delete(); File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
-        val best = JSONObject(prefs.getString("best", "{}"))
-        best.keys().asSequence().toList().filter { it.startsWith("$id|") }.forEach { best.remove(it) }
-        prefs.edit().putString("pieces", out.toString()).putString("best", best.toString()).apply()
+        var kayit: JSONObject? = null
+        val kalan = JSONArray()
+        for (i in 0 until arr.length()) arr.getJSONObject(i).let { o -> if (kayit == null && o.optString("id") == id) kayit = o else kalan.put(o) }
+        val k = kayit ?: return null
+        val klasor = File(copKoku, "${dosyaAdi(id)}/$surec-eser-${UUID.randomUUID()}").apply { mkdirs() }
+        File(klasor, ESER_KAYDI).writeText(k.toString())
+        runCatching { File(dir, id).takeIf { it.isFile }?.let { prefs.edit().putString("silinenOzet|${ozet(it.readBytes())}", id).apply() } }
+        prefs.edit().putString("pieces", kalan.toString()).commit()
+        dir.listFiles()?.filter { it.isFile && (it.name == id || it.name.startsWith("$id.")) }?.forEach { f -> f.renameTo(File(klasor, f.name)) }
+        return EserCopIslemi(id, duz(k.optString("title")), klasor)
     }
+
+    /** Çöpteki eseri kitaplığa ve dosyalarını yerine geri taşır (aynı adla yeni yazılmış dosya varsa yenisi korunur). */
+    fun eseriGeriAl(islem: EserCopIslemi): Boolean {
+        val kayit = runCatching { JSONObject(File(islem.klasor, ESER_KAYDI).readText()) }.getOrNull() ?: return false
+        islem.klasor.listFiles()?.filter { it.name != ESER_KAYDI }?.forEach { f -> File(dir, f.name).let { h -> if (!h.exists()) f.renameTo(h) } }
+        val arr = JSONArray(prefs.getString("pieces", "[]"))
+        if ((0 until arr.length()).none { arr.getJSONObject(it).optString("id") == islem.eserId }) prefs.edit().putString("pieces", arr.put(kayit).toString()).commit()
+        islem.klasor.deleteRecursively(); islem.klasor.parentFile?.delete()
+        return true
+    }
+
+    /** Geri alma süresi bitti: eserin dosyaları kalıcı silinir; en iyi sonuçlar kalır. */
+    fun eseriKesinlestir(islem: EserCopIslemi) { islem.klasor.deleteRecursively(); islem.klasor.parentFile?.delete() }
+
+    /**
+     * Silinmiş bir eserin notası (aynı bayt) yeniden içe alınınca eski eserin en iyi sonuçları ve son partisi yeni esere
+     * geçer (yeni eserde o partinin sonucu yoksa). Parti kimlikleri aynı notadan aynı çıkar.
+     */
+    private fun sonuclariDevral(yeniId: String, bytes: ByteArray) {
+        val anahtar = "silinenOzet|${ozet(bytes)}"
+        val eski = prefs.getString(anahtar, null)?.takeIf { it != yeniId } ?: return
+        val best = JSONObject(prefs.getString("best", "{}"))
+        best.keys().asSequence().toList().filter { it.startsWith("$eski|") }.forEach { k ->
+            val yeni = "$yeniId|${k.removePrefix("$eski|")}"
+            if (!best.has(yeni)) best.put(yeni, best.getDouble(k))
+        }
+        val e = prefs.edit().putString("best", best.toString()).remove(anahtar)
+        prefs.getString("lastLine|$eski", null)?.let { if (prefs.getString("lastLine|$yeniId", null) == null) e.putString("lastLine|$yeniId", it) }
+        e.apply()
+    }
+
+    private fun ozet(b: ByteArray): String = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
     fun best(pieceId: String, lineId: String): Double? {
         val o = JSONObject(prefs.getString("best", "{}"))
