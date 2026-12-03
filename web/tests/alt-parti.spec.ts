@@ -8,11 +8,14 @@ import { sahteMikrofon, soyle, testNotasi, testPaketi } from './yardimci'
 const T1 = [64, 65, 67, 69]
 const T2 = [60, 62, 64, 65]
 
-/** Soprano + Tenor 1/2 (akorlardan bölünmüş). [ayni]: iki alt parti aynı notaları söyler (ortak yol). */
-function altPartiliNota(ayni = false): string {
+/**
+ * Soprano + Tenor 1/2 (akorlardan bölünmüş). [ayni]: iki alt parti aynı notaları söyler (ortak yol). [kayittan]: notada
+ * olmayan bölünme, Tenor 2'nin notaları kayıttan çıkarılıp kabul edilmiş (X3 (c), yol "kayit").
+ */
+function altPartiliNota(ayni = false, kayittan = false): string {
   const n = JSON.parse(testNotasi())
   const hat = (midi: number[], ilk: number) => midi.map((m, i) => [m, i * 2, 2, i + 1, ilk + i])
-  const yol = ayni ? 'ortak' : 'akor'
+  const yol = kayittan ? 'kayit' : ayni ? 'ortak' : 'akor'
   n.surum = 2
   n.partiler = [
     n.partiler[0],
@@ -80,6 +83,16 @@ test.describe('korist partisi T2', () => {
     await ac(page, surum2Paketi(altPartiliNota(true)))
     await expect(page.getByRole('radio', { name: 'Tenor 2' })).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByRole('dialog', { name: 'Tenor ikiye bölünmüş' })).toHaveCount(0)
+  })
+
+  test('kayıttan çıkarılmış alt partiler (X3 (c)) açılır; farklı oldukları için bir kez sorulur', async ({ page }) => {
+    await ac(page, surum2Paketi(altPartiliNota(false, true)))
+    const soru = page.getByRole('dialog', { name: 'Tenor ikiye bölünmüş' })
+    await expect(soru).toBeVisible()
+    await expect(soru.getByRole('button', { name: 'Tenor 2', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await soru.getByRole('button', { name: 'Kapat', exact: true }).click()
+    await expect(page.getByRole('radio', { name: 'Tenor 1' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Tenor 2' })).toHaveAttribute('aria-checked', 'true')
   })
 
   test('eski (sürüm 1) paket bozulmadan açılır, soru yok', async ({ page }) => {

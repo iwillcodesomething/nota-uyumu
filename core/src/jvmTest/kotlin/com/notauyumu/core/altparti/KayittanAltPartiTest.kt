@@ -109,6 +109,37 @@ class KayittanAltPartiTest {
             return y.act()
         }
 
+        /** Kısa eserde Tenor 2'nin kayıtta söylediği notalar (1. ve 3. ölçüde C4 C4 D4 D4; 2. ve 4. ölçü portedeki F4). */
+        val KISA_ALT = listOf(60, 60, 62, 62, 65, 65, 65, 65, 60, 60, 62, 62, 65, 65, 65, 65)
+
+        /** Soprano ve tek sesli Tenor, 4 ölçü (E4 E4 G4 G4, F4 ×4); bölünme notada yok. Android testiyle aynı. */
+        fun kisaEser(): String {
+            fun nota(adim: String, oktav: Int, akor: Boolean = false) =
+                "<note>${if (akor) "<chord/>" else ""}<pitch><step>$adim</step><octave>$oktav</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>"
+            val bas = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+            fun sop(n: Int) = "<measure number=\"$n\">${if (n == 1) bas else ""}${(1..4).joinToString("") { nota(if (n % 2 == 1) "C" else "D", 5) }}</measure>"
+            fun ten(n: Int) = "<measure number=\"$n\">${if (n == 1) bas else ""}" + (if (n % 2 == 1)
+                (1..2).joinToString("") { nota("E", 4) } + (1..2).joinToString("") { nota("G", 4) }
+            else (1..4).joinToString("") { nota("F", 4) }) + "</measure>"
+            return """<?xml version="1.0"?><score-partwise version="3.1"><work><work-title>Divisi denemesi</work-title></work>
+                <part-list><score-part id="P1"><part-name>Soprano</part-name></score-part><score-part id="P2"><part-name>Tenor</part-name></score-part></part-list>
+                <part id="P1">${(1..4).joinToString("") { sop(it) }}</part><part id="P2">${(1..4).joinToString("") { ten(it) }}</part></score-partwise>"""
+        }
+
+        /** Kısa eserin kaydı: notalar 0,5 sn gecikmeyle ×1,1 yavaş, Basic Pitch kare zamanında (nota 0,9; başta onset). */
+        fun kisaKayit(notalar: List<Note>): BasicPitch.Activations {
+            val son = notalar.maxOf { it.endSec } * 1.1 + 1.5
+            val n = generateSequence(0) { it + 1 }.first { BasicPitch.frameToTime(it) > son }
+            val note = Array(n) { FloatArray(BasicPitch.N_PITCH) }; val onset = Array(n) { FloatArray(BasicPitch.N_PITCH) }
+            for (x in notalar) {
+                val p = x.midi - BasicPitch.MIDI_OFFSET
+                val a = 0.5 + x.startSec * 1.1; val b = 0.5 + x.endSec * 1.1 - 0.05
+                var ilk = true
+                for (f in 0 until n) { val t = BasicPitch.frameToTime(f); if (t >= a && t < b) { note[f][p] = 0.9f; if (ilk) { onset[f][p] = 0.9f; ilk = false } } }
+            }
+            return BasicPitch.Activations(n, note, onset)
+        }
+
         /** Doğru nota sayısı (birebir, başlangıç sırasıyla; perde aynı, başlangıç ±50 ms). */
         fun dogru(d: List<D>, o: List<Note>): Int {
             val kul = BooleanArray(o.size)
@@ -162,6 +193,22 @@ class KayittanAltPartiTest {
     @Test fun alto() = olc('A')
     @Test fun tenor() = olc('T')
     @Test fun bas() = olc('B')
+
+    /**
+     * Uygulama testindeki kısa eser (Android `AltPartiAndroidTest`, aynı nota): tek sesli Tenor ortak yolla bölünür (iki alt
+     * parti portenin notalarını alır); Tenor 2 kayıtta 1. ve 3. ölçüde üçlü aşağı söyler. Çıkarma alt notaları portenin ritmiyle verir.
+     */
+    @Test
+    fun kisaEserdeAltPartiNotalariKayittanGelir() {
+        val eser = AltParti.bol(MusicXmlParser.parse(kisaEser().encodeToByteArray()), "Tenor", AltPartiYolu.ORTAK)
+        val t2 = eser.lines.first { it.name == "Tenor 2" }
+        val alt = KISA_ALT
+        val notalar = t2.notes.mapIndexed { i, n -> n.copy(midi = alt[i]) }
+        val s = KayittanAltPartiCikarma.cikar(eser, t2.id, kisaKayit(notalar), BasicPitch::frameToTime)!!
+        assertEquals(alt, s.oneri.yeniNotalar.map { it.midi })
+        assertEquals(t2.notes.map { it.startSec }, s.oneri.yeniNotalar.map { it.startSec })
+        assertEquals(8, s.oneri.farkSayisi)
+    }
 
     /** Kabul: yalnız seçilen alt partinin notaları değişir, grubun iki hattı KAYIT yolunda; dogrula grubu bozmaz. */
     @Test

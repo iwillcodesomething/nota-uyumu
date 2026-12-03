@@ -25,7 +25,7 @@ interface Ozet {
   olcuSayisi?: number
   olculer: string[]; partiler: Array<{
     id: string; ad: string; aralik: string; notaSayisi: number; eslik?: boolean
-    /** EK3 X3: alt parti (Tenor 1/2): grup, 1 ya da 2, bölme yolu (akor, ses, ortak). */
+    /** EK3 X3: alt parti (Tenor 1/2): grup, 1 ya da 2, bölme yolu (akor, ses, ortak, kayit). */
     altParti?: { grup: string; no: number; yol: string } | null
     /** "Partin ne?" kodu (S1…B2); numaralı tek aileli adlarda. */
     kod?: string | null
