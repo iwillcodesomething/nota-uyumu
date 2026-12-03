@@ -1,0 +1,65 @@
+import { expect, test, type Page } from '@playwright/test'
+import { sahteMikrofon, soyle, testPaketi } from './yardimci'
+
+// EK2 E4 (web): Dinle'de kilit ekranı/bildirim denetimleri Media Session API ile kaydedilir; Söyle'de kaydedilmez.
+// Tarayıcının setActionHandler'ı sarılır; kaydedilen işleyiciler window.__nuMedya içinde toplanır.
+
+async function medyaIzle(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, any>
+    w.__nuMedya = {}
+    const ms = navigator.mediaSession
+    if (!ms) return
+    const asil = ms.setActionHandler.bind(ms)
+    ms.setActionHandler = (ad: MediaSessionAction, f: MediaSessionActionHandler | null) => {
+      if (f) w.__nuMedya[ad] = f; else delete w.__nuMedya[ad]
+      try { asil(ad, f) } catch { /* bu tarayıcıda desteklenmiyor */ }
+    }
+  })
+}
+
+const kayitli = (page: Page) => page.evaluate(() => Object.keys((window as unknown as Record<string, any>).__nuMedya).sort())
+const tetikle = (page: Page, ad: string) => page.evaluate((a) => (window as unknown as Record<string, any>).__nuMedya[a]({ action: a }), ad)
+const durum = (page: Page) => page.evaluate(() => navigator.mediaSession?.playbackState)
+
+async function paketAc(page: Page) {
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'Test Konseri.nuk', mimeType: 'application/octet-stream', buffer: testPaketi() })
+  await expect(page.getByRole('heading', { name: 'Test Korali' })).toBeVisible()
+}
+
+test('Dinle kilit ekranı denetimlerini kaydeder, durdurunca kaldırır (EK2 E4)', async ({ page }) => {
+  await medyaIzle(page)
+  await paketAc(page)
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await expect.poll(() => kayitli(page)).toEqual(expect.arrayContaining(['play', 'pause', 'previoustrack', 'nexttrack', 'stop']))
+  expect(await page.evaluate(() => navigator.mediaSession.metadata?.title)).toBe('Test Korali')
+  expect(await durum(page)).toBe('playing')
+
+  await tetikle(page, 'pause')
+  expect(await durum(page)).toBe('paused')
+  await tetikle(page, 'play')
+  expect(await durum(page)).toBe('playing')
+  // Bir ölçü ileri: çalma sürer, denetimler yerinde kalır
+  await tetikle(page, 'nexttrack')
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await expect.poll(() => kayitli(page)).toEqual(expect.arrayContaining(['play', 'pause', 'nexttrack']))
+
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+  await expect.poll(() => kayitli(page)).toEqual([])
+})
+
+test('Söyle kilit ekranı denetimi kaydetmez (EK2 E4)', async ({ page }) => {
+  await medyaIzle(page)
+  await sahteMikrofon(page, 0)
+  await paketAc(page)
+  await soyle(page, 'esliksiz')
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await page.waitForTimeout(500)
+  expect(await kayitli(page)).toEqual([])
+  // Kısa eser kendiliğinden biter; sonuç ekranında da denetim yoktur
+  await expect(page.locator('body')).not.toHaveAttribute('data-ekran', 'calisma', { timeout: 60_000 })
+  expect(await kayitli(page)).toEqual([])
+})

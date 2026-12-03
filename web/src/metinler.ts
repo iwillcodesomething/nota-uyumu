@@ -206,6 +206,10 @@ export const M = {
     simdiDegil: 'Şimdi değil',
   },
   /** GOREV-6 D5: çalışma sırasında dışarıdan gelen kesintiler. */
+  // EK2 E4: platform sınırı (docs/PLATFORM-SINIRLARI.md): iOS'ta tarayıcı arka planda mikrofonu kapatır
+  arkaPlan: {
+    iosEkranAcik: "iPhone'da kayıt sırasında ekranı açık tut. Ekran kilitlenirse ya da başka uygulamaya geçersen kayıt durur.",
+  },
   kesinti: {
     kulaklik: "Kulaklık çıkınca çalma durdu. Kulaklığı takıp yeniden başlat ya da Eşliksiz söyle'yi seç.",
     arama: 'Arama ya da başka bir uygulama sesi aldığı için çalışma durdu. Yeniden başlatabilirsin.',
