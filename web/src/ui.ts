@@ -13,6 +13,7 @@ import { kesintiIzle } from './kesinti'
 import { iosNotuGosterilsinMi, medyaOturumuKur } from './medya-oturumu'
 import { lisanslarGoster } from './lisanslar'
 import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
+import { soyleSonrasiOlc, x2KayitGerekir } from './x2'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -890,7 +891,8 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     gecikmeSn: ayarlar.gecikmeMs / 1000,
     hoparlor,
     esliksiz: esliksiz ? { akor } : undefined,
-    kayitTut: !dinle && gelistiriciAcik(), // EK3 X0
+    // EK3 X0 (hata paketi) ve EK3 X2 (Söyle sonrası kayıttan ölçüm; yalnız hedefli söylemede, hoparlör yolu eski akış)
+    kayitTut: !dinle && (gelistiriciAcik() || (x2KayitGerekir && !hoparlor)),
     hoparlorDurumu: (durum, yok) => {
       puanYok = yok
       if (yok) puanNedeni = durum === M.calisma.sesYoluDegisti ? `${durum}.` : ''
@@ -1010,7 +1012,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       return void eserEkrani()
     }
     hataIcinSakla({ calisma, oturum: yeni, bitisAni: elle ? son : calisma.bitis, yol }) // EK3 X0
-    void sonucHesapla(calisma, elle ? son : calisma.bitis)
+    void sonucHesapla(calisma, elle ? son : calisma.bitis, hoparlor ? null : yeni)
   }
 
   const ciz = () => {
@@ -1101,8 +1103,10 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
 
 // ------------------------------------------------------------------ sonuç
 
-async function sonucHesapla(calisma: Calisma, bitisAni: number) {
+async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null = null) {
   const s = secim!
+  // EK3 X2 (K-045): ayar istiyorsa puan, kaydedilen sesten ortak zincirle yeniden ölçülerek (canlı gösterge değişmez)
+  if (o) await soyleSonrasiOlc(calisma, o.kayit())
   const r = JSON.parse(calisma.degerlendir(bitisAni)) as Rapor
   if (r.puanGosterilir === false) {
     bildir(M.sonuc.puanVerilmedi(Math.round((r.degerlendirilenOran ?? 0) * 100)))

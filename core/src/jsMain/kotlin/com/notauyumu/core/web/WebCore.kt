@@ -186,6 +186,25 @@ class Calisma(
         return doubleArrayOf(k.midi ?: Double.NaN, if (k.guvenilir) 1.0 else 0.0)
     }
 
+    /**
+     * EK3 X2 (K-045): Söyle sonrası ölçüm (Android'deki ağır işin "x2" adımıyla aynı ortak kod, [SoyleSonrasiOlcum]).
+     * [kayit]: oturumun mikrofon sesi ([hiz] Hz; ilk örneğin eser zamanı [baslangicSn]); [agirlik]: sınıflandırıcı
+     * ağırlığı (mn04.bin; yalnız kapı açıkken verilir, null: kapısız). Canlı ölçümlerin yerine kayıttan ölçülenler
+     * geçer; puan sonra [degerlendir] ile. Ayar yeniden ölçüm istemiyorsa ([x2Ayari]) ya da hedefli söyleme
+     * değilse hiçbir şey yapmaz. Dönen: yeniden ölçüldüyse kare sayısı, değilse -1. Web'de oktav kanıtı (Basic Pitch) yok:
+     * oktav adımı ölçümleri değiştirmez (bugünkü web davranışı).
+     */
+    fun soyleSonrasiOlc(kayit: FloatArray, hiz: Int, baslangicSn: Double, agirlik: ByteArray?): Int {
+        val ayar = com.notauyumu.core.X2Ayar.URUN
+        if (!ayar.yenidenOlcer || hedefli == null || kayit.isEmpty()) return -1
+        val sinif = if (ayar.kapiAcik && agirlik != null) com.notauyumu.core.siniflandirici.SesTuruSiniflandirici(agirlik) else null
+        val z = com.notauyumu.core.SoyleSonrasiOlcum.zincir(kayit, hiz, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line),
+            emptyList(), baslangicSn, sinif, ayar)
+        samples.clear()
+        samples += z.kareler
+        return z.kareler.size
+    }
+
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set
@@ -409,6 +428,15 @@ class Calisma(
 }
 
 /** EK3 X0: hata paketinin dosya adı ("2026-12-03T14:05:09" → "nota-uyumu-hata-20261203-140509.zip"). */
+/**
+ * EK3 X2 (K-045): Söyle sonrası ölçüm ayarı (tek yer: çekirdekteki `X2Ayar`). JSON {yenidenOlcer, kapiAcik, perdeKaynagi}.
+ * Web kaydı yalnız yenidenOlcer iken (ya da geliştirici kipinde) tutar, ağırlığı yalnız kapiAcik iken yükler.
+ */
+@JsExport
+fun x2Ayari(): String = com.notauyumu.core.X2Ayar.URUN.let {
+    Json.write(linkedMapOf("yenidenOlcer" to it.yenidenOlcer, "kapiAcik" to it.kapiAcik, "perdeKaynagi" to it.perdeKaynagi.name))
+}
+
 @JsExport
 fun hataDosyaAdi(tarihIso: String): String = com.notauyumu.core.hata.HataPaketi.dosyaAdi(tarihIso)
 
