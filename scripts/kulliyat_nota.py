@@ -483,12 +483,18 @@ def _yazim(midi, ton, yeden=None):
             alter = anahtar.get(adim, 0)
             o = okt + (1 if v + alter < 0 else 0) - (1 if v + alter > 11 else 0)
             return adim, alter, o
-    diyez = ton >= 0 or pc == yeden
+    # Tonun değiştirdiği bir adımın doğal hâli (ör. 4 bemollü tonda D, A): natürel işaretiyle yazılır. Bu yol yokken
+    # bemollü tonda bemolle ulaşılamayan perdelerde None dönüyordu (kuyruk #13, bach-bwv385).
     for adim, v in STEP.items():
-        if (v + (1 if diyez else -1)) % 12 == pc:
-            alter = 1 if diyez else -1
-            o = okt + (1 if v + alter < 0 else 0) - (1 if v + alter > 11 else 0)
-            return adim, alter, o
+        if adim in anahtar and v % 12 == pc:
+            return adim, 0, okt
+    diyez = ton >= 0 or pc == yeden
+    for alter in ((1, -1) if diyez else (-1, 1)):
+        for adim, v in STEP.items():
+            if (v + alter) % 12 == pc:
+                o = okt + (1 if v + alter < 0 else 0) - (1 if v + alter > 11 else 0)
+                return adim, alter, o
+    raise ValueError(f"perde yazılamadı: midi={midi}, ton={ton}")
 
 
 def _esc(s):
