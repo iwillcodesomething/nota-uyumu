@@ -1,0 +1,158 @@
+{
+ "betik": "scripts/x4_aday_sure.py",
+ "tarih": "2026-12-03",
+ "makine": "Intel Xeon 2.30GHz (4 çekirdek, sanal), tek iş parçacığı",
+ "yuk_notu": "ölçüm sırasında makinede başka işler vardı (load average 4–15); CPU süresi (process_time) duvar süresinden az etkilenir, sayılar üst sınır gibi okunmalı",
+ "ses": "dev kümesindeki sıralı temiz.wav'lar uç uca, 240 sn, 16 kHz (Basic Pitch için 22,05 kHz'e yeniden örneklenir)",
+ "crepe_full": "30 sn ölçülüp 240 sn'ye doğrusal ölçeklendi (olcek=8)",
+ "tepe_mb": "sürecin VmHWM'i; torch adaylarında torch'un kendi yükü (~608 MB, rss_once_mb) dahil",
+ "adaylar": [
+  {
+   "aday": "basicpitch",
+   "ses_sn": 240.0,
+   "olcek": 1.0,
+   "yukleme_cpu_sn": 0.682971934,
+   "cpu_sn": 4.43505848,
+   "duvar_sn": 5.593658924102783,
+   "rtf": 0.018479410333333335,
+   "rss_once_mb": 45.8125,
+   "tepe_mb": 259.69140625,
+   "kosu": "ikinci koşu (ORT adayları torch yüklenmeden)"
+  },
+  {
+   "aday": "swiftf0",
+   "ses_sn": 240.0,
+   "olcek": 1.0,
+   "yukleme_cpu_sn": 0.08764888399999998,
+   "cpu_sn": 3.47098549,
+   "duvar_sn": 4.359451055526733,
+   "rtf": 0.014462439541666667,
+   "rss_once_mb": 45.94140625,
+   "tepe_mb": 283.5234375,
+   "kosu": "ikinci koşu (ORT adayları torch yüklenmeden)"
+  },
+  {
+   "aday": "fcpe",
+   "ses_sn": 240.0,
+   "olcek": 1.0,
+   "yukleme_cpu_sn": 0.327235191,
+   "cpu_sn": 9.259002636000002,
+   "duvar_sn": 11.647693872451782,
+   "rtf": 0.038579177650000004,
+   "rss_once_mb": 608.50390625,
+   "tepe_mb": 1232.90625,
+   "parametre": 10832592,
+   "onnx": {
+    "sure_sn": 0.6,
+    "boyut_mb": 43.33,
+    "op_turleri": [
+     "Add",
+     "Constant",
+     "Conv",
+     "InstanceNormalization",
+     "LayerNormalization",
+     "LeakyRelu",
+     "MatMul",
+     "Mul",
+     "Reshape",
+     "Shape",
+     "Sigmoid",
+     "Split",
+     "Transpose"
+    ],
+    "en_buyuk_fark": 1.7881393432617188e-07,
+    "basari": true
+   },
+   "kosu": "ikinci koşu (ORT adayları torch yüklenmeden)"
+  },
+  {
+   "aday": "crepe_tiny",
+   "ses_sn": 240.0,
+   "olcek": 1.0,
+   "yukleme_cpu_sn": 0.0002016689999999599,
+   "cpu_sn": 59.284639156,
+   "duvar_sn": 69.63046431541443,
+   "rtf": 0.24701932981666666,
+   "rss_once_mb": 608.3046875,
+   "tepe_mb": 901.7421875,
+   "parametre": 486552,
+   "onnx": {
+    "sure_sn": 0.3,
+    "boyut_mb": 1.96,
+    "op_turleri": [
+     "BatchNormalization",
+     "Cast",
+     "Concat",
+     "Constant",
+     "ConstantOfShape",
+     "Conv",
+     "Gemm",
+     "MaxPool",
+     "Pad",
+     "Relu",
+     "Reshape",
+     "Sigmoid",
+     "Slice",
+     "Transpose",
+     "Unsqueeze"
+    ],
+    "en_buyuk_fark": 1.7881393432617188e-07,
+    "basari": true
+   },
+   "kosu": "ikinci koşu (ORT adayları torch yüklenmeden)"
+  },
+  {
+   "aday": "crepe_full",
+   "ses_sn": 240.0,
+   "olcek": 8.0,
+   "yukleme_cpu_sn": 0.0001776170000000743,
+   "cpu_sn": 1142.797411928,
+   "duvar_sn": 1219.6640796661377,
+   "rtf": 4.761655883033333,
+   "rss_once_mb": 608.55859375,
+   "tepe_mb": 1543.78515625,
+   "parametre": 22239976,
+   "onnx": {
+    "sure_sn": 4.3,
+    "boyut_mb": 88.99,
+    "op_turleri": [
+     "BatchNormalization",
+     "Cast",
+     "Concat",
+     "Constant",
+     "ConstantOfShape",
+     "Conv",
+     "Gemm",
+     "MaxPool",
+     "Pad",
+     "Relu",
+     "Reshape",
+     "Sigmoid",
+     "Slice",
+     "Transpose",
+     "Unsqueeze"
+    ],
+    "en_buyuk_fark": 1.1920928955078125e-07,
+    "basari": true
+   },
+   "kosu": "ilk koşu"
+  },
+  {
+   "aday": "pesto",
+   "ses_sn": 240.0,
+   "olcek": 1.0,
+   "yukleme_cpu_sn": 0.00017977599999996485,
+   "cpu_sn": 30.120191698,
+   "duvar_sn": 32.66890096664429,
+   "rtf": 0.12550079874166667,
+   "rss_once_mb": 608.58203125,
+   "tepe_mb": 4375.4296875,
+   "parametre": 130574,
+   "onnx": {
+    "basari": false,
+    "hata": "RuntimeError('state_dict changed after running the tracer; something weird is happening in your model!')"
+   },
+   "kosu": "ikinci koşu (ORT adayları torch yüklenmeden)"
+  }
+ ]
+}
