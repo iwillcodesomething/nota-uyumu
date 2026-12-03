@@ -42,7 +42,7 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 Ölçüm: `KulliyatX2Test` (`scripts/x2_kulliyat.py` senaryoları; yabancı kaynak aynı odada, DRR 6–12 dB düşük, aynı telefon
 mikrofonu). Ham sonuç `testdata-ozel/kulliyat/sonuc/dev/x2.json`. Her satırda değerlendirilemeyen oranı yanında.
 
-| Ölçüt | Hedef | Önce (deneme.271) | Değerlendirilemeyen |
+| X2 ölçütü | Hedef | Önce (deneme.271) | Değerlendirilemeyen |
 |---|---|---|---|
 | M-X2.1 korist susarken puanlanan yabancı kare (hepsi) | ≤ %1 | %35,0 (n=849 092 kare) | kare %0,1 |
 | – konuşma (−10 dB) / TV (−3 dB) | | %15,2 / %17,5 | |
