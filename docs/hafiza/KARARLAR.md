@@ -197,3 +197,19 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   sürüm etiketleri). Önceki geçici `v3.1.0-deneme.N` / `v3.1.N` adlandırması kaldırıldı. Uygulamanın `versionName`
   değeri ilk v4 sürümünde 4.x'e çekilir (Yenilikler metniyle birlikte).
 - **Gerekçe:** Ekrem'in v10 yol haritası kararı; GOREV-v4-EK2'deki adlandırmayla uyum.
+
+## K-037 — Model eklenebilir; sesten çıkarma temel özellik; dış sesler ana öncelik (Ekrem, EK3, 03.12.2026)
+
+- **Karar:** Ölçülerek doğruluğu artıran bir model, boyutu ne olursa olsun APK'ya eklenebilir. Her model için lisans
+  uyumu (AGPL ile), cihazda çalışma süresi ve bellek ölçülür, gerekçesi yazılır. K-035'teki "+10 MB gerekçe ister"
+  kuralı gerekçenin **ölçüm** olması şartıyla geçerli. Ağ kuralı değişmez: model APK'nın içinde gelir, sonradan indirilmez.
+- Sesten çıkarma (kayıttan nota, çok partili kayıttan parti ayırma, parti tanıma) temel özelliktir; hedefi EK3 X4 tablosu.
+- Dış sesler ve koristin olmayan seslerin puanlanmaması ana önceliktir; E3, EK3 X2'nin parçasıdır.
+
+## K-038 — EK3 sırası, dört partide alt parti, ENGEL kabulü (Ekrem, 03.12.2026)
+
+- **Sıra:** X0 → X1 → X2 (E3'ü kapsar) → X3 → X4 → E4 → v4.1'in kalanı → v4.2 → v4.3. E4 ayrı alt ajanda paralel yürür.
+- **Alt partiler:** S1/S2, A1/A2, T1/T2, B1/B2 şimdi ve aynı kodla; testler her parti için ayrı.
+- **ENGEL:** OMR belleği 24 sayfada RSS artışı 544 MB (hedef ≤ 300 MB) gerekçeli ENGEL olarak kabul edildi (kalan bellek
+  model yükü, ara tensörler ve JVM yığını; düşürmek model değişikliği ister). Kızılcık Bas haksız ceza ve hata yakalama
+  X2 ve X4'ten sonra yeniden ölçülür; ENGEL ancak o zaman yazılır.
