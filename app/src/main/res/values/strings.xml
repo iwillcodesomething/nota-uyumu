@@ -339,6 +339,8 @@
     <string name="puan_yanki_baskin">Telefonun sesi senin sesinden yüksek geldi, puan verilmedi. Telefonun sesini kıs ya da kulaklık tak.</string>
     <string name="daha_uzun_soyle">Değerlendirmek için biraz daha uzun söyle.</string>
     <string name="hoparlor_puan_yok">Hoparlör yüzünden notaların yalnız %%%1$d kadarı güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.</string>
+    <!-- EK3 X2: Söyle sonrası kapı notaların çoğunu kapattı (web: M.sonuc.puanVerilmediKapi, aynı anlam) -->
+    <string name="kapi_puan_yok">Arka planda konuşma ya da başka bir ses vardı; puan verilmedi. Bu bölümü sessiz bir yerde yeniden söyle.</string>
     <string name="ornek_duzeltilemez">Örnek eser düzeltilemez.</string>
     <string name="duzeltilecek_nota_yok">Eserde düzeltilecek nota yok.</string>
     <string name="taslak_geri_geldi">Kaydedilmemiş düzeltmelerin geri geldi.</string>

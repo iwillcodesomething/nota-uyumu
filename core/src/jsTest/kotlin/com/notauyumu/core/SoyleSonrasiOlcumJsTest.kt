@@ -65,4 +65,37 @@ class SoyleSonrasiOlcumJsTest {
         val t2 = js("Date.now()") as Double
         println("X2-BAGLAMA-SURE JS (Node) 20 sn ses: ölçüm YIN kapısız ${t1 - t0} ms; tam zincir YIN + kapı ${t2 - t1} ms")
     }
+
+    /**
+     * Web Worker'ın çağırdığı durumsuz işlev ([soyleSonrasiKareler]) ortak zincirle aynı kareleri verir; kapı işareti
+     * üçlü dizide taşınır ve [Calisma.soyleSonrasiKareleriKoy] sonrası rapor puan yokluğunun nedenini "kapi" söyler.
+     */
+    @Test
+    fun webIsciIsleviZincirleAyniVeKapiNedeni() {
+        val b = oku("app/src/main/assets/siniflandirici/mn04.bin") ?: return
+        val olculer = listOf(Measure(1, "1", 0.0, 2.0, listOf(0.0, 1.0), 4.0), Measure(2, "2", 2.0, 4.0, listOf(2.0, 3.0), 4.0))
+        val json = com.notauyumu.core.paket.ScoreCodec.encode(Score("T", null, listOf(parti), olculer, 120.0))
+        val eser = com.notauyumu.core.paket.ScoreCodec.decode(json).formaGoreAc()
+        val satir = eser.lines.first()
+        val x = SentetikSes.koristVeKonusma(sr, 2.0, 4.0)
+        val acik = X2Ayar.URUN.copy(kapiAcik = true, perdeKaynagi = PerdeKaynagi.YIN)
+        val k = com.notauyumu.core.web.soyleSonrasiKareler(json, satir.id, 100, x, sr, 0.0, b, """{"kapiAcik":true,"perdeKaynagi":"YIN"}""")
+        val beklenen = SoyleSonrasiOlcum.zincir(x, sr, satir, AltParti.arkaPlanNotalari(eser, satir), emptyList(), 0.0,
+            SesTuruSiniflandirici(b), acik).kareler
+        val cozulen = List(k.size / 3) { i ->
+            PitchSample(k[3 * i], k[3 * i + 1].takeIf { !it.isNaN() }, k[3 * i + 2] == 1.0, k[3 * i + 2] == 2.0)
+        }
+        assertEquals(beklenen, cozulen)
+        assertTrue(cozulen.any { it.kapandi })
+
+        // Yalnız konuşmalı ölçü (2): bütün notalar kapıdan değerlendirilemedi, neden "kapi"
+        val c = com.notauyumu.core.web.Calisma(json, satir.id, 100, 2, 2, 25.0, false)
+        assertEquals(cozulen.size, c.soyleSonrasiKareleriKoy(k))
+        val r = com.notauyumu.core.paket.Json.parse(c.degerlendir(4.0)) as Map<*, *>
+        assertEquals(false, r["puanGosterilir"])
+        assertEquals("kapi", r["puanYokNedeni"])
+        // Kapısız kareler (ürün ayarı boş metinle): kapı işareti yok
+        val kapisiz = com.notauyumu.core.web.soyleSonrasiKareler(json, satir.id, 100, x, sr, 0.0, null, """{"kapiAcik":false,"perdeKaynagi":"SWIFTF0"}""")
+        assertTrue((0 until kapisiz.size / 3).none { kapisiz[3 * it + 2] == 2.0 })
+    }
 }

@@ -86,7 +86,7 @@ class SoyleSonrasiOlcumTest {
         assertTrue(olculen > konusma.size / 4, "kapısız ölçüm konuşmada perde bulmalı (koristin hatası sayılır): $olculen / ${konusma.size}")
         for (j in konusma) {
             assertEquals(null, b[j].midi, "kare ${a[j].timeSec}: konuşma ölçülmemeli")
-            if (a[j].midi != null) { assertFalse(b[j].guvenilir); assertEquals(HedefliYol.KAPI, sonra[j]) }
+            if (a[j].midi != null) { assertFalse(b[j].guvenilir); assertTrue(b[j].kapandi); assertEquals(HedefliYol.KAPI, sonra[j]) }
         }
         // Korist söylerken kareler kalır (M-X2.9'un sentetik karşılığı)
         val korist = a.indices.filter { a[it].timeSec in 0.3..1.7 && a[it].midi != null }
@@ -99,6 +99,15 @@ class SoyleSonrasiOlcumTest {
         assertTrue(rA.notes[1].evaluated, "kapısız: konuşma notayı puanlar")
         assertFalse(rB.notes[1].evaluated, "kapılı: konuşmalı nota değerlendirilemedi")
         assertEquals(rA.notes[0].evaluated, rB.notes[0].evaluated)
+        // Puan yoksa neden kapı (yalnız konuşmalı bölüm): metin hoparlör değil, "arka planda başka ses" (Android ve web)
+        assertEquals(0.0, rA.kapiDegerlendirilemeyenOran)
+        assertTrue(rB.kapiDegerlendirilemeyenOran > 0.4, "kapı oranı ${rB.kapiDegerlendirilemeyenOran}")
+        val yalnizKonusma = SoyleSonrasiOlcum.puanla(parti, m, b, ScoringSettings(), 2.0, 4.0)
+        assertFalse(yalnizKonusma.puanGosterilir)
+        assertEquals(PuanYokNedeni.KAPI, yalnizKonusma.puanYokNedeni)
+        assertEquals(null, SoyleSonrasiOlcum.puanla(parti, m, a, ScoringSettings(), 2.0, 4.0).puanYokNedeni)
+        // Kapı kapalıyken hiçbir kare kapı işareti taşımaz (çıktı X2 öncesiyle aynı)
+        assertTrue(a.none { it.kapandi })
     }
 }
 

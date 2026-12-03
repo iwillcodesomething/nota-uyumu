@@ -91,6 +91,8 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   base: './',
   build: { target: 'es2020', assetsInlineLimit: 0, sourcemap: false },
+  // EK3 X2: Söyle sonrası ölçümün Web Worker'ı (src/x2-isci.ts) ES modülü olarak paketlenir (Kotlin/JS çekirdeği .mjs)
+  worker: { format: 'es' },
   // metinler() önce: manifest.webmanifest sw.js'in dosya listesindedir
   plugins: [metinler(), serviceWorker()],
   // Sürüm package.json'dan; sürüm notlarının tek kaynağı Android varlığı (app/src/main/assets/yenilikler.txt)

@@ -13,7 +13,7 @@ import { kesintiIzle } from './kesinti'
 import { iosNotuGosterilsinMi, medyaOturumuKur } from './medya-oturumu'
 import { lisanslarGoster } from './lisanslar'
 import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
-import { soyleSonrasiOlc, x2KayitGerekir } from './x2'
+import { soyleSonrasiGerekir, soyleSonrasiOlc, sonYol, x2KayitGerekir, type X2Girdi } from './x2'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -46,6 +46,8 @@ interface Rapor {
   /** GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce. */
   zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number }>
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
+  /** EK3 X2: puan yoksa nedeni (WebCore degerlendir). */
+  puanYokNedeni?: 'hoparlor' | 'kapi' | null
   /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri [anahtar, sayı]. */
   nedenler?: Array<[string, number]>
   degerlendirilenOlcuOrani?: number; kayitKontrolOnerilir?: boolean
@@ -844,6 +846,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   // Ses bağlamı dokunuşun içinde başlatılmalı (iOS)
   try { await sesHazirla() } catch { geriAl(); bildir(M.calisma.sesBaslamadi); return }
   const calisma = new Calisma(s.eser.nota, s.parti, ayarlar.tempo, s.ilk, s.son, ayarlar.tolerans, ayarlar.oktavAffet)
+  const x2Girdi: X2Girdi = { notaJson: s.eser.nota, lineId: s.parti, tempoYuzde: ayarlar.tempo } // EK3 X2 worker'ı aynı notayı kurar
   const hoparlor = !dinle && yol === 'hoparlor'
   // K-024: eşliksiz söylerken yalnız başlangıç notası çalar; çalışma sesi ve parti kayıtları açılmaz
   const esliksiz = !dinle && yol === 'esliksiz'
@@ -919,6 +922,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}"></canvas>
     <div class="gosterge"><span class="alt" id="durum">${dinle ? M.calisma.kendiOnde : hoparlor ? M.calisma.hoparlorAyar : esliksiz ? M.calisma.esliksizDurum : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
     <div class="alt" id="oturmadi" aria-live="polite"></div>
+    ${x2KayitGerekir && !dinle && !hoparlor ? '<div class="x2-bekle" id="x2-bekle" role="status" aria-live="polite"></div>' : ''}
     <div class="ilerleme"><div id="ilerleme"></div></div>
     <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? M.calisma.durdur : M.calisma.bitir}</button></div></div>
   `)
@@ -1012,7 +1016,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       return void eserEkrani()
     }
     hataIcinSakla({ calisma, oturum: yeni, bitisAni: elle ? son : calisma.bitis, yol }) // EK3 X0
-    void sonucHesapla(calisma, elle ? son : calisma.bitis, hoparlor ? null : yeni)
+    void sonucHesapla(calisma, elle ? son : calisma.bitis, hoparlor ? null : yeni, x2Girdi)
   }
 
   const ciz = () => {
@@ -1103,13 +1107,25 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
 
 // ------------------------------------------------------------------ sonuç
 
-async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null = null) {
+async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null = null, x2Girdi?: X2Girdi) {
   const s = secim!
-  // EK3 X2 (K-045): ayar istiyorsa puan, kaydedilen sesten ortak zincirle yeniden ölçülerek (canlı gösterge değişmez)
-  if (o) await soyleSonrasiOlc(calisma, o.kayit())
+  // EK3 X2 (K-045): ayar istiyorsa puan, kaydedilen sesten ortak zincirle yeniden ölçülerek (canlı gösterge değişmez).
+  // Ölçüm Web Worker'da sürer (olmazsa ana iş parçacığında); bu arada çalışma ekranında bekleme göstergesi durur.
+  const kayit = o && x2Girdi ? o.kayit() : null
+  if (x2Girdi && soyleSonrasiGerekir(calisma, kayit)) {
+    const yer = document.querySelector<HTMLElement>('#x2-bekle')
+    const bitirDugmesi = document.querySelector<HTMLButtonElement>('#bitir')
+    if (bitirDugmesi) { bitirDugmesi.disabled = true; bitirDugmesi.setAttribute('aria-busy', 'true') }
+    if (yer) yer.innerHTML = `<progress aria-label="${M.calisma.inceleniyor}"></progress><span>${M.calisma.inceleniyor}</span>`
+    try { await soyleSonrasiOlc(calisma, kayit, x2Girdi) } finally { if (yer) yer.textContent = '' }
+    document.body.dataset.x2 = sonYol
+    // Beklerken "geri" ile ekrandan çıkıldıysa sonuç gösterilmez
+    if (yer && !yer.isConnected) return
+  }
   const r = JSON.parse(calisma.degerlendir(bitisAni)) as Rapor
   if (r.puanGosterilir === false) {
-    bildir(M.sonuc.puanVerilmedi(Math.round((r.degerlendirilenOran ?? 0) * 100)))
+    // EK3 X2: metin sonuçtaki gerçek nedene göre (Söyle sonrası kapı mı, hoparlör mü)
+    bildir(r.puanYokNedeni === 'kapi' ? M.sonuc.puanVerilmediKapi : M.sonuc.puanVerilmedi(Math.round((r.degerlendirilenOran ?? 0) * 100)))
     return void eserEkrani()
   }
   sonRapor = r

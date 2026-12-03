@@ -119,7 +119,7 @@ class Calisma(
     oktavAffet: Boolean,
 ) {
     // Görev 3 A: çalma ve puanlama formu açılmış sırayla (ölçü aralığı da bu sıradadır, bkz. notaOzeti)
-    private val score: Score = ScoreCodec.decode(notaJson).formaGoreAc().let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
+    private val score: Score = calismaNotasi(notaJson, tempoYuzde)
     private val line = score.lines.firstOrNull { it.id == lineId } ?: throw IllegalArgumentException("Parti bulunamadı: $lineId")
     private val first = ilkOlcu.coerceIn(1, score.measures.size)
     private val last = sonOlcu.coerceIn(first, score.measures.size)
@@ -195,14 +195,25 @@ class Calisma(
      * oktav adımı ölçümleri değiştirmez (bugünkü web davranışı).
      */
     fun soyleSonrasiOlc(kayit: FloatArray, hiz: Int, baslangicSn: Double, agirlik: ByteArray?): Int {
-        val ayar = com.notauyumu.core.X2Ayar.URUN
-        if (!ayar.yenidenOlcer || hedefli == null || kayit.isEmpty()) return -1
-        val sinif = if (ayar.kapiAcik && agirlik != null) com.notauyumu.core.siniflandirici.SesTuruSiniflandirici(agirlik) else null
-        val z = com.notauyumu.core.SoyleSonrasiOlcum.zincir(kayit, hiz, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line),
-            emptyList(), baslangicSn, sinif, ayar)
+        if (!com.notauyumu.core.X2Ayar.URUN.yenidenOlcer || hedefli == null || kayit.isEmpty()) return -1
+        return soyleSonrasiKareleriKoy(soyleSonrasiZinciri(score, line, kayit, hiz, baslangicSn, agirlik, com.notauyumu.core.X2Ayar.URUN))
+    }
+
+    /**
+     * EK3 X2: hedefli söyleme mi (Söyle sonrası ölçüm yalnız onda; ayar [x2Ayari] yeniden ölçüm isterse). Web ölçümü ana
+     * iş parçacığını dondurmamak için Web Worker'da [soyleSonrasiKareler] ile yapar, sonucu [soyleSonrasiKareleriKoy] ile
+     * verir; [soyleSonrasiOlc] aynı işin tek parça (worker'sız) hâlidir.
+     */
+    fun hedefliMi(): Boolean = hedefli != null
+
+    /**
+     * Canlı ölçümlerin yerine [soyleSonrasiKareler]'in çıktısı geçer (üçlüler: zaman, midi ya da NaN, durum 1 güvenilir /
+     * 0 güvenilmez / 2 kapı kapattı). Dönen: kare sayısı.
+     */
+    fun soyleSonrasiKareleriKoy(kareler: DoubleArray): Int {
         samples.clear()
-        samples += z.kareler
-        return z.kareler.size
+        samples += karelerCoz(kareler)
+        return samples.size
     }
 
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
@@ -421,10 +432,64 @@ class Calisma(
             // Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (açıklama anahtarı, sayı)
             "nedenler" to com.notauyumu.core.NedenKodu.degerlendirilemeyenOzeti(r.notes).map { listOf(it.first, it.second) },
             "puanGosterilir" to r.puanGosterilir,
+            // EK3 X2: puan yoksa nedeni ("hoparlor" | "kapi"); metin web/src/metinler.ts'te
+            "puanYokNedeni" to r.puanYokNedeni?.anahtar,
             "degerlendirilenOlcuOrani" to r.degerlendirilenOlcuOrani,
             "kayitKontrolOnerilir" to r.kayitKontrolOnerilir,
         ))
     }
+}
+
+/** Çalışma notası: form açılmış, tempoya göre ölçeklenmiş ([Calisma] ve Söyle sonrası işçi aynı notayı kurar). */
+private fun calismaNotasi(notaJson: String, tempoYuzde: Int): Score =
+    ScoreCodec.decode(notaJson).formaGoreAc().let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
+
+/** Söyle sonrası zincir (ölçüm + oktav; web'de oktav kanıtı yok), üçlü dizi olarak. */
+private fun soyleSonrasiZinciri(score: Score, line: com.notauyumu.core.VoiceLine, kayit: FloatArray, hiz: Int, baslangicSn: Double,
+                                agirlik: ByteArray?, ayar: com.notauyumu.core.X2Ayarlari): DoubleArray {
+    val sinif = if (ayar.kapiAcik && agirlik != null) com.notauyumu.core.siniflandirici.SesTuruSiniflandirici(agirlik) else null
+    val z = com.notauyumu.core.SoyleSonrasiOlcum.zincir(kayit, hiz, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line),
+        emptyList(), baslangicSn, sinif, ayar)
+    return karelerKodla(z.kareler)
+}
+
+private fun karelerKodla(k: List<PitchSample>): DoubleArray {
+    val out = DoubleArray(k.size * 3)
+    for ((i, p) in k.withIndex()) {
+        out[3 * i] = p.timeSec; out[3 * i + 1] = p.midi ?: Double.NaN
+        out[3 * i + 2] = if (p.guvenilir) 1.0 else if (p.kapandi) 2.0 else 0.0
+    }
+    return out
+}
+
+private fun karelerCoz(a: DoubleArray): List<PitchSample> = List(a.size / 3) { i ->
+    val d = a[3 * i + 2]
+    PitchSample(a[3 * i], a[3 * i + 1].takeIf { !it.isNaN() }, guvenilir = d == 1.0, kapandi = d == 2.0)
+}
+
+/** [ayarJson] boşsa ürün ayarı ([X2Ayar.URUN]); değilse {kapiAcik, perdeKaynagi} (yalnız test kancası). */
+private fun x2AyariCoz(ayarJson: String): com.notauyumu.core.X2Ayarlari {
+    if (ayarJson.isEmpty()) return com.notauyumu.core.X2Ayar.URUN
+    @Suppress("UNCHECKED_CAST") val m = Json.parse(ayarJson) as Map<String, Any?>
+    val urun = com.notauyumu.core.X2Ayar.URUN
+    return urun.copy(
+        kapiAcik = m["kapiAcik"] as? Boolean ?: urun.kapiAcik,
+        perdeKaynagi = (m["perdeKaynagi"] as? String)?.let { com.notauyumu.core.PerdeKaynagi.valueOf(it) } ?: urun.perdeKaynagi,
+    )
+}
+
+/**
+ * EK3 X2 (K-045): Söyle sonrası ölçüm, durumsuz (Web Worker'da koşar; [Calisma.soyleSonrasiOlc] ile aynı zincir ve
+ * aynı nota). [notaJson], [lineId], [tempoYuzde]: oturumun [Calisma] kurucusuna verilenler. [agirlik]: mn04.bin (yalnız kapı
+ * açıkken; null: kapısız). [ayarJson]: boş = ürün ayarı. Dönen üçlüler [Calisma.soyleSonrasiKareleriKoy]'a verilir.
+ */
+@JsExport
+fun soyleSonrasiKareler(notaJson: String, lineId: String, tempoYuzde: Int, kayit: FloatArray, hiz: Int, baslangicSn: Double,
+                        agirlik: ByteArray?, ayarJson: String): DoubleArray {
+    val score = calismaNotasi(notaJson, tempoYuzde)
+    val line = score.lines.firstOrNull { it.id == lineId } ?: throw IllegalArgumentException("Parti bulunamadı: $lineId")
+    if (kayit.isEmpty()) return DoubleArray(0)
+    return soyleSonrasiZinciri(score, line, kayit, hiz, baslangicSn, agirlik, x2AyariCoz(ayarJson))
 }
 
 /** EK3 X0: hata paketinin dosya adı ("2026-12-03T14:05:09" → "nota-uyumu-hata-20261203-140509.zip"). */

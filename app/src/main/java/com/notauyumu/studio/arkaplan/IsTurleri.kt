@@ -48,12 +48,22 @@ internal object IsKodlari {
     fun actYaz(o: DataOutputStream, a: BasicPitch.Activations) { o.writeInt(a.nFrames); satirlarYaz(o, a.note); satirlarYaz(o, a.onset) }
     fun actOku(f: File): BasicPitch.Activations = girdi(f).use { i -> val n = i.readInt(); BasicPitch.Activations(n, satirlarOku(i), satirlarOku(i)) }
 
+    /**
+     * Kare durumu bir baytta: 1 güvenilir, 0 güvenilmez, 2 kapı kapattı (EK3 X2; güvenilmez). Kapısız ölçümlerde baytlar
+     * eskisiyle (writeBoolean) aynı; eski sürümün yazdığı dosya aynen okunur.
+     */
     fun karelerYaz(o: DataOutputStream, k: List<PitchSample>) {
         o.writeInt(k.size)
-        for (p in k) { o.writeDouble(p.timeSec); o.writeBoolean(p.midi != null); o.writeDouble(p.midi ?: 0.0); o.writeBoolean(p.guvenilir) }
+        for (p in k) {
+            o.writeDouble(p.timeSec); o.writeBoolean(p.midi != null); o.writeDouble(p.midi ?: 0.0)
+            o.writeByte(if (p.guvenilir) 1 else if (p.kapandi) 2 else 0)
+        }
     }
     fun karelerOku(f: File): List<PitchSample> = girdi(f).use { i ->
-        List(i.readInt()) { val t = i.readDouble(); val var_ = i.readBoolean(); val m = i.readDouble(); PitchSample(t, if (var_) m else null, i.readBoolean()) }
+        List(i.readInt()) {
+            val t = i.readDouble(); val var_ = i.readBoolean(); val m = i.readDouble(); val d = i.readByte().toInt()
+            PitchSample(t, if (var_) m else null, guvenilir = d == 1, kapandi = d == 2)
+        }
     }
 
     fun zsesYaz(o: DataOutputStream, z: ZamanliSes) {
