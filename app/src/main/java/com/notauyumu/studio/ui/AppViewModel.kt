@@ -19,6 +19,7 @@ import com.notauyumu.core.Note
 import com.notauyumu.core.PerformanceReport
 import com.notauyumu.core.Pitch
 import com.notauyumu.core.PitchSample
+import com.notauyumu.core.PuanYokNedeni
 import com.notauyumu.core.Score
 import com.notauyumu.core.ScoreFormatException
 import com.notauyumu.core.formaGoreAc
@@ -1022,13 +1023,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Puan verilmeyen sonucun iletisi; metin sonuçtaki gerçek nedene göre ([PuanYokMetni]). */
+    private fun puanYokIletisi(r: PerformanceReport): String =
+        PuanYokMetni.kaynak(r).let { (id, oranli) -> if (oranli) m(id, (r.evaluatedRatio * 100).toInt()) else m(id) }
+
     /** Söyle sonucu: ölçümler (oktav kararı uygulanmış) puanlanır, sonuç ekranı açılır. */
     private suspend fun puanla(s: SessionView, kareler: List<PitchSample>, until: Double) {
         hataKareleri = kareler
         val r = withContext(Dispatchers.Default) { Scorer.evaluate(s.line, s.score.measures, kareler, s.settings, s.from, until) }
         if (!r.puanGosterilir) {
             busy = false; screen = Screen.Piece
-            message = m(R.string.hoparlor_puan_yok, (r.evaluatedRatio * 100).toInt())
+            message = puanYokIletisi(r)
             return
         }
         val p = piece
@@ -1088,7 +1093,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             piece = LoadedPiece(entry, score, yazili)
             lineId = o.lineId
             range = o.ilkOlcu.coerceIn(1, score.measures.size)..o.sonOlcu.coerceIn(1, score.measures.size)
-            if (r == null || !r.puanGosterilir) { screen = Screen.Piece; message = m(R.string.daha_uzun_soyle) }
+            if (r == null || !r.puanGosterilir) {
+                screen = Screen.Piece
+                // EK3 X2: kapı yüzünden puan yoksa nedeni söylenir; değilse eski metin
+                message = if (r?.puanYokNedeni == PuanYokNedeni.KAPI) puanYokIletisi(r) else m(R.string.daha_uzun_soyle)
+            }
             else { mode = Mode.SING; session = s; report = r; newRecord = false; screen = Screen.Result }
         } catch (e: Throwable) {
             message = m(R.string.yarim_kalan_acilamadi)

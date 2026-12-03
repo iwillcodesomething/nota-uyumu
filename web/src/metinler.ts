@@ -360,6 +360,8 @@ export const M = {
     soyluyorsun: 'Söylüyorsun',
     tempo: (metin: string) => `, ${metin}`,
     porte: 'Kayan porte: hedef notalar ve senin sesin',
+    /** EK3 X2: Söyle sonrası kayıttan ölçüm sürerken (ilerleme göstergesi ve ekran okuyucu metni). */
+    inceleniyor: 'Söylediğin inceleniyor, biraz bekle…',
     kendiOnde: 'Kendi partin önde çalıyor.',
     esliksizDurum: 'Eşliksiz: başlangıç notasından sonra ses yok. Tempo ekrandaki vuruşta.',
     vurusGostergesi: 'Tempo vuruşu',
@@ -395,6 +397,8 @@ export const M = {
     temizOlcu: (toplam: number, temiz: number) => `${toplam} ölçünün ${temiz} tanesinde perde yerindeydi.`,
     enIyi: 'Bu partideki en iyi sonucun.',
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
+    /** EK3 X2: Söyle sonrası kapı notaların çoğunu kapattı (Android strings.xml kapi_puan_yok ile aynı metin). */
+    puanVerilmediKapi: 'Arka planda konuşma ya da başka bir ses vardı; puan verilmedi. Bu bölümü sessiz bir yerde yeniden söyle.',
     /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (Android strings.xml neden_* ile aynı metin). */
     nedenOzet: (n: Array<[string, number]>) => 'Değerlendirmediğim notalar: ' + n.map(([k, s]) =>
       k === 'kisa' ? `${s} nota çok kısaydı` : k === 'belirsiz' ? `${s} notada perdeni güvenle ölçemedim`

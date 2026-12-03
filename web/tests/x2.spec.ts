@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { sahteMikrofon, soyle, testPaketi } from './yardimci'
@@ -44,4 +44,73 @@ test('Söyle sonrası ölçüm: ağırlık yalnız kapı açıkken yüklenir, d�
     expect(agirlik).toEqual([])
   }
   expect(disIstek).toEqual([])
+})
+
+// EK3 X2: Söyle sonrası ölçüm Web Worker'da koşar (ana iş parçacığı donmaz); worker yoksa ana iş parçacığında. İki yolda da
+// erişilebilir bekleme göstergesi (role=status, aria-live) çıkar. Ürün ayarı (X2Ayar) kapalı olabileceği için yol, test
+// kancası __NU_X2_TEST_AYARI__ ile açılır (Android'deki IsKancalari.x2Ayar karşılığı).
+async function x2Ac(page: Page, ayar: { kapiAcik?: boolean; perdeKaynagi?: string }, workerYok = false) {
+  await page.addInitScript(([a, yok]) => {
+    const w = window as unknown as Record<string, unknown>
+    w.__NU_X2_TEST_AYARI__ = a
+    if (yok) Object.defineProperty(window, 'Worker', { configurable: true, value: undefined })
+    // Göstergenin metinleri ve gösterge çıktıktan sonra ana iş parçacığındaki en uzun boşluk (ms) kaydedilir
+    const metinler: string[] = []
+    w.__x2Metinler = metinler
+    w.__x2EnUzunBosluk = 0
+    let son = 0
+    setInterval(() => {
+      const t = performance.now()
+      if (son) w.__x2EnUzunBosluk = Math.max(w.__x2EnUzunBosluk as number, t - son)
+      if (son || metinler.length) son = t
+    }, 20)
+    new MutationObserver(() => {
+      const el = document.getElementById('x2-bekle')
+      const m = el?.textContent ?? ''
+      if (el && m && metinler[metinler.length - 1]?.endsWith(m) !== true)
+        metinler.push(`${el.getAttribute('role')}|${el.getAttribute('aria-live')}|${el.querySelector('progress') ? 'progress' : ''}|${m}`)
+    }).observe(document, { subtree: true, childList: true, characterData: true })
+  }, [ayar, workerYok] as const)
+}
+
+async function x2Soyle(page: Page) {
+  await sahteMikrofon(page, 0)
+  await page.goto('./')
+  await page.locator('#paket-sec').setInputFiles({ name: 'Test.nuk', mimeType: 'application/octet-stream', buffer: testPaketi() })
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+  await page.getByRole('radio', { name: /Bas/ }).click()
+  await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>('#gecikme')!; r.value = '0'; r.dispatchEvent(new Event('change')) })
+  await soyle(page)
+}
+
+const BEKLE = 'status|polite|progress|Söylediğin inceleniyor, biraz bekle…'
+const oku = <T>(page: Page, ad: string) => page.evaluate((a) => (window as unknown as Record<string, T>)[a], ad)
+
+test('Söyle sonrası ölçüm Web Worker\'da: bekleme göstergesi çıkar, sonuç gelir', async ({ page }) => {
+  await x2Ac(page, { perdeKaynagi: 'SWIFTF0' })
+  await x2Soyle(page)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 60_000 })
+  await expect(page.locator('body')).toHaveAttribute('data-x2', 'worker')
+  expect(await oku<string[]>(page, '__x2Metinler')).toEqual([BEKLE])
+  // Ölçüm worker'dayken ana iş parçacığı donmaz (bu makinede: worker 34 ms, ana iş parçacığında 3054 ms)
+  expect(await oku<number>(page, '__x2EnUzunBosluk')).toBeLessThan(1000)
+})
+
+test('Söyle sonrası ölçüm: worker yoksa ana iş parçacığında, göstergeyle', async ({ page }) => {
+  await x2Ac(page, { perdeKaynagi: 'SWIFTF0' }, true)
+  await x2Soyle(page)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'sonuc', { timeout: 60_000 })
+  await expect(page.locator('body')).toHaveAttribute('data-x2', 'ana')
+  expect(await oku<string[]>(page, '__x2Metinler')).toEqual([BEKLE])
+})
+
+// Sahte mikrofonun yalın sinüsünü mn04 insan sesi saymıyor: kapı bütün notaları kapatır. Puan verilmez ve metin hoparlörü
+// değil, kapının gerçek nedenini söyler (Android kapi_puan_yok ile aynı anlam).
+test('Söyle sonrası kapı bütün notaları kapatınca "arka planda başka ses" metni çıkar', async ({ page }) => {
+  await x2Ac(page, { kapiAcik: true })
+  await x2Soyle(page)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser', { timeout: 120_000 })
+  await expect(page.locator('body')).toHaveAttribute('data-x2', 'worker')
+  await expect(page.locator('#bildirim')).toHaveText('Arka planda konuşma ya da başka bir ses vardı; puan verilmedi. Bu bölümü sessiz bir yerde yeniden söyle.')
+  expect(await oku<string[]>(page, '__x2Metinler')).toEqual([BEKLE])
 })

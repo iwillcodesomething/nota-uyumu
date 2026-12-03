@@ -6,8 +6,10 @@ import kotlin.math.abs
  * Mikrofondan gelen tek bir ölçüm. [midi] null ise o anda ses yok. Zaman eser zamanıdır.
  * [guvenilir] false: o an güvenle değerlendirilemedi (ör. hoparlörden aynı perde çalıyor); tahmin edilmez,
  * puana katılmaz.
+ * [kapandi] true: kareyi Söyle sonrası ölçümün kapısı (EK3 X2, [KareKapisi]) yabancı ses saydı; [guvenilir] de false.
+ * Puan verilmediğinde nedenin (kapı mı, hoparlör mü) seçilmesi için tutulur ([PerformanceReport.puanYokNedeni]).
  */
-data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true)
+data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true, val kapandi: Boolean = false)
 
 enum class Grade { HIT, NEAR, MISS, SILENT }
 
@@ -143,6 +145,12 @@ data class NoteResult(
     val grup: Int = -1,
 )
 
+/**
+ * EK3 X2: puan verilmeyen sonucun nedeni (metin anahtarı [anahtar]: Android `hoparlor_puan_yok` / `kapi_puan_yok`, web
+ * `M.sonuc.puanVerilmedi` / `M.sonuc.puanVerilmediKapi`).
+ */
+enum class PuanYokNedeni(val anahtar: String) { HOPARLOR("hoparlor"), KAPI("kapi") }
+
 data class MeasureResult(val measureIndex: Int, val label: String, val accuracy: Double)
 
 data class PerformanceReport(
@@ -159,12 +167,28 @@ data class PerformanceReport(
     val degerlendirilenOlcuOrani: Double = 1.0,
     /** Çalışılan aralıkta bir bölümün yarısından fazlası kayda oturmadı: kaydı ve formu kontrol etmesi önerilir. */
     val kayitKontrolOnerilir: Boolean = false,
+    /**
+     * EK3 X2: Söyle sonrası kapı ([PitchSample.kapandi]) yüzünden değerlendirilemeyen notaların oranı (süre ağırlıklı,
+     * [evaluatedRatio] ile aynı payda). Kapı kapalıyken 0.
+     */
+    val kapiDegerlendirilemeyenOran: Double = 0.0,
 ) {
     /**
      * 2.9: puan gösterilebilir mi. Hoparlörde notaların yarısından azı güvenle değerlendirildiyse (ör. eserin çoğu
      * çalan partilerle unison) birkaç notadan çıkan puan güvenilmez; gösterilmez.
      */
     val puanGosterilir: Boolean get() = evaluatedRatio >= MIN_DEGERLENDIRILEN_ORAN
+
+    /**
+     * EK3 X2: puan gösterilmiyorsa koriste söylenecek neden. Değerlendirilemeyen sürenin yarıdan fazlasını Söyle sonrası
+     * kapı kapattıysa [PuanYokNedeni.KAPI] (arka planda konuşma ya da başka ses), değilse [PuanYokNedeni.HOPARLOR]
+     * (X2 öncesi tek metin). Puan gösteriliyorsa null.
+     */
+    val puanYokNedeni: PuanYokNedeni? get() = when {
+        puanGosterilir -> null
+        kapiDegerlendirilemeyenOran * 2 > 1.0 - evaluatedRatio -> PuanYokNedeni.KAPI
+        else -> PuanYokNedeni.HOPARLOR
+    }
 
     companion object { const val MIN_DEGERLENDIRILEN_ORAN = 0.5 }
 
@@ -259,6 +283,7 @@ object Scorer {
         var allSigned = 0.0; var allSignedN = 0
         var totalWeight = 0.0; var weighted = 0.0
         var totalWindow = 0; var totalVoiced = 0
+        var kapiWeight = 0.0
 
         // Akort kayması: her ölçüm için çevresindeki ±6 sn'deki hedefe göre medyan sapma
         val offsetAt: (Double) -> Double = if (!s.adaptTuning) { _ -> 0.0 } else {
@@ -312,6 +337,9 @@ object Scorer {
             val window = window0.filter { it.guvenilir }
             allWeight += sure
             if (window.size < s.minEvaluated * window0.size || window.isEmpty()) {
+                // EK3 X2: güvenilmeyen ölçümlerin çoğunu kapı kapattıysa bu birim kapı yüzünden değerlendirilemedi
+                val kapali = window0.count { it.kapandi }
+                if (kapali > 0 && kapali * 2 > window0.count { !it.guvenilir }) kapiWeight += sure
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, neden = NedenKodu.DEG_YOK_ARKAPLAN) }
                 continue
             }
@@ -421,6 +449,7 @@ object Scorer {
             evaluatedRatio = if (allWeight > 0) totalWeight / allWeight else 1.0,
             degerlendirilenOlcuOrani = if (notaliOlculer.isEmpty()) 1.0 else notaliOlculer.count { it !in guvensiz }.toDouble() / notaliOlculer.size,
             kayitKontrolOnerilir = guvensiz.isNotEmpty() && OlcuGuveni.kontrolOnerilir(measures, fromSec, untilSec),
+            kapiDegerlendirilemeyenOran = if (allWeight > 0) kapiWeight / allWeight else 0.0,
         )
     }
 

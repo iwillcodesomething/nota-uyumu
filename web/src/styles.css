@@ -74,6 +74,10 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 .geri-sayim { font: var(--sayi); color: var(--vurgu); text-align: center; height: 52px; }
 .ilerleme { height: 4px; background: var(--cizgi); border-radius: 2px; overflow: hidden; }
 .ilerleme > div { height: 100%; width: 0; background: var(--vurgu); }
+/* EK3 X2: Söyle sonrası ölçüm sürerken bekleme göstergesi (role=status; boşken yer kaplamaz) */
+.x2-bekle { display: flex; align-items: center; gap: var(--b2); margin: var(--b2) 0; color: var(--metin); }
+.x2-bekle:empty { display: none; }
+.x2-bekle progress { flex: 0 0 auto; width: 96px; height: 8px; accent-color: var(--vurgu); }
 
 /* Sonuç */
 .yuzde { font: var(--sayi); font-size: 64px; line-height: 1; margin: var(--b4) 0 var(--b1); font-variant-numeric: tabular-nums; }

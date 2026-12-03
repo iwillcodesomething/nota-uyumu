@@ -167,7 +167,7 @@ class HedefliOlcer(
                 val kor = if (sw == null) y[2 * j + 1].takeIf { !it.isNaN() } else swiftPerde(sw, tk)
                 val k0 = akis.karar(t, kor)
                 val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
-                val k = if (kapandi) PitchSample(t, null, false) else k0
+                val k = if (kapandi) PitchSample(t, null, false, kapandi = true) else k0
                 iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
                 out += k
             }
