@@ -1,6 +1,8 @@
 package com.notauyumu.core.align
 
 import com.notauyumu.core.AltParti
+import com.notauyumu.core.AltPartiYolu
+import com.notauyumu.core.KayittanAltParti
 import com.notauyumu.core.Score
 import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.transcribe.BasicPitch
@@ -51,7 +53,31 @@ object AltPartiOnerisi {
         val o = KayitAnalizi.analiz(ana, act, time, es = e) ?: return Sonuc(null, null)
         val g = o.partiler.singleOrNull { id -> ana.lines.firstOrNull { it.id == id }?.accompaniment == false }
         val grup = AltParti.gruplar(score).firstOrNull { it.grup == g } ?: return Sonuc(o, null)
+        // EK3 X3 (c): ortak notalı ya da kayıttan çıkarılmış grupta öneri kaydın çıkan notalarıyla (ayırt eden nota çifti
+        // notada yok ya da kayıttan geldi)
+        if (grup.yol == AltPartiYolu.ORTAK || grup.yol == AltPartiYolu.KAYIT) kayittanOner(score, grup, act, time)?.let { return Sonuc(o, it) }
         return Sonuc(o, oner(score, grup, e, act, time))
+    }
+
+    /**
+     * EK3 X3 (c): kayıt çıkarılıp portenin ritmine hizalanır ([KayittanAltPartiCikarma]); hangi alt partiye benzediği
+     * ([KayittanAltParti.oneriNo]): belirgin benzerlik farkı ya da yön (1. alt partiden tiz → 1, pes → 2). [Oneri.lehte]
+     * yönün işaretidir (±1) ya da benzerlik farkı; [Oneri.benzerlik] çıkan notaların iki alt partiyle aynı olan payı;
+     * [Oneri.ayirtEden] alt partilerden en az birinden ayrılan (≥ 2 yarım ses) çıkan nota sayısı (0: ikisine de uyar).
+     */
+    fun kayittanOner(score: Score, grup: AltParti.Grup, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime,
+                     cikarici: KayittanAltPartiCikarma.Cikarici = KayittanAltPartiCikarma.BASIC_PITCH): Oneri? {
+        val h1 = score.lines.firstOrNull { it.id == grup.hatlar[0] }?.notes ?: return null
+        val h2 = score.lines.firstOrNull { it.id == grup.hatlar.getOrNull(1) }?.notes ?: return null
+        val c = KayittanAltPartiCikarma.cikar(score, grup.hatlar[0], act, time, cikarici)?.oneri?.yeniNotalar ?: return null
+        val (no, deger) = KayittanAltParti.oneriNo(h1, h2, c)
+        fun farkli(h: List<com.notauyumu.core.Note>) = c.count { n ->
+            val r = h.lastOrNull { it.startSec <= n.startSec + 0.02 && it.endSec > n.startSec + 0.02 }
+            r != null && abs(r.midi - n.midi) >= KayittanAltParti.YON_EN_AZ
+        }
+        val ayirt = maxOf(farkli(h1), farkli(h2)).takeIf { it >= maxOf(KayittanAltParti.YON_NOTA, kotlin.math.ceil(KayittanAltParti.YON_PAY * c.size).toInt()) } ?: 0
+        return Oneri(grup.grup, grup.hatlar, no?.let { grup.hatlar[it - 1] }, deger.coerceIn(-1.0, 1.0),
+            listOf(KayittanAltParti.benzerlik(h1, c), KayittanAltParti.benzerlik(h2, c)), ayirt)
     }
 
     /** [e]: birleşik eserle bulunan eşleme; alt partiler aynı yolla kaydın zamanına taşınır. */

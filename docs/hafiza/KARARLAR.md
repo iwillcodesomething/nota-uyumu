@@ -267,7 +267,7 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   aynı; eski uygulamalar açmaya devam eder), varsa 2 yazar.
 - **Yollar:** (a) akorlu dizekte zamana göre ayırma: aynı anda başlayan notalardan üstteki 1, alttaki 2; tek nota iki alt
   partiye de gider; tutulan nota ve bağlar dikkate alınır. MusicXML'de iki ses varsa 1. ses alt parti 1'dir (sıralama ses
-  numarasıyla, ortalama perdeyle değil). (b) tek sesli partide iki alt parti aynı notalar. (c) kayıttan çıkarma X4 bekliyor.
+  numarasıyla, ortalama perdeyle değil). (b) tek sesli partide iki alt parti aynı notalar. (c) kayıttan çıkarma: K-046.
   Önerilen yol: akor varsa akor, iki ses varsa ses; hazırlayan değiştirir.
 - **Kayıt sorusu:** Parti kaydı bölünmüş bir partiye benzerse alt partiler aynı DTW hizalamasıyla yeniden zamanlanır ve
   ayırt eden notalarda Basic Pitch etkinliği karşılaştırılır (`AltPartiOnerisi`); öneri yazılır, son kararı hazırlayan verir.
@@ -336,3 +336,26 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Varsayılan perde kaynağı:** kapıyla birlikte ölçütler tutarsa SwiftF0 varsayılan olur, tutmazsa YIN kalır.
 - **Gerekçe:** Ürün kararı (korist o durumda kayıt almaz); ölçüt gevşetmesi değildir. Kalan üç ses türünün hedefleri
   ve küme tanımları değişmedi.
+
+## K-046 — X3 (c) notada olmayan bölünme: kayıttan çıkarma, portenin ritmine oturtma, onaylı kabul (X3c ajanı, 03.12.2026 gece)
+
+- **Akış:** Hazırlayan partiyi "Kayıttan çıkar" ile böler: iki alt parti önce portenin notalarıyla (ortak yol) kurulur.
+  Alt partinin kaydı eklendikten sonra "Tenor 2: kayıttan notaları çıkar" ağır işi (`AltKayitTuru`, K-044 altyapısı;
+  adımlar çöz + çıkar) öneri verir; onay ekranında porte görünümünde farklar renkli, çıkarılamayanlar soluk. Kabul edene
+  kadar eser değişmez; kabulde yalnız o alt parti değişir ve grubun iki hattı `kayit` yolunda olur (nota.json sürüm 2,
+  yeni yol kodu; eski okuyucu tanımadığı yolu yok sayar, hat sıradan parti açılır). Web'de çıkarma yok (hazırlayan ve
+  Basic Pitch yalnız Android'de); web `kayit` yollu paketi açar.
+- **Yöntem (`KayittanAltParti` ortak, `KayittanAltPartiCikarma` JVM):** çıkarıcı işlev parametresidir (bugün Basic Pitch
+  notaları; X4 değiştirir). Perde kayıttan (notanın ortasındaki baskın perde, ±1; porteye göre oktav katlama),
+  başlangıç portenin başlangıçlarına ya da sekizlik ızgaraya. Kaydın zamanı portenin zamanına ritim eşlemesiyle taşınır
+  (çıkan başlangıçlar ↔ porte başlangıçları, dinamik programlama; kroma eşlemesi alt parti porteden ayrılınca bozulduğu
+  için yalnız hız adayı verir). Kayıtta ses var ama nota çıkmadıysa porte notası "çıkarılamadı" olarak konur
+  (değerlendirilemedi, R-3).
+- **Varsayımlar:** kayıt notadan en çok ±2 yarım ses kayık; kaydın hızı notanın ×0,5–×2'si; tekrarlı eserde alt parti
+  tekrarlarda aynı söyler (ölçünün ilk söylenişi kullanılır); aynı perdenin porte başlangıcı olmayan yerde yeniden
+  başlaması (≤ 0,4 sn boşlukla) aynı notadır.
+- **Ölçüt (M-X3c, öneri):** çıkarılan alt parti notalarının doğruluğu ≥ %95 (perde aynı, başlangıç ±50 ms; payda
+  max(doğru cevap, önerilen)), yanında çıkarılamayan oranı; kayıt önerisi (kabulden sonra öbür kayıt) ≥ %95. Külliyat
+  `scripts/x3c_kulliyat.py` (S/A/T/B ayrı, iki alt parti ayrı sentez), ölçüm `KulliyatX3cTest`; dev'de ayar, test bir kez.
+- **Gerekçe:** Notada olmayan bölünmede hazırlayanın elindeki tek kaynak kayıttır; öneri + onay, yanlış çıkarmanın
+  eseri sessizce bozmasını önler.

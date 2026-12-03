@@ -1,5 +1,15 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.notauyumu.core.KayittanAltParti
+import com.notauyumu.core.Pitch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,6 +70,15 @@ fun AltPartiBolumu(vm: AppViewModel) {
             )
             TextButton(onClick = { vm.altPartiBirlestir(g) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.alt_parti_birlestir)) }
         }
+        // X3 (c): kaydı olan alt partinin notaları kayıttan çıkarılabilir (akorlardan ya da seslerden bölünmüşse gerek yok)
+        if (g.yol == AltPartiYolu.ORTAK || g.yol == AltPartiYolu.KAYIT) {
+            val kayitli = remember(piece.yazili, vm.partiKayitSurumu) { vm.kayitliPartiler().map { it.first }.toSet() }
+            g.hatlar.filter { it in kayitli }.forEach { h ->
+                OutlinedButton(onClick = { vm.altKayittanCikar(h) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.alt_kayit_cikar, adlar[h] ?: h))
+                }
+            }
+        }
     }
     adaylar.forEach { a ->
         OutlinedButton(onClick = { vm.altPartiBolAdayi = a }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -74,9 +93,13 @@ private fun yolKisa(y: AltPartiYolu): String = stringResource(when (y) {
     AltPartiYolu.AKOR -> R.string.alt_parti_kisa_akor
     AltPartiYolu.SES -> R.string.alt_parti_kisa_ses
     AltPartiYolu.ORTAK -> R.string.alt_parti_kisa_ortak
+    AltPartiYolu.KAYIT -> R.string.alt_parti_kisa_kayit
 })
 
-/** "Tenor partisini ikiye böl": yol kendiliğinden seçili gelir (önerilen), hazırlayan değiştirebilir. (c) henüz yok. */
+/**
+ * "Tenor partisini ikiye böl": yol kendiliğinden seçili gelir (önerilen), hazırlayan değiştirebilir. (c) "Kayıttan
+ * çıkar": parti ortak notalarla bölünür; alt partilerin kayıtları eklenince notaları kayıttan çıkarılır.
+ */
 @Composable
 private fun AltPartiBolDialog(vm: AppViewModel, a: AltParti.Aday) {
     var secili by remember(a) { mutableStateOf(a.oneri) }
@@ -90,17 +113,17 @@ private fun AltPartiBolDialog(vm: AppViewModel, a: AltParti.Aday) {
                     val metin = stringResource(when (y) {
                         AltPartiYolu.AKOR -> R.string.alt_parti_yol_akor
                         AltPartiYolu.SES -> R.string.alt_parti_yol_ses
-                        AltPartiYolu.ORTAK -> R.string.alt_parti_yol_ortak
+                        AltPartiYolu.ORTAK, AltPartiYolu.KAYIT -> R.string.alt_parti_yol_ortak
                     }, a.partName) + if (y == a.oneri) ", " + stringResource(R.string.alt_parti_onerilen) else ""
                     YolSatiri(metin, secili == y, true) { secili = y }
                 }
-                // (c) Notada olmayan bölünme: kayıttan çıkarma X4'ün sesten nota çıkarma hattını bekliyor
-                YolSatiri(stringResource(R.string.alt_parti_yol_kayittan), false, false) {}
+                // (c) Notada olmayan bölünme: önce ortak notalarla bölünür, notalar kayıttan sonra çıkarılır
+                if (AltPartiYolu.ORTAK in a.yollar) YolSatiri(stringResource(R.string.alt_parti_yol_kayittan), secili == AltPartiYolu.KAYIT, true) { secili = AltPartiYolu.KAYIT }
             }
         },
         confirmButton = {
             Button(
-                onClick = { vm.altPartiBol(a.partName, secili) }, modifier = Modifier.heightIn(min = 48.dp),
+                onClick = { vm.altPartiBol(a.partName, if (secili == AltPartiYolu.KAYIT) AltPartiYolu.ORTAK else secili) }, modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) { Text(stringResource(R.string.alt_parti_bol_dugme)) }
         },
@@ -182,4 +205,66 @@ fun AltPartiSecimDialog(vm: AppViewModel, hatlar: List<VoiceLine>) {
         dismissButton = { TextButton(onClick = { vm.altPartiSecildi(null) }) { Text(stringResource(R.string.kapat)) } },
         containerColor = Palette.SurfaceHigh,
     )
+}
+
+/**
+ * EK3 X3 (c): kayıttan çıkan alt parti notalarının onayı. Porte görünümü (düzeltme ekranının ölçü satırı): önerilen
+ * notalar dolu, notadan farklı olanlar vurgu renginde, çıkarılamayanlar soluk (portedeki nota kaldı); portenin notaları
+ * çerçeve. Notaya dokununca perdesi, durumu ve güveni. Kabul edilmeden eser değişmez.
+ */
+@Composable
+fun AltKayitOnayDialog(vm: AppViewModel, o: AppViewModel.AltKayitOnerisi) {
+    val piece = vm.piece
+    val olculer = piece?.yazili?.measures.orEmpty()
+    val notalar = o.oneri.notalar
+    val lo = ((notalar.map { it.nota.midi } + o.oneri.porte.map { it.midi }).minOrNull() ?: 55) - 2
+    val hi = ((notalar.map { it.nota.midi } + o.oneri.porte.map { it.midi }).maxOrNull() ?: 67) + 2
+    var secili by remember(o) { mutableStateOf<Int?>(null) }
+    Dialog(onDismissRequest = vm::altKayitVazgec, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(Palette.Ink).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.alt_kayit_baslik, o.ad), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Text(
+                stringResource(R.string.alt_kayit_ozet, o.oneri.farkSayisi, o.oneri.cikarilamayan),
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(olculer, key = { i, _ -> i }) { _, m ->
+                    val idx = notalar.indices.filter { notalar[it].nota.startSec >= m.startSec - 1e-6 && notalar[it].nota.startSec < m.endSec - 1e-6 }
+                    val golge = o.oneri.porte.filter { it.startSec >= m.startSec - 1e-6 && it.startSec < m.endSec - 1e-6 }
+                    MeasureRow(
+                        label = m.label, startSec = m.startSec, endSec = m.endSec, beats = m.beats,
+                        notes = idx.map { it to notalar[it].nota }, hints = null, lo = lo, hi = hi, selected = secili,
+                        onSelect = { secili = it }, onAdd = {}, ekleVar = false, golge = golge,
+                        renk = { i ->
+                            when {
+                                i == secili -> null
+                                notalar[i].durum == KayittanAltParti.Durum.FARKLI -> Palette.Accent
+                                notalar[i].durum == KayittanAltParti.Durum.CIKARILAMADI -> Palette.Muted
+                                else -> Palette.Target
+                            }
+                        },
+                    )
+                }
+            }
+            secili?.let { notalar.getOrNull(it) }?.let { n ->
+                val durum = stringResource(when (n.durum) {
+                    KayittanAltParti.Durum.AYNI -> R.string.alt_kayit_durum_ayni
+                    KayittanAltParti.Durum.FARKLI -> R.string.alt_kayit_durum_farkli
+                    KayittanAltParti.Durum.CIKARILAMADI -> R.string.alt_kayit_durum_cikarilamadi
+                })
+                val olcu = olculer.getOrNull(n.nota.measureIndex - 1)?.label ?: n.nota.measureIndex.toString()
+                Text(
+                    stringResource(R.string.alt_kayit_secili, Pitch.name(n.nota.midi), olcu, durum, (n.guven * 100).roundToInt()),
+                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                TextButton(onClick = vm::altKayitVazgec, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.vazgec)) }
+                Button(
+                    onClick = vm::altKayitKabul, modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+                ) { Text(stringResource(R.string.alt_kayit_kabul)) }
+            }
+        }
+    }
 }

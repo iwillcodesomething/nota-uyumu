@@ -73,13 +73,21 @@ bakış + karenin kendi atlaması), üstüne besleme bloğu. Her `besle` son 11 
   (bölünebilir partiler ve önerilen yol), `bol` / `birlestir`, `akorAyir` (yol a), `anaGorunum` (bölünmemiş görünüm),
   `arkaPlanNotalari` (hedefli dinleme: kardeş alt partinin aynı notası arka plan sayılmaz), `secimGerekli` (korist
   yönlendirmesi), `kod` (S1…B2). Biçim: `ScoreCodec` ve `KoroPaketi` sürüm 2 (`surum`, `surumFor`).
-- **Öneri** (`core/src/jvmMain/.../align/AltPartiOnerisi.kt`): parti kaydı bölünmüş partiye benzerse "1 mi 2 mi?".
+- **Öneri** (`core/src/jvmMain/.../align/AltPartiOnerisi.kt`): parti kaydı bölünmüş partiye benzerse "1 mi 2 mi?"
+  (ortak ve kayıt yolunda kayıttan çıkarılan notalarla).
+- **Kayıttan alt parti (X3 (c), K-046):** `core/src/commonMain/.../KayittanAltParti.kt` (ızgara, oturtma, ritim eşlemesi,
+  yön, farklar, `kabulEt`; Android ve web aynı) ve `core/src/jvmMain/.../align/KayittanAltPartiCikarma.kt` (çıkarıcı
+  parametresi `Cikarici`, varsayılan Basic Pitch; kaydın zamanından portenin zamanına). Android: ağır iş
+  `arkaplan/IsTurleri.kt` `AltKayitTuru` ("altkayit"), `Library.altKayitCoz` / `altKayittanOneri` / `altKayitKabul`,
+  onay ekranı `AltKayitOnayDialog` (EditScreen `MeasureRow` yeniden kullanılır). Ölçüm: `scripts/x3c_kulliyat.py`,
+  `kulliyat/KulliyatX3cTest`.
 - **Android:** `Library.altPartiBol` / `altPartiBirlestir`, `addPartRecording` → `AltPartiSorusu`; `ui/AltPartiBilesenleri.kt`
   (hazırlayan bölümü ve pencereler), `KoristDurumu.altPartiSecimi`; metinler `res/values/strings_altparti.xml`.
 - **Web:** `WebCore.notaOzeti` (altParti, kod, altPartiler) ve `altPartiSecimi`; `ui.ts` `altPartiYonlendir`; metinler
   `M.altParti`. Web'de bölme aracı yok (hazırlayan Android'de).
-- **Testler:** `AltPartiTest` (common), `AltPartiAyirmaTest` ve `AltPartiOnerisiTest` (jvm; sentetik külliyat
-  `AltPartiKulliyati`, S/A/T/B ayrı), `AltPartiAndroidTest` (Robolectric), `web/tests/alt-parti.spec.ts`.
+- **Testler:** `AltPartiTest` ve `KayittanAltPartiOrtakTest` (common), `AltPartiAyirmaTest`, `AltPartiOnerisiTest` ve
+  `KayittanAltPartiTest` (jvm; sentetik külliyat `AltPartiKulliyati`, S/A/T/B ayrı), `AltPartiAndroidTest` (Robolectric),
+  `web/tests/alt-parti.spec.ts`.
 
 ### Güvenli içe aktarma (EK2 E1)
 

@@ -182,14 +182,17 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     private fun transcribe(uri: Uri, progress: (Float, String) -> Unit): Pair<FloatArray, BasicPitch.Activations> {
         progress(0f, context.getString(R.string.asama_kayit_okunuyor))
         val audio = AudioDecoder.decode(context, uri) { progress(it * 0.2f, context.getString(R.string.asama_kayit_okunuyor)) }
-        // Sesi normalize et (çok kısık kayıtlar için)
-        val peak = audio.maxOf { kotlin.math.abs(it) }.coerceAtLeast(1e-4f)
+        return audio to sestenEtkinlik(audio, progress)
+    }
+
+    /** Normalize eder (çok kısık kayıtlar için; [audio] yerinde değişir) ve Basic Pitch etkinliğini çıkarır (ilerlemenin %20–90'ı). */
+    private fun sestenEtkinlik(audio: FloatArray, progress: (Float, String) -> Unit): BasicPitch.Activations {
+        val peak = audio.maxOfOrNull { kotlin.math.abs(it) }?.coerceAtLeast(1e-4f) ?: 1f
         if (peak < 0.5f) { val g = 0.7f / peak; for (i in audio.indices) audio[i] *= g }
         val modelBytes = context.assets.open("basic-pitch/nmp.onnx").use { it.readBytes() }
-        val act = OrtBasicPitchModel(modelBytes).use { m ->
+        return OrtBasicPitchModel(modelBytes).use { m ->
             BasicPitch.run(m, audio) { progress(0.2f + it * 0.7f, context.getString(R.string.asama_notalar_cikariliyor)) }
         }
-        return audio to act
     }
 
     private fun writePcm(id: String, audio: FloatArray) = pcmYaz(File(dir, "$id.pcm"), audio)
@@ -998,6 +1001,32 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val eski = load(id)
         if (eski.lines.any { it.altParti?.grup == grup && partiDosyasi(id, it.id).exists() }) throw ScoreFormatException(context.getString(R.string.alt_parti_kayit_var))
         val yeni = com.notauyumu.core.AltParti.birlestir(eski, grup)
+        saveEdited(id, yeni)
+        return yeni
+    }
+
+    // ---------------------------------------------------------------- EK3 X3 (c): notada olmayan bölünme, kayıttan alt parti
+
+    /** [lineId] alt partisinin saklı kaydının dosyası (ağır işin girdisi; testler aynı dosyayı kancayla çözer). Yoksa null. */
+    fun altKayitDosyasi(id: String, lineId: String): File? = partiDosyasi(id, lineId).takeIf { it.isFile }
+
+    /** Alt partinin saklı kaydını Basic Pitch ile çözer (ağır işin "çöz" adımı). */
+    fun altKayitCoz(id: String, lineId: String, progress: (Float, String) -> Unit): BasicPitch.Activations {
+        val f = altKayitDosyasi(id, lineId) ?: throw ScoreFormatException(context.getString(R.string.alt_kayit_kayit_yok))
+        progress(0f, context.getString(R.string.asama_kayit_okunuyor))
+        return sestenEtkinlik(pcmOku(f), progress)
+    }
+
+    /**
+     * Kayıttan alt parti önerisi ([com.notauyumu.core.align.KayittanAltPartiCikarma]): perde kayıttan, ritim portenin
+     * ritmine hizalı. Eser değişmez; kabul [altKayitKabul]. Kayıt partiye benzemiyorsa null.
+     */
+    fun altKayittanOneri(id: String, lineId: String, act: BasicPitch.Activations): com.notauyumu.core.KayittanAltParti.Oneri? =
+        com.notauyumu.core.align.KayittanAltPartiCikarma.cikar(load(id), lineId, act)?.oneri
+
+    /** Önerinin kabulü: yalnız [lineId] alt partisinin notaları değişir; grubun iki hattı "kayıttan" yolunda. */
+    fun altKayitKabul(id: String, lineId: String, notalar: List<com.notauyumu.core.Note>): Score {
+        val yeni = com.notauyumu.core.KayittanAltParti.kabulEt(load(id), lineId, notalar)
         saveEdited(id, yeni)
         return yeni
     }

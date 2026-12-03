@@ -4,7 +4,6 @@ import kotlin.math.abs
 
 /**
  * EK3 X3: alt partinin notalarının nereden geldiği. Arayüz metni burada yok (strings.xml, metinler.ts).
- * (c) "kayıttan çıkarma" X4'ün sesten nota çıkarma hattını bekler; henüz yol değildir.
  */
 enum class AltPartiYolu(val kod: String) {
     /** (a) Aynı portede akor: o anda üstteki nota 1. alt partinin, alttaki 2.'nin; tek nota ikisinin ortak notası. */
@@ -12,7 +11,13 @@ enum class AltPartiYolu(val kod: String) {
     /** (a) MusicXML ses (voice) ayrımı: notadaki üst ses 1., alt ses 2. alt parti. */
     SES("ses"),
     /** (b) Notada tek ses: iki alt parti aynı notaları paylaşır. */
-    ORTAK("ortak");
+    ORTAK("ortak"),
+    /**
+     * (c) Notada olmayan bölünme: en az bir alt partinin notaları kayıttan çıkarıldı ve portenin ritmine hizalandı
+     * ([KayittanAltParti]); hazırlayan farkları görüp kabul etti. Bölme bu yolla yapılmaz: önce ortak yol (b), sonra
+     * alt parti kaydından "Kayıttan çıkar".
+     */
+    KAYIT("kayit");
 
     companion object {
         fun of(kod: String?): AltPartiYolu? = entries.firstOrNull { it.kod == kod }
@@ -99,7 +104,7 @@ object AltParti {
                     a.copy(name = ad(partName, 2), notes = akorAyir(a.notes).second, altParti = AltPartiBilgisi(u.id, 2, y, a.id, a.name)),
                 )
             }
-            AltPartiYolu.AKOR, AltPartiYolu.ORTAK -> {
+            AltPartiYolu.AKOR, AltPartiYolu.ORTAK, AltPartiYolu.KAYIT -> {
                 val h = hatlar.single()
                 val (n1, n2) = if (y == AltPartiYolu.AKOR) akorAyir(h.notes) else h.notes to h.notes
                 (1..2).map { no ->

@@ -29,6 +29,9 @@
     <string name="is_parti_suruyor">Parti kaydı ekleniyor: %1$s</string>
     <string name="is_parti_bitti">Parti kaydı hazır: %1$s</string>
     <string name="is_parti_olmadi">Parti kaydı eklenemedi: %1$s</string>
+    <string name="is_altkayit_suruyor">Alt parti kayıttan çıkarılıyor: %1$s</string>
+    <string name="is_altkayit_bitti">Alt parti önerisi hazır: %1$s</string>
+    <string name="is_altkayit_olmadi">Alt parti kayıttan çıkarılamadı: %1$s</string>
     <string name="is_soyle_suruyor">Söyleyişin puanlanıyor: %1$s</string>
     <string name="is_soyle_bitti">Puanın hazır: %1$s</string>
     <string name="is_soyle_olmadi">Söyleyişin puanlanamadı: %1$s</string>

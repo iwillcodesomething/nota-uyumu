@@ -7,6 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.notauyumu.core.AltPartiYolu
 import com.notauyumu.core.paket.PaketZip
+import com.notauyumu.core.transcribe.BasicPitch
+import com.notauyumu.studio.arkaplan.IsKancalari
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.ui.AppViewModel
 import com.notauyumu.studio.ui.Screen
@@ -129,5 +131,81 @@ class AltPartiAndroidTest {
         vm.altPartiBirlestir(grup)
         bekle("birleşir") { vm.piece!!.score.voices.any { it.name == "Tenor" } }
         assertEquals(listOf("Soprano", "Tenor"), Library(app).load(id).lines.map { it.name })
+    }
+
+    /** Soprano ve tek sesli Tenor, 4 ölçü (E4 E4 G4 G4, F4 ×4); bölünme notada yok. Çekirdek `KayittanAltPartiTest` ile aynı. */
+    private fun tekSesliXml(): File {
+        fun nota(adim: String, oktav: Int) = "<note><pitch><step>$adim</step><octave>$oktav</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>"
+        val bas = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+        fun sop(n: Int) = "<measure number=\"$n\">${if (n == 1) bas else ""}${(1..4).joinToString("") { nota(if (n % 2 == 1) "C" else "D", 5) }}</measure>"
+        fun ten(n: Int) = "<measure number=\"$n\">${if (n == 1) bas else ""}" + (if (n % 2 == 1)
+            (1..2).joinToString("") { nota("E", 4) } + (1..2).joinToString("") { nota("G", 4) }
+        else (1..4).joinToString("") { nota("F", 4) }) + "</measure>"
+        val xml = """<?xml version="1.0"?><score-partwise version="3.1"><work><work-title>Divisi kayittan</work-title></work>
+            <part-list><score-part id="P1"><part-name>Soprano</part-name></score-part><score-part id="P2"><part-name>Tenor</part-name></score-part></part-list>
+            <part id="P1">${(1..4).joinToString("") { sop(it) }}</part><part id="P2">${(1..4).joinToString("") { ten(it) }}</part></score-partwise>"""
+        return File(app.cacheDir, "divisi-kayit.musicxml").apply { writeText(xml) }
+    }
+
+    /** Alt partinin kaydı yerine: notalardan Basic Pitch etkinliği (0,5 sn gecikme, ×1,1 yavaş; nota 0,9, başta onset). */
+    private fun etkinlik(notalar: List<com.notauyumu.core.Note>): BasicPitch.Activations {
+        val son = notalar.maxOf { it.endSec } * 1.1 + 1.5
+        val n = generateSequence(0) { it + 1 }.first { BasicPitch.frameToTime(it) > son }
+        val note = Array(n) { FloatArray(BasicPitch.N_PITCH) }; val onset = Array(n) { FloatArray(BasicPitch.N_PITCH) }
+        for (x in notalar) {
+            val p = x.midi - BasicPitch.MIDI_OFFSET
+            val a = 0.5 + x.startSec * 1.1; val b = 0.5 + x.endSec * 1.1 - 0.05
+            var ilk = true
+            for (f in 0 until n) { val t = BasicPitch.frameToTime(f); if (t >= a && t < b) { note[f][p] = 0.9f; if (ilk) { onset[f][p] = 0.9f; ilk = false } } }
+        }
+        return BasicPitch.Activations(n, note, onset)
+    }
+
+    /**
+     * EK3 X3 (c): parti ortak notalarla bölünür ("Kayıttan çıkar"), Tenor 2'nin kaydı eklenmiş (1. ve 3. ölçüde üçlü aşağı
+     * söylüyor). "Kayıttan notaları çıkar" ağır işi (Basic Pitch kancayla) öneri verir; onay ekranında Vazgeç eseri
+     * değiştirmez, Kabul yalnız Tenor 2'yi değiştirir ve grup "kayıttan" yolunda olur.
+     */
+    @Test
+    fun kayittanAltPartiOneriVazgecVeKabul() {
+        val alt = listOf(60, 60, 62, 62, 65, 65, 65, 65, 60, 60, 62, 62, 65, 65, 65, 65)
+        try {
+            val vm = AppViewModel(app)
+            vm.korist.hazirlayanAyarla(true)
+            vm.import(Uri.fromFile(tekSesliXml()))
+            bekle("eser açılır") { vm.screen == Screen.Piece && vm.piece?.entry?.isDemo == false }
+            val id = vm.piece!!.entry.id
+            vm.altPartiBol("Tenor", AltPartiYolu.ORTAK)
+            bekle("bölünür") { vm.piece!!.score.voices.any { it.name == "Tenor 2" } }
+            val once = Library(app).load(id)
+            val t1 = once.lines.first { it.name == "Tenor 1" }; val t2 = once.lines.first { it.name == "Tenor 2" }
+            File(File(app.filesDir, "scores"), "$id.parti-${t2.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }}.pcm").writeBytes(ByteArray(3200))
+            val act = etkinlik(t2.notes.mapIndexed { i, n -> n.copy(midi = alt[i]) })
+            IsKancalari.coz = { _, _, ilerle -> ilerle(0.5f, "çözülüyor"); FloatArray(16) to act }
+
+            // Öneri: eser değişmez; Vazgeç
+            vm.altKayittanCikar(t2.id)
+            bekle("öneri") { vm.altKayitOnerisi != null }
+            val o = vm.altKayitOnerisi!!
+            assertEquals(t2.id, o.lineId)
+            assertEquals(alt, o.oneri.yeniNotalar.map { it.midi })
+            assertEquals(8, o.oneri.farkSayisi)
+            assertEquals(once.lines, Library(app).load(id).lines)
+            vm.altKayitVazgec()
+            assertNull(vm.altKayitOnerisi)
+            assertEquals(once.lines, Library(app).load(id).lines)
+
+            // Kabul: yalnız Tenor 2
+            vm.altKayittanCikar(t2.id)
+            bekle("ikinci öneri") { vm.altKayitOnerisi != null }
+            vm.altKayitKabul()
+            bekle("kabul edilir") { Library(app).load(id).lines.first { it.id == t2.id }.notes.map { it.midi } == alt }
+            val sonra = Library(app).load(id)
+            assertEquals(t1.notes, sonra.lines.first { it.id == t1.id }.notes)
+            assertTrue(sonra.lines.filter { it.altParti != null }.all { it.altParti!!.yol == AltPartiYolu.KAYIT })
+            bekle("eser yeniden yüklenir") { vm.piece!!.yazili.lines.first { it.id == t2.id }.notes.map { it.midi } == alt }
+        } finally {
+            IsKancalari.coz = null
+        }
     }
 }

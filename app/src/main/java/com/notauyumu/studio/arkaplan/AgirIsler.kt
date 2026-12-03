@@ -124,7 +124,7 @@ object AgirIsler {
     fun kaydet(t: Tur) { turler[t.ad] = t }
     fun tur(ad: String): Tur? = turler[ad]
 
-    init { listOf(OmrTuru, KayitTuru, EsleTuru, PartiTuru, SoyleTuru, PaketTuru).forEach(::kaydet) }
+    init { listOf(OmrTuru, KayitTuru, EsleTuru, PartiTuru, SoyleTuru, PaketTuru, AltKayitTuru).forEach(::kaydet) }
 
     val durumlar = MutableStateFlow<Map<String, Durum>>(emptyMap())
     private val iptalEdilenler = java.util.Collections.synchronizedSet(HashSet<String>())
