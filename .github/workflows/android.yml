@@ -74,6 +74,11 @@ jobs:
       - name: Çekirdek testleri (JVM ve JS)
         run: ./gradlew --no-daemon --continue :core:jvmTest :core:jsTest :core:webCekirdek
 
+      # GOREV-7 EK1 §5.4: aynı girdi ve aynı kodla iki koşu birebir aynı sayıyı vermeli. Sentetik alt küme
+      # (Isınma Korali, iki parti; gerçek veri yok) iki ayrı JVM'de çalışır, sonuçlar yuvarlanmadan karşılaştırılır.
+      - name: Belirlenimcilik (sentetik alt küme iki kez)
+        run: python3 scripts/belirlenimcilik.py -- ./gradlew --no-daemon :core:jvmTest --tests "*BelirlenimcilikTest*" --rerun
+
       - name: Çekirdek JS çıktısı
         uses: actions/upload-artifact@v4
         continue-on-error: true

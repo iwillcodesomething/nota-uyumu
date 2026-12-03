@@ -310,8 +310,8 @@ def surec():
     r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_uyum_siniflandirma.py")], capture_output=True, text=True, cwd=KOK)
     if r.returncode != 0:
         hata("surec", "sınıflandırma testi başarısız (scripts/test_uyum_siniflandirma.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
-    # GOREV-7 EK1 §5: ölçüm kuyruğu ve önbellek yardımcılarının birim testleri
-    for t in ("test_olcum_kuyrugu.py", "test_onbellek.py"):
+    # GOREV-7 EK1 §5: ölçüm kuyruğu, önbellek ve belirlenimcilik yardımcılarının birim testleri
+    for t in ("test_olcum_kuyrugu.py", "test_onbellek.py", "test_belirlenimcilik.py"):
         if os.path.exists(os.path.join(KOK, "scripts", t)):
             r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", t)], capture_output=True, text=True, cwd=KOK)
             if r.returncode != 0:
