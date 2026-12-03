@@ -495,3 +495,33 @@ Değişmemesi gereken ölçütler (önce → sonra): ölçü yolu örtüşmesi e
 - Kaynak ayrıştırması: alt ajan A'nın "tepe sahibi" kuralı (refineOnsets) açıkken hata yakalama %98,6, payla %98,8, haksız ceza en kötü %7,5 idi; kural kapatıldı.
 - Kalan 26 Bas cezası: 8'inde Basic Pitch de komşu yarım sesi gösteriyor (şarkıcı gerçekten tiz/pes, hakem bunları doğru sayıyor), 1'inde kanıt zayıf, 17'si sınır penceresi dışında (vibrato, portamento, kısa nota, ≥ 100 c). Görüntü kayıttan türediği için repoya girmez; sayısal kanıt `OKTAV_TANI=1` ile üretilir.
 - Süre (masaüstü JVM, bütün deneyler): Basic Pitch yalnız şüpheli notalarda çalışır; Bisiklet 128 not, 4–7 sn. Android'de süre sorun raporuna yazılır (`basic_pitch_ms`); S25+ ölçümü Ekrem'in cihaz testinde.
+
+## Ölçüm koşulları (UYUM #63)
+
+Bu dosyadaki ve commit mesajlarındaki sayılar hep aynı koşulda ölçülmedi. Aynı ölçüt iki yerde farklı görünüyorsa
+bağlayıcı olan `docs/olcumler/son.json`'daki değerdir; ölçüm koşulları şunlar:
+
+- **Nerede:** bütün gerçek ölçümler geliştirme sunucusunda, JVM'de (`scripts/tam_olcum.sh`: önce `:core:jvmTest` ve
+  `:core:jsTest`, sonra gerçek kayıt testleri). Telefon değil. "Sayfa başı süre" sütunu bu makinenin o anki yüküne
+  bağlıdır; aynı eser iki ölçümde çok farklı süre verebilir (yukarıda Viva La Vida 38,5 sn ve 16,2 sn). Telefondaki süre
+  UYUM #93'te, cihaz kontrolü sihirbazıyla ölçülecek.
+- **Veri:** `testdata-ozel/` (git dışı) altındaki 10 PDF ve ses kayıtları; SHA-256 listesi `testdata-ozel/ses/manifest.json`.
+  Doğru nota kapsamı her eserin satırında ("Doğru nota" sütunu).
+- **Puan:** yalnız hakemin doğruladığı (UYUYOR) notalarda; KAYIT_SAPMASI sayılan notalar çıkarılır, sayısı
+  "Referans kayıtlar ne kadar güvenilir" bölümünde. Tolerans Görev 4'ten beri ±25 cent (önce ±35).
+- **Form okuma:** yerelde Tesseract açık (OCR'li). CI'da Tesseract yok; CI'daki form testleri yalnız sentetiktir.
+- **Tempo:** doğru başlangıç iki bağımsız yöntemin (spektral akı ve notaya özgü perde enerjisi) 30 ms içinde uyuştuğu
+  anlardır. Yöntem henüz güvenilir sayılmadığı için tempo satırları DoD tablosunda "belirsiz" etiketiyle durur.
+- **Hoparlör:** sentetik oda deneyi (`HoparlorDeneyi`) ile gerçek korist sesiyle yapılan deney (`HoparlorGercekTest`)
+  ayrı satırlarda; ikisinin sayıları karşılaştırılmaz.
+
+Çelişen eski sayıların koşulu:
+
+| Commit | Mesajdaki sayı | son.json | Neden farklı |
+|---|---|---|---|
+| 2c134b8 | Kızılcık Alto 82,7 → 98,7, Bas 62,9 → 96,2, Soprano 64,9 → 79,3 puan <!-- olcum-disi: commit mesajındaki eski sayılar --> | Alto 89,8, Bas 66,7, Soprano 59,9 (`puan:*`, ccd7f72) | Mesajdaki puanlar doğrulama eşiği düzeltilmeden, hakemin henüz ayıklamadığı notalarla ölçüldü (verification-before-completion kaydı, `docs/SKILLS.md`). |
+| 6dd1336 | form işaretleri 44/45 (%97) <!-- olcum-disi: commit mesajındaki yuvarlanmış sayı --> | önce 41/45 (%91,1), ccd7f72'den beri 44/45 (%97,8) (`form_isaret`) <!-- olcum-disi: eski son.json değeri --> | Mesajdaki değer OCR açıkken ölçüldü; o sırada son.json'daki eski değer OCR'siz ölçümdü. OCR açık ölçüm son.json'a ccd7f72'de girdi. |
+| 39a5976 | hata yakalama %98,3 <!-- olcum-disi: commit mesajındaki sayı --> | %98,4 (`hata_yakalama`, G3-EK başlangıç) <!-- olcum-disi: eski son.json değeri --> | Mesaj değeri "sınıfa göre" diye nitelenmiş; son.json başka bir toplama ile hesaplanmış. Fark 0,1 puan; bağlayıcı değer son.json'dakidir. |
+
+Bundan sonra commit mesajındaki sayı son.json'dan kopyalanır; son.json'u değiştiren commit'te sayılı "önce → sonra"
+yoksa uyum kontrolü kırmızı olur (`uyum_kontrol: surec`, GOREV-7 B2).
