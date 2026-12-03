@@ -179,6 +179,64 @@ ile yeniden üretilmeli. Kulliyat `arkaplan_temiz` hedef + öbür partileri içe
   yineleme yeniden). (6) maske ve sentez → parti sesleri float32. (7) varlık → parti kararı. Her adım atomik yazılır,
   idempotent, `bellek.log`. Sonuç pakete girer (X4.2), koristin telefonu yeniden yapmaz.
 
+## (B) ölçüm: nota bilgili ayırma + Wiener maske (03.12.2026)
+
+Kod: `NmfAyirma.ayir` (Kotlin, `core/jvmMain`), prototip ve ölçüm `scripts/x4_ayirma.py`. Kotlin ile Python aynı
+sentetik testte aynı sonucu veriyor (14,13 / 14,27 dB, `NmfAyirmaAyirTest`).
+
+**Yöntem.** Doğrusal STFT (2048/256, Hann, 22 050 Hz). Her (parti, perde) için 9 alt-perde şablonu (±60 c, 15 c
+aralık). Her şablon 8 kHz'e kadar harmonik tarak, harmonik çevresinde ±8 c (en az ±2 kutu) destek. Etkinlik yalnız
+notadaki zamanın 0,2 sn öncesinden 0,2 sn sonrasına kadar. KL çarpımsal güncelleme: 40 yineleme, ilk 10'unda W sabit.
+Parti başına Wiener maske (p = 2), pay tabanı τ = 0,1 (modellenmeyen kutu karenin parti payını alır). 8 kHz üstü üst
+bandın payını alır. ISTFT. Seçimi en çok etkileyen alt-perde şablonları oldu: vibrato (±50–58 c) ve kayma tek şablonun
+dışına taşıyor. Aynı 4 parçada eşit düzeyde 7,70 → 11,13 dB.
+
+**Veri ve doğru cevap.** Karışım `arkaplan_temiz.wav`, doğru cevap karışımdaki hedef r = g·`temiz.wav` (g en küçük
+kareler; iki dosya ayrı ayrı tepe normalize). Öbür partiler bu külliyatta −3…−20 dB (`ozgun`). Hocanın tam kaydına
+yakın koşul için `esit` eklendi: arka = karışım − r, gücü hedefe eşitlenir (0 dB tutti). SDR kestirimi ölçeklemeden
+hesaplanıyor (SI-SDR ayrıca yazılıyor). Notalar `nota.json` + etiketteki tempo haritası. Bu, hizalamanın kusursuz
+olduğu durum (DTW yok). Şarkıcının atak sapması (±~0,1 sn) ise içinde. Değerlendirilemeyen: parça (yükleme/ayırma
+hatası) ve nota (zamanında hedef bileşen etkinliği sıfır).
+
+**Ayar seçimi:** dev kümesinin çift sıralı yarısı (0 tabanlı sıra 0, 2, …; ilk 8 parça, eşit düzey). **Rapor:** tek
+sıralı yarı, ilk 12 parça. Dışarıda tutulan ölçüm, ama yalnız Bach. Bu 12 parçada eşlikli ya da prosedürel parça
+yok. Test kümesine dokunulmadı.
+
+SDR artışı (dB, ortalama; parantezde ortanca), dev tek yarı, n = 12, değerlendirilemeyen parça 0/12, nota 0/811 (%0):
+
+| Koşul | Parti (n) | Karışım SDR | Önce: mevcut NMF + yalın maske | Sonra: `ayir` | Kâhin IRM (üst sınır) |
+|---|---|---|---|---|---|
+| eşit (0 dB tutti) | Tümü (12) | 0,0 | 4,89 (4,72) | **9,10 (9,39)** | 12,37 |
+| | Soprano (3) | | 4,51 | 9,17 | 14,50 |
+| | Alto (2) | | 5,86 | 10,26 | 12,99 |
+| | Tenor (1) | | 5,59 | 10,02 | 12,44 |
+| | Bas (6) | | 4,64 | 8,53 | 11,08 |
+| özgün (−3…−20 dB) | Tümü (12) | 10,36 | −5,08 (−5,13) | **2,29 (3,07)** | 8,22 |
+| | Soprano (3) | | −4,06 | 2,09 | 11,48 |
+| | Alto (2) | | −3,82 | 5,00 | 8,61 |
+| | Tenor (1) | | −1,22 | 6,20 | 9,64 |
+| | Bas (6) | | −6,66 | 0,83 | 6,23 |
+
+"Önce": `NmfAyirma` bugün ses üretmiyor. Satır, mevcut log-frekans NMF'nin (150 kutu, ±0,4 sn, 30 yineleme) Python
+aktarımına eklenen en yalın maskedir (hedef payı, log kutudan doğrusal kutuya).
+
+Okuma:
+- Eşit düzeyde M-X4.3 eşiği (≥ 8 dB) dev'de geçiliyor. Bu bir test kümesi sonucu değil. n küçük ve yalnız Bach; Bas
+  (8,53) eşiğe en yakın parti.
+- Özgün koşulda (öbür partiler zaten 3–20 dB kısık) 8 dB **STFT maskesiyle erişilemez**: kâhin maske bile 8,22 dB.
+  Ayırma, hedefin kendi bozulmasıyla sınırlı. Karışım yalnız hedef olunca (öbür partiler notada var ama sessiz) çıkış
+  SDR'si tek şablonlu sürümde 10–12 dB (n = 3). Bas
+  hedefte en zayıf (yankı ve alçak harmoniklerin üst partilerle çakışması).
+- Süre: Python/numpy tek iş parçacığında parça başına 12–22 sn (yük 11–17 iken; 5–40 sn ses). Kotlin süresi ve
+  M-X4.8 ölçülmedi.
+
+YASAKLI adayları (ölçüldü, seçilmedi; yalnız dev çift, n küçük):
+- Serbest gürültü bileşeni: 8 parça eşit 9,89 → 9,78, özgün −0,76 → −2,09. n = 6, tek şablonla eşit 6,77 → 5,61.
+- Parti başına geniş bantlı bileşen: yalnız hedef sınamasında 8,53 → 8,51 (n = 3). Koddan çıkarıldı.
+- p = 1 Wiener: 9,89 → 9,58 (eşit), −0,76 → −1,83 (özgün). Pay tabanı 0,3: 9,70. Arka pencere 0,35 sn: 10,04 → 9,87.
+  Yineleme 60: 9,97. fmax 5 kHz: 9,88.
+- Mevcut log-frekans NMF + yalın maske (önce satırı): özgün koşulda SDR'yi 5 dB düşürüyor. Ürüne girmemeli.
+
 ## Tam ölçüm için kuyruk komutları (ana oturum ekler)
 
 <WT> = bu dalın worktree'si (ana oturumda birleştirildiyse ana kopya). Duman parçaları `--atla-duman` ile dışarıda (83 parça).
@@ -195,11 +253,21 @@ Tahmini süre: aynı komut sistem Python'uyla 10 duman parçasında 20 sn duvar 
 için ≈ 3 dk. Sistem Python'u ve depodaki model ile duman sonuçları: F1 aynı, RPA %95,61 (pip paketiyle %95,56; ORT
 sürüm farkı).
 
+(B), dev tek sıralı yarının tamamı (46 parça; eşlikli ve prosedürel parçalar dahil), iki koşul. Yalnız numpy ister.
+Tahmini süre tek iş parçacığında ~40–60 dk:
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek --tur faktoriyel --butce-dk 90 \
+  --komut "OMP_NUM_THREADS=1 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem karisim,irm,mevcut,yeni --kosul esit,ozgun --cikti docs/olcumler/x4-b-dev-tek.json"
+```
+
 ## Açık kalanlar
 
 - Tam ölçüm (yukarıdaki kuyruk işi); parti başına ve blok başına tablolar.
 - Nota başı dedektörü (A'nın asıl iyileştirme kolu): veri üretimi ve eğitim. Tekrarlı nota ve legato başlangıçları hedef.
-- (B) NMF maske ve sentez kodu ve SDR ölçümü; (C) birleştirici. İkisi de E2 külliyatını yeniden üretmeyi ister.
+- (B) kod ve dev duman ölçümü yapıldı (yukarıda). Açık kalanlar: dev tek yarının tamamı (kuyruk), DTW hizalamasıyla
+  (gerçekçi) koşul, M-X4.4 (ayrılmış partiyle puanlama), Kotlin süre/bellek (M-X4.8), test kümesi (kilometre taşında
+  bir kez). (C) birleştirici E2 külliyatını yeniden üretmeyi ister.
 - S25+'ta gerçek süre ve bellek (CIHAZ-KONTROL); 3–6 kat varsayımı doğrulanmadı.
 - PESTO'nun kendi ONNX betiği ve CREPE'nin Viterbi çözücüsü denenmedi (ikisi de süre/boyutta SwiftF0'ın gerisinde).
 - RMVPE: ağırlık lisansı netleşirse yalnız çevrimdışı "altın referans" olarak ölçüme girebilir.
