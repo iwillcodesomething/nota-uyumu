@@ -303,12 +303,17 @@ class AgirIslerTest {
         val lib = Library(app)
         val score = lib.loadTempolu(e.id)
         val line = score.voices.first()
-        yapayCoz(score.voices.flatMap { it.notes }, score.durationSec + 1) // tutti: tek parti kesinleşmez
+        // Büyük olasılıkla tek parti, öbür partilerin izi zayıf (notalarının ~%17'si; PartiVarligi ZAYIF_ESIK 0,15 ile
+        // BULUNMA_ESIK 0,20 arası): tek parti kesinleşmez, soru sorulur; seçilen partiyle eşleme maliyeti eşiğin altında kalır.
+        // Eskiden tüm partiler tam güçteydi (tutti): A3/A4 hizalamasından sonra seçilen partiyle uyumsuzluk %47 > %32 oldu ve
+        // cevap işi doğru olarak "partiye benzemiyor" hatası verdi; testin konusu (çözümleme yeniden yapılmaz) bu değil.
+        yapayCoz(line.notes + score.voices.filter { it.id != line.id }.flatMap { v -> v.notes.filterIndexed { i, _ -> i % 6 == 0 } }, score.durationSec + 1)
         val girdi = girdiDosyasi("e4-soru.wav")
         val id = PartiTuru.hazirla(app, girdi, e.id, "Parti", null, false, lib.ilkPartiKaydi(e.id))
         val son = AgirIsler.calistir(app, id) as AgirIsler.Son.Tamam
         val soru = PartiTuru.soru(app, id, son)
         println("NU_TEST E4 parti_soru sonuc=$son")
+        assertNotNull("tek parti kesinleşmemeli, soru sorulmalı: $son", soru)
         if (soru != null) {
             val uri = (soru as? Library.PartiKaydiSorusu)?.uri ?: (soru as Library.AltPartiSorusu).uri
             assertEquals(id, PartiTuru.isKimligi(app, uri))
