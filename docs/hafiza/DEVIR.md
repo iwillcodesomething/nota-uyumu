@@ -1,6 +1,6 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 00:40 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 01:10 (İstanbul).
 
 ## Şu an ne yapılıyor
 
@@ -24,6 +24,25 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - **A3–A5 sentetik tempo (#2/#10):** fark yok denecek kadar küçük (tek kaçırma %18,5 → %18,3); DoD A3–A5 gerçek kayıtla.
 - Ortam: Android SDK `/opt/android-sdk`; `testdata-ozel/ses` ve eser PDF'leri bu kapta YOK; lojistik yarı ağırlıklar
   `testdata-ozel/x2kapi/`.
+
+## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
+
+- Sıra: X2 bitir → X3(c) → X4. Soru sorulmaz; belirsizlikte makul yorum + burada "varsayım". Sabah raporu bu dosyanın
+  en üstüne ve son mesaja (≤ 10 satır, teknik terimsiz).
+- Alt ajanlar (3): X3(c) kayıttan alt parti (dal `x3c-kayittan-alt-parti`), X4 aday araştırması + (A) duman ölçümü
+  (dal `x4-arastirma`), X2 kapısını Söyle sonrası analize bağlama (dal `x2-kapi-baglama`, `X2Ayar` bayrağı kapalı gelir).
+- **X2 kural seçimi (yalnız eğitim yarısı, dev çift 47 parça; `testdata-ozel/x2kapi/kural-cift2.txt`):** kural DIZI (ses
+  dizisi tek karar), eşik 4,009 = korist (temiz + konuşma/TV/bağırma yanında) karelerinin %99'u kalır. Çift yarıda: korist
+  kalan temiz %99,9, konusma_5 %98,6, tv_5 %97,7, bagirma %99,5; yabancı geçen konuşma/TV/bağırma %0,0. Ölçüt sayıları
+  dışarıda tutulan tek yarıda kuyruk #17/#18'den (kapısız dayanak #16, #12).
+- **Varsayım 1:** Ürüne giren lojistik ağırlık, ölçülen ağırlıkla aynıdır (çift yarıyla eğitilen `kapi-k045-cift.json`);
+  93 parçanın hepsiyle yeniden eğitilmez (ölçülmemiş ağırlık ürüne girmesin).
+- **Varsayım 2:** Kapı ve SwiftF0 yalnız Söyle SONRASI analizde (kaydedilen sesten yeniden ölçüm) çalışır; canlı gösterge
+  (YIN) değişmez. Gerekçe: külliyat ölçümü bu zinciri ölçüyor; canlı yol ayrı ölçülmedi.
+- **Varsayım 3:** "Temiz kümede haksız ceza gerilemez" = KulliyatPuanTest haksız ceza ve değerlendirilemeyen oranı kapısız
+  dayanaktan (#12) kötü değil (değerlendirilemeyen dahil; KURALLAR).
+- CI: AgirIslerTest.partiKaydiSorusu... düşüyor (cevap işi Tamam değil); ileti görünsün diye test günlüğü tam biçim
+  (a365137). Olası neden (doğrulanmadı): tutti yapay kayıt, seçilen partiyle eşlemede maliyet > 0,32.
 
 ## Açık hipotezler
 
