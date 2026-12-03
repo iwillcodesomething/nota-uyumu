@@ -57,8 +57,9 @@ class YenidenOrnekleyici(val girisSr: Int, val cikisSr: Int) {
         check(!bitti) { "akış bitti" }
         if (esit) { girisSayisi += x.size; return x.copyOf() }
         ekle(x)
-        // j hazır: taban(j) + yaricap ≤ girisSayisi - 1
-        return uret { j -> tabanOf(j) + yaricap <= girisSayisi - 1 }
+        // j hazır: taban(j) + yaricap ≤ girisSayisi - 1, yani ⌊j·a/c⌋ ≤ L ⇔ j·a < (L+1)·c ⇔ j ≤ ((L+1)·c − 1) / a
+        val l1 = girisSayisi - yaricap // L + 1
+        return uret(if (l1 <= 0) 0L else (l1 * adimCikis - 1) / adimGiris + 1)
     }
 
     /** Kalan çıkış örnekleri (girişin sonu sıfır sayılır). Sonra akış kapanır. */
@@ -67,31 +68,38 @@ class YenidenOrnekleyici(val girisSr: Int, val cikisSr: Int) {
         bitti = true
         if (esit) return FloatArray(0)
         val toplam = (girisSayisi * adimCikis + adimGiris - 1) / adimGiris
-        return uret { j -> j < toplam }
+        return uret(toplam)
     }
 
     private fun tabanOf(j: Long): Long = j * adimGiris / adimCikis
 
-    private inline fun uret(hazir: (Long) -> Boolean): FloatArray {
-        var n = 0
-        var j = cikisSayisi
-        while (hazir(j)) { j++; n++ }
+    /**
+     * Çıkış örnekleri [cikisSayisi], …, [son] − 1. Taban ve kalan (j·a = taban·c + kalan) tamsayı adımlarla ilerler; döngü
+     * Long'suzdur (Kotlin/JS'de Long yavaş). Sonuç doğrudan j·a / c hesabıyla bit bit aynı.
+     */
+    private fun uret(son: Long): FloatArray {
+        val n = maxOf(0L, son - cikisSayisi).toInt()
         val out = FloatArray(n)
+        val pay0 = cikisSayisi * adimGiris
+        val taban0 = pay0 / adimCikis
+        // Tampona göre taban ve kalan Int'e sığar (tampon yalnız gereken örnekleri tutar; adımlar < 2^31)
+        var tb = (taban0 - tamponBasi).toInt()
+        var kalan = (pay0 - taban0 * adimCikis).toInt()
+        val a = adimGiris.toInt(); val c = adimCikis.toInt()
+        val tamFaz = fazSayisi == c
+        val tabanAdim = a / c; val kalanAdim = a % c
         for (i in 0 until n) {
-            val jj = cikisSayisi + i
-            val pay = jj * adimGiris
-            val taban = pay / adimCikis
-            val kalan = pay - taban * adimCikis
-            val faz = if (fazSayisi.toLong() == adimCikis) kalan.toInt()
-            else (kalan.toDouble() * fazSayisi / adimCikis).roundToInt()
+            val faz = if (tamFaz) kalan else (kalan.toDouble() * fazSayisi / c).roundToInt()
             val h = tablo[faz]
-            val bas = taban - yaricap + 1 - tamponBasi
+            // Tampon dışındaki dokunuşlar atlanır, toplama sırası aynı
+            val bas = tb - yaricap + 1
+            val k0 = maxOf(0, -bas)
+            val k1 = minOf(uzunluk, tamponUzunluk - bas)
             var s = 0.0
-            for (k in 0 until uzunluk) {
-                val idx = bas + k
-                if (idx >= 0 && idx < tamponUzunluk) s += h[k] * tampon[idx.toInt()]
-            }
+            for (k in k0 until k1) s += h[k] * tampon[bas + k]
             out[i] = s.toFloat()
+            tb += tabanAdim; kalan += kalanAdim
+            if (kalan >= c) { kalan -= c; tb++ }
         }
         cikisSayisi += n
         // Bir sonraki çıkışın gerekmeyeceği örnekleri at
