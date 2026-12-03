@@ -3,10 +3,10 @@
 <resources>
     <string name="kanal_kayit">Kayıt</string>
     <string name="kanal_kayit_aciklama">Söyle sırasında mikrofonun açık olduğunu gösterir.</string>
-    <string name="kanal_agir_is">Nota okuma</string>
-    <string name="kanal_agir_is_aciklama">Uygulama kapalıyken süren nota okumanın ilerlemesi.</string>
-    <string name="kanal_is_bitti">Nota okuma bitti</string>
-    <string name="kanal_is_bitti_aciklama">Uygulama kapalıyken biten nota okuma.</string>
+    <string name="kanal_agir_is">Uzun işler</string>
+    <string name="kanal_agir_is_aciklama">Uygulama kapalıyken süren nota okuma, kayıt çözümleme, puanlama ve paket hazırlamanın ilerlemesi.</string>
+    <string name="kanal_is_bitti">Uzun iş bitti</string>
+    <string name="kanal_is_bitti_aciklama">Uygulama kapalıyken biten nota okuma, kayıt çözümleme, puanlama ve paket hazırlama.</string>
 
     <string name="bildirim_olcu_geri">Bir ölçü geri</string>
     <string name="bildirim_olcu_ileri">Bir ölçü ileri</string>
@@ -20,6 +20,21 @@
     <string name="agir_is_bitti">Nota okundu: %1$s</string>
     <string name="agir_is_olmadi">Nota okunamadı: %1$s</string>
     <string name="agir_is_ac">Görmek için dokun.</string>
+    <string name="is_kayit_suruyor">Kayıt çözümleniyor: %1$s</string>
+    <string name="is_kayit_bitti">Kayıttan eser hazır: %1$s</string>
+    <string name="is_kayit_olmadi">Kayıt çözümlenemedi: %1$s</string>
+    <string name="is_esle_suruyor">Kayıt notayla eşleştiriliyor: %1$s</string>
+    <string name="is_esle_bitti">Kayıt eşleşmesi hazır: %1$s</string>
+    <string name="is_esle_olmadi">Kayıt notayla eşleştirilemedi: %1$s</string>
+    <string name="is_parti_suruyor">Parti kaydı ekleniyor: %1$s</string>
+    <string name="is_parti_bitti">Parti kaydı hazır: %1$s</string>
+    <string name="is_parti_olmadi">Parti kaydı eklenemedi: %1$s</string>
+    <string name="is_soyle_suruyor">Söyleyişin puanlanıyor: %1$s</string>
+    <string name="is_soyle_bitti">Puanın hazır: %1$s</string>
+    <string name="is_soyle_olmadi">Söyleyişin puanlanamadı: %1$s</string>
+    <string name="is_paket_suruyor">Koro Paketi hazırlanıyor: %1$s</string>
+    <string name="is_paket_bitti">Koro Paketi hazır: %1$s</string>
+    <string name="is_paket_olmadi">Koro Paketi hazırlanamadı: %1$s</string>
 
     <string name="kalinan_yerden">Kaldığın yerden: %1$d. ölçü. Baştan dinlemek için aralığı değiştir.</string>
 
