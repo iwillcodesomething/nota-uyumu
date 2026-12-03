@@ -79,7 +79,7 @@ Kalan 544 MB'ın dağılımı (sayfa sayısı artınca büyümüyor; 2 sayfa fp3
 kodlayıcı 52,9 + kod çözücü 47,4 MB ve ONNX Runtime'ın ağırlık paketleri), JVM'in ayırdığı yığın +70–135 MB, geri kalan
 ≈ 250 MB kodlayıcının (ConvNeXt, girdi modelde sabit 256 × 1280) çalışırken açtığı ara tensörler. Denemeler (modele
 dokunmadan): ONNX bellek havuzu ve desen önbelleğini kapatmak 647 → 455 MB (tutuldu; çıktı aynı); tek iş parçacığı
-419 MB ama okuma iki kat yavaş (bırakıldı); ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş (bırakıldı). 8 bit
+419 MB ama okuma iki kat yavaş (bırakıldı); ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş (bırakıldı); ONNX grafik iyileştirme düzeyi ve iş parçacığı (2 sayfa, fp32, kuyruk #8–#11): varsayılan 456 MB / 17 sn, EXTENDED 495 MB / 17 sn, BASIC 497 MB / 21 sn, 2 iş parçacığı 491 MB / 22 sn; hiçbiri daha iyi değil, varsayılan kaldı. 8 bit
 kodlayıcı 503 MB verdi ama doğruluk korumasını geçmedi ve K-035 ile modellere dokunmak kapandı. **ENGEL:** ≤ 300 MB için
 kodlayıcının ara tensörlerini küçültmek gerekiyor (girdiyi parçalara bölmek ya da daha küçük model); ikisi de model
 değişikliği. JVM sayısı Android'deki PSS'in yerine geçmez (JVM'in kendi yükü dahil); kesin değer emülatör PSS'iyle CI'da.
