@@ -67,6 +67,15 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - **Varsayım 5:** Alt ajanın 93 parçalık önbellek kurması izin sınıflandırıcısınca reddedildi; ağır iş kuralı gereği aynı
   adım kuyruk işine (#22) konuldu (kural: ağır ölçüm yalnız kuyruktan).
 
+- **X2 yöntem 1 sonucu (dışarıda tek yarı, #16 → #17; PROGRESS + `docs/olcumler/g7-x2-k045-tek.json`):** M-X2.1 konuşma
+  %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 (değ. yok kare %0,00); M-X2.4 %99,68 / %99,32 / %100 tuttu.
+  **Tutmayan:** M-X2.9 korist kalan konuşma %91,12 → %89,60, TV %87,59 → %84,10 (değ. yok nota %5,49 / %9,01); M-X2.3
+  %5,88 → %5,88 (değ. yok %4,90 → %9,80). TV'de kapısız tavan %87,59 < %90: kayıp perde ölçümünden, kapıdan değil.
+  Yöntem 2 = YIN perde kaynağı (kuyruk #25 kapısız / #26 kapılı); M-X2.3 kırmızı nota tanısı #27 (570183c). Yöntem 3
+  tanıya göre seçilecek. Üçü de tutmazsa gerekçeli ENGEL (varsayılan YIN, kapı kapalı kalır) ve sıradaki işe geçilir.
+- CI 05d533d kırmızısı Android testinden değil `lisans_uret.py --gradle --kontrol` adımında bağımlılık çözümünden
+  (FAILED satırları; muhtemelen Maven erişimi). 64991ba koşusu izleniyor.
+
 ## Açık hipotezler
 
 - mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
