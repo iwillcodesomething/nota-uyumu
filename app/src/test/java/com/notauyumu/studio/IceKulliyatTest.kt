@@ -1,0 +1,153 @@
+package com.notauyumu.studio
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.notauyumu.core.ice.BozukKulliyat
+import com.notauyumu.studio.data.Library
+import com.notauyumu.studio.data.SorunRaporu
+import com.notauyumu.studio.ui.AppViewModel
+import com.notauyumu.studio.ui.Screen
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.RandomAccessFile
+
+/**
+ * EK2 E1: "Dosya aç" / "Birlikte aç" girişine (AppViewModel.import) bozuk girdi külliyatının her öğesi verilir.
+ * Her girdide: yakalanmamış istisna yok, kullanıcı bir ileti görür, ekran kitaplıkta kalır, kitaplık ve eser klasörü
+ * değişmez (yarım veri yok), ardından aynı görünüm modeliyle geçerli paket açılır.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
+class IceKulliyatTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val yakalanmamis = ArrayList<Throwable>()
+    private var oncekiIsleyici: Thread.UncaughtExceptionHandler? = null
+
+    @Before fun hazirla() {
+        app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().clear().commit()
+        File(app.filesDir, "scores").deleteRecursively()
+        SorunRaporu.cokmeSoruldu(app)
+        oncekiIsleyici = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> synchronized(yakalanmamis) { yakalanmamis += e } }
+    }
+
+    @After fun geriAl() { Thread.setDefaultUncaughtExceptionHandler(oncekiIsleyici) }
+
+    private fun dosya(ad: String, b: ByteArray): Uri = Uri.fromFile(File(app.cacheDir, ad).apply { writeBytes(b) })
+
+    private fun klasorOzeti(): List<String> =
+        File(app.filesDir, "scores").walkTopDown().filter { it.isFile }.map { it.relativeTo(app.filesDir).path + ":" + it.length() }.sorted().toList()
+
+    /** Girdinin sonucu: "ileti: …" ya da "ÇÖKME: …" / "ASILI". */
+    private fun dene(vm: AppViewModel, uri: Uri): String {
+        vm.message = null
+        val once = yakalanmamis.size
+        try { vm.import(uri) } catch (e: Throwable) { return "ÇÖKME (eşzamanlı): ${e.javaClass.simpleName}" }
+        val bas = System.nanoTime()
+        while (System.nanoTime() - bas < 60_000_000_000L) {
+            try { shadowOf(Looper.getMainLooper()).idle() } catch (e: Throwable) { return "ÇÖKME: ${e.javaClass.simpleName}" }
+            if (yakalanmamis.size > once) return "ÇÖKME: ${yakalanmamis.last().javaClass.simpleName}"
+            if (vm.message != null && !vm.busy && vm.importProgress == null) return "ileti: ${vm.message}"
+            if (vm.screen != Screen.Library) return "EKRAN DEĞİŞTİ: ${vm.screen}"
+            Thread.sleep(10)
+        }
+        return "ASILI"
+    }
+
+    @Test fun kulliyatDosyaAc() {
+        val vm = AppViewModel(app)
+        val satirlar = ArrayList<String>()
+        var kotu = 0
+        val girdiler = BozukKulliyat.girdiler().map { it.ad to { dosya("girdi.${it.uzanti}", it.uret()) } } +
+            ("1 GB boş dosya" to {
+                val f = File(app.cacheDir, "bos-1gb.notauyumu")
+                RandomAccessFile(f, "rw").use { it.setLength(1L shl 30) } // seyrek dosya: diskte yer kaplamaz
+                Uri.fromFile(f)
+            }) + ("3 GB boş dosya (video boyutu)" to {
+                val f = File(app.cacheDir, "bos-1gb.notauyumu")
+                RandomAccessFile(f, "rw").use { it.setLength(3L shl 30) }
+                Uri.fromFile(f)
+            })
+        for ((ad, uret) in girdiler) {
+            val eserler = vm.entries.size
+            val klasor = klasorOzeti()
+            val s = dene(vm, uret())
+            val yarim = klasorOzeti() != klasor || vm.entries.size != eserler
+            if (!s.startsWith("ileti") || yarim) kotu++
+            satirlar += "| $ad | $s | ${if (yarim) "YARIM VERİ" else "temiz"} |"
+            File(app.cacheDir, "bos-1gb.notauyumu").delete()
+        }
+        println("| Girdi | Dosya aç sonucu | Klasör |\n|---|---|---|\n" + satirlar.joinToString("\n"))
+        assertEquals("kötü sonuç", 0, kotu)
+        // Uygulama ayakta: geçerli paket açılır
+        vm.message = null
+        vm.import(dosya("gecerli.notauyumu", BozukKulliyat.gecerliPaket()))
+        val bas = System.nanoTime()
+        while (vm.screen != Screen.Piece && System.nanoTime() - bas < 30_000_000_000L) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
+        assertEquals(Screen.Piece, vm.screen)
+        assertTrue(yakalanmamis.isEmpty())
+        assertTrue(Library(app).entries().any { it.title == "Deneme Eseri 1" })
+    }
+
+    /** "Kayıttan eser" (ses seçici) girişi: aynı külliyat. */
+    @Test fun kulliyatKayittanEser() {
+        val vm = AppViewModel(app)
+        val satirlar = ArrayList<String>()
+        var kotu = 0
+        for (g in BozukKulliyat.girdiler()) {
+            vm.message = null
+            val once = yakalanmamis.size
+            vm.importRecording(dosya("ses.${g.uzanti}", g.uret()), Library.RecordingKind.SINGLE, 1)
+            var s = "ASILI"
+            val bas = System.nanoTime()
+            while (System.nanoTime() - bas < 60_000_000_000L) {
+                try { shadowOf(Looper.getMainLooper()).idle() } catch (e: Throwable) { s = "ÇÖKME: ${e.javaClass.simpleName}"; break }
+                if (yakalanmamis.size > once) { s = "ÇÖKME: ${yakalanmamis.last().javaClass.simpleName}"; break }
+                if (vm.message != null && vm.importProgress == null) { s = "ileti: ${vm.message}"; break }
+                Thread.sleep(10)
+            }
+            if (!s.startsWith("ileti")) kotu++
+            satirlar += "| ${g.ad} | $s |"
+        }
+        println("| Girdi | Kayıttan eser sonucu |\n|---|---|\n" + satirlar.joinToString("\n"))
+        assertEquals("kötü sonuç", 0, kotu)
+    }
+
+    /** "Birlikte aç" / "Paylaş" Intent'leri: adressiz, yanlış türde ek, okunamayan adres. Etkinlik ayakta kalır. */
+    @Test fun tuhafIntentler() {
+        val intentler = listOf(
+            android.content.Intent(android.content.Intent.ACTION_SEND),
+            android.content.Intent(android.content.Intent.ACTION_SEND).putExtra(android.content.Intent.EXTRA_STREAM, "metin, adres değil"),
+            android.content.Intent(android.content.Intent.ACTION_VIEW),
+            android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("content://yok.saglayici/dosya.notauyumu")),
+            android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.fromFile(File(app.cacheDir, "olmayan.notauyumu"))),
+            android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE),
+        )
+        val satirlar = ArrayList<String>()
+        var kotu = 0
+        for (it in intentler) {
+            it.setClass(app, MainActivity::class.java)
+            val s = try {
+                val c = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, it).setup()
+                repeat(50) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
+                c.pause().stop().destroy()
+                if (yakalanmamis.isNotEmpty()) "ÇÖKME: ${yakalanmamis.removeAt(0).javaClass.simpleName}" else "ayakta"
+            } catch (e: Throwable) { "ÇÖKME: ${e.javaClass.simpleName}: ${e.message}" }
+            if (s != "ayakta") kotu++
+            satirlar += "| ${it.action} ${it.data ?: ""} ${it.extras?.keySet() ?: ""} | $s |"
+        }
+        println("| Intent | Sonuç |\n|---|---|\n" + satirlar.joinToString("\n"))
+        assertEquals("kötü sonuç", 0, kotu)
+    }
+}
