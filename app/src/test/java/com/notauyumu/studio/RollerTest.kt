@@ -56,7 +56,18 @@ class RollerTest {
         error("ekran açılmadı")
     }
 
-    private fun dugmeler(): List<String> {
+    /** Ekranın çizildiğini [isaret] metni görünene kadar saati ilerleterek bekler (yük altında kare gecikebilir). */
+    private fun dugmeler(isaret: String): List<String> {
+        var cizildi = false
+        for (i in 0 until 300) {
+            // Görünüm modelinin durum değişiklikleri arka plandan da gelir: anlık görüntü bildirimleri elle gönderilir
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.mainClock.advanceTimeBy(100)
+            if (rule.onAllNodes(androidx.compose.ui.test.hasText(isaret, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) { cizildi = true; break }
+            Thread.sleep(20)
+        }
+        check(cizildi) { "ekran çizilmedi: '$isaret' yok" }
         rule.mainClock.advanceTimeBy(600)
         return rule.onAllNodes(hasClickAction(), useUnmergedTree = false).fetchSemanticsNodes().map { n ->
             val c = n.config
@@ -80,21 +91,21 @@ class RollerTest {
         val xml = File(app.cacheDir, "Koral.musicxml").apply { writeBytes(app.assets.open("isinma-korali.musicxml").use { it.readBytes() }) }
         rule.runOnUiThread { vm.import(Uri.fromFile(xml)) }
         bekle { vm.screen == Screen.Piece && vm.piece?.entry?.isDemo == false }
-        out["Eser"] = dugmeler()
+        out["Eser"] = dugmeler("Dinle")
         rule.runOnUiThread { OrnekVeri.calismaGoster(vm, Mode.SING) }
         bekle { vm.screen == Screen.Practice }
-        out["Söyleme"] = dugmeler()
+        out["Söyleme"] = dugmeler("Bitir")
         rule.runOnUiThread { vm.back() }
         bekle { vm.screen == Screen.Piece }
         rule.runOnUiThread { OrnekVeri.sonucGoster(vm) }
         bekle { vm.screen == Screen.Result }
-        out["Sonuç"] = dugmeler()
+        out["Sonuç"] = dugmeler("Tekrar söyle")
         rule.runOnUiThread { vm.back(); vm.back() }
         bekle { vm.screen == Screen.Library }
-        out["Kitaplık"] = dugmeler()
+        out["Kitaplık"] = dugmeler("Gruptan gelen eseri aç")
         rule.runOnUiThread { vm.ayarlariAc() }
         bekle { vm.screen == Screen.Ayarlar }
-        out["Ayarlar"] = dugmeler()
+        out["Ayarlar"] = dugmeler("Eser hazırlayan benim")
         val f = File("build/roller/android-${if (hazirlayan) "hazirlayan" else "korist"}.txt").apply { parentFile!!.mkdirs() }
         f.writeText(out.entries.joinToString("\n") { (k, v) -> "$k: ${v.joinToString(" | ")}" } + "\n")
         println(f.readText())
