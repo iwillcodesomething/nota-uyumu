@@ -14,3 +14,6 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 8. Gerçek kayıtlardaki yapay hata ekleme kısa birimlere düşmeyebilir; kısa birim yakalaması ayrı ekleme ile ölçülür.
 9. Raporlar Türkçe; Ekrem'e giden ara raporların satır sınırı görev belgesinde yazar (E başına ≤ 6 satır).
 10. Uyum kontrolündeki iddia denetimi, ölçüm olmayan sayıyı (eşik, tanım) `<!-- olcum-disi: neden -->` ister.
+11. Kap yenilenince ölçüm kopyası (`/home/user/g7-olcum`) da kaybolur; kuyruğa Gradle işi eklemeden önce yeniden kur
+    (`git worktree add --detach /home/user/g7-olcum HEAD`, `local.properties` kopyası, `testdata-ozel` bağı). 03.12'de bir
+    dev ölçümü ana kopyada koştu ve gönderim kancasının `jvmTest`'iyle aynı anda çalıştı (kural 2'nin ihlali).
