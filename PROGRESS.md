@@ -71,6 +71,22 @@ notaya bakarak eliyordu. X2.2 kapısı hedef notaya bakmaz: yalnız koristin ken
 yakınlık) göre "bu kare koristin mi?" diye sorar. Emin değilse kare `guvenilir=false` (DEG_YOK_ARKAPLAN) olur, susmuş
 sayılmaz (kırmızıya dönüşmez, R-5), ama hatası gizlenmez: M-X2.4 ve hatalı notada değerlendirilemeyen oranı birlikte izlenir.
 
+## EK3 X2.2 fizibilite (keşif, ölçüt değil; dev, 15–30 parça, 03.12.2026)
+
+Soru: korist karelerinin %99'u kalacak eşikte, korist susarken yabancı karelerin kaçı "koristin" sayılıyor (hedef M-X2.1 ≤ %1)?
+
+| Kare ayırıcı | Konuşma | TV | Farklı melodi | Aynı parti |
+|---|---|---|---|---|
+| WeSpeaker CAM++ gömmesi, 0,5 sn / 1 sn pencere | %85 / %78 | %91 / %89 | %94 / %93 | %98 / %97 |
+| WeSpeaker ResNet34 gömmesi, 0,5 sn / 1 sn pencere | %62 / %33 | %81 / %60 | %93 / %87 | %97 / %95 |
+| Tanıma kaydına göre kare düzeyi (periyodik kareler) | %81 | %97 | %95 | %97 |
+| Yüksek bant (2–5 kHz) harmonikliği (uzaklık) | %97 | %96 | %99 | %99 |
+
+Değerlendirilemedi oranı: bu keşifte kapı uygulanmadı; karar kapısı korist karelerinin %1'ini atacak biçimde kuruldu
+(korist tarafında %1 değerlendirilemez). Sonuç: hiçbiri tek başına hedefe yaklaşmıyor; en iyisi ResNet34 1 sn (konuşma %33).
+Sınır: sentetik yabancı sesler koristle aynı kaynak-süzgeç sentezleyicisinden geliyor; kimlik gömmesi burada gerçekte
+olduğundan kötü görünebilir. Karar gerçek kayıtla verilmeli (X2.5 saha kümesi). Betikler oturum karalamasında, commit edilmedi.
+
 ## İş dağılımı
 
 - Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.
@@ -131,6 +147,10 @@ Bütçe aşımları:
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 
 ## EKREM'İN KARARI GEREKİYOR
+
+- **X2 için gerçek kayıt (karar değil, istek; iş durmaz):** siz susarken arkada TV/konuşma, koroda yanınızdakinin
+  aynı partiyi söylediği 3–4 kısa kayıt ve bir "tanıma" kaydı (4 sn, kendi sesiniz). Sentetik kümede ses imzası
+  (WeSpeaker) yabancı sesi ayıramadı; gerçek seste sınamadan +25–28 MB model eklemeyeceğim.
 
 - (şu an yok) T11 kararı verildi (02.12.2026): şarkı sözü okuma deneysel kalır, uygulamaya bağlanmaz; doğruluk ≥ %95 olursa yeniden değerlendirilir.
 
