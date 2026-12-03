@@ -26,6 +26,18 @@ class KoristDurumu(app: Application) {
     var hazirlayan by mutableStateOf(runCatching { sp.getBoolean(HAZIRLAYAN, false) }.getOrDefault(false))
         private set
 
+    /** EK3 X0: Ayarlar → "Geliştirici yardımı". Açıkken sonuç ekranında "Bu sonuç yanlış" düğmesi görünür. */
+    var gelistiriciYardimi by mutableStateOf(runCatching { sp.getBoolean(GELISTIRICI, false) }.getOrDefault(false))
+        private set
+
+    /** "Bu sonuç yanlış" düğmesi: hazırlayan modunda ya da geliştirici yardımı açıkken. */
+    val hataDugmesiGorunur: Boolean get() = hataDugmesiGorunur(hazirlayan, gelistiriciYardimi)
+
+    fun gelistiriciYardimiAyarla(v: Boolean) {
+        gelistiriciYardimi = v
+        sp.edit().putBoolean(GELISTIRICI, v).apply()
+    }
+
     /** Son çalışma zamanları değişince artar (kitaplık sırası yeniden hesaplanır). */
     var surum by mutableIntStateOf(0)
         private set
@@ -73,6 +85,10 @@ class KoristDurumu(app: Application) {
         private const val PARTI = "parti"
         private const val HAZIRLAYAN = "hazirlayan"
         private const val SON = "son|"
+        private const val GELISTIRICI = "gelistirici"
+
+        /** EK3 X0 görünürlük kuralı (web'de hazırlayan yok: yalnız geliştirici yardımı). */
+        fun hataDugmesiGorunur(hazirlayan: Boolean, gelistiriciYardimi: Boolean): Boolean = hazirlayan || gelistiriciYardimi
         /** Ekrandaki sıra: Soprano 1 … Bas 2, sonra Bilmiyorum. */
         val SECENEKLER: List<String> = PartiTercihi.SECENEKLER + BILMIYORUM
     }

@@ -71,6 +71,18 @@ fun AyarlarScreen(vm: AppViewModel) {
                 }
                 Switch(vm.korist.hazirlayan, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
             }
+            // EK3 X0: "Bu sonuç yanlış" düğmesi (hazırlayan modunda zaten görünür)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .toggleable(vm.korist.gelistiriciYardimi, role = Role.Switch) { vm.korist.gelistiriciYardimiAyarla(it) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.gelistirici_yardimi), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.gelistirici_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                }
+                Switch(vm.korist.gelistiriciYardimi, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
+            }
             SectionLabel(stringResource(R.string.ayar_yardim))
             GruptanAcmaYardimi()
             YardimBaglantisi(vm) // GOREV-6 D4: kurulum ve güncelleme rehberi

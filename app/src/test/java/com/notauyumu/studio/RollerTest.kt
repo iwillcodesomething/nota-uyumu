@@ -39,7 +39,7 @@ class RollerTest {
         val HAZIRLAYAN_YALNIZ = listOf(
             "Eser hazırla", "Fotoğraf çek", "Galeriden", "Ses kaydından parti çıkar", // kitaplık
             "Notayı düzelt", "Paylaş", "Kayıtla eşleştir", "Formu düzelt", "Parti kaydı ekle", // eser
-            "Nota nota ayrıntıyı dışa aktar (CSV)", // sonuç
+            "Nota nota ayrıntıyı dışa aktar (CSV)", "Bu sonuç yanlış", // sonuç (EK3 X0: ya da Ayarlar → Geliştirici yardımı)
         )
 
         /** Düğme adı bu düğme mi: tam ad ya da adın ilk/son parçası (açıklamalı satırlar "Ad Açıklama" diye okunur). */
