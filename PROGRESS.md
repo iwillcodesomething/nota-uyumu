@@ -253,11 +253,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 21:29._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 21:58._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 2, çalışan 1.
 
-- #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): bitti, 22.8 dk
 - #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bitti, 90.4 dk
 - #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 16963), iş yarım kaldı; yeniden eklenmeli
 - #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): bitti, 30.4 dk
@@ -267,11 +266,14 @@ Bekleyen 0, çalışan 1.
 - #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 24.9 dk
 - #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 7.5 dk
 - #15 EK3 X2 külliyatı SURUM 3 (K-045: tv_5, tv_hatali_5, sus_bagirma; başka şarkıcı silinir), dev (diger, ekleyen nota-uyumu): bitti, 8.0 dk
-- #16 EK3 X2 önce (K-045, SURUM 3 külliyat, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (cf18ef7) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #16 EK3 X2 önce (K-045, SURUM 3 külliyat, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (cf18ef7) (diger, ekleyen nota-uyumu): bitti, 29.6 dk
+- #17 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatX2Test SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #18 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatPuanTest SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): bekliyor
+- #19 X4 (A) dev tam: SwiftF0 + bölütleyici, nota F1 ve RPA (duman parçaları dışarıda) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 30.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #15 EK3 X2 külliyatı SURUM 3 (K-045: tv_5, tv_hatali_5, sus_bagirma; başka şarkıcı silinir), dev, 8.0 dk
+- diger: #16 EK3 X2 önce (K-045, SURUM 3 külliyat, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (cf18ef7), 29.6 dk
 
 Bütçe aşımları:
 

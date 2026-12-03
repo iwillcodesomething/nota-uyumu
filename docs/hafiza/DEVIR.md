@@ -51,6 +51,12 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   ajanda (dal `x4-nota-basi`).
 - **Varsayım 4:** X4 için SwiftF0 (MIT, saf Kotlin, APK +0) ana aday; FCPE (+43 MB) yalnız tam ölçümde ≥ 1 puan kazanırsa.
 
+- **X2 kapı uygulamaya bağlandı (birleştirildi, `x2-kapi-baglama`):** `SoyleSonrasiOlcum` + `X2Ayar` (varsayılan YIN,
+  kapı kapalı → davranış bugünküyle aynı). Android "x2" adımı (ses.bin → kareler-x2.bin), web `x2.ts`. Süre (JVM, 60 sn ses):
+  SwiftF0 + kapı tam zincir ~7–8 sn; Node 20 sn sese 6,2 sn → tarayıcıda 60 sn ~18 sn ana iş parçacığında. **Kapı açılmadan
+  önce gerekli:** web'de Worker ya da ilerleme göstergesi; kapının neden olduğu "puan yok" için hoparlör metninden ayrı ileti.
+  Robolectric testleri (soyleVarsayilanAyardaX2AdimiYok, soyleX2AdimiKayittan...) yalnız CI'da.
+
 ## Açık hipotezler
 
 - mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
