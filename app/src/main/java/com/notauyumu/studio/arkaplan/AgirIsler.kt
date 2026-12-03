@@ -244,7 +244,10 @@ object AgirIsler {
             .setAutoCancel(true)
             .setContentIntent(Bildirimler.uygulamayiAc(ctx, 5))
             .build()
-        runCatching { NotificationManagerCompat.from(ctx).notify(Bildirimler.NO_IS_BITTI, b) }
+        // Android 13+: bildirim izni verilmediyse bildirim gösterilmez (iş yine biter, sonuç uygulama açılınca görünür)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        try { NotificationManagerCompat.from(ctx).notify(Bildirimler.NO_IS_BITTI, b) } catch (_: SecurityException) { }
     }
 }
 

@@ -156,7 +156,9 @@ jobs:
         continue-on-error: true
 
       - name: Android lint (erişilebilirlik dahil)
-        run: ./gradlew --no-daemon :app:lintDebug
+        # Hata olursa bütün lint hataları günlüğe yazılır (Gradle yalnız ilkini gösterir)
+        run: |
+          ./gradlew --no-daemon :app:lintDebug || { grep -B1 -A4 ": Error:" app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt; exit 1; }
 
       - name: İmzalı release APK (gizli anahtarlar tanımlıysa)
         env:
