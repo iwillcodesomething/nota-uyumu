@@ -7,7 +7,7 @@ import { sahteMikrofon, soyle, testPaketi } from './yardimci'
 const HAZIRLAYAN_YALNIZ = [
   'Eser hazırla', 'Fotoğraf çek', 'Galeriden', 'Ses kaydından parti çıkar',
   'Notayı düzelt', 'Kayıtla eşleştir', 'Formu düzelt', 'Parti kaydı ekle',
-  'Nota nota ayrıntıyı dışa aktar (CSV)', 'Eser hazırlayan benim',
+  'Nota nota ayrıntıyı dışa aktar (CSV)', 'Eser hazırlayan benim', 'ikiye böl', 'Bölmeyi kaldır',
 ]
 
 async function dugmeler(page: Page): Promise<string[]> {

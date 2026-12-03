@@ -114,6 +114,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val a = korist.acilis(p.score.voices, library.lastLine(p.entry.id))
         a.lineId?.let { lineId = it }
         if (a.sor) partiSorusu = PartiSorusu.YOK
+        else altPartiSecimi = korist.altPartiSecimi(p.score.voices, a)
+    }
+
+    // ---------------------------------------------------------------- EK3 X3: alt partiler (korist)
+
+    /** Korist bir kez alt parti seçimine yönlendiriliyor (kayıtlı partisi bölünmüş, iki alt parti farklı); null: yok. */
+    var altPartiSecimi by mutableStateOf<List<com.notauyumu.core.VoiceLine>?>(null); private set
+
+    /** Alt parti seçildi ([line] null: kapatıldı, soru yine bir daha sorulmaz; seçim bu eserde değişmez). */
+    fun altPartiSecildi(line: com.notauyumu.core.VoiceLine?) {
+        altPartiSecimi = null
+        korist.altPartiSecildi(line?.let { com.notauyumu.core.AltParti.kod(it.name) })
+        line?.let { selectLine(it.id) }
     }
 
     /** Eserde kayıtlı parti yok: seçilen parti bu eser için hatırlanır. */
@@ -344,6 +357,68 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         importAligned(s.uri)
     }
 
+    /** EK3 X3 madde 4: parti kaydı bölünmüş bir partiye benziyor; hazırlayan alt partiyi seçer (öneriyle). */
+    var altPartiKaydiSorusu by mutableStateOf<com.notauyumu.studio.data.Library.AltPartiSorusu?>(null); private set
+
+    fun altPartiKaydiSorusuKapat() { altPartiKaydiSorusu = null }
+
+    /** "Bu kayıt: Tenor 1": seçilen alt partiye eklenir. */
+    fun altPartiKaydiSec(lineId: String) {
+        val s = altPartiKaydiSorusu ?: return
+        altPartiKaydiSorusu = null
+        partiKaydiEkle(s.uri, lineId)
+    }
+
+    // ---------------------------------------------------------------- EK3 X3: alt partiler (hazırlayan)
+
+    /** "Tenoru ikiye böl" penceresi açık (bölünecek parti); null: kapalı. */
+    var altPartiBolAdayi by mutableStateOf<com.notauyumu.core.AltParti.Aday?>(null)
+
+    /** [partName] partisini [yol] ile ikiye böler; eser yeniden yüklenir, açık parti bölündüyse 1. alt partiye geçilir. */
+    fun altPartiBol(partName: String, yol: com.notauyumu.core.AltPartiYolu?) {
+        altPartiBolAdayi = null
+        altPartiDegistir {
+            val (s, tasinan) = library.altPartiBol(it, partName, yol)
+            val adlar = s.lines.filter { l -> l.altParti != null && l.partName == partName }.sortedBy { l -> l.altParti!!.no }.map { l -> l.name }
+            m(R.string.alt_parti_bolundu, partName, adlar.getOrElse(0) { "" }, adlar.getOrElse(1) { "" }) +
+                (tasinan?.let { t -> " " + m(R.string.alt_parti_kayit_tasindi, partName, t) } ?: "")
+        }
+    }
+
+    /** Bölmeyi kaldırır (alt partilerin kaydı yoksa). */
+    fun altPartiBirlestir(grup: com.notauyumu.core.AltParti.Grup) {
+        altPartiDegistir { library.altPartiBirlestir(it, grup.grup); m(R.string.alt_parti_birlestirildi, grup.partName) }
+    }
+
+    private fun altPartiDegistir(is_: (String) -> String) {
+        val p = piece ?: return
+        if (p.entry.isDemo) return
+        silmeyiKesinlestir()
+        viewModelScope.launch {
+            try {
+                val metin = withContext(Dispatchers.IO) { is_(p.entry.id) }
+                val (score, yazili) = withContext(Dispatchers.IO) { library.calinacak(p.entry.id) }
+                entries = library.entries()
+                if (piece === p) {
+                    piece = LoadedPiece(p.entry, score, yazili).also { it.backing = p.backing }
+                    p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
+                    if (score.lines.none { it.id == lineId }) {
+                        val eski = p.score.lines.firstOrNull { it.id == lineId }
+                        val yeni = score.voices.firstOrNull { it.altParti?.eskiId == lineId || it.altParti?.grup == lineId }
+                            ?: eski?.let { e -> score.voices.firstOrNull { it.altParti == null && it.partName == e.partName } }
+                            ?: score.voices.firstOrNull() ?: score.lines.first()
+                        selectLine(yeni.id)
+                    } else hazirla()
+                }
+                message = metin
+            } catch (e: ScoreFormatException) {
+                message = e.message
+            } catch (e: Throwable) {
+                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.alt_parti_bolunemedi)
+            }
+        }
+    }
+
     /** Ek görev 3 §4: bir partinin ayrı kaydı (parti kendiliğinden bulunur, kayıt eserin zamanına oturtulur). */
     fun partiKaydiEkle(uri: Uri, lineId: String? = null, kaliteUyarisi: Boolean = false) {
         val p = piece ?: return
@@ -368,6 +443,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 message = metin
             } catch (e: com.notauyumu.studio.data.Library.PartiKaydiSorusu) {
                 partiKaydiSorusu = e
+            } catch (e: com.notauyumu.studio.data.Library.AltPartiSorusu) {
+                altPartiKaydiSorusu = e
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
             } catch (e: com.notauyumu.studio.data.IceRetHatasi) {
@@ -539,6 +616,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     korist.partiSorulmadi && acilis.lineId == null && score.voices.size > 1 -> PartiSorusu.GENEL
                     else -> null
                 }
+                // EK3 X3: kayıtlı parti bölünmüş bir partiye düştüyse ve alt partiler farklıysa bir kez sorulur
+                altPartiSecimi = if (partiSorusu == null) korist.altPartiSecimi(score.voices, acilis) else null
                 range = 1..score.measures.size
                 kalinanYeriUygula(entry.id, score.measures.size) // EK2 E4
                 screen = Screen.Piece
@@ -793,7 +872,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Görev 5 T1: söylenen parti ve öbür partilerle hedef bilgili perde kararı (analiz hızında). */
     private fun hedefliAkis(score: com.notauyumu.core.Score, line: com.notauyumu.core.VoiceLine) =
-        com.notauyumu.core.HedefliAkis(PracticeEngine.ANALYSIS_RATE, line, score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes })
+        // EK3 X3: kardeş alt partinin ortak notaları arka plan değil (web ile aynı)
+        com.notauyumu.core.HedefliAkis(PracticeEngine.ANALYSIS_RATE, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line))
 
     private fun beginSession(m: Mode, yol: SoyleYolu?) {
         val p = piece ?: return

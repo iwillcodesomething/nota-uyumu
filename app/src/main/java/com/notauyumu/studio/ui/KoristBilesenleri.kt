@@ -54,7 +54,7 @@ fun partiKodAdi(kod: String?): String = stringResource(partiAdiKaynagi(kod))
 
 /** Tek bir seçenek: en az 48 dp, seçim renkle birlikte işaretle de görünür (renge bağlı değil). */
 @Composable
-private fun Secenek(ad: String, secili: Boolean, modifier: Modifier = Modifier, yuvarlak: Boolean = false, onClick: () -> Unit) {
+internal fun Secenek(ad: String, secili: Boolean, modifier: Modifier = Modifier, yuvarlak: Boolean = false, onClick: () -> Unit) {
     val sekil = if (yuvarlak) RoundedCornerShape(24.dp) else MaterialTheme.shapes.small
     Row(
         modifier.heightIn(min = 48.dp).clip(sekil)
