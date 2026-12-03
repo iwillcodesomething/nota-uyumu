@@ -44,6 +44,13 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - CI: AgirIslerTest.partiKaydiSorusu... düşüyor (cevap işi Tamam değil); ileti görünsün diye test günlüğü tam biçim
   (a365137). Olası neden (doğrulanmadı): tutti yapay kayıt, seçilen partiyle eşlemede maliyet > 0,32.
 
+- **X4 araştırması (birleştirildi, 2d7efc1/447c52b; `docs/arastirma/ses-cikarma.md`):** aday tablosu (lisans, boyut, hız)
+  ölçümle. Duman (dev 10 parça, örneklem içi): Basic Pitch zinciri → SwiftF0 + bölütleyici nota F1 %80,55 → %86,23
+  (değ. yok nota %1,96 → %0,20), RPA %56,30 → %95,56 (değ. yok kare %31,84 → %1,34). Hedef ≥ %98 tutmadı; darboğaz nota
+  başı (geç başlayan 33, birleşen tekrarlı 45; perde yanlışı 0/511). Tam dev ölçümü kuyruk #19. Nota başı dedektörü alt
+  ajanda (dal `x4-nota-basi`).
+- **Varsayım 4:** X4 için SwiftF0 (MIT, saf Kotlin, APK +0) ana aday; FCPE (+43 MB) yalnız tam ölçümde ≥ 1 puan kazanırsa.
+
 ## Açık hipotezler
 
 - mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
