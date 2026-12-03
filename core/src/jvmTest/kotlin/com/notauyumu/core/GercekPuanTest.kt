@@ -225,6 +225,25 @@ class GercekPuanTest {
                 .map { it.note }.filter { n -> birimi(n).let { b -> b.all { dogrulanmis(it) } && b.last().endSec - b.first().startSec >= 0.25 } }
             val adaylar = adaylarTum.filterNot { n -> birimi(n).any { unison(it) } } // birimin hiçbir notası arka planla aynı perdede olmamalı
             println("PUAN $ad hata ekleme adayı ${adaylar.size} nota (öbür partiyle aynı perde olduğu için çıkarılan ${adaylarTum.size - adaylar.size})")
+            // Görev 7 Ek 1 §1.2 (E2): kısa birimlere ayrıca hata eklenir (yarım ses, ±200, diyatonik); kontur denetiminin
+            // kısa birimlerde hata yakalaması böyle ölçülür. Ana yakalama ölçütüne katılmaz (karşılaştırılabilirlik).
+            run {
+                val kisaAday = rap.notes.filter { it.kisaBirim && it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) && !unison(it.note) }
+                    .distinctBy { if (it.grup >= 0) -1 - it.grup else it.note.chordGroup }.map { it.note }
+                for ((tad, cent) in listOf("+100" to 100.0, "-100" to -100.0, "+200" to 200.0, "-200" to -200.0)) {
+                    for (g in kisaAday.chunked(6)) {
+                        val y = ses.copyOf()
+                        for (n in g) for (u in birimi(n)) kaydir(y, u.startSec, u.endSec, cent)
+                        val r2 = Scorer.evaluate(line, o.eser.measures, olc(y), ayar.copy(forgiveOctave = false), bas, bit)
+                        for (n in g) {
+                            val nr = r2.notes.firstOrNull { it.note == n } ?: continue
+                            kisaSay[2]++
+                            if (nr.evaluated && nr.accuracy < 0.5) kisaSay[3]++
+                        }
+                    }
+                }
+                println("PUAN $ad G7 kısa birim hata ekleme: ${kisaAday.size} aday birim × 4 tür")
+            }
             for ((tad, cent0) in turler) {
                 val secilen = adaylar.shuffled(rnd).take(minOf(40, adaylar.size))
                 for (g in secilen.chunked(8)) {
@@ -238,7 +257,6 @@ class GercekPuanTest {
                         val nr = r2.notes.firstOrNull { it.note == n } ?: continue
                         hataEklenen[0]++
                         if (!nr.evaluated) { hataEklenen[1]++; continue } // Görev 7: hata eklenen ama değerlendirilemeyen birim
-                        if (nr.kisaBirim && tad != "oktav") { kisaSay[2]++; if (nr.accuracy < 0.5) kisaSay[3]++ }
                         val a = yakalama.getOrPut(tad) { IntArray(4) }
                         a[1]++
                         if (nr.accuracy < 0.5) a[0]++
