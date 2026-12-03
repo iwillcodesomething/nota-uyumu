@@ -100,6 +100,25 @@ enum class NedenKodu {
     DEG_YOK_KISA, DEG_YOK_PLATO, DEG_YOK_BELIRSIZ, DEG_YOK_AYRISMA, DEG_YOK_HIZALAMA, DEG_YOK_ARKAPLAN;
 
     val degerlendirildi: Boolean get() = !name.startsWith("DEG_YOK")
+
+    /**
+     * Koriste gösterilecek sade açıklamanın anahtarı (Android strings.xml `neden_*`, web metinler.ts `neden.*`); yalnız
+     * değerlendirilemeyen kodlar için. Aynı anlamdaki kodlar tek açıklamada birleşir.
+     */
+    val aciklamaAnahtari: String? get() = when (this) {
+        DEG_YOK_KISA -> "kisa"
+        DEG_YOK_PLATO, DEG_YOK_BELIRSIZ, DEG_YOK_AYRISMA -> "belirsiz"
+        DEG_YOK_HIZALAMA -> "hizalama"
+        DEG_YOK_ARKAPLAN -> "arkaplan"
+        else -> null
+    }
+
+    companion object {
+        /** Değerlendirilemeyen birimlerin açıklama anahtarına göre sayısı (birim başına bir; en sık önce). */
+        fun degerlendirilemeyenOzeti(notlar: List<NoteResult>): List<Pair<String, Int>> =
+            notlar.distinctBy { if (it.grup >= 0) -1 - it.grup else it.note.chordGroup }.mapNotNull { it.neden?.aciklamaAnahtari }
+                .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key to it.value }
+    }
 }
 
 data class NoteResult(

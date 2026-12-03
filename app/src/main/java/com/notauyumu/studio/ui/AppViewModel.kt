@@ -894,9 +894,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val r = report ?: return
         val p = piece ?: return
         val csv = buildString {
-            appendLine("sira,olcu,nota,degerlendirildi,puan,ortalama_cent")
+            appendLine("sira,olcu,nota,degerlendirildi,puan,ortalama_cent,merkez_cent,neden,kontur")
             r.notes.forEachIndexed { i, n ->
-                appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""}")
+                // Görev 7 Ek 1 §1.4: neden kodu ve kısa birimler "kontur" etiketiyle
+                appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""},${n.medyanSapma?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""},${n.neden?.name ?: ""},${if (n.kisaBirim) "kontur" else ""}")
             }
             appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"} ${sonOktavKarari ?: ""}")
         }

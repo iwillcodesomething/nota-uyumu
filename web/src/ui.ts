@@ -35,6 +35,8 @@ interface Rapor {
   /** GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce. */
   zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number }>
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
+  /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri [anahtar, sayı]. */
+  nedenler?: Array<[string, number]>
   degerlendirilenOlcuOrani?: number; kayitKontrolOnerilir?: boolean
 }
 
@@ -982,6 +984,7 @@ function sonucEkrani() {
     ${egilimMetni ? `<div class="not-kutusu" id="egilim">${esc(egilimMetni)}</div>` : ''}
     ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
     ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
+    ${r.nedenler && r.nedenler.length ? `<div class="not-kutusu" id="nedenler">${esc(S.nedenOzet(r.nedenler))}</div>` : ''}
     ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">${S.azDuyuldu(Math.round(r.sesliOran * 100))}</div>` : ''}
     <h2 class="ara">${S.olculer}</h2>

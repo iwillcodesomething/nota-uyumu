@@ -58,4 +58,15 @@ class KonturNedenTest {
         // F-c kapalı: kontur kodu yok, birim eski yolla (ses oranı düşük olduğu için puanı düşer)
         assertTrue(r.neden?.name?.startsWith("KONTUR") != true, "${r.neden}")
     }
+
+    @Test fun degerlendirilemeyenOzetiAnahtarlariSayar() {
+        val n = notalar[0]
+        val r = listOf(
+            NoteResult(n, 0.0, null, 0.0, evaluated = false, neden = NedenKodu.DEG_YOK_KISA),
+            NoteResult(notalar[1], 0.0, null, 0.0, evaluated = false, neden = NedenKodu.DEG_YOK_PLATO),
+            NoteResult(notalar[2], 0.0, null, 0.0, evaluated = false, neden = NedenKodu.DEG_YOK_AYRISMA),
+        )
+        assertEquals(listOf("belirsiz" to 2, "kisa" to 1), NedenKodu.degerlendirilemeyenOzeti(r))
+        assertEquals(null, NedenKodu.DOGRU.aciklamaAnahtari)
+    }
 }

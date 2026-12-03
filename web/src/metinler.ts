@@ -328,6 +328,10 @@ export const M = {
     temizOlcu: (toplam: number, temiz: number) => `${toplam} ölçünün ${temiz} tanesinde perde yerindeydi.`,
     enIyi: 'Bu partideki en iyi sonucun.',
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
+    /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (Android strings.xml neden_* ile aynı metin). */
+    nedenOzet: (n: Array<[string, number]>) => 'Değerlendirmediğim notalar: ' + n.map(([k, s]) =>
+      k === 'kisa' ? `${s} nota çok kısaydı` : k === 'belirsiz' ? `${s} notada perdeni güvenle ölçemedim`
+        : k === 'hizalama' ? `${s} notada kayıt notaya tam oturmadı` : `${s} notada başka sesler duyuldu`).join(', ') + '.',
     kismen: (disarida: number, icerde: number) =>
       `Arka planda başka sesler duyulduğu için notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.`,
     olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.`,

@@ -486,4 +486,10 @@
     <string name="ayar_surum">Sürüm %1$s</string>
     <string name="lisanslar_yenilikler">Lisanslar, yenilikler, sorun bildir</string>
 
+    <!-- Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (korist) -->
+    <string name="neden_ozet_bas">Değerlendirmediğim notalar: %1$s.</string>
+    <string name="neden_kisa">%1$d nota çok kısaydı</string>
+    <string name="neden_belirsiz">%1$d notada perdeni güvenle ölçemedim</string>
+    <string name="neden_hizalama">%1$d notada kayıt notaya tam oturmadı</string>
+    <string name="neden_arkaplan">%1$d notada başka sesler duyuldu</string>
 </resources>
