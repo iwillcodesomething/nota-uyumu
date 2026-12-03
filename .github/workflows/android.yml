@@ -127,6 +127,11 @@ jobs:
       - name: Debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
+      # EK3 X0/X1: Android birim testlerinin hepsi (Robolectric). Yerel kapta Maven Central 429 verdiğinde bu testlerin
+      # tek doğrulama yeri burası; önceden yalnız ekranlar.yml iki sınıfı koşturuyordu.
+      - name: Android birim testleri (Robolectric, hepsi)
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
       - name: Android lint (erişilebilirlik dahil)
         run: ./gradlew --no-daemon :app:lintDebug
 
