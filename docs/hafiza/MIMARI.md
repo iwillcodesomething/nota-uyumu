@@ -4,7 +4,7 @@
   - `commonMain`: puanlama (`Scoring.kt`: birimler, merkez perde, neden kodları, kontur), perde ölçümü (`Yin.kt`,
     `HedefliOlcer.kt`, `PitchTracker.kt`), oktav kararı (`OktavKarari.kt`), oturum sesi (`ZamanliSes.kt`), yavaşlatma
     (`TimeStretch.kt`, WSOLA), form (`Form.kt`, `FormDuzenleyici.kt`), sentez, paket biçimi (`paket/`), eşliksiz söyleme,
-    gecikme ölçümü, parti tercihi.
+    gecikme ölçümü, parti tercihi, hata paketi (`hata/HataPaketi.kt`, EK3 X0).
   - `jvmMain` (Android + testler): MusicXML okuma, OMR (`omr/`, homr ONNX), hizalama ve kayıt analizi (`align/`:
     `ScoreAligner`, `KayitAnalizi` parti varlığı), çözümleme (`transcribe/`: Basic Pitch, `OktavKanitlayici`).
   - `jsMain/web`: web için dışa açılan çekirdek (`WebCore.kt`).
@@ -117,3 +117,21 @@ kaçarsa `son_cokme.txt` yazılır ve sonraki açılışta sorulur. Uygulama her
 | `IceKulliyatTest`, `IceMesajlariTest` | Android: külliyat, tuhaf Intent'ler, kod → metin | `:app:testDebugUnitTest` |
 | `IceIntentTest` | külliyatın her girdisi VIEW ve SEND Intent'iyle; tuhaf Intent'ler etkinliği düşürmez | yalnız CI emülatörü |
 | `ice.spec.ts` | web: kod kapsamı, külliyat, 1 GB, Ayrıntılar | Playwright |
+
+
+### "Bu sonuç yanlış" hata paketi (EK3 X0)
+
+Sahadaki yanlış sonuçları ölçüme çevirmek için. Biçim: `docs/HATA-PAKETI.md`.
+
+| Parça | Yer |
+|---|---|
+| Şema, ZIP (sıkıştırmasız), WAV yazıcı/okuyucu | `core/src/commonMain/.../hata/HataPaketi.kt` (`HataBilgisi`, `HataAnalizi`, `Zip`); JVM ve JS aynı kod |
+| Web'e açılış | `WebCore.kt`: `Calisma.hataPaketi(bilgiJson, bitisAni, kayit, hiz, baslangicSn)`, `hataDosyaAdi` |
+| Android | `AppViewModel.hataPaketiKur` / `hataPaketiPaylas` (son oturum `hataIcinSakla`; ses `PracticeEngine.sesKaydi`, yalnız düğme görünürken tutulur), `HataBildir.kt` (düğme ve pencere), `KoristDurumu.gelistiriciYardimi` |
+| Web | `web/src/hata-paketi.ts` (pencere, paylaşım ya da indirme), `ses.ts` `Oturum.kayit()` (22,05 kHz; yalnız geliştirici yardımı açıkken), Ayarlar anahtarı `nu-gelistirici` |
+| Saha klasörü | `scripts/hata_paketi_ac.sh` → `testdata-ozel/saha/<paket>/` ve `liste.json` (git dışı) |
+| Gerileme tabanı | `core` jvmTest `SahaPaketiTest` → `core/build/saha/saha-tablosu.tsv` (klasör yoksa atlanır) |
+| Testler | `HataPaketiTest` (commonTest: JVM + JS), `app` `HataPaketiTest` (Robolectric), `web/tests/hata-paketi.spec.ts` |
+
+Görünürlük: Android'de "Eser hazırlayan benim" ya da Ayarlar → "Geliştirici yardımı"; web'de yalnız "Geliştirici yardımı"
+(web'de hazırlayan rolü yok). Ses yalnız "Ham kaydı ekle" işaretlenirse pakete girer. Ağ çağrısı yok (R-1).
