@@ -18,18 +18,42 @@ APK_URL=${HOMR_APK_URL:-https://github.com/iwillcodesomething/nota-uyumu/release
 DEST="$(dirname "$0")/../app/src/main/assets/homr"
 TMP=$(mktemp -d)
 mkdir -p "$DEST"
+# G7 §4.5: kodlayıcı (ConvNeXt, 52,9 MB fp32) MatMul ağırlıkları 8 bite nicemlenir (ONNX Runtime dinamik nicemleme,
+# kod çözücü zaten öyle: 47,4 MB int8). Sonuç 17,1 MB; çıktı belirlenimci, SHA-256 ile doğrulanır. Gerekçe ve OMR
+# doğruluk ölçümü: docs/KARARLAR.md K-031. HOMR_NICEMLE=0: özgün fp32 kodlayıcı (modeller-surum.yml kalıcı sürüm için).
+NICEMLE=${HOMR_NICEMLE:-1}
+ENC_FP32_SHA=ab4135c1ad65883bf9a63f19cb600911d69f3ef5e8cb9deaccfa562b326db38c
+ENC_INT8_SHA=57bfb1e252f654cbcaf6a76504eb083ab3171ac152645c26be800b5fc6fea2b9
+DEC_SHA=c6075364b02bd2cc7b47e428d518fa5c5e84412ae62bf38542ea4e567afbed47
+if [ "$NICEMLE" = "1" ]; then ENC_SHA=$ENC_INT8_SHA; else ENC_SHA=$ENC_FP32_SHA; fi
 
 dogrula() {
   cat > "$TMP/sums2" <<SUMS
-ab4135c1ad65883bf9a63f19cb600911d69f3ef5e8cb9deaccfa562b326db38c  $DEST/encoder.onnx
-c6075364b02bd2cc7b47e428d518fa5c5e84412ae62bf38542ea4e567afbed47  $DEST/decoder.onnx
+$ENC_SHA  $DEST/encoder.onnx
+$DEC_SHA  $DEST/decoder.onnx
 SUMS
   sha256sum -c "$TMP/sums2"
+}
+
+# İndirilen özgün (fp32) kodlayıcıyı doğrular, istenirse nicemler (sürümleri sabit; çıktı SHA-256 ile doğrulanır)
+nicemle() {
+  echo "$ENC_FP32_SHA  $DEST/encoder.onnx" | sha256sum -c -
+  if [ "$NICEMLE" = "1" ]; then
+    python3 -m venv "$TMP/venv"
+    "$TMP/venv/bin/pip" install -q onnx==1.23.2 onnxruntime==1.32.0
+    "$TMP/venv/bin/python" "$(dirname "$0")/homr_nicemle.py" "$DEST/encoder.onnx" "$TMP/encoder-int8.onnx"
+    mv "$TMP/encoder-int8.onnx" "$DEST/encoder.onnx"
+  fi
 }
 
 if [ -f "$DEST/encoder.onnx" ] && [ -f "$DEST/decoder.onnx" ] && dogrula >/dev/null 2>&1; then
   echo "homr modelleri zaten yerinde ve doğrulandı."
   rm -rf "$TMP"; exit 0
+fi
+
+# Özgün modeller zaten yerindeyse (önceki sürümün yerel kopyası) indirmeden nicemle
+if [ "$NICEMLE" = "1" ] && [ -f "$DEST/decoder.onnx" ] && echo "$ENC_FP32_SHA  $DEST/encoder.onnx" | sha256sum -c - >/dev/null 2>&1; then
+  nicemle && dogrula && rm -rf "$TMP" && exit 0
 fi
 
 if [ "$SURUM_URL" != "yok" ] && curl -fsSL -o "$DEST/encoder.onnx" "$SURUM_URL/encoder.onnx" && curl -fsSL -o "$DEST/decoder.onnx" "$SURUM_URL/decoder.onnx"; then
@@ -49,6 +73,7 @@ else
   mv "$TMP/apk/assets/homr/encoder.onnx" "$DEST/encoder.onnx"
   mv "$TMP/apk/assets/homr/decoder.onnx" "$DEST/decoder.onnx"
 fi
+nicemle
 dogrula
 rm -rf "$TMP"
 ls -la "$DEST"

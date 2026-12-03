@@ -16,10 +16,11 @@ android {
         targetSdk = 35
         versionCode = 300
         versionName = "3.0.0"
-        // Yalnızca telefon işlemcileri (ONNX Runtime yerel kitaplıkları APK boyutunu büyütür)
+        // G7 §4.5: yalnız 64 bit ARM (S25+ ve 2019 sonrası bütün orta sınıf Android telefonlar arm64-v8a). 32 bit
+        // armeabi-v7a çıkarıldı: ONNX Runtime'ın 32 bit kitaplığı 13 MB tutuyordu. Dağıtım tek APK'dır.
+        // Emülatör (x86_64) için ayrı derleme: -Pemulator (CI cihaz-testi.yml; dağıtılmaz).
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-            // Emülatör testleri için (-Pemulator)
+            abiFilters += listOf("arm64-v8a")
             if (project.hasProperty("emulator")) abiFilters += "x86_64"
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

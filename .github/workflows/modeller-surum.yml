@@ -24,7 +24,7 @@ jobs:
       - name: Modelleri al ve doğrula
         if: steps.var.outputs.var == '0'
         run: |
-          HOMR_SURUM_URL=yok ./scripts/homr_modelleri.sh
+          HOMR_SURUM_URL=yok HOMR_NICEMLE=0 ./scripts/homr_modelleri.sh
           cp app/src/main/assets/homr/encoder.onnx app/src/main/assets/homr/decoder.onnx .
           sha256sum encoder.onnx decoder.onnx
       - name: Sürümü oluştur
