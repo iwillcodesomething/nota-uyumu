@@ -75,15 +75,17 @@ data class PracticePrefs(
  * Eser kitaplığı: içe aktarılan dosyalar uygulamanın kendi klasörüne kopyalanır,
  * özet bilgiler ve en iyi skorlar SharedPreferences'ta JSON olarak tutulur.
  */
-class Library(private val context: Context) {
+class Library(private val context: Context, private val surec: String = SUREC) {
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val dir = File(context.filesDir, "scores").apply { mkdirs() }
 
     // GOREV-6 D5: veri biçimi sürümü; v2.x verisi v3'e taşınır, okunamayan liste açılışı çökertmez
-    init { runCatching { VeriTasima.tasi(prefs) } }
+    init { runCatching { VeriTasima.tasi(prefs) }; runCatching { copuTemizle() } }
 
     companion object {
         const val DEMO_ID = "demo-isinma-korali"
+        /** EK3 X1: bu sürecin kimliği; çöpte başka (ölmüş) süreçten kalan silmeler açılışta kesinleşir. */
+        val SUREC: String = UUID.randomUUID().toString().take(8)
         /** Nota + kayıt eşleştirmesiyle oluşturulan eserlerin kaynak etiketi. */
         /** Eser dosyasına yazılan kaynak işareti (eşleşmiş eser bununla tanınır); arayüz metni değil, veri. strings.xml dışında kalır. */
         const val ALIGNED_LABEL = "Nota + kayıt"
@@ -207,7 +209,82 @@ class Library(private val context: Context) {
 
     fun hasPartRecordings(id: String) = runCatching { load(id) }.getOrNull()?.lines?.any { partiDosyasi(id, it.id).exists() } == true
 
+    /** Eserin bütün parti kayıtlarını ve eksenini hemen, kalıcı siler (form değişince, eser silinince). Geri alınabilir silme: [kayitlariCopeTasi]. */
     fun deletePartRecordings(id: String) { runCatching { load(id) }.getOrNull()?.lines?.forEach { partiDosyasi(id, it.id).delete() }; eksenDosyasi(id).delete() }
+
+    /** Kaydı olan partilerin id'leri (eserdeki sırayla). */
+    fun partiKayitlari(id: String, lines: List<VoiceLine>? = null): List<String> =
+        (lines ?: runCatching { load(id) }.getOrNull()?.lines).orEmpty().filter { partiDosyasi(id, it.id).exists() }.map { it.id }
+
+    // ---------------------------------------------------------------- EK3 X1: geri alınabilir silme (çöp)
+
+    /**
+     * Çöpe taşınmış bir silme: dosyalar `scores/cop/<eser>/<islem>/` altında bekler. [geriAl] geri taşır, [kesinlestir]
+     * kalıcı siler. [partiler]: taşınan parti kayıtları; [eksen]: eksen dosyası da taşındı mı (son kayıt da silindiyse).
+     */
+    class CopIslemi internal constructor(val eserId: String, val klasor: File, val partiler: List<String>, val eksen: Boolean)
+
+    private val copKoku get() = File(dir, "cop")
+
+    /**
+     * [lineIds]'in kayıtlarını eserin çöp klasörüne taşır (her dosya tek, atomik `rename`). Dosya bu sırada silinmez.
+     * Eserde başka parti kaydı kalmıyorsa eksen dosyası da (en son) taşınır: eser notanın kendi zamanına döner. Başka
+     * kayıt kalıyorsa eksen kalır. Taşınacak kayıt yoksa null.
+     */
+    fun kayitlariCopeTasi(id: String, lineIds: List<String>): CopIslemi? {
+        val lines = runCatching { load(id) }.getOrNull()?.lines ?: return null
+        val tasinacak = lineIds.distinct().filter { l -> lines.any { it.id == l } && partiDosyasi(id, l).exists() }
+        if (tasinacak.isEmpty()) return null
+        val klasor = File(copKoku, "${dosyaAdi(id)}/$surec-${UUID.randomUUID()}").apply { mkdirs() }
+        val tasinan = ArrayList<String>()
+        for (l in tasinacak) {
+            val f = partiDosyasi(id, l)
+            if (f.renameTo(File(klasor, f.name))) tasinan += l
+        }
+        // Parti kayıtları önce, eksen en son: arada süreç ölürse eksensiz kayıt kalmaz (kayıtsız eksen açılışta temizlenir)
+        val eksen = tasinan.isNotEmpty() && partiKayitlari(id, lines).isEmpty() && eksenDosyasi(id).let { e -> e.exists() && e.renameTo(File(klasor, e.name)) }
+        if (tasinan.isEmpty()) { klasor.deleteRecursively(); return null }
+        return CopIslemi(id, klasor, tasinan, eksen)
+    }
+
+    /**
+     * Çöpteki dosyaları yerine geri taşır. Önce eksen, sonra parti kayıtları (arada süreç ölürse kayıtsız eksen kalır,
+     * açılışta temizlenir). Bu arada aynı yere yeni bir dosya yazıldıysa yenisi korunur. Geri gelen kayıt sayısı döner.
+     */
+    fun geriAl(islem: CopIslemi): Int {
+        val id = islem.eserId
+        if (islem.eksen) File(islem.klasor, eksenDosyasi(id).name).let { f -> if (f.exists() && !eksenDosyasi(id).exists()) f.renameTo(eksenDosyasi(id)) }
+        var n = 0
+        for (l in islem.partiler) {
+            val hedef = partiDosyasi(id, l)
+            val f = File(islem.klasor, hedef.name)
+            if (f.exists() && !hedef.exists() && f.renameTo(hedef)) n++
+        }
+        islem.klasor.deleteRecursively()
+        return n
+    }
+
+    /** Geri alma süresi bitti: çöpteki dosyalar kalıcı silinir. */
+    fun kesinlestir(islem: CopIslemi) { islem.klasor.deleteRecursively(); islem.klasor.parentFile?.delete() }
+
+    /**
+     * Açılışta: ölmüş bir sürecin çöpte bıraktığı silmeler kalıcı silinir (kullanıcı onaylamıştı; geri alma süresi süreçle
+     * bitti) ve parti kaydı kalmamış eserin eksen dosyası kaldırılır. Bu süreçte açılmış çöp klasörlerine dokunulmaz (aynı
+     * süreçte ikinci bir Library örneği bekleyen geri almayı bozmasın).
+     */
+    private fun copuTemizle() {
+        copKoku.listFiles()?.forEach { eser ->
+            eser.listFiles()?.filter { !it.name.startsWith("$surec-") }?.forEach { it.deleteRecursively() }
+            eser.delete() // boşsa
+        }
+        val adlar = dir.list()?.toSet() ?: return
+        adlar.filter { it.endsWith(".eksen.json") }.forEach { e ->
+            val id = e.removeSuffix(".eksen.json")
+            if (adlar.none { it.startsWith("$id.parti-") && it.endsWith(".pcm") }) File(dir, e).delete()
+        }
+    }
+
+    private fun dosyaAdi(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
 
     /**
      * EK2 E2 §4: parti kaydı tek parti olarak kesinleşmedi; uygulama reddetmez, sorar. [parti]: en olası parti (null:

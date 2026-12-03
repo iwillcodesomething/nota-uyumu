@@ -232,7 +232,7 @@ fun PieceScreen(vm: AppViewModel) {
                     )
                 }
             }
-            if (hazirlayan && partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text(stringResource(R.string.parti_kayitlarini_kaldir)) }
+            if (hazirlayan && partiVar) PartiKaydiSilmeDugmeleri(vm) // EK3 X1: her kaydın kendi düğmesi, toplu silme ayrı
             SectionLabel(stringResource(R.string.bolum_partin))
             // Görev 6 D2: parti kartları yerine kompakt seçici; seçili partinin aralığı ve en iyi sonucu tek satırda
             KompaktPartiSecici(score.voices, vm.lineId) { vm.selectLine(it) }

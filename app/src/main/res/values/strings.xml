@@ -84,7 +84,20 @@
     <string name="parti_kaydi_ekle">Parti kaydı ekle</string>
     <string name="parti_kaydi_var">Bu eserde ayrı parti kayıtları var: dinlerken her parti kendi kaydından çalar. Başka bir partinin kaydını da ekleyebilirsin.</string>
     <string name="parti_kaydi_aciklama">Bir partinin ayrı kaydını seç (ör. yalnız Bas). Uygulama hangi parti olduğunu bulur; dinlerken o parti gerçek kayıttan çalar. İlk kayıt kendi hızında çalar, eser onun temposunu izler.</string>
-    <string name="parti_kayitlarini_kaldir">Parti kayıtlarını kaldır</string>
+    <!-- EK3 X1: her kaydın kendi silme düğmesi; toplu silme ayrı ve adıyla -->
+    <string name="parti_kaydini_kaldir">%1$s kaydını kaldır</string>
+    <plurals name="butun_kayitlari_kaldir">
+        <item quantity="one">Bu eserin bütün kayıtlarını kaldır (%d kayıt)</item>
+        <item quantity="other">Bu eserin bütün kayıtlarını kaldır (%d kayıt)</item>
+    </plurals>
+    <string name="parti_kaydi_sil_baslik">%1$s kaydı kaldırılsın mı?</string>
+    <string name="parti_kaydi_sil_metni">Yalnız %1$s partisinin kaydı kaldırılır. Öbür partilerin kayıtları ve koristlerin sonuçları olduğu gibi kalır. Kaldırdıktan sonra 10 saniye içinde geri alabilirsin.</string>
+    <string name="butun_kayit_sil_baslik">Bütün parti kayıtları kaldırılsın mı?</string>
+    <plurals name="butun_kayit_sil_metni">
+        <item quantity="one">Bu eserin %d parti kaydı kaldırılır ve eser notanın kendi temposuna döner. Koristlerin sonuçları olduğu gibi kalır. Kaldırdıktan sonra 10 saniye içinde geri alabilirsin.</item>
+        <item quantity="other">Bu eserin %d parti kaydının hepsi kaldırılır ve eser notanın kendi temposuna döner. Koristlerin sonuçları olduğu gibi kalır. Kaldırdıktan sonra 10 saniye içinde geri alabilirsin.</item>
+    </plurals>
+    <string name="kaldir">Kaldır</string>
     <string name="bolum_partin">Partin</string>
     <string name="bolum_calisma">Çalışma</string>
     <string name="bolum_ses">Ses</string>
@@ -306,7 +319,12 @@
     <string name="nota_okunamadi">Nota okunamadı: %1$s</string>
     <string name="kayit_cozumlenemedi">Kayıt çözümlenemedi: %1$s</string>
     <string name="parti_kaydi_eklenemedi">Parti kaydı eklenemedi: %1$s</string>
-    <string name="parti_kayitlari_kaldirildi">Parti kayıtları kaldırıldı.</string>
+    <string name="parti_kaydi_kaldirildi">%1$s kaydı kaldırıldı.</string>
+    <plurals name="kayit_kaldirildi">
+        <item quantity="one">%d kayıt kaldırıldı.</item>
+        <item quantity="other">%d kayıt kaldırıldı.</item>
+    </plurals>
+    <string name="kayit_geri_alindi">Kayıt geri alındı.</string>
     <string name="kayit_eklenemedi">Kayıt eklenemedi: %1$s</string>
     <string name="eslestirme_yapilamadi">Eşleştirme yapılamadı: %1$s</string>
     <string name="dosya_acilamadi">Dosya açılamadı. Dosyayı yeniden indirip tekrar dene.</string>

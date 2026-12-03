@@ -45,6 +45,7 @@ fun App(vm: AppViewModel) {
             vm.message = null
         }
     }
+    GeriAlmaSnackbar(vm, snackbar) // EK3 X1: silmeden sonra 10 sn "Geri al"
     vm.acikAyrinti?.let { ayrinti ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { vm.acikAyrinti = null },

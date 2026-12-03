@@ -104,6 +104,44 @@ export function bildir(mesaj: string, ayrinti?: string) {
   bildirimZaman = window.setTimeout(() => b.classList.remove('goster'), 4500 + mesaj.split(/\s+/).length * 300 + (ayrinti ? 6000 : 0))
 }
 
+/** EK3 X1: silmeden sonra "Geri al" bu kadar süre görünür. */
+export const GERI_ALMA_MS = 10_000
+
+/**
+ * EK3 X1: iletinin yanında [GERI_ALMA_MS] boyunca "Geri al" düğmesi. Süre dolunca ya da başka bir ileti gelince düğme
+ * kalkar; geri alma bir kez çalışır.
+ */
+function geriAlinabilirBildir(mesaj: string, geriAl: () => Promise<void>) {
+  bildir(mesaj)
+  const b = document.getElementById('bildirim')!
+  const d = document.createElement('button')
+  d.type = 'button'; d.id = 'geri-al'; d.className = 'dugme yalin'; d.textContent = M.eser.geriAl
+  let bitti = false
+  d.addEventListener('click', () => {
+    if (bitti) return
+    bitti = true; clearTimeout(bildirimZaman); d.remove(); b.classList.remove('goster')
+    void geriAl()
+  })
+  b.append(d)
+  clearTimeout(bildirimZaman)
+  bildirimZaman = window.setTimeout(() => { bitti = true; d.remove(); b.classList.remove('goster') }, GERI_ALMA_MS)
+}
+
+/**
+ * EK3 X1: "Eseri bu cihazdan sil". Eser kaydı hemen silinir (sekme bu arada kapanırsa silme tamamdır, yarım durum
+ * kalmaz) ve bellekte tutulur; "Geri al" aynı kaydı (parti kayıtları dahil) geri yazar. En iyi sonuçlar ve son seçilen
+ * parti (kv deposu) hiç silinmez: eser geri alınınca ya da yeniden eklenince ilerleme yerindedir.
+ */
+async function eserSilGeriAlinir(kayit: db.EserKaydi) {
+  await db.eserSil(kayit.id); secim = null
+  await kitaplik()
+  geriAlinabilirBildir(M.eser.silindi, async () => {
+    await db.eserKaydet(kayit)
+    if (document.body.dataset.ekran === 'kitaplik') await kitaplik()
+    bildir(M.eser.geriAlindi)
+  })
+}
+
 /** Odaktaki denetimin yeniden çizimden sonra bulunabilmesi için seçicisi. */
 function odakSecicisi(): string | null {
   const el = document.activeElement as HTMLElement | null
@@ -589,7 +627,7 @@ async function eserEkrani() {
   on('#geri', 'click', () => { secim = null; void kitaplik() })
   on('#sil', 'click', async () => {
     if (!confirm(E.silOnay(o.baslik))) return
-    await db.eserSil(s.eser.id); secim = null; bildir(E.silindi); await kitaplik()
+    await eserSilGeriAlinir(s.eser)
   })
   const partiSec = (id: string) => { s.parti = id; void db.yaz('son-parti|' + s.eser.id, s.parti); void eserEkrani() }
   const partiDugmeleri = [...app().querySelectorAll<HTMLButtonElement>('.ses-sec')]

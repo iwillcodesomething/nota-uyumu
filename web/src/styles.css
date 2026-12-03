@@ -94,6 +94,8 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 #bildirim.goster { opacity: 1; transform: translate(-50%, 0); }
 /* EK2 E1: dosya reddinin teknik ayrıntısı (kapalı); yalnız bu bölüm dokunulabilir */
 #bildirim.goster details { pointer-events: auto; margin-top: var(--b1); }
+/* EK3 X1: silmeden sonra "Geri al" (ileti koyu zeminde; düğme metin rengini zeminden alır) */
+#bildirim #geri-al { pointer-events: auto; color: var(--zemin); text-decoration: underline; min-height: 44px; margin-left: var(--b2); padding: 0 var(--b1); font: inherit; font-weight: 600; }
 #bildirim pre { white-space: pre-wrap; word-break: break-word; font: inherit; margin: var(--b1) 0 0; opacity: .85; }
 dialog { background: var(--yuzey); color: var(--metin); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); max-width: min(92vw, 560px); }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }

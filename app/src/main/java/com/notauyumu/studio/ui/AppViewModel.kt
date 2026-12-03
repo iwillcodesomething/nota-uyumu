@@ -375,6 +375,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun partiKaydiEkle(uri: Uri, lineId: String? = null, kaliteUyarisi: Boolean = false) {
         val p = piece ?: return
         if (importProgress != null) return
+        silmeyiKesinlestir() // EK3 X1: bekleyen silme yeni kaydın üstüne geri gelmesin
         importTitle = m(R.string.baslik_parti_kaydi_ekleniyor)
         importProgress = 0f to m(R.string.asama_basliyor)
         viewModelScope.launch {
@@ -406,15 +407,67 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun partiKayitlariniSil() {
+    // ---------------------------------------------------------------- EK3 X1: parti kaydı silme ve geri alma
+
+    /** Silinen kayıtlar çöpte bekliyor; [metin] Snackbar'da "Geri al" ile gösterilir. */
+    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi) {
+        companion object { const val SURE_MS = 10_000L }
+    }
+
+    var geriAlma by mutableStateOf<GeriAlma?>(null); private set
+    private var geriAlmaZamanlayici: kotlinx.coroutines.Job? = null
+
+    /** Açık eserde kaydı olan partiler (id → ad), eserdeki sırayla. */
+    fun kayitliPartiler(): List<Pair<String, String>> {
+        val p = piece ?: return emptyList()
+        val adlar = p.yazili.lines.associate { it.id to it.name }
+        return library.partiKayitlari(p.entry.id, p.yazili.lines).map { it to (adlar[it] ?: it) }
+    }
+
+    /** Yalnız [lineId] partisinin kaydı kaldırılır; öbür partilerin kayıtları ve eksen kalır. */
+    fun partiKaydiniSil(lineId: String) {
+        val ad = piece?.yazili?.lines?.firstOrNull { it.id == lineId }?.name ?: return
+        kayitlariSil(listOf(lineId)) { m(R.string.parti_kaydi_kaldirildi, ad) }
+    }
+
+    /** Eserin bütün parti kayıtları (açıkça adlandırılmış toplu silme). */
+    fun butunPartiKayitlariniSil() {
+        val ids = kayitliPartiler().map { it.first }
+        kayitlariSil(ids) { n -> getApplication<Application>().resources.getQuantityString(R.plurals.kayit_kaldirildi, n, n) }
+    }
+
+    private fun kayitlariSil(lineIds: List<String>, metin: (Int) -> String) {
         val p = piece ?: return
-        library.deletePartRecordings(p.entry.id)
+        silmeyiKesinlestir()
+        val islem = library.kayitlariCopeTasi(p.entry.id, lineIds) ?: return
+        parcaKayitlariniYenile()
+        geriAlma = GeriAlma(metin(islem.partiler.size), islem)
+        geriAlmaZamanlayici = viewModelScope.launch { kotlinx.coroutines.delay(GeriAlma.SURE_MS); silmeyiKesinlestir() }
+    }
+
+    /** Snackbar'daki "Geri al": çöpteki kayıtlar (ve gerekirse eksen) yerine döner. */
+    fun silmeyiGeriAl() {
+        val g = geriAlma ?: return
+        geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
+        library.geriAl(g.islem)
+        if (piece?.entry?.id == g.islem.eserId) parcaKayitlariniYenile() else partiKayitSurumu++
+        message = m(R.string.kayit_geri_alindi)
+    }
+
+    /** Geri alma süresi bitti (ya da yeni bir silme, kayıt ekleme başladı): çöpteki dosyalar kalıcı silinir. */
+    fun silmeyiKesinlestir() {
+        val g = geriAlma ?: return
+        geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
+        library.kesinlestir(g.islem)
+    }
+
+    private fun parcaKayitlariniYenile() {
+        val p = piece ?: return
         p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
-        // Görev 4 B: eser ilk parti kaydının zamanını izliyorduysa notanın kendi zamanına döner
+        // Görev 4 B: son parti kaydı da gittiyse eser notanın kendi zamanına döner; geri alınınca yine kaydın zamanına
         val (score, yazili) = library.calinacak(p.entry.id)
         piece = LoadedPiece(p.entry, score, yazili).also { it.backing = p.backing }
         if (range.last > score.measures.size) range = 1..score.measures.size
-        message = m(R.string.parti_kayitlari_kaldirildi)
     }
 
     fun kayitVazgec() { kayitTaslagi = null }
@@ -1094,5 +1147,5 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
-    override fun onCleared() { soyleSorusunuKapat(); stopEngine() }
+    override fun onCleared() { soyleSorusunuKapat(); stopEngine(); silmeyiKesinlestir() }
 }
