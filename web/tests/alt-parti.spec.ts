@@ -57,7 +57,7 @@ test.describe('korist partisi T2', () => {
     await expect(page.getByRole('radio', { name: 'Tenor 2' })).toHaveAttribute('aria-checked', 'false')
     await expect(page.getByRole('radio', { name: 'Soprano' })).toBeVisible()
     expect(await ls(page, 'nu-parti')).toBe('T1')
-    expect(await ls(page, 'nu-alt-parti-onay')).toBe('1')
+    await expect.poll(() => ls(page, 'nu-alt-parti-onay')).toBe('1') // dialog 'close' olayı gizlenmeden sonra gelir
     // Yeniden açılışta sorulmaz; kayıtlı parti T1 → Tenor 1
     await page.reload()
     await page.getByRole('button', { name: /Test Korali/ }).click()
@@ -73,7 +73,7 @@ test.describe('korist partisi T2', () => {
     await expect(soru).toBeHidden()
     await expect(page.getByRole('radio', { name: 'Tenor 2' })).toHaveAttribute('aria-checked', 'true')
     expect(await ls(page, 'nu-parti')).toBe('T2')
-    expect(await ls(page, 'nu-alt-parti-onay')).toBe('1')
+    await expect.poll(() => ls(page, 'nu-alt-parti-onay')).toBe('1') // dialog 'close' olayı gizlenmeden sonra gelir
   })
 
   test('alt partiler aynı notalardaysa sorulmaz', async ({ page }) => {
