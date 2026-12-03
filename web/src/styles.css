@@ -89,6 +89,9 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 /* Bildirim: alt eylem çubuğunun hemen üstünde; başlığı ve düğmeleri örtmez */
 #bildirim { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); background: var(--metin); color: var(--zemin); padding: var(--b2) var(--b3); border-radius: var(--kose-denetim); max-width: min(92vw, 520px); font: var(--kucuk); opacity: 0; pointer-events: none; transition: opacity var(--hareket), transform var(--hareket); z-index: 10; }
 #bildirim.goster { opacity: 1; transform: translate(-50%, 0); }
+/* EK2 E1: dosya reddinin teknik ayrıntısı (kapalı); yalnız bu bölüm dokunulabilir */
+#bildirim.goster details { pointer-events: auto; margin-top: var(--b1); }
+#bildirim pre { white-space: pre-wrap; word-break: break-word; font: inherit; margin: var(--b1) 0 0; opacity: .85; }
 dialog { background: var(--yuzey); color: var(--metin); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); max-width: min(92vw, 560px); }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
 pre.lisans { white-space: pre-wrap; font: var(--kucuk); max-height: 60vh; overflow: auto; }
