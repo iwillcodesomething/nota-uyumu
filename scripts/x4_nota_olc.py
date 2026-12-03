@@ -4,7 +4,8 @@
 Taban çizgisi (önce): uygulamadaki tek parti zinciri, Basic Pitch `nmp.onnx` → `BasicPitch.notes(36..84)` →
 `VoiceSplitter.monophonic` (x4_ortak'ta birebir Python aktarımı). Perde (RPA) için Basic Pitch kontur çıktısı.
 Adaylar (sonra): perde kaynağı {swiftf0, fcpe, crepe_tiny, pesto} + prototip bölütleyici (`x4_ortak.perdeden_notalar`),
-zarf çukuru + Basic Pitch onset'i (tekrarlanan nota bölme) ya da yalnız zarf çukuru ("_yalin", Basic Pitch'siz).
+zarf çukuru + Basic Pitch onset'i (tekrarlanan nota bölme) ya da yalnız zarf çukuru ("_yalin", Basic Pitch'siz);
+"_yalin_nb": yalın + öğrenilmiş nota başı (x4_nota_basi_model.json; dev'in çift yarısında eğitildi, --yari tek ile ölç).
 
 Külliyat: KulliyatVeri düzeni (<kok>/<kume>/<parça>/ses/temiz.wav + etiket.json). Doğru cevap etiketten: nota (bas, son,
 midi; temizde hata yok) ve sentezin perde izinin aynısı (x4_ortak.referans_perde_izi). Hepsi tek iş parçacığı.
@@ -154,16 +155,20 @@ class Kaynak:
 
 # --------------------------------------------------------------------------------------------------- ana
 
-def parcalari_sec(kok, kume, n, atla_duman=False):
+def parcalari_sec(kok, kume, n, atla_duman=False, yari="hepsi"):
     """n > 0: eşit aralıklı n parça (bach ve prosedürel karışık; belirlenimci). n = 0: hepsi; atla_duman ise duman
-    ölçümünün (aynı kümede n = 10) parçaları dışarıda kalır (bölütleyici ayarları onlarda seçildi)."""
+    ölçümünün (aynı kümede n = 10) parçaları dışarıda kalır (bölütleyici ayarları onlarda seçildi).
+    yari: hepsi | cift (sıra indeksi çift: nota başı dedektörünün EĞİTİM yarısı) | tek (ÖLÇÜM yarısı); n ve duman
+    seçimi yarının içinden yapılır (duman parçaları bütün kümedeki eşit aralıklı 10 parçadır)."""
     d = os.path.join(kok, kume)
-    tum = sorted(p for p in os.listdir(d) if os.path.isfile(os.path.join(d, p, "ses", "temiz.wav")))
+    hep = sorted(p for p in os.listdir(d) if os.path.isfile(os.path.join(d, p, "ses", "temiz.wav")))
+    duman_tum = {hep[i] for i in np.linspace(0, len(hep) - 1, 10).round().astype(int)}
+    tum = hep[0::2] if yari == "cift" else hep[1::2] if yari == "tek" else hep
 
     def esit(k):
         return [tum[i] for i in np.linspace(0, len(tum) - 1, k).round().astype(int)]
     if n <= 0 or n >= len(tum):
-        duman = set(esit(10)) if atla_duman else set()
+        duman = duman_tum if atla_duman else set()
         secili = [p for p in tum if p not in duman]
     else:
         secili = esit(n)
@@ -203,13 +208,22 @@ def main(argv=None):
     ap.add_argument("--kaynaklar", default="swiftf0")
     ap.add_argument("--atla-duman", action="store_true", help="--n 0 ile: duman parçalarını (ayar seçimi) dışarıda bırak")
     ap.add_argument("--ayar", default="{}", help="perdeden_notalar ayarı (JSON)")
+    ap.add_argument("--yari", default="hepsi", choices=["hepsi", "cift", "tek"],
+                    help="dev kümesinin yarısı (cift: nota başı EĞİTİM yarısı, tek: ÖLÇÜM yarısı)")
+    ap.add_argument("--nb-model", default=os.path.join(KOK, "scripts", "x4_nota_basi_model.json"),
+                    help="öğrenilmiş nota başı modeli (x4_nota_basi.py egit); yoksa '_yalin_nb' satırı üretilmez")
     ap.add_argument("--onbellek", default=None, help="model çıktılarının .npz önbelleği (ayar denemesinde modeller yeniden koşmaz)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     ayar = json.loads(a.ayar)
     a.ozel = a.ozel or os.path.dirname(os.path.abspath(a.kok))
     kaynak_adlari = [k for k in a.kaynaklar.split(",") if k]
-    parcalar = parcalari_sec(a.kok, a.kume, a.n, a.atla_duman)
+    if a.kume == "test":
+        raise SystemExit("test kümesine bu araştırma betiğiyle dokunulmaz (ölçüm disiplini)")
+    parcalar = parcalari_sec(a.kok, a.kume, a.n, a.atla_duman, a.yari)
+    nb_model = json.load(open(a.nb_model, encoding="utf-8")) if a.nb_model and os.path.exists(a.nb_model) else None
+    if nb_model is not None and a.yari != "tek":
+        print("UYARI: nota başı modeli dev'in çift yarısında eğitildi; dışarıda tutulan sonuç için --yari tek", flush=True)
     bp = None
     kaynaklar = {}
     sureler = {"basicpitch": 0.0, **{k: 0.0 for k in kaynak_adlari}}
@@ -255,13 +269,21 @@ def main(argv=None):
             if rr is not None:
                 satir["rpa:" + k] = xo.rpa(rz, rm, rs, z, hz, g >= 0.5)
             satir["nota:" + k] = xo.nota_olcutu(ref, xo.perdeden_notalar(z, hz, g, onset=(bp_z, onset), zarf=zarf, ayar=ayar))
-            satir["nota:" + k + "_yalin"] = xo.nota_olcutu(ref, xo.perdeden_notalar(z, hz, g, onset=None, zarf=zarf, ayar=ayar))
+            yalin = xo.perdeden_notalar(z, hz, g, onset=None, zarf=zarf, ayar=ayar)
+            satir["nota:" + k + "_yalin"] = xo.nota_olcutu(ref, yalin)
+            if nb_model is not None:
+                O = xo.nb_ozellikler(x16, z, hz, g)
+                p = xo.nb_olasilik(nb_model, O)
+                nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, nb_model.get("uygula_ayar"))
+                satir["nota:" + k + "_yalin_nb"] = xo.nota_olcutu(ref, nb)
         satirlar.append(satir)
         print(ad, etiket["parti_ad"], " ".join(f"{k.split(':')[1]}={v['f1']:.3f}" for k, v in satir.items() if k.startswith("nota:")),
               " ".join(f"{k.split(':')[1]}={v['rpa']:.3f}" for k, v in satir.items() if k.startswith("rpa:")), flush=True)
     nota_anahtar = sorted({k for s in satirlar for k in s if k.startswith("nota:")})
     rpa_anahtar = sorted({k for s in satirlar for k in s if k.startswith("rpa:")})
-    ozet = {"kume": a.kume, "n_parca": len(satirlar), "ses_sn": ses_suresi, "ayar": ayar,
+    ozet = {"kume": a.kume, "yari": a.yari, "n_parca": len(satirlar), "ses_sn": ses_suresi, "ayar": ayar,
+            "nb_model": os.path.relpath(a.nb_model, KOK) if nb_model is not None else None,
+            "nb_uygula_ayar": nb_model.get("uygula_ayar") if nb_model is not None else None,
             "nota": {k[5:]: topla(satirlar, k) for k in nota_anahtar},
             "rpa": {k[4:]: topla_rpa(satirlar, k) for k in rpa_anahtar},
             "cpu_sn": sureler, "parcalar": satirlar}

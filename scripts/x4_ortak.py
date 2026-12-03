@@ -523,3 +523,175 @@ def perdeden_notalar(zaman, hz, guven, onset=None, zarf=None, ayar=None):
         if out[i][1] > out[i + 1][0]:
             out[i] = (out[i][0], out[i + 1][0], out[i][2], out[i][3])
     return [o for o in out if o[1] - o[0] >= a["min_sn"]]
+
+
+# ------------------------------------------------------------------------- nota başı (onset) dedektörü (X4 A)
+
+NB_HOP = 0.01          # kare aralığı (sn); kare k'nin zamanı k · NB_HOP
+NB_BAGLAM = 6          # ±6 kare (±60 ms) bağlam yığılır
+NB_OZ_ADLARI = ["zarf_db", "zarf_d1", "zarf_d3", "cukur", "tiz_oran", "aki", "guven", "guven_d2", "perde_sicrama",
+                "sesli",
+                # sürüm 2 ekleri (ilk 10 sütun sürüm 1 ile aynı; model "n_oz" kadarını kullanır)
+                "zarf_taban", "aki_dusuk", "aki_orta", "aki_yuksek", "aki_tiz", "perde_sicrama1", "perde_sicrama6",
+                # sürüm 3: vibrato (gerçek nota başından sonra vibrato 150–350 ms gecikir; vibrato başlangıcı sahte baş verir)
+                "vib_once", "vib_sonra"]
+
+
+def nb_ozellikler(x16, swift_z, swift_hz, swift_g, n_kare=None):
+    """Kare başına (10 ms) nota başı özellikleri, [n_kare, len(NB_OZ_ADLARI)] float32. Yalnız 16 kHz ses ve SwiftF0
+    çıktısı (zaman, hz, güven) kullanılır; hepsi kazançtan bağımsız (dB farkı ya da parça içi göreli; kayıt gürültüsü
+    sayısal tabanın, −140 dB, üstündeyken).
+
+    zarf_db: 20 ms RMS (dB), parçanın 95. yüzdeliğine göre; zarf_d1/d3: 1 ve 3 karelik artış; cukur: zarf çukuru (dB,
+    _cukur 2..12 kare); tiz_oran: 2,5–8 kHz bandı − 0,1–2,5 kHz bandı (dB; ünsüz/nefes gürültüsü); aki: log genlik
+    tayfının yarım dalga doğrultulmuş farkı (spektral akı, 0,1–5 kHz), parça ortancasına göre; guven: SwiftF0 güveni;
+    guven_d2: 2 karelik güven değişimi; perde_sicrama: |m(k+3) − m(k−3)| (yarım ses, ≤ 3; iki uç da sesli değilse 0);
+    sesli: güven ≥ 0,5. Sürüm 2 ekleri: zarf_taban: zarf − parçanın 10. yüzdeliği (gürültü tabanına göre düzey);
+    aki_dusuk/orta/yuksek/tiz: 0,1–0,6 / 0,6–2 / 2–5 / 2,5–8 kHz bantlarında ayrı spektral akı; perde_sicrama1/6:
+    |m(k+1) − m(k−1)| ve |m(k+6) − m(k−6)|. Sürüm 3: vib_once/vib_sonra: perdenin kare farkının (sesli, |Δ| < 0,5 yarım
+    ses) önceki ve sonraki 150 ms'deki RMS'i ×10 (vibrato şiddeti)."""
+    x = np.asarray(x16, dtype=np.float64)
+    sr, h, w = 16000, 160, 512
+    if n_kare is None:
+        n_kare = max(1, len(x) // h)
+    pad = np.concatenate([np.zeros(w // 2), x, np.zeros(w)])
+    idx = np.arange(n_kare)[:, None] * h + np.arange(w)[None, :]
+    fr = pad[idx] * np.hanning(w)[None, :]
+    S = np.abs(np.fft.rfft(fr, axis=1))
+    f = np.fft.rfftfreq(w, 1 / sr)
+    alc, tiz, aki_b = (f >= 100) & (f < 2500), (f >= 2500) & (f < 8000), (f >= 100) & (f < 5000)
+    eps = 1e-10
+    w2 = 320  # 20 ms RMS zarfı (kare merkezli)
+    idx2 = np.clip(np.arange(n_kare)[:, None] * h + np.arange(w2)[None, :] - w2 // 2 + w // 2, 0, len(pad) - 1)
+    rms = np.sqrt(np.mean(pad[idx2] ** 2, axis=1))
+    db = 20 * np.log10(rms + 1e-7)
+    db = np.maximum(db - np.percentile(db, 95), -60.0)
+    d1 = np.zeros(n_kare); d1[1:] = db[1:] - db[:-1]
+    d3 = np.zeros(n_kare); d3[3:] = db[3:] - db[:-3]
+    cuk = _cukur(db, 2, 12)
+    e_alc = 10 * np.log10((S[:, alc] ** 2).sum(1) + eps)
+    e_tiz = 10 * np.log10((S[:, tiz] ** 2).sum(1) + eps)
+    tiz_oran = np.clip(e_tiz - e_alc, -60, 20)
+    def _aki(bant):
+        L = np.log1p(1000 * S[:, bant] / (S[:, bant].max() + eps))
+        a_ = np.zeros(n_kare)
+        a_[1:] = np.maximum(L[1:] - L[:-1], 0).sum(1)
+        if (a_ > 0).any():
+            a_ = a_ / (np.median(a_[a_ > 0]) + eps)
+        return np.log1p(a_)
+    aki = _aki(aki_b)
+    t = np.arange(n_kare) * NB_HOP
+    sz = np.asarray(swift_z, dtype=np.float64)
+    g = np.interp(t, sz, np.asarray(swift_g, dtype=np.float64), left=0.0, right=0.0)
+    hz = np.asarray(swift_hz, dtype=np.float64)
+    j = np.clip(np.searchsorted(sz, t), 0, len(sz) - 1)
+    m = np.where(hz[j] > 0, 69 + 12 * np.log2(np.maximum(hz[j], 1e-9) / 440.0), 0.0)
+    ses = (g >= 0.5) & (m > 0)
+    g2 = np.zeros(n_kare); g2[2:] = g[2:] - g[:-2]
+    ps = np.zeros(n_kare)
+    ai, bi = np.arange(n_kare) - 3, np.arange(n_kare) + 3
+    ok = (ai >= 0) & (bi < n_kare)
+    ai, bi = np.clip(ai, 0, n_kare - 1), np.clip(bi, 0, n_kare - 1)
+    ok &= ses[ai] & ses[bi]
+    ps[ok] = np.minimum(np.abs(m[bi] - m[ai])[ok], 3.0)
+
+    def _sicrama(d):
+        r = np.zeros(n_kare)
+        a_, b_ = np.arange(n_kare) - d, np.arange(n_kare) + d
+        k_ = (a_ >= 0) & (b_ < n_kare)
+        a_, b_ = np.clip(a_, 0, n_kare - 1), np.clip(b_, 0, n_kare - 1)
+        k_ &= ses[a_] & ses[b_]
+        r[k_] = np.minimum(np.abs(m[b_] - m[a_])[k_], 3.0)
+        return r
+    taban = db - np.percentile(db, 10)
+    dm = np.zeros(n_kare)
+    gec = np.zeros(n_kare)
+    dm[1:] = m[1:] - m[:-1]
+    gec[1:] = (ses[1:] & ses[:-1] & (np.abs(dm[1:]) < 0.5)).astype(float)
+    dm = np.where(gec > 0, dm, 0.0)
+    W = 15
+    cs2 = np.concatenate([[0.0], np.cumsum(dm * dm)])
+    csn = np.concatenate([[0.0], np.cumsum(gec)])
+    ii = np.arange(n_kare)
+    a0, a1 = np.clip(ii - W, 0, n_kare), ii
+    b0, b1 = ii, np.clip(ii + W, 0, n_kare)
+    vib_o = np.sqrt((cs2[a1] - cs2[a0]) / np.maximum(csn[a1] - csn[a0], 1.0))
+    vib_s = np.sqrt((cs2[b1] - cs2[b0]) / np.maximum(csn[b1] - csn[b0], 1.0))
+    O = np.stack([db / 10, d1 / 5, d3 / 10, cuk / 5, tiz_oran / 10, aki, g, g2, ps, ses.astype(float),
+                  taban / 10, _aki((f >= 100) & (f < 600)), _aki((f >= 600) & (f < 2000)), _aki((f >= 2000) & (f < 5000)),
+                  _aki(tiz), _sicrama(1), _sicrama(6), 10 * vib_o, 10 * vib_s], axis=1)
+    return O.astype(np.float32)
+
+
+def nb_yigin(O, baglam=NB_BAGLAM):
+    """Kare özelliklerini ±baglam kare ile yan yana yığar: [n, (2·baglam + 1) · k]; kenarlar ilk/son kareyle doldurulur."""
+    n = len(O)
+    return np.concatenate([O[np.clip(np.arange(n) + d, 0, n - 1)] for d in range(-baglam, baglam + 1)], axis=1)
+
+
+def nb_etiket(n_kare, baslar, yaricap=2):
+    """Hedef: ref nota başına ±yaricap kare içindeki kareler 1 (yaricap 2 → ±20 ms)."""
+    y = np.zeros(n_kare, dtype=np.float32)
+    for b in baslar:
+        k = int(round(b / NB_HOP))
+        y[max(0, k - yaricap):min(n_kare, k + yaricap + 1)] = 1.0
+    return y
+
+
+def nb_olasilik(model, O):
+    """model: {"baglam", "ort", "olcek", "W1", "b1", "W2", "b2"} (W1 yoksa lojistik: "w", "b") → kare başına olasılık."""
+    O = np.asarray(O)[:, :model.get("n_oz", 10)]
+    X = (nb_yigin(O, model.get("baglam", NB_BAGLAM)) - np.asarray(model["ort"])) / np.asarray(model["olcek"])
+    if "W1" in model:
+        H = np.maximum(X @ np.asarray(model["W1"]) + np.asarray(model["b1"]), 0.0)
+        z = H @ np.asarray(model["W2"]).reshape(-1) + float(model["b2"])
+    else:
+        z = X @ np.asarray(model["w"]) + float(model["b"])
+    return 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
+
+
+def nb_tepeler(p, esik, yaricap=5):
+    """p'nin ±yaricap karedeki en büyüğü olan ve ≥ esik kareleri (indeks)."""
+    from scipy.ndimage import maximum_filter1d
+    p = np.asarray(p, dtype=np.float64)
+    mx = maximum_filter1d(p, size=2 * yaricap + 1, mode="nearest")
+    return np.nonzero((p >= esik) & (p >= mx))[0]
+
+
+def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
+    """Bölütleyici çıktısına öğrenilmiş nota başını uygular → yeni nota listesi [(bas, son, midi, güven)].
+
+    1) Yaslama: her notanın başı [bas − yasla_once, bas + yasla_sonra] içindeki en büyük p tepesine (≥ yasla_esik)
+       taşınır (yasla_secim "en_yakin": pencerede bas'a en yakın tepe); tepe yoksa yerinde kalır. 2) Bölme: notanın içinde (kenarlardan ≥ bol_kenar_sn içeride) p tepesi
+       ≥ bol_esik varsa nota orada bölünür (aynı perdeli tekrar). Önceki notanın sonu sonrakinin başını geçmez."""
+    a = {"bol_esik": 0.5, "bol_kenar_sn": 0.08, "yasla_esik": 0.3, "yasla_once_sn": 0.06, "yasla_sonra_sn": 0.08,
+         "yasla_secim": "en_buyuk", "min_sn": 0.06}
+    a.update(ayar or {})
+    zaman_nb = np.asarray(zaman_nb, dtype=np.float64)
+    p_nb = np.asarray(p_nb, dtype=np.float64)
+    if not notalar or len(p_nb) == 0:
+        return list(notalar)
+    tep = nb_tepeler(p_nb, min(a["bol_esik"], a["yasla_esik"]))
+    tz, tp = zaman_nb[tep], p_nb[tep]
+    out = []
+    for (b, e, m, g) in notalar:
+        bas = b
+        sec = np.nonzero((tz >= b - a["yasla_once_sn"]) & (tz <= b + a["yasla_sonra_sn"]) & (tp >= a["yasla_esik"]))[0]
+        if len(sec):
+            if a["yasla_secim"] == "en_yakin":
+                bas = float(tz[sec[np.argmin(np.abs(tz[sec] - b))]])
+            else:
+                bas = float(tz[sec[np.argmax(tp[sec])]])
+        kes = [bas]
+        for i in np.nonzero((tz >= bas + a["bol_kenar_sn"]) & (tz <= e - a["bol_kenar_sn"]) & (tp >= a["bol_esik"]))[0]:
+            if tz[i] - kes[-1] >= a["bol_kenar_sn"]:
+                kes.append(float(tz[i]))
+        kes.append(e)
+        for u, v in zip(kes[:-1], kes[1:]):
+            if v - u >= a["min_sn"]:
+                out.append((u, v, m, g))
+    out.sort(key=lambda o: o[0])
+    for i in range(len(out) - 1):
+        if out[i][1] > out[i + 1][0]:
+            out[i] = (out[i][0], out[i + 1][0], out[i][2], out[i][3])
+    return [o for o in out if o[1] - o[0] >= a["min_sn"]]
