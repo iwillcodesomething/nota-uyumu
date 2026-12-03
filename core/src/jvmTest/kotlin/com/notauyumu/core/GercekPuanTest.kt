@@ -69,7 +69,10 @@ class GercekPuanTest {
                 // Görev 7 Ek 1 §1: faktöriyel deney (F_A merkez, F_B güvenlik, F_C kontur; 0/1)
                 faktorPlatoMerkez = System.getenv("F_A") == "1", faktorGuvenlik = System.getenv("F_B") == "1", faktorKontur = System.getenv("F_C") != "0")
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
-            val oburNotalar = o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+            // EK2 E2 §6: tek parti kaydında arka planda öbür parti yok; yazılı perdelerindeki ses söyleyenin harmoniğidir
+            // (KayitAnalizi.arkaPlanNotalari). E2_ARKA=eski: düzeltme öncesi (bütün öbür ses partileri) — T1 önce/sonra.
+            val oburNotalar = if (System.getenv("E2_ARKA") == "eski") o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+                else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 val s = HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)

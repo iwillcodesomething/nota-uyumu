@@ -542,6 +542,48 @@ Sonuç: 4 kayıtta toplam **2 nota** (yalnız Kızılcık Bas). Üç örnek iste
 Katkı: Kızılcık Bas haksız %7,53 → %6,97; öbür ölçütler değişmedi (hata 98,82, oktav 98,32, hata eklenen notada
 değ. yok 1,33). İkinci nota zayıf olduğundan güncelleme ölçüte katılmadı; A1 sonuçları hakem güncellemesi olmadan verildi.
 
+## EK2 E2: tek parti kaydının "tek parti değil" sanılması (03.12.2026)
+
+**Yeniden üretim.** Telifsiz sentetik küme (`scripts/e2_parti_uret.py`, testdata-ozel/e2, repoya girmez): SATB parçalar
+(Bach koralleri ve prosedürel), her parça için S, A, T, B tek başına parlak ve koyu tınıyla, en alçak bas (en alçak nota
+E2), tutti ve dört ikili (T+B, S+A, A+T, S+B). Dev 12 parça (188 kayıt), test 8 parça (128 kayıt); ayrım külliyattaki
+SHA-1 kuralıyla. Ölçüm `E2PartiTest` (`E2=1 E2_KUME=dev|test E2_GERCEK=1`). Gerçek kayıtlarda iki belirti çıktı:
+
+- Bisiklet Bas (yalnız bas): eski kayıt özeti penceresi Tenor'u "kayıtta duyulan %56" yazıp varsayılan seçili getiriyordu
+  (uyum ≥ %50 kuralı). Tenorun özgü notalarının 60/130'unda kayıtta tenor perdesinde etkinlik var, ama yalnız 5'inde kendi
+  başlangıcı (onset) var: bağımsız söylenmiş ses değil.
+- Kızılcık Bas: eski kural hiçbir partiyi var saymıyor (parti listesi boş); parti kaydı yolunda "Bu kayıt tek bir parti
+  değil" iletisi buradan. Kök neden eşleme: bu dalda kayıt notaya 5 yarım ses kaymış oturuyor (maliyet 0,43), basın özgü
+  notalarının yalnız 2/48'i bulunuyor. Yeni karar reddetmez, sorar.
+
+Sentetik sesde Basic Pitch bas harmoniklerini zaten büyük ölçüde bastırıyor: eski kuralla da yalnız harmonikten doğan sahte
+parti 0/450 (dev). Sentetik kümedeki asıl eski kusur çok partili kayıtları tek parti sanmak.
+
+**Yöntem** (`PartiVarligi`): partiye özgü notalar (o anda başka partinin aynı perdesi ya da ×2..×6, ×8 harmoniği olmayan),
+kayıttan harmonik farkındalığı (alçak bir sesin tam katı, kendi onset'i yok, zarfı alçak sesi izliyor → katkı yok), parti
+başına bağımsız bulunma oranı, onset ve enerji payı. Karar: baskın pay ≥ %90 ve öbürlerinde iz yok → tek parti; arada
+kalırsa sor; ≥ 2 parti var → çok partili. Eşikler dev kümesinde ızgara aramasıyla (`docs/olcumler/g7-e2-parti.json`).
+
+| Ölçüt | Hedef | Dev önce | Dev sonra | Test önce | Test sonra |
+|---|---|---|---|---|---|
+| M-E2.1 tek parti → tek parti | ≥ %99 | %98,3 | %100,0 | %96,2 | %98,7 |
+| M-E2.1 Bas (en alçak dahil) | ≥ %98 | %95,7 | %100,0 | %90,0 | %96,7 |
+| M-E2.1 en alçak bas (E2) | | %95,5 | %100,0 | %78,6 | %92,9 |
+| M-E2.2 doğru parti | ≥ %99 | %98,3 | %100,0 | %96,2 | %100,0 |
+| M-E2.3 tutti/ikili → çok partili | ≥ %98 | %61,7 | %96,7 | %62,5 | %85,0 |
+| M-E2.4 ikilide iki parti de | ≥ %95 | %64,6 | %95,8 | %46,9 | %87,5 |
+| M-E2.5 sahte parti (olmayan parti var sayılan) | ≤ %1 | %0,0 | %0,0 | %0,0 | %0,0 |
+
+S, A, T tek başına iki kümede de önce ve sonra %100. Sonra sütununda kesinleşmeyen kayıtlar sorulur (reddedilmez): test
+tek parti %1,3 (1/78, en alçak parlak bas), çok partili %7,5 (3/40). Gerçek kayıtlar: kesin tek parti 3/4 → 3/4
+(Kızılcık Bas artık "sor"), doğru parti 3/4 → 4/4, çok partili 4/4 → 4/4, özet penceresinde sahte parti 1/13 → 0/13.
+
+**Hedefe ulaşmayanlar (test):** M-E2.3 ve M-E2.4. Kalan hatalar sentetik karışımlarda Basic Pitch'in bir partiyi hiç
+duymadığı (ör. T+B'de tenorun özgü 5 notasından 0'ı) ya da üst partinin notalarının neredeyse hepsinin alttakinin harmoniği
+olduğu (S+B'de sopranonun özgü notası 1–2) kayıtlar; özgü nota yöntemi burada kanıt bulamıyor. M-E2.1 Bas %96,7: tek hata
+en alçak parlak bas (özgü 12 notanın 2'si bulundu), uygulama burada sorar. M-E2.6 (T1 bas haksız ceza) ağır ölçüm,
+kuyrukta.
+
 ## Ölçüm koşulları (UYUM #63)
 
 Bu dosyadaki ve commit mesajlarındaki sayılar hep aynı koşulda ölçülmedi. Aynı ölçüt iki yerde farklı görünüyorsa

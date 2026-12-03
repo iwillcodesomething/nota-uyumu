@@ -189,8 +189,9 @@ def _zarf_tayf(f, sesli_idx, olcek):
     return h
 
 
-def sentezle(notalar, sar, sr=SR, rng=None, sure=None):
-    """Nota listesinden tek bir şarkıcının sesi (float64, tepe ≈ 0,3)."""
+def sentezle(notalar, sar, sr=SR, rng=None, sure=None, egim=0.8):
+    """Nota listesinden tek bir şarkıcının sesi (float64, tepe ≈ 0,3). [egim]: kaynak tayfının harmonik eğimi
+    (k^−egim); küçük değer parlak (üst harmonikler güçlü), büyük değer koyu tını (EK2 E2). Varsayılan külliyatınki."""
     rng = rng if rng is not None else np.random.default_rng(sar.tohum)
     notalar = sorted(notalar, key=lambda n: n.bas)
     sure = sure if sure is not None else (max(n.son for n in notalar) + 0.5 if notalar else 1.0)
@@ -211,7 +212,7 @@ def sentezle(notalar, sar, sr=SR, rng=None, sure=None):
     for s in np.unique(sb):
         m = sb == s
         fk = f0b[m][:, None] * np.arange(1, kmax + 1)[None, :]
-        A[m] = _zarf_tayf(fk, int(s), olcek) * (np.arange(1, kmax + 1)[None, :] ** -0.8) * (fk < 0.45 * sr)
+        A[m] = _zarf_tayf(fk, int(s), olcek) * (np.arange(1, kmax + 1)[None, :] ** -egim) * (fk < 0.45 * sr)
     x = np.zeros(N)
     for k in range(kmax):
         ak = np.interp(np.arange(N), merkez, A[:, k])
