@@ -56,7 +56,7 @@ class E2PartiTest {
         }
         if (System.getenv("E2_GERCEK") == "1") for ((kayit, eser, tur, dogru) in GERCEK) {
             val f = File(oz, "ses/$kayit"); if (!f.exists()) continue
-            val score = ScoreCodec.decode(File(oz, "cikti/skor/$eser.json").readText())
+            val score = ScoreCodec.decode(File(oz, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor-g3j") + "/$eser.json").readText())
             val act = GercekSesTest.etkinlikler(oz, f)
             val d = dogru.map { ad -> score.lines.first { it.name.startsWith(ad) }.id }
             val s = Satir("gercek", eser, kayit, tur, d, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act))
