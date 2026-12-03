@@ -112,7 +112,7 @@ object KayittanAltParti {
         val iz = izgara(p, measures)
         if (iz.isEmpty()) return Oneri(emptyList(), p)
         val ts = DoubleArray(iz.size) { iz[it].t }
-        fun yakin(t: Double): Int { var i = ts.binarySearch(t); if (i < 0) i = -i - 1; return i.coerceIn(0, ts.size - 1) }
+        fun yakin(t: Double): Int { var a = 0; var b = ts.size; while (a < b) { val m = (a + b) ushr 1; if (ts[m] < t) a = m + 1 else b = m }; return a.coerceIn(0, ts.size - 1) }
         fun cek(t: Double): Pair<Izgara, Double> {
             val i = yakin(t)
             var en: Izgara? = null; var enMaliyet = Double.MAX_VALUE
