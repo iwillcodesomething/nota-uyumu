@@ -73,6 +73,16 @@ seyrek dosya. Testler: `IceYenidenUretmeTest` (çekirdek), `IceKulliyatTest` (An
 Düzeltmeden sonra: üç platformda külliyatın her girdisi kodlu, Türkçe ve eylem öneren bir iletiyle reddedilir, kitaplıkta
 ve geçici klasörde dosya kalmaz, geçerli paket ardından açılır.
 
+### Ölçütler (önce → sonra, 03.12.2026)
+
+| Kimlik | Önce | Sonra |
+|---|---|---|
+| M-E1.1 | Android "Dosya aç"ta 42 girdinin 2'si çöküyordu; çekirdekte 3 girdi istisna sızdırıyordu | JVM 40/40, Android (Robolectric) 42/42 + 6 tuhaf Intent (Intent okuması ve içe aktarma), web 29/29 + 1 GB: çökme 0. Emülatörde VIEW/SEND: `IceIntentTest`, CI |
+| M-E1.2 | ölçülmedi | yerelde 300 girdi: çökme 0, asılı 0, en uzun 43 ms; 10.000 girdi ölçüm kuyruğunda (#15) |
+| M-E1.3 | 1 (ikinci eseri bozuk paket) | 0 (üç platformda klasör ve kitaplık karşılaştırması) |
+| M-E1.4 | genel ya da teknik iletiler, M4A/MP4 için yanlış tür | her kod × amaç × tür için Türkçe, eylem öneren ileti (`IceMesajlariTest`, `ice.spec.ts`) |
+| M-E1.5 | — | `PaketTest`, `OrnekPaketTest`, `MusicXmlParserTest`, `oynatici.spec.ts` (Koro Paketi testleri dahil) yeşil |
+
 ### Son savunma hattı
 
 `SorunRaporu.kur` (Görev 6 D5) varsayılan yakalanmamış istisna işleyicisini kurar; bütün iş parçacıklarını, coroutine'leri
@@ -87,5 +97,5 @@ kaçarsa `son_cokme.txt` yazılır ve sonraki açılışta sorulur. Uygulama her
 | `GuvenliIceTest` | sihirli bayt, boyut, külliyatın her girdisi beklenen kodla, yarım veri yok, girdi başı < 5 sn, 1 GB seyrek dosya | `:core:jvmTest` |
 | `IceFuzzTest` | mutasyon fuzz'ı; varsayılan 300 girdi, 10.000 girdi ölçüm kuyruğundan (`ICE_FUZZ_SAYI`) | `:core:jvmTest` |
 | `IceKulliyatTest`, `IceMesajlariTest` | Android: külliyat, tuhaf Intent'ler, kod → metin | `:app:testDebugUnitTest` |
-| `IceIntentTest` | külliyatın her girdisi VIEW ve SEND Intent'iyle | yalnız CI emülatörü |
+| `IceIntentTest` | külliyatın her girdisi VIEW ve SEND Intent'iyle; tuhaf Intent'ler etkinliği düşürmez | yalnız CI emülatörü |
 | `ice.spec.ts` | web: kod kapsamı, külliyat, 1 GB, Ayrıntılar | Playwright |
