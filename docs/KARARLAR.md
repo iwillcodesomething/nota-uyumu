@@ -179,28 +179,4 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
 - **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).
 
-## K-034 — APK: yalnız arm64-v8a, homr kodlayıcısı 16 bit, modeller ve ONNX Runtime sıkıştırılmış (03.12.2026, G7 §4.5, Ek 1 §3)
-
-- **Karar:**
-  1. Dağıtılan tek APK yalnız `arm64-v8a` içerir. x86_64 yalnız emülatör test derlemesinde (`-Pemulator`, CI).
-  2. homr kodlayıcısının ağırlıkları 16 bit kayan noktada saklanır (`scripts/homr_nicemle.py fp16`, sabit sürümler,
-     SHA-256 `3157a3a8…`); 52,9 → 26,5 MB. Kod çözücü homr'dan zaten 8 bit gelir.
-  3. `.onnx` dosyaları ve ONNX Runtime yerel kitaplığı APK'da sıkıştırılır (önce `noCompress onnx`, sıkıştırılmamış .so).
-- **Gerekçe (ABI):** `minSdk` 26 (Android 8). 32 bit (`armeabi-v7a`) yalnız 64 bit işlemcisi olmayan eski ya da çok ucuz
-  telefonlarda gerekir; S25+, Tab S10+ ve 2019 sonrası orta sınıf telefonların hepsi arm64. Google Play 2019'dan beri
-  64 bit kitaplık ister. 32 bit kitaplıklar 13,1 MB tutuyordu.
-- **Gerekçe (niceleme, Ek 1 §3 kabul koruması: koro doğruluğu ≤ 0,3 puan, parti eşleme 0 gerileme):** 8 bit kodlayıcı
-  (17,1 MB) korumayı geçmedi: 10. sınıf eserinde Soprano'da bir nota kayboldu (koro doğruluğu ortalaması 0,9945 → 0,9937,
-  parti eşleme 1,0 → 0,9917); geri alındı. 16 bit kodlayıcı 8 eserde fp32 ile aynı sonucu verdi (0,9945; 1,0).
-  `docs/olcumler/g7-nicemleme.json`. Basic Pitch modeli 0,23 MB: küçültmenin kazancı yok, denenmedi (oktav kararı ve hata
-  yakalama ölçümünü riske atmamak için).
-- **Gerekçe (sıkıştırma):** Uygulama modelleri ilk kullanımda zaten `filesDir`'e çıkarıyordu (ONNX Runtime dosya yolu
-  ister); APK içinden bellek eşlemesi yoktu. Sıkıştırma yalnız ilk çıkarmada açma süresi ekler; açılışı ve çalışma
-  belleğini etkilemez. ONNX Runtime kitaplığı kurulumda bir kez açılır (diskte +18,5 MB) ama APK küçülür; toplam disk
-  (APK + açılmış kitaplık + çıkarılmış modeller) önceki 234 MB'ın altında kalır.
-- **ONNX Runtime minimal derleme (`.ort`, yalnız kullanılan operatörler):** uygulanmadı. Kaynaktan Android arm64 derlemesi,
-  Java bağları ve AAR paketi gerekir; GitHub Actions'ta 0 TL ama tek derleme yaklaşık 1–2 saat ve modellerin `.ort`'a
-  çevrilip doğruluğun yeniden ölçülmesi gerekir. Kazanç sıkıştırılmış hâliyle yaklaşık 4–5 MB (kitaplık 17,6 MB, sıkıştırılmış
-  6,3 MB). Sonraki adım olarak ayrı iş.
-- **Hedef:** ≤ 60 MB tutmadı (aşağıdaki ölçüm), ≤ 90 MB tuttu. 60 MB için 8 bit kodlayıcı ya da kod çözücünün daha da
-  küçültülmesi gerekir; ikisi de doğruluk korumasını riske atar.
+## K-034 — (K-035 ile kaldırıldı: APK küçültme durduruldu, modeller ve paketleme başlangıç hâlinde; deneme sonuçları `docs/olcumler/g7-nicemleme.json`)

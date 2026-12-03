@@ -16,11 +16,10 @@ android {
         targetSdk = 35
         versionCode = 300
         versionName = "3.0.0"
-        // G7 §4.5: yalnız 64 bit ARM (S25+ ve 2019 sonrası bütün orta sınıf Android telefonlar arm64-v8a). 32 bit
-        // armeabi-v7a çıkarıldı: ONNX Runtime'ın 32 bit kitaplığı 13 MB tutuyordu. Dağıtım tek APK'dır.
-        // Emülatör (x86_64) için ayrı derleme: -Pemulator (CI cihaz-testi.yml; dağıtılmaz).
+        // Yalnızca telefon işlemcileri (ONNX Runtime yerel kitaplıkları APK boyutunu büyütür)
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // Emülatör testleri için (-Pemulator)
             if (project.hasProperty("emulator")) abiFilters += "x86_64"
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -61,16 +60,10 @@ android {
 
     buildFeatures { compose = true }
 
-    packaging {
-        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        // G7 Ek 1 §3: ONNX Runtime kitaplığı APK'da sıkıştırılır (17,6 → ≈ 6,3 MB indirme); kurulumda bir kez açılır.
-        jniLibs.useLegacyPackaging = true
-    }
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     // Ekran görüntüleri (Robolectric + Roborazzi): ./gradlew :app:testDebugUnitTest --tests '*EkranGoruntuleri*'
     testOptions { unitTests { isIncludeAndroidResources = true } }
-    // G7 Ek 1 §3: modeller APK'da sıkıştırılır (önce noCompress). Uygulama onları ilk kullanımda zaten filesDir'e
-    // çıkarıyordu (ONNX Runtime dosya yolu ister), APK içinden bellek eşlemesi kullanılmıyordu: sıkıştırma yalnız ilk
-    // çıkarmayı biraz yavaşlatır (açma), çalışma belleğini ve açılışı etkilemez. Karar: KARARLAR.md K-034.
+    androidResources { noCompress += "onnx" }
     // Erişilebilirlik ve metin denetimleri (android-ux, UYUM-GOREVI §3): uyarı değil hata.
     lint {
         error += setOf(

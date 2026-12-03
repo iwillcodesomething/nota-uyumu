@@ -52,7 +52,7 @@ düştü. Hoparlör modu (deneysel, K-024) referans için bütün karışımı i
   akış hâlinde üretiyordu (`SynthRenderer`, `PracticeEngine.playLoop`); uzun eserde önceden üretim yok.
 - Bu bölümün Android sayıları ilk emülatör koşusundan sonra yazılacak (yerelde emülatör yok).
 
-## G7 §4.4–4.5: nota okuma belleği ve APK boyutu
+## G7 §4.4: nota okuma belleği (ve §4.5 APK boyutu, durduruldu)
 
 ### Nota okuma belleği (24 sayfa)
 
@@ -61,7 +61,7 @@ nesnesi (uygulamadaki gibi her sayfa ayrı çizilir; eski satırdaki 553 MB ayn�
 ölçülmüştü, gerçeği küçük gösteriyordu), model yükleme dahil. "RSS artışı": Java yığını + ONNX Runtime'ın yerel belleği
 (model ağırlıkları, ara tensörler). Emülatörde PSS: `OmrBellekTest` (CI, 2 GB RAM profili).
 
-| Ölçüm | Önce (v3.0, fp32 kodlayıcı) | Sonra | Hedef |
+| Ölçüm | Önce (v3.0, fp32 kodlayıcı) | Ara ölçüm (8 bit kodlayıcıyla; K-035 ile geri alındı) | Hedef |
 |---|---|---|---|
 | Yığın tepesi (çöp dahil) | 1594 MB (sınır 2 GB) | 135 MB (sınır 300 MB) | |
 | Tutulan yığın tepesi (çöp toplama sonrası) | — | 19 MB | |
@@ -70,7 +70,7 @@ nesnesi (uygulamadaki gibi her sayfa ayrı çizilir; eski satırdaki 553 MB ayn�
 | Süre (24 sayfa) | 1395 sn (makine yüklüyken) | 188 sn | |
 | Emülatör PSS tepesi (2 GB RAM) | — | yalnız CI (`OmrBellekTest`) | ≤ 300 MB |
 
-Kalan 503 MB'ın dağılımı (2 sayfalık ölçümler; sayfa sayısı artınca büyümüyor: 2 sayfa 431–455 MB, 24 sayfa 503 MB):
+**fp32 kodlayıcıyla "sonra" ölçümü ölçüm kuyruğunda** (aşağıdaki 2 sayfalık ölçümde fp32 RSS artışı 513 MB). Kalan 503 MB'ın dağılımı (2 sayfalık ölçümler; sayfa sayısı artınca büyümüyor: 2 sayfa 431–455 MB, 24 sayfa 503 MB):
 modeller yüklenince RSS +108 MB (8 bit kodlayıcı 17 + kod çözücü 47 MB ve ONNX Runtime'ın ağırlık paketleri), JVM'in
 ayırdığı yığın +69–120 MB, geri kalan ≈ 250 MB kodlayıcının (ConvNeXt, 256 × 1280 girdi) çalışırken açtığı ara
 tensörler. Üç deneme: ONNX bellek havuzu ve desen önbelleğini kapatmak 647 → 455 MB (tutuldu); tek iş parçacığı 419 MB
@@ -87,17 +87,9 @@ Düşük bellek uyarısında okuma sayfa sonunda durur, okunan sayfalar kaydedil
 
 ### APK boyutu
 
-| Kalem (APK içinde) | Önce (v3.0.259) | Sonra |
-|---|---|---|
-| homr kodlayıcı (`encoder.onnx`) | 52,86 MB (fp32) | 17,14 MB (8 bit MatMul) |
-| homr kod çözücü (`decoder.onnx`, zaten 8 bit) | 47,38 MB | 47,38 MB |
-| ONNX Runtime arm64-v8a (`libonnxruntime.so` + JNI) | 18,49 MB | 18,49 MB |
-| ONNX Runtime armeabi-v7a | 13,07 MB | 0 (32 bit çıkarıldı) |
-| Kod (`classes.dex`) | 1,34 MB | 1,34 MB |
-| Basic Pitch modeli | 0,23 MB | 0,23 MB |
-| Kaynaklar, yazı tipleri (Atkinson alt kümesi, `res/`), diğer | 0,43 MB | 0,43 MB |
-| **Toplam** | **133,9 MB** | **85,1 MB (−%36,5)** |
-
-Modeller ve ONNX dosyaları APK'da sıkıştırılmadan durur (`noCompress onnx`: ONNX Runtime dosya yolundan okur; ağırlıklar
-zaten sıkışmıyor). Yazı tipleri ve kaynaklar toplamın %1'inden az; R8 ve `shrinkResources` açık. Emülatör (x86_64) için
-ayrı derleme `-Pemulator` (CI `cihaz-testi.yml`); dağıtılan tek APK yalnız arm64-v8a içerir. Karar: `KARARLAR.md` K-034.
+APK küçültme çalışması Ekrem'in kararıyla durduruldu (K-035): modeller özgün 32 bit, paketleme ve ABI ayarları
+v3.0'daki gibi. Denemelerin sonucu kayıt için `docs/olcumler/g7-nicemleme.json`'da (8 bit kodlayıcı doğruluk korumasını
+geçmedi; 16 bit kodlayıcı 8 eserde aynı sonucu verdi ama yalnız 8 eserde doğrulandığı için alınmadı). v3.0.259 dağılımı:
+homr kodlayıcı 52,9 MB, kod çözücü 47,4 MB, ONNX Runtime arm64 18,5 MB + armeabi-v7a 13,1 MB, kod 1,3 MB, Basic Pitch
+0,2 MB, kaynaklar ve yazı tipleri 0,4 MB; toplam 133,9 MB. Boyut artık izlenir: `docs/olcumler/apk-boyut.json`,
+uyum_kontrol `apk` (sürümler arasında +10 MB'tan büyük artış gerekçe ister).

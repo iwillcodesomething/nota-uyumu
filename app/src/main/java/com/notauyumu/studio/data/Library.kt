@@ -414,27 +414,21 @@ class Library(private val context: Context) {
         return OkumaSonucu(PieceEntry(id, score.title, o.getString("composer"), score.lines.map { it.name }, o.getLong("addedAt"), false), sonuc.okunanSayfa, sonuc.toplamSayfa)
     }
 
-    /**
-     * Uygulamaya gömülü homr modellerini (ilk kullanımda ve uygulama güncellenince) dosya sistemine çıkarır; ONNX Runtime
-     * dosya yolu ister. G7 Ek 1 §3: modeller APK'da sıkıştırılmış durur (openFd kullanılamaz); güncellik APK'nın
-     * kurulum zamanıyla damgalanır.
-     */
+    /** Uygulamaya gömülü homr modellerini (ilk kullanımda) dosya sistemine çıkarır; ONNX Runtime dosya yolu ister. */
     private fun homrModelFiles(progress: (Float) -> Unit): Pair<File, File> {
         val d = File(context.filesDir, "homr").apply { mkdirs() }
         val names = listOf("encoder.onnx", "decoder.onnx")
         val files = names.map { File(d, it) }
-        val damga = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString() }.getOrDefault("?")
-        val damgaDosyasi = File(d, "surum")
-        val guncel = files.all { it.exists() && it.length() > 0 } && runCatching { damgaDosyasi.readText() }.getOrNull() == damga
-        if (!guncel) {
-            names.forEachIndexed { i, n ->
+        names.forEachIndexed { i, n ->
+            val f = files[i]
+            val expected = context.assets.openFd("homr/$n").use { it.length }
+            if (!f.exists() || f.length() != expected) {
                 val tmp = File(d, "$n.part")
                 context.assets.open("homr/$n").use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
-                tmp.renameTo(files[i])
-                progress((i + 1f) / names.size)
+                tmp.renameTo(f)
             }
-            damgaDosyasi.writeText(damga)
-        } else progress(1f)
+            progress((i + 1f) / names.size)
+        }
         return files[0] to files[1]
     }
 

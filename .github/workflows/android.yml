@@ -52,7 +52,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/assets/homr/*.onnx
-          key: homr-566-fp16-3157a3a8
+          key: homr-566-ab4135c1
 
       - name: homr modellerini indir ve doğrula (AGPL-3.0, github.com/liebharc/homr)
         if: steps.homr-cache.outputs.cache-hit != 'true'
