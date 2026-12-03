@@ -168,6 +168,45 @@ sınıf); M-X2.1 ≤ %1 için yetmez. Yüksek bant harmonikliği 15 parçada ay�
 dBFS'tir (telefona ve kazanca bağlı); ürüne bu biçimde girmez. Sıradaki: yöntem 3 (nota bilgili ayırma), sonra gerekirse
 gerekçeli ENGEL (K-040 madde 4).
 
+## EK3 X2 ses türü sınıflandırıcısı fizibilitesi (K-043; keşif, ölçüt değil)
+
+Hazır AudioSet sınıflandırıcıları ONNX'e çevrildi, log-mel ön işlemesi numpy ile yazıldı (özgün TF / torch çıktısıyla en büyük
+fark: YAMNet puanı 1,0e-5, EfficientAT logiti 2e-5). Dev, 15 parça; pencere 1 sn (YAMNet 0,975 sn, adım 0,48 sn; EfficientAT
+adım 0,5 sn). Korist eşiği: temiz pencerelerin %95'i kalır. Hedef notaya bakılmaz (Y-1). n (pencere, YAMNet / EfficientAT):
+korist 1693 / 1627, konuşma 1458 / 1391, TV 1735 / 1652, başka şarkıcı 1729 / 1650; melodi_5 ve konusma_5 korist 1693 / 1627.
+Yeniden üretim: `python3 -I scripts/x2_siniflandirici_fizibilite.py testdata-ozel/kulliyat/dev <model dizini> <swift_f0 paket> 15`
+
+| Aday ve özellik | Lisans (kod / ağırlık) | ONNX | Süre / ses sn (1 çekirdek) | Katmanlar |
+|---|---|---|---|---|
+| aday YAMNet | Apache-2.0 / Apache-2.0 | 14,9 MB | 8,0 ms | 27 Conv (BN katlı, derinlemesine), ReLU, ortalama havuz, Dense |
+| aday EfficientAT mn04_as | MIT / MIT (GitHub sürümü) | 4,0 MB | 7,0 ms | MobileNetV3: Conv, HardSwish, ReLU, SE (Gemm, Sigmoid), Dense |
+| aday EfficientAT mn01_as | MIT / MIT | 0,6 MB | 6,1 ms | mn04 ile aynı, dar |
+| aday EfficientAT mn10_as | MIT / MIT | 19,5 MB | ölçülmedi | 1 sn pencerede bozuk (özgün torch'ta da en büyük logit 104); dışarıda |
+
+| Aday ve kural (pencere) | Korist kalan | Konuşma geçen | TV geçen | Başka şarkıcı geçen | melodi_5 korist kalan | konusma_5 korist kalan |
+|---|---|---|---|---|---|---|
+| YAMNet şarkı − konuşma (eğitimsiz) | %95,0 | %71,7 | %85,0 | %83,9 | %98,5 | %98,8 |
+| mn04 şarkı − konuşma (eğitimsiz) | %95,0 | %56,1 | %71,1 | %86,0 | %97,8 | %89,7 |
+| mn01 konuşma yok (eğitimsiz) | %95,0 | %57,8 | %70,6 | %88,6 | %96,1 | %89,5 |
+| YAMNet lojistik, bütün logitler (3 kat ÇD) | %88,7 | %6,8 | %25,6 | %57,6 | %85,6 | %58,8 |
+| mn04 lojistik, bütün logitler (3 kat ÇD) | %83,8 | %0,1 | %0,2 | %5,0 | %54,9 | %21,3 |
+
+| Birleşim (SwiftF0 sesli karesi) | Korist kalan | Konuşma geçen | TV geçen | Başka şarkıcı geçen | melodi_5 korist kalan | konusma_5 korist kalan |
+|---|---|---|---|---|---|---|
+| mn04 lojistik + güven 0,5 | %95,0 | %0,4 | %0,9 | %19,9 | %80,6 | %47,0 |
+| mn04 lojistik + güven 0,5, dizi ≥ 13 | %95,1 | %0,8 | %1,0 | %26,0 | %71,3 | %47,6 |
+| mn01 lojistik + güven 0,5 | %95,0 | %4,1 | %2,6 | %42,7 | %87,1 | %61,9 |
+| YAMNet lojistik + güven 0,5, dizi ≥ 19 | %95,3 | %24,2 | %25,6 | %82,3 | %74,6 | %71,7 |
+
+Kare n: korist 46 145, konuşma 29 904, TV 19 705, başka şarkıcı 41 952, melodi_5 44 288, konusma_5 43 140. Birleşimde
+sınıflandırıcı eşiği, çapraz doğrulama puanlarının korist %5 diliminden seçildi (eşik seçimi örneklem içi; kapı keşfiyle aynı).
+
+Sonuç: hazır sınıf olasılıkları tek başına ayırmıyor (eğitimsiz kurallarda en iyi sınıf bile %56 geçiyor; sentetik korist
+çoğunlukla "Music" diye etiketleniyor). Ayırma, bu külliyatta eğitilen lojistik katmandan geliyor: mn04 ile konuşma ve TV
+%1'in altına iniyor, ama başka şarkıcı %20–26 kalıyor ve korist söylerken yabancı varsa korist karesinin yarısı atılıyor
+(konusma_5 %47 kalır: "değerlendirilemedi" oranı yükselir). Lojistik katman sentezleyicinin konuşmasına ve odasına göre
+öğrendi; gerçek sese genellemesi ölçülmedi. Lojistik eşiği çapraz doğrulamada korist %95'i tutmuyor (%84–89).
+
 ## İş dağılımı
 
 - Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.
