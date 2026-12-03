@@ -37,6 +37,28 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 <!-- DOD-SON -->
 
+## EK3 X2 (K-045) dışarıda tutulan değerlendirme: yöntem 1 (SwiftF0 + mn04 kapı, kural DIZI, eşik 4,009)
+
+Kural ve eşik yalnız dev çift yarıda (47 parça) seçildi; aşağıdaki sayılar dev tek yarıda (46 parça), kuyruk #16 (kapısız,
+cf18ef7) / #17 (kapı, a365137). Kaynak: `docs/olcumler/g7-x2-k045-tek.json`. Puan satırları (A2, temiz haksız) #18 bitince.
+
+| X2 ölçütü | Hedef | kapısız (#16) | kapı (#17) | Değerlendirilemeyen kapısız (#16) / kapı (#17) |
+|---|---|---|---|---|
+| M-X2.1 konuşma: korist susarken puanlanan yabancı kare | ≤ %1 | %34,62 (n=107973) | %0,00 (n=107973) | %0,01 (n=218374) / %0,00 (n=218374) |
+| M-X2.1 TV yanında | ≤ %1 | %23,98 (n=107973) | %0,00 (n=107973) | %0,01 (n=218374) / %0,00 (n=218374) |
+| M-X2.1 bağırma (bağırma anları) | ≤ %1 | %40,28 (n=2428) | %0,00 (n=2428) | %0,01 (n=218374) / %0,00 (n=218374) |
+| M-X2.3 bağırmadan kırmızı nota | ≤ %1 | %5,88 (n=102) | %5,88 (n=102) | %4,90 (n=102) / %9,80 (n=102) |
+| M-X2.4 hata yakalama, konuşma 5 dB | ≥ %98 | %99,69 (n=322) | %99,68 (n=308) | %22,65 (n=543) / %25,78 (n=543) |
+| M-X2.4 hata yakalama, TV 5 dB | ≥ %98 | %99,04 (n=314) | %99,32 (n=296) | %24,31 (n=543) / %28,18 (n=543) |
+| M-X2.4 hata yakalama, bağırma | ≥ %98 | %100,00 (n=333) | %100,00 (n=326) | %19,52 (n=543) / %20,81 (n=543) |
+| M-X2.9 korist kalan, konuşma 5 dB | ≥ %90 | %91,12 (n=77336) | %89,60 (n=77274) | %3,04 (n=1676) / %5,49 (n=1676) |
+| M-X2.9 korist kalan, TV 5 dB | ≥ %90 | %87,59 (n=77336) | %84,10 (n=77274) | %3,88 (n=1676) / %9,01 (n=1676) |
+| M-X2.9 korist kalan, bağırma | ≥ %90 | %98,79 (n=77336) | %97,53 (n=77274) | %0,66 (n=1676) / %1,91 (n=1676) |
+
+Sonuç: M-X2.1 (konuşma, TV, bağırma) ve M-X2.4 tuttu; **M-X2.9 konuşma (%89,60) ve TV (%84,10) tutmadı; M-X2.3 (%5,88)
+tutmadı.** TV'de korist kalan kapısız zincirde de %87,59: kayıp kapıdan değil, 5 dB TV altında perde ölçümünden; hiçbir kapı
+eşiği bu tavanı aşamaz. Yöntem 2 (YIN perde kaynağı, kapısız/kapılı) kuyruk #25/#26; M-X2.3 için not ayrıntısı tanısı eklendi.
+
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 
 **K-045 (03.12.2026 gece):** X2'de hedef yalnız konuşma, TV ve ani bağırma. Arkada başka şarkıcı / başka parti kapsam dışı;
@@ -253,11 +275,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 21:58._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 23:01._
 
-Bekleyen 2, çalışan 1.
+Bekleyen 6, çalışan 1.
 
-- #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bitti, 90.4 dk
 - #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 16963), iş yarım kaldı; yeniden eklenmeli
 - #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): bitti, 30.4 dk
 - #10 G7 A3–A5 sonrası: KulliyatTempoTest dev (8d3386f) (diger, ekleyen nota-uyumu): bitti, 1.4 dk
@@ -267,13 +288,18 @@ Bekleyen 2, çalışan 1.
 - #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bitti, 7.5 dk
 - #15 EK3 X2 külliyatı SURUM 3 (K-045: tv_5, tv_hatali_5, sus_bagirma; başka şarkıcı silinir), dev (diger, ekleyen nota-uyumu): bitti, 8.0 dk
 - #16 EK3 X2 önce (K-045, SURUM 3 külliyat, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (cf18ef7) (diger, ekleyen nota-uyumu): bitti, 29.6 dk
-- #17 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatX2Test SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #18 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatPuanTest SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): bekliyor
+- #17 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatX2Test SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): bitti, 62.6 dk
+- #18 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatPuanTest SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 - #19 X4 (A) dev tam: SwiftF0 + bölütleyici, nota F1 ve RPA (duman parçaları dışarıda) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 30.0 dk
+- #20 X3(c) külliyat üretimi (dev 12 + test 10 parça × 4 parti) (diger, ekleyen nota-uyumu): bekliyor
+- #21 X3(c) önce/sonra dev: KulliyatX3cTest (5a8a5dd) (diger, ekleyen nota-uyumu): bekliyor
+- #22 X4 (A) nota başı önce/sonra, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (1caf895) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 40.0 dk
+- #23 X3(c) sonra dev: KulliyatX3cTest, kısa sahte nota eşiği (8443b15) (diger, ekleyen nota-uyumu): bekliyor
+- #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #16 EK3 X2 önce (K-045, SURUM 3 külliyat, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (cf18ef7), 29.6 dk
+- diger: #17 EK3 X2 sonra (K-045, dışarıda tek yarı): KulliyatX2Test SwiftF0 + mn04 kapı, kural dizi, eşik 4,009 (a365137), 62.6 dk
 
 Bütçe aşımları:
 

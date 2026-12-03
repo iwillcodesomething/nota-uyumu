@@ -159,6 +159,10 @@ class KulliyatX2Test {
                             if (!t.evaluated || t.accuracy < 0.5) continue
                             val b = r[n] ?: continue
                             s("x2.3_bagirmadan_kirmizi").ekle(b.evaluated && b.accuracy < 0.5)
+                            // Tanı (sayım değil): kırmızı notanın ayrıntısı yollar'a; neden kırmızı olduğunu görmek için
+                            if (b.evaluated && b.accuracy < 0.5) yol("x2.3_kirmizi_ayrinti", "${p.name} n$i t=${"%.2f".format(n.startSec)}-${"%.2f".format(n.endSec)} " +
+                                "dogru=${"%.2f".format(b.accuracy)} sesli=${"%.2f".format(b.voicedRatio)} sapma=${b.meanCents?.let { "%.0f".format(it) }} " +
+                                "temiz_sapma=${t.meanCents?.let { "%.0f".format(it) }} bagirma_ici=${"%.2f".format(araliklar.sumOf { (a, c) -> maxOf(0.0, minOf(c, n.endSec) - maxOf(a, n.startSec)) } / (n.endSec - n.startSec))}")
                             s("x2.3_bagirmada_degerlendirilemeyen").ekle(!b.evaluated)
                         }
                     }

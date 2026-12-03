@@ -18,7 +18,7 @@ def h(o, k):
 SATIRLAR = [
     # (ölçüt, hedef, değer anahtarı, değerlendirilemeyen anahtarı, kaynak)
     ('M-X2.1 konuşma: korist susarken puanlanan yabancı kare', '≤ %1', 'x2.1_puanlanan_kare:konusma', 'x2.1_degerlendirilemeyen_kare', 'x2'),
-    ('M-X2.1 TV', '≤ %1', 'x2.1_puanlanan_kare:tv', 'x2.1_degerlendirilemeyen_kare', 'x2'),
+    ('M-X2.1 TV yanında', '≤ %1', 'x2.1_puanlanan_kare:tv', 'x2.1_degerlendirilemeyen_kare', 'x2'),
     ('M-X2.1 bağırma (bağırma anları)', '≤ %1', 'x2.1_puanlanan_kare:bagirma', 'x2.1_degerlendirilemeyen_kare', 'x2'),
     ('M-X2.3 bağırmadan kırmızı nota', '≤ %1', 'x2.3_bagirmadan_kirmizi', 'x2.3_bagirmada_degerlendirilemeyen', 'x2'),
     ('M-X2.4 hata yakalama, konuşma 5 dB', '≥ %98', 'x2.4_yakalama:konusma_hatali_5', 'x2.4_degerlendirilemeyen_hatali:konusma_hatali_5', 'x2'),
@@ -42,7 +42,7 @@ def main():
         i = a.index('--baslik'); bas = a[i + 1:i + 3]; a = a[:i] + a[i + 3:]
     x0, x1, p0, p1 = (oku(p) for p in a[:4])
     k = {'x2': (x0, x1), 'puan': (p0, p1)}
-    print(f'| Ölçüt | Hedef | {bas[0]} | {bas[1]} | Değerlendirilemeyen {bas[0]} / {bas[1]} |')
+    print(f'| X2 ölçütü | Hedef | {bas[0]} | {bas[1]} | Değerlendirilemeyen {bas[0]} / {bas[1]} |')
     print('|---|---|---|---|---|')
     for ad, hedef, d, dy, kay in SATIRLAR:
         o0, o1 = k[kay]
