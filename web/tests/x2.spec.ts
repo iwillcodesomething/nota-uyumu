@@ -50,6 +50,9 @@ test('Söyle sonrası ölçüm: ağırlık yalnız kapı açıkken yüklenir, d�
 // erişilebilir bekleme göstergesi (role=status, aria-live) çıkar. Ürün ayarı (X2Ayar) kapalı olabileceği için yol, test
 // kancası __NU_X2_TEST_AYARI__ ile açılır (Android'deki IsKancalari.x2Ayar karşılığı).
 async function x2Ac(page: Page, ayar: { kapiAcik?: boolean; perdeKaynagi?: string }, workerYok = false) {
+  // Tanı: tarayıcıya özgü hatalar CI günlüğünde görünsün (WebKit'te kapı yolu)
+  page.on('pageerror', (e) => console.log(`[x2 sayfa hatası] ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[x2 konsol ${m.type()}] ${m.text()}`) })
   await page.addInitScript(([a, yok]) => {
     const w = window as unknown as Record<string, unknown>
     w.__NU_X2_TEST_AYARI__ = a
@@ -110,6 +113,7 @@ test('Söyle sonrası kapı bütün notaları kapatınca "arka planda başka ses
   await x2Ac(page, { kapiAcik: true })
   await x2Soyle(page)
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser', { timeout: 120_000 })
+  console.log(`[x2 kapı] bildirim="${await page.locator('#bildirim').textContent()}" x2="${await page.locator('body').getAttribute('data-x2')}"`)
   await expect(page.locator('body')).toHaveAttribute('data-x2', 'worker')
   await expect(page.locator('#bildirim')).toHaveText('Arka planda konuşma ya da başka bir ses vardı; puan verilmedi. Bu bölümü sessiz bir yerde yeniden söyle.')
   expect(await oku<string[]>(page, '__x2Metinler')).toEqual([BEKLE])
