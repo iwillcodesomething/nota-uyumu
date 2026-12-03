@@ -54,23 +54,36 @@ class KulliyatX2Test {
         val satirlar = ArrayList<Map<String, Any?>>()
         val t0 = System.nanoTime()
         var parcaSay = 0
-        for (p in KulliyatVeri.parcalar(kok, kume)) {
-            val x2F = File(p, "ses/x2/x2.json")
-            if (!x2F.exists() || parcaSay >= enCok) continue
-            parcaSay++
+        // K-043: ağır ölçüm (perde zinciri, kare yolu iziyle) parça başına paralel; sayım sıralı ve tek iş parçacığında
+        val parcalar = KulliyatVeri.parcalar(kok, kume).filter { File(it, "ses/x2/x2.json").exists() }.take(enCok)
+        KulliyatVeri.paralelSirali(parcalar, { p ->
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
-            val x2 = KulliyatVeri.json(x2F)
+            val x2 = KulliyatVeri.json(File(p, "ses/x2/x2.json"))
             val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
             val line = score.lines.first { it.id == et["parti"] }
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+            @Suppress("UNCHECKED_CAST") val adlar = listOf("temiz") + (x2["senaryolar"] as Map<String, Map<String, Any?>>)
+                .filter { (ad, sen) -> sen["yabanci"] != "ayni" && File(p, "ses/x2/$ad.wav").exists() }.keys.map { "x2/$it" }
+            val olculer = adlar.associateWith { ad ->
+                val yollar = ArrayList<Pair<PitchSample, HedefliYol>>()
+                olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) { k, y -> yollar += k to y }
+                yollar
+            }
+            Hazir(et, x2, score, line, obur, olculer)
+        }) { p, hz ->
+            parcaSay++
+            val (et, x2, score, line, obur) = hz
             @Suppress("UNCHECKED_CAST") val etiketler = et["notalar"] as List<Map<String, Any?>>
             val sure = (et["sure"] as Number).toDouble()
             val bas = score.measures.first().startSec
             val bit = minOf(score.measures.last().endSec, sure)
             val notalar = line.notes.withIndex().filter { (i, n) -> i < etiketler.size && n.endSec <= sure }
-            fun puanla(x: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null) =
-                Scorer.evaluate(line, score.measures, olc(x, line, obur, iz), ScoringSettings(), bas, bit)
-            val temiz = puanla(KulliyatVeri.wav(File(p, "ses/temiz.wav"))).notes.associateBy { it.note }
+            fun puanla(ad: String, iz: ((PitchSample, HedefliYol) -> Unit)? = null): com.notauyumu.core.PerformanceReport {
+                val k = hz.olculer.getValue(ad)
+                if (iz != null) k.forEach { (o, y) -> iz(o, y) }
+                return Scorer.evaluate(line, score.measures, k.map { it.first }, ScoringSettings(), bas, bit)
+            }
+            val temiz = puanla("temiz").notes.associateBy { it.note }
             val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to et["parti_ad"])
             @Suppress("UNCHECKED_CAST") val senaryolar = x2["senaryolar"] as Map<String, Map<String, Any?>>
             for ((ad, sen) in senaryolar) {
@@ -84,7 +97,7 @@ class KulliyatX2Test {
                     ad.startsWith("sus_") -> {
                         // M-X2.1: kare düzeyi; yalnız partinin söylenecek notası olan anlar (teşhis için yol ve dizi uzunluğu)
                         val kareler = ArrayList<Pair<PitchSample, HedefliYol>>()
-                        val r = puanla(KulliyatVeri.wav(wav)) { k, y -> kareler += k to y }
+                        val r = puanla("x2/$ad") { k, y -> kareler += k to y }
                         // Kare puana girer: değerlendirilen bir notanın içinde, perdesi ölçülmüş ve güvenilir. "ham": not
                         // değerlendirilmese de ölçülmüş ve güvenilir (zincirin karar katmanına ulaşan yabancı kare).
                         val degerlendirilen = r.notes.filter { it.evaluated }.map { it.note }
@@ -109,7 +122,7 @@ class KulliyatX2Test {
                         satir["$ad:nota"] = puanlananNota
                     }
                     ad == "bagirma" -> {
-                        val r = puanla(KulliyatVeri.wav(wav)).notes.associateBy { it.note }
+                        val r = puanla("x2/$ad").notes.associateBy { it.note }
                         for ((i, n) in notalar) {
                             if (etiketler[i]["hata"] != null) continue
                             if (araliklar.none { (a, b) -> n.startSec < b && n.endSec > a }) continue
@@ -121,7 +134,7 @@ class KulliyatX2Test {
                         }
                     }
                     sen["korist"] == "temiz" -> {
-                        val r = puanla(KulliyatVeri.wav(wav)).notes.associateBy { it.note }
+                        val r = puanla("x2/$ad").notes.associateBy { it.note }
                         var hp = 0; var np = 0
                         for ((i, n) in notalar) {
                             if (etiketler[i]["hata"] != null) continue
@@ -137,7 +150,7 @@ class KulliyatX2Test {
                     }
                     else -> {
                         // M-X2.4: hatalı korist + yabancı ses; KulliyatPuanTest'teki sınıflandırma (sapma ≥ 80 c ya da oktav)
-                        val r = puanla(KulliyatVeri.wav(wav))
+                        val r = puanla("x2/$ad")
                         val rH = r.notes.associateBy { it.note }
                         for ((i, n) in notalar) {
                             val e = etiketler[i]
@@ -173,6 +186,9 @@ class KulliyatX2Test {
         KulliyatVeri.sonucYaz(kok, kume, "x2", linkedMapOf("kume" to kume, "parca" to parcaSay, "olcutler" to olcutler, "yollar" to yollar,
             "parcalar" to satirlar, "sure_sn" to (System.nanoTime() - t0) / 1e9))
     }
+
+    private data class Hazir(val et: Map<String, Any?>, val x2: Map<String, Any?>, val score: com.notauyumu.core.Score, val line: VoiceLine,
+                             val obur: List<Note>, val olculer: Map<String, List<Pair<PitchSample, HedefliYol>>>)
 
     private val bpModel by lazy {
         OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())

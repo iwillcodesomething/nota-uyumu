@@ -88,6 +88,30 @@ object KulliyatVeri {
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name)))
     }
 
+    /** K-043: külliyat ölçümünün iş parçacığı sayısı (KULLIYAT_IS; varsayılan çekirdek sayısı). */
+    fun isSayisi(): Int = (System.getenv("KULLIYAT_IS")?.toIntOrNull() ?: Runtime.getRuntime().availableProcessors()).coerceAtLeast(1)
+
+    /**
+     * K-043: [liste]'nin ağır işini ([f], parça başına ölçüm) [isSayisi] iş parçacığında yapar; [tuket] sonuçları girdi
+     * sırasıyla ve tek iş parçacığında alır. Sayaçlar ve çıktı sıralı koşudakiyle aynıdır. Bellek için en çok 2 × iş
+     * sayısı sonuç bekler.
+     */
+    fun <A, B> paralelSirali(liste: List<A>, f: (A) -> B, tuket: (A, B) -> Unit) {
+        val n = isSayisi()
+        if (n == 1) { liste.forEach { tuket(it, f(it)) }; return }
+        val havuz = java.util.concurrent.Executors.newFixedThreadPool(n)
+        try {
+            val bekleyen = ArrayDeque<Pair<A, java.util.concurrent.Future<B>>>()
+            val it = liste.iterator()
+            while (it.hasNext() || bekleyen.isNotEmpty()) {
+                while (it.hasNext() && bekleyen.size < 2 * n) { val a = it.next(); bekleyen.addLast(a to havuz.submit(java.util.concurrent.Callable { f(a) })) }
+                val (a, gelecek) = bekleyen.removeFirst()
+                val sonuc = try { gelecek.get() } catch (e: java.util.concurrent.ExecutionException) { throw e.cause ?: e }
+                tuket(a, sonuc)
+            }
+        } finally { havuz.shutdownNow() }
+    }
+
     fun yuzde(liste: List<Double>, p: Double): Double {
         if (liste.isEmpty()) return Double.NaN
         val s = liste.sorted()

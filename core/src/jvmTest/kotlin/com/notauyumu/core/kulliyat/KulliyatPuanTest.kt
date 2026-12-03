@@ -43,13 +43,17 @@ class KulliyatPuanTest {
         val partiHaksiz = LinkedHashMap<String, Sayac>()
         val satirlar = ArrayList<Map<String, Any?>>()
         val t0 = System.nanoTime()
-        for (p in KulliyatVeri.parcalar(kok, kume)) {
-            val etF = File(p, "ses/etiket.json")
-            if (!etF.exists()) continue
-            val et = KulliyatVeri.json(etF)
+        // K-043: ağır ölçüm (perde zinciri) parça başına paralel; sayım sıralı ve tek iş parçacığında (sonuç aynı)
+        val parcalar = KulliyatVeri.parcalar(kok, kume).filter { File(it, "ses/etiket.json").exists() }
+        KulliyatVeri.paralelSirali(parcalar, { p ->
+            val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
             val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
             val line = score.lines.first { it.id == et["parti"] }
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+            val olculer = senaryolar.flatMap { it.second.toList() }.associateWith { ad -> olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) }
+            Hazir(et, score, line, obur, olculer)
+        }) { p, hz ->
+            val (et, score, line, obur) = hz
             @Suppress("UNCHECKED_CAST") val etiketler = et["notalar"] as List<Map<String, Any?>>
             val sure = (et["sure"] as Number).toDouble()
             val bas = score.measures.first().startSec
@@ -58,8 +62,8 @@ class KulliyatPuanTest {
             val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to et["parti_ad"], "nota" to etiketler.size)
             for ((onek, ikili) in senaryolar) {
                 val (temizAd, hataliAd) = ikili
-                val temiz = Scorer.evaluate(line, score.measures, olc(KulliyatVeri.wav(File(p, "ses/$temizAd.wav")), line, obur), ScoringSettings(), bas, bit)
-                val hatali = Scorer.evaluate(line, score.measures, olc(KulliyatVeri.wav(File(p, "ses/$hataliAd.wav")), line, obur), ScoringSettings().copy(forgiveOctave = false), bas, bit)
+                val temiz = Scorer.evaluate(line, score.measures, hz.olculer.getValue(temizAd), ScoringSettings(), bas, bit)
+                val hatali = Scorer.evaluate(line, score.measures, hz.olculer.getValue(hataliAd), ScoringSettings().copy(forgiveOctave = false), bas, bit)
                 val rT = temiz.notes.associateBy { it.note }; val rH = hatali.notes.associateBy { it.note }
                 var haksizP = 0; var degP = 0; var nP = 0
                 for ((i, n) in line.notes.withIndex()) {
@@ -122,6 +126,8 @@ class KulliyatPuanTest {
         KulliyatVeri.sonucYaz(kok, kume, "puan", linkedMapOf("kume" to kume, "parca" to satirlar.size, "olcutler" to olcutler, "parcalar" to satirlar,
             "sure_sn" to (System.nanoTime() - t0) / 1e9))
     }
+
+    private data class Hazir(val et: Map<String, Any?>, val score: com.notauyumu.core.Score, val line: VoiceLine, val obur: List<Note>, val olculer: Map<String, List<PitchSample>>)
 
     private val bpModel by lazy {
         OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())
