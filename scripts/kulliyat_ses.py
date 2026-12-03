@@ -399,16 +399,26 @@ HATA_TURLERI = [("sinir", [40, -40, 60, -60]), ("yarim", [100, -100]), ("tam", [
                 ("yanlis_nota", [0]), ("oktav", [0])]
 
 
-def _birimler(notalar):
-    """Legato (melizma) ile bağlı notalar tek birim (Scorer'ın birlikte puanladığı gibi)."""
-    out, cur = [], []
+BITISIK_SN, KISA_NOTA_SN = 0.03, 0.15  # Scoring.kt Scorer.birimler ile aynı
+
+
+def _birimler(notalar, esle=lambda t: t):
+    """Scorer.birimler kuralının aktarımı (çalınan zamanla): bitişik notalardan aynı perdeli, 150 ms'den kısa ya da
+    (sözlü partide) hecesiz olanlar bir birimdir. Hata bütün birime uygulanır; yoksa birimin merkez perdesi hatayı
+    gizler."""
+    soz_var = sum(1 for n in notalar if n[5] is not None) * 2 > len(notalar)
+    out = []
     for i, n in enumerate(notalar):
-        if cur and not notalar[i - 1][6]:
-            out.append(cur)
-            cur = []
-        cur.append(i)
-    if cur:
-        out.append(cur)
+        if out:
+            o = notalar[out[-1][-1]]
+            b0, b1 = esle(n[1]), esle(n[1] + n[2])
+            o0, o1 = esle(o[1]), esle(o[1] + o[2])
+            bitisik = b0 - o1 < BITISIK_SN
+            kisa = (b1 - b0) < KISA_NOTA_SN or (o1 - o0) < KISA_NOTA_SN
+            if bitisik and (o[0] == n[0] or kisa or (soz_var and n[5] is None)):
+                out[-1].append(i)
+                continue
+        out.append([i])
     return out
 
 
@@ -453,13 +463,14 @@ def performans(p, tohum, sure_siniri=75.0, sr=SR, ses_uret=True):
 
     # Hata seçimi: birimlere (melizma birlikte); komşu iki birim birden hatalı olmaz
     hn = notalar_tum[hedef["id"]]
-    birim = _birimler(hn)
+    birim = _birimler(hn, esle)
     adaylar = birim[1:-1]
 
     def sure_sn(u):
         return esle(hn[u[-1]][1] + hn[u[-1]][2]) - esle(hn[u[0]][1])
     uzun = [u for u in adaylar if sure_sn(u) >= 0.25]
-    kisa = sorted([u for u in birim[1:-1] if sure_sn(u) < 0.35], key=sure_sn)
+    # Kısa birim: kısa (< 0,25 sn) nota içeren ya da toplamı 0,5 sn'den kısa birim (aralık/kontur hatası için)
+    kisa = sorted([u for u in birim[1:-1] if sure_sn(u) < 0.5 or min(esle(hn[x][1] + hn[x][2]) - esle(hn[x][1]) for x in u) < 0.25], key=sure_sn)
     rnd.shuffle(uzun)
     hatalar, kullanilan = {}, set()
 

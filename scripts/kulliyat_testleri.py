@@ -252,6 +252,15 @@ class PerformansTest(unittest.TestCase):
             self.assertEqual(yazili[n["yazili_nota"]][3], acik[n["olcu"] - 1])
         self.assertGreater(len(pf.etiket["notalar"]), len(yazili))
 
+    def test_birimler_scorer_kuralina_uyar(self):
+        # (midi, baş, süre, ölçü, sıra, söz, legato)
+        ns = [(60, 0.0, 1.0, 1, 0, "la", False), (60, 1.0, 1.0, 1, 1, "le", False),  # aynı perde bitişik → bir birim
+              (62, 2.0, 0.1, 1, 2, "li", False), (64, 2.1, 0.9, 1, 3, "lo", False),  # kısa nota iki komşusuyla
+              (65, 3.0, 0.5, 2, 4, "na", False), (67, 3.5, 0.5, 2, 5, None, False),  # hecesiz (melizma)
+              (69, 4.5, 0.5, 2, 6, "ne", False)]                                     # boşluklu: ayrı
+        # kısa nota (62) önceki birimin son notasıyla da birleşir (Scorer: "son ya da g kısa")
+        self.assertEqual(ks._birimler(ns), [[0, 1, 2, 3], [4, 5], [6]])
+
     def test_fermata_ve_rit_yavaslatir(self):
         p = kn.prosedurel(3)
         pf = ks.performans(p, tohum=2)
