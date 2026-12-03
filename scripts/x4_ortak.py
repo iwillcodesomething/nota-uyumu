@@ -663,9 +663,22 @@ def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
 
     1) Yaslama: her notanın başı [bas − yasla_once, bas + yasla_sonra] içindeki en büyük p tepesine (≥ yasla_esik)
        taşınır (yasla_secim "en_yakin": pencerede bas'a en yakın tepe); tepe yoksa yerinde kalır. 2) Bölme: notanın içinde (kenarlardan ≥ bol_kenar_sn içeride) p tepesi
-       ≥ bol_esik varsa nota orada bölünür (aynı perdeli tekrar). Önceki notanın sonu sonrakinin başını geçmez."""
+       ≥ bol_esik varsa nota orada bölünür (aynı perdeli tekrar). Önceki notanın sonu sonrakinin başını geçmez.
+    Sürüm 2 ekleri (hepsi isteğe bağlı; varsayılanlar kapalı, eski davranış aynı):
+    - yasla_secim "uzaklik": pencerede p − yasla_ceza · |t − bas| en büyük olan tepe (güçlü ama biraz uzak gerçek baş,
+      yakındaki zayıf "perde oturması" tepesine yeğlenir).
+    - bosluk_yasla_sn > 0: yaslama penceresinde tepe yoksa ve önceki (başka perdeli) bölütleyici notası bu notadan en çok
+      bosluk_yasla_sn önce bitiyorsa baş, önceki notanın sonuna (+ bosluk_yasla_kayma_sn) alınır (legato perde
+      değişiminde SwiftF0 güveni düşer; bölütleyici başı güvensiz geçiş boşluğunun sonuna koyar, gerçek baş boşluğun başındadır).
+    - birlestir_esik > 0: art arda aynı perdeli iki nota (arada ≤ birlestir_bosluk_sn) ikincinin başında (±kanit_sn)
+      p < birlestir_esik ise birleşir (bölütleyicinin zarf çukurundan gelen vibrato/titreşim kaynaklı sahte bölmesi).
+    - kisa_sn > 0: kısa geçiş parçaları (süre < kisa_sn, komşusuna ≤ birlestir_bosluk_sn): başında p < kisa_esik ise
+      önceki notaya katılır (portamento/geçiş perdesi); başında p ≥ kisa_esik iken sonraki (başka perdeli) notanın
+      başında p < kisa_ileri_esik ise sonraki nota bu parçanın başından başlar (atakta yanlış perdeli kısa parça)."""
     a = {"bol_esik": 0.5, "bol_kenar_sn": 0.08, "yasla_esik": 0.3, "yasla_once_sn": 0.06, "yasla_sonra_sn": 0.08,
-         "yasla_secim": "en_buyuk", "min_sn": 0.06}
+         "yasla_secim": "en_buyuk", "min_sn": 0.06, "yasla_ceza": 1.0,
+         "birlestir_esik": 0.0, "birlestir_bosluk_sn": 0.03, "kanit_sn": 0.03,
+         "kisa_sn": 0.0, "kisa_esik": 0.5, "kisa_ileri_esik": 0.9, "bosluk_yasla_sn": 0.0, "bosluk_yasla_kayma_sn": 0.0}
     a.update(ayar or {})
     zaman_nb = np.asarray(zaman_nb, dtype=np.float64)
     p_nb = np.asarray(p_nb, dtype=np.float64)
@@ -674,12 +687,19 @@ def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
     tep = nb_tepeler(p_nb, min(a["bol_esik"], a["yasla_esik"]))
     tz, tp = zaman_nb[tep], p_nb[tep]
     out = []
+    onceki = None
     for (b, e, m, g) in notalar:
         bas = b
         sec = np.nonzero((tz >= b - a["yasla_once_sn"]) & (tz <= b + a["yasla_sonra_sn"]) & (tp >= a["yasla_esik"]))[0]
+        if (not len(sec) and a["bosluk_yasla_sn"] > 0 and onceki is not None and onceki[2] != m
+                and 0 < b - onceki[1] <= a["bosluk_yasla_sn"]):
+            bas = onceki[1] + a["bosluk_yasla_kayma_sn"]   # desteksiz perde değişimi: geçiş boşluğunun başına
+        onceki = (b, e, m)
         if len(sec):
             if a["yasla_secim"] == "en_yakin":
                 bas = float(tz[sec[np.argmin(np.abs(tz[sec] - b))]])
+            elif a["yasla_secim"] == "uzaklik":
+                bas = float(tz[sec[np.argmax(tp[sec] - a["yasla_ceza"] * np.abs(tz[sec] - b))]])
             else:
                 bas = float(tz[sec[np.argmax(tp[sec])]])
         kes = [bas]
@@ -694,4 +714,49 @@ def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
     for i in range(len(out) - 1):
         if out[i][1] > out[i + 1][0]:
             out[i] = (out[i][0], out[i + 1][0], out[i][2], out[i][3])
-    return [o for o in out if o[1] - o[0] >= a["min_sn"]]
+    out = [o for o in out if o[1] - o[0] >= a["min_sn"]]
+    if a["birlestir_esik"] > 0 or a["kisa_sn"] > 0:
+        out = _nb_temizle(out, zaman_nb, p_nb, a)
+    return out
+
+
+def _nb_kanit(zaman_nb, p_nb, t, w):
+    """t ± w içindeki en büyük nota başı olasılığı."""
+    i0, i1 = np.searchsorted(zaman_nb, [t - w - 1e-9, t + w + 1e-9])
+    return float(p_nb[i0:i1].max()) if i1 > i0 else 0.0
+
+
+def _nb_temizle(out, zaman_nb, p_nb, a):
+    """nb_uygula sürüm 2 sonrası temizlik (birlestir_esik, kisa_sn; açıklama nb_uygula'da)."""
+    out = [list(o) for o in out]
+    bos, w = a["birlestir_bosluk_sn"], a["kanit_sn"]
+    kanit = lambda t: _nb_kanit(zaman_nb, p_nb, t, w)  # noqa: E731
+    if a["birlestir_esik"] > 0:
+        r = [out[0]]
+        for o in out[1:]:
+            q = r[-1]
+            if q[2] == o[2] and o[0] - q[1] <= bos and kanit(o[0]) < a["birlestir_esik"]:
+                q[1] = o[1]
+            else:
+                r.append(o)
+        out = r
+    if a["kisa_sn"] > 0:
+        r = []
+        i = 0
+        while i < len(out):
+            o = out[i]
+            if o[1] - o[0] < a["kisa_sn"]:
+                k = kanit(o[0])
+                if k < a["kisa_esik"] and r and o[0] - r[-1][1] <= bos:
+                    r[-1][1] = o[1]          # geçiş parçası: önceki notaya katılır
+                    i += 1
+                    continue
+                if (k >= a["kisa_esik"] and i + 1 < len(out) and out[i + 1][2] != o[2]
+                        and out[i + 1][0] - o[1] <= bos and kanit(out[i + 1][0]) < a["kisa_ileri_esik"]):
+                    out[i + 1][0] = o[0]     # atakta yanlış perdeli kısa parça: sonraki nota buradan başlar
+                    i += 1
+                    continue
+            r.append(o)
+            i += 1
+        out = r
+    return [tuple(o) for o in out]

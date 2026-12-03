@@ -159,6 +159,51 @@ class NotaBasiTest(unittest.TestCase):
         self.assertEqual(len(xo.nb_uygula(notalar, zn, 0.5 * p, {"bol_esik": 0.9, "yasla_esik": 0.9})), 1)
         self.assertEqual(xo.nb_uygula(notalar, zn[:0], p[:0]), notalar)
 
+    def test_uygula_surum2_secenekleri(self):
+        zn = np.arange(0, 3.0, xo.NB_HOP)
+
+        def p_tepe(*tepeler):
+            p = np.zeros(len(zn))
+            for t, v in tepeler:
+                p[int(round(t / xo.NB_HOP))] = v
+            return p
+        kapali = {"bol_esik": 0.93, "yasla_esik": 0.7, "yasla_once_sn": 0.5, "yasla_sonra_sn": 0.08, "yasla_secim": "en_yakin"}
+        # varsayılanlar kapalı: eski davranış aynı (sahte bölme kalır)
+        bolunmus = [(0.5, 0.65, 60, 0.9), (0.65, 0.8, 60, 0.9), (0.8, 1.5, 60, 0.9)]
+        p = p_tepe((0.5, 1.0))
+        dar = {**kapali, "yasla_once_sn": 0.06}
+        self.assertEqual(len(xo.nb_uygula(bolunmus, zn, p, dar)), 3)
+        # birlestir_esik: desteksiz aynı perdeli sınırlar birleşir
+        out = xo.nb_uygula(bolunmus, zn, p, {**dar, "birlestir_esik": 0.8})
+        self.assertEqual([(round(o[0], 2), round(o[1], 2), o[2]) for o in out], [(0.5, 1.5, 60)])
+        # desteği olan sınır (aynı perdeli tekrar) birleşmez
+        self.assertEqual(len(xo.nb_uygula(bolunmus[:2], zn, p_tepe((0.5, 1.0), (0.65, 0.95)),
+                                          {**dar, "birlestir_esik": 0.8})), 2)
+        # uzaklık seçimi: güçlü ama uzak tepe, yakındaki zayıf tepeye yeğlenir; en_yakin yakındakini seçer
+        nota = [(1.2, 2.0, 62, 0.9)]
+        p = p_tepe((1.0, 1.0), (1.17, 0.75))
+        self.assertAlmostEqual(xo.nb_uygula(nota, zn, p, kapali)[0][0], 1.17)
+        self.assertAlmostEqual(xo.nb_uygula(nota, zn, p, {**kapali, "yasla_secim": "uzaklik", "yasla_ceza": 0.75})[0][0], 1.0)
+        # kısa geçiş parçası: başı desteksizse önceki notaya katılır
+        gecis = [(0.5, 1.0, 60, 0.9), (1.0, 1.12, 61, 0.9), (1.12, 2.0, 62, 0.9)]
+        p = p_tepe((0.5, 1.0), (1.12, 1.0))
+        out = xo.nb_uygula(gecis, zn, p, {**dar, "kisa_sn": 0.2, "kisa_esik": 0.7})
+        self.assertEqual([(round(o[0], 2), round(o[1], 2), o[2]) for o in out], [(0.5, 1.12, 60), (1.12, 2.0, 62)])
+        # atakta yanlış perdeli kısa parça: başı güçlü, sonraki notanın başı zayıfsa sonraki nota buradan başlar
+        atak = [(1.0, 1.15, 55, 0.9), (1.17, 2.0, 67, 0.9)]
+        p = p_tepe((1.0, 1.0), (1.17, 0.75))
+        out = xo.nb_uygula(atak, zn, p, {**kapali, "kisa_sn": 0.2, "kisa_esik": 0.7, "kisa_ileri_esik": 0.9,
+                                          "birlestir_bosluk_sn": 0.05})
+        self.assertEqual([(round(o[0], 2), o[2]) for o in out], [(1.0, 67)])
+        # desteksiz perde değişimi: baş, önceki (başka perdeli) notanın sonuna alınır
+        legato = [(0.5, 1.0, 60, 0.9), (1.09, 2.0, 62, 0.9)]
+        p = p_tepe((0.5, 1.0))
+        self.assertAlmostEqual(xo.nb_uygula(legato, zn, p, dar)[1][0], 1.09)
+        self.assertAlmostEqual(xo.nb_uygula(legato, zn, p, {**dar, "bosluk_yasla_sn": 0.25})[1][0], 1.0)
+        # aynı perdeli ya da uzak boşluk taşınmaz
+        self.assertAlmostEqual(xo.nb_uygula([(0.5, 1.0, 60, 0.9), (1.4, 2.0, 62, 0.9)], zn, p,
+                                            {**dar, "bosluk_yasla_sn": 0.25})[1][0], 1.4)
+
     def test_egitim_ayrilabilir_veride_ogrenir(self):
         spec2 = importlib.util.spec_from_file_location("x4_nota_basi", os.path.join(KOK, "scripts", "x4_nota_basi.py"))
         nb = importlib.util.module_from_spec(spec2)

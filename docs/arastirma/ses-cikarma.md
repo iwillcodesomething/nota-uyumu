@@ -149,6 +149,42 @@ tepeye ve uzun geri pencereye almak → %96,96.
 Kalan hatalar (yalnız EĞİTİM yarısında incelendi): düşük SNR'li parçalarda (≈ 10 dB) perde değişimli notanın başı 57–147 ms
 geç (tepe < 0,7), uzun notalarda vibrato/yankı kaynaklı sahte bölme, nota geçişlerinde kısa yanlış perdeli parçalar.
 
+### Nota başı 2. tur: hata dökümü ve uygulama sonrası temizlik (X4, 03.12.2026)
+
+**İç doğrulama kümeleri (hepsi EĞİTİM = çift yarı):** (D) depodaki modelin eğitiminde olmayan 27 çift parçadan eşit
+aralıklı 20'si (depodaki model); (O) modelin 20 eğitim parçası, 2 katlı kat dışı modellerle (10'da eğit, öbür 10'da
+olasılık); ikisinin birleşimi 40 parça (ayar seçimi burada). Kalan 7 çift parça ayrıca bakıldı.
+
+**Hata dökümü (D, önce: depodaki ayar; F1 %95,20, 48 fazla + 23 kaçırma):** fazla tahminlerin en büyük kaynağı
+bölütleyicinin zarf çukurundan gelen sahte bölmesi (22; 15'i tek parçada, vibrato titreşimi 150 ms'de bir zarf
+çukuru verir; nota başı dedektörü bu sınırlarda p ≈ 0, ama `nb_uygula` yalnız bölüyor, birleştirmiyordu), geç baş (19,
+çoğu yaslamanın yakındaki zayıf "perde oturması" tepesini, 70–280 ms önceki p ≈ 1 gerçek baş yerine seçmesi), kısa
+geçiş parçaları (9 kısa yanlış perde + 5 atakta oktav/yarım ses hatalı kısa parça). (O)'da en büyük kalan: legato
+perde değişiminde SwiftF0 güveni düşer, bölütleyici başı güvensiz boşluğun SONUNA koyar (gerçek baş boşluğun başında,
+55–118 ms geç), dedektör p ≈ 0 (düşük SNR: 10–11 dB parçalar).
+
+**Değişiklik** (`nb_uygula` sürüm 2 seçenekleri, varsayılanları kapalı; model JSON'unun `uygula_ayar`'ında açık):
+`yasla_secim: "uzaklik"` (p − 0,75 · |Δt|), `birlestir_esik: 0,8` (desteksiz aynı perdeli sınır birleşir),
+`kisa_sn: 0,2` / `kisa_esik: 0,7` / `kisa_ileri_esik: 0,9` (kısa geçiş parçası önceki notaya katılır ya da atak
+parçası sonraki notanın başı olur), `bosluk_yasla_sn: 0,25` (desteksiz perde değişiminde baş önceki notanın sonuna).
+Model ağırlıkları değişmedi.
+
+| Küme | F1 | Kesinlik | Duyarlık | Değ. yok |
+|---|---|---|---|---|
+| EĞİTİM (D) 20 parça, önce → sonra | %95,20 → %97,66 | %92,92 → %97,00 | %97,59 → %98,32 | %0,10 → %0,10 |
+| EĞİTİM (O) 20 parça, kat dışı | %96,29 → %97,42 | %96,00 → %97,42 | %96,59 → %97,42 | %0,21 → %0,21 |
+| EĞİTİM (D)+(O) 40 parça (seçim) | %95,74 → %97,54 | %94,44 → %97,21 | %97,09 → %97,87 | %0,16 → %0,16 |
+| EĞİTİM kalan 7 parça | %96,85 → %97,44 | %96,13 → %97,29 | %97,58 → %97,58 | %0,60 → %0,60 |
+| **ÖLÇÜM (tek) yarısı, 20 parça (duman yok), bir kez** | **%95,33 → %96,49** | %93,91 → %95,73 | %96,80 → %97,26 | %0,23 → %0,23 |
+
+Ablasyon (40 parça, dördünden biri çıkarılınca F1 kaybı): birleştirme
+−0,03, kısa parça −0,45, uzaklık −0,57, boşluk yaslaması −0,28 puan. Denenip seçilmeyen: yaslama penceresini önceki
+notanın yaslanmış başıyla sınırlamak (40 parçada uzaklıkla %97,26 → %96,1–96,5; D %97,81 → %96,50) — geri alındı.
+
+Kalanlar (40 parça, sonra): aynı perdeli tekrarın kaçırılması (birleşik, 20; dedektör p düşük, model işi), geç baş 9,
+yanlış perde 7. Ölçüt notu: parça sesi 75 sn'de kesilir; son 0,3 sn'de başlayan notalar etikette yok, tahminde var
+(40 parçada 6 "sessizde" fazla tahmin; düzeltilmedi, ölçüt yapıtı olarak not edildi).
+
 ## Önerilen yollar (her iş için tek yol ya da birleşim)
 
 **(A) Tek parti → nota/perde.** Önerilen: **SwiftF0 (saf Kotlin, mevcut) + perde-izi bölütleyici + öğrenilmiş nota başı
