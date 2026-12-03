@@ -61,29 +61,34 @@ nesnesi (uygulamadaki gibi her sayfa ayrı çizilir; eski satırdaki 553 MB ayn�
 ölçülmüştü, gerçeği küçük gösteriyordu), model yükleme dahil. "RSS artışı": Java yığını + ONNX Runtime'ın yerel belleği
 (model ağırlıkları, ara tensörler). Emülatörde PSS: `OmrBellekTest` (CI, 2 GB RAM profili).
 
-| Ölçüm | Önce (v3.0, fp32 kodlayıcı) | Ara ölçüm (8 bit kodlayıcıyla; K-035 ile geri alındı) | Hedef |
+| Ölçüm | Önce (v3.0, fp32) | Sonra (fp32, K-035) | Hedef |
 |---|---|---|---|
-| Yığın tepesi (çöp dahil) | 1594 MB (sınır 2 GB) | 135 MB (sınır 300 MB) | |
+| Yığın tepesi (çöp dahil) | 1594 MB (sınır 2 GB) | 149 MB (sınır 300 MB) | |
 | Tutulan yığın tepesi (çöp toplama sonrası) | — | 19 MB | |
-| RSS artışı tepesi (yığın + ONNX Runtime) | 2366 MB | 503 MB | ≤ 300 MB: **tutmadı** (aşağıda) |
+| RSS artışı tepesi (yığın + ONNX Runtime) | 2366 MB | 544 MB | ≤ 300 MB: **tutmadı** (ENGEL, aşağıda) |
 | 300 MB yığın sınırıyla 24 sayfa | — | çökmeden bitti, 672 ölçü | çökmeden biter |
-| Süre (24 sayfa) | 1395 sn (makine yüklüyken) | 188 sn | |
+| OMR süresi (24 sayfa) | 1395 sn (makine yüklüyken) | 737 sn (makine yüklüyken; kuyruk "geçersiz" dedi) | |
+| Nota okuma doğruluk farkı (8 eser, fp32 tabana göre) | 0 (taban) | 0 nota (`scripts/omr_esitlik.py`) | 0 |
 | Emülatör PSS tepesi (2 GB RAM) | — | yalnız CI (`OmrBellekTest`) | ≤ 300 MB |
 
-**fp32 kodlayıcıyla "sonra" ölçümü ölçüm kuyruğunda** (aşağıdaki 2 sayfalık ölçümde fp32 RSS artışı 513 MB). Kalan 503 MB'ın dağılımı (2 sayfalık ölçümler; sayfa sayısı artınca büyümüyor: 2 sayfa 431–455 MB, 24 sayfa 503 MB):
-modeller yüklenince RSS +108 MB (8 bit kodlayıcı 17 + kod çözücü 47 MB ve ONNX Runtime'ın ağırlık paketleri), JVM'in
-ayırdığı yığın +69–120 MB, geri kalan ≈ 250 MB kodlayıcının (ConvNeXt, 256 × 1280 girdi) çalışırken açtığı ara
-tensörler. Üç deneme: ONNX bellek havuzu ve desen önbelleğini kapatmak 647 → 455 MB (tutuldu); tek iş parçacığı 419 MB
-ama okuma iki kat yavaş (bırakıldı); ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş (bırakıldı). fp32 kodlayıcıyla
-aynı ölçüm 513 MB. Hedefin (≤ 300 MB) kalan kısmı kodlayıcının ara tensörlerinde; JVM sayısı Android'deki PSS'in yerine
-geçmez (JVM'in kendi yükü dahil), kesin değer emülatör PSS'iyle CI'da ölçülür. Ölçüm: `OmrBellekOlcumTest`
-(`BELLEK_OLCUM=1 BELLEK_XMX=300m`), 03.12.2026.
+Sonra ölçümü: kuyruk #7 (`BELLEK_OLCUM=1 BELLEK_XMX=300m BELLEK_YOL=sayfa`), modeller yüklenince RSS +141 MB, JVM'in
+ayırdığı yığın +135 MB; doğruluk: kuyruk #6, 8 eserin her birinde nota farkı 0 (`docs/olcumler/g7-omr-esitlik.json`).
+03.12.2026. Süre sayıları makine başka işlerle yüklüyken alındı; karşılaştırma için değil, mertebe için.
+
+Kalan 544 MB'ın dağılımı (sayfa sayısı artınca büyümüyor; 2 sayfa fp32 513 MB): modeller yüklenince +141 MB (fp32
+kodlayıcı 52,9 + kod çözücü 47,4 MB ve ONNX Runtime'ın ağırlık paketleri), JVM'in ayırdığı yığın +70–135 MB, geri kalan
+≈ 250 MB kodlayıcının (ConvNeXt, girdi modelde sabit 256 × 1280) çalışırken açtığı ara tensörler. Denemeler (modele
+dokunmadan): ONNX bellek havuzu ve desen önbelleğini kapatmak 647 → 455 MB (tutuldu; çıktı aynı); tek iş parçacığı
+419 MB ama okuma iki kat yavaş (bırakıldı); ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş (bırakıldı). 8 bit
+kodlayıcı 503 MB verdi ama doğruluk korumasını geçmedi ve K-035 ile modellere dokunmak kapandı. **ENGEL:** ≤ 300 MB için
+kodlayıcının ara tensörlerini küçültmek gerekiyor (girdiyi parçalara bölmek ya da daha küçük model); ikisi de model
+değişikliği. JVM sayısı Android'deki PSS'in yerine geçmez (JVM'in kendi yükü dahil); kesin değer emülatör PSS'iyle CI'da.
 
 Ne değişti: sayfalar sırası gelince yüklenir ve okunduktan sonra yalnız kayıpsız sıkıştırılmış hâli tutulur (1920 px
 sayfa 4275 KB → 152 KB; form işaretleri ve söz için sonra tek tek açılır); aydınlatma düzeltmesinin ara dizisi Int →
 bayt (21 MB → 5 MB), kutu ortalaması Long → Int integral (42 → 21 MB); ONNX oturumu süreçte tek örnek, CPU bellek
-havuzu ve desen önbelleği kapalı; kodlayıcı 8 bit (ağırlıklar 52,9 → 17,1 MB); fotoğraf 1920 px genişliğe yakın açılır.
-Düşük bellek uyarısında okuma sayfa sonunda durur, okunan sayfalar kaydedilir ve kullanıcıya söylenir (`BellekIzci`).
+havuzu ve desen önbelleği kapalı; fotoğraf 1920 px genişliğe yakın açılır. Modeller değişmedi (fp32).
+Düşük bellekte okuma sayfa sonunda durur, okunan sayfalar kaydedilir ve kullanıcıya söylenir (`BellekIzci`).
 
 ### APK boyutu
 
