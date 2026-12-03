@@ -255,9 +255,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 20:15._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 20:22._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 3, çalışan 1.
 
 - #1 EK1 §2 külliyat üretimi (tam, #13 yeniden) (diger, ekleyen nota-uyumu): bitti, 13.1 dk
 - #2 EK1 §2 külliyat dev ölçümü (#14 yeniden) (diger, ekleyen nota-uyumu): bitti, 30.3 dk
@@ -269,6 +269,10 @@ Bekleyen 0, çalışan 0.
 - #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 16963), iş yarım kaldı; yeniden eklenmeli
 - #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): bitti, 30.4 dk
 - #10 G7 A3–A5 sonrası: KulliyatTempoTest dev (8d3386f) (diger, ekleyen nota-uyumu): bitti, 1.4 dk
+- #11 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatX2Test SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #12 EK3 X2 önce (dışarıda, dev tek yarı): KulliyatPuanTest SwiftF0 kapısız (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
+- #13 EK3 X2 sonra (dışarıda): KulliyatX2Test SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
+- #14 EK3 X2 sonra (dışarıda): KulliyatPuanTest SwiftF0+mn04 kapı, çift yarı ağırlık (b90e2e7) (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
