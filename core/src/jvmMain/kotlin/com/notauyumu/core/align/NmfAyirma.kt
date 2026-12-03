@@ -3,6 +3,7 @@ package com.notauyumu.core.align
 import com.notauyumu.core.Score
 import com.notauyumu.core.dsp.Fft
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
@@ -150,5 +151,201 @@ object NmfAyirma {
             out[l.id] = m
         }
         return out
+    }
+
+    // ------------------------------------------------------------------------------------------------- X4 (B) ayırma
+
+    /**
+     * EK3 X4 (B) ayarları. Varsayılanlar: `scripts/x4_ayirma.py` VARSAYILAN ile aynı (dev kümesinin çift sıralı
+     * yarısında seçildi; docs/arastirma/ses-cikarma.md "(B) ölçüm").
+     */
+    data class AyirmaAyar(
+        /** NMF'nin modellediği üst frekans (Hz); üstündeki kutular karenin üst bandındaki parti payını alır. */
+        val fmax: Double = 8000.0,
+        val harmonik: Int = 40,
+        /** Harmonik çevresinde şablon desteği (± cent, en az ±2 kutu). */
+        val genislikC: Double = 10.0,
+        /** Etkinlik penceresi: nota başından önce / sonundan sonra (sn). */
+        val on: Double = 0.2,
+        val arka: Double = 0.2,
+        val yineleme: Int = 40,
+        /** İlk bu kadar yinelemede şablon (W) sabit, yalnız etkinlik güncellenir. */
+        val wIlk: Int = 10,
+        /** Wiener maske üssü. */
+        val p: Double = 2.0,
+        /** Hiçbir partiye ait olmayan serbest (düz) bileşen sayısı. */
+        val gurultu: Int = 0,
+        /** Maske = (Vp + τ·ort(Vp)) / (V + τ·ort(V)): modellenmeyen kutuda karenin parti payı. */
+        val payTaban: Double = 0.1,
+        /** Perde başına alt-perde şablonları (vibrato ve kayma izlenir): sayı ve aralık (cent). */
+        val altSayi: Int = 7,
+        val altAdimC: Double = 20.0,
+    )
+
+    /** [ses]: partinin ayrılmış sesi (girdiyle aynı uzunluk). [bosNota]: zamanında etkinliği sıfır kalan nota sayısı. */
+    class AyrilmisParti(val ses: FloatArray, val bosNota: Int, val nota: Int)
+
+    private const val A_PENCERE = 2048
+    private const val A_HOP = 256
+
+    /**
+     * Nota bilgili parti ayırma: doğrusal STFT'de (2048/256, Hann) her (parti, perde, alt-perde) için harmonik tarak
+     * şablonu; etkinlik yalnız notadaki zamanın [AyirmaAyar.on]/[AyirmaAyar.arka] çevresinde. KL çarpımsal güncelleme;
+     * sonra parti başına Wiener maske (üs p) ve ISTFT (örtüşmeli toplama). [eser] kayıt zamanında olmalı (hizalanmış).
+     * Dönüş: parti id → ayrılmış ses. Bellek: kare × fmax kutusu float iki kez (4 dk, 8 kHz: ~120 MB); STFT sentezde
+     * yeniden hesaplanır. Python karşılığı: `scripts/x4_ayirma.py` yeni_ayir.
+     */
+    fun ayir(ses: FloatArray, sr: Int, eser: Score, ayar: AyirmaAyar = AyirmaAyar()): Map<String, AyrilmisParti> {
+        val n = A_PENCERE; val hop = A_HOP; val nk = n / 2 + 1
+        val nf = (ses.size + n / 2) / hop + 1
+        val df = sr.toDouble() / n
+        val kmax = minOf(nk, (ayar.fmax / df).toInt() + 1)
+        val fft = Fft(n)
+        val pen = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / n) }
+        val re = DoubleArray(n); val im = DoubleArray(n)
+        fun kareAl(f: Int) {
+            val o = f * hop - n / 2
+            for (i in 0 until n) { val j = o + i; re[i] = if (j in ses.indices) ses[j] * pen[i] else 0.0; im[i] = 0.0 }
+            fft.transform(re, im)
+        }
+        val v = Array(nf) { f -> kareAl(f); FloatArray(kmax) { k -> sqrt(re[k] * re[k] + im[k] * im[k]).toFloat() } }
+        fun kare(t: Double) = (t * sr / hop).roundToInt().coerceIn(0, nf - 1)
+
+        // Bileşenler: (parti, perde) → alt-perde sütunları; sahip: parti sırası (−1: serbest)
+        val partiler = eser.lines.map { it.id }
+        val perde = LinkedHashMap<Pair<String, Int>, IntArray>()
+        val wKutu = ArrayList<IntArray>(); val wDeger = ArrayList<FloatArray>(); val sahip = ArrayList<Int>()
+        val sapma = DoubleArray(ayar.altSayi) { ayar.altAdimC * (it - (ayar.altSayi - 1) / 2.0) }
+        for ((pi, l) in eser.lines.withIndex()) for (nt in l.notes) {
+            if (nt.midi !in 24..100 || (l.id to nt.midi) in perde) continue
+            perde[l.id to nt.midi] = IntArray(sapma.size) { j ->
+                val f0 = 440.0 * Math.pow(2.0, (nt.midi - 69 + sapma[j] / 100) / 12)
+                val deger = FloatArray(kmax)
+                for (hh in 1..ayar.harmonik) {
+                    val fh = f0 * hh; if (fh >= ayar.fmax) break
+                    val gen = maxOf(2 * df, fh * (Math.pow(2.0, ayar.genislikC / 1200) - 1))
+                    for (k in maxOf(0, ((fh - gen) / df).toInt())..minOf(kmax - 1, ((fh + gen) / df).toInt() + 1)) {
+                        val fk = k * df; if (abs(fk - fh) > gen) continue
+                        val u = (fk - fh) / (1.5 * df)
+                        deger[k] += ((exp(-u * u) + 0.05) / hh).toFloat()
+                    }
+                }
+                val kb = (0 until kmax).filter { deger[it] > 0f }.toIntArray()
+                wKutu += kb; wDeger += FloatArray(kb.size) { deger[kb[it]] }; sahip += pi
+                wKutu.size - 1
+            }
+        }
+        val npc = wKutu.size
+        for (j in 0 until ayar.gurultu) {
+            wKutu += IntArray(kmax) { it }
+            wDeger += FloatArray(kmax) { if (j == 0) 1f else (1.0 - 0.95 * it / maxOf(1, kmax - 1)).toFloat() }
+            sahip += -1
+        }
+        val nc = wKutu.size
+        for (c in 0 until nc) { val s = wDeger[c].sum(); if (s > 0f) for (i in wDeger[c].indices) wDeger[c][i] /= s }
+        // Etkinlik: yalnız notadaki zamanın çevresinde sıfırdan farklı (çarpımsal güncellemede sıfır sıfır kalır)
+        val ort = (v.sumOf { r -> r.sum().toDouble() } / nf).toFloat()
+        val h = Array(nc) { FloatArray(nf) }
+        val etkin = Array(nf) { ArrayList<Int>(8) }
+        for (l in eser.lines) for (nt in l.notes) {
+            val cs = perde[l.id to nt.midi] ?: continue
+            for (f in kare(nt.startSec - ayar.on)..kare(nt.endSec + ayar.arka)) for (c in cs) if (h[c][f] == 0f) { h[c][f] = ort / 4; etkin[f] += c }
+        }
+        for (c in npc until nc) for (f in 0 until nf) { h[c][f] = ort / 4; etkin[f] += c }
+        // KL çarpımsal güncelleme (W sütun toplamı 1 → Wᵀ1 = 1)
+        val yaklasik = Array(nf) { FloatArray(kmax) }
+        val eps = 1e-9f
+        fun carp() {
+            for (f in 0 until nf) {
+                val r = yaklasik[f]; java.util.Arrays.fill(r, eps)
+                for (c in etkin[f]) { val a = h[c][f]; if (a == 0f) continue; val kb = wKutu[c]; val wd = wDeger[c]; for (i in kb.indices) r[kb[i]] += wd[i] * a }
+            }
+        }
+        for (y in 0 until ayar.yineleme) {
+            carp()
+            for (f in 0 until nf) {
+                val r = yaklasik[f]; val vv = v[f]
+                for (c in etkin[f]) {
+                    val a = h[c][f]; if (a == 0f) continue
+                    val kb = wKutu[c]; val wd = wDeger[c]; var s = 0f
+                    for (i in kb.indices) s += wd[i] * vv[kb[i]] / r[kb[i]]
+                    h[c][f] = a * s
+                }
+            }
+            if (y < ayar.wIlk) continue
+            carp()
+            for (c in 0 until nc) {
+                val kb = wKutu[c]; val wd = wDeger[c]; val pay = FloatArray(kb.size); var hs = 0f
+                for (f in 0 until nf) {
+                    val a = h[c][f]; if (a == 0f) continue
+                    hs += a; val r = yaklasik[f]; val vv = v[f]
+                    for (i in kb.indices) pay[i] += vv[kb[i]] / r[kb[i]] * a
+                }
+                if (hs <= 0f) continue
+                var top = 0f
+                for (i in kb.indices) { wd[i] *= pay[i] / hs; top += wd[i] }
+                if (top > 0f) { for (i in kb.indices) wd[i] /= top; for (f in 0 until nf) h[c][f] *= top }
+            }
+        }
+        // Değerlendirilemeyen nota: zamanında (bas…son) bileşenlerinin etkinliği sıfır
+        var hEnBuyuk = 0f
+        for (c in 0 until npc) for (x in h[c]) if (x > hEnBuyuk) hEnBuyuk = x
+        val bos = IntArray(partiler.size); val say = IntArray(partiler.size)
+        for ((pi, l) in eser.lines.withIndex()) for (nt in l.notes) {
+            say[pi]++
+            val cs = perde[l.id to nt.midi]
+            var t = 0.0
+            if (cs != null) for (f in kare(nt.startSec)..kare(nt.endSec)) for (c in cs) t += h[c][f]
+            if (t <= 1e-6 * hEnBuyuk) bos[pi]++
+        }
+        // Wiener maske ve yeniden sentez (tüm partiler birlikte)
+        val npt = partiler.size
+        val uz = (nf - 1) * hop + n
+        val cikis = Array(npt) { DoubleArray(uz) }
+        val ws = DoubleArray(uz)
+        val grup = Array(npt) { DoubleArray(kmax) }
+        val serbest = DoubleArray(kmax)
+        val tum = DoubleArray(kmax)
+        val k2 = kmax / 2
+        val mr = DoubleArray(n); val mi = DoubleArray(n)
+        for (f in 0 until nf) {
+            for (g in grup) java.util.Arrays.fill(g, 0.0)
+            java.util.Arrays.fill(tum, 0.0)
+            for (c in etkin[f]) {
+                val a = h[c][f]; if (a == 0f) continue
+                val kb = wKutu[c]; val wd = wDeger[c]
+                if (sahip[c] >= 0) { val g = grup[sahip[c]]; for (i in kb.indices) g[kb[i]] += (wd[i] * a).toDouble() }
+                else {
+                    java.util.Arrays.fill(serbest, 0.0)
+                    for (i in kb.indices) serbest[kb[i]] = (wd[i] * a).toDouble()
+                    for (k in 0 until kmax) tum[k] += Math.pow(serbest[k], ayar.p)
+                }
+            }
+            for (g in grup) for (k in 0 until kmax) { g[k] = Math.pow(g[k], ayar.p); tum[k] += g[k] }
+            val tumOrt = tum.average()
+            var tumUst = 0.0; for (k in k2 until kmax) tumUst += tum[k]
+            kareAl(f)
+            val o = f * hop
+            for (i in 0 until n) ws[o + i] += pen[i] * pen[i]
+            for (pi in 0 until npt) {
+                val g = grup[pi]; val gOrt = g.average()
+                var gUst = 0.0; for (k in k2 until kmax) gUst += g[k]
+                val ust = gUst / (tumUst + 1e-12)
+                for (k in 0 until nk) {
+                    val m = if (k < kmax) (g[k] + ayar.payTaban * gOrt) / (tum[k] + ayar.payTaban * tumOrt + 1e-12) else ust
+                    mr[k] = re[k] * m; mi[k] = im[k] * m
+                    if (k in 1 until n / 2) { mr[n - k] = mr[k]; mi[n - k] = -mi[k] }
+                }
+                fft.transform(mr, mi, ters = true)
+                val yy = cikis[pi]
+                for (i in 0 until n) yy[o + i] += mr[i] * pen[i]
+            }
+        }
+        val sonuc = LinkedHashMap<String, AyrilmisParti>()
+        for ((pi, id) in partiler.withIndex()) {
+            val yy = cikis[pi]
+            sonuc[id] = AyrilmisParti(FloatArray(ses.size) { i -> val j = i + n / 2; (yy[j] / maxOf(ws[j], 1e-8)).toFloat() }, bos[pi], say[pi])
+        }
+        return sonuc
     }
 }
