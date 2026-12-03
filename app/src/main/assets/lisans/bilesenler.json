@@ -103,6 +103,37 @@
      "metin": "Apache-2.0"
     },
     {
+     "ad": "AndroidX Media3 (session)",
+     "sahip": "Google, Android Open Source Project",
+     "lisans": "Apache-2.0",
+     "url": "https://developer.android.com/jetpack/androidx/releases/media3",
+     "aciklama": "Dinle'nin bildirim ve kilit ekranı denetimleri; ekran kapalıyken çalma sürer.",
+     "paketler": [
+      "androidx.media3:media3-common:1.4.1",
+      "androidx.media3:media3-database:1.4.1",
+      "androidx.media3:media3-datasource:1.4.1",
+      "androidx.media3:media3-session:1.4.1"
+     ],
+     "metin": "Apache-2.0"
+    },
+    {
+     "ad": "AndroidX WorkManager",
+     "sahip": "Google, Android Open Source Project",
+     "lisans": "Apache-2.0",
+     "url": "https://developer.android.com/jetpack/androidx/releases/work",
+     "aciklama": "Nota okuma gibi uzun işler uygulama kapatılsa da sürer ve kaldığı yerden devam eder. Ağ kullanmaz.",
+     "paketler": [
+      "androidx.room:room-common:2.5.0",
+      "androidx.room:room-ktx:2.5.0",
+      "androidx.room:room-runtime:2.5.0",
+      "androidx.sqlite:sqlite:2.3.0",
+      "androidx.sqlite:sqlite-framework:2.3.0",
+      "androidx.work:work-runtime:2.9.1",
+      "androidx.work:work-runtime-ktx:2.9.1"
+     ],
+     "metin": "Apache-2.0"
+    },
+    {
      "ad": "AndroidX",
      "sahip": "Google, Android Open Source Project",
      "lisans": "Apache-2.0",
@@ -131,7 +162,9 @@
       "androidx.lifecycle:lifecycle-common:2.8.7",
       "androidx.lifecycle:lifecycle-common-java8:2.8.7",
       "androidx.lifecycle:lifecycle-common-jvm:2.8.7",
+      "androidx.lifecycle:lifecycle-livedata:2.8.7",
       "androidx.lifecycle:lifecycle-livedata-core:2.8.7",
+      "androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7",
       "androidx.lifecycle:lifecycle-process:2.8.7",
       "androidx.lifecycle:lifecycle-runtime:2.8.7",
       "androidx.lifecycle:lifecycle-runtime-android:2.8.7",
@@ -139,12 +172,14 @@
       "androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7",
       "androidx.lifecycle:lifecycle-runtime-ktx:2.8.7",
       "androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7",
+      "androidx.lifecycle:lifecycle-service:2.8.7",
       "androidx.lifecycle:lifecycle-viewmodel:2.8.7",
       "androidx.lifecycle:lifecycle-viewmodel-android:2.8.7",
       "androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7",
       "androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7",
       "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7",
       "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7",
+      "androidx.media:media:1.7.0",
       "androidx.profileinstaller:profileinstaller:1.3.1",
       "androidx.savedstate:savedstate:1.2.1",
       "androidx.savedstate:savedstate-ktx:1.2.1",
@@ -175,7 +210,9 @@
      "aciklama": "Kotlin dilinin temel kitaplığı. Web oynatıcıda Kotlin/JS ile derlenen çekirdeğe girer.",
      "paketler": [
       "org.jetbrains.kotlin:kotlin-stdlib:2.0.21",
-      "org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21"
+      "org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21",
+      "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0",
+      "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0"
      ],
      "metin": "Apache-2.0"
     },
@@ -197,7 +234,19 @@
      "url": "https://github.com/google/guava",
      "aciklama": "AndroidX'in kullandığı tek arayüzlük Guava parçası.",
      "paketler": [
-      "com.google.guava:listenablefuture:1.0"
+      "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava"
+     ],
+     "metin": "Apache-2.0"
+    },
+    {
+     "ad": "Guava",
+     "sahip": "Google",
+     "lisans": "Apache-2.0",
+     "url": "https://github.com/google/guava",
+     "aciklama": "Media3'ün kullandığı Google ortak Java kitaplığı.",
+     "paketler": [
+      "com.google.guava:failureaccess:1.0.2",
+      "com.google.guava:guava:33.0.0-android"
      ],
      "metin": "Apache-2.0"
     },
@@ -222,7 +271,9 @@
      "aciklama": "Kotlin dilinin temel kitaplığı. Web oynatıcıda Kotlin/JS ile derlenen çekirdeğe girer.",
      "paketler": [
       "org.jetbrains.kotlin:kotlin-stdlib:2.0.21",
-      "org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21"
+      "org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21",
+      "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0",
+      "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0"
      ],
      "metin": "Apache-2.0"
     },

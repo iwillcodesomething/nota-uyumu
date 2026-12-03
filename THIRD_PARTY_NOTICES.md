@@ -68,13 +68,29 @@ Fotoğrafın yönünü okur, nota fotoğrafı düz çevrilir.
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
 - Maven paketleri (1): `androidx.exifinterface:exifinterface:1.3.7`
 
+### AndroidX Media3 (session) (Google, Android Open Source Project): Apache License 2.0
+
+Dinle'nin bildirim ve kilit ekranı denetimleri; ekran kapalıyken çalma sürer.
+
+- Kaynak: https://developer.android.com/jetpack/androidx/releases/media3
+- Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
+- Maven paketleri (4): `androidx.media3:media3-common:1.4.1`, `androidx.media3:media3-database:1.4.1`, `androidx.media3:media3-datasource:1.4.1`, `androidx.media3:media3-session:1.4.1`
+
+### AndroidX WorkManager (Google, Android Open Source Project): Apache License 2.0
+
+Nota okuma gibi uzun işler uygulama kapatılsa da sürer ve kaldığı yerden devam eder. Ağ kullanmaz.
+
+- Kaynak: https://developer.android.com/jetpack/androidx/releases/work
+- Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
+- Maven paketleri (7): `androidx.room:room-common:2.5.0`, `androidx.room:room-ktx:2.5.0`, `androidx.room:room-runtime:2.5.0`, `androidx.sqlite:sqlite:2.3.0`, `androidx.sqlite:sqlite-framework:2.3.0`, `androidx.work:work-runtime:2.9.1`, `androidx.work:work-runtime-ktx:2.9.1`
+
 ### AndroidX (Google, Android Open Source Project): Apache License 2.0
 
 Android temel kitaplıkları (activity, core, lifecycle, savedstate ve bağımlılıkları).
 
 - Kaynak: https://developer.android.com/jetpack/androidx
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
-- Maven paketleri (42): `androidx.activity:activity:1.9.3`, `androidx.activity:activity-compose:1.9.3`, `androidx.activity:activity-ktx:1.9.3`, `androidx.annotation:annotation:1.8.1`, `androidx.annotation:annotation-experimental:1.4.1`, `androidx.annotation:annotation-jvm:1.8.1`, `androidx.arch.core:core-common:2.2.0`, `androidx.arch.core:core-runtime:2.2.0`, `androidx.autofill:autofill:1.0.0`, `androidx.collection:collection:1.4.4`, `androidx.collection:collection-jvm:1.4.4`, `androidx.collection:collection-ktx:1.4.4`, `androidx.concurrent:concurrent-futures:1.1.0`, `androidx.core:core:1.13.1`, `androidx.core:core-ktx:1.13.1`, `androidx.customview:customview-poolingcontainer:1.0.0`, `androidx.emoji2:emoji2:1.3.0`, `androidx.graphics:graphics-path:1.0.1`, `androidx.interpolator:interpolator:1.0.0`, `androidx.lifecycle:lifecycle-common:2.8.7`, `androidx.lifecycle:lifecycle-common-java8:2.8.7`, `androidx.lifecycle:lifecycle-common-jvm:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core:2.8.7`, `androidx.lifecycle:lifecycle-process:2.8.7`, `androidx.lifecycle:lifecycle-runtime:2.8.7`, `androidx.lifecycle:lifecycle-runtime-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7`, `androidx.profileinstaller:profileinstaller:1.3.1`, `androidx.savedstate:savedstate:1.2.1`, `androidx.savedstate:savedstate-ktx:1.2.1`, `androidx.startup:startup-runtime:1.1.1`, `androidx.tracing:tracing:1.0.0`, `androidx.versionedparcelable:versionedparcelable:1.1.1`
+- Maven paketleri (46): `androidx.activity:activity:1.9.3`, `androidx.activity:activity-compose:1.9.3`, `androidx.activity:activity-ktx:1.9.3`, `androidx.annotation:annotation:1.8.1`, `androidx.annotation:annotation-experimental:1.4.1`, `androidx.annotation:annotation-jvm:1.8.1`, `androidx.arch.core:core-common:2.2.0`, `androidx.arch.core:core-runtime:2.2.0`, `androidx.autofill:autofill:1.0.0`, `androidx.collection:collection:1.4.4`, `androidx.collection:collection-jvm:1.4.4`, `androidx.collection:collection-ktx:1.4.4`, `androidx.concurrent:concurrent-futures:1.1.0`, `androidx.core:core:1.13.1`, `androidx.core:core-ktx:1.13.1`, `androidx.customview:customview-poolingcontainer:1.0.0`, `androidx.emoji2:emoji2:1.3.0`, `androidx.graphics:graphics-path:1.0.1`, `androidx.interpolator:interpolator:1.0.0`, `androidx.lifecycle:lifecycle-common:2.8.7`, `androidx.lifecycle:lifecycle-common-java8:2.8.7`, `androidx.lifecycle:lifecycle-common-jvm:2.8.7`, `androidx.lifecycle:lifecycle-livedata:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7`, `androidx.lifecycle:lifecycle-process:2.8.7`, `androidx.lifecycle:lifecycle-runtime:2.8.7`, `androidx.lifecycle:lifecycle-runtime-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7`, `androidx.lifecycle:lifecycle-service:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7`, `androidx.media:media:1.7.0`, `androidx.profileinstaller:profileinstaller:1.3.1`, `androidx.savedstate:savedstate:1.2.1`, `androidx.savedstate:savedstate-ktx:1.2.1`, `androidx.startup:startup-runtime:1.1.1`, `androidx.tracing:tracing:1.0.0`, `androidx.versionedparcelable:versionedparcelable:1.1.1`
 
 ### kotlinx-coroutines (JetBrains): Apache License 2.0
 
@@ -90,7 +106,7 @@ Kotlin dilinin temel kitaplığı. Web oynatıcıda Kotlin/JS ile derlenen çeki
 
 - Kaynak: https://github.com/JetBrains/kotlin
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
-- Maven paketleri (2): `org.jetbrains.kotlin:kotlin-stdlib:2.0.21`, `org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21`
+- Maven paketleri (4): `org.jetbrains.kotlin:kotlin-stdlib:2.0.21`, `org.jetbrains.kotlin:kotlin-stdlib-common:2.0.21`, `org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0`, `org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0`
 
 ### JetBrains Java Annotations (JetBrains): Apache License 2.0
 
@@ -106,7 +122,15 @@ AndroidX'in kullandığı tek arayüzlük Guava parçası.
 
 - Kaynak: https://github.com/google/guava
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
-- Maven paketleri (1): `com.google.guava:listenablefuture:1.0`
+- Maven paketleri (1): `com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava`
+
+### Guava (Google): Apache License 2.0
+
+Media3'ün kullandığı Google ortak Java kitaplığı.
+
+- Kaynak: https://github.com/google/guava
+- Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
+- Maven paketleri (2): `com.google.guava:failureaccess:1.0.2`, `com.google.guava:guava:33.0.0-android`
 
 ### Atkinson Hyperlegible Next (Braille Institute of America): SIL Open Font License 1.1
 

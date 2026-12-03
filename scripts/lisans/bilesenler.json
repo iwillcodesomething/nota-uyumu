@@ -91,6 +91,28 @@
       "desen": ["androidx.exifinterface:*"]
     },
     {
+      "id": "media3",
+      "ad": "AndroidX Media3 (session)",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/media3",
+      "nerede": "uygulama",
+      "aciklama": "Dinle'nin bildirim ve kilit ekranı denetimleri; ekran kapalıyken çalma sürer.",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.media3:*"]
+    },
+    {
+      "id": "workmanager",
+      "ad": "AndroidX WorkManager",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/work",
+      "nerede": "uygulama",
+      "aciklama": "Nota okuma gibi uzun işler uygulama kapatılsa da sürer ve kaldığı yerden devam eder. Ağ kullanmaz.",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.work:*", "androidx.room:*", "androidx.sqlite:*"]
+    },
+    {
       "id": "androidx",
       "ad": "AndroidX",
       "sahip": "Google, Android Open Source Project",
@@ -144,6 +166,17 @@
       "aciklama": "AndroidX'in kullandığı tek arayüzlük Guava parçası.",
       "metin": "Apache-2.0",
       "desen": ["com.google.guava:listenablefuture"]
+    },
+    {
+      "id": "guava",
+      "ad": "Guava",
+      "sahip": "Google",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "nerede": "uygulama",
+      "aciklama": "Media3'ün kullandığı Google ortak Java kitaplığı.",
+      "metin": "Apache-2.0",
+      "desen": ["com.google.guava:guava", "com.google.guava:failureaccess"]
     },
     {
       "id": "atkinson",
