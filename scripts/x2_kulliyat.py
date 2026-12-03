@@ -19,6 +19,7 @@ Yabancı kaynak koristten uzaktadır: aynı oda tepkisi (RT60) ama doğrudan/yan
   melodi_hatali_5, konusma_hatali_5             hatalı korist + yabancı ses (5 dB) (M-X2.4)
   bagirma, bagirma_hatali                       temiz/hatalı korist + bağırma (M-X2.3)
   konusma_5                                     temiz korist + konuşma (5 dB, TV/konuşma açıkken söyleme)
+  tanima                                        X2.2 "ses tanıma": aynı korist, aynı oda, 4 sn rahat ünlü (iki nota)
 
 Etiket: <parça>/ses/x2/x2.json: senaryo başına yabancı kaynak türü, düzeyi, yabancı sesin etkin olduğu aralıklar
 (bağırma aralıkları dahil). Ses dosyaları testdata-ozel altında kalır (commit edilmez).
@@ -162,6 +163,21 @@ def taban_gurultu(n, guc, snr_db, rng, sr=SR):
     return g * math.sqrt(guc / 10 ** (snr_db / 10) / (np.mean(g ** 2) + 1e-20))
 
 
+def tanima(et, ortam, ref, rnd, sr=SR):
+    """X2.2 ses tanıma adımı: koristin kendisi (etiketteki şarkıcı) partisinin ortanca perdesinde 4 sn rahat ünlü
+    söyler; aynı oda ve mikrofon. Düzey, koristin şarkıdaki etkin gücüne göre −3…+1 dB (tanıma adımında biraz farklı
+    yüksellikte söylenir)."""
+    sar = ks.Sarkici(**et["sarkici"])
+    perdeler = sorted(e["midi"] for e in et["notalar"]) or [60]
+    m = perdeler[len(perdeler) // 2]
+    notalar = [ks.SesNota(m, 0.3, 2.2, "a", rnd.gauss(0, 6)), ks.SesNota(m + rnd.choice([-2, 2, 3]), 2.4, 4.3, "o", rnd.gauss(0, 6))]
+    x = ks.sentezle(notalar, sar, sr, np.random.default_rng(sar.tohum + 5), 4.6)
+    y = ks._evrisim(x, ks.oda_tepkisi(ortam.rt60, sr, np.random.default_rng(rnd.randrange(1 << 30)), ortam.drr_db))
+    y = ks.gurultu_ekle(y, ortam.snr_db, np.random.default_rng(rnd.randrange(1 << 30)), sr)
+    y = ks.mikrofon(y, ortam, sr)
+    return y * math.sqrt(ref * 10 ** (rnd.uniform(-3, 1) / 10) / (ks._aktif_guc(y, sr) or 1e-12))
+
+
 def _parca(is_):
     d, kume = is_
     sd = os.path.join(d, "ses")
@@ -201,6 +217,7 @@ def _parca(is_):
     b_snr = -rnd.uniform(6, 12)
     yaz("bagirma", karistir(temiz, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
     yaz("bagirma_hatali", karistir(hatali, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
+    ks.wav_yaz(os.path.join(xd, "tanima.wav"), tanima(et, ortam, ref, rnd, sr), sr)
     with open(os.path.join(xd, "x2.json"), "w", encoding="utf-8") as f:
         json.dump({"surum": SURUM, "parca": et["parca"], "kume": kume, "sr": sr, "senaryolar": senaryolar}, f, ensure_ascii=False)
     return et["parca"]
