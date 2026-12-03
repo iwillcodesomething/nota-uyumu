@@ -345,6 +345,13 @@
      "aciklama": "Yalnız yerel ölçümde ve deneysel şarkı sözü okumada form işaretlerinin yazısını (D.S., Fine, Coda) okur (`GercekSesTest.TesseractOkuyucu`, komut satırı aracı). Uygulamaya girmez."
     },
     {
+     "ad": "EfficientAT (mn04_as)",
+     "sahip": "Florian Schmid",
+     "lisans": "MIT",
+     "url": "https://github.com/fschmid56/EfficientAT",
+     "aciklama": "Ses türü sınıflandırıcısı (AudioSet). Yalnız ölçüm prototipinde, JVM testlerinde ONNX Runtime ile çalışır (EK3 X2, K-043); uygulamaya ve web oynatıcıya girmez."
+    },
+    {
      "ad": "JUnit 4",
      "sahip": "JUnit ekibi",
      "lisans": "EPL-1.0",
