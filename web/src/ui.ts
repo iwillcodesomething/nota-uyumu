@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, altPartiSecimi, esnet, formOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -23,7 +23,15 @@ interface Ozet {
   baslik: string; besteci: string | null; tempo: number; kayittan: boolean; sure: number
   /** Notada yazılı ölçü sayısı; olculer çalınma sırasındadır (tekrarlar açılmış). */
   olcuSayisi?: number
-  olculer: string[]; partiler: Array<{ id: string; ad: string; aralik: string; notaSayisi: number; eslik?: boolean }>
+  olculer: string[]; partiler: Array<{
+    id: string; ad: string; aralik: string; notaSayisi: number; eslik?: boolean
+    /** EK3 X3: alt parti (Tenor 1/2): grup, 1 ya da 2, bölme yolu (akor, ses, ortak). */
+    altParti?: { grup: string; no: number; yol: string } | null
+    /** "Partin ne?" kodu (S1…B2); numaralı tek aileli adlarda. */
+    kod?: string | null
+  }>
+  /** EK3 X3: alt parti grupları; farkli: iki alt partinin notaları farklı. */
+  altPartiler?: Array<{ grup: string; ad: string; yol: string; hatlar: string[]; farkli: boolean }>
 }
 /** Eserin formu (çekirdek formOzeti): sade metin ve çalınma sırası. */
 interface FormOzeti { var: boolean; metin: string; yol: string; kullanici: boolean }
@@ -258,13 +266,54 @@ function partiSor(): Promise<void> {
  * Eserin açılacağı parti: bu eserde elle seçilen (son-parti) varsa o; yoksa kayıtlı partinin en yakın eşleşmesi
  * (çekirdek partiEsle, Android ile aynı kural); eşleşme yoksa ilk parti ve sorulur ([sor] true).
  */
-function acilacakParti(sesler: Ozet['partiler'], sonParti: string | null): { id: string | null; sor: boolean } {
+function acilacakParti(sesler: Ozet['partiler'], sonParti: string | null): { id: string | null; sor: boolean; otomatik: boolean } {
   const el = sesler.find((p) => p.id === sonParti)
-  if (el) return { id: el.id, sor: false }
+  if (el) return { id: el.id, sor: false, otomatik: false }
   const k = kayitliParti()
-  if (!k || !partiKodlari().includes(k)) return { id: null, sor: false }
+  if (!k || !partiKodlari().includes(k)) return { id: null, sor: false, otomatik: false }
   const i = partiEsle(k, sesler.map((p) => p.ad))
-  return i >= 0 ? { id: sesler[i].id, sor: false } : { id: null, sor: sesler.length > 1 }
+  return i >= 0 ? { id: sesler[i].id, sor: false, otomatik: true } : { id: null, sor: sesler.length > 1, otomatik: false }
+}
+
+/** EK3 X3: korist alt parti sorusunu bir kez cevapladı mı (Android: korist/alt_parti_onay). */
+const ALT_PARTI_ANAHTARI = 'nu-alt-parti-onay'
+let bellekteAltParti = false
+function altPartiOnaylandi(): boolean {
+  if (bellekteAltParti) return true
+  try { return localStorage.getItem(ALT_PARTI_ANAHTARI) === '1' } catch { return false }
+}
+function altPartiOnayla() {
+  bellekteAltParti = true
+  try { localStorage.setItem(ALT_PARTI_ANAHTARI, '1') } catch { /* depolama kapalı: bu oturumda geçerli */ }
+}
+
+/**
+ * EK3 X3 madde 5: kayıtlı parti bölünmüş bir partiye eşlendi ve iki alt parti farklı (çekirdek AltParti.secimGerekli,
+ * Android ile aynı kural). Bir kez sorulur; seçim kayıtlı parti olur (S1…B2) ve sonraki eserlerde de geçerlidir.
+ */
+function altPartiYonlendir(s: Secim) {
+  if (altPartiOnaylandi()) return
+  const hatlar = JSON.parse(altPartiSecimi(s.eser.nota, s.parti)) as Array<{ id: string; ad: string; kod: string | null }>
+  if (hatlar.length !== 2) return
+  const acik = s.parti
+  const ad = s.ozet.altPartiler?.find((g) => g.hatlar.includes(hatlar[0].id))?.ad ?? hatlar[0].ad.replace(/ 1$/, '')
+  const d = document.createElement('dialog')
+  d.id = 'altparti'
+  d.setAttribute('aria-labelledby', 'altparti-baslik')
+  d.setAttribute('aria-describedby', 'altparti-metni')
+  d.innerHTML = `<h2 id="altparti-baslik" tabindex="-1">${esc(M.altParti.secimBaslik(ad))}</h2><p id="altparti-metni">${esc(M.altParti.secimMetni(ad))}</p>
+    <div class="secenek-izgara">${hatlar.map((h) => `<button class="dugme ikincil secenek" data-id="${esc(h.id)}" aria-pressed="${h.id === acik}">${esc(h.ad)}</button>`).join('')}</div>
+    <form method="dialog"><button class="dugme yalin tam">${M.genel.kapat}</button></form>`
+  document.body.appendChild(d)
+  d.addEventListener('close', () => { d.remove(); altPartiOnayla() })
+  d.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((b) => b.addEventListener('click', () => {
+    const h = hatlar.find((x) => x.id === b.dataset.id)!
+    if (h.kod && partiKodlari().includes(h.kod)) partiKaydet(h.kod)
+    d.close()
+    if (secim && secim.eser.id === s.eser.id) { secim.parti = h.id; void eserEkrani() }
+  }))
+  d.showModal()
+  d.querySelector<HTMLElement>('#altparti-baslik')!.focus()
 }
 
 /** Eserde kayıtlı parti yok: hangi partinin çalışılacağı sorulur; seçim bu eser için hatırlanır. */
@@ -537,6 +586,7 @@ export async function eserAc(id: string) {
   } else secim = { ...secim!, eser: e, ozet }
   await eserEkrani()
   if (yeni && acilacak.sor) partiYokSor(secim!)
+  else if (yeni && acilacak.otomatik) altPartiYonlendir(secim!)
 }
 
 /** Eserde kayıt var mı (kayda göre zamanlanmış, tutti kaydı ya da parti kayıtları). */

@@ -13,7 +13,7 @@ import com.notauyumu.studio.data.PieceEntry
 /**
  * Görev 6 D1–D2: korist ve hazırlayan modları, koristin partisi ve son çalışılan eser sırası. Hepsi cihazda,
  * "korist" adlı SharedPreferences dosyasında (eser kitaplığından ayrı; veri taşıma için: anahtarlar parti, hazirlayan,
- * son|<eser kimliği>).
+ * alt_parti_onay, son|<eser kimliği>).
  */
 class KoristDurumu(app: Application) {
     private val sp = app.getSharedPreferences(DOSYA, Context.MODE_PRIVATE)
@@ -43,6 +43,27 @@ class KoristDurumu(app: Application) {
         private set
 
     val partiSorulmadi: Boolean get() = parti == null
+
+    /**
+     * EK3 X3: korist alt parti sorusunu bir kez cevapladı mı. Cevaplayınca kayıtlı parti (S1…B2) alt partiyi söyler; başka
+     * eserlerde yeniden sorulmaz.
+     */
+    var altPartiOnaylandi by mutableStateOf(runCatching { sp.getBoolean(ALT_PARTI, false) }.getOrDefault(false))
+        private set
+
+    /** Alt parti seçimi: kayıtlı parti [kod] olur, soru bir daha sorulmaz. */
+    fun altPartiSecildi(kod: String?) {
+        if (kod != null && PartiTercihi.gecerli(kod)) partiKaydet(kod)
+        altPartiOnaylandi = true
+        sp.edit().putBoolean(ALT_PARTI, true).apply()
+    }
+
+    /**
+     * Açılan eserde koristin bir kez alt parti seçimine yönlendirilmesi gerekiyor mu: kayıtlı partisi bölünmüş bir partiye
+     * eşlendi, iki alt parti farklı ve korist bu soruyu daha önce cevaplamadı (çekirdek AltParti.secimGerekli, web ile aynı).
+     */
+    fun altPartiSecimi(sesler: List<VoiceLine>, a: Acilis): List<VoiceLine>? =
+        if (altPartiOnaylandi || a.otomatik.not()) null else com.notauyumu.core.AltParti.secimGerekli(sesler, a.lineId)
 
     fun partiKaydet(kod: String) {
         parti = kod
@@ -74,10 +95,11 @@ class KoristDurumu(app: Application) {
         val k = parti ?: return Acilis(null, false)
         if (k == BILMIYORUM) return Acilis(null, false)
         val i = PartiTercihi.esle(k, sesler.map { it.name })
-        return if (i != null) Acilis(sesler[i].id, false) else Acilis(null, sesler.size > 1)
+        return if (i != null) Acilis(sesler[i].id, false, otomatik = true) else Acilis(null, sesler.size > 1)
     }
 
-    data class Acilis(val lineId: String?, val sor: Boolean)
+    /** [otomatik]: parti, kayıtlı partinin eşleşmesiyle seçildi (bu eserde elle seçilmedi). */
+    data class Acilis(val lineId: String?, val sor: Boolean, val otomatik: Boolean = false)
 
     companion object {
         const val DOSYA = "korist"
@@ -86,6 +108,7 @@ class KoristDurumu(app: Application) {
         private const val HAZIRLAYAN = "hazirlayan"
         private const val SON = "son|"
         private const val GELISTIRICI = "gelistirici"
+        private const val ALT_PARTI = "alt_parti_onay"
 
         /** EK3 X0 görünürlük kuralı (web'de hazırlayan yok: yalnız geliştirici yardımı). */
         fun hataDugmesiGorunur(hazirlayan: Boolean, gelistiriciYardimi: Boolean): Boolean = hazirlayan || gelistiriciYardimi

@@ -33,6 +33,20 @@
   tutulur; "Geri al" (10 sn, `GERI_ALMA_MS`) aynı kaydı parti kayıtlarıyla geri yazar. Sekme kapanırsa silme tamamdır.
   `kv` deposundaki en iyi sonuçlar ve son parti silinmez. Test: `web/tests/eser-silme.spec.ts`.
 
+### Alt partiler (EK3 X3, K-042)
+
+- **Çekirdek** (`core/src/commonMain/.../AltParti.kt`): `AltPartiBilgisi` (VoiceLine.altParti), `AltParti.adaylar`
+  (bölünebilir partiler ve önerilen yol), `bol` / `birlestir`, `akorAyir` (yol a), `anaGorunum` (bölünmemiş görünüm),
+  `arkaPlanNotalari` (hedefli dinleme: kardeş alt partinin aynı notası arka plan sayılmaz), `secimGerekli` (korist
+  yönlendirmesi), `kod` (S1…B2). Biçim: `ScoreCodec` ve `KoroPaketi` sürüm 2 (`surum`, `surumFor`).
+- **Öneri** (`core/src/jvmMain/.../align/AltPartiOnerisi.kt`): parti kaydı bölünmüş partiye benzerse "1 mi 2 mi?".
+- **Android:** `Library.altPartiBol` / `altPartiBirlestir`, `addPartRecording` → `AltPartiSorusu`; `ui/AltPartiBilesenleri.kt`
+  (hazırlayan bölümü ve pencereler), `KoristDurumu.altPartiSecimi`; metinler `res/values/strings_altparti.xml`.
+- **Web:** `WebCore.notaOzeti` (altParti, kod, altPartiler) ve `altPartiSecimi`; `ui.ts` `altPartiYonlendir`; metinler
+  `M.altParti`. Web'de bölme aracı yok (hazırlayan Android'de).
+- **Testler:** `AltPartiTest` (common), `AltPartiAyirmaTest` ve `AltPartiOnerisiTest` (jvm; sentetik külliyat
+  `AltPartiKulliyati`, S/A/T/B ayrı), `AltPartiAndroidTest` (Robolectric), `web/tests/alt-parti.spec.ts`.
+
 ### Güvenli içe aktarma (EK2 E1)
 
 Kullanıcının seçtiği ya da başka bir uygulamadan gelen her dosya güvenilmez girdidir. Uzantıya ve MIME türüne bakılmaz;

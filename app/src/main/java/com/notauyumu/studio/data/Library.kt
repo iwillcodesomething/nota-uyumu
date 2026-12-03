@@ -294,6 +294,14 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     class PartiKaydiSorusu(val uri: Uri, val parti: String?, val partiAdi: String?, val yuzde: Int?, val adaylar: List<Pair<String, String>>,
                       val diger: List<String>, val kanitZayif: Boolean) : Exception()
 
+    /**
+     * EK3 X3 madde 4: parti kaydı bölünmüş bir partiye ([grupAdi], ör. Tenor) benziyor; hangi alt partinin kaydı olduğunu
+     * hazırlayan seçer. [hatlar]: 1. ve 2. alt parti (id → ad); [oneri]: önerilen alt partinin id'si (null: alt partiler
+     * bu kayıtta ayırt edilemiyor, ikisi de uyar); [benzerlik]: önerilen alt partinin ayırt eden notalarının kayıtta duyulan
+     * payı (yüzde).
+     */
+    class AltPartiSorusu(val uri: Uri, val grupAdi: String, val hatlar: List<Pair<String, String>>, val oneri: String?, val benzerlik: Int?) : Exception()
+
     /** Son çözümlenen kayıt: soru sonrası elle seçimde Basic Pitch yeniden koşmasın. */
     private var sonCozum: Triple<Uri, FloatArray, BasicPitch.Activations>? = null
 
@@ -317,7 +325,15 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         progress(0.92f, context.getString(R.string.asama_kayit_partiye_esleniyor))
         var parti = lineId
         if (parti == null) {
-            val o = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
+            // EK3 X3: alt partili eserde parti önce birleşik eserde bulunur; bölünmüş partiyse alt parti sorulur (öneriyle)
+            val sonuc = com.notauyumu.core.align.AltPartiOnerisi.analiz(score, act)
+            sonuc.oneri?.let { a ->
+                val hatlar = a.hatlar.map { h -> h to (score.lines.firstOrNull { it.id == h }?.name ?: h) }
+                val grupAdi = score.lines.firstOrNull { it.id == a.hatlar[0] }?.partName ?: hatlar[0].second
+                val benzerlik = a.no?.let { (a.benzerlik[it - 1] * 100).roundToInt() }
+                throw AltPartiSorusu(uri, grupAdi, hatlar, a.oneri, benzerlik)
+            }
+            val o = sonuc.ozet
             val adlar = score.lines.associate { it.id to it.name }
             val adaylar = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }.map { it.id to it.name }
             if (o == null || !o.kesinTekParti) {
@@ -780,10 +796,12 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val all = entries().associateBy { it.id }
         val pieces = ArrayList<PaketEser>()
         val files = LinkedHashMap<String, ByteArray>()
+        val notalar = ArrayList<Score>()
         ids.forEachIndexed { i, id ->
             val entry = all[id] ?: return@forEachIndexed
             progress(i.toFloat() / ids.size, context.getString(R.string.asama_eser_hazirlaniyor, entry.title))
             val score = forExport(id)
+            notalar += score
             val sp = KoroPaketi.scorePathFor(i)
             val xp = KoroPaketi.musicXmlPathFor(i)
             files[sp] = ScoreCodec.encode(score).encodeToByteArray()
@@ -809,7 +827,9 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             pieces += PaketEser(id, score.title, score.composer, score.tempoBpm, score.lines.map { it.name }, sp, xp, audio)
         }
         if (pieces.isEmpty()) throw ScoreFormatException(context.getString(R.string.eser_secilmedi))
-        val manifest = PaketManifest(title.ifBlank { pieces.first().title }, pieces, "Nota Uyumu", java.time.Instant.now().toString().substringBefore('.') + "Z")
+        // EK3 X3: alt partili eser varsa paket sürüm 2 (eski uygulama "güncelle" der); yoksa sürüm 1, eski uygulamalar açar
+        val manifest = PaketManifest(title.ifBlank { pieces.first().title }, pieces, "Nota Uyumu", java.time.Instant.now().toString().substringBefore('.') + "Z",
+            KoroPaketi.surumFor(notalar))
         val outDir = File(context.cacheDir, "paylas").apply { deleteRecursively(); mkdirs() }
         val f = File(outDir, safeFileName(manifest.title) + "." + KoroPaketi.EXTENSION)
         f.outputStream().use { PaketZip.write(it, manifest, files) }
@@ -845,6 +865,35 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             if (o.getString("id") == id) o.put("lines", JSONArray(score.lines.map { it.name }))
         }
         prefs.edit().putString("pieces", arr.toString()).apply()
+    }
+
+    // ---------------------------------------------------------------- EK3 X3: alt partiler
+
+    /**
+     * [partName] partisini ikiye böler ([com.notauyumu.core.AltParti.bol]; [yol] null ise önerilen yol) ve eseri kaydeder.
+     * Akordan ya da ortak yolla bölünen partinin kaydı varsa 1. alt partiye bağlanır (dosya adı değişir, ses aynı). Dönen:
+     * (yeni eser, kaydı taşınan alt partinin adı ya da null).
+     */
+    fun altPartiBol(id: String, partName: String, yol: com.notauyumu.core.AltPartiYolu?): Pair<Score, String?> {
+        val eski = load(id)
+        val yeni = com.notauyumu.core.AltParti.bol(eski, partName, yol)
+        if (yeni === eski) throw ScoreFormatException(context.getString(R.string.alt_parti_bolunemedi))
+        var tasinan: String? = null
+        for (l in yeni.lines) {
+            val b = l.altParti ?: continue
+            if (b.no == 1 && l.id != b.eskiId) partiDosyasi(id, b.eskiId).takeIf { it.exists() }?.let { f -> if (f.renameTo(partiDosyasi(id, l.id))) tasinan = l.name }
+        }
+        saveEdited(id, yeni)
+        return yeni to tasinan
+    }
+
+    /** Bölmeyi kaldırır. Alt partilerden birinin kaydı varsa kaldırılmaz (kayıt hangi partiye ait olur, bilinemez). */
+    fun altPartiBirlestir(id: String, grup: String): Score {
+        val eski = load(id)
+        if (eski.lines.any { it.altParti?.grup == grup && partiDosyasi(id, it.id).exists() }) throw ScoreFormatException(context.getString(R.string.alt_parti_kayit_var))
+        val yeni = com.notauyumu.core.AltParti.birlestir(eski, grup)
+        saveEdited(id, yeni)
+        return yeni
     }
 
     /** Hazırlama sırasında saklanan kayıt çözümlemesi (yoksa null). */

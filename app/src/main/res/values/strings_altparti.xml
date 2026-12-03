@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EK3 X3: alt partiler (Soprano 1/2, Alto 1/2, Tenor 1/2, Bas 1/2). Web karşılığı: web/src/metinler.ts M.altParti -->
+<resources>
+    <!-- Hazırlayan -->
+    <string name="alt_parti_baslik">Alt partiler</string>
+    <string name="alt_parti_bol">%1$s partisini ikiye böl</string>
+    <string name="alt_parti_bol_aciklama">Hoca %1$s 1 ve %1$s 2 kayıtlarını ayrı veriyorsa. Notalar kendiliğinden seçilir; istersen değiştir.</string>
+    <string name="alt_parti_yol_akor">Akorlardan: üstteki nota %1$s 1, alttaki %1$s 2</string>
+    <string name="alt_parti_yol_ses">Notadaki seslerden: 1. ses %1$s 1, 2. ses %1$s 2</string>
+    <string name="alt_parti_yol_ortak">İkisi aynı notaları söylesin (notada bölünme yok)</string>
+    <string name="alt_parti_yol_kayittan">Kayıttan çıkar (henüz yok)</string>
+    <string name="alt_parti_onerilen">önerilen</string>
+    <string name="alt_parti_bol_dugme">İkiye böl</string>
+    <string name="alt_parti_bolundu">%1$s ikiye bölündü: %2$s ve %3$s.</string>
+    <string name="alt_parti_kayit_tasindi">%1$s kaydı %2$s partisine bağlandı; yanlışsa kaldırıp doğru alt partiye yeniden ekle.</string>
+    <string name="alt_parti_bolunemedi">Bu parti ikiye bölünemedi.</string>
+    <string name="alt_parti_grup">%1$s ve %2$s (%3$s)</string>
+    <string name="alt_parti_kisa_akor">akorlardan</string>
+    <string name="alt_parti_kisa_ses">notadaki seslerden</string>
+    <string name="alt_parti_kisa_ortak">aynı notalar</string>
+    <string name="alt_parti_birlestir">Bölmeyi kaldır</string>
+    <string name="alt_parti_birlestirildi">%1$s yeniden tek parti.</string>
+    <string name="alt_parti_kayit_var">Önce bu alt partilerin kayıtlarını kaldır, sonra bölmeyi kaldır.</string>
+    <!-- Parti kaydı yüklerken: "Tenor 1 mi, Tenor 2 mi?" -->
+    <string name="alt_parti_kaydi_baslik">%1$s 1 mi, %1$s 2 mi?</string>
+    <string name="alt_parti_kaydi_metni">Bu kayıt %1$s gibi. Hangi alt partinin kaydı?</string>
+    <string name="alt_parti_kaydi_oneri">Öneri: %1$s (ayırt eden notaların %%%2$d kadarı kayıtta duyuluyor).</string>
+    <string name="alt_parti_kaydi_oneri_yuzdesiz">Öneri: %1$s.</string>
+    <string name="alt_parti_kaydi_ayni">Bu kayıtta iki alt parti aynı notaları söylüyor; kayıt ikisine de uyar. Hangisinin kaydı olduğunu sen seç.</string>
+    <string name="alt_parti_kaydi_bu">Bu kayıt: %1$s</string>
+    <!-- Korist: bir kez seçime yönlendirme -->
+    <string name="alt_parti_secim_baslik">%1$s ikiye bölünmüş</string>
+    <string name="alt_parti_secim_metni">Bu eserde %1$s 1 ve %1$s 2 ayrı notalar söylüyor. Sen hangisindesin? Seçimin sonraki eserlerde de geçerli; Ayarlar\'dan değiştirebilirsin.</string>
+</resources>

@@ -113,6 +113,8 @@ fun PieceScreen(vm: AppViewModel) {
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
     vm.partiKaydiSorusu?.let { PartiKaydiSorusuDialog(vm, it) }
+    vm.altPartiKaydiSorusu?.let { AltPartiKaydiSorusuDialog(vm, it) } // EK3 X3
+    vm.altPartiSecimi?.let { AltPartiSecimDialog(vm, it) } // EK3 X3: korist bir kez alt parti seçer
 
     // EK2 E4: mikrofonla birlikte bildirim izni de istenir (Android 13+); "Kayıt yapılıyor" bildirimi ve "Kaydı durdur" görünsün
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { sonuc ->
@@ -235,6 +237,7 @@ fun PieceScreen(vm: AppViewModel) {
                 }
             }
             if (hazirlayan && partiVar) PartiKaydiSilmeDugmeleri(vm) // EK3 X1: her kaydın kendi düğmesi, toplu silme ayrı
+            if (hazirlayan) AltPartiBolumu(vm) // EK3 X3: tenoru (ya da S, A, B) ikiye bölme
             SectionLabel(stringResource(R.string.bolum_partin))
             // Görev 6 D2: parti kartları yerine kompakt seçici; seçili partinin aralığı ve en iyi sonucu tek satırda
             KompaktPartiSecici(score.voices, vm.lineId) { vm.selectLine(it) }

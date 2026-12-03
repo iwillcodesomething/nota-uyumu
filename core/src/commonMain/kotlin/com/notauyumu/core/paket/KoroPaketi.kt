@@ -12,7 +12,8 @@ data class PaketManifest(
     val app: String = "Nota Uyumu",
     /** ISO-8601 (UTC) oluşturma zamanı. */
     val createdAt: String = "",
-    val version: Int = KoroPaketi.VERSION,
+    /** Yazılan sürüm: alt partili eser varsa 2 ([KoroPaketi.surumFor]); yoksa 1 (eski uygulamalar açar). */
+    val version: Int = KoroPaketi.ALT_PARTISIZ,
 )
 
 data class PaketEser(
@@ -54,7 +55,13 @@ data class PaketSes(
 
 object KoroPaketi {
     const val FORMAT = "nota-uyumu-koro-paketi"
-    const val VERSION = 1
+    /** Okunabilen en yüksek sürüm. 2 (EK3 X3): eserlerde alt parti olabilir (nota.json sürüm 2). */
+    const val VERSION = 2
+    /** Alt partisiz paket bu sürümle yazılır (önceki sürümle bayt bayt aynı). */
+    const val ALT_PARTISIZ = 1
+
+    /** Paketin yazılacağı sürüm: eserlerinden en yüksek nota sürümü. */
+    fun surumFor(notalar: List<com.notauyumu.core.Score>): Int = notalar.maxOfOrNull { ScoreCodec.surum(it) } ?: ALT_PARTISIZ
     const val MANIFEST = "paket.json"
     /**
      * Dosya uzantısı. WhatsApp belge balonunda uzantıyı tür etiketi olarak gösterir; "NOTAUYUMU" koriste dosyanın
