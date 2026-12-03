@@ -100,11 +100,12 @@ class EkranGoruntuleriTest {
         rule.runOnUiThread { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
         bekle { vm.screen == Screen.Piece }
         shot("2-eser")
-        // Sonuç ekranı: örnek bir rapor
-        rule.runOnUiThread { vm.ornekSonucGoster() }
+        // Sonuç ekranı (G7 §4.1): Isınma Korali'nin bilinen sapmalı sentetik söyleyişi, uygulamanın gerçek ölçüm ve
+        // puanlama zinciriyle (OrnekVeri; +40 / +90 cent ve eksik birimler)
+        rule.runOnUiThread { OrnekVeri.sonucGoster(vm) }
         bekle { vm.screen == Screen.Result }
         shot("4-sonuc")
-        rule.runOnUiThread { vm.back(); vm.ornekCalismaGoster(Mode.SING) }
+        rule.runOnUiThread { vm.back(); OrnekVeri.calismaGoster(vm, Mode.SING) }
         bekle { vm.screen == Screen.Practice }
         shot("3-calisma")
         // Görev 6 D1–D2: Ayarlar (parti, "Eser hazırlayan benim")
