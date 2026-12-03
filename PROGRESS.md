@@ -13,8 +13,8 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 <!-- DOD-BAS -->
 | # | Ölçüt | Hedef | Başlangıç (v3.0.259) | Son | Durum |
 |---|---|---|---|---|---|
-| E1 | Alakasız dosyada çökme yok (M-E1) | Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0 | — | sürüyor: güvenli içe aktarma alt ajanda; yerelde 300 girdi çökme 0; 10 000 girdilik fuzz kuyrukta (#15) | açık |
-| E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | sürüyor: alt ajanda (harmonik farkındalığı, nota bilgili varlık ölçüsü, sormalı karar) | açık |
+| E1 | Alakasız dosyada çökme yok (M-E1) | Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0 | — | ✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da | ✓ |
+| E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17) | açık |
 | E3 | Gürültüye dayanıklı puanlama (M-E3, R-3) | Gürültü kırmızıya dönüşmez; R-2 bozulmaz | — | başlamadı (E2'den sonra) | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | başlamadı (E3'ten sonra) | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Bas haksız %7,53, değ. yok %10,51 (dev, G7 Ek 1 §1); ENGEL adayı |
@@ -51,13 +51,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 12:04._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 12:11._
 
-Bekleyen 6, çalışan 1.
+Bekleyen 3, çalışan 1.
 
-- #1 G7 Ek1 faktöriyel deney (8 kombinasyon + hakem satırı) (faktoriyel, ekleyen nota-uyumu): başarısız, 19.2 dk; bütçe 40 dk; çıkış 1
-- #2 alt3 APK boyutu (fp16, sıkıştırılmış) (diger, ekleyen agent-a6f6157872e5320a2): iptal
-- #3 alt3 OMR bellek 24 sayfa (fp16 kodlayıcı) (performans, ekleyen agent-a6f6157872e5320a2): iptal
 - #4 alt3 homr_modelleri.sh fp16 yeniden üretim (SHA) (diger, ekleyen agent-a6f6157872e5320a2): iptal
 - #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası) (faktoriyel, ekleyen nota-uyumu): bitti, 10.9 dk; bütçe 40 dk
 - #6 alt3 OMR esitlik fp32 varsayilan ayar (8 eser, fark 0 olmali) (diger, ekleyen agent-a6f6157872e5320a2): bitti, 27.0 dk
@@ -65,18 +62,18 @@ Bekleyen 6, çalışan 1.
 - #15 EK2 E1 fuzz 10000 (diger, ekleyen agent-a4b9c2aaf8aa4f1e0): bitti, 11.7 sn
 - #16 EK2 E2 T1 bas haksız ceza ÖNCE (E2_ARKA=eski) (diger, ekleyen agent-a5061334ada5db185): bitti, 49.1 sn
 - #17 EK2 E2 T1 bas haksız ceza SONRA (arkaPlanNotalari) (diger, ekleyen agent-a5061334ada5db185): bitti, 29.0 sn
-- #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 40 dk
-- #13 EK1 §2 külliyat üretimi (tam) (diger, ekleyen nota-uyumu): bekliyor
-- #14 EK1 §2 külliyat dev ölçümü (diger, ekleyen nota-uyumu): bekliyor
-- #8 alt3 OMR bellek 2 sayfa fp32 ayar=genis (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000) (faktoriyel, ekleyen nota-uyumu): bitti, 2.7 dk; bütçe 40 dk
+- #13 EK1 §2 külliyat üretimi (tam) (diger, ekleyen nota-uyumu): başarısız, 56.6 sn; çıkış 1
+- #14 EK1 §2 külliyat dev ölçümü (diger, ekleyen nota-uyumu): bitti, 3.0 dk
+- #8 alt3 OMR bellek 2 sayfa fp32 ayar=genis (performans, ekleyen agent-a6f6157872e5320a2): çalışıyor, 0.0 sn
 - #9 alt3 OMR bellek 2 sayfa fp32 ayar=temel (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
 - #10 alt3 OMR bellek 2 sayfa fp32 ayar=t2 (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
 - #11 alt3 OMR bellek 2 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- faktoriyel: #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası), 10.9 dk (bütçe 40 dk)
-- diger: #17 EK2 E2 T1 bas haksız ceza SONRA (arkaPlanNotalari), 29.0 sn
+- faktoriyel: #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000), 2.7 dk (bütçe 40 dk)
+- diger: #14 EK1 §2 külliyat dev ölçümü, 3.0 dk
 - performans: #7 alt3 OMR bellek 24 sayfa fp32 varsayilan, 12.5 dk
 
 Bütçe aşımları:
