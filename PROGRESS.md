@@ -1,44 +1,47 @@
-# PROGRESS — Görev 6: v3.0, koroya gönderilecek sürüm
+# PROGRESS — v4.1: Görev 7 + Ek 1 + EK2 (K-036)
 
-> Hiç bağlamı olmayan yeni bir oturum yalnızca bu dosyayı okuyarak devam edebilmelidir.
-> Görev tanımı: `docs/GOREV-6.md` (önceki görevlerin kuralları geçerli: `docs/GOREV*.md`). Kararlar: `docs/KARARLAR.md`. Çalışma dalı: `ccr-c625953d-t56843`. Çıkış noktası: `main` = v2.6.246 (54cde5d).
-> Ek kural: uygulama hiçbir ağ çağrısı yapmaz. Önizlemeler `v3.0.0-deneme.N`; §4 tamamen sağlanınca 3.0.0. PR'ı uyum ve testler yeşilse kendin birleştir.
+> Hiç bağlamı olmayan yeni bir oturum yalnız `CLAUDE.md`, `docs/hafiza/DEVIR.md` ve bu dosyayla devam edebilmelidir.
+> Görev tanımları: `docs/gorevler/GOREV-v4-EK2.md` (önce, E1 → E4), `docs/GOREV-7.md`, `docs/GOREV-7-EK1.md`.
+> Hafıza: `docs/hafiza/` (kurallar, kararlar, yasaklı yöntemler, ölçütler, sözlük, öğrenilenler, mimari, devir).
+> Çalışma dalı: `ccr-c625953d-t56843`; geliştirme `g7-ana`, ölçüm kopyası `/home/user/g7-olcum`. Çıkış: `main` = v3.0.259.
+> Önizlemeler `v4.1.0-deneme.N`, sürümler `v4.N` (K-036). Uygulama hiçbir ağ çağrısı yapmaz.
 
-## Definition of Done (etkin görev: Görev 6, `docs/GOREV-6.md` §4)
+## Definition of Done (etkin görev: v4.1, EK2 + Görev 7 + Ek 1)
 
-Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin DoD'udur (`AKTIF`); elle düzenleme. Ölçülmeyen maddeler `docs/olcumler/dod-elle-g6.json`'dan, başlangıç `docs/olcumler/g6-baslangic.json`'dan okunur. Test: `scripts/test_durum_tablosu.py` (uyum kontrolü çalıştırır).
+Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin DoD'udur (`AKTIF`); elle düzenleme. Ölçülmeyen maddeler `docs/olcumler/dod-elle-v41.json`'dan, başlangıç `docs/olcumler/g7-baslangic.json`'dan okunur. Test: `scripts/test_durum_tablosu.py` (uyum kontrolü çalıştırır).
 
 <!-- DOD-BAS -->
-| # | Ölçüt | Hedef | Başlangıç (v2.6.246) | Son | Durum |
+| # | Ölçüt | Hedef | Başlangıç (v3.0.259) | Son | Durum |
 |---|---|---|---|---|---|
-| T1 | Arka planlı kayıt | ±25 haksız ceza ≤ %5; belirsizlik ≤ 15 c; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 9,4 %; Ölçer belirsizliği (±40/±60 c), arka planlı kayıtta en kötü: 192,1 c; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Ölçer belirsizliği (±40/±60 c), arka planlı kayıtta en kötü: 10,6 c; Haksız ceza ±25, Bisiklet: 0 % | ✗ ENGEL (haksız ceza): Bas %9,4 → %7,8 (hedef ≤ %5); Soprano %7,5 → %3,9 ✓, Alto %2,2 → %1,5 ✓, Bisiklet %0 ✓; belirsizlik (±40/±60) 192 → 10,6 c ✓. Üç deneme: (1) Basic Pitch oktav kararı (K-029) tutuldu; (2) YIN'i 35–150 c'de hedefli kanıtla değiştirme geri alındı (Bas %8,5, belirsizlik 112 c); (3) sınır denetimi tutuldu (Bas %8,2 → %7,8). Kalan 26 Bas cezasının 8'inde Basic Pitch de komşu yarım sesi gösteriyor (şarkıcı tiz), 17'si vibrato/portamento/kısa/≥ 100 c. Koriste görünen etki: kısmen değerlendirilen oturumda "puan yol göstericidir" notu |
-| T2 | Hata yakalama | ≥ %99; oktav hatası yakalama ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ ENGEL (asıl tanım): hata yakalama %98,8 (hedef ≥ %99; ±10 c payla %99,1); oktav hatası yakalama %98,3 ✓. A'nın tepe sahibi kuralı %98,6'ya düşürdüğü için kapatıldı. Kaçanlar arka planlı kayıtlarda ±100 c (−100: 4/119, +100: 3/118) |
-| T7 | Tempo sıçraması | Hizalama hatası sınıfında 0; müzikal değişimler ayrı raporlu | Tempo sıçraması (hakeme göre hizalama hatası): — | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | ✗ ENGEL: hakem sınıflaması (testdata-ozel/hakem/tempo-sicrama.json): 20 sıçramanın 5'i hizalama hatası, 12'si müzikal değişim (rit./fermata), 3'ü notada olmayan bölüm. A'nın tepe sahibi kuralı 5 → 4 yapıyordu ama hata yakalamayı geriletti, kapatıldı; yumuşak tempo zinciri Kızılcık puanını geriletti, kapalı |
-| T9 | Tempo | ≥ 150 başlangıç/kayıt; tek parti ve tutti: medyan ≤ 60, %95 ≤ 150 ms, kaçırma ≤ %2 | 150'den az doğru başlangıcı olan kayıt: 4 kayıt; Tek parti, ortanca hata: 24,2 ms [güven aralığı 22–27] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 12,6 ms [güven aralığı 11–15] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 211,4 ms [güven aralığı 170–280] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,59 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | 150'den az doğru başlangıcı olan kayıt: 2 kayıt; Tek parti, ortanca hata: 24,2 ms [güven aralığı 22–27] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, ortanca hata: 20,6 ms [güven aralığı 18–22] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ ENGEL (kısmen): 150'den az doğru başlangıçlı kayıt 4 → 2 (Bisiklet Bas'ta kayıtta yalnız 126 nota var; Kızılcık Bas 134); tek parti ortanca 23,7 ms ✓, kaçırma %1,27 ✓, %95 150,3 ms (sınırda); tutti %95 226,9 ms, kaçırma %3,48; tuttide iki yöntem (parti olasılıklarını toplama, uzlaşmasız çapa yok) geriletti, geri alındı |
-| T11 | Şarkı sözü | Deneysel; doğruluk raporlu | — | ✓ deneysel, ürüne bağlı değil (K-028); doğruluk raporlu: hece–nota eşleme %88,1 (G5, g5-t11-soz.json); bu görevde doğruluk çalışmasına vakit kalmadı | ✓ |
-| D1 | Korist modu | Varsayılan; hazırlayan araçları gizli; Android ve web | — | ✓ korist modu varsayılan, hazırlama araçları Ayarlar → "Eser hazırlayan benim" (K-030); Android KoristDavranisTest 4/4 (Robolectric), web ilk-acilis.spec.ts ve Ayarlar ekranı testleri (Playwright masaüstü, telefon, iPhone/WebKit CI'da yeşil) | ✓ |
-| D2 | Parti hatırlama | İlk açılışta sorulur, her eserde seçili | — | ✓ "Partin ne?" ilk açılışta; eşleme kuralı çekirdekte tek fonksiyon (PartiTercihi.esle, Android ve web aynı kod); PartiTercihiTest 8/8, KoristDavranisTest, ilk-acilis.spec.ts | ✓ |
-| D3 | İlk ses | Paketle yeni kurulumda ≤ 3 dokunuş (test) | — | ✓ paketle açılan yeni kurulumda ilk sese 2 dokunuş (parti, Dinle): Android emülatör IlkSesTest (CI 77c00a5), web ilk-acilis.spec.ts (paylaşım hedefi ve dosya ilişkilendirmesi, KVKK onayı parti seçimiyle aynı dokunuş) | ✓ |
-| D4 | Kurulum ve güncelleme | Rehber hazır; v2.6 → v3 güncellemesinde veri korunur (test) | — | ✓ KORISTLER-ICIN.md ve uygulama içi Yardım (Samsung, Xiaomi, Pixel; görsel yerleri işaretli); v2.6.246 → v3 üstten kurulum emülatörde: eser, en iyi sonuç (0,83), ayarlar ve son parti korundu (GuncellemeTest + guncelleme_testi.sh, CI 77c00a5); VeriTasimaTest 5/5; web taşıma testi | ✓ |
-| D5 | Dayanıklılık | Hata yakalayıcı + 7 hata senaryosu testi; uygulama ayakta kalır | — | ✓ hata yakalayıcı + 7 senaryo (çökme ve sonraki açılışta soru, yarım/bozuk paket, desteklenmeyen dosya, dolu depolama, mikrofon reddi, kulaklık çıkması, arama): Android DayaniklilikTest 9/9, web dayaniklilik.spec.ts 9 test (masaüstü, telefon, iPhone); veri biçimi sürümü 3 | ✓ |
-| D6 | Performans | Soğuk açılış ≤ 2 sn, Dinle → ses ≤ 300 ms | — | ✓ emülatör (CI 77c00a5): soğuk açılış ortanca 423 ms (≤ 2000); uzun eser (672 ölçü) Dinle → ses: eser ekranından 2 sn sonra ilk basış 42 ms (≤ 300), soğuk ilk basış 1736 → 158 ms (≤ 1000); örnek eser 46 ms; web uzun eser 157 ms. Hazırlık eser ekranında arka planda, hazır değilse "Hazırlanıyor" | ✓ |
-| — | Durum tablosu | Etkin görevin DoD'u otomatik | — | ✓ durum_tablosu.py etkin görevin (AKTIF) DoD'unu üretir; eski görevler Tamamlandı bölümünde özet; test_durum_tablosu.py uyum kontrolünde | ✓ |
-| — | Gerileme | tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi | — | ✓ tam_olcum.sh: tek gerileme tempo_tutti_medyan 12,6 → 20,6 ms, nedeni veri genişlemesi (A 56b6d89 çapraz doğrulama, n 920 → 1416), gerileme-kabul.json'da; A'nın tepe sahibi kuralının hata yakalama gerilemesi kabul edilmedi, kural kapatıldı | ✓ |
-| — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise 3.0.0: imzalı APK + web + Türkçe sürüm notu | — | ✓ 3.0.0: D1–D6 ✓, T1/T2/T7/T9 gerekçeli ENGEL; ENGEL'in koriste görünen etkisi üründe ("puan yol göstericidir" notu) | ✓ |
+| E1 | Alakasız dosyada çökme yok (M-E1) | Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0 | — | sürüyor: güvenli içe aktarma alt ajanda; yerelde 300 girdi çökme 0; 10 000 girdilik fuzz kuyrukta (#15) | açık |
+| E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | sürüyor: alt ajanda (harmonik farkındalığı, nota bilgili varlık ölçüsü, sormalı karar) | açık |
+| E3 | Gürültüye dayanıklı puanlama (M-E3, R-3) | Gürültü kırmızıya dönüşmez; R-2 bozulmaz | — | başlamadı (E2'den sonra) | açık |
+| E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | başlamadı (E3'ten sonra) | açık |
+| A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Bas haksız %7,53, değ. yok %10,51 (dev, G7 Ek 1 §1); ENGEL adayı |
+| A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
+| A3 | Tempo (yerel hizalama) | Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ |
+| A4 | Tempo sıçraması | Hizalama hatası sınıfında 0 | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | ✗ |
+| A5 | Tempo doğru verisi | ≥ 150 başlangıç/kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | ✗ |
+| B | Uyum borcu (B1–B4) | UYUM açık madde yok; uyum_kontrol yeşil | — | ✓ B1–B4 kapandı (uyum_kontrol yeşil) | ✓ |
+| C | Doğruluk ve güvenilirlik (§4 1–5) | OMR belleği 24 sayfada ≤ 300 MB artış; doğruluk farkı 0 | — | sürüyor: OMR belleği fp32 ile yeniden ölçülüyor (kuyruk #6–#11) | açık |
+| K1 | Faktöriyel deney (Ek 1 §1) | 8 kombinasyon + hakem satırı; kısa birim ve neden kodları raporlu | — | ✓ 8 kombinasyon + hakem satırı (g7-a-faktoriyel.json); kısa birim yakalaması kuyrukta (#12) | ✓ |
+| K2 | Test külliyatı (Ek 1 §2) | Dev/test ayrımı; test kümesi kilometre taşı başına bir kez | — | sürüyor: külliyat birleşti; tam üretim ve dev ölçümü kuyrukta (#13, #14) | açık |
+| H | Hafıza sistemi | docs/hafiza/; DEVIR A.3 biçiminde; H7 testi geçti | — | ✓ docs/hafiza/ (8 belge, eski yollarda yönlendirme); DEVIR A.3 biçiminde; CLAUDE.md oturum protokolü; YASAKLI-YONTEMLER 20 kayıt; H7 testi geçti (SKILLS.md) | ✓ |
+| — | Gerileme | tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi | — | açık | açık |
+| — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise v4.N: imzalı APK + web + Türkçe sürüm notu | — | açık | açık |
 
 _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 <!-- DOD-SON -->
 
-## İş dağılımı (§3)
+## İş dağılımı
 
-- Ana oturum: T1/T2 (`Scoring`, `Pitch*`, `Yin`, `HedefliOlcer`, Basic Pitch ile oktav kararı).
-- Alt ajan A (worktree): T7, T9 (`ScoreAligner`, tempo, hakem betikleri), sonra T11.
-- Alt ajan B (worktree): D1, D2, D3 (Android `ui/`, web arayüzü).
-- Alt ajan C (worktree): D4, D5, D6 (yardım, belgeler, hata yakalama, veri taşıma, performans).
+- Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.
+- Alt ajanlar (en fazla 3, worktree): E1 güvenli içe aktarma; E2 tek parti algılama; §4 doğruluk/OMR belleği.
 
 ## Aktif iş
 
-- Görev 6 kapanışı: tam ölçüm yeşil (gerekçeli tek gerileme: tutti ortanca, veri genişlemesi), emülatör D3/D4/D6 yeşil (CI 46976418833), PR → main → v3.0.0.
+- EK2 E1 (fuzz kuyrukta) ve E2 (alt ajanda); bitince önizleme `v4.1.0-deneme.N` ve 6 satırlık rapor.
+- Kuyruk: OMR belleği fp32 (#6–#11), kısa birim yakalama (#12), külliyat üretimi ve dev ölçümü (#13, #14), E1 fuzz (#15).
 
 ## Ölçüm kuyruğu (GOREV-7 EK1 §5)
 
@@ -48,15 +51,38 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_Kuyruk henüz çalışmadı._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 12:03._
+
+Bekleyen 8, çalışan 1.
+
+- #1 G7 Ek1 faktöriyel deney (8 kombinasyon + hakem satırı) (faktoriyel, ekleyen nota-uyumu): başarısız, 19.2 dk; bütçe 40 dk; çıkış 1
+- #2 alt3 APK boyutu (fp16, sıkıştırılmış) (diger, ekleyen agent-a6f6157872e5320a2): iptal
+- #3 alt3 OMR bellek 24 sayfa (fp16 kodlayıcı) (performans, ekleyen agent-a6f6157872e5320a2): iptal
+- #4 alt3 homr_modelleri.sh fp16 yeniden üretim (SHA) (diger, ekleyen agent-a6f6157872e5320a2): iptal
+- #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası) (faktoriyel, ekleyen nota-uyumu): bitti, 10.9 dk; bütçe 40 dk
+- #6 alt3 OMR esitlik fp32 varsayilan ayar (8 eser, fark 0 olmali) (diger, ekleyen agent-a6f6157872e5320a2): bitti, 27.0 dk
+- #7 alt3 OMR bellek 24 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bitti, 12.5 dk; süre ve bellek geçersiz
+- #15 EK2 E1 fuzz 10000 (diger, ekleyen agent-a4b9c2aaf8aa4f1e0): bitti, 11.7 sn
+- #16 EK2 E2 T1 bas haksız ceza ÖNCE (E2_ARKA=eski) (diger, ekleyen agent-a5061334ada5db185): çalışıyor, 0.0 sn
+- #17 EK2 E2 T1 bas haksız ceza SONRA (arkaPlanNotalari) (diger, ekleyen agent-a5061334ada5db185): bekliyor
+- #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 40 dk
+- #13 EK1 §2 külliyat üretimi (tam) (diger, ekleyen nota-uyumu): bekliyor
+- #14 EK1 §2 külliyat dev ölçümü (diger, ekleyen nota-uyumu): bekliyor
+- #8 alt3 OMR bellek 2 sayfa fp32 ayar=genis (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #9 alt3 OMR bellek 2 sayfa fp32 ayar=temel (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #10 alt3 OMR bellek 2 sayfa fp32 ayar=t2 (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #11 alt3 OMR bellek 2 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+
+Biten işlerin süreleri (tür başına son koşu):
+
+- faktoriyel: #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası), 10.9 dk (bütçe 40 dk)
+- diger: #15 EK2 E1 fuzz 10000, 11.7 sn
+- performans: #7 alt3 OMR bellek 24 sayfa fp32 varsayilan, 12.5 dk
+
+Bütçe aşımları:
+
+- yok
 <!-- KUYRUK-SON -->
-
-## Görev 6 ENGEL listesi
-
-- **T1:** Kızılcıklar Bas haksız ceza %7,8 (hedef ≤ %5); Soprano ve Alto tuttu. Koriste görünen etki: kısmen değerlendirilen oturumda "puan yol göstericidir" notu.
-- **T2:** hata yakalama %98,8 (hedef ≥ %99; payla %99,1); oktav %98,3 ✓.
-- **T7:** 5 hizalama hatası sıçraması (12 müzikal, 3 notada yok ayrı raporlu).
-- **T9:** tutti %95 226,9 ms, kaçırma %3,48; 2 kayıtta 150'den az doğru başlangıç.
 
 ## Oturum başlangıcı (her yeni oturumda)
 
@@ -64,11 +90,11 @@ _Kuyruk henüz çalışmadı._
 2. Gerçek test dosyaları: `testdata-ozel/` (git dışı, **asla commit edilmez**). Bulut oturumu yeniden başlarsa bu klasör boş olur; Ekrem'in yüklediği PDF'ler `/root/.claude/uploads/<oturum>/` altındadır, `testdata-ozel/<ad>.pdf` olarak kopyala (dosya adındaki `xxxxxxxx-` önekini at). Doğru notalar `testdata-ozel/dogru/*.txt` (kaybolursa `docs/GERCEK-TEST-SONUCLARI.md`'deki kapsamla yeniden yazılmalı).
 2b. Gerçek ses kayıtları (Ek görev 3): `testdata-ozel/ses/` (git dışı). Oturum yeniden başlarsa `/root/.claude/uploads/31fa8276-c72a-5873-aaf7-767fae8e3ac6/` altındaki `*.wav, *.m4a, *.mp3` dosyalarını, adlarındaki `xxxxxxxx-` önekini atarak oraya kopyala. Orada da yoksa Ekrem'den yeniden yüklemesini iste. Doğrulama: `testdata-ozel/ses/manifest.json` SHA-256 (`python3 scripts/ses_envanteri.py` yeniden üretir; karşılaştırma için önce eskisini sakla).
 3. Ölçüm: `python3 scripts/gercek_olcum.py --etiket "<ne değişti>" [--eser a,b]` → `docs/GERCEK-TEST-SONUCLARI.md`.
-4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
+4. Yerel derleme: Android SDK `/opt/android-sdk` (yoksa `docs/hafiza/KARARLAR.md` K-003), `local.properties` içinde `sdk.dir`. Kotlin/JS için `-PyerelNode`.
 
 ## Açık sorunlar / ENGEL
 
-- Görev 5'ten devreden ENGEL'ler bu görevin T1, T2, T7, T9, T11 maddeleridir (yukarıdaki tablo).
+- Görev 6'dan devreden ENGEL'ler (T1, T2, T7, T9) bu görevin A1–A5 maddeleridir (yukarıdaki tablo).
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 
 ## EKREM'İN KARARI GEREKİYOR
@@ -97,4 +123,5 @@ Kapanan görevlerin tabloları git geçmişinde; özetler `docs/olcumler/gorev-o
 - **Görev 3 + EK (PR #8; v2.4.211):** 12 DoD maddesinden 4'ü ✓ (form işaretleri, ölçü yolu, sınır gösterimi, hizalama güveni); kalanlar Görev 4–5'e devredildi. Son tablo: `git show 54cde5d:PROGRESS.md` (Görev 3 ölçüm tablosu).
 - **Görev 4 (PR #9; v2.5.222):** ±25 cent, birim düzeyinde merkez perde, Eşliksiz söyle (K-024), kayıttaki tempo %100, web KVKK onayı. Bisiklet haksız ceza %0; Kızılcıklar ENGEL (arka plan). Son tablo: `git show 54cde5d:PROGRESS.md`.
 - **Görev 5 (PR #10; v2.6.246):** 16 maddeden 11'i ✓ (T3–T6, T8, T10, T12–T16), 5 ENGEL: T1 (haksız ceza Soprano %27,6 → %7,5, Bas %23,4 → %9,4), T2 (%98,8), T7 (93 → 20 sıçrama), T9 (kısmen), T11 (%88,1). Geçmiş temizlendi (T16). Son tablo: `git show 54cde5d:PROGRESS.md`.
+- **Görev 6 (PR #11; v3.0.259):** D1–D6 ✓ (korist modu, parti hatırlama, 2 dokunuşta ilk ses, güncelleme, dayanıklılık, performans); 4 ENGEL: T1 (Bas %7,8), T2 (%98,8), T7 (5 hizalama sıçraması), T9 (tutti %95 226,9 ms). Son tablo: `git show 67d861e:PROGRESS.md`.
 <!-- ESKI-SON -->

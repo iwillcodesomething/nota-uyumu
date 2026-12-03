@@ -1,0 +1,16 @@
+# Öğrenilenler (süreç ve ortam)
+
+Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yöntemler `YASAKLI-YONTEMLER.md`'de.
+
+1. `./gradlew --stop` makinedeki bütün Gradle süreçlerini öldürür; koşan ölçümü de keser. Asla kullanılmaz.
+2. Aynı worktree'de iki Gradle aynı anda koşmaz ("Could not write XML test results"). Ölçümler ayrı ölçüm kopyasında
+   (`/home/user/g7-olcum`) ve kuyruktan çalışır.
+3. Ağır ölçümler ardışık: önce başlangıç ölçümü, sonra tek tek. Alt ajanlar yalnız kod ve hızlı test çalıştırır.
+4. Gönderim öncesi kancası (`.githooks/pre-push`) jvmTest + jsTest koşturur. Geçici, testdata-ozel ve yerel modelleri
+   olmayan worktree'den gönderimde 2 test düşer; gönderim ana kopyadan yapılır.
+5. Ortak test girdilerini (tempo etiketleri vb.) bir alt ajan değiştirmez; yeni etiketler ayrı klasöre yazılır.
+6. 150 ms'den kısa notalar komşu birime katılır; kısa birim testleri az ölçümlü (seyrek sesli) notayla kurulur.
+7. Her puan/yakalama sonucunun yanında değerlendirilemeyen oranı verilir; o oranı yükselterek gelen iyileşme sayılmaz.
+8. Gerçek kayıtlardaki yapay hata ekleme kısa birimlere düşmeyebilir; kısa birim yakalaması ayrı ekleme ile ölçülür.
+9. Raporlar Türkçe; Ekrem'e giden ara raporların satır sınırı görev belgesinde yazar (E başına ≤ 6 satır).
+10. Uyum kontrolündeki iddia denetimi, ölçüm olmayan sayıyı (eşik, tanım) `<!-- olcum-disi: neden -->` ister.
