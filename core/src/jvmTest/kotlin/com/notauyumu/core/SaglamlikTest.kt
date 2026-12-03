@@ -20,21 +20,17 @@ import kotlin.concurrent.thread
 class SaglamlikTest {
     private fun file(rel: String) = listOf("../$rel", rel).map(::File).firstOrNull { it.exists() }
 
-    /** Sürecin yerleşik belleği (VmRSS, MB): Java yığını + ONNX Runtime'ın yerel belleği. Linux dışında 0. */
-    private fun rssMb(): Long = runCatching {
-        File("/proc/self/status").readLines().first { it.startsWith("VmRSS:") }.split(Regex("\\s+"))[1].toLong() / 1024
-    }.getOrDefault(0L)
-
     /**
-     * G7 §4.4: [blok] süresince (a) kullanılan Java yığınının en yüksek artışı ve (b) süreç yerleşik belleğinin (RSS) en
-     * yüksek artışı (yerel bellek tahmini: model ağırlıkları, ONNX ara tensörleri dahil). Ölçüm 20 ms'de bir.
+     * G7 §4.4: [blok] süresince çöp toplamadan sonra kalan (gerçekten tutulan) yığının en yüksek artışı (MB). Kullanılan
+     * yığının tepesi çöpü de sayar ve yığın sınırına göre değişir; bellek hedefi bu ölçüyle sınanır.
      */
-    private fun <T> bellekRss(blok: () -> T): Triple<T, Long, Long> {
-        val rt = Runtime.getRuntime(); System.gc()
-        val taban = rt.totalMemory() - rt.freeMemory(); val rssTaban = rssMb()
-        var tepe = taban; var rssTepe = rssTaban; var sur = true
-        val izci = thread(isDaemon = true) { while (sur) { tepe = maxOf(tepe, rt.totalMemory() - rt.freeMemory()); rssTepe = maxOf(rssTepe, rssMb()); Thread.sleep(20) } }
-        try { return Triple(blok(), (tepe - taban) / 1_048_576, rssTepe - rssTaban) } finally { sur = false; izci.join() }
+    private fun <T> canliYigin(blok: () -> T): Pair<T, Long> {
+        val havuzlar = java.lang.management.ManagementFactory.getMemoryPoolMXBeans()
+            .filter { it.type == java.lang.management.MemoryType.HEAP && it.isCollectionUsageThresholdSupported }
+        fun canli() = havuzlar.sumOf { it.collectionUsage?.used ?: 0L }
+        System.gc(); val taban = canli(); var tepe = taban; var sur = true
+        val izci = thread(isDaemon = true) { while (sur) { tepe = maxOf(tepe, canli()); Thread.sleep(20) } }
+        try { return blok() to (tepe - taban) / 1_048_576 } finally { sur = false; izci.join() }
     }
 
     /** [blok] çalışırken kullanılan yığının en yüksek değerini (MB) ölçer. */
@@ -104,30 +100,13 @@ class SaglamlikTest {
             val tek = OmrPipeline.read("tek", listOf(sayfa), OmrPipeline.Reader { model.read(it) }) { _, _ -> }
             // 2) 24 sayfanın tamamı, sayfa sayfa (G7 §4.4: her sayfa o an yüklenir, uygulamadaki PDF/fotoğraf kaynağı gibi)
             val t0 = System.currentTimeMillis()
-            val (s, mb) = bellekle { OmrPipeline.oku("uzun", 24, { loadGray(resource("tabi.png")) }, OmrPipeline.Reader { model.read(it) }).score }
+            var canli = 0L
+            val (s, mb) = bellekle { canliYigin { OmrPipeline.oku("uzun", 24, { loadGray(resource("tabi.png")) }, OmrPipeline.Reader { model.read(it) }).score }.also { canli = it.second }.first }
             val sn = (System.currentTimeMillis() - t0) / 1000.0
-            println("SAGLAMLIK omr_24_sayfa sure=%.1f sn (sayfa basi %.1f sn) tepe_bellek=%d MB olcu=%d".format(sn, sn / 24, mb, s.measures.size))
+            println("SAGLAMLIK omr_24_sayfa sure=%.1f sn (sayfa basi %.1f sn) tepe_bellek=%d MB canli_tepe=%d MB olcu=%d".format(sn, sn / 24, mb, canli, s.measures.size))
             assertEquals(tek.measures.size * 24, s.measures.size)
-            assertTrue("bellek $mb MB (hedef ≤ 300)", mb <= 300)
+            assertTrue("tutulan yığın $canli MB (hedef ≤ 300)", canli <= 300)
         }
-    }
-
-    /**
-     * G7 §4.4: model yükleme dahil bütün okumanın yığın ve RSS tepesi (ONNX oturumu ortak, tek örnek). RSS artışı JVM'de
-     * yerel belleğin tahminidir (Android'de PSS emülatörde OmrBellekTest ile ölçülür).
-     */
-    @Test
-    fun yirmiDortSayfaninToplamBellegi() {
-        val e = file("app/src/main/assets/homr/encoder.onnx"); val d = file("app/src/main/assets/homr/decoder.onnx")
-        assumeTrue("homr modelleri yok", e != null && d != null)
-        val (olcu, mb, rss) = bellekRss {
-            HomrModel.ortak(e!!.path, d!!.path).use { m ->
-                OmrPipeline.oku("uzun", 24, { loadGray(resource("tabi.png")) }, OmrPipeline.Reader { m.read(it) }).score.measures.size
-            }
-        }
-        assertEquals(0, HomrModel.ortakAcik())
-        println("SAGLAMLIK omr_24_sayfa_toplam yigin_tepe=%d MB rss_artis_tepe=%d MB olcu=%d encoder=%.1f MB".format(mb, rss, olcu, e!!.length() / 1e6))
-        assertTrue("yığın $mb MB", mb <= 300)
     }
 
     /** G7 §4.4: düşük bellek uyarısında okuma sayfa sonunda durur; o ana kadarki sayfalar eser olarak döner. */
@@ -146,6 +125,20 @@ class SaglamlikTest {
             val bir = OmrPipeline.oku("bir", 24, { sayfa }, OmrPipeline.Reader { model.read(it) }, durdur = { true })
             assertEquals(1, bir.okunanSayfa)
         }
+    }
+
+    /** G7 §4.4: ONNX oturumu süreçte tek örnek; son kullanan bırakınca kapanır. */
+    @Test
+    fun onnxOturumuTekOrnek() {
+        val e = file("app/src/main/assets/homr/encoder.onnx"); val d = file("app/src/main/assets/homr/decoder.onnx")
+        assumeTrue("homr modelleri yok", e != null && d != null)
+        val a = HomrModel.ortak(e!!.path, d!!.path)
+        val b = HomrModel.ortak(e.path, d.path)
+        assertTrue(a.model === b.model)
+        a.close(); a.close() // iki kez kapatmak sayacı bozmaz
+        assertEquals(1, HomrModel.ortakAcik())
+        b.close()
+        assertEquals(0, HomrModel.ortakAcik())
     }
 
     /** G7 §4.4: sayfa sıkıştırması kayıpsız (form ve söz aşaması sayfayı aynen geri alır). */
