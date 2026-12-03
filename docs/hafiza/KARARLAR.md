@@ -179,6 +179,12 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
 - **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).
 
+## K-031 — Tempo doğru verisi kayıt uzunluğuna göre: başlangıcı olan notaların %95'i, en çok 150 (03.12.2026)
+
+- **Karar:** "Her kayıtta ≥ 150 doğru başlangıç" ölçütü (`tempo_az_dogru_veri`) yalnız rapor olarak kalır. Asıl ölçüt `tempo_dogru_veri_eksik` (G7-A5): bir kayıtta gereken doğru başlangıç sayısı 150'dir; kayıtta başlangıcı olan notaların %95'i 150'den azsa o kadar (yukarı yuvarlanır). Başlangıcı olan nota: notadaki nota sayısından, notada bir önceki notaya bağlı olup kayıtta yeni atak almayan notalar (bağ devamı) düşülür. Bağ devamı yalnız notanın kendisinde (PDF) gözle doğrulanınca etiketlenir (`testdata-ozel/dogru/tempo-etiket/`, `neden: "bag"`). Kod: `scripts/olcum_topla.py` (`gereken_dogru`, `tempo_dogru_veri_olcutu`), test: `scripts/test_olcum_topla.py`.
+- **Gerekçe (fiziksel sınır, gevşetme değil):** Bir kayıtta içindeki notalardan çok nota başlangıcı olamaz. Bisiklet Bas kaydında notada 126 nota var, 150 başlangıç bu kayıtta olanaksız. Ayrıca bu 126 notanın 20'si bağ devamı: homr bağı (tie) okumadığı için uzun tutulan nota (ör. 5.–6. ölçüde bağlı iki birlik Re) iki nota olarak geliyor; kayıtta ikincisinin başlangıcı yok. Bunları "bulunamadı" saymak ölçütü hiçbir kayıtla sağlanamaz hale getirir. Uzun kayıtlarda (≥ 158 başlangıçlı nota) ölçüt eskisiyle aynıdır (150).
+- **Sınır:** Bağ devamı dışında kalan her nota sayılır. Aynı perdenin hece değişimiyle yeniden söylendiği notalar (ör. "duy-gu-la-rı") başlangıcı olan notadır; bulunamazlarsa eksik sayılır.
+
 ## K-034 — (K-035 ile kaldırıldı: APK küçültme durduruldu, modeller ve paketleme başlangıç hâlinde; deneme sonuçları `docs/olcumler/g7-nicemleme.json`)
 
 ## K-035 — APK küçültme durduruldu; modeller 32 bit kalır; APK boyutu yalnız izlenir (Ekrem, 03.12.2026)

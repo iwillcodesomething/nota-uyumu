@@ -10,7 +10,7 @@ En iyi: docs/olcumler/en-iyi.json. Bir ölçüt en iyiden toleransın ötesinde 
 Her ölçüt: {"deger", "hedef", "yon": "en_az"|"en_cok", "birim", "tolerans", "dod"}.
   yon "en_az": değer en az hedef olmalı (büyük iyi); "en_cok": değer en çok hedef olmalı (küçük iyi).
 """
-import argparse, datetime, json, os, subprocess, sys
+import argparse, datetime, json, math, os, subprocess, sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CIKTI = os.environ.get("SES_CIKTI") or os.path.join(KOK, "testdata-ozel", "cikti")
@@ -147,7 +147,9 @@ def topla():
             for k in (f"tempo_{ad}_medyan", f"tempo_{ad}_p95"):
                 o[k]["karar"] = "belirsiz: doğru veri yöntemi henüz güvenilir değil"
         az = [k for k in t["kayitlar"] if k.get("dogru", 0) < 150]
-        o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az])
+        # G7 A5 (K-031): eski ölçüt (150'den az) yalnız rapor; asıl ölçüt kayıt uzunluğuna göre (tempo_dogru_veri_eksik)
+        o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az], rapor=True)
+        o["tempo_dogru_veri_eksik"] = tempo_dogru_veri_olcutu(t["kayitlar"])
     h = oku("hoparlor-gercek.json")
     if h and h.get("satirlar"):
         pv = [r for r in h["satirlar"] if not r.get("puanYok")]
@@ -179,6 +181,22 @@ def topla():
         o["hizalama_guveni_cv_yanlis_guvenilir"] = olcut(round(100 * cv.get("yanlisGuvenilirOrani", 0), 2), 1, "en_cok", "%", 0.2, "T8",
                                                        n=g["n"]["yanlis"], gercek_yanlis=f"{gy.get('guvenilir', 0)}/{gy.get('n', 0)}")
     return o
+
+
+def gereken_dogru(nota):
+    """G7 A5 (K-031): bir kayıtta gereken doğru başlangıç sayısı. 150; kayıtta söylenen nota sayısının %95'i bundan azsa o
+    kadar (kayıtta içindeki notalardan çok başlangıç olamaz: fiziksel sınır)."""
+    return min(150, math.ceil(0.95 * nota - 1e-9))
+
+
+def tempo_dogru_veri_olcutu(kayitlar):
+    """G7 A5: doğru başlangıcı gerekenden az olan kayıt sayısı (hedef 0)."""
+    # Kayıtta başlangıcı olan notalar: notada önceki notaya bağlı (bağ devamı; OMR bağı okumuyor, kayıtta atak yok) notalar düşülür
+    gereken = {k["kayit"]: gereken_dogru(k.get("nota", 0) - k.get("bagDevam", 0)) for k in kayitlar}
+    eksik = [k["kayit"] for k in kayitlar if k.get("dogru", 0) < gereken[k["kayit"]]]
+    return olcut(len(eksik), 0, "en_cok", "kayıt", 0, "G7-A5", kayitlar=eksik, gereken=gereken,
+                 dogru={k["kayit"]: k.get("dogru", 0) for k in kayitlar}, nota={k["kayit"]: k.get("nota", 0) for k in kayitlar},
+                 bag_devami={k["kayit"]: k.get("bagDevam", 0) for k in kayitlar})
 
 
 def hakem_sicrama():
