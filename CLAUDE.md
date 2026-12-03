@@ -7,3 +7,6 @@
   ölçüt kimlikleri `docs/METRIKLER.md`.
 - Raporlar Türkçe; 0 TL, ağ yok, telif (testdata-ozel asla commit edilmez), ölçmeden iddia yok, main'e doğrudan push yok.
 - Ağır ölçümler yalnız kuyruktan: `python3 scripts/olcum_kuyrugu.py ekle ...` (çalıştırıcı ana oturumda).
+- **Devam zamanlayıcısı (Ekrem'in kalıcı talimatı):** Bir devam zamanlayıcısı tetiklenince ilk iş, 5 saat 15 dakika
+  sonrası için aynı metinle yenisini kur (`send_later`, `delay_minutes=315`); sonra işe devam et. Böylece limit dolsa da
+  iş sürer.
