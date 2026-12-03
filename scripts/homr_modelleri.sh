@@ -18,14 +18,15 @@ APK_URL=${HOMR_APK_URL:-https://github.com/iwillcodesomething/nota-uyumu/release
 DEST="$(dirname "$0")/../app/src/main/assets/homr"
 TMP=$(mktemp -d)
 mkdir -p "$DEST"
-# G7 §4.5: kodlayıcı (ConvNeXt, 52,9 MB fp32) MatMul ağırlıkları 8 bite nicemlenir (ONNX Runtime dinamik nicemleme,
-# kod çözücü zaten öyle: 47,4 MB int8). Sonuç 17,1 MB; çıktı belirlenimci, SHA-256 ile doğrulanır. Gerekçe ve OMR
-# doğruluk ölçümü: docs/KARARLAR.md K-031. HOMR_NICEMLE=0: özgün fp32 kodlayıcı (modeller-surum.yml kalıcı sürüm için).
+# G7 §4.5, Ek 1 §3: kodlayıcının (ConvNeXt, 52,9 MB fp32) ağırlıkları 16 bit kayan noktada saklanır (girdi/çıktı 32 bit;
+# kod çözücü homr'dan zaten 8 bit gelir). Sonuç 26,5 MB; çıktı belirlenimci, SHA-256 ile doğrulanır. 8 bit kodlayıcı
+# kabul korumasını geçmedi. Gerekçe ve OMR doğruluk ölçümü: docs/KARARLAR.md K-034.
+# HOMR_NICEMLE=0: özgün fp32 kodlayıcı (modeller-surum.yml kalıcı sürüm için).
 NICEMLE=${HOMR_NICEMLE:-1}
 ENC_FP32_SHA=ab4135c1ad65883bf9a63f19cb600911d69f3ef5e8cb9deaccfa562b326db38c
-ENC_INT8_SHA=57bfb1e252f654cbcaf6a76504eb083ab3171ac152645c26be800b5fc6fea2b9
+ENC_FP16_SHA=3157a3a81a4dad6d53dc202a337ecd2cf7afc635f218fba2f007a1f8688aaf4a
 DEC_SHA=c6075364b02bd2cc7b47e428d518fa5c5e84412ae62bf38542ea4e567afbed47
-if [ "$NICEMLE" = "1" ]; then ENC_SHA=$ENC_INT8_SHA; else ENC_SHA=$ENC_FP32_SHA; fi
+if [ "$NICEMLE" = "1" ]; then ENC_SHA=$ENC_FP16_SHA; else ENC_SHA=$ENC_FP32_SHA; fi
 
 dogrula() {
   cat > "$TMP/sums2" <<SUMS
@@ -40,9 +41,9 @@ nicemle() {
   echo "$ENC_FP32_SHA  $DEST/encoder.onnx" | sha256sum -c -
   if [ "$NICEMLE" = "1" ]; then
     python3 -m venv "$TMP/venv"
-    "$TMP/venv/bin/pip" install -q onnx==1.23.2 onnxruntime==1.32.0
-    "$TMP/venv/bin/python" "$(dirname "$0")/homr_nicemle.py" "$DEST/encoder.onnx" "$TMP/encoder-int8.onnx"
-    mv "$TMP/encoder-int8.onnx" "$DEST/encoder.onnx"
+    "$TMP/venv/bin/pip" install -q onnx==1.23.2 onnxconverter-common==1.16.0 numpy==2.5.5 protobuf==7.36.2
+    "$TMP/venv/bin/python" "$(dirname "$0")/homr_nicemle.py" "$DEST/encoder.onnx" "$TMP/encoder-fp16.onnx" fp16
+    mv "$TMP/encoder-fp16.onnx" "$DEST/encoder.onnx"
   fi
 }
 

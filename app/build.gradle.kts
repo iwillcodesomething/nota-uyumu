@@ -61,10 +61,16 @@ android {
 
     buildFeatures { compose = true }
 
-    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // G7 Ek 1 §3: ONNX Runtime kitaplığı APK'da sıkıştırılır (17,6 → ≈ 6,3 MB indirme); kurulumda bir kez açılır.
+        jniLibs.useLegacyPackaging = true
+    }
     // Ekran görüntüleri (Robolectric + Roborazzi): ./gradlew :app:testDebugUnitTest --tests '*EkranGoruntuleri*'
     testOptions { unitTests { isIncludeAndroidResources = true } }
-    androidResources { noCompress += "onnx" }
+    // G7 Ek 1 §3: modeller APK'da sıkıştırılır (önce noCompress). Uygulama onları ilk kullanımda zaten filesDir'e
+    // çıkarıyordu (ONNX Runtime dosya yolu ister), APK içinden bellek eşlemesi kullanılmıyordu: sıkıştırma yalnız ilk
+    // çıkarmayı biraz yavaşlatır (açma), çalışma belleğini ve açılışı etkilemez. Karar: KARARLAR.md K-034.
     // Erişilebilirlik ve metin denetimleri (android-ux, UYUM-GOREVI §3): uyarı değil hata.
     lint {
         error += setOf(

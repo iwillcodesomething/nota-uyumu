@@ -1,11 +1,11 @@
-"""G7 §4.5 (K-034): 8 bit kodlayıcının nota okuma doğruluğuna etkisi (yerel; telifli dosyalar git'e girmez).
+"""G7 §4.5 (K-034): küçültülmüş (fp16 ya da 8 bit) kodlayıcının nota okuma doğruluğuna etkisi (yerel; telifli dosyalar git'e girmez).
 
     python3 scripts/homr_nicemleme_olcum.py [--okuma-yok]
 
 Uygulamadaki kodlayıcı (assets/homr/encoder.onnx; scripts/homr_modelleri.sh nicemler) ile gerçek eserleri okur
 (GercekOlcumTest, çıktı testdata-ozel/cikti/nicemleme/cikti/) ve fp32 kodlayıcının son ölçüm çıktısıyla
 (testdata-ozel/cikti/sayfalar/cikti/, scripts/gercek_olcum.py) aynı ölçütlerle karşılaştırır: koro doğruluğu, parti
-eşleme, fazla ses partisi, ölçü sayısı, sayfa başı süre. Sonuç docs/olcumler/g7-nicemleme.json'a yazılır (yalnız sayılar).
+eşleme, fazla ses partisi, ölçü sayısı, sayfa başı süre. Sonuç docs/olcumler/g7-nicemleme-son.json.a yazılır (yalnız sayılar).
 Uzun iki piyanolu eser (Jennifer, Ad Astra; 36 sayfa) süre için dışarıda bırakılır.
 """
 import json, os, subprocess, sys
@@ -35,7 +35,7 @@ def main():
     sonuc = {}
     for e in eserler:
         satir = {}
-        for ad, yol in (("fp32", os.path.join(g.SAYFALAR, "cikti", e + ".json")), ("int8", os.path.join(HEDEF, "cikti", e + ".json"))):
+        for ad, yol in (("fp32", os.path.join(g.SAYFALAR, "cikti", e + ".json")), ("aday", os.path.join(HEDEF, "cikti", e + ".json"))):
             if not os.path.exists(yol):
                 continue
             ok = json.load(open(yol, encoding="utf-8"))
@@ -49,12 +49,12 @@ def main():
         print(e, json.dumps(satir, ensure_ascii=False))
     ozet = {}
     for olcut in ("koro_dogruluk", "parti_esleme"):
-        for ad in ("fp32", "int8"):
+        for ad in ("fp32", "aday"):
             v = [s[ad][olcut] for s in sonuc.values() if ad in s and olcut in s[ad]]
             ozet[f"{olcut}_{ad}_ortalama"] = round(sum(v) / len(v), 4) if v else None
     print("ÖZET", json.dumps(ozet, ensure_ascii=False))
     json.dump({"aciklama": "G7 §4.5: fp32 ve 8 bit homr kodlayıcısıyla gerçek eser okuma (yalnız sayılar)", "eserler": sonuc, "ozet": ozet},
-              open(os.path.join(KOK, "docs", "olcumler", "g7-nicemleme.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+              open(os.path.join(KOK, "docs", "olcumler", "g7-nicemleme-son.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

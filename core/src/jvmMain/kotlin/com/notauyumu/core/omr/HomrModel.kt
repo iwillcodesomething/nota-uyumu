@@ -65,6 +65,8 @@ class HomrModel(encoderPath: String, decoderPath: String, val vocab: HomrVocab =
     private val env = OrtEnvironment.getEnvironment()
     // G7 §4.4: bellek deseni önbelleği ve CPU bellek havuzu kapalı. Havuz, en büyük ara tensör kadar belleği oturum
     // boyunca tutar; desen önbelleği her girdi boyu için ayrı plan saklar (kod çözücüde her adımda boy değişir).
+    // Ölçüm (JVM, 2 sayfa, RSS artışı tepesi): ikisi açık 647 MB, kapalı 455 MB. Denenip bırakılanlar: tek iş parçacığı
+    // 419 MB ama iki kat yavaş; ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş.
     private val opts = OrtSession.SessionOptions().apply {
         setIntraOpNumThreads(4)
         setMemoryPatternOptimization(false)

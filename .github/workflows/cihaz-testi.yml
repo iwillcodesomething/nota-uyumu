@@ -28,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/assets/homr/*.onnx
-          key: homr-566-int8-57bfb1e2
+          key: homr-566-fp16-3157a3a8
       - name: homr modellerini indir
         if: steps.homr-cache.outputs.cache-hit != 'true'
         run: ./scripts/homr_modelleri.sh
@@ -73,7 +73,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/src/main/assets/homr/*.onnx
-          key: homr-566-int8-57bfb1e2
+          key: homr-566-fp16-3157a3a8
       - name: homr modellerini indir ve kodlayıcıyı nicemle
         if: steps.homr-cache.outputs.cache-hit != 'true'
         run: ./scripts/homr_modelleri.sh

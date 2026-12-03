@@ -51,3 +51,53 @@ düştü. Hoparlör modu (deneysel, K-024) referans için bütün karışımı i
 - Paket açma, Dinle → ses, bellek: `PerformansTest` (androidTest), `NU_TEST D6 ...` günlük satırları. Android eşliği zaten
   akış hâlinde üretiyordu (`SynthRenderer`, `PracticeEngine.playLoop`); uzun eserde önceden üretim yok.
 - Bu bölümün Android sayıları ilk emülatör koşusundan sonra yazılacak (yerelde emülatör yok).
+
+## G7 §4.4–4.5: nota okuma belleği ve APK boyutu
+
+### Nota okuma belleği (24 sayfa)
+
+Ölçüm: `core/src/jvmTest/.../OmrBellekOlcumTest.kt` (JVM; `BELLEK_OLCUM=1`, yığın sınırı `BELLEK_XMX`). 24 ayrı sayfa
+nesnesi (uygulamadaki gibi her sayfa ayrı çizilir; eski satırdaki 553 MB aynı sayfa nesnesinin 24 kez kullanılmasıyla
+ölçülmüştü, gerçeği küçük gösteriyordu), model yükleme dahil. "RSS artışı": Java yığını + ONNX Runtime'ın yerel belleği
+(model ağırlıkları, ara tensörler). Emülatörde PSS: `OmrBellekTest` (CI, 2 GB RAM profili).
+
+| Ölçüm | Önce (v3.0, fp32 kodlayıcı) | Sonra | Hedef |
+|---|---|---|---|
+| Yığın tepesi (çöp dahil) | 1594 MB (sınır 2 GB) | 135 MB (sınır 300 MB) | |
+| Tutulan yığın tepesi (çöp toplama sonrası) | — | 19 MB | |
+| RSS artışı tepesi (yığın + ONNX Runtime) | 2366 MB | 503 MB | ≤ 300 MB: **tutmadı** (aşağıda) |
+| 300 MB yığın sınırıyla 24 sayfa | — | çökmeden bitti, 672 ölçü | çökmeden biter |
+| Süre (24 sayfa) | 1395 sn (makine yüklüyken) | 188 sn | |
+| Emülatör PSS tepesi (2 GB RAM) | — | yalnız CI (`OmrBellekTest`) | ≤ 300 MB |
+
+Kalan 503 MB'ın dağılımı (2 sayfalık ölçümler; sayfa sayısı artınca büyümüyor: 2 sayfa 431–455 MB, 24 sayfa 503 MB):
+modeller yüklenince RSS +108 MB (8 bit kodlayıcı 17 + kod çözücü 47 MB ve ONNX Runtime'ın ağırlık paketleri), JVM'in
+ayırdığı yığın +69–120 MB, geri kalan ≈ 250 MB kodlayıcının (ConvNeXt, 256 × 1280 girdi) çalışırken açtığı ara
+tensörler. Üç deneme: ONNX bellek havuzu ve desen önbelleğini kapatmak 647 → 455 MB (tutuldu); tek iş parçacığı 419 MB
+ama okuma iki kat yavaş (bırakıldı); ağırlık ön paketlemesini kapatmak 423 MB, %30 yavaş (bırakıldı). fp32 kodlayıcıyla
+aynı ölçüm 513 MB. Hedefin (≤ 300 MB) kalan kısmı kodlayıcının ara tensörlerinde; JVM sayısı Android'deki PSS'in yerine
+geçmez (JVM'in kendi yükü dahil), kesin değer emülatör PSS'iyle CI'da ölçülür. Ölçüm: `OmrBellekOlcumTest`
+(`BELLEK_OLCUM=1 BELLEK_XMX=300m`), 03.12.2026.
+
+Ne değişti: sayfalar sırası gelince yüklenir ve okunduktan sonra yalnız kayıpsız sıkıştırılmış hâli tutulur (1920 px
+sayfa 4275 KB → 152 KB; form işaretleri ve söz için sonra tek tek açılır); aydınlatma düzeltmesinin ara dizisi Int →
+bayt (21 MB → 5 MB), kutu ortalaması Long → Int integral (42 → 21 MB); ONNX oturumu süreçte tek örnek, CPU bellek
+havuzu ve desen önbelleği kapalı; kodlayıcı 8 bit (ağırlıklar 52,9 → 17,1 MB); fotoğraf 1920 px genişliğe yakın açılır.
+Düşük bellek uyarısında okuma sayfa sonunda durur, okunan sayfalar kaydedilir ve kullanıcıya söylenir (`BellekIzci`).
+
+### APK boyutu
+
+| Kalem (APK içinde) | Önce (v3.0.259) | Sonra |
+|---|---|---|
+| homr kodlayıcı (`encoder.onnx`) | 52,86 MB (fp32) | 17,14 MB (8 bit MatMul) |
+| homr kod çözücü (`decoder.onnx`, zaten 8 bit) | 47,38 MB | 47,38 MB |
+| ONNX Runtime arm64-v8a (`libonnxruntime.so` + JNI) | 18,49 MB | 18,49 MB |
+| ONNX Runtime armeabi-v7a | 13,07 MB | 0 (32 bit çıkarıldı) |
+| Kod (`classes.dex`) | 1,34 MB | 1,34 MB |
+| Basic Pitch modeli | 0,23 MB | 0,23 MB |
+| Kaynaklar, yazı tipleri (Atkinson alt kümesi, `res/`), diğer | 0,43 MB | 0,43 MB |
+| **Toplam** | **133,9 MB** | **85,1 MB (−%36,5)** |
+
+Modeller ve ONNX dosyaları APK'da sıkıştırılmadan durur (`noCompress onnx`: ONNX Runtime dosya yolundan okur; ağırlıklar
+zaten sıkışmıyor). Yazı tipleri ve kaynaklar toplamın %1'inden az; R8 ve `shrinkResources` açık. Emülatör (x86_64) için
+ayrı derleme `-Pemulator` (CI `cihaz-testi.yml`); dağıtılan tek APK yalnız arm64-v8a içerir. Karar: `KARARLAR.md` K-034.
