@@ -134,9 +134,23 @@ Web oynatıcı nota okuma (homr) ve ses çözümleme (Basic Pitch) **içermez**;
 
 ### Verovio (RISM Digital Center): GNU Lesser General Public License v3.0
 
-CI'da test için koro görselleri üretir (`scripts/koro_gorselleri.py`). Çıktısı yalnız test verisidir; uygulamaya girmez.
+CI'da ve test külliyatı üretiminde test için nota görselleri üretir (`scripts/koro_gorselleri.py`, `scripts/kulliyat_gravur.py`). Çıktısı yalnız test verisidir; uygulamaya girmez.
 
 - Kaynak: https://github.com/rism-digital/verovio
+
+### music21 corpus: Bach koralleri (Michael Scott Asato Cuthbert ve music21 katkıcıları; koral kodlamaları Margaret Greentree (jsbchorales.net)): BSD 3-Clause
+
+Test külliyatının nota kaynağı (GOREV-7-EK1 §2). `scripts/kulliyat_uret.py` music21 deposunun yalnız `music21/corpus/bach` klasörünü sabit commit'ten (40e95ae5) GitHub'dan seyrek klonlar. Dosyalar depoya ve uygulamaya girmez.
+
+- Kaynak: https://github.com/cuthbertLab/music21
+- music21 yazılımı BSD-3-Clause lisanslıdır. Corpus için `music21/corpus/license.txt`: eserler ABD'de telif dışıdır ya da izinle dağıtılır; kodlamaların kendi lisansı ve ticari kullanım kısıtı olabilir. J. S. Bach'ın eserleri kamu malıdır; koral kodlamaları (jsbchorales.net, 2004) music21'e izinle verilmiştir.
+- Bu yüzden koral dosyaları ve onlardan üretilen görüntü ve sesler depoya girmez (testdata-ozel/kulliyat, git dışı). Depodaki duman alt kümesi yalnız bu projenin ürettiği prosedürel parçalardır.
+
+### CairoSVG (Kozea): GNU Lesser General Public License v3.0
+
+Test külliyatında Verovio'nun SVG çıktısını PNG'ye çevirir (`scripts/kulliyat_gravur.py`, Python paketi). Uygulamaya girmez.
+
+- Kaynak: https://github.com/Kozea/CairoSVG
 
 ### Tesseract OCR (Tesseract OCR katkıcıları): Apache License 2.0
 
