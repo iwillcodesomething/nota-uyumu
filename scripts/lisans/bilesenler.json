@@ -6,7 +6,8 @@
     "Apache-2.0": "lisans/Apache-2.0.txt",
     "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
     "OFL-1.1": "lisans/OFL-atkinson.txt",
-    "MIT-swiftf0": "lisans/MIT-swiftf0.txt"
+    "MIT-swiftf0": "lisans/MIT-swiftf0.txt",
+    "MIT-efficientat": "lisans/MIT-efficientat.txt"
   },
   "bilesenler": [
     {
@@ -255,13 +256,14 @@
       "sahip": "Florian Schmid",
       "lisans": "MIT",
       "url": "https://github.com/fschmid56/EfficientAT",
-      "nerede": "test",
-      "aciklama": "Ses türü sınıflandırıcısı (AudioSet). Yalnız ölçüm prototipinde, JVM testlerinde ONNX Runtime ile çalışır (EK3 X2, K-043); uygulamaya ve web oynatıcıya girmez.",
+      "nerede": "ikisi",
+      "aciklama": "Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.",
+      "metin": "MIT-efficientat",
       "ayrinti": [
-        "Model: GitHub sürümü v0.0.1 `mn04_as_mAP_432.pt` (SHA-256 `899a8c6217063f6941793102a2780b3dd788ab11fce468d9cf5f0577c453321c`), `models/mn` koduyla ONNX'e çevrildi (opset 17, giriş log-mel [N,1,128,T]): `core/src/jvmTest/resources/siniflandirici/mn04.onnx` (SHA-256 `69085074a3217ed6e7ac80ac121ba7175b7088c0bd7e289326c4b7fd666ea2d7`).",
-        "`core/src/jvmTest/kotlin/com/notauyumu/core/kulliyat/SiniflandiriciKapi.kt` ve `scripts/x2_kapi_egit.py`'deki log-mel, EfficientAT'nin `models/preprocess.py` dosyasının (AugmentMelSTFT, değerlendirme kipi) aktarımıdır.",
-        "Schmid, F., Koutini, K., & Widmer, G. (2023). Efficient Large-Scale Audio Tagging via Transformer-to-CNN Knowledge Distillation. ICASSP 2023.",
-        "Lisans metni: `core/src/jvmTest/resources/siniflandirici/LICENSE-EfficientAT.txt`"
+        "Model: GitHub sürümü v0.0.1 `mn04_as_mAP_432.pt` (SHA-256 `899a8c6217063f6941793102a2780b3dd788ab11fce468d9cf5f0577c453321c`), `models/mn` koduyla ONNX'e çevrildi (opset 17, giriş log-mel [N,1,128,T]): `core/src/jvmTest/resources/siniflandirici/mn04.onnx` (SHA-256 `69085074a3217ed6e7ac80ac121ba7175b7088c0bd7e289326c4b7fd666ea2d7`; yalnız testte ONNX Runtime ile karşılaştırma için).",
+        "Uygulamaya ve web oynatıcıya giren ağırlıklar `scripts/mn04_disa_aktar.py` ile bu modelden değiştirilmeden (float32, BatchNorm Conv'a katlanmış hâliyle) çıkarılır: `app/src/main/assets/siniflandirici/mn04.bin`.",
+        "`core/src/commonMain/kotlin/com/notauyumu/core/siniflandirici/Mn04Ag.kt` modelin (`models/mn`, MobileNetV3 tabanlı) hesap grafiğinin; `SesTuruSiniflandirici.kt` ve `scripts/x2_kapi_egit.py`'deki log-mel EfficientAT'nin `models/preprocess.py` dosyasının (AugmentMelSTFT, değerlendirme kipi) Kotlin aktarımıdır.",
+        "Schmid, F., Koutini, K., & Widmer, G. (2023). Efficient Large-Scale Audio Tagging via Transformer-to-CNN Knowledge Distillation. ICASSP 2023."
       ]
     },
     {

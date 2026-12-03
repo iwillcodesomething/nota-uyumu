@@ -152,9 +152,20 @@ Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.
 - Web oynatıcıdaki lisans metni: `web/public/yazi/OFL.txt` (uygulamadakiyle aynı; üretici denetler).
 - Lisans metni: `app/src/main/assets/lisans/OFL-atkinson.txt`
 
+### EfficientAT (mn04_as) (Florian Schmid): MIT License
+
+Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.
+
+- Kaynak: https://github.com/fschmid56/EfficientAT
+- Model: GitHub sürümü v0.0.1 `mn04_as_mAP_432.pt` (SHA-256 `899a8c6217063f6941793102a2780b3dd788ab11fce468d9cf5f0577c453321c`), `models/mn` koduyla ONNX'e çevrildi (opset 17, giriş log-mel [N,1,128,T]): `core/src/jvmTest/resources/siniflandirici/mn04.onnx` (SHA-256 `69085074a3217ed6e7ac80ac121ba7175b7088c0bd7e289326c4b7fd666ea2d7`; yalnız testte ONNX Runtime ile karşılaştırma için).
+- Uygulamaya ve web oynatıcıya giren ağırlıklar `scripts/mn04_disa_aktar.py` ile bu modelden değiştirilmeden (float32, BatchNorm Conv'a katlanmış hâliyle) çıkarılır: `app/src/main/assets/siniflandirici/mn04.bin`.
+- `core/src/commonMain/kotlin/com/notauyumu/core/siniflandirici/Mn04Ag.kt` modelin (`models/mn`, MobileNetV3 tabanlı) hesap grafiğinin; `SesTuruSiniflandirici.kt` ve `scripts/x2_kapi_egit.py`'deki log-mel EfficientAT'nin `models/preprocess.py` dosyasının (AugmentMelSTFT, değerlendirme kipi) Kotlin aktarımıdır.
+- Schmid, F., Koutini, K., & Widmer, G. (2023). Efficient Large-Scale Audio Tagging via Transformer-to-CNN Knowledge Distillation. ICASSP 2023.
+- Lisans metni: `app/src/main/assets/lisans/MIT-efficientat.txt`
+
 ## Web oynatıcıda (yayımlanan sayfaya girer)
 
-Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next web oynatıcıya da girer.
+Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next, EfficientAT (mn04_as) web oynatıcıya da girer.
 
 ### fflate 0.8.3 (101arrowz): MIT License
 
@@ -192,16 +203,6 @@ Test külliyatında Verovio'nun SVG çıktısını PNG'ye çevirir (`scripts/kul
 Yalnız yerel ölçümde ve deneysel şarkı sözü okumada form işaretlerinin yazısını (D.S., Fine, Coda) okur (`GercekSesTest.TesseractOkuyucu`, komut satırı aracı). Uygulamaya girmez.
 
 - Kaynak: https://github.com/tesseract-ocr/tesseract
-
-### EfficientAT (mn04_as) (Florian Schmid): MIT License
-
-Ses türü sınıflandırıcısı (AudioSet). Yalnız ölçüm prototipinde, JVM testlerinde ONNX Runtime ile çalışır (EK3 X2, K-043); uygulamaya ve web oynatıcıya girmez.
-
-- Kaynak: https://github.com/fschmid56/EfficientAT
-- Model: GitHub sürümü v0.0.1 `mn04_as_mAP_432.pt` (SHA-256 `899a8c6217063f6941793102a2780b3dd788ab11fce468d9cf5f0577c453321c`), `models/mn` koduyla ONNX'e çevrildi (opset 17, giriş log-mel [N,1,128,T]): `core/src/jvmTest/resources/siniflandirici/mn04.onnx` (SHA-256 `69085074a3217ed6e7ac80ac121ba7175b7088c0bd7e289326c4b7fd666ea2d7`).
-- `core/src/jvmTest/kotlin/com/notauyumu/core/kulliyat/SiniflandiriciKapi.kt` ve `scripts/x2_kapi_egit.py`'deki log-mel, EfficientAT'nin `models/preprocess.py` dosyasının (AugmentMelSTFT, değerlendirme kipi) aktarımıdır.
-- Schmid, F., Koutini, K., & Widmer, G. (2023). Efficient Large-Scale Audio Tagging via Transformer-to-CNN Knowledge Distillation. ICASSP 2023.
-- Lisans metni: `core/src/jvmTest/resources/siniflandirici/LICENSE-EfficientAT.txt`
 
 ### JUnit 4 (JUnit ekibi): Eclipse Public License 1.0
 
