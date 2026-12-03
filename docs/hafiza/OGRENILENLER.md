@@ -22,3 +22,8 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
     korunmuştu). Ayrıca ortam değişkeni Gradle girdisi olmadığından `--rerun` olmadan test hiç koşmayabilir. Kural:
     küçük deneme ya ayrı bir `KULLIYAT_DIZIN` kopyasında ya da `PERDE_KAYNAGI` gibi ayrı çıktı adı veren bir ayarla;
     Gradle'a her zaman `--rerun`.
+13. **Kuyruk çalıştırıcısı arka plan süre sınırında ölür (03.12.2026).** Ajanın arka plan komutları en çok 2 saat yaşar;
+    çalıştırıcı bu sınırda öldürüldü, #8 (SwiftF0 puan) yarım kaldı ve yeniden eklendi (#9). SwiftF0'lı külliyat ölçümleri
+    YIN'in yaklaşık 4 katı sürer (X2: 22,8 → 90,4 dk). Kural: çalıştırıcı `setsid nohup python3 scripts/olcum_kuyrugu.py
+    calistir --bekleme-yok >> /tmp/kuyruk-calistir.log 2>&1 < /dev/null &` ile bağımsız başlatılır; bitişi ayrı bir
+    bekleme döngüsü izler.

@@ -196,7 +196,7 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 19:09._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 19:16._
 
 Bekleyen 0, çalışan 1.
 
@@ -207,7 +207,8 @@ Bekleyen 0, çalışan 1.
 - #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): bitti, 23.4 dk
 - #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): bitti, 22.8 dk
 - #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bitti, 90.4 dk
-- #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 16963), iş yarım kaldı; yeniden eklenmeli
+- #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 
 Biten işlerin süreleri (tür başına son koşu):
 
