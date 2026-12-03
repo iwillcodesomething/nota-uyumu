@@ -32,6 +32,9 @@ object KayittanAltParti {
     var BIRLESTIR_SN = 0.12
     /** Portenin başlangıcı olmayan yerde aynı perdeden yeniden başlayan nota bu kadar boşlukla (sn) öncekine katılır (nefes, ünsüz). */
     var BIRLESTIR_UZAK_SN = 0.4
+    /** Portenin başlangıcı olmayan yerde başlayan nota en az bu güvende ve bu sürede (sn) olmalı (dev seçim altkümesinde seçildi). */
+    var PORTE_DISI_GUVEN = 0.65
+    var PORTE_DISI_SURE_SN = 0.35
     /** Bitişi sonraki notanın başına bu kadar yakınsa (sn) bağlı (legato) sayılır, araya sus konmaz. */
     var BITIS_SN = 0.20
     /**
@@ -194,6 +197,8 @@ object KayittanAltParti {
             }
             val ayni = p.any { it.midi == a.e.midi && abs(it.startSec - bas) < EPS }
             val guven = (a.e.guc / 0.6).coerceIn(0.0, 1.0) * (1.0 - (a.uzak / (2 * CEKME_SN)).coerceIn(0.0, 0.5))
+            // Portenin başlangıcı olmayan yerde başlayan zayıf ya da kısa nota çıkarıcının hatasıdır (alt parti hecede porteyi izler)
+            if (!a.g.porte && (guven < PORTE_DISI_GUVEN || son - bas < PORTE_DISI_SURE_SN)) continue
             out += OneriNota(nota(p, measures, a.e.midi, bas, son), guven, if (ayni) Durum.AYNI else Durum.FARKLI)
         }
         // 6. Kayıtta ses olduğu hâlde karşılığı çıkmayan porte notaları: çıkarılamadı (portedeki nota, değerlendirilemez)
