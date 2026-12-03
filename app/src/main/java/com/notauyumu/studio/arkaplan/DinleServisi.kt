@@ -16,6 +16,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -100,7 +101,7 @@ class DinleServisi : MediaSessionService() {
                 OLCU_GERI -> d?.olcuAtla(-1)
                 OLCU_ILERI -> d?.olcuAtla(+1)
                 HIZ -> d?.hizAyarla(CalmaKoprusu.sonrakiHiz(CalmaKoprusu.durum.value?.tempoYuzde ?: 100))
-                else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+                else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
