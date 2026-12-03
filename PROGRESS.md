@@ -51,30 +51,26 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 12:11._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 12:24._
 
-Bekleyen 3, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #4 alt3 homr_modelleri.sh fp16 yeniden üretim (SHA) (diger, ekleyen agent-a6f6157872e5320a2): iptal
-- #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası) (faktoriyel, ekleyen nota-uyumu): bitti, 10.9 dk; bütçe 40 dk
-- #6 alt3 OMR esitlik fp32 varsayilan ayar (8 eser, fark 0 olmali) (diger, ekleyen agent-a6f6157872e5320a2): bitti, 27.0 dk
-- #7 alt3 OMR bellek 24 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bitti, 12.5 dk; süre ve bellek geçersiz
 - #15 EK2 E1 fuzz 10000 (diger, ekleyen agent-a4b9c2aaf8aa4f1e0): bitti, 11.7 sn
 - #16 EK2 E2 T1 bas haksız ceza ÖNCE (E2_ARKA=eski) (diger, ekleyen agent-a5061334ada5db185): bitti, 49.1 sn
 - #17 EK2 E2 T1 bas haksız ceza SONRA (arkaPlanNotalari) (diger, ekleyen agent-a5061334ada5db185): bitti, 29.0 sn
 - #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000) (faktoriyel, ekleyen nota-uyumu): bitti, 2.7 dk; bütçe 40 dk
 - #13 EK1 §2 külliyat üretimi (tam) (diger, ekleyen nota-uyumu): başarısız, 56.6 sn; çıkış 1
 - #14 EK1 §2 külliyat dev ölçümü (diger, ekleyen nota-uyumu): bitti, 3.0 dk
-- #8 alt3 OMR bellek 2 sayfa fp32 ayar=genis (performans, ekleyen agent-a6f6157872e5320a2): çalışıyor, 0.0 sn
-- #9 alt3 OMR bellek 2 sayfa fp32 ayar=temel (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
-- #10 alt3 OMR bellek 2 sayfa fp32 ayar=t2 (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
-- #11 alt3 OMR bellek 2 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #8 alt3 OMR bellek 2 sayfa fp32 ayar=genis (performans, ekleyen agent-a6f6157872e5320a2): bitti, 27.7 sn
+- #9 alt3 OMR bellek 2 sayfa fp32 ayar=temel (performans, ekleyen agent-a6f6157872e5320a2): bitti, 32.9 sn
+- #10 alt3 OMR bellek 2 sayfa fp32 ayar=t2 (performans, ekleyen agent-a6f6157872e5320a2): bitti, 32.8 sn
+- #11 alt3 OMR bellek 2 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bitti, 27.5 sn
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - faktoriyel: #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000), 2.7 dk (bütçe 40 dk)
 - diger: #14 EK1 §2 külliyat dev ölçümü, 3.0 dk
-- performans: #7 alt3 OMR bellek 24 sayfa fp32 varsayilan, 12.5 dk
+- performans: #11 alt3 OMR bellek 2 sayfa fp32 varsayilan, 27.5 sn
 
 Bütçe aşımları:
 
