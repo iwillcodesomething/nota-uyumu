@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 /**
  * EK2 E1 adım 0: bozuk girdi külliyatı çekirdeğin eski okuma yollarına (PaketZip.read, MusicXmlParser.parse) verilir.
  * Kabul edilen sonuç: geçerli girdi ya da beklenen tür istisna (PaketException / ScoreFormatException). Başka her
- * istisna ya da Error (StackOverflowError, OutOfMemoryError) arayüze sızar; tablo raporda ve docs/MIMARI.md'de.
+ * istisna ya da Error (StackOverflowError, OutOfMemoryError) arayüze sızar; tablo raporda ve docs/hafiza/MIMARI.md'de.
  */
 class IceYenidenUretmeTest {
     private fun sonuc(f: () -> Unit): String = try {
