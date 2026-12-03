@@ -20,3 +20,10 @@ kalıcı kimlik verir.
 | M-E2.6 | T1 bas haksız ceza | düzeltme öncesine göre kötüleşmez |
 | M-E3.1–M-E3.10 | Gürültü, ani ses ve vibratoya dayanıklılık | `gorevler/GOREV-v4-EK2.md` E3 |
 | M-E4.1–M-E4.7 | Arka planda ve kapalıyken çalışma | `gorevler/GOREV-v4-EK2.md` E4 |
+
+## Bölüm D (bütçeler)
+
+| Kimlik | Ölçüt | Hedef |
+|---|---|---|
+| M-D1 | APK boyutu | İzlenir; sürümler arasında +10 MB'tan büyük artış gerekçe ister (K-035; eski "≤ 60 MB" bütçesi kaldırıldı) |
+| M-D2 | OMR belleği, 24 sayfa | Toplam işlem belleği artışı ≤ 300 MB; nota okuma doğruluğu birebir aynı |

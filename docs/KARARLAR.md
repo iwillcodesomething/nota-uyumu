@@ -178,3 +178,15 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 
 - **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
 - **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).
+
+## K-035 — APK küçültme durduruldu; modeller 32 bit kalır; APK boyutu yalnız izlenir (Ekrem, 03.12.2026)
+
+- **Karar:** APK küçültme çalışması durduruldu (gereksiz ve riskli). Ayrı "korist APK'sı" ya da ayrı derleme türü yok;
+  tek APK kalır. homr ve Basic Pitch modelleri orijinal 32 bit hâlleriyle kalır; 16 bit kodlayıcı geri alındı (doğruluğu
+  yalnız 8 eserde doğrulanmıştı, risk alınmıyor). Bu karar K-034'ün (APK ≤ 60/90 MB planı, alt ajan dalında) yerini alır.
+- **Bütçe:** "APK ≤ 60 MB" bütçesi kaldırıldı. Yeni kural: APK boyutu izlenir; sürümler arasında +10 MB'tan büyük
+  artış gerekçe ister (uyum_kontrol denetler).
+- **Devam eden iş:** OMR belleği (24 sayfada toplam işlem belleği artışı ≤ 300 MB). Modellere dokunulmadan, yalnız
+  çalışma biçimiyle (sayfa sayfa işleme ve bellek bırakma, tek paylaşılan ONNX oturumu, ara görüntü kopyası yok, küçük
+  girdi bölmesi); her adımda nota okuma doğruluğu birebir aynı (fark 0).
+- **Ölçümler (8 bit denemesi, geri alındı):** 8 bit kodlayıcı Ek 1 §3 korumasını geçmedi (parti eşleme −0,8 puan).
