@@ -155,6 +155,19 @@ def lisans():
         desen, ad = desen.strip(), ad.strip()
         if any(fnmatch.fnmatch(b, desen) for b in bagimliliklar()) and ad.lower() not in notlar.lower():
             hata("lisans", f"{desen} kullanılıyor ama THIRD_PARTY_NOTICES.md'de '{ad}' yok")
+    # GOREV-7 B1: bildirim otomatik üretilir; üretici --kontrol kipinde farkı (yeni bağımlılık, değişen lisans) yakalar
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "lisans_uret.py"), "--kontrol"], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("lisans", "THIRD_PARTY_NOTICES.md ve Lisanslar ekranı verisi güncel değil (python3 scripts/lisans_uret.py [--gradle]): "
+             + " | ".join(r.stdout.strip().splitlines()[-6:]))
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_lisans_uret.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("lisans", "lisans üretici testi başarısız (scripts/test_lisans_uret.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    # APK'ya giren doğrudan Gradle bağımlılıkları Gradle listesinde mi (liste --gradle ile yenilenir; CI build işi tam ağacı denetler)
+    listede = {":".join(x.split("\t")[0].split(":")[:2]) for x in (oku("scripts/lisans/android-bagimliliklar.txt") or "").splitlines() if x and not x.startswith("#")}
+    for m in re.finditer(r"^\s*implementation\(\s*\"([^\":]+:[^\":]+)", oku("app/build.gradle.kts") or "", re.M):
+        if m.group(1) not in listede:
+            hata("lisans", f"{m.group(1)} APK'ya giriyor ama lisans bildiriminde yok (python3 scripts/lisans_uret.py --gradle)")
     if not os.path.exists(os.path.join(KOK, "LICENSE")) or "AFFERO" not in (oku("LICENSE") or "").upper():
         hata("lisans", "LICENSE AGPL-3.0 değil ya da yok")
     kaynak = "github.com/iwillcodesomething/nota-uyumu"
