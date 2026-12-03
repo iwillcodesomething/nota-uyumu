@@ -104,8 +104,11 @@ def pom_lisansi(g, a, v, derinlik=0):
 def liste_yenile():
     satirlar = ["# APK'ya giren Maven paketleri (Gradle :app releaseRuntimeClasspath) ve POM'daki lisansları.",
                 "# Üretir: python3 scripts/lisans_uret.py --gradle   (elle düzenleme)"]
+    # POM önbellekte yoksa (ör. CI'da yalnız jar'lar önbellekten geldiyse) gözden geçirilmiş kayıtlı listedeki lisans
+    # kullanılır; paket kümesi yine Gradle'dan gelir, yeni paket "?" olarak görünür ve denetim onu yakalar.
+    kayitli = {(g, a, v): lis for g, a, v, lis in liste_oku(oku(LISTE))} if os.path.exists(LISTE) else {}
     for g, a, v in gradle_listesi():
-        lis = pom_lisansi(g, a, v) or "?"
+        lis = pom_lisansi(g, a, v) or kayitli.get((g, a, v)) or "?"
         satirlar.append(f"{g}:{a}:{v}\t{lis}")
     return "\n".join(satirlar) + "\n"
 
@@ -287,7 +290,8 @@ def main():
             farkli.append(yol)
             if kontrol:
                 fark = difflib.unified_diff(eski.splitlines(), icerik.splitlines(), os.path.relpath(yol, KOK), "üretilen", lineterm="", n=1)
-                print("\n".join(list(fark)[:40]))
+                satir = list(fark)
+                print("\n".join([x for x in satir if x.startswith("+")][:20] + satir[:20]))
             else:
                 os.makedirs(os.path.dirname(yol), exist_ok=True)
                 with open(yol, "w", encoding="utf-8") as f:
