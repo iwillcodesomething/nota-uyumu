@@ -6,13 +6,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
-import kotlin.math.max
 
 /**
- * EK3 X2 (K-043 b) altın test: [SiniflandiriciKapi]'nın Kotlin log-mel'i ve ONNX Runtime logitleri, özgün EfficientAT
- * torch ön işlemesi ve torch modeliyle aynı sentetik sinyalde karşılaştırılır (`resources/siniflandirici/altin.json`,
- * `scripts/x2_kapi_altin.py`). Ölçüt: log-mel ve logit en büyük |Δ| ≤ 1e-3. Ayrıca lojistik katmanın eğitildiği numpy
- * zinciriyle (`scripts/x2_kapi_egit.py`: YenidenOrnekleyici aktarımı → log-mel → ORT → puan) uçtan uca aynılık.
+ * EK3 X2 (K-043 b): [SiniflandiriciKapi] (ürün kodu [com.notauyumu.core.siniflandirici.SesTuruSiniflandirici] + lojistik)
+ * lojistik katmanın eğitildiği numpy zinciriyle (`scripts/x2_kapi_egit.py`: YenidenOrnekleyici aktarımı → log-mel → ORT →
+ * puan) uçtan uca aynı. Log-mel ve logitlerin torch/ORT altın testi: `SesTuruSiniflandiriciAltinTest`.
  */
 class SiniflandiriciKapiTest {
     @Suppress("UNCHECKED_CAST")
@@ -21,31 +19,6 @@ class SiniflandiriciKapiTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun sayilar(v: Any?): List<Double> = (v as List<Number>).map { it.toDouble() }
-
-    @Test
-    fun logMelVeLogitOzgunTorchIleAyni() {
-        val a = kaynak("altin.json")
-        val ses = SiniflandiriciKapi.sentetik((a["n"] as Number).toInt(), (a["sr"] as Number).toInt())
-        val lm = SiniflandiriciKapi.logMel(ses)
-        assertEquals((a["T"] as Number).toInt(), lm[0].size)
-        @Suppress("UNCHECKED_CAST") val kareler = sayilar(a["mel_kareler"]).map { it.toInt() }
-        @Suppress("UNCHECKED_CAST") val mel = (a["mel"] as List<Any?>).map(::sayilar)
-        var dMel = 0.0
-        kareler.forEachIndexed { q, f -> for (m in 0 until 128) dMel = max(dMel, abs(lm[m][f] - mel[q][m])) }
-        @Suppress("UNCHECKED_CAST") val araliklar = (a["logit_araliklar"] as List<Any?>).map(::sayilar)
-        @Suppress("UNCHECKED_CAST") val logit = (a["logit"] as List<Any?>).map(::sayilar)
-        var dLogit = 0.0
-        araliklar.forEachIndexed { q, ar ->
-            val b = ar[0].toInt(); val e = ar[1].toInt(); val g = e - b
-            val buf = FloatArray(128 * g)
-            for (m in 0 until 128) System.arraycopy(lm[m], b, buf, m * g, g)
-            val o = SiniflandiriciKapi.calistir(buf, longArrayOf(1, 1, 128, g.toLong()))[0]
-            for (k in 0 until 527) dLogit = max(dLogit, abs(o[k] - logit[q][k]))
-        }
-        println("SINIFLANDIRICI-ALTIN log-mel en büyük |Δ| %.2e (%d kare × 128), logit en büyük |Δ| %.2e (%d giriş × 527)".format(dMel, kareler.size, dLogit, araliklar.size))
-        assertTrue("log-mel |Δ| $dMel", dMel <= 1e-3)
-        assertTrue("logit |Δ| $dLogit", dLogit <= 1e-3)
-    }
 
     @Test
     fun yenidenOrneklemeEgitimdekiAktarimlaAyni() {

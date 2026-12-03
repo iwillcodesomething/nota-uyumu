@@ -6,7 +6,8 @@
   "Apache-2.0": "lisans/Apache-2.0.txt",
   "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
   "OFL-1.1": "lisans/OFL-atkinson.txt",
-  "MIT-swiftf0": "lisans/MIT-swiftf0.txt"
+  "MIT-swiftf0": "lisans/MIT-swiftf0.txt",
+  "MIT-efficientat": "lisans/MIT-efficientat.txt"
  },
  "gruplar": [
   {
@@ -266,6 +267,14 @@
      "url": "https://www.brailleinstitute.org/freefont/",
      "aciklama": "Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.",
      "metin": "OFL-1.1"
+    },
+    {
+     "ad": "EfficientAT (mn04_as)",
+     "sahip": "Florian Schmid",
+     "lisans": "MIT",
+     "url": "https://github.com/fschmid56/EfficientAT",
+     "aciklama": "Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.",
+     "metin": "MIT-efficientat"
     }
    ]
   },
@@ -301,6 +310,14 @@
      "url": "https://www.brailleinstitute.org/freefont/",
      "aciklama": "Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.",
      "metin": "OFL-1.1"
+    },
+    {
+     "ad": "EfficientAT (mn04_as)",
+     "sahip": "Florian Schmid",
+     "lisans": "MIT",
+     "url": "https://github.com/fschmid56/EfficientAT",
+     "aciklama": "Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.",
+     "metin": "MIT-efficientat"
     },
     {
      "ad": "fflate",
@@ -343,13 +360,6 @@
      "lisans": "Apache-2.0",
      "url": "https://github.com/tesseract-ocr/tesseract",
      "aciklama": "Yalnız yerel ölçümde ve deneysel şarkı sözü okumada form işaretlerinin yazısını (D.S., Fine, Coda) okur (`GercekSesTest.TesseractOkuyucu`, komut satırı aracı). Uygulamaya girmez."
-    },
-    {
-     "ad": "EfficientAT (mn04_as)",
-     "sahip": "Florian Schmid",
-     "lisans": "MIT",
-     "url": "https://github.com/fschmid56/EfficientAT",
-     "aciklama": "Ses türü sınıflandırıcısı (AudioSet). Yalnız ölçüm prototipinde, JVM testlerinde ONNX Runtime ile çalışır (EK3 X2, K-043); uygulamaya ve web oynatıcıya girmez."
     },
     {
      "ad": "JUnit 4",

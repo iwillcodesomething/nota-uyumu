@@ -87,8 +87,8 @@ object KulliyatVeri {
         if (System.getenv("PERDE_KAYNAGI") == "swiftf0") com.notauyumu.core.PerdeKaynagi.SWIFTF0 else com.notauyumu.core.PerdeKaynagi.YIN
 
     /**
-     * EK3 X2 (K-043 b–c): X2_KAPI=mn04 ise ölçer hedefe bakmayan [SiniflandiriciKapi]'yı (mn04 + lojistik; ölçüm
-     * prototipi) kullanır ve sonuç adı "-kapi" ekiyle yazılır (PERDE_KAYNAGI ekiyle birleşir: x2-swiftf0-kapi.json).
+     * EK3 X2 (K-043 b–c): X2_KAPI=mn04 ise ölçer hedefe bakmayan [SiniflandiriciKapi]'yı (ürün kodu, saf Kotlin mn04 +
+     * lojistik) kullanır ve sonuç adı "-kapi" ekiyle yazılır (PERDE_KAYNAGI ekiyle birleşir: x2-swiftf0-kapi.json).
      */
     fun kapiAdi(): String? = when (val k = System.getenv("X2_KAPI")) {
         null, "", "yok" -> null

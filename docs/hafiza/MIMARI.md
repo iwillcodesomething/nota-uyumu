@@ -32,6 +32,16 @@ Hesap yolu ONNX'i izler: DFT, modeldeki gibi iki aşamalı float32 matris çarp�
 log tabanını değiştirip perdeyi 2 cent'e kadar kaydırıyordu). Akış gecikmesi 176 ms (kare zaman damgasından; 10 kare ileri
 bakış + karenin kendi atlaması), üstüne besleme bloğu. Her `besle` son 11 + yeni + 10 kare üzerinde ağı yeniden çalıştırır.
 
+### Ses türü sınıflandırıcısı: mn04 + lojistik kapı (EK3 X2, K-043; ölçere henüz bağlı değil)
+
+| Parça | Yer |
+|---|---|
+| API (saf Kotlin, JVM ve JS aynı kod) | `core/src/commonMain/.../siniflandirici/SesTuruSiniflandirici.kt`: `SesTuruSiniflandirici(agirlik: ByteArray)`, `logitler(ses, sr)` (pencere başına 527), `pencerePuanlari(ses, sr[, LojistikKapi])` → `PencerePuanlari` (merkezSn, puan, esik; 1 sn pencere, 0,25 sn adım, merkez j·0,25 + 0,5 sn); log-mel `logMel` (EfficientAT tarifi) |
+| Ağ | `Mn04Ag.kt` (Conv/derinlemesine Conv + ReLU/HardSwish, SE, artık, GAP, Gemm; float32) |
+| Ağırlık | `app/src/main/assets/siniflandirici/mn04.bin` (3,9 MB, float32), üretilir: `python3 -I scripts/mn04_disa_aktar.py [--kontrol] [--dogrula]` (biçim betiğin başında). Android `data/SiniflandiriciVarligi.kt`, web `web/src/siniflandirici.ts` (aynı dosya Vite ile pakete; `fetch` aynı köken) |
+| Lojistik kapı | `LojistikKapi.VARSAYILAN` ← `KapiLojistikAgirlik.kt` (aynı betik `core/src/jvmTest/resources/siniflandirici/kapi-lojistik.json`'dan üretir; eğitim `scripts/x2_kapi_egit.py`) |
+| Testler | `SesTuruSiniflandiriciAltinTest` (jvmTest: torch altını + ORT, logit ≤ 1e-4, puan ≤ 1e-3; süre), `SesTuruSiniflandiriciJsTest` (Node: puan, süre), külliyat kapısı `kulliyat/SiniflandiriciKapi.kt` ürün koduyla (X2_KAPI=mn04, X2_KAPI_AGIRLIK) |
+
 ### Kayıt silme ve geri alma (EK3 X1)
 
 - **Android, parti kayıtları** (`data/Library.kt`, `ui/KayitSilme.kt`, `AppViewModel.partiKaydiniSil` /
