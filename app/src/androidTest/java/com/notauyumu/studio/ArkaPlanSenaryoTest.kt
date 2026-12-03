@@ -76,7 +76,7 @@ class ArkaPlanSenaryoTest {
         // İş hiçbir porteyi iki kez okumaz: okuma kayıtlarında tekrar yok (yeniden yapılan model işi ≤ yarım kalan sayfa)
         assertTrue("tekrar okunan porte", okumalar.map { it.substringAfter(' ') }.toSet().size == okumalar.size)
         assertTrue("çalışma başına okuma $calismaBasina", calismaBasina.values.drop(1).all { it <= 4 * sayfaBasina })
-        Library(ctx).delete(sonuc.eserId)
+        sonuc.eserId?.let { Library(ctx).delete(it) }
         AgirIsler.temizle(ctx, id)
     }
 }

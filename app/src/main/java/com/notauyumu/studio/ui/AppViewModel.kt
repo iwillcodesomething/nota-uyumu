@@ -1383,6 +1383,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var parcali: com.notauyumu.studio.arkaplan.ParcaliKayit? = null
     /** Görünüm modelinin izlediği ağır iş (nota okuma). */
     @Volatile private var izlenenIs: String? = null
+    /** Sonucu işlenmiş ağır işler (iki kez işlenmez) ve açtıkları eser (bildirimden sonuca gitmek için). */
+    private val islenenIsler = HashMap<String, String?>()
+    /** Bildirimden açılmak istenen, henüz süren işler: bitince sonuç açılır. */
+    private val acilacakIsler = HashSet<String>()
     private val arkaPlanAyar get() = getApplication<Application>().getSharedPreferences("arka_plan", android.content.Context.MODE_PRIVATE)
 
     /** Süreç ölümünden ya da uygulama kapatılmasından kalan Söyle kaydı (açılışta sorulur). */
@@ -1583,11 +1587,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         isler.forEach { (id, son) -> if (son != null) agirIsSonucu(id, son, ac = false) }
         isler.filter { it.second == null }.forEach { (id, _) -> agirIsiIzle(id, ac = false, yenidenKuyruk = true) }
     }
-
-    /** Sonucu işlenmiş ağır işler (iki kez işlenmez) ve açtıkları eser (bildirimden sonuca gitmek için). */
-    private val islenenIsler = HashMap<String, String?>()
-    /** Bildirimden açılmak istenen, henüz süren işler: bitince sonuç açılır. */
-    private val acilacakIsler = HashSet<String>()
 
     /** İşin ilerleme penceresi başlığı. */
     private fun isBasligi(tur: String): Int = when (tur) {

@@ -8,7 +8,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.notauyumu.core.OrnekSoyleyis
+import com.notauyumu.core.ice.DosyaTuru
+import com.notauyumu.core.paket.PaketZip
 import com.notauyumu.studio.arkaplan.AgirIsler
+import com.notauyumu.studio.arkaplan.EsleTuru
+import com.notauyumu.studio.arkaplan.KayitTuru
+import com.notauyumu.studio.arkaplan.PaketTuru
+import com.notauyumu.studio.arkaplan.PartiTuru
+import com.notauyumu.studio.arkaplan.SoyleTuru
+import com.notauyumu.studio.arkaplan.YarimOturum
+import com.notauyumu.studio.data.GelenDosya
 import com.notauyumu.studio.arkaplan.CalmaKoprusu
 import com.notauyumu.studio.arkaplan.KayitServisi
 import com.notauyumu.studio.arkaplan.ParcaliKayit
@@ -36,6 +46,10 @@ import kotlin.math.sin
  * - Doze zorlaması (`dumpsys deviceidle force-idle`) Dinle'yi kesmez.
  * - Nota okuma işi ortada kesilir (süreç ölümü benzetimi), yeniden koşunca okunmuş porteler modelden geçmez ve sonuç
  *   kesintisiz okumayla aynıdır (M-E4.3, M-E4.4). Gerçek `am kill` / `am force-stop`: [ArkaPlanSenaryoTest].
+ * - K-043/K-044: öbür ağır işler de aynı senaryoyla (gerçek Basic Pitch, ses çözücü, AAC): kayıttan eser, referans
+ *   kaydı eşleme, parti kaydı, Söyle sonrası analiz, Koro Paketi. Her biri bir adımdan sonra kesilir; yeniden koşunca
+ *   tamamlanan adım yapılmaz, sonuç kesintisiz koşuyla aynıdır. Ağ trafiği (uygulama uid'i) 0 (M-E4.5); bellek
+ *   (VmRSS/VmHWM) NU_TEST satırına yazılır (Bölüm D).
  */
 @RunWith(AndroidJUnit4::class)
 class ArkaPlanCihazTest {
@@ -194,10 +208,191 @@ class ArkaPlanCihazTest {
         assertEquals(tamOkuma, ilk + yeniden)
         // Sonuç kesintisiz okumayla aynı (idempotent, kontrol noktası sonucu değiştirmez)
         val lib = Library(ctx)
-        assertEquals(com.notauyumu.core.paket.ScoreCodec.encode(lib.load(tamSon.eserId).copy(title = "")), com.notauyumu.core.paket.ScoreCodec.encode(lib.load(son.eserId).copy(title = "")))
+        assertEquals(com.notauyumu.core.paket.ScoreCodec.encode(lib.load(tamSon.eserId!!).copy(title = "")), com.notauyumu.core.paket.ScoreCodec.encode(lib.load(son.eserId!!).copy(title = "")))
         // İkinci kez koşsa da yeni eser çıkmaz
         assertEquals(son, AgirIsler.calistir(ctx, kesik))
-        listOf(son.eserId, tamSon.eserId).forEach { lib.delete(it) }
+        listOfNotNull(son.eserId, tamSon.eserId).forEach { lib.delete(it) }
         AgirIsler.temizle(ctx, kesik); AgirIsler.temizle(ctx, tam)
+    }
+
+    // ------------------------------------------------------------------ K-043: öbür ağır işler
+
+    private val sr = 22050
+
+    /** Uygulama uid'inin ağ trafiği (bayt); cihaz desteklemiyorsa null. */
+    private fun agBayt(): Long? {
+        val u = android.os.Process.myUid()
+        val tx = android.net.TrafficStats.getUidTxBytes(u); val rx = android.net.TrafficStats.getUidRxBytes(u)
+        return if (tx < 0 || rx < 0) null else tx + rx
+    }
+
+    private fun agDenetle(ad: String, once: Long?) {
+        val sonra = agBayt()
+        log("E4 ag $ad bayt=${if (once == null || sonra == null) "desteklenmiyor" else (sonra - once).toString()}")
+        if (once != null && sonra != null) assertEquals("ağ trafiği ($ad)", 0L, sonra - once)
+    }
+
+    private fun wav(ad: String, x: FloatArray): Uri {
+        val veri = java.nio.ByteBuffer.allocate(x.size * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        x.forEach { veri.putShort((it.coerceIn(-1f, 1f) * 32767).toInt().toShort()) }
+        val b = java.nio.ByteBuffer.allocate(44 + x.size * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVE".toByteArray()).put("fmt ".toByteArray()).putInt(16)
+            .putShort(1).putShort(1).putInt(sr).putInt(sr * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(x.size * 2).put(veri.array())
+        return Uri.fromFile(File(ctx.cacheDir, ad).apply { writeBytes(b.array()) })
+    }
+
+    /** Örnek koralin MusicXML'i yeni bir eser olarak (parti kaydı eklenebilsin). */
+    private fun iceAl(): com.notauyumu.studio.data.PieceEntry {
+        val f = File(ctx.cacheDir, "e4-${System.nanoTime()}.musicxml")
+        ctx.assets.open("isinma-korali.musicxml").use { i -> f.outputStream().use { i.copyTo(it) } }
+        return Library(ctx).importGelen(GelenDosya(f, DosyaTuru.MUSICXML, "E4.musicxml"))
+    }
+
+    /** Partilerin örnek söyleyişlerinin karışımı. */
+    private fun karisim(lines: List<com.notauyumu.core.VoiceLine>, sure: Double): FloatArray {
+        val x = FloatArray((sure * sr).toInt())
+        lines.forEach { l -> OrnekSoyleyis.ses(l, sure, sr).forEachIndexed { i, v -> if (i < x.size) x[i] += v / lines.size } }
+        return x
+    }
+
+    /** Süreç ölümü benzetimi: [adim] tamamlanınca çalıştırma kesilir. */
+    private fun kes(id: String, adim: String) {
+        val e = runCatching { AgirIsler.calistir(ctx, id, durdu = { AgirIsler.adimTamam(ctx, id, adim) }) }.exceptionOrNull()
+        assertTrue("iş kesilmedi: $e", e is AgirIsler.Kesildi)
+    }
+
+    private fun adimlar(id: String) = File(AgirIsler.klasor(ctx, id), "adimlar.log").readLines()
+    private fun bellek(id: String) = File(AgirIsler.klasor(ctx, id), "bellek.log").takeIf { it.isFile }?.readLines()?.joinToString(" | ").orEmpty()
+
+    /** Kesilip yeniden koşan işte tamamlanmış adım bir daha yapılmadı (M-E4.4). */
+    private fun birKez(id: String, ilk: List<String>, sonra: List<String>) = assertEquals(ilk.map { "1 $it" } + sonra.map { "2 $it" }, adimlar(id))
+
+    @Test fun kayittanEserIsiKesilinceKaldigiYerdenSurer() {
+        val ag = agBayt()
+        val lib = Library(ctx)
+        val line = lib.load(Library.DEMO_ID).voices.first()
+        val girdi = wav("e4-kayit.wav", OrnekSoyleyis.ses(line, 12.0, sr))
+        val kesik = KayitTuru.hazirla(ctx, girdi, "E4 kayıt", Library.RecordingKind.SINGLE, 1)
+        val tam = KayitTuru.hazirla(ctx, girdi, "E4 kayıt", Library.RecordingKind.SINGLE, 1)
+        kes(kesik, "coz")
+        val son = AgirIsler.calistir(ctx, kesik)
+        val tamSon = AgirIsler.calistir(ctx, tam)
+        log("E4 kayit_kesinti adimlar=${adimlar(kesik)} sonuc=$son bellek=${bellek(kesik)}")
+        birKez(kesik, listOf("coz"), listOf("ayir"))
+        assertTrue("$son", son is AgirIsler.Son.Tamam)
+        assertEquals((tamSon as AgirIsler.Son.Tamam).copy(eserId = kesik), son)
+        assertEquals(com.notauyumu.core.paket.ScoreCodec.encode(lib.load(tam)), com.notauyumu.core.paket.ScoreCodec.encode(lib.load(kesik)))
+        val d = File(ctx.filesDir, "scores")
+        assertTrue(File(d, "$tam.pcm").readBytes().contentEquals(File(d, "$kesik.pcm").readBytes()))
+        assertEquals(son, AgirIsler.calistir(ctx, kesik))
+        assertEquals(1, lib.entries().count { it.id == kesik })
+        agDenetle("kayit", ag)
+        listOf(kesik, tam).forEach { lib.delete(it); AgirIsler.temizle(ctx, it) }
+    }
+
+    @Test fun referansEslemeIsiKesilinceKaldigiYerdenSurer() {
+        val ag = agBayt()
+        val lib = Library(ctx)
+        val e = iceAl()
+        val score = lib.loadTempolu(e.id)
+        val girdi = wav("e4-esle.wav", karisim(score.voices, minOf(score.durationSec, 30.0)))
+        val kesik = EsleTuru.hazirla(ctx, girdi, e.id, "E4 eşleme")
+        val tam = EsleTuru.hazirla(ctx, girdi, e.id, "E4 eşleme")
+        kes(kesik, "coz")
+        val son = AgirIsler.calistir(ctx, kesik)
+        val tamSon = AgirIsler.calistir(ctx, tam)
+        log("E4 esle_kesinti adimlar=${adimlar(kesik)} sonuc=$son bellek=${bellek(kesik)}")
+        birKez(kesik, listOf("coz"), listOf("esle"))
+        assertEquals(tamSon, son)
+        if (son is AgirIsler.Son.Tamam) {
+            val t1 = EsleTuru.taslak(ctx, kesik)!!; val t2 = EsleTuru.taslak(ctx, tam)!!
+            assertEquals(com.notauyumu.core.paket.ScoreCodec.encode(t2.ozet.eser), com.notauyumu.core.paket.ScoreCodec.encode(t1.ozet.eser))
+        }
+        agDenetle("esle", ag)
+        lib.delete(e.id); AgirIsler.temizle(ctx, kesik); AgirIsler.temizle(ctx, tam)
+    }
+
+    @Test fun partiKaydiIsiKesilinceKaldigiYerdenSurer() {
+        val ag = agBayt()
+        val lib = Library(ctx)
+        val e = iceAl()
+        val score = lib.loadTempolu(e.id)
+        val line = score.voices.first()
+        val girdi = wav("e4-parti.wav", OrnekSoyleyis.ses(line, minOf(score.durationSec, 30.0), sr))
+        val ilk = lib.ilkPartiKaydi(e.id)
+        val kesik = PartiTuru.hazirla(ctx, girdi, e.id, "E4 parti", line.id, false, ilk)
+        val tam = PartiTuru.hazirla(ctx, girdi, e.id, "E4 parti", line.id, false, ilk)
+        val d = File(ctx.filesDir, "scores")
+        fun dosyalar() = d.listFiles { f -> f.name.startsWith("${e.id}.parti-") || f.name == "${e.id}.eksen.json" }.orEmpty().sortedBy { it.name }
+            .associate { it.name to it.readBytes() }
+        kes(kesik, "coz")
+        val son = AgirIsler.calistir(ctx, kesik)
+        val kesikDosya = dosyalar()
+        lib.deletePartRecordings(e.id)
+        val tamSon = AgirIsler.calistir(ctx, tam)
+        val tamDosya = dosyalar()
+        log("E4 parti_kesinti adimlar=${adimlar(kesik)} sonuc=$son dosya=${kesikDosya.keys} bellek=${bellek(kesik)}")
+        birKez(kesik, listOf("coz"), listOf("esle"))
+        assertEquals(tamSon, son)
+        assertEquals(tamDosya.keys, kesikDosya.keys)
+        tamDosya.forEach { (ad, b) -> assertTrue(ad, b.contentEquals(kesikDosya[ad])) }
+        agDenetle("parti", ag)
+        lib.delete(e.id); AgirIsler.temizle(ctx, kesik); AgirIsler.temizle(ctx, tam)
+    }
+
+    private fun soyleIsi(): String {
+        val lib = Library(ctx)
+        val score = lib.calinacak(Library.DEMO_ID).first
+        val line = score.voices.first()
+        val o = YarimOturum(Library.DEMO_ID, score.title, line.id, line.name, 100, 1, score.measures.size, 0.0, score.measures.last().endSec, 25, false, false, 1L)
+        val k = File(ParcaliKayit.kok(ctx.filesDir), "k-e4-${System.nanoTime()}")
+        val kayit = ParcaliKayit(k, o, PracticeEngine.ANALYSIS_RATE, PracticeEngine.HOP)
+        val ses = OrnekSoyleyis.ses(line, minOf(score.durationSec, 20.0), PracticeEngine.ANALYSIS_RATE)
+        val hop = PracticeEngine.HOP
+        for (b in 0 until ses.size / hop) kayit.ekle(ses.copyOfRange(b * hop, (b + 1) * hop), (b + 1).toDouble() * hop / PracticeEngine.ANALYSIS_RATE)
+        kayit.kapat()
+        val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+        return SoyleTuru.hazirlaParcali(ctx, k, o, line.notes, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line), obur)
+    }
+
+    @Test fun soyleAnaliziIsiKesilinceKaldigiYerdenSurer() {
+        val ag = agBayt()
+        val kesik = soyleIsi(); val tam = soyleIsi()
+        kes(kesik, "olcum")
+        val son = AgirIsler.calistir(ctx, kesik)
+        val tamSon = AgirIsler.calistir(ctx, tam)
+        log("E4 soyle_kesinti adimlar=${adimlar(kesik)} sonuc=$son bellek=${bellek(kesik)}")
+        birKez(kesik, listOf("olcum"), listOf("oktav"))
+        assertEquals(tamSon, son)
+        assertTrue(File(AgirIsler.klasor(ctx, tam), "oktavli.bin").readBytes().contentEquals(File(AgirIsler.klasor(ctx, kesik), "oktavli.bin").readBytes()))
+        agDenetle("soyle", ag)
+        AgirIsler.temizle(ctx, kesik); AgirIsler.temizle(ctx, tam)
+    }
+
+    @Test fun paketIsiKesilinceKaldigiYerdenSurer() {
+        val ag = agBayt()
+        val lib = Library(ctx)
+        val e = iceAl()
+        val score = lib.loadTempolu(e.id)
+        val line = score.voices.first()
+        // Parti kaydı: pakette AAC'ye sıkıştırılan ses (ağır kısım)
+        lib.addPartRecording(e.id, wav("e4-paket.wav", OrnekSoyleyis.ses(line, minOf(score.durationSec, 30.0), sr)), line.id) { _, _ -> }
+        val ids = listOf(Library.DEMO_ID, e.id)
+        val kesik = PaketTuru.hazirla(ctx, ids, "E4 paket", withAudio = true, olusturma = "2026-12-03T10:00:00Z")
+        val tam = PaketTuru.hazirla(ctx, ids, "E4 paket", withAudio = true, olusturma = "2026-12-03T10:00:00Z")
+        kes(kesik, "eser-0")
+        val son = AgirIsler.calistir(ctx, kesik) as AgirIsler.Son.Tamam
+        val tamSon = AgirIsler.calistir(ctx, tam) as AgirIsler.Son.Tamam
+        birKez(kesik, listOf("eser-0"), listOf("eser-1", "zip"))
+        val a = PaketTuru.dosya(ctx, kesik, son)!!.readBytes(); val b = PaketTuru.dosya(ctx, tam, tamSon)!!.readBytes()
+        val pa = PaketZip.read(a); val pb = PaketZip.read(b)
+        assertEquals(pb.manifest, pa.manifest)
+        // Nota dosyaları bayt bayt aynı; AAC kodlayıcının belirlenimciliği cihaza bağlı, ayrıca yazılır
+        val nota = pa.manifest.pieces.flatMap { listOfNotNull(it.scorePath, it.musicXmlPath) }
+        nota.forEach { y -> assertTrue(y, pa.files[y]!!.contentEquals(pb.files[y]!!)) }
+        log("E4 paket_kesinti adimlar=${adimlar(kesik)} zip_ayni=${a.contentEquals(b)} ses=${pa.manifest.pieces.sumOf { it.audio.size }} bellek=${bellek(kesik)}")
+        assertTrue(pa.manifest.pieces[1].audio.isNotEmpty())
+        agDenetle("paket", ag)
+        lib.delete(e.id); AgirIsler.temizle(ctx, kesik); AgirIsler.temizle(ctx, tam)
     }
 }
