@@ -127,6 +127,25 @@ ile önce/sonra ölçülür.
 0,0049 (ölçüt ±1 cent / ±0,01), sesli kararı farklı kare 0. 10 sn ses: JVM 583 ms (RTF 0,058), Node.js 2016 ms (RTF 0,20);
 akış (256 ms blok) JVM 1327 ms. Akış gecikmesi 176 ms + blok. Android süresi/belleği zincire bağlanınca ölçülecek (M-X2.8).
 
+## EK3 X2 kare kapısı keşfi (K-040 madde 2; keşif, ölçüt değil; dev, 15 parça, 03.12.2026)
+
+Hedef notaya bakmayan öznitelikler birlikte: SwiftF0 güveni, kesintisiz perde dizisi (16 ms kare), düzey (dBFS, 32 ms),
+alçak/yüksek bant harmonikliği. Korist susarken (sus_*) yabancı sesli karelerden kapıdan geçen pay; korist (temiz) kalan
+≥ %95 koşuluyla en iyi eşik takımları. n: korist 46 145, konuşma 29 904, TV 19 705, farklı melodi 41 952 sesli kare.
+Yeniden üretim: `python3 -I scripts/x2_kapi_kesif2.py testdata-ozel/kulliyat/dev <swift_f0 paket dizini> 15`
+
+| Eşik takımı | Korist kalan | Konuşma geçen | TV geçen | Farklı melodi geçen |
+|---|---|---|---|---|
+| güven 0,5, dizi ≥ 7, düzey ≥ −30 dBFS | %95,2 | %26,6 | %63,1 | %54,6 |
+| güven 0,5, dizi ≥ 19, düzey ≥ −32 dBFS | %95,8 | %19,7 | %25,1 | %65,7 |
+| güven 0,5, dizi ≥ 13, düzey ≥ −32 dBFS | %96,8 | %29,8 | %44,2 | %68,3 |
+| güven 0,5, dizi ≥ 19, düzey ≥ −35 dBFS | %96,8 | %29,8 | %27,4 | %80,4 |
+
+Sonuç: kare düzeyinde hedefe bakmayan kapı, koristin %95'ini korurken yabancı seslerin en az %55'ini geçiriyor (en kötü
+sınıf); M-X2.1 ≤ %1 için yetmez. Yüksek bant harmonikliği 15 parçada ayırmadı (korist %10'luk dilimi 0,27). Düzey mutlak
+dBFS'tir (telefona ve kazanca bağlı); ürüne bu biçimde girmez. Sıradaki: yöntem 3 (nota bilgili ayırma), sonra gerekirse
+gerekçeli ENGEL (K-040 madde 4).
+
 ## İş dağılımı
 
 - Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.
@@ -134,8 +153,9 @@ akış (256 ms blok) JVM 1327 ms. Akış gecikmesi 176 ms + blok. Android süres
 
 ## Aktif iş
 
-- Devir (03.12.2026 16:50): yeni oturum `docs/hafiza/DEVIR.md`'den başlar. Sıra X0 → X1 → X2 → X3 → X4 → E4 (K-038).
-- Son önizleme v4.1.0-deneme.271 (E1 + E2). Çalışan alt ajan ve kuyruk işi yok.
+- Devir (03.12.2026 21:30): yeni oturum `docs/hafiza/DEVIR.md`'den başlar. Sıra X0 → X1 → X2 → X3 → X4 → E4 (K-038, K-040).
+- Son önizleme v4.1.0-deneme.273 (X0 + X1). Sıradaki önizleme: E4 + X3 + X1 eser silme düzeltmesi (a857897), CI yeşil olunca.
+- Kuyruk: #7 (X2, SwiftF0) çalışıyor, #8 (puan, SwiftF0) bekliyor. Çalışan alt ajan yok.
 
 ## OMR belleği önce/sonra (G7 §4.4, K-035; JVM, 24 sayfa, fp32)
 
