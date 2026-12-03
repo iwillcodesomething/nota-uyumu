@@ -640,6 +640,8 @@ object ScoreAligner {
         /** G5 T7: çapalar yalnız bu partilerin notalarından (kaydın eşlendiği partiler); null: hepsi. Kayıtta olmayan partinin
          *  perdesindeki rastgele başlangıç tepeleri ölçü sınırlarını kaydırıyordu (Bisiklet Bas, tenor notaları). */
         capaPartileri: Set<String>? = null,
+        /** G7 A3: notada tempo işareti olan ölçülerin etiketleri ([tempoSerbest]); oradaki sıçramaya yerel hizalama yapılmaz. */
+        serbestEtiket: Set<String> = emptySet(),
     ): Score {
         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
         val fi = frameIndex(act, time)
@@ -700,19 +702,12 @@ object ScoreAligner {
         // Çapalar: hem eser hem kayıt zamanında artan en uzun zincir (DP). Açgözlü seçimde yanlış tepeye oturmuş
         // tek bir çapa sonraki doğru çapaları da düşürebiliyordu; zincir onu atlar, fermata gibi gerçek sıçramaları korur.
         // Eşitlikte toplam düzeltmesi küçük olan zincir seçilir.
-        val n = cand.size
-        val len = IntArray(n) { 1 }; val prev = IntArray(n) { -1 }; val cost = DoubleArray(n) { abs(cand[it].second - cand[it].first) }
-        for (j in 0 until n) for (i in 0 until j) {
-            if (cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03) {
-                val c = cost[i] + abs(cand[j].second - cand[j].first)
-                if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
-            }
-        }
-        var anchors = ArrayList<Pair<Double, Double>>()
-        var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
-        while (k >= 0) { anchors += cand[k]; k = prev[k] }
-        anchors.reverse()
+        var anchors = enUzunZincir(cand)
         if (capaCeza > 0) anchors = yumusakZincir(cand)
+        if (yerelHizalama && muzikalAraDeger && retimed.measures.size >= 3 && anchors.size >= 2) {
+            val akor = groups.filter { (_, cs) -> cs.size >= 2 && cs.last() - cs.first() <= 0.05 }.keys
+            anchors = yerelYenidenHizala(retimed, act, fi, time, fps, anchors, akor, capaPartileri, serbestEtiket)
+        }
         capaDinleyici?.invoke(cand, anchors)
         if (anchors.size < 2) return retimed
         if (muzikalAraDeger && retimed.measures.size >= 2) return muzikalHaritala(retimed, anchors)
@@ -801,8 +796,221 @@ object ScoreAligner {
     /** G6 T7: başka bir notanın (aynı perde ya da oktav pes) beklenen başlangıcına daha yakın tepe çapa olmaz ([refineOnsets]). */
     @JvmStatic var tepeSahibi = false // G6: varsayılan kapalı — hata yakalama %98,8 → %98,6, payla %99,1 → %98,8 geriletiyordu (TEPE_SAHIBI=1 açar)
 
+    /** G7 A3: tempo sıçramasında güçlü çapalar arasında kısıtlı yerel yeniden hizalama ([yerelYenidenHizala]). */
+    @JvmStatic var yerelHizalama = true
+
     /** Aynı perdeli bitişik notanın devamında çapa için en küçük başlangıç olasılığı (G5 T7; ölçümle seçilir). */
     @JvmStatic var ayniPerdeTepe = 0.75f
+
+    /** G7 A3: yerel hizalamada ardışık iki başlangıç arasındaki tempo, iki güçlü çapanın ortalamasının bu aralığında kalır. */
+    @JvmStatic var yerelEgimAlt = 0.7
+    @JvmStatic var yerelEgimUst = 1.4
+    /** Güçlü çapa sıçrayan ölçülerin en çok bu kadar ölçü ötesinde aranır; bir grubun yeni yeri şimdikinden en çok bu kadar sn uzakta. */
+    private const val YEREL_OLCU = 2
+    private const val YEREL_ARAMA = 0.5
+    private const val YEREL_KORU = 3.0
+    private const val YEREL_GUCLU = 0.75f
+    private const val YEREL_TITREME = 0.06
+    /** İnceleme kancası (yalnız testler): sıçrama, bölgenin uzunluğu (çeyrek), kabul edildi mi, oynayan çapalar. */
+    @JvmStatic var yerelDinleyici: ((String, Double, Boolean, String) -> Unit)? = null
+    /** Yerel hizalamada bir başlangıcın yeni çapa olması için en küçük başlangıç olasılığı. */
+    @JvmStatic var yerelTepe = 0.3f
+
+    /**
+     * G7 A3: çapalardan çıkan ölçü temposu ardışık iki ölçüde [KayitAnalizi.SICRAMA] katından fazla değişiyorsa (notada tempo
+     * işareti yoksa), sıçramanın iki yanındaki güçlü çapalar (akor başlangıcı: aynı anda başlayan notaların düzeltmeleri
+     * 50 ms içinde uyuşuyor; ya da ölçü başı) arasında çapalar yeniden seçilir. Arada kalan her başlangıç grubuna, kendi
+     * perdelerindeki Basic Pitch başlangıç olasılığının en büyük toplamını veren kayıt karesi dinamik programlamayla
+     * atanır; ardışık iki grup arasındaki tempo, iki güçlü çapanın ortalama temposunun [yerelEgimAlt]–[yerelEgimUst] katı
+     * içinde kalır (kısıtlı DTW). Olasılığı [yerelTepe] altındaki atamalar çapa olmaz. Sıçrama kalkmazsa eski çapalar
+     * kalır. Genel hizalama ve bölgenin dışı değişmez. Kök neden (G7 A3 görselleri, J'entends piyanolu 3→4): oktav
+     * sızıntısının güçlü tepesi ölçü başının çapasını yarım vuruş önceki notanın başlangıcına oturtuyor; o çapanın
+     * komşusuna eğimi ortalamanın 0,2 katı.
+     */
+    private fun yerelYenidenHizala(
+        retimed: Score, act: BasicPitch.Activations, fi: (Double) -> Int, time: (Int) -> Double, fps: Double, anchors0: List<Pair<Double, Double>>,
+        akor: Set<Long>, capaPartileri: Set<String>?, serbestEtiket: Set<String>,
+    ): ArrayList<Pair<Double, Double>> {
+        val ms = retimed.measures
+        val q0 = DoubleArray(ms.size + 1)
+        for (i in ms.indices) q0[i + 1] = q0[i] + (if (ms[i].quarters > 0) ms[i].quarters else (ms[i].endSec - ms[i].startSec).coerceAtLeast(1e-3))
+        fun q(t: Double): Double {
+            val i = ms.indexOfLast { it.startSec <= t + 1e-9 }.coerceAtLeast(0)
+            val m = ms[i]; val d = (m.endSec - m.startSec).coerceAtLeast(1e-6)
+            return q0[i] + (t - m.startSec) / d * (q0[i + 1] - q0[i])
+        }
+        val olcuBasi = q0.toHashSet()
+        // Başlangıç grupları (çapa partileri): nota zamanı → perdeler
+        val gruplar = java.util.TreeMap<Long, MutableSet<Int>>()
+        for (l in retimed.lines.filter { capaPartileri == null || it.id in capaPartileri }) for (n in l.notes) {
+            val p = n.midi - BasicPitch.MIDI_OFFSET
+            if (p in 0 until BasicPitch.N_PITCH) gruplar.getOrPut((n.startSec * 1000).roundToLong()) { HashSet() } += p
+        }
+        fun rec(anchors: List<Pair<Double, Double>>, x: Double): Double {
+            val aq = anchors.map { q(it.first) }
+            if (x <= aq.first()) return anchors.first().second + (x - aq.first()) * (anchors.getOrNull(1)?.let { (it.second - anchors[0].second) / (aq[1] - aq[0]).coerceAtLeast(1e-6) } ?: 0.5)
+            if (x >= aq.last()) { val k = aq.size - 1; return anchors[k].second + (x - aq[k]) * ((anchors[k].second - anchors[k - 1].second) / (aq[k] - aq[k - 1]).coerceAtLeast(1e-6)) }
+            var lo = 0; var hi = aq.size - 1
+            while (hi - lo > 1) { val mid = (lo + hi) / 2; if (aq[mid] <= x) lo = mid else hi = mid }
+            return anchors[lo].second + (x - aq[lo]) / (aq[hi] - aq[lo]).coerceAtLeast(1e-9) * (anchors[hi].second - anchors[lo].second)
+        }
+        fun sicramalar(anchors: List<Pair<Double, Double>>): List<Int> {
+            val b = DoubleArray(ms.size + 1) { rec(anchors, q0[it]) }
+            val out = ArrayList<Int>()
+            for (i in 1 until ms.size - 1) {
+                val a = ms[i - 1].label.toIntOrNull(); val c = ms[i].label.toIntOrNull()
+                if (a == null || c == null || c != a + 1 || ms[i].label in serbestEtiket || ms[i - 1].label in serbestEtiket) continue
+                val d0 = b[i] - b[i - 1]; val d1 = b[i + 1] - b[i]
+                if (d0 < 0.05 || d1 < 0.05) continue
+                val r = ((q0[i + 1] - q0[i]) / d1) / ((q0[i] - q0[i - 1]) / d0)
+                if (r > KayitAnalizi.SICRAMA || r < 1 / KayitAnalizi.SICRAMA) out += i
+            }
+            return out
+        }
+        var anchors = ArrayList(anchors0)
+        val denenen = HashSet<Int>()
+        while (true) {
+            val i = sicramalar(anchors).firstOrNull { it !in denenen } ?: break
+            denenen += i
+            val qa = q0[i - 1]; val qb = q0[i + 1]
+            // Güçlü çapa: akor başlangıcı ya da ölçü başı; en çok [YEREL_OLCU] ölçü öteye bakılır, yoksa en yakın çapa
+            fun guclu(a: Pair<Double, Double>): Boolean { val k = (a.first * 1000).roundToLong(); return k in akor || q(a.first) in olcuBasi }
+            val solSinir = q0[maxOf(0, i - 1 - YEREL_OLCU)]; val sagSinir = q0[minOf(ms.size, i + 1 + YEREL_OLCU)]
+            var li = anchors.indexOfLast { q(it.first) < qa - 1e-6 && q(it.first) >= solSinir - 1e-6 && guclu(it) }
+            if (li < 0) li = anchors.indexOfLast { q(it.first) < qa - 1e-6 }
+            var ri = anchors.indexOfFirst { q(it.first) > qb + 1e-6 && q(it.first) <= sagSinir + 1e-6 && guclu(it) }
+            if (ri < 0) ri = anchors.indexOfFirst { q(it.first) > qb + 1e-6 }
+            if (li < 0 || ri < 0) continue
+            val (sL, rL) = anchors[li]; val (sR, rR) = anchors[ri]
+            val qL = q(sL); val qR = q(sR)
+            val spq = (rR - rL) / (qR - qL)
+            if (spq <= 0) continue
+            val ara = gruplar.subMap((sL * 1000).roundToLong(), false, (sR * 1000).roundToLong(), false).entries.toList()
+            if (ara.isEmpty()) continue
+            val fL = fi(rL); val fR = fi(rR)
+            fun kanit(g: Int, f: Int): Float = ara[g].value.maxOf { p -> act.onset[f][p] }
+            // Her grubun adayları: şimdiki yerinin ±[YEREL_ARAMA] sn içindeki yerel başlangıç tepeleri (≥ [yerelTepe]) ve eski çapası
+            val eski = anchors.subList(li + 1, ri).associate { (it.first * 1000).roundToLong() to fi(it.second) }
+            // Korunan çapa: tepesi güçlü (≥ [YEREL_GUCLU]) ve oktav sızıntısı değil (bir oktav pesteki perdede aynı karede onun
+            // yarısından güçlü başlangıç yok). Bunlar yerinde kalır; yalnız zayıf ya da sızıntı çapaları düşebilir. Gerçek
+            // tempo değişimini (fermata, rit.) güçlü çapalar taşır; ilk iki denemede onlar da düşünce gerçek değişimler siliniyordu.
+            fun korunan(g: Int, f: Int): Boolean {
+                val v = kanit(g, f); if (v < YEREL_GUCLU) return false
+                return ara[g].value.none { p -> act.onset[f][p] >= 0.9f * v && p >= 12 && act.onset[f][p - 12] >= 0.5f * act.onset[f][p] }
+            }
+            val zorunlu = BooleanArray(ara.size) { g -> eski[ara[g].key]?.let { korunan(g, it) } ?: false }
+            val aday = ara.mapIndexed { g, (k, _) ->
+                if (zorunlu[g]) return@mapIndexed intArrayOf(eski.getValue(k))
+                val f0 = fi(rec(anchors, q(k / 1000.0)))
+                val a = maxOf(fL + 1, f0 - (YEREL_ARAMA * fps).toInt()); val b = minOf(fR - 1, f0 + (YEREL_ARAMA * fps).toInt())
+                val s = sortedSetOf<Int>()
+                for (f in a..b) { val v = kanit(g, f); if (v >= yerelTepe && v >= kanit(g, f - 1) && v >= kanit(g, f + 1)) s += f }
+                eski[k]?.let { s += it }
+                s.toIntArray()
+            }
+            val gq = ara.map { q(it.key / 1000.0) }
+            // Başlangıç titremesi payı: kısa aralıkta (sekizlik, onaltılık) birkaç on ms sapma eğimi aralığın dışına taşır
+            fun uygun(dq: Double, df: Int): Boolean { val e = dq * spq; val d = df / fps; return d >= yerelEgimAlt * e - YEREL_TITREME && d <= yerelEgimUst * e + YEREL_TITREME }
+            // Düğümler: L, (grup, aday)…, R. En çok kanıt toplayan, eğim kısıtına uyan zincir; grup atlanabilir (çapasız kalır).
+            // Eski çapa yerinde kalırsa [YEREL_KORU] puan alır: kısıtı sağlamak için en az sayıda eski çapa düşer, yenisi boşluğa girer.
+            class D(val g: Int, val f: Int, val q: Double, val v: Double)
+            val dug = ArrayList<D>()
+            dug += D(-1, fL, qL, 0.0)
+            for (g in ara.indices) for (f in aday[g]) dug += D(g, f, gq[g], kanit(g, f) + if (eski[ara[g].key] == f) YEREL_KORU else 0.0)
+            dug += D(ara.size, fR, qR, 0.0)
+            val en = DoubleArray(dug.size) { Double.NEGATIVE_INFINITY }; val geri = IntArray(dug.size) { -1 }
+            en[0] = 0.0
+            for (j in 1 until dug.size) for (k in 0 until j) {
+                if (en[k] == Double.NEGATIVE_INFINITY || dug[k].g >= dug[j].g || dug[j].f <= dug[k].f) continue
+                if ((dug[k].g + 1 until dug[j].g).any { zorunlu[it] }) continue
+                if (!uygun(dug[j].q - dug[k].q, dug[j].f - dug[k].f)) continue
+                val v = en[k] + dug[j].v
+                if (v > en[j]) { en[j] = v; geri[j] = k }
+            }
+            if (en.last() == Double.NEGATIVE_INFINITY) { yerelDinleyici?.invoke(ms[i - 1].label + "→" + ms[i].label, 0.0, false, "yol yok"); continue }
+            val secilen = ArrayList<D>(); var j = geri[dug.size - 1]
+            while (j > 0) { secilen += dug[j]; j = geri[j] }
+            secilen.reverse()
+            val yeni = ArrayList<Pair<Double, Double>>()
+            yeni.addAll(anchors.subList(0, li + 1))
+            val eskiCapa = anchors.subList(li + 1, ri).associateBy { (it.first * 1000).roundToLong() }
+            for (d in secilen) { val k = ara[d.g].key; yeni += if (eski[k] == d.f) eskiCapa.getValue(k) else k / 1000.0 to time(d.f) }
+            yeni.addAll(anchors.subList(ri, anchors.size))
+            val kabul = i !in sicramalar(yeni)
+            yerelDinleyici?.let { dl ->
+                // İnceleme: yerinden oynayan (30 ms) ya da düşen eski çapalar: müzik zamanı, kayma, tepe değeri
+                val oynayan = anchors.subList(li + 1, ri).filter { a -> yeni.none { abs(it.first - a.first) < 1e-6 && abs(it.second - a.second) < 0.03 } }.joinToString(" ") { a ->
+                    val ps = gruplar[(a.first * 1000).roundToLong()] ?: emptySet<Int>()
+                    val tp = ps.maxOfOrNull { act.onset[fi(a.second).coerceIn(0, act.nFrames - 1)][it] } ?: 0f
+                    val y = yeni.firstOrNull { abs(it.first - a.first) < 1e-6 }
+                    "q%.2f:%s/%.2f".format(q(a.first), if (y != null) "%+.0fms".format((y.second - a.second) * 1000) else "düştü", tp)
+                }
+                dl(ms[i - 1].label + "→" + ms[i].label, (qR - qL), kabul, oynayan)
+            }
+            if (kabul) anchors = yeni
+        }
+        return anchors
+    }
+
+    /**
+     * Çapalar: hem eser hem kayıt zamanında artan en uzun zincir (DP). Açgözlü seçimde yanlış tepeye oturmuş tek bir çapa
+     * sonraki doğru çapaları da düşürebiliyordu; zincir onu atlar, fermata gibi gerçek sıçramaları korur. Eşitlikte toplam
+     * düzeltmesi küçük olan zincir seçilir.
+     */
+    private fun enUzunZincir(cand: List<Pair<Double, Double>>): ArrayList<Pair<Double, Double>> {
+        val n = cand.size
+        val len = IntArray(n) { 1 }; val prev = IntArray(n) { -1 }; val cost = DoubleArray(n) { abs(cand[it].second - cand[it].first) }
+        for (j in 0 until n) for (i in 0 until j) {
+            if (cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03) {
+                val c = cost[i] + abs(cand[j].second - cand[j].first)
+                if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
+            }
+        }
+        val anchors = ArrayList<Pair<Double, Double>>()
+        var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
+        while (k >= 0) { anchors += cand[k]; k = prev[k] }
+        anchors.reverse()
+        return anchors
+    }
+
+    /** G7 A4: NMF başlangıcının çapaya katılması için en küçük güç ([NmfAyirma.Baslangic.guc]). */
+    @JvmStatic var nmfEsik = 0.3
+    /** Aynı anda başlayan partilerin NMF düzeltmeleri bu kadar sn içindeyse aynı kümede sayılır. */
+    private const val NMF_UZLASMA = 0.08
+
+    /**
+     * G7 A4: tutti kayıtta NMF ile ayrılmış partilerin başlangıçlarıyla ikinci inceltme ([eser]: [refineOnsets] çıktısı).
+     * Her başlangıç grubunda (aynı anda başlayan notalar) gücü [nmfEsik] ve üstündeki düzeltmeler toplanır. Birden çok parti
+     * varsa uzlaşma: düzeltmeler [NMF_UZLASMA] içinde kümelenir, güçleri toplamı en büyük kümenin ortancası çapa olur (grup
+     * düşmez; G6'da denenen "uzlaşmasız çapa yok" kuralı değil). Tek parti başlıyorsa o partinin kanıtı. Çapalar en uzun
+     * artan zincirle seçilir ve zamanlama müzik zamanında yeniden dağıtılır ([muzikalHaritala]).
+     */
+    fun nmfIncelt(eser: Score, bas: Map<String, Map<Int, NmfAyirma.Baslangic>>, esik: Double = nmfEsik): Score {
+        val gruplar = java.util.TreeMap<Long, MutableList<Triple<Double, Double, String>>>()
+        for (l in eser.lines) {
+            val m = bas[l.id] ?: continue
+            for ((i, n) in l.notes.withIndex()) {
+                val b = m[i] ?: continue
+                if (b.guc < esik) continue
+                gruplar.getOrPut((n.startSec * 1000).roundToLong()) { ArrayList() } += Triple(b.t - n.startSec, b.guc, l.id)
+            }
+        }
+        val cand = ArrayList<Pair<Double, Double>>()
+        for ((ms, cs) in gruplar) {
+            val sirali = cs.sortedBy { it.first }
+            var enKume: List<Triple<Double, Double, String>> = emptyList(); var enGuc = -1.0
+            for (a in sirali) {
+                val kume = sirali.filter { it.first >= a.first - 1e-9 && it.first <= a.first + NMF_UZLASMA }
+                val g = kume.sumOf { it.second }
+                if (g > enGuc) { enGuc = g; enKume = kume }
+            }
+            val d = enKume.map { it.first }
+            cand += ms / 1000.0 to ms / 1000.0 + d[d.size / 2]
+        }
+        val anchors = enUzunZincir(cand)
+        if (anchors.size < 2 || eser.measures.size < 2) return eser
+        return muzikalHaritala(eser, anchors)
+    }
 
     private fun muzikalHaritala(retimed: Score, anchors: List<Pair<Double, Double>>): Score {
         val ms = retimed.measures

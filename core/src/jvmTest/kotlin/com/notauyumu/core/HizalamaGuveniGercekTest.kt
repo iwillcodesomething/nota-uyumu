@@ -44,6 +44,7 @@ class HizalamaGuveniGercekTest {
     fun esigiOlcumleSec() {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
+        GercekSesTest.ortamAyarlari()
         val eserler = GercekSesTest().eserleriOku(ozel)
         @Suppress("UNCHECKED_CAST")
         val analiz = (Json.parse(File(GercekSesTest.cikti(ozel), "ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>

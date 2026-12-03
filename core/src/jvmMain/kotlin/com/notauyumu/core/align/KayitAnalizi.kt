@@ -263,7 +263,7 @@ object KayitAnalizi {
         // Eşleme formuna göre açılmış esere yapıldı; zamanlama da onun üstüne kurulur
         val acik = score.formaGoreAc(e.donusteTekrar)
         val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time,
-            capaPartileri = e.altKume.toSet())
+            capaPartileri = e.altKume.toSet(), serbestEtiket = ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() })
         val uyum = ScoreAligner.agreement(eser, act, time)
         val guc = ScoreAligner.meanSupport(eser, act, time)
         val varlik = if (zorlaPartiler == null) PartiVarligi.olc(eser, act, time) else null
