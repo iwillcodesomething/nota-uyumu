@@ -231,8 +231,9 @@ def sentezle(notalar, sar, sr=SR, rng=None, sure=None):
                 if n.unsuz:
                     s0 = int(n.bas * sr)
                     k = int(rng.uniform(0.02, 0.06) * sr)
-                    a = max(0, s0 - k)
-                    pat[a:s0 + k // 3] = np.hanning(s0 + k // 3 - a) if s0 + k // 3 - a > 1 else 0
+                    a, b = max(0, s0 - k), min(N, s0 + k // 3)
+                    if b - a > 1:
+                        pat[a:b] = np.hanning(b - a)
             x += sar.unsuz * 8 * rms * unsuz / (np.std(unsuz) + 1e-12) * pat
     tepe = np.max(np.abs(x)) or 1.0
     return x * (0.3 / tepe)

@@ -261,5 +261,95 @@ class PerformansTest(unittest.TestCase):
         self.assertGreater(max(oran), 1.3)  # fermata tutuşu
 
 
+class KapaliPorteTest(unittest.TestCase):
+    def test_kapali_yazim_gidis_donus(self):
+        for t in range(8):
+            p = kn.prosedurel(t)
+            x = kn.musicxml(p, kapali=True)
+            q = kn.musicxml_oku(x.encode(), p.kimlik)
+            ses_p = [l for l in p.partiler if not l.eslik]
+            ses_q = [l for l in q.partiler if not l.eslik]
+            self.assertEqual(len(ses_p), len(ses_q), f"tohum {t}")
+            self.assertLess(x.count("<score-part "), len(p.partiler), f"tohum {t}")
+            for a, b in zip(ses_p, ses_q):
+                self.assertEqual([(n.midi, n.bas, n.sure) for n in a.notalar], [(n.midi, n.bas, n.sure) for n in b.notalar], f"tohum {t} {a.ad}")
+
+
+import kulliyat_gravur as kg  # noqa: E402
+
+
+class GravurTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = kn.prosedurel(3)
+        cls.duzen = {"font": "Leipzig", "olcek": 40, "sayfa": "A4", "kapali": False, "genislik_px": 1240}
+        cls.sayfalar = kg.sayfalari_ciz(cls.p, cls.duzen)
+
+    def test_sayfa_cizilir(self):
+        self.assertGreaterEqual(len(self.sayfalar), 1)
+        im = self.sayfalar[0]
+        self.assertEqual(im.mode, "L")
+        self.assertEqual(im.size[0], 1240)
+        self.assertGreater((np.asarray(im) < 128).mean(), 0.01)
+
+    def test_yazi_tipi_ve_kapali_fark_eder(self):
+        b = kg.sayfalari_ciz(self.p, dict(self.duzen, font="Petaluma"))[0]
+        c = kg.sayfalari_ciz(self.p, dict(self.duzen, kapali=True))[0]
+        a = np.asarray(self.sayfalar[0], dtype=float)
+        for x in (b, c):
+            self.assertGreater(np.abs(a - np.asarray(x.resize(self.sayfalar[0].size), dtype=float)).mean(), 1.0)
+
+    def test_metronom_isareti_kutu_degil(self):
+        svg = kg.svg_duzelt('<tspan font-family="Leipzig" font-size="720px"></tspan>')
+        self.assertNotIn("", svg)
+        self.assertIn("♩", svg)
+
+    def test_bozulmalar_deterministik_ve_farkli(self):
+        import random
+        im = self.sayfalar[0]
+        for tur in ("tarama", "telefon", "dusuk"):
+            a = kg.boz(im, tur, random.Random(4))
+            b = kg.boz(im, tur, random.Random(4))
+            self.assertEqual(np.asarray(a).tobytes(), np.asarray(b).tobytes(), tur)
+            self.assertEqual(a.mode, "L")
+            if tur == "dusuk":
+                self.assertLess(a.size[0], im.size[0])
+            else:
+                self.assertGreater(np.abs(np.asarray(a, dtype=float) - np.asarray(im.resize(a.size), dtype=float)).mean(), 2.0, tur)
+
+    def test_duzen_cesitliligi(self):
+        import random
+        d = [kg.duzen_rastgele(random.Random(t), self.p) for t in range(60)]
+        self.assertEqual({x["font"] for x in d}, {"Leipzig", "Bravura", "Petaluma", "Gootville"})
+        self.assertTrue(any(x["kapali"] for x in d) and any(not x["kapali"] for x in d))
+        self.assertGreater(len({x["olcek"] for x in d}), 5)
+        self.assertEqual({x["bozulma"] for x in d}, {"temiz", "tarama", "telefon", "dusuk"})
+
+
+import kulliyat_uret as ku  # noqa: E402
+
+
+class UretimTest(unittest.TestCase):
+    def test_kucuk_uretim_dosyalari_ve_belirlenimcilik(self):
+        with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
+            for d in (d1, d2):
+                ku.uret(d, bach_dizin=None, bach_sayi=0, pro_sayi=2, ses_sayi=1, gravur_sayi=1, taban=7, is_sayisi=1, sure_siniri=12)
+            m = json.load(open(os.path.join(d1, "manifest.json")))
+            self.assertEqual(len(m["parcalar"]), 2)
+            ilk = m["parcalar"][0]
+            yol = os.path.join(d1, ilk["kume"], ilk["kimlik"])
+            for f in ("nota.json", "parca.musicxml", "bilgi.json", "gravur/duzen.json", "gravur/sayfa-1.png",
+                      "ses/etiket.json", "ses/temiz.wav", "ses/hatali.wav", "ses/arkaplan_temiz.wav", "ses/arkaplan_hatali.wav"):
+                self.assertTrue(os.path.exists(os.path.join(yol, f)), f)
+            ikinci = m["parcalar"][1]
+            self.assertFalse(os.path.exists(os.path.join(d1, ikinci["kume"], ikinci["kimlik"], "ses")))
+            for f in ("nota.json", "ses/etiket.json", "ses/hatali.wav", "gravur/sayfa-1.png"):
+                a, b = (open(os.path.join(d, ilk["kume"], ilk["kimlik"], f), "rb").read() for d in (d1, d2))
+                self.assertEqual(a, b, f)
+            bilgi = json.load(open(os.path.join(yol, "bilgi.json")))
+            self.assertEqual(bilgi["kume"], kn.kume(ilk["kimlik"]))
+            self.assertIn("acilim", bilgi)
+
+
 if __name__ == "__main__":
     unittest.main()

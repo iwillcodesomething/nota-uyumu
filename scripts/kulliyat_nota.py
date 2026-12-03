@@ -292,7 +292,7 @@ def musicxml_oku(veri, kimlik):
                     if el.find("grace") is not None:
                         continue
                     sure = float(el.findtext("duration") or 0) / div
-                    porte = int(el.findtext("staff") or 1)
+                    porte = (int(el.findtext("staff") or 1), el.findtext("voice") or "1")
                     akor = el.find("chord") is not None
                     bas = son_nota[porte].bas if akor and porte in son_nota else q
                     if el.find("rest") is None and el.find("pitch") is not None:
@@ -325,13 +325,19 @@ def musicxml_oku(veri, kimlik):
             if pi == 0:
                 olculer.append(Olcu(round(enbuyuk - m_bas, 6), zaman, m.get("number", str(mi))))
             q = m_bas + olculer[mi - 1].ceyrek if mi <= len(olculer) else enbuyuk
-        for porte in sorted(hatlar):
-            notalar = sorted(hatlar[porte], key=lambda n: (n.bas, -n.midi))
-            if porteler > 1:
-                hat_ad = f"{ad} {'sağ el' if porte == 1 else 'sol el'}" if ad == ESLIK else f"{ad} {porte}"
+        anahtarlar = sorted(hatlar)
+        adlar_k = [a.strip() for a in ad.split(",")]  # kapalı porte: "Soprano, Alto"
+        for k, (porte, ses) in enumerate(anahtarlar):
+            notalar = sorted(hatlar[(porte, ses)], key=lambda n: (n.bas, -n.midi))
+            if ad == ESLIK:
+                hat_ad = f"{ad} {'sağ el' if porte == 1 else 'sol el'}" if porteler > 1 else ad
+            elif len(adlar_k) == len(anahtarlar):
+                hat_ad = adlar_k[k]
+            elif len(anahtarlar) > 1:
+                hat_ad = f"{ad} {k + 1}"
             else:
                 hat_ad = ad
-            partiler.append(Parti(f"p{pi}-s{porte}", hat_ad, ESLIK if ad == ESLIK else ad, notalar, ad == ESLIK))
+            partiler.append(Parti(f"p{pi}-s{porte}-v{ses}", hat_ad, ESLIK if ad == ESLIK else hat_ad, notalar, ad == ESLIK))
     fermatalar = sorted(fermata)
     p = Parca(kimlik, baslik, besteci, "musicxml", partiler, olculer, sorted(tempolar, key=lambda t: t[0]),
               form_normal(form), fermatalar, sorted(yorum), ton=ton)
@@ -499,19 +505,22 @@ def _anahtar(ad, porte=1):
     return ("G", 2, 0)
 
 
-def musicxml(p):
-    """Parca → MusicXML 3.1 (partwise). Koro partileri ayrı parti; eşlik (piyano) iki porteli tek parti."""
+def musicxml(p, kapali=False):
+    """Parca → MusicXML 3.1 (partwise). Koro partileri ayrı parti (açık porte) ya da ikişer ikişer tek portede iki
+    ses (kapalı porte, [kapali]); eşlik (piyano) iki porteli tek parti."""
     baslar = p.olcu_baslari()
     yeden = p.yeden
-    gruplar = []  # (parti adı, [(porte, Parti)])
-    for l in p.partiler:
-        if l.eslik:
-            if gruplar and gruplar[-1][0] == ESLIK:
-                gruplar[-1][1].append((2, l))
-            else:
-                gruplar.append((ESLIK, [(1, l)]))
-        else:
-            gruplar.append((l.ad, [(1, l)]))
+    gruplar = []  # (parti adı, [(porte, ses no, Parti)])
+    sesler = [l for l in p.partiler if not l.eslik]
+    if kapali:
+        ciftler = [sesler[i:i + 2] for i in range(0, len(sesler), 2)] if len(sesler) != 3 else [sesler[:2], sesler[2:]]
+        for c in ciftler:
+            gruplar.append((", ".join(l.ad for l in c), [(1, k + 1, l) for k, l in enumerate(c)]))
+    else:
+        gruplar += [(l.ad, [(1, 1, l)]) for l in sesler]
+    eslik = [l for l in p.partiler if l.eslik]
+    if eslik:
+        gruplar.append((ESLIK, [(k + 1, k + 1, l) for k, l in enumerate(eslik)]))
     form = form_normal(p.form) or {}
     dolap = {a: b for a, b in form.get("dolaplar", [])}
     fermata = set(round(x, 6) for x in p.fermatalar)
@@ -527,7 +536,7 @@ def musicxml(p):
         x.append(f'<part id="P{gi + 1}">')
         # Hat başına çeyrek → olaylar
         olaylar = {}
-        for porte, l in portes:
+        for porte, sno, l in portes:
             ns = sorted(l.notalar, key=lambda n: (n.bas, -n.midi))
             akorlar = []
             for n in ns:
@@ -544,7 +553,7 @@ def musicxml(p):
                     bas_egri.add(i)
                 if not lg and onceki:
                     son_egri.add(i)
-            olaylar[porte] = (akorlar, bas_egri, son_egri)
+            olaylar[(porte, sno)] = (akorlar, bas_egri, son_egri)
         onceki_zaman = None
         for mi, o in enumerate(p.olculer):
             q0, q1 = baslar[mi], baslar[mi] + o.ceyrek
@@ -560,11 +569,12 @@ def musicxml(p):
                     at += f"<divisions>{DIV}</divisions><key><fifths>{p.ton}</fifths></key>"
                 at += f"<time><beats>{o.zaman[0]}</beats><beat-type>{o.zaman[1]}</beat-type></time>"
                 if mi == 0:
-                    if len(portes) > 1:
-                        at += f"<staves>{len(portes)}</staves>"
-                    for porte, l in portes:
-                        s, ln, oc = _anahtar(ad, porte)
-                        num = f' number="{porte}"' if len(portes) > 1 else ""
+                    np_ = len({x[0] for x in portes})
+                    if np_ > 1:
+                        at += f"<staves>{np_}</staves>"
+                    for porte in sorted({x[0] for x in portes}):
+                        s, ln, oc = _anahtar(ad if ad == ESLIK else ad.split(", ")[-1] if not ad.startswith("Tenor, Bas") else "Bas", porte)
+                        num = f' number="{porte}"' if np_ > 1 else ""
                         at += f"<clef{num}><sign>{s}</sign><line>{ln}</line>" + (f"<clef-octave-change>{oc}</clef-octave-change>" if oc else "") + "</clef>"
                 at += "</attributes>"
                 x.append(at)
@@ -584,10 +594,12 @@ def musicxml(p):
                     x.append('<direction placement="above"><direction-type><segno/></direction-type><sound segno="s"/></direction>')
                 if form.get("coda") == no:
                     x.append('<direction placement="above"><direction-type><coda/></direction-type><sound coda="c"/></direction>')
-            for pi_, (porte, l) in enumerate(portes):
+            cok_porte = len({x_[0] for x_ in portes}) > 1
+            cok_ses = len(portes) > 1
+            for pi_, (porte, sno, l) in enumerate(portes):
                 if pi_ > 0:
                     x.append(f"<backup><duration>{int(round(o.ceyrek * DIV))}</duration></backup>")
-                akorlar, bas_egri, son_egri = olaylar[porte]
+                akorlar, bas_egri, son_egri = olaylar[(porte, sno)]
                 gecerli = {}  # (adım, oktav) → değiştirici (ölçü içi)
                 anahtar = {}
                 for i in range(abs(p.ton)):
@@ -600,7 +612,7 @@ def musicxml(p):
                         continue
                     if b > q + 1e-9:
                         for d in _parcala(b - q, q - q0):
-                            x.append(_dinlenme(d, porte, len(portes)))
+                            x.append(_dinlenme(d, porte, sno, cok_porte))
                         q = b
                     parcalar = _parcala(e - b, b - q0)
                     t = b
@@ -620,10 +632,12 @@ def musicxml(p):
                                 s += '<tie type="stop"/>'
                             if not son_parca:
                                 s += '<tie type="start"/>'
-                            s += f"<voice>{porte if len(portes) > 1 else 1}</voice>" + _tur(d)
+                            s += f"<voice>{sno}</voice>" + _tur(d)
                             if isaret:
                                 s += f"<accidental>{isaret}</accidental>"
-                            if len(portes) > 1:
+                            if cok_ses and not cok_porte:
+                                s += f"<stem>{'up' if sno == 1 else 'down'}</stem>"
+                            if cok_porte:
                                 s += f"<staff>{porte}</staff>"
                             nt = []
                             if not ilk_parca:
@@ -638,7 +652,7 @@ def musicxml(p):
                                 nt.append("<fermata/>")
                             if nt:
                                 s += "<notations>" + "".join(nt) + "</notations>"
-                            if ci == 0 and ilk_parca and n.soz:
+                            if ci == 0 and ilk_parca and n.soz and sno == 1:  # kapalı portede söz yalnız üst seste
                                 s += f"<lyric number=\"1\"><syllabic>single</syllabic><text>{_esc(n.soz)}</text></lyric>"
                             s += "</note>"
                             x.append(s)
@@ -646,7 +660,7 @@ def musicxml(p):
                     q = e
                 if q < q1 - 1e-9:
                     for d in _parcala(q1 - q, q - q0):
-                        x.append(_dinlenme(d, porte, len(portes)))
+                        x.append(_dinlenme(d, porte, sno, cok_porte))
             if gi == 0:
                 if form.get("fine") == no:
                     x.append('<direction placement="below"><direction-type><words font-style="italic">Fine</words></direction-type><sound fine="yes"/></direction>')
@@ -678,8 +692,8 @@ def _tur(d):
     return ""
 
 
-def _dinlenme(d, porte, porteler):
-    return f"<note><rest/><duration>{int(round(d * DIV))}</duration><voice>{porte if porteler > 1 else 1}</voice>{_tur(d)}" + (f"<staff>{porte}</staff>" if porteler > 1 else "") + "</note>"
+def _dinlenme(d, porte, sno, cok_porte):
+    return f"<note><rest/><duration>{int(round(d * DIV))}</duration><voice>{sno}</voice>{_tur(d)}" + (f"<staff>{porte}</staff>" if cok_porte else "") + "</note>"
 
 
 # ------------------------------------------------------------------ ses yürütme kuralları
