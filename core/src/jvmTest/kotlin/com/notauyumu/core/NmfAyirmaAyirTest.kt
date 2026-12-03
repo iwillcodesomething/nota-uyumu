@@ -58,6 +58,8 @@ class NmfAyirmaAyirTest {
             val p = ay.getValue(id)
             val artis = sdr(p.ses, ref) - sdr(karisim, ref)
             assertTrue("$id SDR artışı $artis", artis > 8.0)
+            // Python karşılığıyla aynı sonuç (scripts/x4_ayirma.py yeni_ayir, aynı sentez ve varsayılan ayarlar)
+            assertEquals("$id Python ile aynı", if (id == "b") 14.13 else 14.27, artis, 0.1)
             assertEquals("$id değerlendirilemeyen", 0, p.bosNota)
             assertEquals(if (id == "b") 4 else 5, p.nota)
         }

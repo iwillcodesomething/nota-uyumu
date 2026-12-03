@@ -164,7 +164,7 @@ object NmfAyirma {
         val fmax: Double = 8000.0,
         val harmonik: Int = 40,
         /** Harmonik çevresinde şablon desteği (± cent, en az ±2 kutu). */
-        val genislikC: Double = 10.0,
+        val genislikC: Double = 8.0,
         /** Etkinlik penceresi: nota başından önce / sonundan sonra (sn). */
         val on: Double = 0.2,
         val arka: Double = 0.2,
@@ -178,8 +178,8 @@ object NmfAyirma {
         /** Maske = (Vp + τ·ort(Vp)) / (V + τ·ort(V)): modellenmeyen kutuda karenin parti payı. */
         val payTaban: Double = 0.1,
         /** Perde başına alt-perde şablonları (vibrato ve kayma izlenir): sayı ve aralık (cent). */
-        val altSayi: Int = 7,
-        val altAdimC: Double = 20.0,
+        val altSayi: Int = 9,
+        val altAdimC: Double = 15.0,
     )
 
     /** [ses]: partinin ayrılmış sesi (girdiyle aynı uzunluk). [bosNota]: zamanında etkinliği sıfır kalan nota sayısı. */

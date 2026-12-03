@@ -19,7 +19,8 @@ Yöntemler:
 - `mevcut`: core NmfAyirma'nın Python aktarımı (log-frekans 150 kutu, KL, harmonik tarak) + en yalın maske (hedef payı,
   log kutudan doğrusal kutuya; aralık dışı kutular karenin hedef payı). NmfAyirma bugün ses üretmez; bu, "önce".
 - `yeni`: doğrusal STFT'de nota koşullu NMF (perde başına harmonik tarak, etkinlik notadaki zaman ± tolerans) + Wiener
-  maske (üs p) + ISTFT. Kotlin karşılığı: NmfAyirma.ayir.
+  maske (üs p) + ISTFT. Perde başına alt-perde şablonları (vibrato/kayma), pay tabanı. Kotlin karşılığı: NmfAyirma.ayir.
+- `irm`: kâhin (doğru cevaptan) Wiener maske, p = 2; maskeli yöntemler için üst sınır (ürün yöntemi değil).
 """
 import argparse
 import json
@@ -256,18 +257,16 @@ def _nota_degerlendirilemedi(p, bilesen, H, sr, kare_ofset):
 VARSAYILAN = {
     "fmax": 8000.0,       # NMF'nin modellediği üst frekans (üstü: karenin üst bandındaki hedef payı)
     "harmonik": 40,       # fmax altında en çok harmonik
-    "genislik_c": 10.0,   # harmonik çevresinde W desteği (± cent; en az ±2 kutu)
+    "genislik_c": 8.0,    # harmonik çevresinde W desteği (± cent; en az ±2 kutu)
     "on": 0.2,            # etkinlik: nota başından önce (sn)
     "arka": 0.2,          # nota sonundan sonra (sn)
     "yineleme": 40,
     "w_ilk": 10,          # ilk bu kadar yinelemede W sabit (yalnız H)
     "p": 2.0,             # Wiener maske üssü
     "gurultu": 0,         # serbest (düz) bileşen sayısı, hiçbir partiye ait değil
-    "parti_genis": 0,     # parti başına geniş bantlı bileşen (ünsüz, nefes, harmonik arası, yankı kuyruğu)
-    "genis_arka": 0.5,    # geniş bileşenin nota sonundan sonraki etkinliği (sn)
     "pay_taban": 0.1,     # maske = (Vt + τ·ort(Vt)) / (V + τ·ort(V)); modellenmeyen kutuda karenin hedef payı
-    "alt_adim_c": 20.0,   # perde başına alt-perde şablonları arası (cent): vibrato/kayma izlenir
-    "alt_sayi": 7,        # alt-perde şablon sayısı (1: yalnız yazılı perde)
+    "alt_adim_c": 15.0,   # perde başına alt-perde şablonları arası (cent): vibrato/kayma izlenir
+    "alt_sayi": 9,        # alt-perde şablon sayısı (1: yalnız yazılı perde)
 }
 
 
@@ -306,16 +305,6 @@ def yeni_ayir(p, ayar=None, donus_maske=False):
             etk.append(A[c])
         perde_c.append(cs)
     sahip = [lid for (lid, mm) in bilesen for _ in sapmalar]
-    if a["parti_genis"]:
-        _, Ag = etkinlik_maskesi({lid: [(0, b, s) for m, b, s in ns] for lid, ns in notalar.items()}, nf, sr, HOP,
-                                 a["on"], a["genis_arka"], 0)
-        for lid in notalar:
-            if not notalar[lid]:
-                continue
-            for j in range(int(a["parti_genis"])):
-                kol.append(np.linspace(1.0, 0.1, kmax) if j == 0 else np.ones(kmax))
-                etk.append(Ag[_parti_sira(notalar, lid)])
-                sahip.append(lid)
     for j in range(int(a["gurultu"])):
         kol.append(np.ones(kmax) if j == 0 else np.linspace(1.0, 0.05, kmax))
         etk.append(np.ones(nf, bool))
@@ -352,11 +341,6 @@ def yeni_ayir(p, ayar=None, donus_maske=False):
     return (y, nd, Mt) if donus_maske else (y, nd)
 
 
-def _parti_sira(notalar, lid):
-    """etkinlik_maskesi'nin (parti, 0) bileşen sırası: boş partiler atlanır."""
-    return [k for k in notalar if notalar[k]].index(lid)
-
-
 # --------------------------------------------------------------------------------------------------- koşturucu
 
 def olc(parcalar, yontem, ayar=None, kosul="ozgun", log=None):
@@ -371,6 +355,10 @@ def olc(parcalar, yontem, ayar=None, kosul="ozgun", log=None):
                 y, nd = p["karisim"], (0, len(p["notalar"][p["hedef"]]))
             elif yontem == "mevcut":
                 y, nd = mevcut_ayir(p, **(ayar or {}))
+            elif yontem == "irm":
+                X, R = stft(p["karisim"]), stft(p["ref"])
+                M = np.abs(R) ** 2 / (np.abs(R) ** 2 + np.abs(X - R) ** 2 + 1e-12)
+                y, nd = istft(X * M, len(p["ref"])), (0, len(p["notalar"][p["hedef"]]))
             else:
                 y, nd = yeni_ayir(p, ayar)
             s0, s1 = sdr(p["karisim"], p["ref"]), sdr(y, p["ref"])
