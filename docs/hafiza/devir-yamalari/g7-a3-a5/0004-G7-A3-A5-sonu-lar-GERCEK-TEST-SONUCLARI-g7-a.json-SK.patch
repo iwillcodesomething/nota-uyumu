@@ -1,0 +1,113 @@
+From 6c531a6ffc1b7f777630eff722fd2a5cf9193546 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 06:31:48 +0000
+Subject: [PATCH 4/5] =?UTF-8?q?G7=20A3=E2=80=93A5:=20sonu=C3=A7lar=20(GERC?=
+ =?UTF-8?q?EK-TEST-SONUCLARI,=20g7-a.json),=20SKILLS=20kayd=C4=B1?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AnLSuMaQqq8MHc58tgAtZR
+---
+ docs/GERCEK-TEST-SONUCLARI.md | 25 +++++++++++++++++++++
+ docs/SKILLS.md                |  1 +
+ docs/olcumler/g7-a.json       | 41 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 67 insertions(+)
+ create mode 100644 docs/olcumler/g7-a.json
+
+diff --git a/docs/GERCEK-TEST-SONUCLARI.md b/docs/GERCEK-TEST-SONUCLARI.md
+index 29d4592..cf56da3 100644
+--- a/docs/GERCEK-TEST-SONUCLARI.md
++++ b/docs/GERCEK-TEST-SONUCLARI.md
+@@ -495,3 +495,28 @@ Değişmemesi gereken ölçütler (önce → sonra): ölçü yolu örtüşmesi e
+ - Kaynak ayrıştırması: alt ajan A'nın "tepe sahibi" kuralı (refineOnsets) açıkken hata yakalama %98,6, payla %98,8, haksız ceza en kötü %7,5 idi; kural kapatıldı.
+ - Kalan 26 Bas cezası: 8'inde Basic Pitch de komşu yarım sesi gösteriyor (şarkıcı gerçekten tiz/pes, hakem bunları doğru sayıyor), 1'inde kanıt zayıf, 17'si sınır penceresi dışında (vibrato, portamento, kısa nota, ≥ 100 c). Görüntü kayıttan türediği için repoya girmez; sayısal kanıt `OKTAV_TANI=1` ile üretilir.
+ - Süre (masaüstü JVM, bütün deneyler): Basic Pitch yalnız şüpheli notalarda çalışır; Bisiklet 128 not, 4–7 sn. Android'de süre sorun raporuna yazılır (`basic_pitch_ms`); S25+ ölçümü Ekrem'in cihaz testinde.
++
++## Görev 7 A3–A5: yerel hizalama, nota bilgili ayırma, tempo doğru verisi (03.12.2026)
++
++Sayıların kaynağı: `docs/olcumler/g7-a.json`. Önce: v3.0 (fe71d07), aynı önbellekler (`skor-g3j`, etkinlikler). Gerçek kayıt ölçümlerinin bir kısmı ana oturumun ölçüm sırası yüzünden yarıda kaldı; aşağıda hangisinin ölçüldüğü ayrıca yazılı.
++
++**A3, hizalama hatası kaynaklı sıçrama (hedef 0).** Beş sıçramanın her biri için başlangıç olasılıkları, kayıt zamanı–çeyrek düzleminde aday ve seçilen çapalar ve kroma benzerlik matrisi üstünde genel DTW yolu çizildi (`SicramaYerelGorselTest`, görseller yalnız `testdata-ozel/`). Kök nedenler: J'entends piyanolu 3→4'te ölçü başının çapası oktav sızıntısına, yanındaki çapa bir önceki notanın başlangıcına oturuyor; Alto-Bas 27→28'de 28. ölçü başının çapası 0,15–0,30 sn erken; Kızılcık Bas 17→18 ve 20→21'de ölçü sınırı aynı perdeli tutulan notanın içinde, kayıtta gözlenmiyor. J'entends piyanolu 73→74'te doğru başlangıçlarla ölçü başları uygulamanınkiyle 20 ms içinde aynı; oran ölçü başlarından 1,41 (hakemin doğru çizgi uydurması 1,32 veriyordu).
++
++Yöntem: sıçrayan iki ölçünün iki yanındaki güçlü çapalar (akor başlangıcı ya da ölçü başı, en çok 2 ölçü öte) arasında, yalnız orada, kısıtlı DTW: ardışık iki başlangıç arasındaki tempo iki çapanın ortalamasının 0,7–1,4 katı (`ScoreAligner.yerelYenidenHizala`). Genel hizalama değişmez; sıçrama kalkmazsa eski çapalar kalır.
++
++| Deneme | Hizalama hatası | Tek parti %95 / kaçırma | Karar |
++|---|---|---|---|
++| Önce | 5 | 150,3 ms / %1,27 | |
++| 1: kare düzeyinde kısıtlı DTW | 0 | 152,2 ms / %1,75 | geri alındı: gerçek değişimleri de siliyor (Bisiklet Bas 7→8 fermata) |
++| 2: aday tepeler, eski çapaya ödül | 2 | 162,0 ms / %1,74 | geri alındı: Kızılcık Soprano > 300 ms 3 → 8 |
++| 3: güçlü ve sızıntısız çapalar (tepe ≥ 0,75) zorunlu, 60 ms titreme payı | 4 | 150,3 ms / %1,27 | tutuldu |
++
++Deneme 3'te tutti: n 1407 → 1406, ortanca 20,6 → 20,3 ms, %95 226,9 → 226,5 ms, kaçırma %3,48 → %3,41. Kalkan sıçramalar: J'entends piyanolu 73→74 (hizalama), 39→40 (müzikal) ve Alto-Bas 85→86 (notada yok); bu kayıtta > 300 ms hata 14 → 13. Puanlama kayıtlarında (Bisiklet Bas, Kızılcıklar) yerel hizalama hiçbir sıçramada kabul edilmedi, çapalar aynı kaldı: puan, haksız ceza ve hata yakalama değişmez. Ölçü yolu örtüşmesi ve hizalama güveni ölçümü sırada.
++
++**ENGEL (A3):** 4 kaldı. J'entends piyanolu 3→4 ve Alto-Bas 27→28'de yanlış çapalar güçlü tepeli (0,84 ve 0,85); onları düşürmek başka notanın tepesini tanımayı, yani Görev 6'da geri alınan tepe sahibi kuralını gerektiriyor. Kızılcık Bas 17→18 ve 20→21'de ölçü başına 1–3 doğru başlangıç var; kısıtlı zincir sıçramayı kaldıracak kanıt bulamıyor.
++
++**A4, nota bilgili kaynak ayırma.** `NmfAyirma`: notadaki her (parti, perde) için harmonik tarak şablonu; etkinlik yalnız o partinin notalarının beklenen zamanının ±0,4 sn çevresinde (çarpımsal güncellemede sıfır sıfır kalır), KL ıraksaması, 30 yineleme, ünsüz ve gürültü için düz bir bileşen. Her notanın başlangıcı kendi bileşeninin en büyük artışı. İkinci inceltme (`ScoreAligner.nmfIncelt`): aynı anda başlayan partilerde düzeltmeler 80 ms içinde kümelenir, güçleri toplamı en büyük kümenin ortancası çapa olur (grup düşmez); tek partide o partinin kanıtı. Sentetik test: aynı perdeyi farklı zamanlarda söyleyen iki parti ayrı bulunuyor (±30 ms). Gerçek kayıtta tutti ölçümü ve süre (4 dk kayıt için JVM süresi, cihaz ölçeği) sırada: `NMF=1`.
++
++**A5, tempo doğru verisi.** Ölçüt `tempo_dogru_veri_eksik` (K-031): gereken = en çok 150, kısa kayıtta başlangıcı olan notaların %95'i. Bisiklet Bas'ın 55 eksik notası tek tek notayla karşılaştırıldı: 20'si bağ devamı (homr bağı okumuyor; kayıtta atak yok), 35'i başlangıcı olan nota. Aynı perdenin tekrarı için dördüncü yöntem eklendi: hece çukuru (perdenin harmoniklerinde enerji çukuru ve yüksek bantta ünsüz) ile spektral akının 30 ms içinde uyuşması (`scripts/hece_cukuru.py`). Doğrulama: doğru başlangıcı bilinen 117 aynı perdeli notada ortanca 0 ms, %95 88 ms, %88,9'u 50 ms içinde. Yeni doğru başlangıç: Bisiklet Bas 3, Kızılcık Bas 2 (etiketler `testdata-ozel/cikti-g7a/a5/yeni/`).
++
++**ENGEL (A5):** beklenen Bisiklet Bas 74/106 (gereken 101), Kızılcık Bas 132/410 (gereken 150). Kalan notalar legato hece tekrarları ve arka planlı kayıtta öbür partilerin örttüğü notalar; dört yöntemin hiçbiri tek aday vermiyor, görselden de karara bağlanamıyor (G5'te bu notaların çoğu zaten belirsiz kalmıştı).
+diff --git a/docs/SKILLS.md b/docs/SKILLS.md
+index 97f093d..2e2fffc 100644
+--- a/docs/SKILLS.md
++++ b/docs/SKILLS.md
+@@ -73,6 +73,7 @@ kayıtları `docs/skills-kayit/web.md` ve `docs/skills-kayit/android.md` dosyala
+ | kmp-libraries-expert | 01.12.2026 | JetBrains/klibs-io @ 90397b5 (okundu, kurulmadı) | 0 | — | Uygulanamaz: çekirdek ortak kodda üçüncü taraf KMP kitaplığı yok (yalnız Kotlin standart kitaplığı; `core/build.gradle.kts`). Kitaplık eklenirse kullanılacak |
+ | skill-creator | 01.12.2026 | anthropics/skills @ e4bb5d9 (kuruldu) | 0 | — | Uygulanamaz: bu görevde yeni skill yazılmıyor. Proje bilgisi PROGRESS.md ve docs/ içinde |
+ | plan-privacy-compliance | 01.12.2026 | kensaurus/skills @ 088aafc (kuruldu, "daha fazlasını ara" taramasından) | 2: (G1) web oynatıcıyı açanın IP adresi GitHub Pages kayıtlarına düşüyor, gizlilik metni bunu söylemiyordu; (G2) sorun raporunun içeriği | 1: G1 web gizlilik metnine eklendi; envanter ve plan `docs/GIZLILIK-PLANI.md` | G2 cihaz testinde bakılacak; G1'in KVKK açısından "yurt dışına aktarım" sayılıp sayılmadığı hukuki görüş ister (EKREM'İN KARARI GEREKİYOR'a eklendi) |
++| systematic-debugging, test-driven-development, verification-before-completion | 03.12.2026 | G7 A3–A5 (alt ajan 1) | 3: (1) A3'te kısıtlı DTW'nin ilk iki biçimi sıçramayı kaldırırken gerçek tempo değişimlerini de siliyordu; (2) hakemin 73→74 oranı (1,32) ölçü başı doğrularıyla 1,41 çıkıyor; (3) Bisiklet Bas'ın 55 eksik doğru başlangıcının 20'si bağ devamı (homr bağı okumuyor) | 3: kök neden görsellerle bulundu (`SicramaYerelGorselTest`), güçlü çapalar zorunlu yapıldı; YerelHizalamaTest, NmfAyirmaTest ve test_olcum_topla.py önce kırmızı görüldü; sentetik `:core:jvmTest` ve uyum kontrolü yeşil | A3 4 sıçrama ve A5 ENGEL; gerçek kayıt ölçümünün bir kısmı ana oturumun sırasında |
+ 
+ ## "Daha fazlasını ara" kaynakları (GOREV.md §5)
+ 
+diff --git a/docs/olcumler/g7-a.json b/docs/olcumler/g7-a.json
+new file mode 100644
+index 0000000..eb2d53a
+--- /dev/null
++++ b/docs/olcumler/g7-a.json
+@@ -0,0 +1,41 @@
++{
++ "aciklama": "Görev 7 A3–A5 (alt ajan 1). Önce: v3.0 (fe71d07), aynı önbellekler (skor-g3j, etkinlikler); yalnız sayılar ve dosya adları. Gerçek kayıt ölçümleri ana oturumun ölçüm sırası nedeniyle yarıda bırakıldı: A3 için TempoGercekTest ve kayıt analizi (SicramaYerelGorselTest, aynı KayitAnalizi.analiz) ölçüldü; GercekSesTest/HizalamaGuveni/GercekPuanTest ve A4 (NMF), A5 (yeni etiketler) ölçümü sırada.",
++ "once": {
++  "tempo_sicrama_hizalama_hatasi": 5,
++  "tempo_sicrama_muzikal": 12,
++  "tempo_sicrama_notada_yok": 3,
++  "tempo_tek": {"n": 1098, "ortanca_ms": 24.2, "p95_ms": 150.3, "kacirma_yuzde": 1.27},
++  "tempo_tutti": {"n": 1407, "ortanca_ms": 20.6, "p95_ms": 226.9, "kacirma_yuzde": 3.48},
++  "tempo_dogru": {"Bisiklet_Bass_yeni.wav": {"dogru": 71, "nota": 126}, "K_z_lc_klar_Bass_F_rat.mp3": {"dogru": 130, "nota": 410}}
++ },
++ "a3_denemeler": [
++  {"deneme": 1, "yontem": "güçlü çapalar arası kare düzeyinde kısıtlı DTW (eğim 0,7–1,4), her başlangıç grubuna en çok kanıtlı kare", "hizalama_hatasi": 0,
++   "yan_etki": "gerçek değişimler de silindi (Bisiklet Bas 7→8 fermata, Kızılcık Soprano 20→21); tek parti %95 150,3 → 152,2 ms, kaçırma %1,27 → %1,75", "karar": "geri alındı"},
++  {"deneme": 2, "yontem": "aday tepeler (±0,5 sn) arasında eğim kısıtlı zincir, eski çapa yerinde kalırsa ödül", "hizalama_hatasi": 2,
++   "yan_etki": "tek parti %95 150,3 → 162,0 ms, kaçırma %1,27 → %1,74; Kızılcık Soprano > 300 ms 3 → 8", "karar": "geri alındı"},
++  {"deneme": 3, "yontem": "deneme 2 + güçlü ve oktav sızıntısı olmayan çapalar (tepe ≥ 0,75) zorunlu + 60 ms başlangıç titremesi payı", "hizalama_hatasi": 4,
++   "tempo_tek": {"n": 1098, "ortanca_ms": 24.2, "p95_ms": 150.3, "kacirma_yuzde": 1.27},
++   "tempo_tutti": {"n": 1406, "ortanca_ms": 20.3, "p95_ms": 226.5, "kacirma_yuzde": 3.41},
++   "kalkan_sicramalar": {"hizalama": ["jentends_le_moulin.mp3 73→74"], "muzikal": ["jentends_le_moulin.mp3 39→40"], "notada_yok": ["J_etends_le_moulin_-_Alto_Bas.m4a 85→86"]},
++   "puan_kayitlari": "Bisiklet Bas ve Kızılcık (3 kayıt) içinde yerel hizalama hiçbir sıçramada kabul edilmedi: çapalar ve dolayısıyla puan, haksız ceza ve hata yakalama değişmez (ölçümle teyit sırada)",
++   "karar": "tutuldu (ScoreAligner.yerelHizalama = true); yol örtüşmesi ve hizalama güveni ölçümü sırada"}
++ ],
++ "a3_kalan": {
++  "jentends_le_moulin.mp3 3→4": "oktav sızıntısı çapası düşebiliyor ama yanındaki güçlü çapa (q6,5, tepe 0,84) bir önceki notanın başlangıcına oturmuş; onu düşürmek tepe sahibi kuralı gerektirir (yasak)",
++  "J_etends_le_moulin_-_Alto_Bas.m4a 27→28": "28. ölçü başının çapası (tepe 0,85) doğru başlangıçtan 0,15–0,30 sn erken; güçlü çapa korunuyor",
++  "K_z_lc_klar_Bass_F_rat.mp3 17→18": "18. ölçü sınırı aynı perdeli tutulan notanın içinde, kayıtta gözlenmiyor; doğru veri ölçü başına 1–3 nota",
++  "K_z_lc_klar_Bass_F_rat.mp3 20→21": "doğru veri ölçü başına 1 nota; kısıtlı zincir sıçramayı kaldıracak kanıt bulamıyor"
++ },
++ "a4": {
++  "yontem": "nota bilgili NMF (core/.../align/NmfAyirma.kt): (parti, perde) başına harmonik tarak şablonu, etkinlik notadaki zamanın ±0,4 sn çevresinde kısıtlı, KL çarpımsal güncelleme 30 yineleme, düz gürültü bileşeni; ikinci inceltme ScoreAligner.nmfIncelt (aynı anda başlayan partilerde güç ağırlıklı küme uzlaşması, tek partide o partinin kanıtı)",
++  "sentetik": "NmfAyirmaTest 2/2 (aynı perdeyi farklı zamanda söyleyen iki parti ayrı bulunuyor, ±30 ms)",
++  "gercek_olcum": "sırada (NMF=1)"
++ },
++ "a5": {
++  "olcut": "tempo_dogru_veri_eksik (G7-A5, K-031): gereken = min(150, ceil(0,95 × (nota − bağ devamı)))",
++  "bisiklet_bas": {"nota": 126, "bag_devami": 20, "gereken": 101, "dogru_once": 71, "yeni_dogru": 3, "beklenen_dogru": 74},
++  "kizilcik_bas": {"nota": 410, "gereken": 150, "dogru_once": 130, "yeni_dogru": 2, "beklenen_dogru": 132},
++  "hece_cukuru_dogrulama": {"aciklama": "aynı perdeli notalarda dördüncü yöntem (hece çukuru + spektral akı, 30 ms); doğru başlangıcı bilinen aynı perdeli notalarda", "bulunan": 117, "ortanca_ms": 0, "p95_ms": 88, "50ms_icinde_yuzde": 88.9},
++  "karar": "ENGEL: iki kayıtta da gereken sayıya ulaşılamıyor; kalan notalar legato hece tekrarları, dört yöntemin hiçbiri tek aday vermiyor"
++ }
++}
+-- 
+2.43.0
+

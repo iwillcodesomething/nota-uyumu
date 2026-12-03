@@ -4,8 +4,9 @@ Koro çalışma uygulaması (Android Compose + web TS/Vite + ortak Kotlin çekir
 
 ## Etkin görev
 
-- **v4.1 = EK2 + Görev 7 + Ek 1** (K-036): `docs/gorevler/GOREV-v4-EK2.md`, `docs/GOREV-7.md`, `docs/GOREV-7-EK1.md`.
-  EK2'nin **E1 → E2 → E3 → E4** maddeleri Görev 7'nin geri kalanından önce gelir.
+- **v4.1 = EK3 + EK2 + Görev 7 + Ek 1** (K-036, K-038): `docs/gorevler/GOREV-v4-EK3.md`, `docs/gorevler/GOREV-v4-EK2.md`,
+  `docs/GOREV-7.md`, `docs/GOREV-7-EK1.md`. E1, E2 bitti; E3, EK3 X2'nin parçası.
+- **Sıra:** X0 → X1 → X2 (E3 dahil) → X3 (dört partinin hepsi bölünebilir) → X4 → E4 (paralel olabilir), sonra Görev 7'nin kalanı.
 - Sürüm adları: önizleme `v4.1.0-deneme.N`, sürüm `v4.N`.
 - Durum: `PROGRESS.md` (DoD tablosu `scripts/durum_tablosu.py` üretir). Devir: `docs/hafiza/DEVIR.md`.
 

@@ -123,7 +123,11 @@ G6 = [
 V41 = [
     ("E1", "Alakasız dosyada çökme yok (M-E1)", "Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0", []),
     ("E2", "Tek parti algılama (M-E2)", "Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez", []),
-    ("E3", "Gürültüye dayanıklı puanlama (M-E3, R-3)", "Gürültü kırmızıya dönüşmez; R-2 bozulmaz", []),
+    ("X0", "Yanlış sonucu bildirme (EK3 X0)", "Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh", []),
+    ("X1", "Tek kayıt silme (EK3 X1)", "Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0", []),
+    ("X2", "Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2)", "Korist susarken puanlanan yabancı kare ≤ %1; yanında melodi haksız ≤ %5; hata yakalama gürültüde ≥ %98", []),
+    ("X3", "Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3)", "Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır", []),
+    ("X4", "Sesten çıkarma (EK3 X4; M-X4)", "Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98", []),
     ("E4", "Arka planda çalışma (M-E4, R-4)", "Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok", []),
     ("A1", "Arka planlı kayıt (T1)", "Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez",
      [("t1_haksiz_en_kotu", None), ("t1_degerlendirilemeyen_en_kotu", None), ("t1_bisiklet_haksiz", None)]),

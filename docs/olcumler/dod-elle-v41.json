@@ -1,12 +1,16 @@
 {
  "E1": "✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da",
  "E2": "kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17)",
- "E3": "başlamadı (E2'den sonra)",
- "E4": "başlamadı (E3'ten sonra)",
- "A1": "faktöriyel seçim 001 (kontur): Bas haksız %7,53, değ. yok %10,51 (dev, G7 Ek 1 §1); ENGEL adayı",
+ "E4": "başlamadı (X0/X1 ile paralel alt ajanda yürüyebilir)",
+ "A1": "faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038)",
  "B": "✓ B1–B4 kapandı (uyum_kontrol yeşil)",
- "C": "sürüyor: OMR belleği fp32 ile yeniden ölçülüyor (kuyruk #6–#11)",
- "K1": "✓ 8 kombinasyon + hakem satırı (g7-a-faktoriyel.json); kısa birim yakalaması kuyrukta (#12)",
- "K2": "sürüyor: külliyat birleşti; tam üretim ve dev ölçümü kuyrukta (#13, #14)",
- "H": "✓ docs/hafiza/ (8 belge, eski yollarda yönlendirme); DEVIR A.3 biçiminde; CLAUDE.md oturum protokolü; YASAKLI-YONTEMLER 20 kayıt; H7 testi geçti (SKILLS.md)"
+ "C": "✓ / gerekçeli ENGEL kabul (K-038): OMR 24 sayfa RSS artışı 2366 → 544 MB (hedef ≤ 300), yığın 1594 → 149 MB, doğruluk farkı 0 (8 eser); puan rengi tek kural, roller, ekran görüntüleri gerçek zincirden",
+ "K1": "✓ 8 kombinasyon + hakem satırı; kısa birim: haksız 11/14 → 4/13 ama yakalama F-c ile %53,6 (15/28; F-c kapalı 4/4) — ele alınacak",
+ "K2": "altyapı birleşti; tam üretim (kuyruk #13) başarısız, dev ölçümü (#14) geçersiz → yeniden koşulacak",
+ "H": "✓ docs/hafiza/ (8 belge, eski yollarda yönlendirme); DEVIR A.3 biçiminde; CLAUDE.md oturum protokolü; YASAKLI-YONTEMLER 20 kayıt; H7 testi geçti (SKILLS.md)",
+ "X0": "başlamadı (sıradaki iş)",
+ "X1": "başlamadı",
+ "X2": "başlamadı (E3'ü kapsar)",
+ "X3": "başlamadı (dört parti, K-038)",
+ "X4": "başlamadı"
 }
