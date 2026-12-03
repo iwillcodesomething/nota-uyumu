@@ -223,3 +223,19 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izni ve doğrudan "muaf tut" penceresi kullanılmaz.
 - **Gerekçe:** Play politikası bu izni yalnız belirli uygulama türlerine tanır; Dinle/Söyle önplan servisiyle, nota
   okuma WorkManager ve önplan bildirimiyle zaten korunur. Karar yalnız kullanıcının elinde kalır.
+
+## K-040 — X2 kapsamı netleşti: kişiye özgü ses imzası yok; "yanımda aynı partiyi söyleyen" kapsam dışı (Ekrem, 03.12.2026)
+
+- **Hedef (değişmedi):** koristin sesi dışındaki arka plan sesleri puanlanmaz: TV, konuşma, bağırma, müzik, başka melodi,
+  arkada başka partiler. M-X2.1 (≤ %1), M-X2.2, M-X2.3, M-X2.4 ve öbür X2 ölçütleri aynen kalır.
+- **Kapsam dışı:** "yanımda başka biri aynı partiyi söylüyor" senaryosu (sentetik `sus_ayni`). DoD'dan ve
+  `KulliyatX2Test` ölçütlerinden çıkarıldı. Gerekçe (Ekrem): korist o durumda kayıt almaz. Bu bir ölçüt gevşetmesi
+  değil, ürün kararıdır; öbür senaryoların hedefleri ve küme tanımları değişmedi.
+- **Eklenmeyecek:** kişiye özgü ses imzası (WeSpeaker CAM++/ResNet34 ve benzeri konuşmacı gömmeleri), tanıma kaydı,
+  kişi kaydı (enrollment). 25–28 MB model gelmez. YASAKLI-YONTEMLER Y-21.
+- **X2'de bundan sonra:** (1) SwiftF0 çekirdeğe alınır, KulliyatPuanTest ve KulliyatX2Test ile önce/sonra ölçülür.
+  (2) Hedef notaya bakmayan kare kapısı (Y-1 yasağı geçerli): SwiftF0 güveni, ses düzeyi/yakınlık, yüksek bant
+  harmonikliği, kısa ses elemesi (< 150 ms). Kapının attığı kare kırmızı olmaz, "değerlendirilemedi" olur (R-3).
+  (3) Arkadaki başka partiler için nota bilgili perde ayırma; Kızılcık Bas haksız ceza (%7,0) burada yeniden ölçülür.
+  (4) Üç yöntemle hedef tutmazsa gerekçeli ENGEL; ölçüt gevşetilmez.
+

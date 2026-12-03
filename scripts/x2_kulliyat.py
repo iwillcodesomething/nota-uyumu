@@ -8,18 +8,17 @@ mikrofonundan geçen yabancı sesler eklenir. Yabancı kaynaklar kulliyat_ses'in
 - konuşma: hece hecelik (0,12–0,28 sn) süzülen perde, ünlü formantları, ünsüz gürültüsü, cümle sonu düşüşü, duraklar;
 - TV: konuşma + müzik (eşlik sentezi) + bant sınırı (300–5000 Hz);
 - başka şarkıcı, farklı melodi: rastgele bir ton ve aralıkta, korist partisinin notalarından bağımsız ezgi; farklı tını;
-- aynı partiyi söyleyen ikinci şarkıcı: aynı notalar, ±60 ms zaman sapması, farklı tını, uzak;
+- (K-040 kapsam dışı) aynı partiyi söyleyen ikinci şarkıcı: kaynak yalnız rastgele sıra korunsun diye üretilir, yazılmaz;
 - bağırma: 1–3 kez 0,3–0,7 sn, korist düzeyinin +6…+12 dB üstünde.
 
 Yabancı kaynak koristten uzaktadır: aynı oda tepkisi (RT60) ama doğrudan/yankı oranı (DRR) korist ortamından
 6–12 dB düşük. Senaryolar (her parça, <parça>/ses/x2/):
 
-  sus_konusma, sus_tv, sus_sarkici, sus_ayni    korist hiç söylemiyor; yalnız yabancı ses + oda gürültüsü (M-X2.1)
+  sus_konusma, sus_tv, sus_sarkici             korist hiç söylemiyor; yalnız yabancı ses + oda gürültüsü (M-X2.1)
   melodi_0, melodi_5, melodi_10                 temiz korist + farklı melodi (SNR 0/5/10 dB) (M-X2.2)
   melodi_hatali_5, konusma_hatali_5             hatalı korist + yabancı ses (5 dB) (M-X2.4)
   bagirma, bagirma_hatali                       temiz/hatalı korist + bağırma (M-X2.3)
   konusma_5                                     temiz korist + konuşma (5 dB, TV/konuşma açıkken söyleme)
-  tanima                                        X2.2 "ses tanıma": aynı korist, aynı oda, 4 sn rahat ünlü (iki nota)
 
 Etiket: <parça>/ses/x2/x2.json: senaryo başına yabancı kaynak türü, düzeyi, yabancı sesin etkin olduğu aralıklar
 (bağırma aralıkları dahil). Ses dosyaları testdata-ozel altında kalır (commit edilmez).
@@ -37,7 +36,7 @@ import kulliyat_ses as ks  # noqa: E402
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VARSAYILAN = os.path.join(KOK, "testdata-ozel", "kulliyat")
-SURUM = 1
+SURUM = 2  # 2: sus_ayni ve tanima kaldırıldı (K-040); öbür senaryolar birebir aynı
 SR = ks.SR
 
 
@@ -163,21 +162,6 @@ def taban_gurultu(n, guc, snr_db, rng, sr=SR):
     return g * math.sqrt(guc / 10 ** (snr_db / 10) / (np.mean(g ** 2) + 1e-20))
 
 
-def tanima(et, ortam, ref, rnd, sr=SR):
-    """X2.2 ses tanıma adımı: koristin kendisi (etiketteki şarkıcı) partisinin ortanca perdesinde 4 sn rahat ünlü
-    söyler; aynı oda ve mikrofon. Düzey, koristin şarkıdaki etkin gücüne göre −3…+1 dB (tanıma adımında biraz farklı
-    yüksellikte söylenir)."""
-    sar = ks.Sarkici(**et["sarkici"])
-    perdeler = sorted(e["midi"] for e in et["notalar"]) or [60]
-    m = perdeler[len(perdeler) // 2]
-    notalar = [ks.SesNota(m, 0.3, 2.2, "a", rnd.gauss(0, 6)), ks.SesNota(m + rnd.choice([-2, 2, 3]), 2.4, 4.3, "o", rnd.gauss(0, 6))]
-    x = ks.sentezle(notalar, sar, sr, np.random.default_rng(sar.tohum + 5), 4.6)
-    y = ks._evrisim(x, ks.oda_tepkisi(ortam.rt60, sr, np.random.default_rng(rnd.randrange(1 << 30)), ortam.drr_db))
-    y = ks.gurultu_ekle(y, ortam.snr_db, np.random.default_rng(rnd.randrange(1 << 30)), sr)
-    y = ks.mikrofon(y, ortam, sr)
-    return y * math.sqrt(ref * 10 ** (rnd.uniform(-3, 1) / 10) / (ks._aktif_guc(y, sr) or 1e-12))
-
-
 def _parca(is_):
     d, kume = is_
     sd = os.path.join(d, "ses")
@@ -194,7 +178,7 @@ def _parca(is_):
     os.makedirs(xd, exist_ok=True)
     kaynak = {}
     for ad, fn in (("konusma", lambda: konusma(rnd, sure, sr=sr)), ("tv", lambda: tv(rnd, sure, sr)),
-                   ("sarkici", lambda: farkli_melodi(rnd, sure, sr)), ("ayni", lambda: ayni_parti(rnd, et, tini, sure, sr)),
+                   ("sarkici", lambda: farkli_melodi(rnd, sure, sr)), ("ayni", lambda: ayni_parti(rnd, et, tini, sure, sr)),  # "ayni": K-040, yazılmaz; rnd sırası için üretilir
                    ("bagirma", lambda: bagirma(rnd, sure, sr))):
         x, araliklar = fn()
         kaynak[ad] = (uzaktan(x, ortam, rnd, sr) if ad != "bagirma" else ks.mikrofon(x, ortam, sr), araliklar)
@@ -207,7 +191,7 @@ def _parca(is_):
         senaryolar[ad] = {"yabanci": tur, "snr_db": snr, "araliklar": araliklar, "korist": "yok" if ad.startswith("sus_") else ("hatali" if "hatali" in ad else "temiz")}
 
     # Korist susuyor: yabancı ses, koristin olağan düzeyinin 3 ya da 10 dB altında (yakın TV ve uzaktaki konuşma)
-    for ad, k, snr in (("sus_konusma", "konusma", 10.0), ("sus_tv", "tv", 3.0), ("sus_sarkici", "sarkici", 6.0), ("sus_ayni", "ayni", 6.0)):
+    for ad, k, snr in (("sus_konusma", "konusma", 10.0), ("sus_tv", "tv", 3.0), ("sus_sarkici", "sarkici", 6.0)):
         yaz(ad, karistir(gurultu, kaynak[k][0], snr, ref, sr), k, snr, kaynak[k][1])
     for snr in (0, 5, 10):
         yaz(f"melodi_{snr}", karistir(temiz, kaynak["sarkici"][0], float(snr), ref, sr), "sarkici", float(snr), kaynak["sarkici"][1])
@@ -217,7 +201,9 @@ def _parca(is_):
     b_snr = -rnd.uniform(6, 12)
     yaz("bagirma", karistir(temiz, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
     yaz("bagirma_hatali", karistir(hatali, kaynak["bagirma"][0], b_snr, ref, sr), "bagirma", round(b_snr, 2), kaynak["bagirma"][1])
-    ks.wav_yaz(os.path.join(xd, "tanima.wav"), tanima(et, ortam, ref, rnd, sr), sr)
+    for eski in ("sus_ayni.wav", "tanima.wav"):  # SURUM 1 kalıntısı (K-040)
+        if os.path.exists(os.path.join(xd, eski)):
+            os.remove(os.path.join(xd, eski))
     with open(os.path.join(xd, "x2.json"), "w", encoding="utf-8") as f:
         json.dump({"surum": SURUM, "parca": et["parca"], "kume": kume, "sr": sr, "senaryolar": senaryolar}, f, ensure_ascii=False)
     return et["parca"]

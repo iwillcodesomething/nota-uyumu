@@ -15,12 +15,16 @@ async function medyaIzle(page: Page) {
       Object.defineProperty(navigator, 'mediaSession', { configurable: true, get: () => sahte })
       if (typeof w.MediaMetadata === 'undefined') w.MediaMetadata = class { title: string; constructor(o: { title: string }) { this.title = o.title; Object.assign(this, o) } }
     }
-    const ms = navigator.mediaSession
-    const asil = ms.setActionHandler.bind(ms)
-    ms.setActionHandler = (ad: MediaSessionAction, f: MediaSessionActionHandler | null) => {
-      if (f) w.__nuMedya[ad] = f; else delete w.__nuMedya[ad]
-      try { asil(ad, f) } catch { /* bu tarayıcıda desteklenmiyor */ }
+    // WebKit'te platform nesnesinin örneğine atama kalıcı olmuyor (yardimci.ts'deki getUserMedia notu gibi): gerçek
+    // Media Session varsa işleyici prototipte sarılır, taklitte nesnenin kendisinde
+    const sar = (hedef: Record<string, any>) => {
+      const asil = hedef.setActionHandler as (this: unknown, ad: string, f: unknown) => void
+      Object.defineProperty(hedef, 'setActionHandler', { configurable: true, writable: true, value: function (this: unknown, ad: string, f: unknown) {
+        if (f) w.__nuMedya[ad] = f; else delete w.__nuMedya[ad]
+        try { asil.call(this, ad, f) } catch { /* bu tarayıcıda desteklenmiyor */ }
+      } })
     }
+    sar(typeof w.MediaSession === 'function' ? w.MediaSession.prototype : (navigator.mediaSession as unknown as Record<string, any>))
   })
 }
 

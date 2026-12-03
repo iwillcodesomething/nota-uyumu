@@ -22,7 +22,7 @@ import kotlin.math.abs
  * KulliyatPuanTest'inkiyle aynı (HedefliOlcer → OktavKarari → Scorer, varsayılan ayarlar).
  *
  * Ölçütler (METRIKLER M-X2.*):
- * - M-X2.1 (sus_*): korist hiç söylemiyorken, partinin söylenecek notası olan karelerden puana giren (ölçülmüş ve
+ * - M-X2.1 (sus_konusma, sus_tv, sus_sarkici; K-040: sus_ayni kapsam dışı): korist hiç söylemiyorken, partinin söylenecek notası olan karelerden puana giren (ölçülmüş ve
  *   güvenilir) karelerin oranı. Hedef ≤ %1. Ayrıca bu karelerin karar dalı (yol tablosu), kesintisiz yabancı dizinin
  *   uzunluğu (< 150 ms "kısa", değilse "uzun") ve nota düzeyinde: yabancı sesle puanlanmış nota oranı.
  * - M-X2.2 (melodi_0/5/10, konusma_5): temiz korist + yabancı ses; hatasız notada haksız ceza (değerlendirilen
@@ -78,6 +78,8 @@ class KulliyatX2Test {
                 if (!wav.exists()) continue
                 @Suppress("UNCHECKED_CAST") val araliklar = (sen["araliklar"] as List<List<Number>>).map { it[0].toDouble() to it[1].toDouble() }
                 val tur = sen["yabanci"] as String
+                // K-040: "yanımda aynı partiyi söyleyen" kapsam dışı (korist o durumda kayıt almaz); eski külliyatta durabilir
+                if (tur == "ayni") continue
                 when {
                     ad.startsWith("sus_") -> {
                         // M-X2.1: kare düzeyi; yalnız partinin söylenecek notası olan anlar (teşhis için yol ve dizi uzunluğu)

@@ -15,12 +15,12 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 |---|---|---|---|---|---|
 | E1 | Alakasız dosyada çökme yok (M-E1) | Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0 | — | ✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da | ✓ |
 | E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17) | açık |
-| X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | başlamadı (sıradaki iş) | açık |
-| X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | başlamadı | açık |
-| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Korist susarken puanlanan yabancı kare ≤ %1; yanında melodi haksız ≤ %5; hata yakalama gürültüde ≥ %98 | — | başlamadı (E3'ü kapsar) | açık |
-| X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | başlamadı (dört parti, K-038) | açık |
+| X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | ✓ birleşti (2e6eaff): 'Bu sonuç yanlış' düğmesi (yalnız hazırlayan), yerel hata paketi (hata.json, analiz.json; kayıt yalnız açık onayla), scripts/hata_paketi_ac.sh; web 4/4; Android HataPaketiTest beklemesi 459a867'de düzeltildi, CI'da doğrulanıyor | ✓ |
+| X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Açık: Android 'Eseri sil' en iyi sonuçları da siliyor | ✓ |
+| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Korist susarken puanlanan yabancı kare ≤ %1; yanında melodi haksız ≤ %5; hata yakalama gürültüde ≥ %98 | — | sürüyor: X2.1 teşhis ✓ (dev 93 parça: M-X2.1 %23,6 K-040 kapsamında, hedef ≤ %1); X2.2 kişisel ses imzası kapsam dışı (K-040, Y-21); X2.3 SwiftF0 seçildi (ham RPA temiz %96,5 / YIN %75,9), çekirdeğe aktarılıyor; sonra hedefe bakmayan kare kapısı ve nota bilgili parti ayırma | açık |
+| X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | sürüyor: (a) akordan alt parti ve (b) ortak nota alt ajanda; (c) X4'ü bekler | açık |
 | X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | başlamadı | açık |
-| E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | başlamadı (X0/X1 ile paralel alt ajanda yürüyebilir) | açık |
+| E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: birleşti (f501743) — Dinle kilit ekranı/bildirim, Söyle önplan servisi + parça parça kayıt, OMR WorkManager, web Media Session; Robolectric ArkaPlanTest ve cihaz senaryoları CI'da doğrulanacak; S25+ adımları CIHAZ-KONTROL E1–E11 | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
 | A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
 | A3 | Tempo (yerel hizalama) | Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ |
@@ -29,8 +29,8 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | B | Uyum borcu (B1–B4) | UYUM açık madde yok; uyum_kontrol yeşil | — | ✓ B1–B4 kapandı (uyum_kontrol yeşil) | ✓ |
 | C | Doğruluk ve güvenilirlik (§4 1–5) | OMR belleği 24 sayfada ≤ 300 MB artış; doğruluk farkı 0 | — | ✓ / gerekçeli ENGEL kabul (K-038): OMR 24 sayfa RSS artışı 2366 → 544 MB (hedef ≤ 300), yığın 1594 → 149 MB, doğruluk farkı 0 (8 eser); puan rengi tek kural, roller, ekran görüntüleri gerçek zincirden | ✓ |
 | K1 | Faktöriyel deney (Ek 1 §1) | 8 kombinasyon + hakem satırı; kısa birim ve neden kodları raporlu | — | ✓ 8 kombinasyon + hakem satırı; kısa birim: haksız 11/14 → 4/13 ama yakalama F-c ile %53,6 (15/28; F-c kapalı 4/4) — ele alınacak | ✓ |
-| K2 | Test külliyatı (Ek 1 §2) | Dev/test ayrımı; test kümesi kilometre taşı başına bir kez | — | altyapı birleşti; tam üretim (kuyruk #13) başarısız, dev ölçümü (#14) geçersiz → yeniden koşulacak | açık |
-| H | Hafıza sistemi | docs/hafiza/; DEVIR A.3 biçiminde; H7 testi geçti | — | ✓ docs/hafiza/ (8 belge, eski yollarda yönlendirme); DEVIR A.3 biçiminde; CLAUDE.md oturum protokolü; YASAKLI-YONTEMLER 20 kayıt; H7 testi geçti (SKILLS.md) | ✓ |
+| K2 | Test külliyatı (Ek 1 §2) | Dev/test ayrımı; test kümesi kilometre taşı başına bir kez | — | altyapı birleşti; #13 kök nedeni (_yazim, bemollü tonda natürel perde) 2af5acb'de düzeldi; tam üretim yeniden koştu (kuyruk #1, 13,1 dk) ve dev ölçümü tamamlandı (#2, 30,3 dk; eski #14'ün yerine). Test kümesi kilometre taşında bir kez | açık |
+| H | Hafıza sistemi | docs/hafiza/; DEVIR A.3 biçiminde; H7 testi geçti | — | ✓ docs/hafiza/ (8 belge, eski yollarda yönlendirme); DEVIR A.3 biçiminde; CLAUDE.md oturum protokolü; YASAKLI-YONTEMLER 21 kayıt; H7 testi geçti (SKILLS.md) | ✓ |
 | — | Gerileme | tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi | — | açık | açık |
 | — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise v4.N: imzalı APK + web + Türkçe sürüm notu | — | açık | açık |
 
@@ -44,9 +44,9 @@ mikrofonu). Ham sonuç `testdata-ozel/kulliyat/sonuc/dev/x2.json`. Her satırda 
 
 | X2 ölçütü | Hedef | Önce (deneme.271) | Değerlendirilemeyen |
 |---|---|---|---|
-| M-X2.1 korist susarken puanlanan yabancı kare (hepsi) | ≤ %1 | %35,0 (n=849 092 kare) | kare %0,1 |
-| – konuşma (−10 dB) / TV (−3 dB) | | %15,2 / %17,5 | |
-| – farklı melodi (−6 dB) / aynı parti ikinci şarkıcı (−6 dB) | | %38,0 / %69,5 | |
+| M-X2.1 korist susarken puanlanan yabancı kare (K-040: konuşma, TV, farklı melodi) | ≤ %1 | %23,6 (n=636 819 kare; aynı x2.json'dan, aynı parti çıkarılarak) | kare %0,1 (dört senaryonun toplamı; senaryo başına ayrı yazılmamıştı) |
+| – konuşma (−10 dB) / TV (−3 dB) / farklı melodi (−6 dB) | | %15,2 / %17,5 / %38,0 | |
+| – (kapsam dışı, K-040) aynı parti ikinci şarkıcı (−6 dB); eski toplam dördüyle %35,0 | | %69,5 | |
 | M-X2.2 yanında melodi, haksız ceza: 0 / 5 / 10 dB | ≤ %5 | %18,9 / %5,5 / %2,2 (temiz %0,5–0,7) | %26,4 / %16,4 / %8,9 (temiz %3,9) |
 | M-X2.2 konuşma 5 dB, haksız ceza | ≤ %5 | %3,3 | %17,5 |
 | M-X2.3 bağırmadan kırmızı | ≤ %1 | %11,2 (n=187) | %8,6 |
@@ -60,7 +60,7 @@ mikrofonu). Ham sonuç `testdata-ozel/kulliyat/sonuc/dev/x2.json`. Her satırda 
 | YIN'in yabancı sese kilitlenmesi (YIN_UZAK: hedefte ses yok, YIN'in yabancı perdesi koristin yanlış perdesi sayılıyor) | konuşma %59, TV %62, farklı melodi %62 | en büyük |
 | Hedefli aramanın yabancı sesin harmoniğini hedef bantta bulması (HEDEFLI_BULDU) | konuşma %22, TV %23, melodi %10, aynı parti %16 | ikinci |
 | Rastlantısal yakınlık: yabancı perde hedefin ±150 c'unda (YIN_KABUL) | konuşma %19, TV %16, melodi %28 | üçüncü |
-| Başka şarkıcı, aynı parti: perde koristinkiyle aynı (YIN_KABUL %82) | perdeyle ayrılamaz; yalnız ses imzası/yakınlıkla | aynı parti senaryosunun tamamı |
+| Başka şarkıcı, aynı parti: perde koristinkiyle aynı (YIN_KABUL %82) | kapsam dışı (K-040: korist o durumda kayıt almaz) | — |
 | Kısa sesler (< 150 ms dizi) | konuşmada 8157 kısa / 11 uzun dizi; TV 9566 / 43 | konuşma/TV'de baskın |
 | Uzun süreli konuşma/TV | uzun dizi az; ama dizilerin toplamı notaların %46–50'sini puanlatıyor | |
 | Kulaklık sızıntısı | sentetik kümede yok; saha paketleri (X0) gerekli | ölçülmedi |
@@ -75,7 +75,7 @@ sayılmaz (kırmızıya dönüşmez, R-5), ama hatası gizlenmez: M-X2.4 ve hata
 
 Soru: korist karelerinin %99'u kalacak eşikte, korist susarken yabancı karelerin kaçı "koristin" sayılıyor (hedef M-X2.1 ≤ %1)?
 
-| Kare ayırıcı | Konuşma | TV | Farklı melodi | Aynı parti |
+| Kare ayırıcı | Konuşma | TV | Farklı melodi | Aynı parti (K-040 kapsam dışı) |
 |---|---|---|---|---|
 | WeSpeaker CAM++ gömmesi, 0,5 sn / 1 sn pencere | %85 / %78 | %91 / %89 | %94 / %93 | %98 / %97 |
 | WeSpeaker ResNet34 gömmesi, 0,5 sn / 1 sn pencere | %62 / %33 | %81 / %60 | %93 / %87 | %97 / %95 |
@@ -85,12 +85,18 @@ Soru: korist karelerinin %99'u kalacak eşikte, korist susarken yabancı kareler
 Değerlendirilemedi oranı: bu keşifte kapı uygulanmadı; karar kapısı korist karelerinin %1'ini atacak biçimde kuruldu
 (korist tarafında %1 değerlendirilemez). Sonuç: hiçbiri tek başına hedefe yaklaşmıyor; en iyisi ResNet34 1 sn (konuşma %33).
 Sınır: sentetik yabancı sesler koristle aynı kaynak-süzgeç sentezleyicisinden geliyor; kimlik gömmesi burada gerçekte
-olduğundan kötü görünebilir. Karar gerçek kayıtla verilmeli (X2.5 saha kümesi). Betikler oturum karalamasında, commit edilmedi.
+olduğundan kötü görünebilir. **K-040:** kişiye özgü ses imzası eklenmez (Y-21); bu tablo yalnız kayıt içindir.
+Yeniden üretim (ölçüm = betik): `python3 -I scripts/x2_fizibilite_gomme.py testdata-ozel/kulliyat/dev <model.onnx> 15`
+(WeSpeaker modelleri `testdata-ozel/modeller/`, commit edilmez), `scripts/x2_fizibilite_duzey.py ... 30`,
+`scripts/x2_fizibilite_uzaklik.py ... 30` (ikisi 03.12'de yeniden koşuldu, aynı sayılar). Düzey ve uzaklık kapı
+bileşeni olarak K-040 (2)'de yeniden değerlendirilir.
 
 ## EK3 X2.3 perde çıkarıcı karşılaştırması (keşif; dev, 20 parça, 1244 nota, 03.12.2026)
 
 Doğru perde: nota içi (baştan 80 ms, sondan 40 ms atılır), yazılı perde + doğal sapma + kayma. YIN = PitchTracker'ın
 numpy eşi (46 ms pencere, güven > 0,75, medyan 5); SwiftF0 0.3.0 (MIT, 135 KB ONNX, 16 ms kare, güven ≥ 0,5).
+Yeniden üretim: `python3 -I scripts/x2_perde_karsilastir.py testdata-ozel/kulliyat/dev <swift_f0 paket dizini> 20`
+(paket: `pip download --no-deps swift-f0==0.3.0` tekerleğinin açılmış hali).
 "Ölçülemeyen kare" değerlendirilemedi oranıdır (RPA'da yanlış sayılır). Uygulama zincirindeki hedefli arama ve oktav
 kararı burada yok: bu ham perde izleyici karşılaştırmasıdır, puan değil.
 
@@ -176,10 +182,6 @@ Bütçe aşımları:
 - GitHub Actions artifact'ları bu oturumdan indirilemiyor (ağ politikası); CI çıktıları günlükten okunuyor.
 
 ## EKREM'İN KARARI GEREKİYOR
-
-- **X2 için gerçek kayıt (karar değil, istek; iş durmaz):** siz susarken arkada TV/konuşma, koroda yanınızdakinin
-  aynı partiyi söylediği 3–4 kısa kayıt ve bir "tanıma" kaydı (4 sn, kendi sesiniz). Sentetik kümede ses imzası
-  (WeSpeaker) yabancı sesi ayıramadı; gerçek seste sınamadan +25–28 MB model eklemeyeceğim.
 
 - (şu an yok) T11 kararı verildi (02.12.2026): şarkı sözü okuma deneysel kalır, uygulamaya bağlanmaz; doğruluk ≥ %95 olursa yeniden değerlendirilir.
 

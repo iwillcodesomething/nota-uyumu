@@ -84,7 +84,7 @@ Gerçek kullanımdaki hataları ölçüme çevirebilmek için:
   - başka şarkıcılar (koro çalışmasında yan yana söyleyenler),
   - kendi kulaklık sızıntısı.
 
-### X2.2 Koristin ses imzası (kişisel ses etkinliği)
+### X2.2 Koristin ses imzası (kişisel ses etkinliği) — K-040: kişiye özgü ses imzası, tanıma kaydı ve enrollment yok; yerine hedefe bakmayan kare kapısı (K-040 madde 2)
 - Her oturumun başında, ya da ilk kullanımda bir kez, **3–5 saniyelik "ses tanıma"** adımı: korist rahat bir ünlü söyler. Bundan bir ses imzası çıkarılır:
   - tını (MFCC ya da spektral zarf),
   - perde aralığı,
@@ -115,7 +115,7 @@ Gürültü azaltma adayları (RNNoise, DeepFilterNet, WebRTC, platform efektleri
 
 ### X2.5 Yeni test külliyatı
 - EK2 E3.6'daki külliyata şunları ekle:
-  - **sürekli yabancı ses** (konuşma, TV, başka bir şarkıcının farklı bir melodisi, aynı partiyi söyleyen ikinci bir şarkıcı),
+  - **sürekli yabancı ses** (konuşma, TV, başka bir şarkıcının farklı bir melodisi; ~~aynı partiyi söyleyen ikinci bir şarkıcı~~ K-040 ile kapsam dışı),
   - **yakın ve uzak mikrofon benzetimi** (oda yankısı: telifsiz, sentetik oda tepkileri).
 - Sentetik "ikinci şarkıcı" farklı tınıyla sentezlenir.
 - Gerçek hata paketleri (X0) ayrı bir "saha" kümesi olarak raporlanır.
@@ -124,7 +124,7 @@ Gürültü azaltma adayları (RNNoise, DeepFilterNet, WebRTC, platform efektleri
 
 | Kimlik | Ölçüt | Hedef |
 |---|---|---|
-| M-X2.1 | Korist susarken, yabancı sesin (konuşma/TV/başka şarkıcı) puanlanan kare oranı | ≤ %1 |
+| M-X2.1 | Korist susarken, yabancı sesin (konuşma/TV/başka şarkıcı) puanlanan kare oranı (K-040: aynı partiyi söyleyen ikinci şarkıcı kapsam dışı) | ≤ %1 |
 | M-X2.2 | Korist söylerken yanında başka bir melodi (SNR 0–10 dB): doğru söylenen notada haksız ceza | ≤ %5 |
 | M-X2.3 | Tek bir bağırma yüzünden kırmızı nota | ≤ %1 |
 | M-X2.4 | Hata yakalama (gürültülü kümede gerçek hatalar) | ≥ %98; temizde ≥ %99 korunur |
