@@ -51,7 +51,7 @@
     <string name="sorun_bildir">Sorun bildir</string>
     <string name="eser_hazirla">Eser hazırla</string>
     <string name="eser_hazirla_aciklama">Şef ya da hazırlayan kişi için. Sırayla PDF ya da fotoğraf seç, çalışma sesini seç, notaları kontrol et, Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.</string>
-    <string name="gizlilik_notu">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider.</string>
+    <string name="gizlilik_notu">Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider. Ekran kilitliyken kayıt sürerse bildirimde \"Kayıt yapılıyor\" yazar; \"Kaydı durdur\" ile her an durdurabilirsin.</string>
 
     <!-- Eser ekranı -->
     <string name="mikrofon_izni_soyle">Söylemek için mikrofon izni gerekiyor. Söyle\'ye yeniden bas ve izin ver.</string>

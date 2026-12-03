@@ -87,6 +87,7 @@ fun AyarlarScreen(vm: AppViewModel) {
             GruptanAcmaYardimi()
             YardimBaglantisi(vm) // GOREV-6 D4: kurulum ve güncelleme rehberi
             if (vm.korist.hazirlayan) HelpCard()
+            ArkaPlanYardimi() // EK2 E4: Samsung pil yardımı
             SectionLabel(stringResource(R.string.ayar_gizlilik))
             PrivacyNote()
             SectionLabel(stringResource(R.string.ayar_hakkinda))

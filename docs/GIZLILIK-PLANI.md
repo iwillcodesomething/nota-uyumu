@@ -2,7 +2,7 @@
 
 > plan-privacy-compliance skill'iyle hazırlandı (01.12.2026). Bu bir hukuk görüşü değildir; envanter koddan çıkarıldı, gizlilik metniyle karşılaştırıldı. Belirsiz kalan noktalar "Hukuki görüş gerekebilir" diye işaretli.
 
-Uygulamanın gizlilik metni (Android `gizlilik_notu`, web `M.genel.gizlilik`): "Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider."
+Uygulamanın gizlilik metni (Android `gizlilik_notu`, web `M.genel.gizlilik`): "Kaydın telefonundan çıkmaz. Söylediğin yalnız bu telefonda değerlendirilir. Dışarıya yalnız senin paylaştığın sonuç kartı ve paketler gider." Android'e EK2 E4 ile eklenen cümle: "Ekran kilitliyken kayıt sürerse bildirimde \"Kayıt yapılıyor\" yazar; \"Kaydı durdur\" ile her an durdurabilirsin." Web'e: "Sekme arka plana geçince ya da ekran kilitlenince kayıt durur; mikrofon arka planda açık kalmaz."
 
 ## 1. Veri envanteri (koddan)
 

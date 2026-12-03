@@ -114,7 +114,9 @@ fun PieceScreen(vm: AppViewModel) {
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
     vm.partiKaydiSorusu?.let { PartiKaydiSorusuDialog(vm, it) }
 
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+    // EK2 E4: mikrofonla birlikte bildirim izni de istenir (Android 13+); "Kayıt yapılıyor" bildirimi ve "Kaydı durdur" görünsün
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { sonuc ->
+        val ok = sonuc[Manifest.permission.RECORD_AUDIO] == true
         if (ok) vm.startSession(Mode.SING) else vm.message = context.getString(mikrofonReddiMetni(context)) // GOREV-6 D5
     }
     val micPermissionLatency = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -126,7 +128,7 @@ fun PieceScreen(vm: AppViewModel) {
     }
     fun sing() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startSession(Mode.SING)
-        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        else micPermission.launch(if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(Manifest.permission.RECORD_AUDIO))
     }
 
     Column(Modifier.fillMaxSize()) {

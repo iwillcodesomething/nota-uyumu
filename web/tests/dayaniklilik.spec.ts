@@ -1,7 +1,7 @@
 // GOREV-6 D5: yedi hata senaryosu (web). Her birinde anlaşılır bir Türkçe ileti çıkar ve uygulama ayakta kalır
 // (ardından geçerli bir paket açılıp çalınabilir). Ayrıca v2.x verisinin v3'e taşınması.
 import { expect, test, type Page } from '@playwright/test'
-import { soyle, testNotasi, testPaketi } from './yardimci'
+import { sahteMikrofon, soyle, testNotasi, testPaketi } from './yardimci'
 
 async function paketiSec(page: Page, ad: string, veri: Buffer) {
   await page.locator('#paket-sec').setInputFiles({ name: ad, mimeType: '', buffer: veri })
@@ -154,6 +154,7 @@ test('6. kulaklık çıkarılınca çalma durur, ne olduğu yazar; takılınca d
 })
 
 test('7. arama gelince (ses bağlamı dışarıdan durdu) ve uygulamadan çıkınca çalışma durur', async ({ page }) => {
+  await sahteMikrofon(page, 0)
   await page.goto('./')
   await paketiSec(page, 'T.notauyumu', testPaketi())
   await page.getByRole('button', { name: 'Dinle', exact: true }).click()
@@ -162,13 +163,23 @@ test('7. arama gelince (ses bağlamı dışarıdan durdu) ve uygulamadan çıkı
   await page.evaluate(() => (window as unknown as { __nuSesBaglami: AudioContext }).__nuSesBaglami.suspend())
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
   await expect(page.locator('#bildirim')).toContainText('Arama ya da başka bir uygulama sesi aldığı için çalışma durdu')
-  // Uygulamadan çıkma (arama ekranı öne geçti)
-  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
-  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
-  await page.evaluate(() => {
+  // Uygulamadan çıkma (arama ekranı öne geçti). EK2 E4: Dinle arka planda (kilit ekranı denetimleriyle) sürer,
+  // Söyle durur (tarayıcıda arka planda mikrofon yok)
+  const gizle = () => page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
     document.dispatchEvent(new Event('visibilitychange'))
   })
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await gizle()
+  await page.waitForTimeout(500)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }) })
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+  await soyle(page, 'esliksiz')
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await gizle()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
   await expect(page.locator('#bildirim')).toContainText('Uygulamadan çıkıldığı için çalışma durdu')
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }) })

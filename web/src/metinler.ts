@@ -89,7 +89,7 @@ export const M = {
     anaEkranSonra: 'Bir kez açtıktan sonra internet olmadan da çalışır.',
     anaEkranaEkle: 'Ana ekrana ekle',
     anaEkranaEkleNot: 'Ana ekrandan açınca internet olmadan da çalışır.',
-    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır. Bu sayfa GitHub\'da barınıyor: sayfayı açtığında GitHub bağlantı bilgilerini (IP adresi gibi) kendi kayıtlarında tutar. Söylediğin ve kayıtların GitHub\'a gitmez.',
+    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır. Bu sayfa GitHub\'da barınıyor: sayfayı açtığında GitHub bağlantı bilgilerini (IP adresi gibi) kendi kayıtlarında tutar. Söylediğin ve kayıtların GitHub\'a gitmez. Sekme arka plana geçince ya da ekran kilitlenince kayıt durur; mikrofon arka planda açık kalmaz.',
     acikKaynak: 'Açık kaynak, GNU AGPL-3.0.',
     kaynakKodu: 'Kaynak kodu',
     lisanslar: 'lisanslar',
@@ -206,6 +206,10 @@ export const M = {
     simdiDegil: 'Şimdi değil',
   },
   /** GOREV-6 D5: çalışma sırasında dışarıdan gelen kesintiler. */
+  // EK2 E4: platform sınırı (docs/PLATFORM-SINIRLARI.md): iOS'ta tarayıcı arka planda mikrofonu kapatır
+  arkaPlan: {
+    iosEkranAcik: "iPhone'da kayıt sırasında ekranı açık tut. Ekran kilitlenirse ya da başka uygulamaya geçersen kayıt durur.",
+  },
   kesinti: {
     kulaklik: "Kulaklık çıkınca çalma durdu. Kulaklığı takıp yeniden başlat ya da Eşliksiz söyle'yi seç.",
     arama: 'Arama ya da başka bir uygulama sesi aldığı için çalışma durdu. Yeniden başlatabilirsin.',

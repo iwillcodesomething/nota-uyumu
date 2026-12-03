@@ -10,6 +10,7 @@ import { M, olcuAraligi } from './metinler'
 import { onayGeriAl, onayIste, onayVar, type OnayEki } from './onay'
 import { bekleyenCokme, cokmeSoruldu, gunlukSatirlari } from './hata'
 import { kesintiIzle } from './kesinti'
+import { iosNotuGosterilsinMi, medyaOturumuKur } from './medya-oturumu'
 import { lisanslarGoster } from './lisanslar'
 import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
 
@@ -751,6 +752,32 @@ async function esnetilmis(id: string, kayit: AudioBuffer, tempo: number): Promis
   return b
 }
 
+/**
+ * EK2 E4: Dinle'nin kilit ekranı denetimleri. Duraklat/oynat ses bağlamını durdurur/sürdürür; bir ölçü geri/ileri
+ * Dinle'yi o ölçüden yeniden başlatır (aralığın sonu korunur). [bitirAl] oturumu bitmiş sayar (true: alındı).
+ */
+function dinleDenetimleri(s: Secim, partiAdi: string, o: Oturum, c: AudioContext, olculer: Array<[number, number, string, boolean?]>,
+  duraklatildi: (d: boolean) => void, bitirAl: () => boolean, durdur: () => void): () => void {
+  let durdu = false
+  const birak = medyaOturumuKur(s.eser.baslik, partiAdi, {
+    oynat: () => { durdu = false; duraklatildi(false); void c.resume() },
+    duraklat: () => { durdu = true; duraklatildi(true); void c.suspend() },
+    olcuAtla: (fark) => {
+      if (!bitirAl()) return
+      const t = o.eserZamani()
+      const simdiki = Math.max(s.ilk, olculer.findIndex(([b, e]) => t >= b && t < e) + 1)
+      const ilk = Math.min(Math.max(1, simdiki + fark), s.ozet.olculer.length)
+      kapat()
+      o.durdur(); oturum = null
+      secim = { ...s, ilk, son: Math.max(ilk, s.son) }
+      void calis(true)
+    },
+    durdur,
+  })
+  function kapat() { birak(); if (durdu) { durdu = false; duraklatildi(false); void c.resume() } }
+  return kapat
+}
+
 async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) {
   if (!(await onayli())) return
   const s = secim!
@@ -843,7 +870,8 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     <div class="ilerleme"><div id="ilerleme"></div></div>
     <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? M.calisma.durdur : M.calisma.bitir}</button></div></div>
   `)
-  on('#geri', 'click', () => { yeni.durdur(); oturum = null; void eserEkrani() })
+  let medyaBirak = () => {} // EK2 E4: kilit ekranı denetimleri (yalnız Dinle)
+  on('#geri', 'click', () => { medyaBirak(); yeni.durdur(); oturum = null; void eserEkrani() })
   on('#bitir', 'click', () => bitir(true))
   try {
     await yeni.baslat()
@@ -856,13 +884,22 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     return eserEkrani()
   }
   // GOREV-6 D5: kulaklık çıkması, arama ya da başka uygulamanın sesi, uygulamadan çıkma: çalışma durur, ne olduğu yazar
-  const kesintiBirak = kesintiIzle(await sesHazirla(), { kulaklikIzlensin: dinle || yol === 'kulaklik' }, (n) => {
+  // EK2 E4: Dinle kilit ekranında ve başka uygulamadayken sürer (gizlenme kesinti değil); Söyle eskisi gibi durur
+  const sesBaglami = await sesHazirla()
+  let medyaDuraklatildi = false
+  const kesintiBirak = kesintiIzle(sesBaglami, { kulaklikIzlensin: dinle || yol === 'kulaklik', gizlenmeIzlensin: !dinle, duraklatildi: () => medyaDuraklatildi }, (n) => {
     if (bitirildi || oturum !== yeni) return
     bitirildi = true
+    medyaBirak()
     yeni.durdur(); oturum = null
     bildir(n === 'kulaklik' ? M.kesinti.kulaklik : n === 'arama' ? M.kesinti.arama : M.kesinti.gizlendi)
     void eserEkrani()
   })
+  if (dinle) medyaBirak = dinleDenetimleri(s, partiAdi, yeni, sesBaglami, olculer, (d) => { medyaDuraklatildi = d }, () => {
+    if (bitirildi) return false
+    bitirildi = true; kesintiBirak(); return true
+  }, () => bitir(true))
+  else if (iosNotuGosterilsinMi()) bildir(M.arkaPlan.iosEkranAcik) // iOS: tarayıcıda arka planda mikrofon yok
   ;(window as unknown as { __nuTestBasladi?: (b: unknown) => void }).__nuTestBasladi?.({
     t0: yeni.baslangicZamani, kayma: calisma.oynatmaKaymasi, notalar: Array.from(notalar), dinle,
     esliksizSessizlik: esliksiz ? calisma.esliksizSessizlik : null,
@@ -911,6 +948,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     if (bitirildi) return
     bitirildi = true
     kesintiBirak()
+    medyaBirak()
     const son = yeni.eserZamani()
     yeni.durdur(); oturum = null
     if (dinle) return void eserEkrani()
