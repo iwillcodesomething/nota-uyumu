@@ -26,7 +26,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | — | Gerileme | tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi | — | ✓ tam_olcum.sh: tek gerileme tempo_tutti_medyan 12,6 → 20,6 ms, nedeni veri genişlemesi (A 56b6d89 çapraz doğrulama, n 920 → 1416), gerileme-kabul.json'da; A'nın tepe sahibi kuralının hata yakalama gerilemesi kabul edilmedi, kural kapatıldı | ✓ |
 | — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise 3.0.0: imzalı APK + web + Türkçe sürüm notu | — | ✓ 3.0.0: D1–D6 ✓, T1/T2/T7/T9 gerekçeli ENGEL; ENGEL'in koriste görünen etkisi üründe ("puan yol göstericidir" notu) | ✓ |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i d6b976a (2026-12-02)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 <!-- DOD-SON -->
 
 ## İş dağılımı (§3)
