@@ -56,6 +56,11 @@ data class ScoringSettings(
     val minEvaluated: Double = 0.6,
     /** Nota düzeyinde karar (medyan sapma); false: eski kare oranı yöntemi. */
     val notaDuzeyinde: Boolean = true,
+    /**
+     * Görev 7 A1/A2: merkez perde kararlı bölgeden (plato), vibratoya dayanıklı uydurmayla; portamento rampası atılır.
+     * Plato yoksa ya da ölçer belirsizse birim değerlendirilemedi sayılır (asla "doğru" değil). false: Görev 4 merkezi.
+     */
+    val platoMerkez: Boolean = true,
 ) {
     companion object {
         /**
@@ -99,6 +104,8 @@ data class NoteResult(
     val medyanSapma: Double? = null,
     /** true: notanın ölçüsü kayda tam oturmadı (hizalama güveni düşük, GOREV-3-EK §2.1); puana katılmaz, gri. */
     val hizalamaGuvensiz: Boolean = false,
+    /** Görev 7 A1: birim plato kuralına girecek kadar ölçüm içermiyordu (< 3); merkez eski ortanca yöntemiyle. */
+    val kisaBirim: Boolean = false,
     /** Birlikte puanlanan nota grubunun kimliği (bağ, legato zinciri, melizma; Görev 4 A); -1: nota kendi başına. */
     val grup: Int = -1,
 )
@@ -143,6 +150,15 @@ object Scorer {
     const val GECIS_CENT = 50.0
     /** Merkez hesabında aykırı sayılan sapma (ortancadan, cent). */
     const val AYKIRI_CENT = 100.0
+    /** Görev 7 A1: plato eğimi (c/sn), en kısa plato (sn), vibrato genliği, rampa sınırı ve belirsizlik eşikleri (cent). */
+    const val PLATO_EGIM = 400.0
+    const val PLATO_SN = 0.08
+    /** Kayan ortanca yarı penceresi (sn): 5 Hz'lik vibratonun bir periyodunu kapsar, eğim vibratoyla kırılmaz. */
+    const val PLATO_PENCERE = 0.1
+    const val VIBRATO_CENT = 30.0
+    const val RAMPA_CENT = 25.0
+    const val BELIRSIZ_STD = 45.0
+    const val BELIRSIZ_FARK = 25.0
     /** Kırmızı eşiğinde kayan nokta payı (cent): 80,0 c'lik sapma 79,99999 hesaplansa da kırmızıdır. */
     const val ESIK_PAYI = 1e-6
 
@@ -289,14 +305,19 @@ object Scorer {
                 val dt = (window.last().timeSec - window.first().timeSec) / (window.size - 1)
                 if (sapmalar.size * dt < s.enAzSesliSn) { tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo) }; continue }
             }
-            val merkez = merkezPerde(sapmalar.map { it.second }, s)
+            val kisa = s.notaDuzeyinde && s.platoMerkez && sapmalar.filter { abs(it.second - (sapmalar.map { q -> q.second }.sorted().getOrNull(sapmalar.size / 2) ?: 0.0)) <= AYKIRI_CENT }.size < 3
+            val merkez = if (s.notaDuzeyinde && s.platoMerkez) {
+                val pm = platoMerkezi(sapmalar)
+                if (pm == null) { tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo) }; continue }
+                pm
+            } else merkezPerde(sapmalar.map { it.second }, s)
             val acc = if (s.notaDuzeyinde) notaPuani(merkez, sapmalar.size, window.size - atlanan, s)
                 else hits.toDouble() / maxOf(voiced.toDouble(), s.minVoiced * window.size, 1.0)
             val mean = if (voiced > 0) signed / voiced else null
             allSigned += signed; allSignedN += voiced
             totalWindow += window.size; totalVoiced += voiced
             weighted += acc * sure; totalWeight += sure
-            tumNotalar.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size, medyanSapma = merkez, grup = grupNo) }
+            tumNotalar.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size, medyanSapma = merkez, grup = grupNo, kisaBirim = kisa) }
         }
 
         val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
@@ -337,6 +358,100 @@ object Scorer {
         val k = tutulan.size / 10
         val orta = tutulan.subList(k, tutulan.size - k)
         return orta.average()
+    }
+
+    /**
+     * Görev 7 A1/A2: birimin merkez perdesi (cent) ya da güvenle bulunamıyorsa null (değerlendirilemedi).
+     *  1. Aykırı ölçümler (ortancadan [AYKIRI_CENT] uzak; ölçerin kısa oktav/harmonik sıçramaları) atılır.
+     *  2. Portamento: baştaki ve sondaki, ortanca seviyeye tek yönde (monoton) yaklaşan rampa atılır.
+     *  3. Plato: ±[PLATO_PENCERE] kayan ortancanın eğimi [PLATO_EGIM] c/sn altında kalan en uzun bölge; en az [PLATO_SN]
+ *     (kısa birimde sesli kısmın %60'ı).
+     *  4. Merkez: platoya 4–8 Hz sinüs (vibrato) en küçük karelerle uydurulur; genlik > [VIBRATO_CENT] ise merkez
+     *     uydurulan ortalama, değilse %20 kırpılmış ortalama.
+     *  5. Asimetrik güvenlik: uydurma artığının standart sapması > [BELIRSIZ_STD] ya da iki tahmin (uydurma ve plato
+     *     ortancası) [BELIRSIZ_FARK]'tan fazla ayrışıyorsa birim değerlendirilemedi; belirsiz birim asla "doğru" sayılmaz.
+     */
+    /** Tanı: değerlendirilemedi nedenleri [az ölçüm, plato yok, artık büyük, tahminler ayrışık]. */
+    val platoNedenleri = IntArray(4)
+
+    fun platoMerkezi(olcumler: List<Pair<Double, Double>>): Double? {
+        // Üçten az ölçümlü çok kısa birim: plato aranamaz; Görev 4 merkezi (ortanca) kullanılır, önceki davranış
+        if (olcumler.size < 3) { platoNedenleri[0]++; return olcumler.map { it.second }.sorted().getOrNull(olcumler.size / 2) }
+        val ort0 = olcumler.map { it.second }.sorted()[olcumler.size / 2]
+        var v = olcumler.filter { abs(it.second - ort0) <= AYKIRI_CENT }
+        if (v.size < 3) { platoNedenleri[0]++; return v.map { it.second }.sorted().getOrNull(v.size / 2) ?: ort0 }
+        // 2. Portamento rampaları
+        val seviye = v.map { it.second }.sorted()[v.size / 2]
+        fun rampa(l: List<Pair<Double, Double>>): Int {
+            var i = 0
+            while (i + 1 < l.size && abs(l[i].second - seviye) > RAMPA_CENT &&
+                (l[i + 1].second - l[i].second) * (seviye - l[i].second) > 0) i++
+            return if (i > 0 && abs(l[i].second - seviye) <= RAMPA_CENT) i else if (i == 0) 0 else i
+        }
+        val bas = rampa(v); val son = rampa(v.asReversed())
+        if (bas + son < v.size - 2) v = v.subList(bas, v.size - son)
+        // 3. Plato: kayan ortanca (±50 ms) ve eğimi
+        val t = v.map { it.first }; val c = v.map { it.second }
+        val kayan = DoubleArray(v.size) { i ->
+            val w = c.indices.filter { abs(t[it] - t[i]) <= PLATO_PENCERE }.map { c[it] }.sorted(); w[w.size / 2]
+        }
+        var enBas = 0; var enSon = -1; var enUzun = -1.0; var a = 0
+        for (i in 1..v.size) {
+            val kirildi = i == v.size || abs(kayan[i] - kayan[i - 1]) / (t[i] - t[i - 1]).coerceAtLeast(1e-3) > PLATO_EGIM
+            if (kirildi) {
+                val uzun = t[i - 1] - t[a]
+                if (uzun > enUzun) { enUzun = uzun; enBas = a; enSon = i - 1 }
+                a = i
+            }
+        }
+        // Kısa birimde sesli kısım 80 ms'den kısa olabilir: plato o zaman sesli kısmın en az %60'ı olmalı
+        val gereken = minOf(PLATO_SN, 0.6 * (t.last() - t.first()))
+        if (enSon < 0 || t[enSon] - t[enBas] < gereken || enSon - enBas + 1 < 3) { platoNedenleri[1]++; return null }
+        val pt = t.subList(enBas, enSon + 1); val pc = c.subList(enBas, enSon + 1)
+        // 4. Vibrato uydurma (4–8 Hz)
+        val n = pc.size; val ortalama = pc.average()
+        var enIyi: Triple<Double, Double, Double>? = null // (artık, genlik, merkez)
+        if (pt.last() - pt.first() >= 0.2) {
+            var f = 4.0
+            while (f <= 8.0001) {
+                // c ≈ m + a sin + b cos: 3×3 normal denklemler
+                var s1 = 0.0; var ss = 0.0; var sc = 0.0; var sss = 0.0; var scc = 0.0; var ssc = 0.0; var y = 0.0; var ys = 0.0; var yc = 0.0
+                for (k in 0 until n) {
+                    val w = 2 * kotlin.math.PI * f * pt[k]; val si = kotlin.math.sin(w); val co = kotlin.math.cos(w)
+                    s1 += 1.0; ss += si; sc += co; sss += si * si; scc += co * co; ssc += si * co; y += pc[k]; ys += pc[k] * si; yc += pc[k] * co
+                }
+                val m = arrayOf(doubleArrayOf(s1, ss, sc, y), doubleArrayOf(ss, sss, ssc, ys), doubleArrayOf(sc, ssc, scc, yc))
+                val cozum = coz3(m)
+                if (cozum != null) {
+                    val (mm, aa, bb) = cozum
+                    var art = 0.0
+                    for (k in 0 until n) { val w = 2 * kotlin.math.PI * f * pt[k]; val e = pc[k] - (mm + aa * kotlin.math.sin(w) + bb * kotlin.math.cos(w)); art += e * e }
+                    if (enIyi == null || art < enIyi.first) enIyi = Triple(art, kotlin.math.sqrt(aa * aa + bb * bb), mm)
+                }
+                f += 0.25
+            }
+        }
+        val sirali = pc.sorted(); val kirp = (n * 0.2).toInt()
+        val kirpik = sirali.subList(kirp, n - kirp).ifEmpty { sirali }.average()
+        val vibrato = enIyi != null && enIyi.second > VIBRATO_CENT
+        val merkez = if (vibrato) enIyi!!.third else kirpik
+        // 5. Asimetrik güvenlik
+        val artikStd = if (vibrato) kotlin.math.sqrt(enIyi!!.first / n) else kotlin.math.sqrt(pc.sumOf { (it - ortalama) * (it - ortalama) } / n)
+        val ortanca = sirali[n / 2]
+        if (artikStd > BELIRSIZ_STD) { platoNedenleri[2]++; return null }
+        if (abs(merkez - ortanca) > BELIRSIZ_FARK) { platoNedenleri[3]++; return null }
+        return merkez
+    }
+
+    /** 3×4 genişletilmiş matrisli doğrusal sistem (Gauss); tekilse null. */
+    private fun coz3(m: Array<DoubleArray>): Triple<Double, Double, Double>? {
+        for (i in 0 until 3) {
+            val p = (i until 3).maxBy { abs(m[it][i]) }
+            if (abs(m[p][i]) < 1e-9) return null
+            val tmp = m[i]; m[i] = m[p]; m[p] = tmp
+            for (r in 0 until 3) if (r != i) { val f = m[r][i] / m[i][i]; for (k in i until 4) m[r][k] -= f * m[i][k] }
+        }
+        return Triple(m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2])
     }
 
     /**

@@ -106,6 +106,12 @@ def topla():
                                            kayitlar={k["kayit"]: round(100 * k["haksizCeza"], 1) for k in arka if "haksizCeza" in k})
         if any("degerlendirilemeyen" in k for k in p["kayitlar"]):
             o["t1_degerlendirilemeyen_en_kotu"] = olcut(round(100 * max(k["degerlendirilemeyen"] for k in p["kayitlar"] if "degerlendirilemeyen" in k), 1), 20, "en_cok", "%", 1.0, "G5-T1")
+        if any("degerlendirilemeyen" in k for k in p["kayitlar"]):  # Görev 7: hedef ≤ %10 (A1/A2)
+            o["degerlendirilemeyen_en_kotu"] = olcut(round(100 * max(k["degerlendirilemeyen"] for k in p["kayitlar"] if "degerlendirilemeyen" in k), 1), 10, "en_cok", "%", 1.0, "G7-A1",
+                                                     kayitlar={k["kayit"]: round(100 * k["degerlendirilemeyen"], 1) for k in p["kayitlar"] if "degerlendirilemeyen" in k})
+        if p.get("hataDegerlendirilemeyen"):  # Görev 7 A2: hata eklenen birimlerde değerlendirilemeyen (≤ %10)
+            e, d = p["hataDegerlendirilemeyen"]
+            o["hata_degerlendirilemeyen"] = olcut(round(100.0 * d / max(1, e), 1), 10, "en_cok", "%", 1.0, "G7-A2", n=e)
         for k in temiz:
             if "haksizCeza" in k:
                 o["t1_bisiklet_haksiz"] = olcut(round(100 * k["haksizCeza"], 1), 2, "en_cok", "%", 0.5, "G5-T1")
