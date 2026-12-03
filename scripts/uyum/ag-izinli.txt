@@ -1,5 +1,4 @@
 # Ürün kodunda izin verilen ağ çağrıları (dosya:satır glob). Ses kaydı hiçbir koşulda gönderilmez.
 web/src/ui.ts:*fetch('./ornek.nuk')*      # aynı sitedeki örnek paketi okur
-web/src/ui.ts:*fetch('./lisanslar.txt')*  # aynı sitedeki lisans metnini okur
 web/src/sw-sablon.js:*fetch(req)*        # service worker: aynı sitedeki dosyaları önbellekten/ağdan verir; veri göndermez
 web/src/ui.ts:*navigator.share(*  # kullanıcının kendi başlattığı sorun raporu metni paylaşımı (ses yok)

@@ -10,6 +10,7 @@ import { M, olcuAraligi } from './metinler'
 import { onayGeriAl, onayIste, onayVar, type OnayEki } from './onay'
 import { bekleyenCokme, cokmeSoruldu, gunlukSatirlari } from './hata'
 import { kesintiIzle } from './kesinti'
+import { lisanslarGoster } from './lisanslar'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -369,12 +370,7 @@ async function ayarlarEkrani() {
   on('#onay-geri', 'click', (e) => { e.preventDefault(); onayGeriAl(); bildir(M.onay.geriAlindi); void ayarlarEkrani() })
   on('#yenilikler', 'click', (e) => { e.preventDefault(); yenilikleriGoster() })
   on('#sorun', 'click', (e) => { e.preventDefault(); void sorunBildir(eserSayisi) })
-  on('#lisanslar', 'click', async (e) => {
-    e.preventDefault()
-    let metin: string = K.lisansOkunamadi
-    try { metin = await (await fetch('./lisanslar.txt')).text() } catch { /* çevrimdışı ve önbellekte yok */ }
-    metinPenceresi(K.lisansBasligi, metin)
-  })
+  on('#lisanslar', 'click', (e) => { e.preventDefault(); lisanslarGoster(__KAYNAK_ETIKETI__) })
 }
 
 function metinPenceresi(baslik: string, metin: string, ek = '') {
