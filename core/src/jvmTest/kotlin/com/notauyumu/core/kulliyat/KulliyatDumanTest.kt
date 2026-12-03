@@ -52,6 +52,23 @@ class KulliyatDumanTest {
     }
 
     @Test
+    fun omrKarsilastirmaOlcutleri() {
+        for (p in parcalar) {
+            val s = KulliyatVeri.skor(p)
+            val k = KulliyatOmrTest.karsilastir(s, s)
+            assertEquals(p.name, 1.0, k.benzerlik, 1e-9)
+            assertTrue(p.name, k.partiDogru)
+            assertEquals(p.name, k.bagToplam, k.bagAyni)
+            assertTrue(p.name, KulliyatOmrTest.formAyni(s.form, s.form))
+            // bir partinin notaları kaybolursa parti eşleme ve benzerlik düşer
+            val eksik = s.copy(lines = s.lines.filter { !it.accompaniment }.drop(1))
+            val k2 = KulliyatOmrTest.karsilastir(s, eksik)
+            assertTrue(p.name, !k2.partiDogru && k2.benzerlik < 1.0)
+            if (s.form != null) assertTrue(p.name, !KulliyatOmrTest.formAyni(s.form, null))
+        }
+    }
+
+    @Test
     fun musicXmlUygulamaOkuyucusuylaAyniNotalar() {
         for (p in parcalar) {
             val s = KulliyatVeri.skor(p)
