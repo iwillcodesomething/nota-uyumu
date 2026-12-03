@@ -315,7 +315,9 @@ class AgirIslerTest {
             // Cevap: elle seçilen parti; çözümleme devralınır
             val cevap = PartiTuru.hazirla(app, uri, e.id, "Parti", line.id, true, lib.ilkPartiKaydi(e.id), oncekiIs = id)
             assertTrue(AgirIsler.adimTamam(app, cevap, "coz"))
-            AgirIsler.calistir(app, cevap)
+            val son2 = AgirIsler.calistir(app, cevap)
+            val hata = File(AgirIsler.klasor(app, cevap), "hata.json").takeIf { it.isFile }?.readText()
+            assertTrue("cevap işi tamamlanmalı: $son2 $hata", son2 is AgirIsler.Son.Tamam)
             assertEquals("çözümleme bir kez", 1, cozSayisi)
             assertEquals(listOf("1 esle"), adimlar(cevap))
         }
