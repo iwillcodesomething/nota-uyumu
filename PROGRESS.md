@@ -154,22 +154,22 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 17:16._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 17:38._
 
-Bekleyen 2, çalışan 1.
+Bekleyen 1, çalışan 1.
 
 - #1 EK1 §2 külliyat üretimi (tam, #13 yeniden) (diger, ekleyen nota-uyumu): bitti, 13.1 dk
 - #2 EK1 §2 külliyat dev ölçümü (#14 yeniden) (diger, ekleyen nota-uyumu): bitti, 30.3 dk
 - #3 EK3 X2.5 yabancı ses külliyatı üretimi (diger, ekleyen nota-uyumu): bitti, 10.8 dk
 - #4 EK3 X2.1 teşhis: KulliyatX2Test dev (önce, v4.1.0-deneme.271 zinciri) (diger, ekleyen nota-uyumu): iptal
 - #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): bitti, 23.4 dk
-- #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bekliyor
+- #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): bitti, 22.8 dk
+- #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 - #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası), 23.4 dk
+- diger: #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93), 22.8 dk
 
 Bütçe aşımları:
 
