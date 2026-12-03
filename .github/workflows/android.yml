@@ -129,8 +129,31 @@ jobs:
 
       # EK3 X0/X1: Android birim testlerinin hepsi (Robolectric). Yerel kapta Maven Central 429 verdiğinde bu testlerin
       # tek doğrulama yeri burası; önceden yalnız ekranlar.yml iki sınıfı koşturuyordu.
+      # Robolectric android-all-instrumented jar'ını ilk koşuda Maven'dan ~/.m2'ye indirir; ağ hatası (429/IOException)
+      # bütün testleri düşürüyordu (47140367874). Jar önbellekte tutulur; yalnız ağ hatasında iki kez yeniden denenir.
+      - name: Robolectric jar önbelleğini al
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1-sdk35
+
       - name: Android birim testleri (Robolectric, hepsi)
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+        run: |
+          for deneme in 1 2 3; do
+            if ./gradlew --no-daemon :app:testDebugUnitTest > robolectric.log 2>&1; then tail -5 robolectric.log; exit 0; fi
+            tail -60 robolectric.log
+            if ! grep -q "MavenArtifactFetcher" app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null; then exit 1; fi
+            echo "Robolectric jar indirilemedi (ağ); $deneme. deneme, 60 sn sonra yeniden"; sleep 60
+          done
+          exit 1
+
+      - name: Robolectric jar önbelleğini kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1-sdk35
+        continue-on-error: true
 
       - name: Android lint (erişilebilirlik dahil)
         run: ./gradlew --no-daemon :app:lintDebug
