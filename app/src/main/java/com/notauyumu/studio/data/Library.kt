@@ -202,25 +202,50 @@ class Library(private val context: Context) {
     fun deletePartRecordings(id: String) { runCatching { load(id) }.getOrNull()?.lines?.forEach { partiDosyasi(id, it.id).delete() }; eksenDosyasi(id).delete() }
 
     /**
-     * Bir partinin ayrı kaydı: kayıt yalnız o partiye eşlenir ve ölçü ölçü, perde bozulmadan eserin zaman eksenine
-     * gerilir (eser bir kayda göre zamanlandıysa o kaydın eksenine). [lineId] null ise partiyi kayıt analizi bulur;
-     * kayıt tek parti değilse hata verir. Dönen: (parti id'si, kullanıcıya gösterilecek özet).
+     * EK2 E2 §4: parti kaydı tek parti olarak kesinleşmedi; uygulama reddetmez, sorar. [parti]: en olası parti (null:
+     * kayıt büyük olasılıkla çok partili; kullanıcı yine de bir parti seçebilir). [yuzde]: baskın partinin enerji payı.
+     * [adaylar]: elle seçilebilecek ses partileri (id → ad). [diger]: izi duyulan öbür partilerin adları.
      */
-    fun addPartRecording(id: String, uri: Uri, lineId: String?, progress: (Float, String) -> Unit): Pair<String, String> {
+    class PartiKaydiSorusu(val uri: Uri, val parti: String?, val partiAdi: String?, val yuzde: Int?, val adaylar: List<Pair<String, String>>,
+                      val diger: List<String>, val kanitZayif: Boolean) : Exception()
+
+    /** Son çözümlenen kayıt: soru sonrası elle seçimde Basic Pitch yeniden koşmasın. */
+    private var sonCozum: Triple<Uri, FloatArray, BasicPitch.Activations>? = null
+
+    private fun cozumle(uri: Uri, progress: (Float, String) -> Unit): Pair<FloatArray, BasicPitch.Activations> {
+        sonCozum?.takeIf { it.first == uri }?.let { return it.second to it.third }
+        return transcribe(uri, progress).also { sonCozum = Triple(uri, it.first, it.second) }
+    }
+
+    /**
+     * Bir partinin ayrı kaydı: kayıt yalnız o partiye eşlenir ve ölçü ölçü, perde bozulmadan eserin zaman eksenine
+     * gerilir (eser bir kayda göre zamanlandıysa o kaydın eksenine). [lineId] null ise partiyi kayıt analizi bulur
+     * (EK2 E2: harmonik farkındalıklı); tek parti kesinleşmezse [PartiKaydiSorusu] atar (asla reddetmez). [lineId] elle
+     * seçildiyse kabul edilir; [kaliteUyarisi] ise dönen özete "başka partilerin izleri var" uyarısı eklenir.
+     * Dönen: (parti id'si, kullanıcıya gösterilecek özet).
+     */
+    fun addPartRecording(id: String, uri: Uri, lineId: String?, kaliteUyarisi: Boolean = false, progress: (Float, String) -> Unit): Pair<String, String> {
         // Görev 4 B: çalınan eserle aynı eksen (eserin tempo ayarı uygulanmış; eskiden ayarsız nota kullanılıyordu)
         val score = loadTempolu(id)
         val ilkKayit = !hasPartRecordings(id) && !score.fromRecording
-        val (audio, act) = transcribe(uri, progress)
+        val (audio, act) = cozumle(uri, progress)
         progress(0.92f, context.getString(R.string.asama_kayit_partiye_esleniyor))
         var parti = lineId
         if (parti == null) {
             val o = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
-                ?: throw ScoreFormatException(context.getString(R.string.kayit_notayla_eslesmedi))
-            if (o.tur != com.notauyumu.core.align.KayitAnalizi.Tur.TEK_PARTI || o.partiler.size != 1)
-                throw ScoreFormatException(context.getString(R.string.tek_parti_degil, o.metin(score.lines.associate { it.id to it.name })))
+            val adlar = score.lines.associate { it.id to it.name }
+            val adaylar = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }.map { it.id to it.name }
+            if (o == null || !o.kesinTekParti) {
+                // Sorulacak: büyük olasılıkla tek parti (öbürlerinin izi zayıf) ya da birden çok parti duyuluyor olabilir
+                val tek = o?.partiler?.singleOrNull()?.takeIf { o.tur == com.notauyumu.core.align.KayitAnalizi.Tur.TEK_PARTI }
+                val diger = o?.varlik?.kanitlar?.values?.filter { it.parti != tek && it.duzey >= 1 }?.mapNotNull { adlar[it.parti] }.orEmpty()
+                val zayif = o?.varlik?.let { v -> tek != null && v.kanitlar[tek]?.var_ != true } ?: true
+                throw PartiKaydiSorusu(uri, tek, tek?.let { adlar[it] }, o?.baskinYuzde, adaylar, diger, zayif)
+            }
             parti = o.partiler.single()
         }
         val ad = score.lines.first { it.id == parti }.name
+        val uyari = if (kaliteUyarisi) " " + context.getString(R.string.parti_kaydi_kalite_uyarisi) else ""
         if (ilkKayit) {
             // Görev 4 B: notaya göre zamanlanmış eserde ilk parti kaydı ortak ekseni kurar: eser kaydın zamanını (tempo
             // haritası) izler, kayıt gerilmeden kendi hızında çalar. Eskiden eksen notanın temposuydu (işaret yoksa 90)
@@ -233,7 +258,8 @@ class Library(private val context: Context) {
             pcmYaz(partiDosyasi(id, parti), audio)
             eksenYaz(id, eksen.form, eksen.capalar)
             val metin = context.getString(R.string.parti_kaydi_eklendi, ad, ozet.metin(score.lines.associate { it.id to it.name }))
-            return parti to context.getString(R.string.parti_kaydi_eksen, metin)
+            sonCozum = null
+            return parti to context.getString(R.string.parti_kaydi_eksen, metin) + uyari
         }
         // Ortak eksen: eserin çalındığı sıra ve zaman (form açılmış; ilk parti kaydının ya da ana kaydın zamanı)
         val e = com.notauyumu.core.align.ParcaKaydi.esle(calinacak(id).first, score, act, parti)
@@ -241,7 +267,8 @@ class Library(private val context: Context) {
         if (e.ozet.maliyet > 0.32) throw ScoreFormatException(context.getString(R.string.partiye_benzemiyor, (e.ozet.maliyet * 100).roundToInt()))
         progress(0.96f, context.getString(R.string.asama_ortak_zaman))
         pcmYaz(partiDosyasi(id, parti), com.notauyumu.core.align.ParcaKaydi.ger(audio, AudioDecoder.TARGET_RATE, e))
-        return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name }))
+        sonCozum = null
+        return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name })) + uyari
     }
 
     // ---------------------------------------------------------------- Görev 4 B: ilk parti kaydının zamanı (eksen)
@@ -291,7 +318,8 @@ class Library(private val context: Context) {
      */
     fun analyzeRecording(scoreId: String, uri: Uri, progress: (Float, String) -> Unit): KayitTaslagi {
         val score = loadTempolu(scoreId)
-        val (audio, act) = transcribe(uri, progress)
+        // EK2 E2: parti kaydı sorusundan "Hayır, çok partili" ile gelindiyse çözümleme yeniden yapılmaz
+        val (audio, act) = cozumle(uri, progress).also { sonCozum = null }
         progress(0.92f, context.getString(R.string.asama_kayit_notaya_esleniyor))
         val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
             ?: throw ScoreFormatException(context.getString(R.string.kayit_notayla_eslesmedi_uzun))
@@ -323,7 +351,12 @@ class Library(private val context: Context) {
     fun commitAligned(t: KayitTaslagi, progress: (Float, String) -> Unit = { _, _ -> }): PieceEntry {
         val score = t.score; val act = t.act; val audio = t.audio
         progress(0.96f, context.getString(R.string.asama_partiler_karsilastiriliyor))
-        val (duzeltilmis, fixes) = ScoreAligner.correct(t.ozet.eser, act)
+        // EK2 E2 §6: oktav düzeltmesi yalnız kayıtta var sayılan partilerde (kayıtta olmayan partinin yazılı perdesinin bir
+        // oktav yukarısında söyleyenin harmoniği duyulabilir; onu "parti oktav kaymış" saymamalı)
+        val duyulan = t.ozet.duyulan.toSet()
+        val (duzeltilmis0, fixes0) = ScoreAligner.correct(t.ozet.eser, act)
+        val fixes = fixes0.filter { it.lineId in duyulan }
+        val duzeltilmis = duzeltilmis0.copy(lines = duzeltilmis0.lines.map { l -> if (l.id in duyulan) l else t.ozet.eser.lines.first { it.id == l.id } })
         // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler işaretlenir (puana katılmaz, nota şeridinde gri)
         val fixed = com.notauyumu.core.align.HizalamaGuveni.kayitIcin(score, t.ozet, act, duzeltilmis)
         val agree = ScoreAligner.agreement(fixed, act)
@@ -331,7 +364,12 @@ class Library(private val context: Context) {
         val kayitta = t.ozet.partiler.toSet()
         val lines = fixed.lines.map { l ->
             val pct = ((agree[l.id] ?: 0.0) * 100).roundToInt()
-            l.copy(name = if (l.id in shifted) context.getString(R.string.parti_uyum_oktav, l.name, pct) else context.getString(R.string.parti_uyum, l.name, pct))
+            l.copy(name = when {
+                l.id in shifted -> context.getString(R.string.parti_uyum_oktav, l.name, pct)
+                // EK2 E2 §5: kayıtta var sayılmayan partiye "uyum %56" yazılmaz (harmonikten gelen sahte uyum olabilir)
+                l.id !in duyulan -> context.getString(R.string.parti_kayitta_yok, l.name)
+                else -> context.getString(R.string.parti_uyum, l.name, pct)
+            })
         }
         val composer = "$ALIGNED_LABEL, ${t.metin}"
         // Görev 4 B: eserin temposu kayıttaki tempo (notadaki ya da varsayılan 90 değil); ekranda bu yazar

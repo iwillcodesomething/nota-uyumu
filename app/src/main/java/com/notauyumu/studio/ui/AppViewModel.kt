@@ -313,8 +313,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun partiKaydiVar(): Boolean = piece?.let { library.hasPartRecordings(it.entry.id) } == true
 
+    /**
+     * EK2 E2 §4: parti kaydı tek parti olarak kesinleşmedi; soru penceresi açık. Uygulama reddetmez: kullanıcı önerilen
+     * partiyi onaylar, başka bir partiyi elle seçer (kalite uyarısıyla kabul) ya da kaydı çok partili olarak eşletir.
+     */
+    var partiKaydiSorusu by mutableStateOf<com.notauyumu.studio.data.Library.PartiKaydiSorusu?>(null); private set
+
+    fun partiKaydiSorusuKapat() { partiKaydiSorusu = null }
+
+    /** [Evet]: önerilen parti; öbür partilerin izi ya da kanıt zayıflığı varsa kalite uyarısıyla. */
+    fun partiKaydiSorusuEvet() {
+        val s = partiKaydiSorusu ?: return
+        partiKaydiSorusu = null
+        s.parti?.let { partiKaydiEkle(s.uri, it, kaliteUyarisi = s.diger.isNotEmpty() || s.kanitZayif) }
+    }
+
+    /** Elle seçim ("Bu kayıt yalnız: Bas"): her zaman kabul, kalite uyarısıyla. */
+    fun partiKaydiSorusuSec(lineId: String) {
+        val s = partiKaydiSorusu ?: return
+        partiKaydiSorusu = null
+        partiKaydiEkle(s.uri, lineId, kaliteUyarisi = true)
+    }
+
+    /** [Hayır, çok partili]: kayıt bütün koro kaydı gibi notaya eşlenir (kayıt özeti penceresi). */
+    fun partiKaydiSorusuCokPartili() {
+        val s = partiKaydiSorusu ?: return
+        partiKaydiSorusu = null
+        importAligned(s.uri)
+    }
+
     /** Ek görev 3 §4: bir partinin ayrı kaydı (parti kendiliğinden bulunur, kayıt eserin zamanına oturtulur). */
-    fun partiKaydiEkle(uri: Uri) {
+    fun partiKaydiEkle(uri: Uri, lineId: String? = null, kaliteUyarisi: Boolean = false) {
         val p = piece ?: return
         if (importProgress != null) return
         importTitle = m(R.string.baslik_parti_kaydi_ekleniyor)
@@ -322,7 +351,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val (_, metin) = withContext(Dispatchers.Default) {
-                    val rep = ilerleme(); library.addPartRecording(p.entry.id, uri, null) { f, l -> rep(f, l) }
+                    val rep = ilerleme(); library.addPartRecording(p.entry.id, uri, lineId, kaliteUyarisi) { f, l -> rep(f, l) }
                 }
                 p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
                 // Görev 4 B: ilk parti kaydı ortak ekseni kurdu; eser o kaydın zamanını izler
@@ -333,6 +362,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (prefs.tempoPercent != 100) updatePrefs(prefs.copy(tempoPercent = 100))
                 message = metin
+            } catch (e: com.notauyumu.studio.data.Library.PartiKaydiSorusu) {
+                partiKaydiSorusu = e
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
