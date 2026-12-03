@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# UYUM #42: her commit derlenir durumda gönderilir. Kotlin (JVM, JS, Android) derlemesi ve uyum kontrolü.
+# UYUM #42 ve GOREV-7 B2: her commit derlenir ve çekirdek testleri geçmiş olarak gönderilir.
+# Sıra: uyum kontrolü, çekirdek testleri (:core:jvmTest ve :core:jsTest), Android derlemesi (SDK varsa).
+# Geçince .git/on-kontrol-gecti dosyasına gönderilen commit yazılır (uyum_kontrol: surec yerelde buna bakar).
 # Atlamak için (yalnız acil durumda, nedenini PROGRESS.md'ye yaz): ON_KONTROL=0 git push
 [ "${ON_KONTROL:-1}" = "0" ] && exit 0
 cd "$(git rev-parse --show-toplevel)"
-echo "Gönderim öncesi denetim: uyum kontrolü ve derleme..."
-python3 scripts/uyum_kontrol.py >/tmp/on-kontrol-uyum.log 2>&1 || { tail -20 /tmp/on-kontrol-uyum.log; echo "Uyum kontrolü kırmızı: gönderim durduruldu."; exit 1; }
-args=":core:compileKotlinJvm :core:compileKotlinJs :core:compileTestKotlinJvm"
+gunluk="$(git rev-parse --git-dir)"
+echo "Gönderim öncesi denetim: uyum kontrolü, çekirdek testleri (JVM ve JS) ve derleme..."
+python3 scripts/uyum_kontrol.py >"$gunluk/on-kontrol-uyum.log" 2>&1 || { tail -20 "$gunluk/on-kontrol-uyum.log"; echo "Uyum kontrolü kırmızı: gönderim durduruldu."; exit 1; }
+args=":core:jvmTest :core:jsTest"
 [ -f local.properties ] && args="$args :app:compileDebugKotlin"
-./gradlew -q $args >/tmp/on-kontrol-derleme.log 2>&1 || { grep -E "^e: |FAILED|error:" /tmp/on-kontrol-derleme.log | head -20; echo "Derleme bozuk: gönderim durduruldu."; exit 1; }
+# Makinede Node varsa Kotlin/JS testleri onu kullanır (internetten indirmez)
+command -v node >/dev/null 2>&1 && args="$args -PyerelNode"
+./gradlew -q $args >"$gunluk/on-kontrol-derleme.log" 2>&1 || { grep -E "^e: |FAILED|error:|Test.*FAILED" "$gunluk/on-kontrol-derleme.log" | head -20; echo "Çekirdek testleri ya da derleme bozuk: gönderim durduruldu."; exit 1; }
+git rev-parse HEAD >"$gunluk/on-kontrol-gecti"
 echo "Denetim geçti."
