@@ -42,6 +42,16 @@ bakış + karenin kendi atlaması), üstüne besleme bloğu. Her `besle` son 11 
 | Lojistik kapı | `LojistikKapi.VARSAYILAN` ← `KapiLojistikAgirlik.kt` (aynı betik `core/src/jvmTest/resources/siniflandirici/kapi-lojistik.json`'dan üretir; eğitim `scripts/x2_kapi_egit.py`) |
 | Testler | `SesTuruSiniflandiriciAltinTest` (jvmTest: torch altını + ORT, logit ≤ 1e-4, puan ≤ 1e-3; süre), `SesTuruSiniflandiriciJsTest` (Node: puan, süre), külliyat kapısı `kulliyat/SiniflandiriciKapi.kt` ürün koduyla (X2_KAPI=mn04, X2_KAPI_AGIRLIK) |
 
+### Söyle sonrası ölçüm: kapı ve perde kaynağının ürüne bağlanması (EK3 X2, K-045)
+
+| Parça | Yer |
+|---|---|
+| Ayar (tek yer) | `core/src/commonMain/.../SoyleSonrasiOlcum.kt`: `X2Ayar` (`PERDE_KAYNAGI`, `KAPI_ACIK`, `KAPI_KURALI`, `KAPI_ESIK`; `URUN`). Varsayılan YIN + kapı kapalı → `yenidenOlcer` false: canlı ölçümler aynen kullanılır (X2 öncesi davranış). Lojistik ağırlık `LojistikKapi.VARSAYILAN` |
+| Zincir (ortak) | Aynı dosya, `SoyleSonrasiOlcum`: `olc` (HedefliOlcer; perde kaynağı, kapı açıksa `DiziKapisi`; `ZamanliSes` sürümü çapalardan eser zamanı), `oktavla` (OktavKarari), `zincir`, `puanla` (Scorer). Külliyat ölçümüyle aynı çağrılar |
+| Android | `arkaplan/IsTurleri.kt` `SoyleTuru`: ayar yeniden ölçüm istiyorsa ve ses tutulduysa "x2" adımı (`ses.bin` → `kareler-x2.bin`, `x2.json` özet); "oktav" adımı varsa onu okur. mn04 ağırlığı yalnız kapı açıkken, yalnız adım süresince. Ses yoksa (hoparlör) ya da iş kurulamazsa eski akış. Test kancası `IsKancalari.x2Ayar` |
+| Web | `WebCore.x2Ayari()`, `Calisma.soyleSonrasiOlc`; `web/src/x2.ts` (kayıt yalnız `yenidenOlcer` iken tutulur, `siniflandirici.ts` yalnız kapı açıkken dinamik import), `ui.ts` `sonucHesapla`. Web'de oktav kanıtı (Basic Pitch) yok |
+| Testler | `SoyleSonrasiOlcumTest` (common: kapalıyken HedefliOlcer ile aynı, eser zamanı eşlemesi, sahte puanlayıcıyla konuşma değerlendirilemedi), `SoyleSonrasiOlcumJvmTest` (Basic Pitch'li tam zincir = külliyat zinciri; gerçek mn04; 60 sn süre), `SoyleSonrasiOlcumJsTest` (Node, gerçek mn04, 20 sn süre), `AgirIslerTest.soyleX2*` (Robolectric), `web/tests/x2.spec.ts` |
+
 ### Kayıt silme ve geri alma (EK3 X1)
 
 - **Android, parti kayıtları** (`data/Library.kt`, `ui/KayitSilme.kt`, `AppViewModel.partiKaydiniSil` /
