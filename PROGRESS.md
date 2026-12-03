@@ -87,6 +87,35 @@ Değerlendirilemedi oranı: bu keşifte kapı uygulanmadı; karar kapısı koris
 Sınır: sentetik yabancı sesler koristle aynı kaynak-süzgeç sentezleyicisinden geliyor; kimlik gömmesi burada gerçekte
 olduğundan kötü görünebilir. Karar gerçek kayıtla verilmeli (X2.5 saha kümesi). Betikler oturum karalamasında, commit edilmedi.
 
+## EK3 X2.3 perde çıkarıcı karşılaştırması (keşif; dev, 20 parça, 1244 nota, 03.12.2026)
+
+Doğru perde: nota içi (baştan 80 ms, sondan 40 ms atılır), yazılı perde + doğal sapma + kayma. YIN = PitchTracker'ın
+numpy eşi (46 ms pencere, güven > 0,75, medyan 5); SwiftF0 0.3.0 (MIT, 135 KB ONNX, 16 ms kare, güven ≥ 0,5).
+"Ölçülemeyen kare" değerlendirilemedi oranıdır (RPA'da yanlış sayılır). Uygulama zincirindeki hedefli arama ve oktav
+kararı burada yok: bu ham perde izleyici karşılaştırmasıdır, puan değil.
+
+| Perde senaryosu | Yöntem | RPA ±50 c | RPA ±(50 c + vibrato) | Ölçülemeyen kare | Nota ortancası ±50 c | n kare / nota |
+|---|---|---|---|---|---|---|
+| sahne arkaplan_temiz | SwiftF0 | %83.8 | %86.8 | %8.2 | %91.6 | 54919 / 1244 |
+| sahne arkaplan_temiz | YIN | %53.7 | %54.8 | %26.5 | %71.1 | 37828 / 1244 |
+| sahne temiz | SwiftF0 | %96.5 | %98.7 | %0.4 | %99.6 | 54919 / 1244 |
+| sahne temiz | YIN | %75.9 | %77.0 | %10.0 | %88.1 | 37828 / 1244 |
+| sahne x2/bagirma | SwiftF0 | %94.9 | %97.0 | %0.6 | %98.2 | 54919 / 1244 |
+| sahne x2/bagirma | YIN | %71.5 | %72.6 | %13.7 | %85.1 | 37828 / 1244 |
+| sahne x2/konusma_5 | SwiftF0 | %82.6 | %85.4 | %6.0 | %92.6 | 54919 / 1244 |
+| sahne x2/konusma_5 | YIN | %42.3 | %43.2 | %41.9 | %71.9 | 37828 / 1244 |
+| sahne x2/melodi_0 | SwiftF0 | %59.7 | %63.7 | %5.0 | %66.4 | 54919 / 1244 |
+| sahne x2/melodi_0 | YIN | %27.0 | %28.8 | %42.3 | %45.5 | 37828 / 1244 |
+| sahne x2/melodi_10 | SwiftF0 | %90.0 | %92.5 | %2.6 | %96.7 | 54919 / 1244 |
+| sahne x2/melodi_10 | YIN | %60.8 | %62.0 | %21.1 | %78.6 | 37828 / 1244 |
+| sahne x2/melodi_5 | SwiftF0 | %79.3 | %82.3 | %4.1 | %87.8 | 54919 / 1244 |
+| sahne x2/melodi_5 | YIN | %45.0 | %46.2 | %31.7 | %65.8 | 37828 / 1244 |
+
+Sonuç: SwiftF0 her senaryoda önde (temiz %96,5 / YIN %75,9; konuşma 5 dB %82,6 / %42,3; melodi 0 dB %59,7 / %27,0) ve
+ölçülemeyen kare oranını da düşürüyor. M-X2.7 (gürültülü vokalde ≥ %97) henüz tutmuyor. Karar: SwiftF0 çekirdeğe saf
+Kotlin olarak alınır (Android ve web aynı kod, ONNX Runtime gerekmez), sonra zincirde KulliyatPuanTest/KulliyatX2Test
+ile önce/sonra ölçülür.
+
 ## İş dağılımı
 
 - Ana oturum: A1/A2 (faktöriyel deney, puanlama), ölçüm kuyruğu çalıştırıcısı, birleştirmeler, sürüm.
