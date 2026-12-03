@@ -33,8 +33,25 @@ import com.notauyumu.studio.R
 fun App(vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
     // İleti kalıcı durum: gösterildikten sonra arayüz siler (geçmişe yazmak görünüm modelinin işi)
+    val ayrintilarEtiketi = stringResource(R.string.ice_ayrintilar)
     LaunchedEffect(vm.message) {
-        vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
+        vm.message?.let { metin ->
+            // EK2 E1: dosya reddinde teknik ayrıntı iletide değil, "Ayrıntılar" düğmesinin arkasında
+            val ayrinti = vm.iletiAyrintisi
+            vm.iletiAyrintisi = null
+            if (ayrinti == null) snackbar.showSnackbar(metin)
+            else if (snackbar.showSnackbar(metin, actionLabel = ayrintilarEtiketi, withDismissAction = true,
+                    duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.acikAyrinti = ayrinti
+            vm.message = null
+        }
+    }
+    vm.acikAyrinti?.let { ayrinti ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { vm.acikAyrinti = null },
+            title = { androidx.compose.material3.Text(stringResource(R.string.ice_ayrinti_baslik)) },
+            text = { androidx.compose.material3.Text(ayrinti) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.acikAyrinti = null }) { androidx.compose.material3.Text(stringResource(R.string.tamam)) } },
+        )
     }
     BackHandler(enabled = vm.screen != Screen.Library) { vm.back() }
     val context = androidx.compose.ui.platform.LocalContext.current

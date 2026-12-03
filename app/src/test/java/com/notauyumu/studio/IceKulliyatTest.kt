@@ -65,6 +65,16 @@ class IceKulliyatTest {
         return "ASILI"
     }
 
+    /** Ret kodlarının bütün ileti biçimleri (her kod × tür × amaç) ve korist modunun PDF uyarısı. */
+    private val katalog: Set<String> by lazy {
+        val k = HashSet<String>()
+        for (kod in com.notauyumu.core.ice.IceHataKodu.entries) for (amac in com.notauyumu.core.ice.Amac.entries)
+            for (t in com.notauyumu.core.ice.DosyaTuru.entries + listOf(null))
+                k += com.notauyumu.studio.data.IceMesajlari.metin(app, com.notauyumu.core.ice.IceHata(kod, t), amac)
+        k += app.getString(R.string.korist_pdf_uyari)
+        k
+    }
+
     @Test fun kulliyatDosyaAc() {
         val vm = AppViewModel(app)
         val satirlar = ArrayList<String>()
@@ -83,12 +93,15 @@ class IceKulliyatTest {
             val eserler = vm.entries.size
             val klasor = klasorOzeti()
             val s = dene(vm, uret())
-            val yarim = klasorOzeti() != klasor || vm.entries.size != eserler
-            if (!s.startsWith("ileti") || yarim) kotu++
-            satirlar += "| $ad | $s | ${if (yarim) "YARIM VERİ" else "temiz"} |"
+            val gecici = File(app.filesDir, "ice-gecici").walkTopDown().count { it.isFile }
+            val yarim = klasorOzeti() != klasor || vm.entries.size != eserler || gecici > 0
+            // M-E1.4: ileti katalogdan (kod → Türkçe, eylem öneren metin); ham istisna metni yok
+            val katalogda = s.removePrefix("ileti: ") in katalog
+            if (!s.startsWith("ileti") || yarim || !katalogda) kotu++
+            satirlar += "| $ad | $s | ${if (yarim) "YARIM VERİ" else "temiz"} | ${if (katalogda) "katalog" else "KATALOG DIŞI"} |"
             File(app.cacheDir, "bos-1gb.notauyumu").delete()
         }
-        println("| Girdi | Dosya aç sonucu | Klasör |\n|---|---|---|\n" + satirlar.joinToString("\n"))
+        println("| Girdi | Dosya aç sonucu | Klasör | İleti |\n|---|---|---|---|\n" + satirlar.joinToString("\n"))
         assertEquals("kötü sonuç", 0, kotu)
         // Uygulama ayakta: geçerli paket açılır
         vm.message = null
@@ -100,24 +113,31 @@ class IceKulliyatTest {
         assertTrue(Library(app).entries().any { it.title == "Deneme Eseri 1" })
     }
 
-    /** "Kayıttan eser" (ses seçici) girişi: aynı külliyat. */
+    /**
+     * "Kayıttan eser" (ses seçici) girişi: aynı külliyat. Ses başlığı taşıyan girdiler ön denetimi geçip telefonun
+     * çözücüsüne gider; Robolectric'te çözücü yok, o girdiler enstrümantasyon testinde (CI) denenir. Öbürleri ağır işe
+     * başlamadan katalogdaki iletiyle reddedilir.
+     */
     @Test fun kulliyatKayittanEser() {
         val vm = AppViewModel(app)
         val satirlar = ArrayList<String>()
         var kotu = 0
         for (g in BozukKulliyat.girdiler()) {
+            val uri = dosya("ses.${g.uzanti}", g.uret())
+            val gecer = runCatching { com.notauyumu.studio.data.IceGirisi.onDenetle(app, uri, com.notauyumu.core.ice.Amac.SES_KAYDI) }.isSuccess
+            if (gecer) { satirlar += "| ${g.ad} | çözücüye gider (CI) |"; continue }
             vm.message = null
             val once = yakalanmamis.size
-            vm.importRecording(dosya("ses.${g.uzanti}", g.uret()), Library.RecordingKind.SINGLE, 1)
+            vm.importRecording(uri, Library.RecordingKind.SINGLE, 1)
             var s = "ASILI"
             val bas = System.nanoTime()
-            while (System.nanoTime() - bas < 60_000_000_000L) {
+            while (System.nanoTime() - bas < 20_000_000_000L) {
                 try { shadowOf(Looper.getMainLooper()).idle() } catch (e: Throwable) { s = "ÇÖKME: ${e.javaClass.simpleName}"; break }
                 if (yakalanmamis.size > once) { s = "ÇÖKME: ${yakalanmamis.last().javaClass.simpleName}"; break }
                 if (vm.message != null && vm.importProgress == null) { s = "ileti: ${vm.message}"; break }
                 Thread.sleep(10)
             }
-            if (!s.startsWith("ileti")) kotu++
+            if (!s.startsWith("ileti") || s.removePrefix("ileti: ") !in katalog) kotu++
             satirlar += "| ${g.ad} | $s |"
         }
         println("| Girdi | Kayıttan eser sonucu |\n|---|---|\n" + satirlar.joinToString("\n"))

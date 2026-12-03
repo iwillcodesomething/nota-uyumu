@@ -19,7 +19,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         com.notauyumu.studio.data.SorunRaporu.kur(applicationContext)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleIntent(intent)
+        // EK2 E1: önceki oturumda yarım kalmış içe aktarmanın geçici dosyaları (süreç öldürüldüyse) silinir
+        if (savedInstanceState == null) { com.notauyumu.studio.data.IceGirisi.temizle(applicationContext); handleIntent(intent) }
         setContent { NotaUyumuTheme { App(vm) } }
     }
 
@@ -34,13 +35,19 @@ class MainActivity : ComponentActivity() {
         vm.onAppHidden()
     }
 
+    /**
+     * "Birlikte aç" (VIEW) ve "Paylaş" (SEND). EK2 E1: başka uygulamadan gelen Intent'e güvenilmez; eksik adres, yanlış
+     * türde ek ya da okunamayan Intent etkinliği düşürmez (eski Android'de yanlış türdeki ek ClassCastException verir).
+     */
     private fun handleIntent(intent: Intent?) {
-        val uri: Uri? = when (intent?.action) {
-            Intent.ACTION_VIEW -> intent.data
-            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
-            else -> null
-        }
+        val uri: Uri? = runCatching {
+            when (intent?.action) {
+                Intent.ACTION_VIEW -> intent.data
+                Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    else @Suppress("DEPRECATION") (intent.getParcelableExtra<android.os.Parcelable>(Intent.EXTRA_STREAM) as? Uri)
+                else -> null
+            }
+        }.getOrNull()
         if (uri != null) vm.import(uri)
     }
 }
