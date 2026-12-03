@@ -125,6 +125,11 @@ export const M = {
     yok: (ad: string) => `Bu eserde ${ad} partisi yok. Çalışacağın partiyi seç; bu eser bir dahaki sefere onunla açılır.`,
     kaydedildi: (ad: string) => `Partin ${ad} olarak kaydedildi.`,
   },
+  /** EK3 X3: alt partiler (Android: res/values/strings_altparti.xml). Korist bir kez seçime yönlendirilir. */
+  altParti: {
+    secimBaslik: (ad: string) => `${ad} ikiye bölünmüş`,
+    secimMetni: (ad: string) => `Bu eserde ${ad} 1 ve ${ad} 2 ayrı notalar söylüyor. Sen hangisindesin? Seçimin sonraki eserlerde de geçerli; Ayarlar'dan değiştirebilirsin.`,
+  },
   ayarlar: {
     baslik: 'Ayarlar',
     geri: 'Eserlere dön',

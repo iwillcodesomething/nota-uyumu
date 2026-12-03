@@ -223,3 +223,22 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izni ve doğrudan "muaf tut" penceresi kullanılmaz.
 - **Gerekçe:** Play politikası bu izni yalnız belirli uygulama türlerine tanır; Dinle/Söyle önplan servisiyle, nota
   okuma WorkManager ve önplan bildirimiyle zaten korunur. Karar yalnız kullanıcının elinde kalır.
+
+## K-042 — Alt partiler ayrı hat; sürüm 2 yalnız alt parti varsa; korist bir kez yönlendirilir (X3 ajanı, 03.12.2026)
+
+- **Model:** Bölünmüş parti iki ayrı `VoiceLine` olur ("Tenor 1", "Tenor 2"; `partName` "Tenor"), bağları
+  `VoiceLine.altParti` (grup, no, yol, eski kimlik ve ad). Böylece Dinle karışımı, puanlama, "Partin ne?" eşleşmesi
+  (T1 → "Tenor 1") ve parti kayıtları başka değişiklik olmadan alt parti başına çalışır.
+- **Biçim:** nota.json ve paket.json okuyucuları sürüm 2'yi okur. Yazıcı alt parti yoksa 1 yazar (önceki sürümle bayt bayt
+  aynı; eski uygulamalar açmaya devam eder), varsa 2 yazar.
+- **Yollar:** (a) akorlu dizekte zamana göre ayırma: aynı anda başlayan notalardan üstteki 1, alttaki 2; tek nota iki alt
+  partiye de gider; tutulan nota ve bağlar dikkate alınır. MusicXML'de iki ses varsa 1. ses alt parti 1'dir (sıralama ses
+  numarasıyla, ortalama perdeyle değil). (b) tek sesli partide iki alt parti aynı notalar. (c) kayıttan çıkarma X4 bekliyor.
+  Önerilen yol: akor varsa akor, iki ses varsa ses; hazırlayan değiştirir.
+- **Kayıt sorusu:** Parti kaydı bölünmüş bir partiye benzerse alt partiler aynı DTW hizalamasıyla yeniden zamanlanır ve
+  ayırt eden notalarda Basic Pitch etkinliği karşılaştırılır (`AltPartiOnerisi`); öneri yazılır, son kararı hazırlayan verir.
+- **Korist:** Kayıtlı parti bölünmüş partiye kendiliğinden eşlenir ve iki alt parti farklıysa bir kez sorulur (cevap ya da
+  Kapat tek seferdir; Android `alt_parti_onay`, web `nu-alt-parti-onay`). Seçim kayıtlı parti olur (S1…B2) ve bütün
+  eserlerde geçerlidir; eserde elle seçilen parti varsa sorulmaz.
+- **Gerekçe:** Ayrı hat, mevcut hat başına işleyen bütün yolları korur; sürümü yalnız gerektiğinde artırmak eski paketleri
+  ve eski uygulamaları bozmaz.

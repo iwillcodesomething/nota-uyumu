@@ -1,4 +1,4 @@
-# Koro Paketi biçimi (`.notauyumu` (eski: `.nuk`)) — sürüm 1
+# Koro Paketi biçimi (`.notauyumu` (eski: `.nuk`)) — sürüm 2 (alt partisiz paketler sürüm 1 yazılır)
 
 Koro Paketi, bir ya da birden çok eserin **hazırlanmış** hâlini tek dosyada taşır. Şef ya da hazırlayan kişi paketi bir kez üretir, koro WhatsApp grubuna atar; koristler Android uygulamasında ya da web oynatıcıda açar. Paket hiçbir sunucuya yüklenmez.
 
@@ -108,6 +108,15 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 
   Okuyucular eseri çalarken, söyletirken ve puanlarken formu açar; ölçü aralığı seçimi açılmış sıradadır (Android ve web aynı). Kayda göre zamanlanmış eserde (`kayittan: true`) ölçüler zaten açıktır ve `form` yazılmaz.
 
+- **Alt partiler (sürüm 2, EK3 X3, K-042):** Bölünmüş bir parti (ör. Tenor → Tenor 1, Tenor 2) iki ayrı parti olarak yazılır; ikisinin de `parti` alanı eski parti adıdır (`"Tenor"`), `ad` alanı `"Tenor 1"` / `"Tenor 2"`. Her birinde isteğe bağlı `altParti` alanı vardır:
+
+  ```json
+  { "id": "p1-v1-a1", "ad": "Tenor 1", "parti": "Tenor", "notalar": [...],
+    "altParti": { "grup": "p1-v1", "no": 1, "yol": "akor", "eskiId": "p1-v1", "eskiAd": "Tenor" } }
+  ```
+
+  `grup`: iki alt partiyi bağlayan kimlik (bölünmeden önceki hattın kimliği). `no`: 1 (üst) ya da 2 (alt). `yol`: `"akor"` (akorlardan: üstteki nota 1, alttaki 2), `"ses"` (MusicXML'in 1. ve 2. sesi), `"ortak"` (notada bölünme yok, ikisi aynı notalar). `eskiId`, `eskiAd`: "Bölmeyi kaldır" için. Bir grupta tam olarak 1 ve 2 numaralı iki parti ve tek bir yol olmalı; olmazsa okuyucu `altParti` alanını yok sayar ve partileri sıradan parti olarak açar. Alt partisi olan eser `nota.json` sürüm 2, onu taşıyan paket `paket.json` sürüm 2 yazılır; alt partisiz eser ve paketler sürüm 1 ve önceki sürümle bayt bayt aynıdır. Sürüm 1 okuyucu sürüm 2 paketi "uygulamayı güncelle" iletisiyle reddeder.
+
 ## Uyumluluk kuralları
 
 1. Okuyucu `bicim`'i kontrol eder, `surum`'u desteklediği en yüksek sürümle karşılaştırır.
@@ -123,4 +132,5 @@ Uygulamanın iç nota modeli (`Score`). Zamanlar **%100 tempoda saniye** cinsind
 | 1 (ek 2) | 30.11.2026 | Uzantı `.notauyumu` oldu (WhatsApp türü okunaklı gösterir). İçerik aynı; okuyucular uzantıya bakmaz, `.nuk` açılmaya devam eder. |
 | 1 (ek 3) | 01.12.2026 | İsteğe bağlı `form` alanı (tekrar, dolap, D.S./D.C., Coda, Fine). Parti adlarında ayırıcı virgül oldu. Biçim sürümü değişmedi; eski paketler açılır, eski okuyucular `form`'u yok sayar. |
 | 1 (ek 4) | 01.12.2026 | Form düzenleyici: `form.donusteTekrar` (isteğe bağlı, yalnız seçildiyse yazılır), kullanıcının boş formu saklanır, okuyucular formu açarak çalar ve puanlar. Biçim sürümü değişmedi; seçim yapılmamış formlar önceki sürümle bayt bayt aynı yazılır. |
+| 2 | 03.12.2026 | Alt partiler (EK3 X3): partilerde isteğe bağlı `altParti` alanı. Yalnız alt partisi olan eserler ve paketler sürüm 2 yazılır; sürüm 1 paketler değişmeden açılır (taşıma testi `AltPartiTest.eskiPaketTasinir`). |
 | 1 (ek) | 30.11.2026 | Eşlik rolü (`parti: "Piyano"`) ve tempo haritasının ölçü/vuruş zamanlarıyla taşınması belgelendi. Biçim değişmedi; eski paketler açılır. |
