@@ -61,7 +61,7 @@ data class ScoringSettings(
     /** F-b: asimetrik güvenlik; plato yoksa ya da ölçer belirsizse birim değerlendirilemedi (asla "doğru" değil). */
     val faktorGuvenlik: Boolean = false,
     /** F-c: kısa birim (< 3 ölçüm ya da < 120 ms) komşu birimlere göre melodik kontur denetimiyle (false: eski ortanca). */
-    val faktorKontur: Boolean = false,
+    val faktorKontur: Boolean = true,
 ) {
     companion object {
         /**
