@@ -12,10 +12,13 @@ export interface KartBilgisi {
 }
 
 import { M, olcuAdi } from './metinler'
+import { puanRengi } from './core'
 
 // Kart her zaman aydınlık: WhatsApp'ta ve çıktıda okunaklı (tasarim/tokens.json, aydınlık tema)
 const T = { zemin: '#F6F7F9', yuzey: '#FFFFFF', cizgi: '#D5DAE3', metin: '#1B2130', soluk: '#566074', vurgu: '#2A55B8', yuzey2: '#ECEFF4' }
-const renk = (a: number) => (a >= 0.8 ? '#1C7C54' : a >= 0.55 ? '#9A5F06' : '#C0392B')
+// G7 §4.2: kural çekirdekte (PuanRengi); kart açık zeminde, sayılar büyük yazı (3:1 yeterli)
+const KART_RENK: Record<string, string> = { yesil: '#1C7C54', sari: '#B58900', kirmizi: '#C0392B' }
+const renk = (a: number) => KART_RENK[puanRengi(a)]
 
 export function kartCiz(k: KartBilgisi): HTMLCanvasElement {
   const W = 1080, H = 1350

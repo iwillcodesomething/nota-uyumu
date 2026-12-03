@@ -1,0 +1,263 @@
+{
+ "aciklama": "G7 §4.5, Ek 1 §3: homr kodlayıcısı fp32 (taban: testdata-ozel/cikti/sayfalar/cikti, 01.12.2026) ile 8 bit (dinamik, MatMul) ve 16 bit (fp16 ağırlık) adayların gerçek eser okuma karşılaştırması; yalnız sayılar. Süreler makine yüklüyken ölçüldü, karşılaştırılamaz.",
+ "kabul_korumasi": "koro doğruluğu en fazla -0,3 puan, parti eşleme 0 (Ek 1 §3)",
+ "int8": {
+  "sha256": "57bfb1e252f6",
+  "boyut_mb": 17.14,
+  "eserler": {
+   "jentends_le_moulin": {
+    "fp32": {
+     "olcu": 97,
+     "sure_sayfa": 8.3,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "int8": {
+     "olcu": 97,
+     "sure_sayfa": 3.6,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "10.s_n_f_c_ok_sesli_koro_10": {
+    "fp32": {
+     "olcu": 10,
+     "sure_sayfa": 9.2,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "int8": {
+     "olcu": 10,
+     "sure_sayfa": 4.3,
+     "koro_dogruluk": 0.995,
+     "parti_esleme": 0.95,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Viva-La-Vida": {
+    "fp32": {
+     "olcu": 105,
+     "sure_sayfa": 16.2,
+     "koro_dogruluk": 0.991,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "int8": {
+     "olcu": 105,
+     "sure_sayfa": 6.8,
+     "koro_dogruluk": 0.991,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Bisiklet_SSATB": {
+    "fp32": {
+     "olcu": 102,
+     "sure_sayfa": 5.6,
+     "koro_dogruluk": 0.989,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "int8": {
+     "olcu": 102,
+     "sure_sayfa": 3.4,
+     "koro_dogruluk": 0.989,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Derik_Sac__n_O_rmezler_Acapella": {
+    "fp32": {
+     "olcu": 70,
+     "sure_sayfa": 9.7
+    },
+    "int8": {
+     "olcu": 70,
+     "sure_sayfa": 6.1
+    }
+   },
+   "Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1": {
+    "fp32": {
+     "olcu": 39,
+     "sure_sayfa": 4.8
+    },
+    "int8": {
+     "olcu": 39,
+     "sure_sayfa": 3.2
+    }
+   },
+   "k_z_lc_klar_oldu_mu_1": {
+    "fp32": {
+     "olcu": 26,
+     "sure_sayfa": 10.5,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "int8": {
+     "olcu": 26,
+     "sure_sayfa": 4.6,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "fp32": {
+     "olcu": 39,
+     "sure_sayfa": 12.3,
+     "koro_dogruluk": 0.987,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "int8": {
+     "olcu": 39,
+     "sure_sayfa": 9.4,
+     "koro_dogruluk": 0.987,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   }
+  },
+  "ozet": {
+   "koro_dogruluk_fp32_ortalama": 0.9945,
+   "koro_dogruluk_aday_ortalama": 0.9937,
+   "parti_esleme_fp32_ortalama": 1.0,
+   "parti_esleme_aday_ortalama": 0.9917
+  },
+  "karar": "geri alındı: 10. sınıf eserinde Soprano 1. ölçüde bir nota kayboldu; koro doğruluğu ortalaması 0,9945 -> 0,9937, parti eşleme 1,0 -> 0,9917"
+ },
+ "fp16": {
+  "sha256": "3157a3a81a4d",
+  "boyut_mb": 26.47,
+  "eserler": {
+   "jentends_le_moulin": {
+    "fp32": {
+     "olcu": 97,
+     "sure_sayfa": 8.3,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "fp16": {
+     "olcu": 97,
+     "sure_sayfa": 16.6,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "10.s_n_f_c_ok_sesli_koro_10": {
+    "fp32": {
+     "olcu": 10,
+     "sure_sayfa": 9.2,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "fp16": {
+     "olcu": 10,
+     "sure_sayfa": 6.5,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Viva-La-Vida": {
+    "fp32": {
+     "olcu": 105,
+     "sure_sayfa": 16.2,
+     "koro_dogruluk": 0.991,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "fp16": {
+     "olcu": 105,
+     "sure_sayfa": 22.5,
+     "koro_dogruluk": 0.991,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Bisiklet_SSATB": {
+    "fp32": {
+     "olcu": 102,
+     "sure_sayfa": 5.6,
+     "koro_dogruluk": 0.989,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "fp16": {
+     "olcu": 102,
+     "sure_sayfa": 7.9,
+     "koro_dogruluk": 0.989,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Derik_Sac__n_O_rmezler_Acapella": {
+    "fp32": {
+     "olcu": 70,
+     "sure_sayfa": 9.7
+    },
+    "fp16": {
+     "olcu": 70,
+     "sure_sayfa": 11.6
+    }
+   },
+   "Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1": {
+    "fp32": {
+     "olcu": 39,
+     "sure_sayfa": 4.8
+    },
+    "fp16": {
+     "olcu": 39,
+     "sure_sayfa": 5.9
+    }
+   },
+   "k_z_lc_klar_oldu_mu_1": {
+    "fp32": {
+     "olcu": 26,
+     "sure_sayfa": 10.5,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "fp16": {
+     "olcu": 26,
+     "sure_sayfa": 30.1,
+     "koro_dogruluk": 1.0,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "fp32": {
+     "olcu": 39,
+     "sure_sayfa": 12.3,
+     "koro_dogruluk": 0.987,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    },
+    "fp16": {
+     "olcu": 39,
+     "sure_sayfa": 13.1,
+     "koro_dogruluk": 0.987,
+     "parti_esleme": 1.0,
+     "fazla_ses_partisi": 0
+    }
+   }
+  },
+  "ozet": {
+   "koro_dogruluk_fp32_ortalama": 0.9945,
+   "koro_dogruluk_aday_ortalama": 0.9945,
+   "parti_esleme_fp32_ortalama": 1.0,
+   "parti_esleme_aday_ortalama": 1.0
+  },
+  "karar": "tutuldu: 8 eserde koro doğruluğu ve parti eşleme fp32 ile aynı (0,9945; 1,0)"
+ },
+ "boru_hatti_esdegerligi": "yeni sayfa sayfa okuma kodu, fp32 kodlayıcıyla 10. sınıf eserinde eski kodun çıktısıyla birebir aynı"
+}

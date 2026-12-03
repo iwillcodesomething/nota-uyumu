@@ -363,6 +363,10 @@ class Calisma(
     }
 }
 
+/** G7 §4.2: puan rengi ("yesil" | "sari" | "kirmizi"), Android ile aynı kural (PuanRengi, PUANLAMA.md "Renk kuralı"). */
+@JsExport
+fun puanRengi(oran: Double): String = com.notauyumu.core.PuanRengi.of(oran).name.lowercase()
+
 /** Otomatik gecikme ölçümünde biplerin başlangıçları (sn) ve perdesi (Android ile aynı: GecikmeOlcumu). */
 @JsExport
 fun gecikmeBipleri(): DoubleArray = (com.notauyumu.core.GecikmeOlcumu.beklenen() + com.notauyumu.core.GecikmeOlcumu.BIP_MIDI.toDouble()).toDoubleArray()

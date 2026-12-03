@@ -432,11 +432,23 @@ class Library(private val context: Context) {
     }
 
     /** PDF / fotoğraf: homr modeliyle telefonda okunur. [pages] sayfa görüntüleri. */
-    fun importScanned(title: String, pages: List<GrayImage>, progress: (Float, String) -> Unit): PieceEntry {
+    fun importScanned(title: String, pages: List<GrayImage>, progress: (Float, String) -> Unit): PieceEntry =
+        importScanned(title, pages.size, { pages[it] }, { false }, progress).entry
+
+    /** [importScanned] sonucu: [okunanSayfa] < [toplamSayfa] ise okuma düşük bellek uyarısıyla durdu, eser ilk sayfalardan kuruldu. */
+    class OkumaSonucu(val entry: PieceEntry, val okunanSayfa: Int, val toplamSayfa: Int)
+
+    /**
+     * G7 §4.4: sayfa sayfa okuma. [sayfa] her sayfayı o an yükler (PDF sayfası ya da fotoğraf); bellekte aynı anda tek
+     * sayfa tutulur. ONNX oturumu süreçte tek örnektir ([HomrModel.ortak]). [durdur] her sayfa sonunda sorulur (düşük
+     * bellek): true ise o ana kadar okunan sayfalar eser olarak kaydedilir.
+     */
+    fun importScanned(title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, durdur: () -> Boolean, progress: (Float, String) -> Unit): OkumaSonucu {
         val (enc, dec) = homrModelFiles { f -> progress(f * 0.05f, context.getString(R.string.asama_nota_okuyucu_hazirlaniyor)) }
-        val score = HomrModel(enc.path, dec.path).use { m ->
-            OmrPipeline.read(title, pages, OmrPipeline.Reader { m.read(it) }) { f, msg -> progress(0.05f + f * 0.95f, msg) }
+        val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
+            OmrPipeline.oku(title, sayfaSayisi, sayfa, OmrPipeline.Reader { m.read(it) }, durdur = durdur) { f, msg -> progress(0.05f + f * 0.95f, msg) }
         }
+        val score = sonuc.score
         val id = UUID.randomUUID().toString()
         // Görev 4 B: ScoreCodec formu (tekrar, D.S.) ve eşlik partisini de saklar; eski biçim formu düşürüyordu ve eser
         // tekrarsız çalıyordu
@@ -445,7 +457,7 @@ class Library(private val context: Context) {
             .put("id", id).put("title", score.title).put("composer", context.getString(R.string.kaynak_pdf_fotograf))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", false)
         prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
-        return PieceEntry(id, score.title, o.getString("composer"), score.lines.map { it.name }, o.getLong("addedAt"), false)
+        return OkumaSonucu(PieceEntry(id, score.title, o.getString("composer"), score.lines.map { it.name }, o.getLong("addedAt"), false), sonuc.okunanSayfa, sonuc.toplamSayfa)
     }
 
     /** Uygulamaya gömülü homr modellerini (ilk kullanımda) dosya sistemine çıkarır; ONNX Runtime dosya yolu ister. */

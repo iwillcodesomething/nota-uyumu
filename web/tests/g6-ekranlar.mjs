@@ -15,7 +15,7 @@ async function cek(ad, tam = true) {
   await st.evaluate((e) => e.remove())
 }
 // 1. Yeni kurulum: ilk açılış (KVKK onayı, yeni sürümde parti sorusu da)
-await p.goto('http://localhost:4173/'); await p.waitForLoadState('networkidle')
+await p.goto(`http://localhost:${process.env.PW_PORT ?? 4173}/`); await p.waitForLoadState('networkidle')
 await cek('1-ilk-acilis', false)
 // Onay (yeni sürümde parti düğmesi aynı zamanda onaydır)
 const parti = p.getByRole('button', { name: 'Bas 1', exact: true })

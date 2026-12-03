@@ -74,6 +74,19 @@ kayıtları `docs/skills-kayit/web.md` ve `docs/skills-kayit/android.md` dosyala
 | skill-creator | 01.12.2026 | anthropics/skills @ e4bb5d9 (kuruldu) | 0 | — | Uygulanamaz: bu görevde yeni skill yazılmıyor. Proje bilgisi PROGRESS.md ve docs/ içinde |
 | plan-privacy-compliance | 01.12.2026 | kensaurus/skills @ 088aafc (kuruldu, "daha fazlasını ara" taramasından) | 2: (G1) web oynatıcıyı açanın IP adresi GitHub Pages kayıtlarına düşüyor, gizlilik metni bunu söylemiyordu; (G2) sorun raporunun içeriği | 1: G1 web gizlilik metnine eklendi; envanter ve plan `docs/GIZLILIK-PLANI.md` | G2 cihaz testinde bakılacak; G1'in KVKK açısından "yurt dışına aktarım" sayılıp sayılmadığı hukuki görüş ister (EKREM'İN KARARI GEREKİYOR'a eklendi) |
 
+### Görev 7 §4 (alt ajan 3: ekran görüntüleri, renk, roller, OMR belleği, APK boyutu)
+
+| Skill | Tarih | Commit | Nasıl kullanıldı | Bulgu ve sonuç |
+|---|---|---|---|---|
+| test-driven-development | 03.12.2026 | 49a15fa, 51ed08a, 1fd7c83 | Her davranış önce kırmızı testle: `PuanRengiTest` (derlenmedi → eşik testi iki kez yanlış sınırla kırmızı, yuvarlama kuralı netleşti), `SonucEkraniTest` (renk eski kahverengiye döndürülünce "göstergede sarı yok" ile kırmızı), `OrnekSoyleyisTest` (ilk sürümde Alto +90 c birimi bağlı notaya düşüyordu: plan nota değil birim sırasına çevrildi), `RollerTest` (ilk eşleme "Eser hazırlayan benim" açıklamasını yanlışlıkla hazırlayan düğmesi saydı: eşleme kuralı düzeltildi) | 4 test dosyası; her biri kırmızıdan yeşile |
+| verification-before-completion | 03.12.2026 | bu dal | Her iddiadan önce komut: uyum_kontrol, ilgili Robolectric/Playwright testleri, release APK boyutu, bellek ölçümü; rapordaki sayılar komut çıktısından | Emülatör testleri (OmrBellekTest) yerelde koşulmadı: raporda "yalnız CI" diye ayrıldı |
+| compose | 03.12.2026 | 49a15fa | Sonuç ekranı: renk semantik özelliği (`PuanRengiAnahtari`) ve `testTag` ile test edilebilir; `ResultContent` değişmez veri + geri çağrılar alır (önizlenebilir, testte doğrudan çizilir) | — |
+| compose-performance | 03.12.2026 | 49a15fa | Gösterge yayının animasyon değeri yalnız çizimde okunur (karede yeniden oluşturma yok); ölçü kutusunun alt çizgisi `drawBehind` ile çizim aşamasında | Yeni kare hızında durum okuması eklenmedi |
+| android-ux | 03.12.2026 | 49a15fa | M3 denetiminin renk ve erişilebilirlik maddeleri: sarı grafik zeminde 3:1 (`#B58900`), sayı her renkte metin renginde (4,5:1), renk tek başına anlam taşımaz (sayı + alt çizgi) | %75 göstergesi kahverengi (#9A5F06) → altın sarısı |
+| frontend-design | 03.12.2026 | 49a15fa | Web karolarında renk zeminde ve alt çizgide, büyük yüzdenin altında renk çubuğu; tasarım tokenlarına yeni `sari` rolü (tek kaynak `tasarim/tokens.json`) | — |
+| webapp-testing | 03.12.2026 | 49a15fa, 1fd7c83, 51ed08a | Playwright: önce `data-ekran` beklenir, sonra seçici; `sonuc-renk.spec.ts`, `roller.spec.ts`; ekran görüntüleri `ekranlar.mjs` (ayrı kapı `PW_PORT`) | Web ve Android aynı söyleyişe aynı puanları verdi (89; 100 100 88 100 50 100 100 77) |
+| audit-performance | 03.12.2026 | bu dal | Önce ölç, darboğazı bul, tek eksen değiştir, yeniden ölç: OMR belleğinde 24 sayfanın özgün + hazırlanmış görüntüleri birlikte tutuluyordu; APK'da baskın kalem modeller | Bellek ve APK önce → sonra: `docs/PERFORMANS.md` "G7 §4.4–4.5" |
+
 ## "Daha fazlasını ara" kaynakları (GOREV.md §5)
 
 01.12.2026'da tarandı. Aranan konular: Web Audio, AudioWorklet, iOS Safari, service worker, Playwright, GitHub Actions, MusicXML, müzik teorisi, KVKK. Yöntem: dört GitHub listesi klonlanıp bu sözcüklerle arandı; iki site ağ izni olmadığı için açılamadı.

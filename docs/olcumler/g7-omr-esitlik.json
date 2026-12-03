@@ -1,0 +1,49 @@
+[
+ {
+  "etiket": "varsayilan",
+  "bellek_ayar": "",
+  "toplam_nota_farki": 0,
+  "eserler": {
+   "jentends_le_moulin": {
+    "nota_farki": 0,
+    "olcu": 97,
+    "sure_sn": 223.7
+   },
+   "10.s_n_f_c_ok_sesli_koro_10": {
+    "nota_farki": 0,
+    "olcu": 10,
+    "sure_sn": 31.6
+   },
+   "Viva-La-Vida": {
+    "nota_farki": 0,
+    "olcu": 105,
+    "sure_sn": 582.8
+   },
+   "Bisiklet_SSATB": {
+    "nota_farki": 0,
+    "olcu": 102,
+    "sure_sn": 255.4
+   },
+   "Derik_Sac__n_O_rmezler_Acapella": {
+    "nota_farki": 0,
+    "olcu": 70,
+    "sure_sn": 208.5
+   },
+   "Hat_rla_Ey_Peri_-_O_zcan_So_nmez_1": {
+    "nota_farki": 0,
+    "olcu": 39,
+    "sure_sn": 71.3
+   },
+   "k_z_lc_klar_oldu_mu_1": {
+    "nota_farki": 0,
+    "olcu": 26,
+    "sure_sn": 104.9
+   },
+   "Brahms_Werke_Band_20_Breitkopf_JB_104_Op_52_filter": {
+    "nota_farki": 0,
+    "olcu": 39,
+    "sure_sn": 111.9
+   }
+  }
+ }
+]

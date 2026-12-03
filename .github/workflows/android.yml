@@ -147,6 +147,8 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk NotaUyumu.apk
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner verify NotaUyumu.apk
+          # K-035: APK boyutu izlenir; son kayda göre +10 MB'tan büyük artış gerekçe ister (docs/olcumler/apk-boyut.json)
+          python3 scripts/apk_boyut.py olc NotaUyumu.apk "$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"
           echo "SIGNED=1" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4

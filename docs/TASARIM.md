@@ -62,6 +62,13 @@ geri kalan her şey sakin.
 | Android, söyleme | `ekranlar/android-once/android-3-calisma.png` | `ekranlar/android-sonra/android-3-calisma.png` | `ekranlar/android-sonra/android-karanlik-3-calisma.png` |
 | Android, sonuç | `ekranlar/android-once/android-4-sonuc.png` | `ekranlar/android-sonra/android-4-sonuc.png` | `ekranlar/android-sonra/android-karanlik-4-sonuc.png` |
 
+**Görev 7 §4.1 (güncel görüntüler: `ekranlar/g7/android/`, `ekranlar/g7/web-light/`, `ekranlar/g7/web-dark/`):** söyleme ve sonuç
+ekranları artık uydurma ölçümlerden değil, Isınma Korali'nin bilinen sapmalı sentetik söyleyişinden üretilir
+(`core/.../OrnekSoyleyis.kt`: birim sırasıyla 13'te 10. birim eksik, 9'da 4. +40 cent, 9'da 7. +90 cent). Ses uygulamanın
+gerçek zincirinden geçer (Android: `HedefliOlcer` = PitchTracker + HedefliAkis, sonra `AppViewModel.stopSession` →
+`Scorer`; web: sahte mikrofon aynı planla osilatör çalar, tarayıcıdaki zincir ölçer). Bas partisi iki platformda aynı
+sonucu verir: genel %89, ölçüler 100, 100, 88, 100, 50, 100, 100, 77. Örnek veri yalnız testlerde (`app/src/test/.../OrnekVeri.kt`).
+
 Nasıl üretilir: web için `web/tests/ekranlar.mjs` (Playwright, 390×844, `RENK=light|dark`); Android için
 `.github/workflows/ekranlar.yml` (Robolectric + Roborazzi, Pixel 7 boyutu 412×915 dp). İş akışı "önce" sürümünü
 yeniden tasarımdan önceki arayüzle (commit 6ea9d8d) aynı test ve aynı örnek eserle çeker.

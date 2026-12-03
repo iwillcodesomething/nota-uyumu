@@ -20,7 +20,8 @@ class GercekOlcumTest {
         val only = System.getenv("GERCEK_ESER")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
         fun f(n: String) = listOf("../app/src/main/assets/homr/$n", "app/src/main/assets/homr/$n").map(::File).first { it.exists() }.path
         val out = File(dir, "cikti").apply { mkdirs() }
-        HomrModel(f("encoder.onnx"), f("decoder.onnx")).use { m ->
+        // G7 §4.4: bellek ayarlarının okuma çıktısını değiştirmediği bu testle sınanır (BELLEK_AYAR, scripts/omr_esitlik.py)
+        HomrModel(f("encoder.onnx"), f("decoder.onnx"), ayar = HomrModel.Ayar.ortamdan()).use { m ->
             dir.listFiles { x -> x.isDirectory && x.name != "cikti" }!!.sorted().forEach { eser ->
                 if (only != null && eser.name !in only) return@forEach
                 val pages = eser.listFiles { x -> x.extension == "png" }!!.sorted()
