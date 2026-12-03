@@ -8,7 +8,7 @@
     <string name="alt_parti_yol_akor">Akorlardan: üstteki nota %1$s 1, alttaki %1$s 2</string>
     <string name="alt_parti_yol_ses">Notadaki seslerden: 1. ses %1$s 1, 2. ses %1$s 2</string>
     <string name="alt_parti_yol_ortak">İkisi aynı notaları söylesin (notada bölünme yok)</string>
-    <string name="alt_parti_yol_kayittan">Kayıttan çıkar (henüz yok)</string>
+    <string name="alt_parti_yol_kayittan">Kayıttan çıkar: önce ikisi aynı notalarla bölünür, sonra her alt partinin kaydından notaları çıkarılır</string>
     <string name="alt_parti_onerilen">önerilen</string>
     <string name="alt_parti_bol_dugme">İkiye böl</string>
     <string name="alt_parti_bolundu">%1$s ikiye bölündü: %2$s ve %3$s.</string>
@@ -18,9 +18,25 @@
     <string name="alt_parti_kisa_akor">akorlardan</string>
     <string name="alt_parti_kisa_ses">notadaki seslerden</string>
     <string name="alt_parti_kisa_ortak">aynı notalar</string>
+    <string name="alt_parti_kisa_kayit">kayıttan</string>
     <string name="alt_parti_birlestir">Bölmeyi kaldır</string>
     <string name="alt_parti_birlestirildi">%1$s yeniden tek parti.</string>
     <string name="alt_parti_kayit_var">Önce bu alt partilerin kayıtlarını kaldır, sonra bölmeyi kaldır.</string>
+    <!-- X3 (c): notada olmayan bölünme, kayıttan alt parti -->
+    <string name="alt_kayit_cikar">%1$s: kayıttan notaları çıkar</string>
+    <string name="alt_kayit_baslik">%1$s: kayıttan çıkan notalar</string>
+    <string name="alt_kayit_ozet">Notadan farklı %1$d nota (renkli). Çıkarılamayan %2$d nota soluk: portedeki nota kaldı. Çerçeveler portenin notaları. Kabul edene kadar eser değişmez.</string>
+    <string name="alt_kayit_kabul">Kabul et</string>
+    <string name="alt_kayit_kabul_edildi">%1$s notaları kayıttan güncellendi.</string>
+    <string name="alt_kayit_secili">%1$s, ölçü %2$s: %3$s (güven %%%4$d)</string>
+    <string name="alt_kayit_durum_ayni">notadaki gibi</string>
+    <string name="alt_kayit_durum_farkli">notadan farklı</string>
+    <string name="alt_kayit_durum_cikarilamadi">kayıttan çıkarılamadı (portedeki nota)</string>
+    <string name="alt_kayit_kayit_yok">Bu alt partinin kaydı yok. Önce kaydını ekle.</string>
+    <string name="alt_kayit_eslesmedi">Kayıt partinin notalarına eşleşmedi.</string>
+    <string name="alt_kayit_olmadi">Alt parti kayıttan çıkarılamadı: %1$s</string>
+    <string name="asama_alt_kayit_cikariliyor">Notalar portenin ritmine oturtuluyor…</string>
+    <string name="baslik_alt_kayit">Alt parti kayıttan çıkarılıyor</string>
     <!-- Parti kaydı yüklerken: "Tenor 1 mi, Tenor 2 mi?" -->
     <string name="alt_parti_kaydi_baslik">%1$s 1 mi, %1$s 2 mi?</string>
     <string name="alt_parti_kaydi_metni">Bu kayıt %1$s gibi. Hangi alt partinin kaydı?</string>

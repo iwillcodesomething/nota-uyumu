@@ -432,6 +432,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------------------------------------------------------------- EK3 X3 (c): notada olmayan bölünme
+
+    /** Kayıttan çıkan alt parti önerisi (onay ekranı açık); kabul edilene kadar eser değişmez. */
+    data class AltKayitOnerisi(val isId: String, val eserId: String, val lineId: String, val ad: String, val oneri: com.notauyumu.core.KayittanAltParti.Oneri)
+
+    var altKayitOnerisi by mutableStateOf<AltKayitOnerisi?>(null); private set
+
+    /** [lineId] alt partisinin saklı kaydından notaları çıkarır (ağır iş; ekran kapalıyken de sürer). */
+    fun altKayittanCikar(lineId: String) {
+        val p = piece ?: return
+        if (importProgress != null || p.entry.isDemo) return
+        silmeyiKesinlestir()
+        importTitle = m(R.string.baslik_alt_kayit)
+        importProgress = 0f to m(R.string.asama_basliyor)
+        val ad = p.yazili.lines.firstOrNull { it.id == lineId }?.name ?: lineId
+        agirIsBaslat(null, R.string.alt_kayit_olmadi) { c -> com.notauyumu.studio.arkaplan.AltKayitTuru.hazirla(c, p.entry.id, lineId, "${p.score.title}, $ad") }
+    }
+
+    private suspend fun altKayitSonucu(id: String, son: com.notauyumu.studio.arkaplan.AgirIsler.Son.Tamam) {
+        val ctx = getApplication<Application>()
+        val lineId = son.ek["parti"] ?: return
+        val o = withContext(Dispatchers.IO) { com.notauyumu.studio.arkaplan.AltKayitTuru.oneri(ctx, id) }
+        if (o == null || son.eserId == null) { withContext(Dispatchers.IO) { com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, id) }; message = m(R.string.alt_kayit_olmadi, ""); return }
+        if (piece?.entry?.id != son.eserId) entries.firstOrNull { it.id == son.eserId }?.let(::openPiece)
+        val ad = piece?.yazili?.lines?.firstOrNull { it.id == lineId }?.name ?: lineId
+        altKayitOnerisi = AltKayitOnerisi(id, son.eserId, lineId, ad, o)
+    }
+
+    /** Vazgeç: eser değişmez, iş klasörü silinir. */
+    fun altKayitVazgec() {
+        val o = altKayitOnerisi ?: return
+        altKayitOnerisi = null
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, o.isId) }
+    }
+
+    /** Kabul: alt partinin notaları önerideki gibi olur, grup "kayıttan" yolunda. */
+    fun altKayitKabul() {
+        val o = altKayitOnerisi ?: return
+        altKayitOnerisi = null
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) { com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, o.isId) }
+        if (piece?.entry?.id != o.eserId) return
+        altPartiDegistir { library.altKayitKabul(it, o.lineId, o.oneri.yeniNotalar); m(R.string.alt_kayit_kabul_edildi, o.ad) }
+    }
+
     /** Ek görev 3 §4: bir partinin ayrı kaydı (parti kendiliğinden bulunur, kayıt eserin zamanına oturtulur). */
     fun partiKaydiEkle(uri: Uri, lineId: String? = null, kaliteUyarisi: Boolean = false) {
         val p = piece ?: return
@@ -1593,6 +1639,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.notauyumu.studio.arkaplan.KayitTuru.ad -> R.string.baslik_kayit_cozumleniyor
         com.notauyumu.studio.arkaplan.EsleTuru.ad -> R.string.baslik_kayit_eslestiriliyor
         com.notauyumu.studio.arkaplan.PartiTuru.ad -> R.string.baslik_parti_kaydi_ekleniyor
+        com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> R.string.baslik_alt_kayit
         com.notauyumu.studio.arkaplan.PaketTuru.ad -> R.string.baslik_paket_hazirlaniyor
         else -> R.string.baslik_nota_okunuyor
     }
@@ -1670,6 +1717,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 kayitTaslagi = t
             }
             com.notauyumu.studio.arkaplan.PartiTuru.ad -> viewModelScope.launch { partiSonucu(id, son) }
+            com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> viewModelScope.launch { altKayitSonucu(id, son) }
             com.notauyumu.studio.arkaplan.PaketTuru.ad -> viewModelScope.launch { paketSonucu(id, son) }
             else -> {
                 // Nota okuma, kayıttan eser: eser kitaplıkta

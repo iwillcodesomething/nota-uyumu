@@ -208,18 +208,25 @@ private fun androidx.compose.foundation.layout.RowScope.ToolButton(label: String
     )
 }
 
+/**
+ * Bir ölçünün notaları (porte görünümü). EK3 X3 (c) onay ekranı da kullanır: [renk] notanın rengini belirler (null:
+ * olağan), [golge] karşılaştırma notaları (eski porte) çerçeve olarak çizilir, [ekleVar] boş ölçüde "nota ekle".
+ */
 @Composable
-private fun MeasureRow(
+internal fun MeasureRow(
     label: String, startSec: Double, endSec: Double, beats: List<Double>,
     notes: List<Pair<Int, com.notauyumu.core.Note>>,
     hints: List<ScoreAligner.NoteHint>?, lo: Int, hi: Int, selected: Int?,
     onSelect: (Int) -> Unit, onAdd: () -> Unit,
+    renk: ((Int) -> androidx.compose.ui.graphics.Color?)? = null,
+    golge: List<com.notauyumu.core.Note> = emptyList(),
+    ekleVar: Boolean = true,
 ) {
     val measurer = rememberTextMeasurer()
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.pratik_olcu, label), style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.weight(1f))
-            if (notes.isEmpty()) TextButton(onClick = onAdd) { Text(stringResource(R.string.nota_ekle), color = Palette.Accent) }
+            if (notes.isEmpty() && ekleVar) TextButton(onClick = onAdd) { Text(stringResource(R.string.nota_ekle), color = Palette.Accent) }
         }
         Spacer(Modifier.height(4.dp))
         val span = (endSec - startSec).coerceAtLeast(1e-3)
@@ -247,12 +254,19 @@ private fun MeasureRow(
                 val x = ((b - startSec) / span * w).toFloat()
                 drawLine(Palette.Line, Offset(x, 0f), Offset(x, h), 1f)
             }
+            for (n in golge) {
+                val x0 = ((n.startSec - startSec) / span * w).toFloat().coerceAtLeast(0f)
+                val x1 = ((n.endSec - startSec) / span * w).toFloat().coerceAtMost(w)
+                val y = h - (n.midi - lo + 1) * rowH
+                val noteH = rowH.coerceAtLeast(10f) * 1.2f
+                drawRoundRect(Palette.Muted, Offset(x0 + 1f, y - noteH * 0.1f), Size((x1 - x0 - 2f).coerceAtLeast(6f), noteH), CornerRadius(6f, 6f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+            }
             for ((i, n) in notes) {
                 val x0 = ((n.startSec - startSec) / span * w).toFloat().coerceAtLeast(0f)
                 val x1 = ((n.endSec - startSec) / span * w).toFloat().coerceAtMost(w)
                 val y = h - (n.midi - lo + 1) * rowH
                 val hint = hints?.getOrNull(i)
-                val color = when {
+                val color = renk?.invoke(i) ?: when {
                     i == selected -> Palette.Accent
                     hint != null && hint.support < ScoreAligner.SUPPORT_OK -> Palette.Miss
                     hint != null -> Palette.Hit

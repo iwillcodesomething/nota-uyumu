@@ -114,6 +114,7 @@ fun PieceScreen(vm: AppViewModel) {
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
     vm.partiKaydiSorusu?.let { PartiKaydiSorusuDialog(vm, it) }
     vm.altPartiKaydiSorusu?.let { AltPartiKaydiSorusuDialog(vm, it) } // EK3 X3
+    vm.altKayitOnerisi?.let { AltKayitOnayDialog(vm, it) } // EK3 X3 (c)
     vm.altPartiSecimi?.let { AltPartiSecimDialog(vm, it) } // EK3 X3: korist bir kez alt parti seçer
 
     // EK2 E4: mikrofonla birlikte bildirim izni de istenir (Android 13+); "Kayıt yapılıyor" bildirimi ve "Kaydı durdur" görünsün

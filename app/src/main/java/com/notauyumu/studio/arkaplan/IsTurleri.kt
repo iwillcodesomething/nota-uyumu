@@ -447,3 +447,61 @@ object PaketTuru : AgirIsler.Tur {
 
     override fun hataIletisi(ctx: Context, e: Throwable): String = ctx.getString(R.string.paket_hazirlanamadi, e.message ?: e.javaClass.simpleName)
 }
+
+/**
+ * EK3 X3 (c): notada olmayan bölünme. Alt partinin saklı kaydından notalar çıkarılır ve portenin ritmine hizalanır
+ * ([com.notauyumu.core.align.KayittanAltPartiCikarma]). Adımlar: "coz" (Basic Pitch, saklı parti kaydından), "cikar"
+ * (öneri). Eser değişmez: sonuç bir öneridir ([oneri]); hazırlayan porte görünümünde farkları görüp kabul eder.
+ */
+object AltKayitTuru : AgirIsler.Tur {
+    override val ad = "altkayit"
+    override val suruyorMetni = R.string.is_altkayit_suruyor
+    override val bittiMetni = R.string.is_altkayit_bitti
+    override val olmadiMetni = R.string.is_altkayit_olmadi
+    override fun adimlar(b: AgirIsler.Baglam) = listOf(COZ, "cikar")
+    override fun agirlik(adim: String) = if (adim == COZ) COZ_PAYI else 1f - COZ_PAYI
+
+    fun hazirla(ctx: Context, eserId: String, lineId: String, baslik: String): String =
+        AgirIsler.hazirla(ctx, ad, baslik, emptyList(), JSONObject().put("eser", eserId).put("parti", lineId))
+
+    override fun adim(b: AgirIsler.Baglam, adim: String) {
+        val eser = b.bilgi.getString("eser"); val parti = b.bilgi.getString("parti")
+        val lib = Library(b.ctx)
+        when (adim) {
+            COZ -> {
+                val ilerle: (Float, String) -> Unit = { f, l -> b.ilerle(f / COZ_PAYI, l) }
+                val kanca = IsKancalari.coz
+                val act = if (kanca != null) {
+                    val f = lib.altKayitDosyasi(eser, parti) ?: throw ScoreFormatException(b.ctx.getString(R.string.alt_kayit_kayit_yok))
+                    kanca(b.ctx, Uri.fromFile(f), ilerle).second
+                } else lib.altKayitCoz(eser, parti, ilerle)
+                b.yazAkis("act.bin") { IsKodlari.actYaz(it, act) }
+            }
+            "cikar" -> {
+                b.ilerle(0f, b.ctx.getString(R.string.asama_alt_kayit_cikariliyor))
+                val o = lib.altKayittanOneri(eser, parti, IsKodlari.actOku(b.dosya("act.bin")))
+                    ?: throw ScoreFormatException(b.ctx.getString(R.string.alt_kayit_eslesmedi))
+                b.yazAkis("oneri.bin") { IsKodlari.notalarYaz(it, o.yeniNotalar) }
+                b.yazAkis("porte.bin") { IsKodlari.notalarYaz(it, o.porte) }
+                b.yaz("oneri.json", JSONObject().put("guven", JSONArray(o.notalar.map { it.guven })).put("durum", JSONArray(o.notalar.map { it.durum.name })).toString())
+            }
+        }
+    }
+
+    override fun sonuc(b: AgirIsler.Baglam): AgirIsler.Son.Tamam =
+        AgirIsler.Son.Tamam(b.bilgi.getString("eser"), ek = mapOf("parti" to b.bilgi.getString("parti")))
+
+    /** Bitmiş işin önerisi (iş klasöründen; eser değişmedi). */
+    fun oneri(ctx: Context, id: String): com.notauyumu.core.KayittanAltParti.Oneri? = runCatching {
+        val d = AgirIsler.klasor(ctx, id)
+        val notalar = IsKodlari.notalarOku(File(d, "oneri.bin"))
+        val j = JSONObject(File(d, "oneri.json").readText())
+        val g = j.getJSONArray("guven"); val du = j.getJSONArray("durum")
+        com.notauyumu.core.KayittanAltParti.Oneri(
+            notalar.mapIndexed { i, n -> com.notauyumu.core.KayittanAltParti.OneriNota(n, g.getDouble(i), com.notauyumu.core.KayittanAltParti.Durum.valueOf(du.getString(i))) },
+            IsKodlari.notalarOku(File(d, "porte.bin")),
+        )
+    }.getOrNull()
+
+    override fun hataIletisi(ctx: Context, e: Throwable): String = ctx.getString(R.string.alt_kayit_olmadi, e.message ?: e.javaClass.simpleName)
+}
