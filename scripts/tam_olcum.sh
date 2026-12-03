@@ -5,8 +5,16 @@
 #   --omr   : PDF okuma ölçümünü de (scripts/gercek_olcum.py, uzun) çalıştırır
 #   --hizli : kayıt analizini (GercekSesTest) atlar, var olan ses-analiz.json'u kullanır
 # Gerekenler: testdata-ozel/ (git dışı), homr modelleri, yerel Android SDK/Gradle. Süre: ~30–60 dk.
+#
+# GOREV-7 EK1 §5: ağır iş olduğu için yalnız ölçüm kuyruğundan çalışır. Kuyruk dışından çağrılınca kendini kuyruğa
+# ekler ve çıkar; işi tek çalıştırıcı (python3 scripts/olcum_kuyrugu.py calistir) sırası gelince başlatır.
+# Kuyruğu bilerek atlamak için (ör. makinede başka iş yokken elle): KUYRUKSUZ=1 scripts/tam_olcum.sh ...
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [ -z "${OLCUM_KUYRUGU_IS:-}" ] && [ -z "${KUYRUKSUZ:-}" ]; then
+  exec python3 scripts/olcum_kuyrugu.py ekle --ad "tam ölçüm" --tur tam_olcum --dizin "$PWD" \
+    --komut "$(python3 -c 'import shlex, sys; print(shlex.join(sys.argv[1:]))' scripts/tam_olcum.sh "$@")"
+fi
 ETIKET=""; GUNCELLE=""; OMR=0; HIZLI=0
 while [ $# -gt 0 ]; do
   case "$1" in

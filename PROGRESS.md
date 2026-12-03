@@ -40,6 +40,17 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 
 - Görev 6 kapanışı: tam ölçüm yeşil (gerekçeli tek gerileme: tutti ortanca, veri genişlemesi), emülatör D3/D4/D6 yeşil (CI 46976418833), PR → main → v3.0.0.
 
+## Ölçüm kuyruğu (GOREV-7 EK1 §5)
+
+Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, performans) yalnız kuyruktan çalışır. Alt ajan ekler:
+`python3 scripts/olcum_kuyrugu.py ekle --ad "..." --tur faktoriyel --komut "..." --dizin .`; ana oturum tek
+çalıştırıcıyı açar: `python3 scripts/olcum_kuyrugu.py calistir`. `scripts/tam_olcum.sh` kuyruk dışından çağrılınca
+kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
+
+<!-- KUYRUK-BAS -->
+_Kuyruk henüz çalışmadı._
+<!-- KUYRUK-SON -->
+
 ## Görev 6 ENGEL listesi
 
 - **T1:** Kızılcıklar Bas haksız ceza %7,8 (hedef ≤ %5); Soprano ve Alto tuttu. Koriste görünen etki: kısmen değerlendirilen oturumda "puan yol göstericidir" notu.
