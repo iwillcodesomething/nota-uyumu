@@ -27,13 +27,37 @@ object MusicXmlParser {
     /** .mxl açılmış hâlinin üst sınırı (MB); gerçek MusicXML birkaç MB olur. */
     const val MXL_EN_FAZLA_MB = 64
 
-    fun parse(bytes: ByteArray, fallbackTitle: String = "Adsız eser"): Score {
+    /** Bozuk girdide yalnız [ScoreFormatException] fırlatır (EK2 E1: kesik .mxl, yığın taşması, sayı biçimi sızmaz). */
+    fun parse(bytes: ByteArray, fallbackTitle: String = "Adsız eser"): Score = try {
         val xml = if (isZip(bytes)) extractFromMxl(bytes) else bytes
-        return parseXml(xml, fallbackTitle)
+        // MusicXML varlık (ENTITY) tanımlamaz; tanımlayan dosya "milyar gülüş" türü genişleme saldırısı olabilir. Bütün
+        // dosyaya bakılır (önsöz uzun yorumla doldurulabilir); UTF-16 dosyada sıfır baytlar atlanarak.
+        if (varlikTanimiVar(xml)) throw ScoreFormatException("Dosya okunamadı: geçerli bir MusicXML değil.")
+        parseXml(xml, fallbackTitle)
+    } catch (e: ScoreFormatException) {
+        throw e
+    } catch (e: java.io.IOException) {
+        throw ScoreFormatException(".mxl arşivi okunamadı; dosya bozuk ya da yarım inmiş olabilir.")
+    } catch (e: Exception) {
+        throw ScoreFormatException("Dosya okunamadı: geçerli bir MusicXML değil (${e.javaClass.simpleName}).")
+    } catch (e: StackOverflowError) {
+        throw ScoreFormatException("Dosya okunamadı: geçerli bir MusicXML değil (çok derin yapı).")
     }
 
     fun parse(stream: InputStream, fallbackTitle: String = "Adsız eser"): Score =
         parse(stream.readBytes(), fallbackTitle)
+
+    /** "<!ENTITY" dizisi dosyanın herhangi bir yerinde var mı (sıfır baytlar yok sayılır: UTF-16 da yakalanır). */
+    internal fun varlikTanimiVar(b: ByteArray): Boolean {
+        val aranan = "<!ENTITY".encodeToByteArray()
+        var k = 0
+        for (x in b) {
+            if (x == 0.toByte()) continue
+            k = if (x == aranan[k]) k + 1 else if (x == aranan[0]) 1 else 0
+            if (k == aranan.size) return true
+        }
+        return false
+    }
 
     private fun isZip(b: ByteArray) = b.size > 4 && b[0] == 'P'.code.toByte() && b[1] == 'K'.code.toByte()
 

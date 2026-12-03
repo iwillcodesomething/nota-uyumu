@@ -55,6 +55,28 @@ class Hakem(private val ses: FloatArray, private val sr: Int) {
     }
 
     /**
+     * Görev 7 A1 (hakem güncellemesi, ikinci bağımsız kanıt): [t0, t1) aralığında yazılı perdenin ilk 6 harmoniğinin
+     * spektrumdaki tepe konumlarının (±150 c arama, parabolik tepe) yazılı perdeye göre cent sapması; harmonikler ve
+     * kareler üstünden ortanca. Tepe bulunamazsa null.
+     */
+    fun harmonikSapma(midi: Int, t0: Double, t1: Double): Double? {
+        val f0 = Pitch.midiToFreq(midi.toDouble())
+        val a = ((t0 * sr - n / 2) / adim).toInt().coerceIn(0, kare); val b = ((t1 * sr - n / 2) / adim).toInt().coerceIn(a, kare)
+        val c = ArrayList<Double>()
+        for (f in a until b) for (h in 1..6) {
+            val lo = (h * f0 * 2.0.pow(-1.5 / 12) * n / sr).toInt(); val hi = (h * f0 * 2.0.pow(1.5 / 12) * n / sr).toInt() + 1
+            if (hi + 1 >= binSay || lo < 1) break
+            var k = lo; for (j in lo..hi) if (spek[f][j] > spek[f][k]) k = j
+            if (k == lo || k == hi) continue
+            val y0 = spek[f][k - 1].toDouble(); val y1 = spek[f][k].toDouble(); val y2 = spek[f][k + 1].toDouble()
+            val d = (y0 - y2) / (2 * (y0 - 2 * y1 + y2)).let { if (it == 0.0) 1e-9 else it }
+            val fr = (k + d.coerceIn(-0.5, 0.5)) * sr / n
+            c += 1200 * kotlin.math.ln(fr / (h * f0)) / kotlin.math.ln(2.0)
+        }
+        return c.sorted().getOrNull(c.size / 2)
+    }
+
+    /**
      * Bir partinin notalarını sınıflar. [pdf]: (ölçü etiketi → o ölçüdeki doğru perdeler, sırayla) ya da null
      * (doğru nota yoksa OMR doğru kabul edilir ve bu raporlanır).
      */

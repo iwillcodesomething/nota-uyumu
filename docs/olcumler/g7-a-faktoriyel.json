@@ -1,0 +1,462 @@
+{
+ "kisitlar": {
+  "haksiz_en_cok": 5.0,
+  "hata_en_az": 99.0,
+  "oktav_en_az": 98.0,
+  "degyok_en_cok": 10.0
+ },
+ "kombinasyonlar": [
+  {
+   "kombinasyon": "000",
+   "hakem": false,
+   "hata_yakalama": 98.82,
+   "oktav_yakalama": 98.32,
+   "hata_eklenen_degyok": 1.33,
+   "kisa": {
+    "dogrulanmis": 14,
+    "haksiz": 11,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DOGRU": 735,
+    "HATA_OKTAV": 1,
+    "HATA_PERDE": 43,
+    "SINIR": 309
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.47,
+     "degyok": 0.73
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 3.89,
+     "degyok": 2.96
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 7.83,
+     "degyok": 10.51
+    }
+   },
+   "haksiz_en_kotu": 7.83,
+   "degyok_en_kotu": 10.51,
+   "kisit_ihlali": 3.52
+  },
+  {
+   "kombinasyon": "001",
+   "hakem": false,
+   "hata_yakalama": 98.82,
+   "oktav_yakalama": 98.32,
+   "hata_eklenen_degyok": 1.33,
+   "kisa": {
+    "dogrulanmis": 13,
+    "haksiz": 4,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DEG_YOK_KISA": 1,
+    "DOGRU": 734,
+    "HATA_PERDE": 33,
+    "KONTUR_DOGRU": 7,
+    "KONTUR_HATA": 4,
+    "KONTUR_SINIR": 2,
+    "SINIR": 307
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.1,
+     "degyok": 0.73
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 2.51,
+     "degyok": 3.23
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 7.53,
+     "degyok": 10.51
+    }
+   },
+   "haksiz_en_kotu": 7.53,
+   "degyok_en_kotu": 10.51,
+   "kisit_ihlali": 3.22
+  },
+  {
+   "kombinasyon": "010",
+   "hakem": false,
+   "hata_yakalama": 99.01,
+   "oktav_yakalama": 98.23,
+   "hata_eklenen_degyok": 3.57,
+   "kisa": {
+    "dogrulanmis": 14,
+    "haksiz": 11,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DEG_YOK_AYRISMA": 18,
+    "DEG_YOK_PLATO": 16,
+    "DOGRU": 729,
+    "HATA_OKTAV": 1,
+    "HATA_PERDE": 41,
+    "SINIR": 283
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.5,
+     "degyok": 3.27
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 3.86,
+     "degyok": 9.16
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 7.62,
+     "degyok": 11.59
+    }
+   },
+   "haksiz_en_kotu": 7.62,
+   "degyok_en_kotu": 11.59,
+   "kisit_ihlali": 4.21
+  },
+  {
+   "kombinasyon": "011",
+   "hakem": false,
+   "hata_yakalama": 99.01,
+   "oktav_yakalama": 98.23,
+   "hata_eklenen_degyok": 3.57,
+   "kisa": {
+    "dogrulanmis": 13,
+    "haksiz": 4,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DEG_YOK_AYRISMA": 18,
+    "DEG_YOK_KISA": 1,
+    "DEG_YOK_PLATO": 16,
+    "DOGRU": 728,
+    "HATA_PERDE": 31,
+    "KONTUR_DOGRU": 7,
+    "KONTUR_HATA": 4,
+    "KONTUR_SINIR": 2,
+    "SINIR": 281
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.13,
+     "degyok": 3.27
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 2.38,
+     "degyok": 9.43
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 7.32,
+     "degyok": 11.59
+    }
+   },
+   "haksiz_en_kotu": 7.32,
+   "degyok_en_kotu": 11.59,
+   "kisit_ihlali": 3.91
+  },
+  {
+   "kombinasyon": "100",
+   "hakem": false,
+   "hata_yakalama": 98.82,
+   "oktav_yakalama": 98.32,
+   "hata_eklenen_degyok": 1.33,
+   "kisa": {
+    "dogrulanmis": 14,
+    "haksiz": 12,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DOGRU": 752,
+    "HATA_OKTAV": 1,
+    "HATA_PERDE": 50,
+    "SINIR": 285
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.47,
+     "degyok": 0.73
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 4.44,
+     "degyok": 2.96
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 9.34,
+     "degyok": 10.51
+    }
+   },
+   "haksiz_en_kotu": 9.34,
+   "degyok_en_kotu": 10.51,
+   "kisit_ihlali": 5.03
+  },
+  {
+   "kombinasyon": "101",
+   "hakem": false,
+   "hata_yakalama": 98.82,
+   "oktav_yakalama": 98.32,
+   "hata_eklenen_degyok": 1.33,
+   "kisa": {
+    "dogrulanmis": 13,
+    "haksiz": 4,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DEG_YOK_KISA": 1,
+    "DOGRU": 751,
+    "HATA_PERDE": 39,
+    "KONTUR_DOGRU": 6,
+    "KONTUR_HATA": 4,
+    "KONTUR_SINIR": 3,
+    "SINIR": 284
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.1,
+     "degyok": 0.73
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 3.06,
+     "degyok": 3.23
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 8.73,
+     "degyok": 10.51
+    }
+   },
+   "haksiz_en_kotu": 8.73,
+   "degyok_en_kotu": 10.51,
+   "kisit_ihlali": 4.42
+  },
+  {
+   "kombinasyon": "110",
+   "hakem": false,
+   "hata_yakalama": 98.91,
+   "oktav_yakalama": 98.23,
+   "hata_eklenen_degyok": 3.57,
+   "kisa": {
+    "dogrulanmis": 14,
+    "haksiz": 12,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DEG_YOK_AYRISMA": 18,
+    "DEG_YOK_PLATO": 16,
+    "DOGRU": 742,
+    "HATA_OKTAV": 1,
+    "HATA_PERDE": 49,
+    "SINIR": 262
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.5,
+     "degyok": 3.27
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 4.75,
+     "degyok": 9.16
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 9.15,
+     "degyok": 11.59
+    }
+   },
+   "haksiz_en_kotu": 9.15,
+   "degyok_en_kotu": 11.59,
+   "kisit_ihlali": 5.83
+  },
+  {
+   "kombinasyon": "111",
+   "hakem": false,
+   "hata_yakalama": 98.91,
+   "oktav_yakalama": 98.23,
+   "hata_eklenen_degyok": 3.57,
+   "kisa": {
+    "dogrulanmis": 13,
+    "haksiz": 4,
+    "hata_eklenen": 0,
+    "yakalanan": 0
+   },
+   "neden_kodlari": {
+    "DEG_YOK_ARKAPLAN": 52,
+    "DEG_YOK_AYRISMA": 18,
+    "DEG_YOK_KISA": 1,
+    "DEG_YOK_PLATO": 16,
+    "DOGRU": 741,
+    "HATA_PERDE": 38,
+    "KONTUR_DOGRU": 6,
+    "KONTUR_HATA": 4,
+    "KONTUR_SINIR": 3,
+    "SINIR": 261
+   },
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": {
+     "haksiz": 0,
+     "degyok": 0
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+     "haksiz": 1.13,
+     "degyok": 3.27
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+     "haksiz": 3.27,
+     "degyok": 9.43
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+     "haksiz": 8.54,
+     "degyok": 11.59
+    }
+   },
+   "haksiz_en_kotu": 8.54,
+   "degyok_en_kotu": 11.59,
+   "kisit_ihlali": 5.22
+  }
+ ],
+ "etkiler": {
+  "ana": {
+   "F-a merkez": {
+    "haksiz_en_kotu": 1.36,
+    "hata_yakalama": -0.05,
+    "oktav_yakalama": 0.0,
+    "degyok_en_kotu": 0.0,
+    "hata_eklenen_degyok": 0.0
+   },
+   "F-b güvenlik": {
+    "haksiz_en_kotu": -0.2,
+    "hata_yakalama": 0.14,
+    "oktav_yakalama": -0.09,
+    "degyok_en_kotu": 1.08,
+    "hata_eklenen_degyok": 2.24
+   },
+   "F-c kontur": {
+    "haksiz_en_kotu": -0.46,
+    "hata_yakalama": 0.0,
+    "oktav_yakalama": 0.0,
+    "degyok_en_kotu": 0.0,
+    "hata_eklenen_degyok": 0.0
+   }
+  },
+  "etkilesim": {
+   "F-a merkez × F-b güvenlik": {
+    "haksiz_en_kotu": 0.01,
+    "hata_yakalama": -0.05,
+    "oktav_yakalama": 0.0,
+    "degyok_en_kotu": 0.0,
+    "hata_eklenen_degyok": 0.0
+   },
+   "F-a merkez × F-c kontur": {
+    "haksiz_en_kotu": -0.16,
+    "hata_yakalama": 0.0,
+    "oktav_yakalama": 0.0,
+    "degyok_en_kotu": 0.0,
+    "hata_eklenen_degyok": 0.0
+   },
+   "F-b güvenlik × F-c kontur": {
+    "haksiz_en_kotu": -0.0,
+    "hata_yakalama": 0.0,
+    "oktav_yakalama": 0.0,
+    "degyok_en_kotu": 0.0,
+    "hata_eklenen_degyok": 0.0
+   }
+  }
+ },
+ "secilen": "001",
+ "secim": "kısıt ihlali toplamı en küçük (ENGEL)",
+ "sureler_sn": {
+  "000": 77,
+  "001": 68,
+  "010": 83,
+  "011": 76,
+  "100": 65,
+  "101": 80,
+  "110": 64,
+  "111": 64
+ },
+ "hakem_guncellemesi": {
+  "kombinasyon": "001",
+  "hakem": true,
+  "hata_yakalama": 98.82,
+  "oktav_yakalama": 98.32,
+  "hata_eklenen_degyok": 1.33,
+  "kisa": {
+   "dogrulanmis": 13,
+   "haksiz": 4,
+   "hata_eklenen": 0,
+   "yakalanan": 0
+  },
+  "neden_kodlari": {
+   "DEG_YOK_ARKAPLAN": 52,
+   "DEG_YOK_KISA": 1,
+   "DOGRU": 734,
+   "HATA_PERDE": 31,
+   "KONTUR_DOGRU": 7,
+   "KONTUR_HATA": 4,
+   "KONTUR_SINIR": 2,
+   "SINIR": 307
+  },
+  "kayitlar": {
+   "Bisiklet_Bass_yeni.wav": {
+    "haksiz": 0,
+    "degyok": 0
+   },
+   "K_z_lc_k_-_Alto.m4a": {
+    "haksiz": 1.1,
+    "degyok": 0.73
+   },
+   "K_z_lc_k_-_Soprano.m4a": {
+    "haksiz": 2.51,
+    "degyok": 3.23
+   },
+   "K_z_lc_klar_Bass_F_rat.mp3": {
+    "haksiz": 6.97,
+    "degyok": 10.57
+   }
+  },
+  "haksiz_en_kotu": 6.97,
+  "degyok_en_kotu": 10.57,
+  "kisit_ihlali": 2.72
+ }
+}

@@ -166,7 +166,29 @@
       "lisans": "LGPL-3.0",
       "url": "https://github.com/rism-digital/verovio",
       "nerede": "ci",
-      "aciklama": "CI'da test için koro görselleri üretir (`scripts/koro_gorselleri.py`). Çıktısı yalnız test verisidir; uygulamaya girmez."
+      "aciklama": "CI'da ve test külliyatı üretiminde test için nota görselleri üretir (`scripts/koro_gorselleri.py`, `scripts/kulliyat_gravur.py`). Çıktısı yalnız test verisidir; uygulamaya girmez."
+    },
+    {
+      "id": "music21-bach",
+      "ad": "music21 corpus: Bach koralleri",
+      "sahip": "Michael Scott Asato Cuthbert ve music21 katkıcıları; koral kodlamaları Margaret Greentree (jsbchorales.net)",
+      "lisans": "BSD-3-Clause",
+      "url": "https://github.com/cuthbertLab/music21",
+      "nerede": "test",
+      "aciklama": "Test külliyatının nota kaynağı (GOREV-7-EK1 §2). `scripts/kulliyat_uret.py` music21 deposunun yalnız `music21/corpus/bach` klasörünü sabit commit'ten (40e95ae5) GitHub'dan seyrek klonlar. Dosyalar depoya ve uygulamaya girmez.",
+      "ayrinti": [
+        "music21 yazılımı BSD-3-Clause lisanslıdır. Corpus için `music21/corpus/license.txt`: eserler ABD'de telif dışıdır ya da izinle dağıtılır; kodlamaların kendi lisansı ve ticari kullanım kısıtı olabilir. J. S. Bach'ın eserleri kamu malıdır; koral kodlamaları (jsbchorales.net, 2004) music21'e izinle verilmiştir.",
+        "Bu yüzden koral dosyaları ve onlardan üretilen görüntü ve sesler depoya girmez (testdata-ozel/kulliyat, git dışı). Depodaki duman alt kümesi yalnız bu projenin ürettiği prosedürel parçalardır."
+      ]
+    },
+    {
+      "id": "cairosvg",
+      "ad": "CairoSVG",
+      "sahip": "Kozea",
+      "lisans": "LGPL-3.0",
+      "url": "https://github.com/Kozea/CairoSVG",
+      "nerede": "test",
+      "aciklama": "Test külliyatında Verovio'nun SVG çıktısını PNG'ye çevirir (`scripts/kulliyat_gravur.py`, Python paketi). Uygulamaya girmez."
     },
     {
       "id": "tesseract",

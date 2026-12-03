@@ -1,5 +1,7 @@
 package com.notauyumu.core.paket
 
+import com.notauyumu.core.ice.IceHataKodu
+
 /**
  * Koro Paketi (.notauyumu; eski adı .nuk) içeriği. Tek bir zip dosyası; kökünde `paket.json` (bu manifest) bulunur.
  * Biçim tanımı ve sürüm kuralları: docs/PAKET-BICIMI.md.
@@ -81,16 +83,28 @@ object KoroPaketi {
         },
     ))
 
-    fun decodeManifest(text: String): PaketManifest {
+    /**
+     * paket.json'u okur ve doğrular. Bozuk girdide yalnız [PaketException] fırlatır; kodu: MANIFEST_BOZUK, PAKET_DEGIL
+     * (başka biçim), SURUM_YENI, PAKETTE_ESER_YOK ya da ZIP_YOL_ASIMI (EK2 E1).
+     */
+    fun decodeManifest(text: String): PaketManifest = try {
+        manifestCoz(text)
+    } catch (e: PaketException) {
+        if (e.kod != null) throw e else throw PaketException(e.message ?: "Paket bilgisi okunamadı.", IceHataKodu.MANIFEST_BOZUK)
+    } catch (e: Exception) {
+        throw PaketException("Paket bilgisi okunamadı (${e::class.simpleName}).", IceHataKodu.MANIFEST_BOZUK)
+    }
+
+    private fun manifestCoz(text: String): PaketManifest {
         @Suppress("UNCHECKED_CAST")
         val o = runCatching { Json.parse(text) as Map<String, Any?> }.getOrNull()
-            ?: throw PaketException("Paket bilgisi okunamadı; dosya bozuk olabilir.")
-        if (o.str("bicim") != FORMAT) throw PaketException("Bu dosya bir Koro Paketi değil.")
+            ?: throw PaketException("Paket bilgisi okunamadı; dosya bozuk olabilir.", IceHataKodu.MANIFEST_BOZUK)
+        if (o.str("bicim") != FORMAT) throw PaketException("Bu dosya bir Koro Paketi değil.", IceHataKodu.PAKET_DEGIL)
         val v = o.num("surum")?.toInt() ?: 0
-        if (v < 1) throw PaketException("Paket sürümü geçersiz.")
-        if (v > VERSION) throw PaketException("Bu paket uygulamanın daha yeni bir sürümüyle hazırlanmış. Uygulamayı güncelle.")
+        if (v < 1) throw PaketException("Paket sürümü geçersiz.", IceHataKodu.MANIFEST_BOZUK)
+        if (v > VERSION) throw PaketException("Bu paket uygulamanın daha yeni bir sürümüyle hazırlanmış (sürüm $v). Uygulamayı güncelle.", IceHataKodu.SURUM_YENI)
         val pieces = o.list("eserler").map { x ->
-            @Suppress("UNCHECKED_CAST") val e = x as Map<String, Any?>
+            @Suppress("UNCHECKED_CAST") val e = x as? Map<String, Any?> ?: throw PaketException("Eser kaydı nesne değil.", IceHataKodu.MANIFEST_BOZUK)
             PaketEser(
                 id = e.req("id"),
                 title = e.str("baslik") ?: "Adsız eser",
@@ -100,14 +114,14 @@ object KoroPaketi {
                 scorePath = safePath(e.req("nota")),
                 musicXmlPath = e.str("musicxml")?.let(::safePath),
                 audio = e.list("sesler").map { y ->
-                    @Suppress("UNCHECKED_CAST") val a = y as Map<String, Any?>
+                    @Suppress("UNCHECKED_CAST") val a = y as? Map<String, Any?> ?: throw PaketException("Ses kaydı nesne değil.", IceHataKodu.MANIFEST_BOZUK)
                     PaketSes(safePath(a.req("dosya")), a.str("tur") ?: "audio/mp4", a.str("ad") ?: "Çalışma sesi",
                         a.str("parti"), a.str("rol") ?: PaketSes.ROLE_BACKING, a.num("kayma") ?: 0.0)
                 },
                 pages = e.list("sayfalar").map { safePath(it.toString()) },
             )
         }
-        if (pieces.isEmpty()) throw PaketException("Pakette eser yok.")
+        if (pieces.isEmpty()) throw PaketException("Pakette eser yok.", IceHataKodu.PAKETTE_ESER_YOK)
         return PaketManifest(o.str("baslik") ?: pieces.first().title, pieces, o.str("uygulama") ?: "", o.str("olusturma") ?: "", v)
     }
 
@@ -115,7 +129,7 @@ object KoroPaketi {
     fun safePath(p: String): String {
         val ok = p.isNotEmpty() && !p.startsWith("/") && !p.contains('\\') && !p.contains(':') &&
             p.split('/').none { it == ".." || it.isEmpty() }
-        if (!ok) throw PaketException("Pakette geçersiz dosya yolu: $p")
+        if (!ok) throw PaketException("Pakette geçersiz dosya yolu: $p", IceHataKodu.ZIP_YOL_ASIMI)
         return p
     }
 

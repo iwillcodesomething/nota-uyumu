@@ -354,6 +354,8 @@ class Calisma(
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,
+            // Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (açıklama anahtarı, sayı)
+            "nedenler" to com.notauyumu.core.NedenKodu.degerlendirilemeyenOzeti(r.notes).map { listOf(it.first, it.second) },
             "puanGosterilir" to r.puanGosterilir,
             "degerlendirilenOlcuOrani" to r.degerlendirilenOlcuOrani,
             "kayitKontrolOnerilir" to r.kayitKontrolOnerilir,

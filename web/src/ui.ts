@@ -3,7 +3,7 @@ import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, partiEsle, partiKodla
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
-import { PaketHatasi, paketiAc } from './paket'
+import { PaketHatasi, onDenetim, paketiAc } from './paket'
 import { MikrofonIzniYok, Oturum, gecikmeOlc, sesCoz, sesHazirla } from './ses'
 import yeniliklerMetni from '../../app/src/main/assets/yenilikler.txt?raw'
 import { M, olcuAraligi } from './metinler'
@@ -35,6 +35,8 @@ interface Rapor {
   /** GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce. */
   zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number }>
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
+  /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri [anahtar, sayı]. */
+  nedenler?: Array<[string, number]>
   degerlendirilenOlcuOrani?: number; kayitKontrolOnerilir?: boolean
 }
 
@@ -79,14 +81,27 @@ function iletiEkle(m: string) { sonIletiler.push(m); if (sonIletiler.length > 15
 window.addEventListener('error', (e) => iletiEkle(M.rapor.hata(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`)))
 window.addEventListener('unhandledrejection', (e) => iletiEkle(M.rapor.hata(String((e.reason as Error)?.message ?? e.reason))))
 
-export function bildir(mesaj: string) {
+/**
+ * Kısa ileti. [ayrinti] (EK2 E1, dosya reddi) verilirse iletinin altında kapalı "Ayrıntılar" bölümünde durur; metin
+ * dosyadan gelebileceği için yalnız textContent ile yazılır.
+ */
+export function bildir(mesaj: string, ayrinti?: string) {
   iletiEkle(mesaj)
   const b = document.getElementById('bildirim')!
   b.textContent = mesaj
+  if (ayrinti) {
+    const d = document.createElement('details')
+    const s = document.createElement('summary')
+    s.textContent = M.ice.ayrintilar
+    const p = document.createElement('pre')
+    p.textContent = ayrinti
+    d.append(s, p)
+    b.append(d)
+  }
   b.classList.add('goster')
   clearTimeout(bildirimZaman)
   // Uzun iletiler (mikrofon izni gibi) okunacak kadar kalır: 4,5 sn + kelime başına 0,3 sn
-  bildirimZaman = window.setTimeout(() => b.classList.remove('goster'), 4500 + mesaj.split(/\s+/).length * 300)
+  bildirimZaman = window.setTimeout(() => b.classList.remove('goster'), 4500 + mesaj.split(/\s+/).length * 300 + (ayrinti ? 6000 : 0))
 }
 
 /** Odaktaki denetimin yeniden çizimden sonra bulunabilmesi için seçicisi. */
@@ -438,18 +453,23 @@ async function cokmeSorusu() {
 export async function paketYukle(f: File) {
   if (!(await onayli())) return
   try {
+    // EK2 E1: boyut dosya okunmadan önce denetlenir (1 GB'lık dosya belleğe alınmaz)
+    onDenetim(f.size)
     // Büyük paketlerde (kayıtlı) açma birkaç saniye sürer; dokunuşun karşılıksız kalmadığı görünsün
     if (f.size > 2_000_000) bildir(M.paket.aciliyor)
     const { baslik, eserler } = paketiAc(new Uint8Array(await f.arrayBuffer()))
-    for (const e of eserler) await db.eserKaydet(e)
+    // Bütün eserler tek işlemde: biri yazılamazsa hiçbiri kalmaz
+    await db.eserleriKaydet(eserler)
     void db.kaliciDepolamaIste()
     bildir(M.paket.acildi(baslik, eserler.length))
     if (eserler.length === 1) await eserAc(eserler[0].id)
     else await kitaplik()
   } catch (e) {
     const ad = (e as DOMException)?.name
-    bildir(e instanceof PaketHatasi ? e.message : ad === "QuotaExceededError" ? M.paket.yerYok
-      : ad === "InvalidStateError" || ad === "UnknownError" || ad === "SecurityError" ? M.genel.depolamaYok : M.paket.acilamadi)
+    if (e instanceof PaketHatasi) bildir(e.message, `${e.kod}${e.tur ? ` (${e.tur})` : ''}\n${e.ayrinti}`)
+    else bildir(ad === "QuotaExceededError" ? M.paket.yerYok
+      : ad === "InvalidStateError" || ad === "UnknownError" || ad === "SecurityError" ? M.genel.depolamaYok : M.paket.acilamadi,
+      `${ad ?? ''}: ${String((e as Error)?.message ?? e).slice(0, 200)}`)
   }
 }
 
@@ -982,6 +1002,7 @@ function sonucEkrani() {
     ${egilimMetni ? `<div class="not-kutusu" id="egilim">${esc(egilimMetni)}</div>` : ''}
     ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
     ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
+    ${r.nedenler && r.nedenler.length ? `<div class="not-kutusu" id="nedenler">${esc(S.nedenOzet(r.nedenler))}</div>` : ''}
     ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">${S.azDuyuldu(Math.round(r.sesliOran * 100))}</div>` : ''}
     <h2 class="ara">${S.olculer}</h2>

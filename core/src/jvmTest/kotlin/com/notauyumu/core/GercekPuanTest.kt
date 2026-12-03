@@ -46,6 +46,9 @@ class GercekPuanTest {
         val sonuc = ArrayList<Map<String, Any?>>()
         val tumHatalar = HashMap<String, IntArray>() // tür → [yakalanan, toplam]
         val tumBelirsizlik = ArrayList<Double>()
+        val tumHataEklenen = IntArray(2)
+        val tumKodlar = java.util.TreeMap<String, Int>()
+        val kisaSay = IntArray(4) // [kısa doğrulanmış, haksız ceza, hata eklenen kısa, yakalanan]
         val tumSiniflar = LinkedHashMap<String, IntArray>() // hata/sınır/oktav → [kırmızı, toplam, sarı/kırmızı]
         for (k in kayitlar) {
             val ad = k["kayit"] as String
@@ -62,9 +65,14 @@ class GercekPuanTest {
             val ayar0 = if (tol != null) ScoringSettings.toleransla(tol) else ScoringSettings()
             val ayar = ayar0.copy(akortKabulCent = System.getenv("AKORT_KABUL")?.toDoubleOrNull() ?: ayar0.akortKabulCent,
                 vibratoOrtalama = System.getenv("ONLEM") == "vibrato", portamentoPay = if (System.getenv("ONLEM") == "portamento") 0.15 else 0.0,
-                enAzSesliSn = if (System.getenv("ONLEM") == "unsuz") 0.12 else 0.0)
+                enAzSesliSn = if (System.getenv("ONLEM") == "unsuz") 0.12 else 0.0,
+                // Görev 7 Ek 1 §1: faktöriyel deney (F_A merkez, F_B güvenlik, F_C kontur; 0/1)
+                faktorPlatoMerkez = System.getenv("F_A") == "1", faktorGuvenlik = System.getenv("F_B") == "1", faktorKontur = System.getenv("F_C") != "0")
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
-            val oburNotalar = o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+            // EK2 E2 §6: tek parti kaydında arka planda öbür parti yok; yazılı perdelerindeki ses söyleyenin harmoniğidir
+            // (KayitAnalizi.arkaPlanNotalari). E2_ARKA=eski: düzeltme öncesi (bütün öbür ses partileri) — T1 önce/sonra.
+            val oburNotalar = if (System.getenv("E2_ARKA") == "eski") o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+                else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 val s = HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
@@ -76,8 +84,12 @@ class GercekPuanTest {
                 } }
             } else null
             oktavSay.fill(0); bpSure = 0
+            // Ölçer sürümü: hedefli + oktav kararı ayarları (değişince önbellek geçersiz)
+            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}"
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
+            Scorer.platoNedenleri.fill(0)
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit)
+            println("PUAN $ad G7 değerlendirilemedi nedenleri (temiz ölçüm): az ölçüm ${Scorer.platoNedenleri[0]}, plato yok ${Scorer.platoNedenleri[1]}, artık büyük ${Scorer.platoNedenleri[2]}, tahminler ayrışık ${Scorer.platoNedenleri[3]}")
             // Ceza alan notalar ve nedenleri
             // EK §1.3: üç yönlü hakem (PDF doğru nota, OMR, kayıtta duyulan); ölçütler yalnız UYUYOR notalarda
             val pdf = Hakem.pdfOku(File(ozel, "dogru/" + (PDF_DOGRU[eserAd] ?: "-") + ".txt")).let { m -> m[Hakem.kisaltma(line.name)] ?: m[line.name.substringBefore(' ').uppercase()] }
@@ -88,7 +100,30 @@ class GercekPuanTest {
             }
             val hakem = Hakem(ses, sr).siniflandir(line, o.eser.measures, pdf)
             Hakem.yaz(ozel, ad, line.name, pdf != null, hakem)
-            val sinif = hakem.associate { it.nota.chordGroup to it.sinif }
+            val sinif = hakem.associate { it.nota.chordGroup to it.sinif }.toMutableMap()
+            // Görev 7 A1: hakem güncellemesi (ölçüt değil, veri düzeltmesi). Ceza alan doğrulanmış notada iki bağımsız kanıt
+            // birlikte ≥ 80 c aynı yönde sapma gösteriyorsa (a: YIN + Basic Pitch komşu yarım sesi hedeften güçlü görüyor;
+            // b: spektrumdaki harmonik konumları) kaydı söyleyen gerçekten farklı söylemiştir: KAYIT_SAPMASI, ölçümden çıkar.
+            if (System.getenv("HAKEM_GUNCELLE") != "0") {
+                val hkg = Hakem(ses, sr)
+                val kl = bpKanitlayici(ses)
+                val guncel = ArrayList<Map<String, Any?>>()
+                for (nr in rap.notes.filter { it.evaluated && it.accuracy < 0.5 && sinif[it.note.chordGroup] == Hakem.Sinif.UYUYOR }) {
+                    val n = nr.note; val m = nr.medyanSapma ?: continue
+                    if (kotlin.math.abs(m) < 80 || kotlin.math.abs(m) >= 300) continue
+                    val k = kl.kanit(n.startSec, n.endSec) ?: continue
+                    fun bp(midi: Int) = k.zaman.indices.filter { k.zaman[it] >= n.startSec && k.zaman[it] < n.endSec }.map { k.olasilik[it][midi - 21].toDouble() }.average()
+                    val komsu = bp(n.midi + if (m > 0) 1 else -1); val hedef = bp(n.midi)
+                    val harm = hkg.harmonikSapma(n.midi, n.startSec + 0.25 * n.durationSec, n.endSec - 0.1 * n.durationSec) ?: continue
+                    val a = komsu > hedef; val b = kotlin.math.abs(harm) >= 80 && harm * m > 0
+                    if (a && b) {
+                        sinif[n.chordGroup] = Hakem.Sinif.KAYIT_SAPMASI
+                        guncel += linkedMapOf("t" to n.startSec, "yazili" to Pitch.name(n.midi), "olcerSapma" to m, "bpHedef" to hedef, "bpKomsu" to komsu, "harmonikSapma" to harm)
+                    }
+                }
+                println("PUAN $ad G7 hakem güncellemesi: ${guncel.size} nota KAYIT_SAPMASI (iki bağımsız kanıt ≥ 80 c)")
+                File(File(ozel, "hakem").apply { mkdirs() }, "guncelleme-$ad.json").writeText(Json.write(linkedMapOf("kayit" to ad, "kural" to "ölçer ≥ 80 c ve Basic Pitch komşu > hedef ve harmonik sapma ≥ 80 c aynı yönde", "notalar" to guncel)))
+            }
             // Arka plan oranı (ölçerden bağımsız): notanın ortasında, öbür partilerin o anki notalarından (yazılı notayla
             // aynı perde ya da oktavı olmayanlar) en güçlüsünün yazılı notaya oranı. Tek sesli kayıtta ~0; alıştırma kaydında
             // öbür partiler de çalıyorsa yüksek. Kulaklıklı kullanımda mikrofon yalnız koristi duyar (DoD 3 kanıtı).
@@ -136,6 +171,15 @@ class GercekPuanTest {
             val degerlendirilemeyen = dTum.count { !it.evaluated }.toDouble() / maxOf(1, dTum.size)
             println("PUAN $ad G5 değerlendirilemeyen (doğrulanmış notalarda) %${"%.1f".format(100 * degerlendirilemeyen)} (${dTum.size} nota)")
             val haksiz = dRap.distinctBy { it.note.chordGroup }.let { l -> l.count { it.accuracy < 0.5 }.toDouble() / maxOf(1, l.size) }
+            // Görev 7 Ek 1 §1.4: neden kodu dağılımı (doğrulanmış notalar, birim başına bir)
+            val kodDagilimi = rap.notes.filter { dogrulanmis(it.note) }.distinctBy { it.note.chordGroup }.groupingBy { it.neden?.name ?: "YOK" }.eachCount().toSortedMap()
+            println("PUAN $ad G7 neden kodları (doğrulanmış): $kodDagilimi")
+            kodDagilimi.forEach { (k, v) -> tumKodlar[k] = (tumKodlar[k] ?: 0) + v }
+            // Görev 7: plato kuralı dışında kalan kısa birimler (< 3 ölçüm, eski ortanca yöntemi) ayrı raporlanır
+            dRap.distinctBy { it.note.chordGroup }.filter { it.kisaBirim }.let { k ->
+                println("PUAN $ad G7 kısa birim (eski ortanca): ${k.size} doğrulanmış nota, haksız ceza ${k.count { it.accuracy < 0.5 }} (%%%.1f)".format(100.0 * k.count { it.accuracy < 0.5 } / maxOf(1, k.size)))
+                kisaSay[0] += k.size; kisaSay[1] += k.count { it.accuracy < 0.5 }
+            }
             val yesilDisi = dRap.distinctBy { it.note.chordGroup }.let { l -> l.count { it.accuracy < 0.999 }.toDouble() / maxOf(1, l.size) }
             val sirali = rap.notes.distinctBy { it.note.chordGroup }.sortedBy { it.note.startSec }
             val ardisikAyni = sirali.zipWithNext().filter { (a, b) -> a.note.midi == b.note.midi && b.note.startSec - a.note.endSec < 0.03 }
@@ -162,6 +206,7 @@ class GercekPuanTest {
                 "+200" to 200.0, "-200" to -200.0, "+300" to 300.0, "-300" to -300.0, "diyatonik" to 0.0, "oktav" to 0.0)
             val belirsizlik = ArrayList<Double>()
             val belirsizlikKucuk = ArrayList<Double>()
+            val hataEklenen = IntArray(2) // [eklenen hata, değerlendirilemedi]
             val yakalama = LinkedHashMap<String, IntArray>() // [kırmızı (yanlış), toplam, -, sarı ya da kırmızı]
             // Sınıf, eklenen kaymaya değil ortaya çıkan sapmaya göre (söyleyenin kendi sapması + kayma; PUANLAMA.md):
             // ≥ 80 c "hata", 35–80 c "sınır", < 35 c sayılmaz. Oktav ayrı sınıf.
@@ -176,11 +221,32 @@ class GercekPuanTest {
             // notaları doğrulanmış olmalı. Birim tek nota sayıldığı için ölçüt değişmez.
             val birimNotalari = rap.notes.filter { it.grup >= 0 }.groupBy { it.grup }.mapValues { (_, l) -> l.map { it.note } }
             fun birimi(n: Note): List<Note> = rap.notes.firstOrNull { it.note == n }?.grup?.takeIf { it >= 0 }?.let { birimNotalari[it] } ?: listOf(n)
-            val adaylarTum = rap.notes.filter { it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) }
+            // Görev 7 Ek 1 §1.1: hata eklenecek birimler bütün kombinasyonlarda aynı olsun diye başlangıç ayarıyla (faktörler 0) seçilir
+            val rapRef = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar.copy(faktorPlatoMerkez = false, faktorGuvenlik = false, faktorKontur = false), bas, bit)
+            val adaylarTum = rapRef.notes.filter { it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) }
                 .distinctBy { if (it.grup >= 0) -1 - it.grup else it.note.chordGroup }
                 .map { it.note }.filter { n -> birimi(n).let { b -> b.all { dogrulanmis(it) } && b.last().endSec - b.first().startSec >= 0.25 } }
             val adaylar = adaylarTum.filterNot { n -> birimi(n).any { unison(it) } } // birimin hiçbir notası arka planla aynı perdede olmamalı
             println("PUAN $ad hata ekleme adayı ${adaylar.size} nota (öbür partiyle aynı perde olduğu için çıkarılan ${adaylarTum.size - adaylar.size})")
+            // Görev 7 Ek 1 §1.2 (E2): kısa birimlere ayrıca hata eklenir (yarım ses, ±200, diyatonik); kontur denetiminin
+            // kısa birimlerde hata yakalaması böyle ölçülür. Ana yakalama ölçütüne katılmaz (karşılaştırılabilirlik).
+            run {
+                val kisaAday = rap.notes.filter { it.kisaBirim && it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) && !unison(it.note) }
+                    .distinctBy { if (it.grup >= 0) -1 - it.grup else it.note.chordGroup }.map { it.note }
+                for ((tad, cent) in listOf("+100" to 100.0, "-100" to -100.0, "+200" to 200.0, "-200" to -200.0)) {
+                    for (g in kisaAday.chunked(6)) {
+                        val y = ses.copyOf()
+                        for (n in g) for (u in birimi(n)) kaydir(y, u.startSec, u.endSec, cent)
+                        val r2 = Scorer.evaluate(line, o.eser.measures, olc(y), ayar.copy(forgiveOctave = false), bas, bit)
+                        for (n in g) {
+                            val nr = r2.notes.firstOrNull { it.note == n } ?: continue
+                            kisaSay[2]++
+                            if (nr.evaluated && nr.accuracy < 0.5) kisaSay[3]++
+                        }
+                    }
+                }
+                println("PUAN $ad G7 kısa birim hata ekleme: ${kisaAday.size} aday birim × 4 tür")
+            }
             for ((tad, cent0) in turler) {
                 val secilen = adaylar.shuffled(rnd).take(minOf(40, adaylar.size))
                 for (g in secilen.chunked(8)) {
@@ -192,7 +258,8 @@ class GercekPuanTest {
                     val r2 = Scorer.evaluate(line, o.eser.measures, olc(y), ayar.copy(forgiveOctave = false), bas, bit)
                     for (n in g) {
                         val nr = r2.notes.firstOrNull { it.note == n } ?: continue
-                        if (!nr.evaluated) continue
+                        hataEklenen[0]++
+                        if (!nr.evaluated) { hataEklenen[1]++; continue } // Görev 7: hata eklenen ama değerlendirilemeyen birim
                         val a = yakalama.getOrPut(tad) { IntArray(4) }
                         a[1]++
                         if (nr.accuracy < 0.5) a[0]++
@@ -233,6 +300,8 @@ class GercekPuanTest {
                 val ort = belirsizlik.average(); val sd = kotlin.math.sqrt(belirsizlik.sumOf { (it - ort) * (it - ort) } / (belirsizlik.size - 1))
                 belirsizlikStd = sd
                 println("PUAN $ad G4 ölçer belirsizliği (±100 c kaydırma, ${belirsizlik.size} birim): std %.1f c, ortalama %+.1f c".format(sd, ort))
+            println("PUAN $ad G7 hata eklenen ${hataEklenen[0]} birimin ${hataEklenen[1]} tanesi değerlendirilemedi (%%%.1f)".format(100.0 * hataEklenen[1] / maxOf(1, hataEklenen[0])))
+            tumHataEklenen[0] += hataEklenen[0]; tumHataEklenen[1] += hataEklenen[1]
             println("PUAN $ad G6 oktav kararı: şüpheli ${oktavSay[0]}, Basic Pitch'e bakılan ${oktavSay[1]}, düzeltilen ${oktavSay[2]} (tüm deneylerde toplam); Basic Pitch süresi %.1f sn".format(bpSure / 1e9))
                 tumBelirsizlik += belirsizlik
             }
@@ -242,12 +311,16 @@ class GercekPuanTest {
             println("PUAN $ad hata yakalama (kırmızı/toplam; sınırda sarı+kırmızı): " + yakalama.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]}" + if (t.endsWith("40") || t.endsWith("60")) " (sarı/kırmızı ${a[3]})" else "" })
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "puanDogrulanmis" to puanD,
                 "nota" to rap.notes.size, "dogrulanmisNota" to dRap.size, "arkaPlanOrani" to arkaPlan, "hakem" to sayilar, "tempolar" to tempolar,
-                "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "belirsizlikStd" to belirsizlikStd, "belirsizlikKucukStd" to belirsizlikKucukStd, "olcer" to (System.getenv("OLCER") ?: "hedefli"), "yakalama" to yakalama.mapValues { it.value.toList() })
+                "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "belirsizlikStd" to belirsizlikStd, "belirsizlikKucukStd" to belirsizlikKucukStd, "olcer" to (System.getenv("OLCER") ?: "hedefli"), "hataDegerlendirilemeyen" to (if (hataEklenen[0] > 0) hataEklenen[1].toDouble() / hataEklenen[0] else 0.0), "yakalama" to yakalama.mapValues { it.value.toList() })
         }
         if (tumBelirsizlik.size >= 5) tumBelirsizlik.average().let { o -> println("PUAN TOPLU G4 ölçer belirsizliği: std %.1f c (${tumBelirsizlik.size} birim)".format(kotlin.math.sqrt(tumBelirsizlik.sumOf { (it - o) * (it - o) } / (tumBelirsizlik.size - 1)))) }
         println("PUAN TOPLU sınıfa göre: " + tumSiniflar.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))}), sarı/kırmızı ${a[2]}/${a[1]} (%${"%.1f".format(100.0 * a[2] / maxOf(1, a[1]))})" })
+        println("PUAN TOPLU G7 neden kodları (doğrulanmış): $tumKodlar")
+        println("PUAN TOPLU G7 kısa birim: ${kisaSay[0]} doğrulanmış nota, haksız ceza ${kisaSay[1]}; hata eklenen ${kisaSay[2]} kısa birimin ${kisaSay[3]} tanesi yakalandı (%%%.1f)".format(100.0 * kisaSay[3] / maxOf(1, kisaSay[2])))
+        println("PUAN TOPLU G7 hata eklenen birimlerde değerlendirilemeyen: ${tumHataEklenen[1]}/${tumHataEklenen[0]} (%%%.1f)".format(100.0 * tumHataEklenen[1] / maxOf(1, tumHataEklenen[0])))
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
-        File(ozel, "cikti/puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() })))
+        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
+            "faktorler" to mapOf("F_A" to (System.getenv("F_A") ?: "0"), "F_B" to (System.getenv("F_B") ?: "0"), "F_C" to (System.getenv("F_C") ?: "1")))))
     }
 
     private val bpModel by lazy {
@@ -268,8 +341,33 @@ class GercekPuanTest {
     /** Görev 5 T1: varsayılan hedef bilgili ölçer (uygulamanın yolu); OLCER=yin eski kör YIN. */
     private var hedefli: ((FloatArray) -> List<PitchSample>)? = null
 
+    /**
+     * Görev 7 Ek 1 §5.3: perde ölçümleri önbellekte (girdi sesinin SHA-1'i + parti + ölçer sürümü). Faktöriyel deneyde
+     * yalnız puanlama aşaması değişir; aynı ses bir kez ölçülür. PERDE_ONBELLEK=0 kapatır.
+     */
+    private var onbellekAnahtari: String = ""
+    private val onbellekDizin by lazy {
+        val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).first { it.isDirectory }
+        File(ozel, "onbellek/perde").apply { mkdirs() }
+    }
+
+    private fun onbellekli(x: FloatArray, f: (FloatArray) -> List<PitchSample>): List<PitchSample> {
+        if (System.getenv("PERDE_ONBELLEK") == "0") return f(x)
+        val md = java.security.MessageDigest.getInstance("SHA-1")
+        val bb = java.nio.ByteBuffer.allocate(x.size * 4); bb.asFloatBuffer().put(x); md.update(bb.array())
+        md.update(onbellekAnahtari.toByteArray())
+        val dosya = File(onbellekDizin, md.digest().joinToString("") { "%02x".format(it) } + ".bin")
+        if (dosya.exists()) {
+            val d = java.io.DataInputStream(dosya.inputStream().buffered())
+            return d.use { List(it.readInt()) { _ -> val t = it.readDouble(); val m = it.readDouble(); PitchSample(t, m.takeIf { v -> !v.isNaN() }, it.readBoolean()) } }
+        }
+        val r = f(x)
+        java.io.DataOutputStream(dosya.outputStream().buffered()).use { o -> o.writeInt(r.size); r.forEach { p -> o.writeDouble(p.timeSec); o.writeDouble(p.midi ?: Double.NaN); o.writeBoolean(p.guvenilir) } }
+        return r
+    }
+
     private fun olc(x: FloatArray): List<PitchSample> {
-        hedefli?.let { return it(x) }
+        hedefli?.let { h -> return onbellekli(x, h) }
         val ayar = System.getenv("YIN_AYAR")?.split(',')?.map { it.toInt() }
         val guven = System.getenv("YIN_GUVEN")?.toDoubleOrNull() ?: 0.75
         val pt = if (ayar != null) PitchTracker(sr, ayar[0], ayar[1], ayar[2], guven) else PitchTracker(sr, guven = guven)

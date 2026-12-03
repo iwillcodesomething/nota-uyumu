@@ -496,6 +496,94 @@ Değişmemesi gereken ölçütler (önce → sonra): ölçü yolu örtüşmesi e
 - Kalan 26 Bas cezası: 8'inde Basic Pitch de komşu yarım sesi gösteriyor (şarkıcı gerçekten tiz/pes, hakem bunları doğru sayıyor), 1'inde kanıt zayıf, 17'si sınır penceresi dışında (vibrato, portamento, kısa nota, ≥ 100 c). Görüntü kayıttan türediği için repoya girmez; sayısal kanıt `OKTAV_TANI=1` ile üretilir.
 - Süre (masaüstü JVM, bütün deneyler): Basic Pitch yalnız şüpheli notalarda çalışır; Bisiklet 128 not, 4–7 sn. Android'de süre sorun raporuna yazılır (`basic_pitch_ms`); S25+ ölçümü Ekrem'in cihaz testinde.
 
+## Görev 7 Ek 1 §1: faktöriyel deney (F-a, F-b, F-c; 03.12.2026, kuyruk #5)
+
+Geliştirme kümesi: 4 gerçek kayıt (Bisiklet Bas, Kızılcık Alto/Soprano/Bas). Test kümesi (külliyat) ayrı raporlanacak.
+F-a: plato/vibrato merkezi; F-b: güvenlik (belirsiz birimi değerlendirmeme); F-c: kısa birimde kontur denetimi.
+Kısıtlar: haksız ≤ %5, hata yakalama ≥ %99, oktav ≥ %98, değerlendirilemeyen ≤ %10. Hakem güncellemesi kapalı.
+
+| Kombinasyon (a b c) | Haksız en kötü % | Hata yakalama % | Oktav % | Değ. yok en kötü % | Hata eklenen notada değ. yok % | Kısa birim haksız |
+|---|---|---|---|---|---|---|
+| 000 | 7,83 | 98,82 | 98,32 | 10,51 | 1,33 | 11 / 14 |
+| 001 | **7,53** | 98,82 | 98,32 | 10,51 | 1,33 | 4 / 13 |
+| 010 | 7,62 | 99,01 | 98,23 | 11,59 | 3,57 | 11 / 14 |
+| 011 | 7,32 | 99,01 | 98,23 | 11,59 | 3,57 | 4 / 13 |
+| 100 | 9,34 | 98,82 | 98,32 | 10,51 | 1,33 | 12 / 14 |
+| 101 | 8,73 | 98,82 | 98,32 | 10,51 | 1,33 | 4 / 13 |
+| 110 | 9,15 | 98,91 | 98,23 | 11,59 | 3,57 | 12 / 14 |
+| 111 | 8,54 | 98,91 | 98,23 | 11,59 | 3,57 | 4 / 13 |
+
+Ana etkiler (yüzde puan, açık − kapalı ortalaması): F-a haksız +1,36 (zararlı); F-b hata yakalama +0,14 ama
+değerlendirilemeyen +1,08 ve hata eklenen notada değerlendirilemeyen +2,24 (değerlendirilemeyeni artırarak elde
+edildiği için kabul edilmez); F-c haksız −0,46, öbür ölçütlerde maliyeti yok. Etkileşimler ≤ 0,16 puan (ihmal edilebilir).
+
+Seçim: hiçbir kombinasyon bütün kısıtları sağlamıyor; kural gereği kısıt ihlali toplamı en küçük olan **001** (yalnız F-c)
+seçildi ve ENGEL olarak işaretlendi. Engel: Kızılcık Bas haksız %7,53 ve değerlendirilemeyen %10,51 (arka plan, EK2 E2/E4 işi).
+Kayıt başına 001: Bisiklet 0 / değ. yok 0; Alto 1,10 / 0,73; Soprano 2,51 / 3,23; Kızılcık Bas 7,53 / 10,51.
+
+Kısa birimler (< 3 ölçüm ya da < 120 ms; eski ortanca yöntemi = F-c kapalı): 000'da 14 doğrulanmış kısa birimin 11'i <!-- olcum-disi: kısa birim tanımı (eşik), ölçüm değil -->
+haksız cezalı; F-c ile 13'ün 4'ü. Gerçek kayıtlardaki hata eklemesi kısa birime hiç düşmediği için (0 birim) kısa birimde
+yakalama ayrı bir hata ekleme deneyiyle ölçülüyor (kuyruk #12; sonuç gelince buraya eklenecek).
+
+Neden kodları (001, 4 kayıt, doğrulanmış notalar): DOGRU 734, SINIR 307, HATA_PERDE 31, KONTUR_DOGRU 7, KONTUR_HATA 4,
+KONTUR_SINIR 2, DEG_YOK_ARKAPLAN 52, DEG_YOK_KISA 1. Değerlendirilemeyenlerin %98'i arka plan kaynaklı.
+
+### Hakem güncellemesi (ayrı satır, 001 üzerinde)
+
+Kural: ceza alan, hakemce UYUYOR notada ölçer ≥ 80 c sapıyor, Basic Pitch komşu yarım sesi hedeften güçlü görüyor ve
+spektrumdaki harmonik konumları da aynı yönde ≥ 80 c sapma gösteriyorsa nota KAYIT_SAPMASI sayılır, ölçümden çıkar.
+Sonuç: 4 kayıtta toplam **2 nota** (yalnız Kızılcık Bas). Üç örnek istenmişti; kural yalnız iki nota buldu:
+
+| Zaman (sn) | Yazılı | Ölçer sapması | Basic Pitch hedef / komşu | Harmonik sapma | Değerlendirme |
+|---|---|---|---|---|---|
+| 56,72 | Sol3 | +84 c | 0,25 / 0,41 | +80 c | Güçlü kanıt: iki kaynak uyumlu |
+| 121,34 | Do♯3 | +225 c | 0,19 / 0,19 | +90 c | Zayıf: Basic Pitch farkı çok küçük, ölçer ile harmonik büyüklükte uyuşmuyor |
+
+Katkı: Kızılcık Bas haksız %7,53 → %6,97; öbür ölçütler değişmedi (hata 98,82, oktav 98,32, hata eklenen notada
+değ. yok 1,33). İkinci nota zayıf olduğundan güncelleme ölçüte katılmadı; A1 sonuçları hakem güncellemesi olmadan verildi.
+
+## EK2 E2: tek parti kaydının "tek parti değil" sanılması (03.12.2026)
+
+**Yeniden üretim.** Telifsiz sentetik küme (`scripts/e2_parti_uret.py`, testdata-ozel/e2, repoya girmez): SATB parçalar
+(Bach koralleri ve prosedürel), her parça için S, A, T, B tek başına parlak ve koyu tınıyla, en alçak bas (en alçak nota
+E2), tutti ve dört ikili (T+B, S+A, A+T, S+B). Dev 12 parça (188 kayıt), test 8 parça (128 kayıt); ayrım külliyattaki
+SHA-1 kuralıyla. Ölçüm `E2PartiTest` (`E2=1 E2_KUME=dev|test E2_GERCEK=1`). Gerçek kayıtlarda iki belirti çıktı:
+
+- Bisiklet Bas (yalnız bas): eski kayıt özeti penceresi Tenor'u "kayıtta duyulan %56" yazıp varsayılan seçili getiriyordu
+  (uyum ≥ %50 kuralı). Tenorun özgü notalarının 60/130'unda kayıtta tenor perdesinde etkinlik var, ama yalnız 5'inde kendi
+  başlangıcı (onset) var: bağımsız söylenmiş ses değil.
+- Kızılcık Bas: eski kural hiçbir partiyi var saymıyor (parti listesi boş); parti kaydı yolunda "Bu kayıt tek bir parti
+  değil" iletisi buradan. Kök neden eşleme: bu dalda kayıt notaya 5 yarım ses kaymış oturuyor (maliyet 0,43), basın özgü
+  notalarının yalnız 2/48'i bulunuyor. Yeni karar reddetmez, sorar.
+
+Sentetik sesde Basic Pitch bas harmoniklerini zaten büyük ölçüde bastırıyor: eski kuralla da yalnız harmonikten doğan sahte
+parti 0/450 (dev). Sentetik kümedeki asıl eski kusur çok partili kayıtları tek parti sanmak.
+
+**Yöntem** (`PartiVarligi`): partiye özgü notalar (o anda başka partinin aynı perdesi ya da ×2..×6, ×8 harmoniği olmayan),
+kayıttan harmonik farkındalığı (alçak bir sesin tam katı, kendi onset'i yok, zarfı alçak sesi izliyor → katkı yok), parti
+başına bağımsız bulunma oranı, onset ve enerji payı. Karar: baskın pay ≥ %90 ve öbürlerinde iz yok → tek parti; arada
+kalırsa sor; ≥ 2 parti var → çok partili. Eşikler dev kümesinde ızgara aramasıyla (`docs/olcumler/g7-e2-parti.json`).
+
+| Ölçüt | Hedef | Dev önce | Dev sonra | Test önce | Test sonra |
+|---|---|---|---|---|---|
+| M-E2.1 tek parti → tek parti | ≥ %99 | %98,3 | %100,0 | %96,2 | %98,7 |
+| M-E2.1 Bas (en alçak dahil) | ≥ %98 | %95,7 | %100,0 | %90,0 | %96,7 |
+| M-E2.1 en alçak bas (E2) | | %95,5 | %100,0 | %78,6 | %92,9 |
+| M-E2.2 doğru parti | ≥ %99 | %98,3 | %100,0 | %96,2 | %100,0 |
+| M-E2.3 tutti/ikili → çok partili | ≥ %98 | %61,7 | %96,7 | %62,5 | %85,0 |
+| M-E2.4 ikilide iki parti de | ≥ %95 | %64,6 | %95,8 | %46,9 | %87,5 |
+| M-E2.5 sahte parti (olmayan parti var sayılan) | ≤ %1 | %0,0 | %0,0 | %0,0 | %0,0 |
+
+S, A, T tek başına iki kümede de önce ve sonra %100. Sonra sütununda kesinleşmeyen kayıtlar sorulur (reddedilmez): test
+tek parti %1,3 (1/78, en alçak parlak bas), çok partili %7,5 (3/40). Gerçek kayıtlar: kesin tek parti 3/4 → 3/4
+(Kızılcık Bas artık "sor"), doğru parti 3/4 → 4/4, çok partili 4/4 → 4/4, özet penceresinde sahte parti 1/13 → 0/13.
+
+**Hedefe ulaşmayanlar (test):** M-E2.3 ve M-E2.4. Kalan hatalar sentetik karışımlarda Basic Pitch'in bir partiyi hiç
+duymadığı (ör. T+B'de tenorun özgü 5 notasından 0'ı) ya da üst partinin notalarının neredeyse hepsinin alttakinin harmoniği
+olduğu (S+B'de sopranonun özgü notası 1–2) kayıtlar; özgü nota yöntemi burada kanıt bulamıyor. M-E2.1 Bas %96,7: tek hata
+en alçak parlak bas (özgü 12 notanın 2'si bulundu), uygulama burada sorar. M-E2.6 (T1 bas haksız ceza) ağır ölçüm,
+kuyrukta.
+
 ## Ölçüm koşulları (UYUM #63)
 
 Bu dosyadaki ve commit mesajlarındaki sayılar hep aynı koşulda ölçülmedi. Aynı ölçüt iki yerde farklı görünüyorsa

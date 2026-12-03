@@ -68,6 +68,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Sorun raporu için son kullanıcı iletileri (en çok 15). */
     private val iletiGecmisi = ArrayDeque<String>()
 
+    /** EK2 E1: son iletinin teknik ayrıntısı (yalnız "Ayrıntılar" ile görünür); ileti gösterilince arayüz alır. */
+    var iletiAyrintisi by mutableStateOf<String?>(null)
+    /** Açık "Ayrıntılar" penceresi. */
+    var acikAyrinti by mutableStateOf<String?>(null)
+
+    /** Dosya reddi ya da içe aktarmada beklenmeyen hata: Türkçe ileti + ayrıntı. Hiçbir hata arayüze sızmaz. */
+    fun iceReddet(e: Throwable, amac: com.notauyumu.core.ice.Amac) {
+        val h = com.notauyumu.studio.data.IceGirisi.hata(e)
+        val ctx = getApplication<Application>()
+        iletiAyrintisi = com.notauyumu.studio.data.IceMesajlari.ayrinti(ctx, h)
+        message = com.notauyumu.studio.data.IceMesajlari.metin(ctx, h, (e as? com.notauyumu.studio.data.IceRetHatasi)?.amac ?: amac)
+    }
+
     /** Sürüm değiştiyse açılışta bir kez gösterilen "Yenilikler". */
     var yenilikler by mutableStateOf<String?>(null)
     val surum: String get() = com.notauyumu.studio.data.SorunRaporu.surum(getApplication()).first
@@ -236,6 +249,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val ctx = getApplication<Application>()
                 val entry = withContext(Dispatchers.Default) {
                     val report = ilerleme()
+                    uris.forEach { com.notauyumu.studio.data.IceGirisi.onDenetle(getApplication(), it, com.notauyumu.core.ice.Amac.ESER_SAYFASI) }
                     val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, m(R.string.asama_pdf_sayfalari)) }
                     else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, m(R.string.asama_fotograf_aciliyor, i + 1)); PageLoader.image(ctx, u) }
                     val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: m(R.string.fotograftan_okunan_nota)
@@ -251,6 +265,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 okunanTempo?.let { message = m(R.string.tempo_pdften_okundu, it.roundToInt()) }
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
+            } catch (e: com.notauyumu.studio.data.IceRetHatasi) {
+                iceReddet(e, com.notauyumu.core.ice.Amac.ESER_SAYFASI)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: OutOfMemoryError) {
@@ -271,13 +287,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val entry = withContext(Dispatchers.Default) {
-                    val rep = ilerleme(); library.importRecording(uri, kind, voices) { f, label -> rep(f, label) }
+                    val rep = ilerleme(); com.notauyumu.studio.data.IceGirisi.onDenetle(getApplication(), uri, com.notauyumu.core.ice.Amac.SES_KAYDI)
+                    library.importRecording(uri, kind, voices) { f, label -> rep(f, label) }
                 }
                 entries = library.entries()
                 importProgress = null
                 openPiece(entry)
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
+            } catch (e: com.notauyumu.studio.data.IceRetHatasi) {
+                iceReddet(e, com.notauyumu.core.ice.Amac.SES_KAYDI)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -298,7 +317,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun importAligned(uri: Uri) {
         val p = piece ?: return
         kayitIsi(m(R.string.baslik_kayit_eslestiriliyor)) {
-            val rep = ilerleme(); library.analyzeRecording(p.entry.id, uri) { f, label -> rep(f, label) }
+            val rep = ilerleme(); com.notauyumu.studio.data.IceGirisi.onDenetle(getApplication(), uri, com.notauyumu.core.ice.Amac.SES_KAYDI)
+            library.analyzeRecording(p.entry.id, uri) { f, label -> rep(f, label) }
         }
     }
 
@@ -313,8 +333,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun partiKaydiVar(): Boolean = piece?.let { library.hasPartRecordings(it.entry.id) } == true
 
+    /**
+     * EK2 E2 §4: parti kaydı tek parti olarak kesinleşmedi; soru penceresi açık. Uygulama reddetmez: kullanıcı önerilen
+     * partiyi onaylar, başka bir partiyi elle seçer (kalite uyarısıyla kabul) ya da kaydı çok partili olarak eşletir.
+     */
+    var partiKaydiSorusu by mutableStateOf<com.notauyumu.studio.data.Library.PartiKaydiSorusu?>(null); private set
+
+    fun partiKaydiSorusuKapat() { partiKaydiSorusu = null }
+
+    /** [Evet]: önerilen parti; öbür partilerin izi ya da kanıt zayıflığı varsa kalite uyarısıyla. */
+    fun partiKaydiSorusuEvet() {
+        val s = partiKaydiSorusu ?: return
+        partiKaydiSorusu = null
+        s.parti?.let { partiKaydiEkle(s.uri, it, kaliteUyarisi = s.diger.isNotEmpty() || s.kanitZayif) }
+    }
+
+    /** Elle seçim ("Bu kayıt yalnız: Bas"): her zaman kabul, kalite uyarısıyla. */
+    fun partiKaydiSorusuSec(lineId: String) {
+        val s = partiKaydiSorusu ?: return
+        partiKaydiSorusu = null
+        partiKaydiEkle(s.uri, lineId, kaliteUyarisi = true)
+    }
+
+    /** [Hayır, çok partili]: kayıt bütün koro kaydı gibi notaya eşlenir (kayıt özeti penceresi). */
+    fun partiKaydiSorusuCokPartili() {
+        val s = partiKaydiSorusu ?: return
+        partiKaydiSorusu = null
+        importAligned(s.uri)
+    }
+
     /** Ek görev 3 §4: bir partinin ayrı kaydı (parti kendiliğinden bulunur, kayıt eserin zamanına oturtulur). */
-    fun partiKaydiEkle(uri: Uri) {
+    fun partiKaydiEkle(uri: Uri, lineId: String? = null, kaliteUyarisi: Boolean = false) {
         val p = piece ?: return
         if (importProgress != null) return
         importTitle = m(R.string.baslik_parti_kaydi_ekleniyor)
@@ -322,7 +371,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val (_, metin) = withContext(Dispatchers.Default) {
-                    val rep = ilerleme(); library.addPartRecording(p.entry.id, uri, null) { f, l -> rep(f, l) }
+                    val rep = ilerleme(); com.notauyumu.studio.data.IceGirisi.onDenetle(getApplication(), uri, com.notauyumu.core.ice.Amac.SES_KAYDI)
+                    library.addPartRecording(p.entry.id, uri, lineId, kaliteUyarisi) { f, l -> rep(f, l) }
                 }
                 p.partiKayitlari = null; p.partiEsnetilmis.clear(); partiKayitSurumu++
                 // Görev 4 B: ilk parti kaydı ortak ekseni kurdu; eser o kaydın zamanını izler
@@ -333,8 +383,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (prefs.tempoPercent != 100) updatePrefs(prefs.copy(tempoPercent = 100))
                 message = metin
+            } catch (e: com.notauyumu.studio.data.Library.PartiKaydiSorusu) {
+                partiKaydiSorusu = e
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
+            } catch (e: com.notauyumu.studio.data.IceRetHatasi) {
+                iceReddet(e, com.notauyumu.core.ice.Amac.SES_KAYDI)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -382,6 +436,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 kayitTaslagi = withContext(Dispatchers.Default) { is_() }
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
+            } catch (e: com.notauyumu.studio.data.IceRetHatasi) {
+                iceReddet(e, com.notauyumu.core.ice.Amac.SES_KAYDI)
             } catch (e: ScoreFormatException) {
                 message = e.message
             } catch (e: Throwable) {
@@ -396,23 +452,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun import(uri: Uri) {
         if (busy || importProgress != null) return
-        val kind = runCatching { PageLoader.kindOf(getApplication(), uri) }.getOrDefault(PageLoader.Kind.MUSICXML)
-        // Görev 6 D1: korist modunda nota okuma (PDF, fotoğraf) yok; ne yapılacağı söylenir
-        if (kind != PageLoader.Kind.MUSICXML && !korist.hazirlayan) { message = m(R.string.korist_pdf_uyari); return }
-        if (kind != PageLoader.Kind.MUSICXML) { importScanned(listOf(uri), kind); return }
         busy = true
+        // EK2 E1: tür uzantıyla/MIME ile değil içerikle anlaşılır; boyut okumadan önce denetlenir; her hata iletiye döner
+        val amac = com.notauyumu.core.ice.Amac.NOTA
         viewModelScope.launch {
+            var gelen: com.notauyumu.studio.data.GelenDosya? = null
             try {
-                val entry = withContext(Dispatchers.IO) { library.import(uri) }
+                val g = when (val s = withContext(Dispatchers.IO) { com.notauyumu.studio.data.IceGirisi.al(getApplication(), uri, amac) }) {
+                    is com.notauyumu.core.ice.IceSonuc.Ret -> throw com.notauyumu.studio.data.IceRetHatasi(s.hata, amac)
+                    is com.notauyumu.core.ice.IceSonuc.Tamam -> s.deger
+                }
+                gelen = g
+                if (g.tur == com.notauyumu.core.ice.DosyaTuru.PDF || g.tur.gorselMi) {
+                    // Görev 6 D1: korist modunda nota okuma (PDF, fotoğraf) yok; ne yapılacağı söylenir
+                    if (!korist.hazirlayan) { message = m(R.string.korist_pdf_uyari); return@launch }
+                    busy = false
+                    importScanned(listOf(uri), if (g.tur == com.notauyumu.core.ice.DosyaTuru.PDF) PageLoader.Kind.PDF else PageLoader.Kind.IMAGE)
+                    return@launch
+                }
+                val entry = withContext(Dispatchers.IO) { library.importGelen(g) }
                 entries = library.entries()
                 openPiece(entry)
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
             } catch (e: ScoreFormatException) {
                 message = e.message
-            } catch (e: Exception) {
-                message = com.notauyumu.studio.data.Depolama.ileti(getApplication(), e) ?: m(R.string.dosya_acilamadi)
+            } catch (e: Throwable) {
+                iceReddet(e, amac)
             } finally {
+                gelen?.let { g -> withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { g.sil() } }
                 busy = false
             }
         }
@@ -439,7 +507,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 range = 1..score.measures.size
                 screen = Screen.Piece
                 hazirla() // Görev 6 D6
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 message = (e as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
             } finally {
                 busy = false
@@ -894,9 +962,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val r = report ?: return
         val p = piece ?: return
         val csv = buildString {
-            appendLine("sira,olcu,nota,degerlendirildi,puan,ortalama_cent")
+            appendLine("sira,olcu,nota,degerlendirildi,puan,ortalama_cent,merkez_cent,neden,kontur")
             r.notes.forEachIndexed { i, n ->
-                appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""}")
+                // Görev 7 Ek 1 §1.4: neden kodu ve kısa birimler "kontur" etiketiyle
+                appendLine("${i + 1},${n.note.measureIndex},${com.notauyumu.core.Pitch.name(n.note.midi)},${if (n.evaluated) 1 else 0},${"%.2f".format(java.util.Locale.ROOT, n.accuracy)},${n.meanCents?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""},${n.medyanSapma?.let { "%.0f".format(java.util.Locale.ROOT, it) } ?: ""},${n.neden?.name ?: ""},${if (n.kisaBirim) "kontur" else ""}")
             }
             appendLine("# genel=${"%.3f".format(java.util.Locale.ROOT, r.overall)} degerlendirilen=${"%.3f".format(java.util.Locale.ROOT, r.evaluatedRatio)} kalibrasyon=${sonKalibrasyon ?: "-"} ${sonOktavKarari ?: ""}")
         }

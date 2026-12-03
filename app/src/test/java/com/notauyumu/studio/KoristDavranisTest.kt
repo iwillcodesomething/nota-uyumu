@@ -134,6 +134,9 @@ class KoristDavranisTest {
         val vm = AppViewModel(app)
         val pdf = File(app.cacheDir, "nota.pdf").apply { writeBytes("%PDF-1.4\n".toByteArray()) }
         vm.import(Uri.fromFile(pdf))
+        // EK2 E1: dosya türü içerikten, arka planda okunur; ileti eşzamanlı değil, kısa süre sonra gelir
+        val bas = System.currentTimeMillis()
+        while ((vm.message == null || vm.busy) && System.currentTimeMillis() - bas < 10_000) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
         assertNotNull(vm.message)
         assertTrue(vm.message!!.contains("Eser hazırlayan benim"))
         assertNull(vm.importProgress)

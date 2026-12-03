@@ -253,7 +253,21 @@
      "sahip": "RISM Digital Center",
      "lisans": "LGPL-3.0",
      "url": "https://github.com/rism-digital/verovio",
-     "aciklama": "CI'da test için koro görselleri üretir (`scripts/koro_gorselleri.py`). Çıktısı yalnız test verisidir; uygulamaya girmez."
+     "aciklama": "CI'da ve test külliyatı üretiminde test için nota görselleri üretir (`scripts/koro_gorselleri.py`, `scripts/kulliyat_gravur.py`). Çıktısı yalnız test verisidir; uygulamaya girmez."
+    },
+    {
+     "ad": "music21 corpus: Bach koralleri",
+     "sahip": "Michael Scott Asato Cuthbert ve music21 katkıcıları; koral kodlamaları Margaret Greentree (jsbchorales.net)",
+     "lisans": "BSD-3-Clause",
+     "url": "https://github.com/cuthbertLab/music21",
+     "aciklama": "Test külliyatının nota kaynağı (GOREV-7-EK1 §2). `scripts/kulliyat_uret.py` music21 deposunun yalnız `music21/corpus/bach` klasörünü sabit commit'ten (40e95ae5) GitHub'dan seyrek klonlar. Dosyalar depoya ve uygulamaya girmez."
+    },
+    {
+     "ad": "CairoSVG",
+     "sahip": "Kozea",
+     "lisans": "LGPL-3.0",
+     "url": "https://github.com/Kozea/CairoSVG",
+     "aciklama": "Test külliyatında Verovio'nun SVG çıktısını PNG'ye çevirir (`scripts/kulliyat_gravur.py`, Python paketi). Uygulamaya girmez."
     },
     {
      "ad": "Tesseract OCR",

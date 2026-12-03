@@ -129,6 +129,19 @@ private fun ResultContent(
             // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
             if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
+            // Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri, sade
+            val nedenler = remember(r) { com.notauyumu.core.NedenKodu.degerlendirilemeyenOzeti(r.notes) }
+            if (nedenler.isNotEmpty()) {
+                val parcalar = nedenler.map { (k, n) ->
+                    when (k) {
+                        "kisa" -> stringResource(R.string.neden_kisa, n)
+                        "belirsiz" -> stringResource(R.string.neden_belirsiz, n)
+                        "hizalama" -> stringResource(R.string.neden_hizalama, n)
+                        else -> stringResource(R.string.neden_arkaplan, n)
+                    }
+                }
+                Insight(stringResource(R.string.neden_ozet_bas, parcalar.joinToString(", ")), Modifier.fillMaxWidth())
+            }
             if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
 
