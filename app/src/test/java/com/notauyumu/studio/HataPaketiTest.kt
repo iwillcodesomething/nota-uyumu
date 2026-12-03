@@ -80,11 +80,16 @@ class HataPaketiTest {
         ciz(true) { n, k -> gelen = n to k }
         rule.onNodeWithTag(HATA_DUGMESI).assertExists().performClick()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
+        // Pencere (AlertDialog) ayrı bir pencerede; Robolectric'te tıklama ana döngü boşalınca işlenir
+        rule.waitForIdle(); bekle("pencere geri çağrısı") { gelen != null }
         assertEquals("" to false, gelen)
         // İşaretlenirse onay true gelir
+        gelen = null
         rule.onNodeWithTag(HATA_DUGMESI).performClick()
+        rule.waitForIdle()
         rule.onNodeWithTag(HATA_KAYIT_KUTUSU).performClick()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
+        rule.waitForIdle(); bekle("pencere geri çağrısı (kayıt işaretli)") { gelen != null }
         assertEquals("" to true, gelen)
     }
 
