@@ -44,7 +44,14 @@ fun notaOzeti(notaJson: String): String {
         "sure" to s.durationSec,
         "olcuSayisi" to yazili.measures.size,
         "olculer" to s.measures.map { it.label },
-        "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size, "eslik" to l.accompaniment) },
+        "partiler" to s.lines.map { l ->
+            linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size, "eslik" to l.accompaniment,
+                // EK3 X3: alt parti (grup, 1/2) ve "Partin ne?" kodu (S1…B2; adı numaralı tek aileli partilerde)
+                "altParti" to l.altParti?.let { b -> linkedMapOf("grup" to b.grup, "no" to b.no, "yol" to b.yol.kod) },
+                "kod" to com.notauyumu.core.AltParti.kod(l.name))
+        },
+        // EK3 X3: alt parti grupları; "farkli": iki alt partinin notaları farklı (korist bir kez seçime yönlendirilir)
+        "altPartiler" to com.notauyumu.core.AltParti.gruplar(s).map { g -> linkedMapOf("grup" to g.grup, "ad" to g.partName, "yol" to g.yol.kod, "hatlar" to g.hatlar, "farkli" to g.farkli) },
     ))
 }
 
@@ -73,6 +80,17 @@ fun formOzeti(notaJson: String, sablonJson: String): String {
         "yol" to com.notauyumu.core.FormDuzenleyici.yolMetni(sira, et),
         "kullanici" to (f?.kaynak == com.notauyumu.core.Form.KAYNAK_KULLANICI),
     ))
+}
+
+/**
+ * EK3 X3 (korist): kayıtlı partinin eşlendiği [lineId] bir alt partiyse ve iki alt parti farklıysa seçilecek alt partiler
+ * (JSON: [{id, ad, kod}], 1 ve 2 sırasıyla); değilse boş dizi. Android ile aynı karar ([com.notauyumu.core.AltParti.secimGerekli]).
+ */
+@JsExport
+fun altPartiSecimi(notaJson: String, lineId: String): String {
+    val s = ScoreCodec.decode(notaJson)
+    val ls = com.notauyumu.core.AltParti.secimGerekli(s.voices, lineId).orEmpty()
+    return Json.write(ls.map { linkedMapOf("id" to it.id, "ad" to it.name, "kod" to com.notauyumu.core.AltParti.kod(it.name)) })
 }
 
 @JsExport
@@ -155,7 +173,8 @@ class Calisma(
      * akışı başlarken [girisHizi] ile kurulur; her blok [hedefliBlok] ile verilir, her YIN ölçümü [hedefliKarar]'dan geçer.
      */
     fun hedefliBaslat(girisHizi: Int) {
-        hedefli = com.notauyumu.core.HedefliAkis(girisHizi, line, score.lines.filter { it.id != lineId && !it.accompaniment }.flatMap { it.notes })
+        // EK3 X3: kardeş alt partinin ortak notaları arka plan değil (Android ile aynı: AltParti.arkaPlanNotalari)
+        hedefli = com.notauyumu.core.HedefliAkis(girisHizi, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line))
     }
 
     fun hedefliBlok(blok: FloatArray) { hedefli?.ekle(blok) }
