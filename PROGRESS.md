@@ -127,6 +127,28 @@ ile önce/sonra ölçülür.
 0,0049 (ölçüt ±1 cent / ±0,01), sesli kararı farklı kare 0. 10 sn ses: JVM 583 ms (RTF 0,058), Node.js 2016 ms (RTF 0,20);
 akış (256 ms blok) JVM 1327 ms. Akış gecikmesi 176 ms + blok. Android süresi/belleği zincire bağlanınca ölçülecek (M-X2.8).
 
+## EK3 X2 önce/sonra: YIN ve SwiftF0 (KulliyatX2Test dev, 93 parça; kuyruk #6 / #7, ff9ca93, 03.12.2026)
+
+Kör perde kaynağı dışında zincir aynı (kapı yok). Her satırda değerlendirilemeyen oranı; iyileşme o oranı yükselterek gelmiyor
+(SwiftF0'da her senaryoda düşüyor).
+
+| Ölçüt (hedef) | YIN | SwiftF0 | Değerlendirilemeyen YIN / SwiftF0 |
+|---|---|---|---|
+| M-X2.1 korist susarken puanlanan yabancı kare (≤ %1) | %23,6 | %35,9 | %0,0 / %0,0 (n 636 819) |
+| M-X2.1 alt sınıf konuşma | %15,2 | %33,8 | sınıf içinde aynı |
+| M-X2.1 alt sınıf TV | %17,5 | %23,4 | sınıf içinde aynı |
+| M-X2.1 alt sınıf farklı melodi | %38,0 | %50,5 | sınıf içinde aynı |
+| M-X2.2 yanında melodi, haksız ceza (≤ %5) | %8,3 | %6,0 | 0 dB %26,4 / %13,4; 5 dB %16,4 / %5,0; 10 dB %8,9 / %1,4 |
+| M-X2.2 yanında konuşma 5 dB, haksız ceza | %3,3 | %1,8 | %17,5 / %3,6 |
+| M-X2.3 bağırmadan kırmızı nota (≤ %1) | %11,2 | %5,5 | %8,6 / %5,0 |
+| M-X2.4 hata yakalama, gürültülü (≥ %98) | %97,8 | %99,5 | melodi %29,9 / %23,7; konuşma %34,1 / %23,5; bağırma %24,0 / %20,5 |
+| Temiz kümede haksız ceza (bilgi) | %0,5–0,7 | %0,03 | %3,8 / %0,2 |
+| Ölçüm süresi | 22,8 dk | 90,4 dk | — |
+
+Sonuç: SwiftF0 korist söylerken her ölçütte önde (M-X2.4 hedefi ilk kez tuttu), ama korist susarken yabancı sesi daha iyi
+izlediği için M-X2.1 kötüleşti (%23,6 → %35,9). Varsayılan perde kaynağı değişmedi; SwiftF0 ancak kapı ya da ayırma ile
+birlikte M-X2.1'i düşürürse varsayılan olur. Puan (KulliyatPuanTest, #8) sürüyor.
+
 ## EK3 X2 kare kapısı keşfi (K-040 madde 2; keşif, ölçüt değil; dev, 15 parça, 03.12.2026)
 
 Hedef notaya bakmayan öznitelikler birlikte: SwiftF0 güveni, kesintisiz perde dizisi (16 ms kare), düzey (dBFS, 32 ms),
@@ -174,9 +196,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 17:38._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 19:09._
 
-Bekleyen 1, çalışan 1.
+Bekleyen 0, çalışan 1.
 
 - #1 EK1 §2 külliyat üretimi (tam, #13 yeniden) (diger, ekleyen nota-uyumu): bitti, 13.1 dk
 - #2 EK1 §2 külliyat dev ölçümü (#14 yeniden) (diger, ekleyen nota-uyumu): bitti, 30.3 dk
@@ -184,12 +206,12 @@ Bekleyen 1, çalışan 1.
 - #4 EK3 X2.1 teşhis: KulliyatX2Test dev (önce, v4.1.0-deneme.271 zinciri) (diger, ekleyen nota-uyumu): iptal
 - #5 EK3 X2.1 teşhis: KulliyatX2Test dev (önce; ölçüm kopyası) (diger, ekleyen nota-uyumu): bitti, 23.4 dk
 - #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): bitti, 22.8 dk
-- #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bekliyor
+- #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bitti, 90.4 dk
+- #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93), 22.8 dk
+- diger: #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93), 90.4 dk
 
 Bütçe aşımları:
 
