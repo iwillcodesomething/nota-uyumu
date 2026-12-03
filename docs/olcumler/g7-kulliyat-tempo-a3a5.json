@@ -1,0 +1,32 @@
+{
+ "_aciklama": "G7 A3–A5 önce/sonra, sentetik külliyat (KulliyatTempoTest, dev, 93 parça). Kuyruk #2 (önce) ve #10 (sonra, 8d3386f) günlüklerindeki TOPLU satırı; ms ve yüzde.",
+ "kume": "dev",
+ "parca": 93,
+ "once": {
+  "kuyruk": 2,
+  "tempo_tek_medyan": 13.0,
+  "tempo_tek_p95": 619.1,
+  "tempo_tek_kacirma": 18.5,
+  "tempo_tutti_medyan": 15.4,
+  "tempo_tutti_p95": 635.3,
+  "tempo_tutti_kacirma": 19.7,
+  "yol_ortusme": 99.6,
+  "yol_ortusme_en_dusuk": 75.0,
+  "hizalama_guveni_yanlis_guvenilir": 100.0,
+  "hizalama_guveni_kapsama": 100.0
+ },
+ "sonra": {
+  "kuyruk": 10,
+  "surum": "8d3386f",
+  "tempo_tek_medyan": 13.0,
+  "tempo_tek_p95": 622.3,
+  "tempo_tek_kacirma": 18.3,
+  "tempo_tutti_medyan": 15.2,
+  "tempo_tutti_p95": 636.8,
+  "tempo_tutti_kacirma": 19.5,
+  "yol_ortusme": 99.6,
+  "yol_ortusme_en_dusuk": 75.0,
+  "hizalama_guveni_yanlis_guvenilir": 100.0,
+  "hizalama_guveni_kapsama": 100.0
+ }
+}

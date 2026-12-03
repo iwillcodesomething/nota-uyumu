@@ -236,7 +236,12 @@ Sonuç: hazır sınıf olasılıkları tek başına ayırmıyor (eğitimsiz kura
 
 - Devir (03.12.2026 21:30): yeni oturum `docs/hafiza/DEVIR.md`'den başlar. Sıra X0 → X1 → X2 → X3 → X4 → E4 (K-038, K-040).
 - Son önizleme v4.1.0-deneme.273 (X0 + X1). Sıradaki önizleme: E4 + X3 + X1 eser silme düzeltmesi (a857897), CI yeşil olunca.
-- Kuyruk: #7 (X2, SwiftF0) çalışıyor, #8 (puan, SwiftF0) bekliyor. Çalışan alt ajan yok.
+- Kuyruk: #11–#14 X2 mn04 kapısı, dışarıda tutulan değerlendirme (dev tek sıralı 46 parça; lojistik katman çift sıralı 47
+  parçayla eğitildi, `testdata-ozel/x2kapi/`). #11/#12 kapısız SwiftF0, #13/#14 kapılı. Çalışan alt ajan yok.
+- G7 A3–A5 sentetik külliyat önce/sonra (KulliyatTempoTest dev, 93 parça; #2 önce / #10 sonra 8d3386f; değerlendirilemeyen
+  %0, hizalama güveni kapsamı %100 her ikisinde): tek kaçırma %18,5 → %18,3, tutti kaçırma %19,7 → %19,5, tek medyan
+  13,0 → 13,0 ms, tek p95 619,1 → 622,3 ms, yol örtüşmesi %99,6 → %99,6. Etki yok denecek kadar küçük; A3–A5 gerçek
+  kayıtları hedefliyor, DoD A3–A5 satırları ancak `testdata-ozel/ses` geri gelince GercekPuanTest ile ölçülür.
 
 ## OMR belleği önce/sonra (G7 §4.4, K-035; JVM, 24 sayfa, fp32)
 
