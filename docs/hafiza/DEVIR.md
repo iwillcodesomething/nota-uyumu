@@ -1,6 +1,6 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 16:50 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 17:10 (İstanbul).
 
 ## Şu an ne yapılıyor
 
@@ -12,9 +12,22 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %85,0 ve ikili %87,5 hedef altı → X4(C)'de kapanacak), G7 Ek 1 §1 faktöriyel (seçim 001: yalnız kontur denetimi,
   varsayılan açık), Ek 1 §2 külliyat altyapısı, G7 §4 (puan rengi, roller, OMR sayfa sayfa, K-035 geri alma, APK bütçesi),
   hafıza sistemi (docs/hafiza/), v4 sürüm adı. Son önizleme: **v4.1.0-deneme.271** (E1 + E2; §4 henüz önizlemede değil).
-- Şu an çalışan alt ajan yok; ölçüm kuyruğu boş ve çalıştırıcı durduruldu. Yeni iş başlatılmadı (Ekrem'in talimatı).
+- **Bu oturum (03.12 16:50–):** X1 bitti ve birleşti (Android: kayıt başına silme, toplu silme ayrı, onay, 10 sn Geri al,
+  çöp klasörü `scores/cop/`; web: eser silme onay + 10 sn Geri al; Robolectric testleri yerelde Maven 429 yüzünden
+  koşmadı → CI). Külliyat hatası (#13) bulundu ve düzeldi (`_yazim`, bemollü tonda natürel perde). X2.1 teşhis düzeneği
+  hazır: `scripts/x2_kulliyat.py` (12 senaryo + tanima.wav), `KulliyatX2Test`, `HedefliYol` karar dalı izi.
+- **Çalışan:** alt ajan X0 ("Bu sonuç yanlış" + hata paketi), alt ajan araştırma (`docs/arastirma/ses-cikarma.md`,
+  `x2-ses-imzasi-ve-perde.md`). Ölçüm kuyruğu (`testdata-ozel/kuyruk`): #1 külliyat üretimi → #2 dev ölçümü → #3 X2
+  külliyatı → #4 X2 teşhis (önce). Kuyruk geçmişi kap yenilenince sıfırlandı (eski #1–#17 yalnız PROGRESS'te).
+- Ortam: Android SDK `/opt/android-sdk` bu oturumda kuruldu; `testdata-ozel/ses` (gerçek kayıtlar) bu kapta YOK.
 
 ## Açık hipotezler
+
+- X2.1 ilk düzenek denemesi (1 parça, ölçüt değil): korist susarken yabancı kare %44 puanlanıyor (konuşma %11, TV %21,
+  farklı melodi %55, aynı parti %91). Baskın dal YIN_UZAK (YIN yabancı perdeyi koristin yanlış perdesi sayıyor), sonra
+  HEDEFLI_BULDU (hedefli arama yabancı sesin harmoniğini hedef bantta buluyor). Düzey, periyodiklik, tayf eğimi tek başına
+  ayırmıyor; yüksek bant harmonikliği (yakınlık) konuşma/TV'yi kısmen ayırıyor, şarkıcıyı ayırmıyor → tını gömmesi gerek.
+  Y-1 (hedefte ses yoksa ölçmeme) yasak: kapı hedefe bakmadan, koristin sesine göre olmalı.
 
 - X2: alakasız sesler YIN'in arka plan perdesine kilitlenmesinden ve ses etkinliği tespitinin gevşekliğinden puana giriyor
   (doğrulanmadı; X2.1 teşhisi zorunlu, kare kare yol tablosu PROGRESS'e).
@@ -26,12 +39,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. **X0** (en fazla 2 saat): sonuç ekranına "Bu sonuç yanlış" (hazırlayan modu / geliştirici yardımı), yerel hata paketi
-   (açık onayla ham kayıt, analiz, eser/parti, ayarlar, sürüm, not), `scripts/hata_paketi_ac.sh` → `testdata-ozel/saha/`.
-2. **X1** (1 saat): her kaydın kendi silme düğmesi, ayrı adlı toplu silme, onay + 10 sn Geri al, ilerleme verisi korunur;
-   Android ve web testleri (tek, toplu, geri alma, süreç ölümü). X0 + X1 → önizleme `v4.1.0-deneme.N` + 6 satır rapor.
-3. **X2** (10–14 saat): önce X2.1 teşhis, sonra X2.2 ses imzası, X2.3 sağlam perde (RMVPE/FCPE/CREPE/SwiftF0/PESTO vs YIN),
-   X2.4 E3 maddeleri, X2.5 külliyat. E4'ü aynı anda ayrı alt ajanda başlat.
+1. X0'ı birleştir, CI'da Android birim testlerini (KayitSilmeTest, MetinKurallariTest, X0 testleri) gör → önizleme
+   `v4.1.0-deneme.N` + Ekrem'e 6 satır.
+2. Kuyruk #4 X2 teşhis sonucunu PROGRESS'e kök neden tablosu olarak yaz (X2.1 DoD'u); YASAKLI farkını yaz.
+3. X2.2: ses imzası (modelsiz taban çizgisi + araştırmadan 2 model) → kare kapısı (`guvenilir=false`, DEG_YOK_ARKAPLAN);
+   KulliyatX2Test ve KulliyatPuanTest ile önce/sonra. E4'ü alt ajana ver (X0 bitince).
 
 ## Takvim (İstanbul saati; kullanım limiti duraklamaları dahil, günde bir ~5 sa 15 dk duraklama varsayıldı)
 
