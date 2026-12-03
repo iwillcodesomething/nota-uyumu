@@ -171,6 +171,10 @@ def ozetler():
 def yerlestir(s, bas, son_, icerik):
     if bas not in s:
         return s
+    # Görev 7 §0.3: blok birden çok kez basılmışsa yalnız ilki kalır (fazlası işaretleriyle silinir)
+    while s.count(bas) > 1:
+        i = s.index(bas, s.index(bas) + len(bas)); j = s.index(son_, i) + len(son_)
+        s = s[:i].rstrip("\n") + "\n" + s[j:].lstrip("\n")
     a = s.index(bas) + len(bas); b = s.index(son_)
     return s[:a] + "\n" + icerik.strip() + "\n" + s[b:]
 
