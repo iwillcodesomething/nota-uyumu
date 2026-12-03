@@ -51,7 +51,37 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_Kuyruk henüz çalışmadı._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 12:03._
+
+Bekleyen 8, çalışan 1.
+
+- #1 G7 Ek1 faktöriyel deney (8 kombinasyon + hakem satırı) (faktoriyel, ekleyen nota-uyumu): başarısız, 19.2 dk; bütçe 40 dk; çıkış 1
+- #2 alt3 APK boyutu (fp16, sıkıştırılmış) (diger, ekleyen agent-a6f6157872e5320a2): iptal
+- #3 alt3 OMR bellek 24 sayfa (fp16 kodlayıcı) (performans, ekleyen agent-a6f6157872e5320a2): iptal
+- #4 alt3 homr_modelleri.sh fp16 yeniden üretim (SHA) (diger, ekleyen agent-a6f6157872e5320a2): iptal
+- #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası) (faktoriyel, ekleyen nota-uyumu): bitti, 10.9 dk; bütçe 40 dk
+- #6 alt3 OMR esitlik fp32 varsayilan ayar (8 eser, fark 0 olmali) (diger, ekleyen agent-a6f6157872e5320a2): bitti, 27.0 dk
+- #7 alt3 OMR bellek 24 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bitti, 12.5 dk; süre ve bellek geçersiz
+- #15 EK2 E1 fuzz 10000 (diger, ekleyen agent-a4b9c2aaf8aa4f1e0): bitti, 11.7 sn
+- #16 EK2 E2 T1 bas haksız ceza ÖNCE (E2_ARKA=eski) (diger, ekleyen agent-a5061334ada5db185): çalışıyor, 0.0 sn
+- #17 EK2 E2 T1 bas haksız ceza SONRA (arkaPlanNotalari) (diger, ekleyen agent-a5061334ada5db185): bekliyor
+- #12 G7 Ek1 kontur kısa birim yakalama (001 ve 000) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 40 dk
+- #13 EK1 §2 külliyat üretimi (tam) (diger, ekleyen nota-uyumu): bekliyor
+- #14 EK1 §2 külliyat dev ölçümü (diger, ekleyen nota-uyumu): bekliyor
+- #8 alt3 OMR bellek 2 sayfa fp32 ayar=genis (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #9 alt3 OMR bellek 2 sayfa fp32 ayar=temel (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #10 alt3 OMR bellek 2 sayfa fp32 ayar=t2 (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+- #11 alt3 OMR bellek 2 sayfa fp32 varsayilan (performans, ekleyen agent-a6f6157872e5320a2): bekliyor
+
+Biten işlerin süreleri (tür başına son koşu):
+
+- faktoriyel: #5 G7 Ek1 faktöriyel deney (yeniden; ayrı ölçüm kopyası), 10.9 dk (bütçe 40 dk)
+- diger: #15 EK2 E1 fuzz 10000, 11.7 sn
+- performans: #7 alt3 OMR bellek 24 sayfa fp32 varsayilan, 12.5 dk
+
+Bütçe aşımları:
+
+- yok
 <!-- KUYRUK-SON -->
 
 ## Oturum başlangıcı (her yeni oturumda)
