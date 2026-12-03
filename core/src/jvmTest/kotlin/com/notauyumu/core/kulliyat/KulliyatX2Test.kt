@@ -1,0 +1,186 @@
+package com.notauyumu.core.kulliyat
+
+import com.notauyumu.core.HedefliOlcer
+import com.notauyumu.core.HedefliYol
+import com.notauyumu.core.Note
+import com.notauyumu.core.OktavKarari
+import com.notauyumu.core.PitchSample
+import com.notauyumu.core.Scorer
+import com.notauyumu.core.ScoringSettings
+import com.notauyumu.core.VoiceLine
+import com.notauyumu.core.ZamanliSes
+import com.notauyumu.core.transcribe.BasicPitch
+import com.notauyumu.core.transcribe.OktavKanitlayici
+import com.notauyumu.core.transcribe.OrtBasicPitchModel
+import org.junit.Test
+import java.io.File
+import kotlin.math.abs
+
+/**
+ * EK3 X2.1 ve X2.5: dış ve alakasız seslerin puana girişi (teşhis + ölçüt). Girdi: `scripts/x2_kulliyat.py`'nin
+ * külliyattaki sesli parçalara eklediği senaryolar (<parça>/ses/x2/ altındaki WAV dosyaları ve x2.json). Ölçüm zinciri uygulamanınki ve
+ * KulliyatPuanTest'inkiyle aynı (HedefliOlcer → OktavKarari → Scorer, varsayılan ayarlar).
+ *
+ * Ölçütler (METRIKLER M-X2.*):
+ * - M-X2.1 (sus_*): korist hiç söylemiyorken, partinin söylenecek notası olan karelerden puana giren (ölçülmüş ve
+ *   güvenilir) karelerin oranı. Hedef ≤ %1. Ayrıca bu karelerin karar dalı (yol tablosu), kesintisiz yabancı dizinin
+ *   uzunluğu (< 150 ms "kısa", değilse "uzun") ve nota düzeyinde: yabancı sesle puanlanmış nota oranı.
+ * - M-X2.2 (melodi_0/5/10, konusma_5): temiz korist + yabancı ses; hatasız notada haksız ceza (değerlendirilen
+ *   notalarda kırmızı) ve değerlendirilemeyen oranı. Hedef ≤ %5.
+ * - M-X2.3 (bagirma): temizde kırmızı olmayan ama bağırma aralığına değen notalardan bağırmalı kayıtta kırmızı olanlar.
+ *   Hedef ≤ %1.
+ * - M-X2.4 (*_hatali*): eklenen gerçek hatalardan (|sapma| ≥ 80 c ve oktav) kırmızı yakalananlar. Hedef ≥ %98.
+ *
+ * Her senaryoda temiz kayıttaki sonuç da ölçülür (aynı parça), fark ve değerlendirilemeyen oranı yan yana yazılır
+ * (KURALLAR: değerlendirilemeyeni yükselterek gelen iyileşme sayılmaz).
+ *
+ * Çalıştırma (ölçüm kuyruğu): KULLIYAT=1 KULLIYAT_KUME=dev|test [X2_EN_COK=N]. Çıktı: <külliyat>/sonuc/<küme>/x2.json.
+ */
+class KulliyatX2Test {
+    private val sr = BasicPitch.SAMPLE_RATE
+
+    private class Sayac { var n = 0; var k = 0; fun ekle(b: Boolean) { n++; if (b) k++ }; fun oran() = if (n == 0) Double.NaN else 100.0 * k / n }
+
+    @Test
+    fun x2Olcum() {
+        if (!KulliyatVeri.etkin()) return
+        val kok = KulliyatVeri.kok() ?: return
+        val kume = KulliyatVeri.kume()
+        val enCok = System.getenv("X2_EN_COK")?.toIntOrNull() ?: Int.MAX_VALUE
+        val say = LinkedHashMap<String, Sayac>()
+        fun s(ad: String) = say.getOrPut(ad) { Sayac() }
+        val yollar = LinkedHashMap<String, LinkedHashMap<String, Int>>()
+        fun yol(senaryo: String, anahtar: String) { yollar.getOrPut(senaryo) { LinkedHashMap() }.merge(anahtar, 1, Int::plus) }
+        val satirlar = ArrayList<Map<String, Any?>>()
+        val t0 = System.nanoTime()
+        var parcaSay = 0
+        for (p in KulliyatVeri.parcalar(kok, kume)) {
+            val x2F = File(p, "ses/x2/x2.json")
+            if (!x2F.exists() || parcaSay >= enCok) continue
+            parcaSay++
+            val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
+            val x2 = KulliyatVeri.json(x2F)
+            val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
+            val line = score.lines.first { it.id == et["parti"] }
+            val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
+            @Suppress("UNCHECKED_CAST") val etiketler = et["notalar"] as List<Map<String, Any?>>
+            val sure = (et["sure"] as Number).toDouble()
+            val bas = score.measures.first().startSec
+            val bit = minOf(score.measures.last().endSec, sure)
+            val notalar = line.notes.withIndex().filter { (i, n) -> i < etiketler.size && n.endSec <= sure }
+            fun puanla(x: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null) =
+                Scorer.evaluate(line, score.measures, olc(x, line, obur, iz), ScoringSettings(), bas, bit)
+            val temiz = puanla(KulliyatVeri.wav(File(p, "ses/temiz.wav"))).notes.associateBy { it.note }
+            val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to et["parti_ad"])
+            @Suppress("UNCHECKED_CAST") val senaryolar = x2["senaryolar"] as Map<String, Map<String, Any?>>
+            for ((ad, sen) in senaryolar) {
+                val wav = File(p, "ses/x2/$ad.wav")
+                if (!wav.exists()) continue
+                @Suppress("UNCHECKED_CAST") val araliklar = (sen["araliklar"] as List<List<Number>>).map { it[0].toDouble() to it[1].toDouble() }
+                val tur = sen["yabanci"] as String
+                when {
+                    ad.startsWith("sus_") -> {
+                        // M-X2.1: kare düzeyi; yalnız partinin söylenecek notası olan anlar (teşhis için yol ve dizi uzunluğu)
+                        val kareler = ArrayList<Pair<PitchSample, HedefliYol>>()
+                        val r = puanla(KulliyatVeri.wav(wav)) { k, y -> kareler += k to y }
+                        val notaAni = kareler.filter { (k, _) -> k.timeSec in bas..bit && notalar.any { (_, n) -> k.timeSec >= n.startSec && k.timeSec < n.endSec } }
+                        var dizi = 0
+                        val diziler = ArrayList<Int>()
+                        for ((k, y) in notaAni) {
+                            val puanlanan = k.midi != null && k.guvenilir
+                            s("x2.1_puanlanan_kare").ekle(puanlanan)
+                            s("x2.1_puanlanan_kare:$tur").ekle(puanlanan)
+                            s("x2.1_degerlendirilemeyen_kare").ekle(k.midi != null && !k.guvenilir)
+                            if (puanlanan) { yol(ad, y.name); dizi++ } else if (dizi > 0) { diziler += dizi; dizi = 0 }
+                        }
+                        if (dizi > 0) diziler += dizi
+                        // Kare aralığı ≈ 5,8 ms (PitchTracker); 150 ms ≈ 26 kare
+                        for (d in diziler) yol(ad, if (d < 26) "dizi:kisa(<150ms)" else "dizi:uzun")
+                        val puanlananNota = r.notes.count { it.evaluated && it.voicedRatio > 0.0 }
+                        notalar.forEach { (_, n) -> r.notes.firstOrNull { it.note == n }?.let { s("x2.1_yabanciyla_puanlanan_nota:$tur").ekle(it.evaluated && it.voicedRatio > 0.0) } }
+                        satir["$ad:kare"] = 100.0 * notaAni.count { it.first.midi != null && it.first.guvenilir } / maxOf(1, notaAni.size)
+                        satir["$ad:nota"] = puanlananNota
+                    }
+                    ad == "bagirma" -> {
+                        val r = puanla(KulliyatVeri.wav(wav)).notes.associateBy { it.note }
+                        for ((i, n) in notalar) {
+                            if (etiketler[i]["hata"] != null) continue
+                            if (araliklar.none { (a, b) -> n.startSec < b && n.endSec > a }) continue
+                            val t = temiz[n] ?: continue
+                            if (!t.evaluated || t.accuracy < 0.5) continue
+                            val b = r[n] ?: continue
+                            s("x2.3_bagirmadan_kirmizi").ekle(b.evaluated && b.accuracy < 0.5)
+                            s("x2.3_bagirmada_degerlendirilemeyen").ekle(!b.evaluated)
+                        }
+                    }
+                    sen["korist"] == "temiz" -> {
+                        val r = puanla(KulliyatVeri.wav(wav)).notes.associateBy { it.note }
+                        var hp = 0; var np = 0
+                        for ((i, n) in notalar) {
+                            if (etiketler[i]["hata"] != null) continue
+                            val b = r[n] ?: continue
+                            s("x2.2_degerlendirilemeyen:$ad").ekle(!b.evaluated)
+                            s("x2.2_degerlendirilemeyen_temiz:$ad").ekle(temiz[n]?.evaluated != true)
+                            if (!b.evaluated) continue
+                            s("x2.2_haksiz:$ad").ekle(b.accuracy < 0.5); np++; if (b.accuracy < 0.5) hp++
+                            temiz[n]?.takeIf { it.evaluated }?.let { s("x2.2_haksiz_temiz:$ad").ekle(it.accuracy < 0.5) }
+                            if (ad != "konusma_5") s("x2.2_haksiz_melodi_hepsi").ekle(b.accuracy < 0.5)
+                        }
+                        satir["$ad:haksiz"] = if (np > 0) 100.0 * hp / np else null
+                    }
+                    else -> {
+                        // M-X2.4: hatalı korist + yabancı ses; KulliyatPuanTest'teki sınıflandırma (sapma ≥ 80 c ya da oktav)
+                        val r = puanla(KulliyatVeri.wav(wav))
+                        val rH = r.notes.associateBy { it.note }
+                        for ((i, n) in notalar) {
+                            val e = etiketler[i]
+                            val hata = e["hata"] as String? ?: continue
+                            val h = rH[n] ?: continue
+                            if (h.grup >= 0) {
+                                val uyeler = line.notes.indices.filter { rH[line.notes[it]]?.grup == h.grup }
+                                if (uyeler.first() != i) continue
+                                if (uyeler.any { etiketler.getOrNull(it)?.get("hata") != hata }) continue
+                            }
+                            s("x2.4_degerlendirilemeyen_hatali:$ad").ekle(!h.evaluated)
+                            if (!h.evaluated) continue
+                            val htur = hata.substringBefore(':')
+                            val kayma = (e["hata_cent"] as Number).toDouble()
+                            val temizSapma = temiz[n]?.medyanSapma ?: (e["dogal_cent"] as Number).toDouble()
+                            val kirmizi = h.accuracy < 0.5
+                            if (htur == "oktav" || htur == "kisa_aralik" || abs(temizSapma + kayma) >= 80) {
+                                s("x2.4_yakalama:$ad").ekle(kirmizi)
+                                s("x2.4_yakalama_hepsi").ekle(kirmizi)
+                            }
+                        }
+                    }
+                }
+            }
+            println("X2 ${p.name} ${et["parti_ad"]}: " + satir.entries.drop(2).joinToString { (k, v) -> "$k=${(v as? Double)?.let { "%.1f".format(it) } ?: v}" })
+            satirlar += satir
+        }
+        val olcutler = linkedMapOf<String, Any?>()
+        say.forEach { (ad, c) -> olcutler[ad] = linkedMapOf("deger" to c.oran(), "birim" to "%", "n" to c.n) }
+        println("X2 TOPLU ($kume, $parcaSay parça, %.0f sn): ".format((System.nanoTime() - t0) / 1e9) +
+            olcutler.entries.joinToString { (k, v) -> "$k=%.2f (n=%d)".format((v as Map<*, *>)["deger"] as Double, v["n"] as Int) })
+        yollar.forEach { (sen, m) -> println("X2 YOL $sen: " + m.entries.sortedByDescending { it.value }.joinToString { "${it.key}=${it.value}" }) }
+        KulliyatVeri.sonucYaz(kok, kume, "x2", linkedMapOf("kume" to kume, "parca" to parcaSay, "olcutler" to olcutler, "yollar" to yollar,
+            "parcalar" to satirlar, "sure_sn" to (System.nanoTime() - t0) / 1e9))
+    }
+
+    private val bpModel by lazy {
+        OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())
+    }
+
+    /** Uygulamanın ölçüm zinciri (KulliyatPuanTest ile aynı) + isteğe bağlı kare yolu izi. */
+    private fun olc(x: FloatArray, line: VoiceLine, obur: List<Note>, iz: ((PitchSample, HedefliYol) -> Unit)?): List<PitchSample> {
+        val yollar = ArrayList<HedefliYol>()
+        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6).olc(x) { _, y -> yollar += y }
+        val zs = ZamanliSes(sr)
+        var i = 0
+        while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
+        val kl = OktavKanitlayici(bpModel, zs)
+        val d = OktavKarari(line, obur, kl::kanit).duzelt(s)
+        if (iz != null) d.forEachIndexed { j, k -> iz(k, yollar[j]) }
+        return d
+    }
+}

@@ -7,6 +7,27 @@ import kotlin.math.abs
 const val YIN_KABUL_CENT = 150.0
 
 /**
+ * EK3 X2.1 (teşhis): [HedefliAkis.karar]'ın hangi daldan çıktığı. Davranışı değiştirmez; ölçüm testleri bir karenin
+ * puana hangi yoldan girdiğini göstermek için okur.
+ */
+enum class HedefliYol {
+    /** O anda söylenecek nota yok (sus); YIN olduğu gibi. */
+    HEDEF_YOK,
+    /** YIN hedefe ya da oktavına [YIN_KABUL_CENT] yakın; YIN kabul edildi. */
+    YIN_KABUL,
+    /** Pencere henüz dolmadı; YIN olduğu gibi. */
+    ISINMA,
+    /** YIN uzak ya da yok; hedefli kanıt hedefte ses buldu (hedefin perdesi yazılır). */
+    HEDEFLI_BULDU,
+    /** Hedefli kanıt karar veremedi (maskeleme): değerlendirilemedi. */
+    HEDEFLI_BELIRSIZ,
+    /** YIN de hedefli kanıt da ses bulmadı. */
+    SES_YOK,
+    /** Hedefte ses yok ama YIN uzak bir perde ölçtü: koristin yanlış perdesi sayıldı. */
+    YIN_UZAK,
+}
+
+/**
  * Görev 5 T1: hedef bilgili, çok perdeli perde kararı (kulaklıklı ve eşliksiz söyleme; Android, web ve ölçüm aynı kod).
  *
  * Kör YIN tek bir "en baskın" perde bulur; mikrofonda ya da kayıtta başka sesler de varsa (alıştırma kayıtlarında öbür
@@ -42,6 +63,10 @@ class HedefliAkis(
     private val buf = FloatArray(pencere)
     private var sonKareT = Double.NEGATIVE_INFINITY
 
+    /** Son [karar]'ın dalı (EK3 X2.1 teşhisi; davranışı etkilemez). */
+    var sonYol: HedefliYol = HedefliYol.HEDEF_YOK
+        private set
+
     /** Mikrofon bloğu (giriş hızında). */
     fun ekle(blok: FloatArray) {
         for (x in blok) {
@@ -64,9 +89,9 @@ class HedefliAkis(
     /** [t] eser zamanında YIN [yin] (null: ses yok) ölçtü; son [pencere] örneğe bakarak birleşik karar. */
     fun karar(t: Double, yin: Double?): PitchSample {
         val h = hedefler(t)
-        if (h.isEmpty()) return PitchSample(t, yin, true)
-        if (yin != null && h.any { m -> intArrayOf(0, -12, 12).any { o -> abs((yin - m - o) * 100) <= YIN_KABUL_CENT } }) return PitchSample(t, yin, true)
-        if (yazilan < pencere) return PitchSample(t, yin, true)
+        if (h.isEmpty()) { sonYol = HedefliYol.HEDEF_YOK; return PitchSample(t, yin, true) }
+        if (yin != null && h.any { m -> intArrayOf(0, -12, 12).any { o -> abs((yin - m - o) * 100) <= YIN_KABUL_CENT } }) { sonYol = HedefliYol.YIN_KABUL; return PitchSample(t, yin, true) }
+        if (yazilan < pencere) { sonYol = HedefliYol.ISINMA; return PitchSample(t, yin, true) }
         val bas = (yazilan % pencere).toInt()
         for (k in 0 until pencere) buf[k] = halka[(bas + k) % pencere]
         val adim = if (sonKareT.isInfinite()) 0.023 else (t - sonKareT).coerceIn(0.005, 0.1)
@@ -75,7 +100,11 @@ class HedefliAkis(
         // Hedefte ses bulundu (YIN arka plana kaymış) ya da karar verilemedi (maskeleme): hedefli sonuç.
         // Hedefte güvenle ses yok ama YIN bir perde ölçtü: şarkıcı başka bir perdede söylüyor; YIN'in ölçümü (hata ve
         // canlı gösterge için gerekli).
-        if (k.midi != null || !k.guvenilir || yin == null) return PitchSample(t, k.midi, k.guvenilir)
+        if (k.midi != null || !k.guvenilir || yin == null) {
+            sonYol = when { !k.guvenilir -> HedefliYol.HEDEFLI_BELIRSIZ; k.midi != null -> HedefliYol.HEDEFLI_BULDU; else -> HedefliYol.SES_YOK }
+            return PitchSample(t, k.midi, k.guvenilir)
+        }
+        sonYol = HedefliYol.YIN_UZAK
         return PitchSample(t, yin, true)
     }
 }
@@ -91,7 +120,8 @@ class HedefliOlcer(
     private val baslangicSn: Double = 0.0,
     private val calanHarmonik: Int = 6,
 ) {
-    fun olc(ses: FloatArray): List<PitchSample> {
+    /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
+    fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
         val pt = PitchTracker(sr)
         val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
         val out = ArrayList<PitchSample>()
@@ -103,7 +133,9 @@ class HedefliOlcer(
             val y = pt.push(b)
             for (j in 0 until y.size / 2) {
                 val t = (y[2 * j] - pt.windowSec * sr / 2) / sr + baslangicSn
-                out += akis.karar(t, y[2 * j + 1].takeIf { !it.isNaN() })
+                val k = akis.karar(t, y[2 * j + 1].takeIf { !it.isNaN() })
+                iz?.invoke(k, akis.sonYol)
+                out += k
             }
             i += blok
         }
