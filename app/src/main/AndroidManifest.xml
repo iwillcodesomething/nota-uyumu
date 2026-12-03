@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- EK2 E4: arka planda ve kapalıyken çalışma. Dinle (mediaPlayback), Söyle (microphone; yalnız kullanıcı başlatınca),
+         ağır işler (WorkManager: Android 15+ mediaProcessing, eskilerde dataSync). Ağ izni yok (R-1). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <application
         android:allowBackup="true"
@@ -68,6 +78,25 @@
                 <data android:pathPattern=".*\\..*\\..*\\.notauyumu" />
             </intent-filter>
         </activity>
+        <!-- EK2 E4: Dinle'nin bildirim ve kilit ekranı denetimleri (Media3). Dışa açık: sistem arayüzü ve Bluetooth bağlanır. -->
+        <service
+            android:name=".arkaplan.DinleServisi"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <!-- EK2 E4: Söyle sırasında mikrofon ön plan servisi (yalnız uygulama içinden başlatılır) -->
+        <service
+            android:name=".arkaplan.KayitServisi"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- EK2 E4: WorkManager'ın ön plan servisi; ağır işler (nota okuma) için türler -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync|mediaProcessing"
+            tools:node="merge" />
         <!-- Kamerayla çekilen nota fotoğrafının geçici olarak yazılacağı yer -->
         <provider
             android:name="androidx.core.content.FileProvider"

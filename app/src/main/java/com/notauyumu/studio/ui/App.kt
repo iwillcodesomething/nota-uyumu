@@ -85,6 +85,7 @@ fun App(vm: AppViewModel) {
     }
 
     CokmeSorusu(vm) // GOREV-6 D5: önceki açılışta çöktüyse bir kez sorar
+    YarimKalanPenceresi(vm) // EK2 E4: süreç ölümünden kalan Söyle kaydı
 
     Surface(Modifier.fillMaxSize(), color = Palette.Ink) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {

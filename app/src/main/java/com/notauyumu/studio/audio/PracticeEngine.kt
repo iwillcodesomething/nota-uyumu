@@ -68,13 +68,18 @@ class PracticeEngine(
      * [com.notauyumu.core.HedefliAkis.karar]'dan geçer; ölçümlerle aynı kod. Analiz hızında (22,05 kHz) kurulmalı.
      */
     private val hedefli: com.notauyumu.core.HedefliAkis? = null,
+    /**
+     * EK2 E4: Söyle kaydı parça parça diske yazılır (analiz hızında, eser zamanıyla); süreç ölse de o ana kadarki
+     * bölüm kaybolmaz. Analiz hızında ve [HOP] bloklarıyla kurulmalı.
+     */
+    private val parcaliKayit: com.notauyumu.studio.arkaplan.ParcaliKayit? = null,
 ) {
     companion object {
         const val OUT_RATE = 44100
         const val IN_RATE = 44100
         const val ANALYSIS_RATE = IN_RATE / 2
-        private const val WINDOW = 1024 // 22.05 kHz'te ≈46 ms
-        private const val HOP = 512
+        const val WINDOW = 1024 // 22.05 kHz'te ≈46 ms
+        const val HOP = 512
     }
 
     val samples = ConcurrentLinkedQueue<PitchSample>()
@@ -159,8 +164,29 @@ class PracticeEngine(
         if (listenToMic) micThread = Thread({ micLoop() }, "nu-mic").apply { start() }
     }
 
+    /** EK2 E4: Dinle duraklatıldı mı (bildirimden, kilit ekranından ya da kulaklık çıkınca). */
+    @Volatile var duraklatildi = false; private set
+
+    /**
+     * EK2 E4: Dinle'yi duraklatır (yalnız mikrofonsuz oturum). Çalma kafası durur; yazma iş parçacığı arabellek dolunca
+     * bekler, [devam] edince kaldığı yerden sürer. Eser zamanı çalma kafasından geldiği için saat de durur.
+     */
+    fun duraklat() {
+        if (listenToMic || finished) return
+        val t = track ?: return
+        runCatching { t.pause() }.onSuccess { duraklatildi = true }
+    }
+
+    fun devam() {
+        val t = track ?: return
+        if (!duraklatildi) return
+        runCatching { t.play() }.onSuccess { duraklatildi = false }
+    }
+
     fun stop() {
         running = false
+        // Duraklatılmış izde bekleyen yazma, arabellek boşaltılınca döner
+        if (duraklatildi) runCatching { track?.flush() }
         runCatching { playThread?.join(500) }
         runCatching { micThread?.join(500) }
         runCatching { track?.pause(); track?.flush(); track?.release() }
@@ -283,6 +309,7 @@ class PracticeEngine(
                 // Kaydır + 2'ye seyrelt (44.1 → 22.05 kHz, basit alçak geçiren ortalama)
                 System.arraycopy(window, HOP, window, 0, WINDOW - HOP)
                 for (i in 0 until HOP) window[WINDOW - HOP + i] = (raw[2 * i] + raw[2 * i + 1]) / 65536f
+                parcaliKayit?.ekle(window.copyOfRange(WINDOW - HOP, WINDOW), scoreTimeSec() - latencySec)
                 if (sweep != null && hoparlorBlok(window.copyOfRange(WINDOW - HOP, WINDOW))) continue
                 val yeni = window.copyOfRange(WINDOW - HOP, WINDOW)
                 hedefli?.ekle(yeni)
@@ -299,6 +326,7 @@ class PracticeEngine(
         } finally {
             runCatching { rec?.stop() }
             rec?.release()
+            parcaliKayit?.kapat() // son yarım parça da diske
         }
     }
 }

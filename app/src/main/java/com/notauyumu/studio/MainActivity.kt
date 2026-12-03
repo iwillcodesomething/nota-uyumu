@@ -29,9 +29,15 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.notauyumu.studio.arkaplan.OnPlan.onde = true
+    }
+
     override fun onStop() {
         super.onStop()
-        // Uygulamadan çıkılırsa ses/mikrofon açık kalmasın
+        com.notauyumu.studio.arkaplan.OnPlan.onde = false
+        // EK2 E4: arka plan servisi kurulduysa Dinle ve Söyle sürer; kurulamadıysa ses/mikrofon açık kalmasın
         vm.onAppHidden()
     }
 

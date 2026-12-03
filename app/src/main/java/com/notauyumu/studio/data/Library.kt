@@ -520,20 +520,29 @@ class Library(private val context: Context, private val surec: String = SUREC) {
      * sayfa tutulur. ONNX oturumu süreçte tek örnektir ([HomrModel.ortak]). [durdur] her sayfa sonunda sorulur (düşük
      * bellek): true ise o ana kadar okunan sayfalar eser olarak kaydedilir.
      */
-    fun importScanned(title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, durdur: () -> Boolean, progress: (Float, String) -> Unit): OkumaSonucu {
+    fun importScanned(
+        title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, durdur: () -> Boolean, progress: (Float, String) -> Unit,
+        /** EK2 E4: ağır iş kimliği; verilirse eser bu kimlikle yazılır (iş yeniden koşsa da tek eser, idempotent). */
+        sabitId: String? = null,
+        /** EK2 E4: porte okumasının kontrol noktası (önceden okunan porte modelden geçmez). */
+        porteOkuyucu: ((GrayImage, (GrayImage) -> List<com.notauyumu.core.omr.OmrSymbol>) -> List<com.notauyumu.core.omr.OmrSymbol>)? = null,
+    ): OkumaSonucu {
         val (enc, dec) = homrModelFiles { f -> progress(f * 0.05f, context.getString(R.string.asama_nota_okuyucu_hazirlaniyor)) }
         val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
-            OmrPipeline.oku(title, sayfaSayisi, sayfa, OmrPipeline.Reader { m.read(it) }, durdur = durdur) { f, msg -> progress(0.05f + f * 0.95f, msg) }
+            val okuyucu = OmrPipeline.Reader { g -> porteOkuyucu?.invoke(g) { m.read(it) } ?: m.read(g) }
+            OmrPipeline.oku(title, sayfaSayisi, sayfa, okuyucu, durdur = durdur) { f, msg -> progress(0.05f + f * 0.95f, msg) }
         }
         val score = sonuc.score
-        val id = UUID.randomUUID().toString()
+        val id = sabitId ?: UUID.randomUUID().toString()
         // Görev 4 B: ScoreCodec formu (tekrar, D.S.) ve eşlik partisini de saklar; eski biçim formu düşürüyordu ve eser
         // tekrarsız çalıyordu
         File(dir, "$id.json").writeText(ScoreCodec.encode(score))
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", context.getString(R.string.kaynak_pdf_fotograf))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", false)
-        prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
+        // Aynı kimlikli eser varsa (iş yeniden koştu) yerine yazılır, ikinci kez eklenmez
+        val liste = JSONArray(prefs.getString("pieces", "[]")).let { a -> JSONArray((0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("id") != id }) }
+        prefs.edit().putString("pieces", liste.put(o).toString()).commit()
         return OkumaSonucu(PieceEntry(id, score.title, o.getString("composer"), score.lines.map { it.name }, o.getLong("addedAt"), false), sonuc.okunanSayfa, sonuc.toplamSayfa)
     }
 

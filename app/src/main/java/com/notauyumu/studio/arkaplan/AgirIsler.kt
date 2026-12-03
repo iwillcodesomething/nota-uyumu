@@ -1,0 +1,315 @@
+package com.notauyumu.studio.arkaplan
+
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.notauyumu.core.ScoreFormatException
+import com.notauyumu.core.omr.GrayImage
+import com.notauyumu.core.omr.OmrPipeline
+import com.notauyumu.core.omr.OmrSymbol
+import com.notauyumu.studio.R
+import com.notauyumu.studio.data.BellekIzci
+import com.notauyumu.studio.data.Library
+import com.notauyumu.studio.data.PageLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+
+/**
+ * EK2 E4: ağır işler (şimdilik nota okuma / OMR) WorkManager ile. Uygulama kapatılsa ya da süreç öldürülse de iş
+ * sürer; bitince bildirim gelir.
+ *
+ * - **Kuyruk:** bütün ağır işler tek benzersiz zincirde ([ZINCIR], APPEND_OR_REPLACE): aynı anda en fazla bir iş koşar,
+ *   öbürleri sırayla bekler.
+ * - **Ağ yok (R-1, M-E4.5):** iş tanımında ağ kısıtı yok ([kisitlar]: NetworkType.NOT_REQUIRED); işler ağ kullanmaz.
+ * - **Ön plan:** iş `setForeground` ile bildirim gösterir; tür Android 15+ mediaProcessing, eskilerde dataSync.
+ * - **Kontrol noktası:** girdiler önce uygulamanın klasörüne kopyalanır (seçicinin verdiği geçici izin süreç ölünce
+ *   biter). Okunan her porte diske yazılır ([PorteOnbellegi]); iş yeniden koşunca okunmuş porteler modelden geçmez,
+ *   yeniden yapılan model işi en çok yarım kalan sayfanın porteleridir (M-E4.4). Eser iş kimliğiyle yazılır; iş iki
+ *   kez koşsa da tek eser çıkar (idempotent). Sonuç `sonuc.json`a yazılır; görünüm modeli gösterince klasör silinir.
+ */
+object AgirIsler {
+    const val ZINCIR = "agir-isler"
+    const val ETIKET_OMR = "omr"
+    const val EK_IS = "is"
+
+    /** Süreç içi ilerleme ve sonuç (görünüm modeli dinler). */
+    data class Durum(val oran: Float, val etiket: String, val son: Son? = null)
+
+    sealed class Son {
+        data class Tamam(val eserId: String, val okunan: Int, val toplam: Int, val tempo: Double?) : Son()
+        /** [kod]: iptal, bellek_baslayamadi, bellek_yetmedi, format, diger. */
+        data class Hata(val kod: String, val ileti: String?) : Son()
+    }
+
+    val durumlar = MutableStateFlow<Map<String, Durum>>(emptyMap())
+    private val iptalEdilenler = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** İş koşarken durduruldu ama kullanıcı iptal etmedi (sistem, süreç kapanışı): iş yeniden koşar. */
+    class Kesildi : RuntimeException("kesildi")
+
+    fun kok(ctx: Context) = File(ctx.filesDir, "agir-is")
+    fun klasor(ctx: Context, id: String) = File(kok(ctx), id.filter { it.isLetterOrDigit() || it == '-' })
+
+    /** R-1: ağ istenmez. Testler (M-E4.5) bu tanımı denetler. */
+    fun kisitlar(): Constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build()
+
+    fun istek(id: String): OneTimeWorkRequest = OneTimeWorkRequestBuilder<OmrIsci>()
+        .setInputData(workDataOf(EK_IS to id))
+        .setConstraints(kisitlar())
+        .addTag(ETIKET_OMR).addTag("is:$id")
+        .build()
+
+    /**
+     * Nota okuma işini hazırlar: girdileri (PDF ya da fotoğraflar) iş klasörüne kopyalar, iş bilgisini yazar. Uzun
+     * sürebilir (dosya kopyası); ana iş parçacığında çağrılmaz.
+     */
+    fun omrHazirla(ctx: Context, uris: List<Uri>, pdf: Boolean, baslik: String, id: String = "omr-" + java.util.UUID.randomUUID()): String {
+        val d = klasor(ctx, id).apply { deleteRecursively(); mkdirs() }
+        uris.forEachIndexed { i, u ->
+            val hedef = File(d, "girdi-$i")
+            (ctx.contentResolver.openInputStream(u) ?: throw ScoreFormatException(ctx.getString(R.string.dosya_acilamadi))).use { inp ->
+                hedef.outputStream().use { inp.copyTo(it, 1 shl 16) }
+            }
+        }
+        yazAtomik(File(d, "is.json"), JSONObject().put("tur", "omr").put("baslik", baslik).put("pdf", pdf).put("girdi", uris.size).toString())
+        return id
+    }
+
+    /** İşi kuyruğa koyar. WorkManager yoksa (testler) false döner; çağıran işi kendisi koşturur. */
+    fun kuyrugaAl(ctx: Context, id: String): Boolean = runCatching {
+        WorkManager.getInstance(ctx).enqueueUniqueWork(ZINCIR, ExistingWorkPolicy.APPEND_OR_REPLACE, istek(id))
+    }.isSuccess
+
+    fun iptal(ctx: Context, id: String) {
+        iptalEdilenler += id
+        runCatching { WorkManager.getInstance(ctx).cancelAllWorkByTag("is:$id") }
+        // Daha başlamamış (kuyrukta bekleyen) iş: işçi hiç koşmayacak, iptal burada tamamlanır
+        if (durumlar.value[id] == null) {
+            iptalEdilenler -= id
+            temizle(ctx, id)
+            yayinla(id, Durum(0f, "", Son.Hata("iptal", null)))
+        }
+    }
+
+    /** Bitmiş işin sonucu (diskten); bitmemişse null. */
+    fun sonuc(ctx: Context, id: String): Son? {
+        val d = klasor(ctx, id)
+        File(d, "sonuc.json").takeIf { it.isFile }?.let { f ->
+            return runCatching { JSONObject(f.readText()).let { o ->
+                Son.Tamam(o.getString("eser"), o.getInt("okunan"), o.getInt("toplam"), o.optDouble("tempo").takeIf { !it.isNaN() })
+            } }.getOrNull()
+        }
+        File(d, "hata.json").takeIf { it.isFile }?.let { f ->
+            return runCatching { JSONObject(f.readText()).let { o -> Son.Hata(o.getString("kod"), o.optString("ileti").ifEmpty { null }) } }.getOrNull()
+        }
+        return null
+    }
+
+    /** Diskte duran işler: (kimlik, sonuç ya da null = sürüyor/bekliyor), eskiden yeniye. */
+    fun isler(ctx: Context): List<Pair<String, Son?>> =
+        kok(ctx).listFiles { f -> File(f, "is.json").isFile }.orEmpty().sortedBy { it.lastModified() }.map { it.name to sonuc(ctx, it.name) }
+
+    fun baslik(ctx: Context, id: String): String? = runCatching { JSONObject(File(klasor(ctx, id), "is.json").readText()).getString("baslik") }.getOrNull()
+
+    /** Sonuç gösterildi: iş klasörü (girdi kopyaları, kontrol noktaları) silinir. */
+    fun temizle(ctx: Context, id: String) { klasor(ctx, id).deleteRecursively(); durumlar.update { it - id } }
+
+    /** İş bitene kadar bekler; ilerleme [ilerleme]'ye gelir. Sonuç dosyası varsa hemen döner. */
+    suspend fun bekle(ctx: Context, id: String, ilerleme: (Float, String) -> Unit): Son {
+        sonuc(ctx, id)?.let { return it }
+        var son: Son? = null
+        durumlar.first { m ->
+            val d = m[id]
+            if (d != null) { ilerleme(d.oran, d.etiket); son = d.son }
+            son != null || !klasor(ctx, id).exists()
+        }
+        return son ?: Son.Hata("iptal", null)
+    }
+
+    private fun yayinla(id: String, d: Durum) = durumlar.update { it + (id to d) }
+
+    /**
+     * Nota okuma işinin kendisi (WorkManager işçisi ya da WorkManager yoksa görünüm modeli çağırır). Sonucu diske yazar
+     * ve döner; sonuç zaten varsa yeniden okumaz. [durdu] her ilerlemede sorulur: true ise iş durur (kullanıcı iptali
+     * ise klasör silinir, değilse [Kesildi] fırlatılır ve iş sonra kaldığı yerden sürer).
+     */
+    fun calistir(ctx: Context, id: String, durdu: () -> Boolean = { false }, bildir: (Float, String) -> Unit = { _, _ -> }): Son {
+        sonuc(ctx, id)?.let { return it.also { s -> yayinla(id, Durum(1f, "", s)) } }
+        val d = klasor(ctx, id)
+        val bilgi = runCatching { JSONObject(File(d, "is.json").readText()) }.getOrNull() ?: return Son.Hata("diger", null)
+        val pdf = bilgi.optBoolean("pdf")
+        val girdiler = (0 until bilgi.optInt("girdi")).map { Uri.fromFile(File(d, "girdi-$it")) }
+        val calisma = (runCatching { File(d, "calisma.txt").readText().trim().toInt() }.getOrDefault(0) + 1).also { File(d, "calisma.txt").writeText("$it") }
+        val onbellek = PorteOnbellegi(File(d, "porte"), calisma)
+        fun ilerle(f: Float, etiket: String) {
+            if (id in iptalEdilenler || durdu()) throw Iptal()
+            yayinla(id, Durum(f, etiket)); bildir(f, etiket)
+        }
+        val son: Son = try {
+            ilerle(0f, ctx.getString(if (pdf) R.string.asama_pdf_sayfalari else R.string.asama_fotograf_aciliyor, 1))
+            val kaynak = if (pdf) PageLoader.pdfKaynagi(ctx, girdiler.first()) else PageLoader.fotografKaynagi(ctx, girdiler)
+            val r = kaynak.use { k ->
+                BellekIzci(ctx).baslat().use { izci ->
+                    Library(ctx).importScanned(bilgi.getString("baslik"), k.sayi, k::sayfa, izci::durmali, { f, l -> ilerle(f, l) },
+                        sabitId = id, porteOkuyucu = onbellek::oku)
+                }
+            }
+            val tempo = if (pdf) pdfTempo(girdiler.first())?.also { Library(ctx).setBaseTempo(r.entry.id, it) } else null
+            Son.Tamam(r.entry.id, r.okunanSayfa, r.toplamSayfa, tempo)
+        } catch (e: Iptal) {
+            if (id in iptalEdilenler) { iptalEdilenler -= id; temizle(ctx, id); yayinla(id, Durum(0f, "", Son.Hata("iptal", null))); return Son.Hata("iptal", null) }
+            throw Kesildi()
+        } catch (e: OmrPipeline.Durduruldu) {
+            Son.Hata("bellek_baslayamadi", null)
+        } catch (e: ScoreFormatException) {
+            Son.Hata("format", e.message)
+        } catch (e: OutOfMemoryError) {
+            Son.Hata("bellek_yetmedi", null)
+        } catch (e: Throwable) {
+            Son.Hata("diger", com.notauyumu.studio.data.Depolama.ileti(ctx, e) ?: ctx.getString(R.string.nota_okunamadi, e.message ?: e.javaClass.simpleName))
+        }
+        when (son) {
+            is Son.Tamam -> yazAtomik(File(d, "sonuc.json"), JSONObject().put("eser", son.eserId).put("okunan", son.okunan).put("toplam", son.toplam)
+                .apply { son.tempo?.let { put("tempo", it) } }.toString())
+            is Son.Hata -> yazAtomik(File(d, "hata.json"), JSONObject().put("kod", son.kod).put("ileti", son.ileti ?: "").toString())
+        }
+        yayinla(id, Durum(1f, "", son))
+        return son
+    }
+
+    private class Iptal : RuntimeException("iptal")
+
+    /** PDF'in metin katmanındaki tempo işareti (taranmış PDF'te yok). En çok 64 MB okunur. */
+    private fun pdfTempo(f: Uri): Double? = runCatching {
+        val dosya = File(f.path!!)
+        if (dosya.length() > 64L shl 20) return null
+        com.notauyumu.core.PdfTempo.oku(dosya.readBytes())?.bpm
+    }.getOrNull()
+
+    internal fun yazAtomik(f: File, metin: String) {
+        val g = File(f.parentFile, f.name + ".gecici")
+        g.outputStream().use { it.write(metin.toByteArray()); it.fd.sync() }
+        if (!g.renameTo(f)) { f.delete(); g.renameTo(f) }
+    }
+
+    /** Bildirim (ilerleme). */
+    fun bildirim(ctx: Context, baslik: String?, oran: Float, etiket: String) = NotificationCompat.Builder(ctx, Bildirimler.KANAL_IS)
+        .setSmallIcon(R.drawable.ic_bildirim_is)
+        .setContentTitle(ctx.getString(R.string.agir_is_suruyor, baslik ?: ""))
+        .setContentText(etiket)
+        .setProgress(1000, (oran.coerceIn(0f, 1f) * 1000).toInt(), oran <= 0f)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setContentIntent(Bildirimler.uygulamayiAc(ctx, 4))
+        .build()
+
+    /** Ön plan türü: Android 15+ mediaProcessing (uzun medya işleme), eskilerde dataSync. */
+    fun onPlanTuru(sdk: Int = Build.VERSION.SDK_INT): Int = when {
+        sdk >= 35 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
+        sdk >= 29 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        else -> 0
+    }
+
+    fun bittiBildirimi(ctx: Context, baslik: String?, son: Son) {
+        if (OnPlan.onde) return // uygulama açıksa sonuç ekranda görünür
+        val metin = when (son) {
+            is Son.Tamam -> ctx.getString(R.string.agir_is_bitti, baslik ?: "")
+            is Son.Hata -> if (son.kod == "iptal") return else ctx.getString(R.string.agir_is_olmadi, baslik ?: "")
+        }
+        val b = NotificationCompat.Builder(ctx, Bildirimler.KANAL_IS_BITTI)
+            .setSmallIcon(R.drawable.ic_bildirim_is)
+            .setContentTitle(metin)
+            .setContentText(ctx.getString(R.string.agir_is_ac))
+            .setAutoCancel(true)
+            .setContentIntent(Bildirimler.uygulamayiAc(ctx, 5))
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(Bildirimler.NO_IS_BITTI, b) }
+    }
+}
+
+/**
+ * Okunan portelerin kontrol noktası. Anahtar porte görüntüsünün özetidir: aynı sayfa aynı hazırlıktan geçince aynı
+ * görüntü çıkar, okuma sonucu da aynıdır (model belirlenimci). Her model okuması `okumalar.log`a çalışma numarasıyla
+ * yazılır (cihaz testi yeniden yapılan işi sayar, M-E4.4).
+ */
+class PorteOnbellegi(private val klasor: File, private val calisma: Int) {
+    init { klasor.mkdirs() }
+
+    fun oku(g: GrayImage, hesapla: (GrayImage) -> List<OmrSymbol>): List<OmrSymbol> {
+        val k = anahtar(g)
+        val f = File(klasor, "$k.json")
+        if (f.isFile) runCatching { return coz(f.readText()) }
+        val s = hesapla(g)
+        AgirIsler.yazAtomik(f, JSONArray(s.map { JSONArray(listOf(it.rhythm, it.pitch, it.lift, it.position, it.articulation, it.slur)) }).toString())
+        runCatching { File(klasor.parentFile, "okumalar.log").appendText("$calisma $k\n") }
+        return s
+    }
+
+    companion object {
+        fun anahtar(g: GrayImage): String {
+            val md = MessageDigest.getInstance("SHA-256")
+            md.update(java.nio.ByteBuffer.allocate(8).putInt(g.width).putInt(g.height).array())
+            md.update(g.pixels)
+            return md.digest().joinToString("") { "%02x".format(it) }.take(32)
+        }
+
+        fun coz(s: String): List<OmrSymbol> {
+            val a = JSONArray(s)
+            return (0 until a.length()).map { i -> a.getJSONArray(i).let { o -> OmrSymbol(o.getString(0), o.getString(1), o.getString(2), o.getString(3), o.getString(4), o.getString(5)) } }
+        }
+    }
+}
+
+/** WorkManager işçisi: nota okuma işini koşturur, ön plan bildirimini günceller, bitince bildirir. */
+class OmrIsci(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    private var sonBildirim = 0L
+
+    private fun bilgi(oran: Float, etiket: String): ForegroundInfo {
+        Bildirimler.kanallariKur(applicationContext)
+        val id = inputData.getString(AgirIsler.EK_IS).orEmpty()
+        val n = AgirIsler.bildirim(applicationContext, AgirIsler.baslik(applicationContext, id), oran, etiket)
+        return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(Bildirimler.NO_IS, n, AgirIsler.onPlanTuru()) else ForegroundInfo(Bildirimler.NO_IS, n)
+    }
+
+    override suspend fun getForegroundInfo(): ForegroundInfo = bilgi(0f, applicationContext.getString(R.string.asama_sayfalar_aciliyor))
+
+    override suspend fun doWork(): Result {
+        val id = inputData.getString(AgirIsler.EK_IS) ?: return Result.failure()
+        if (!File(AgirIsler.klasor(applicationContext, id), "is.json").isFile) return Result.success() // iptal edilmiş ya da gösterilmiş
+        // Arka plandan başlayan yeniden denemede (süreç ölümünden sonra) ön plan izni olmayabilir; iş yine sürer
+        runCatching { setForeground(getForegroundInfo()) }
+        return try {
+            val son = withContext(Dispatchers.Default) {
+                AgirIsler.calistir(applicationContext, id, durdu = { isStopped }) { f, etiket ->
+                    val simdi = SystemClock.elapsedRealtime()
+                    if (simdi - sonBildirim > 1000) { sonBildirim = simdi; runCatching { setForegroundAsync(bilgi(f, etiket)) } }
+                }
+            }
+            AgirIsler.bittiBildirimi(applicationContext, AgirIsler.baslik(applicationContext, id), son)
+            Result.success()
+        } catch (e: AgirIsler.Kesildi) {
+            Result.retry()
+        }
+    }
+}
