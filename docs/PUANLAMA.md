@@ -31,6 +31,21 @@ Tolerans koro hocalarının standardına göre varsayılan **±25 cent**; ayarla
 - Canlı gösterge aynı eşikleri kullanır (`Scorer.grade`).
 - Eser puanı, değerlendirilen birimlerin süreyle ağırlıklı ortalamasıdır (× 100).
 
+## Renk kuralı (sonuç ekranı; G7 §4.2)
+
+Genel puan göstergesi ve ölçü kutuları aynı kuralla renklenir. Kural çekirdekte tek fonksiyondur (`PuanRengi.of`, `core/.../PuanRengi.kt`); Android (`Palette.puan`, paylaşım kartı) ve web (`puanRengi`, `ui.ts`, `kart.ts`) onu çağırır. Karar ekranda yazan yuvarlanmış yüzdeye göre verilir, böylece sayı ile renk çelişmez.
+
+| Ekrandaki puan | Renk | Gerekçe |
+|---|---|---|
+| %85 ve üstü | yeşil | "Zor yer" eşiği (`Sonuc.ZOR_ESIK` = 0,85): yeşil ölçü çalışma önerisine girmez |
+| %50–84 | sarı | Ölçüdeki notaların çoğu sınırda (nota puanı 0,5–1) ya da bir kısmı yanlış |
+| %50'nin altı | kırmızı | Bir notanın yanlış sayıldığı puan (< 0,5) |
+
+- Renk değerleri `tasarim/tokens.json`'da: yeşil `dogru`, sarı `sari` (aydınlık `#B58900`, karanlık `#E2B45C`), kırmızı `uzak`. Eski "yakın" tonu (`#9A5F06`) beyaz zeminde kahverengi görünüyordu (%75'te gösterge kahverengiydi); o ton yalnız sarı **yazı** için kalır (4,5:1).
+- Sarı grafik rengi zeminde 3:1'i sağlar (WCAG 1.4.11). Ölçü kutusunda renk zeminde (%22 ton) ve 4 dp alt çizgide; sayı her renkte metin renginde yazılır (renk tek başına anlam taşımaz).
+- Testler: `PuanRengiTest` (eşikler, %75 sarı, yuvarlama), Android `SonucEkraniTest` (gösterge ve kutuların rengi, çizilen piksellerde sarı var kahverengi yok), web `sonuc-renk.spec.ts` (sayı ile renk tutarlı, gösterge çubuğu token rengi).
+- Canlı göstergenin nota renkleri (doğru/sınır/hata) yukarıdaki cent eşikleriyle verilir; sınır sınıfı da aynı sarı grafik rengini kullanır.
+
 ## Puan verilmeyen durumlar
 
 - Hoparlörle puanlama kapalı (K-024). Kulaklık yoksa "Eşliksiz söyle": başlangıç notasından sonra uygulama susar, mikrofon yalnız koristi duyar ve normal puanlanır. Eski hoparlör modu yalnız deneysel bayrakla açılır (`docs/HOPARLOR.md`).

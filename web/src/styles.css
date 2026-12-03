@@ -80,6 +80,9 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 .olcu-seridi { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--b0); margin: var(--b2) 0; }
 .olcu { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0; text-align: center; }
 .olcu .karo { height: 44px; border-radius: 6px; display: grid; place-items: center; font: var(--etiket); font-variant-numeric: tabular-nums; }
+/* G7 §4.2: renk zeminde ve alt çizgide (yeşil/sarı/kırmızı, çekirdekteki kural); sayı her renkte metin renginde */
+.olcu .karo[data-renk] { background: color-mix(in srgb, var(--puan-renk) 22%, var(--yuzey)); color: var(--metin); box-shadow: inset 0 -4px 0 var(--puan-renk); }
+.yuzde[data-renk]::after { content: ''; display: block; width: 96px; height: 8px; border-radius: 4px; margin-top: var(--b2); background: var(--puan-renk); }
 .olcu small { color: var(--soluk); font: var(--kucuk); font-size: 12px; }
 .not-kutusu { border-left: 3px solid var(--vurgu); padding: var(--b1) var(--b2); margin: var(--b3) 0; }
 .gizlilik { color: var(--soluk); font: var(--kucuk); }

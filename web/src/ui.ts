@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi } from './core'
+import { Calisma, DokunTempo, esnet, formOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -128,7 +128,9 @@ function sureMetni(sn: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const renk = (a: number) => (a >= 0.8 ? 'var(--dogru)' : a >= 0.55 ? 'var(--yakin)' : 'var(--uzak)')
+// G7 §4.2: renk kuralı çekirdekte (PuanRengi; Android ile aynı). Renk değerleri tokens.css'te.
+const RENK_DEGISKENI: Record<string, string> = { yesil: 'var(--dogru)', sari: 'var(--sari)', kirmizi: 'var(--uzak)' }
+const renk = (a: number) => RENK_DEGISKENI[puanRengi(a)]
 
 async function enIyi(): Promise<Record<string, number>> { return db.oku('en-iyi', {} as Record<string, number>) }
 
@@ -976,11 +978,11 @@ function sonucEkrani() {
   const egilimMetni = r.egilim == null ? null
     : r.egilim.yon === 'dengede' ? S.egilimDengede
     : (r.egilim.yon === 'tiz' ? (r.egilim.biraz ? S.egilimTiz : S.egilimTizCok) : (r.egilim.biraz ? S.egilimPes : S.egilimPesCok))(r.egilim.cent)
-  const temiz = r.olculer.filter((m) => m.dogruluk >= 0.8).length
+  const temiz = r.olculer.filter((m) => puanRengi(m.dogruluk) === 'yesil').length
   const degerlendirilen = r.degerlendirilenOran ?? 1
   ekran('sonuc', `
     <div class="ust"><button class="geri" id="geri" aria-label="${S.geri}">${GERI_SIMGESI}</button><h1 class="bosluk ust-baslik">${esc(r.parti)}</h1></div>
-    <p class="yuzde" id="yuzde"><span class="gorunmez">${S.genel}</span>%${pct}</p>
+    <p class="yuzde" id="yuzde" data-renk="${puanRengi(r.genel)}" style="--puan-renk:${renk(r.genel)}"><span class="gorunmez">${S.genel}</span>%${pct}</p>
     <p>${esc(S.hukum(r.genel))} ${r.olculer.length ? S.temizOlcu(r.olculer.length, temiz) : ''}</p>
     ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">${S.enIyi}</p>` : ''}
     ${egilimMetni ? `<div class="not-kutusu" id="egilim">${esc(egilimMetni)}</div>` : ''}
@@ -989,7 +991,7 @@ function sonucEkrani() {
     ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">${S.azDuyuldu(Math.round(r.sesliOran * 100))}</div>` : ''}
     <h2 class="ara">${S.olculer}</h2>
-    <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="${esc(S.olcuEtiketi(m.etiket, Math.round(m.dogruluk * 100)))}"><span class="karo" style="background:color-mix(in srgb, ${renk(m.dogruluk)} 10%, var(--yuzey));color:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
+    <div class="olcu-seridi">${r.olculer.map((m) => `<button class="olcu" data-sira="${m.sira}" aria-label="${esc(S.olcuEtiketi(m.etiket, Math.round(m.dogruluk * 100)))}"><span class="karo" data-renk="${puanRengi(m.dogruluk)}" style="--puan-renk:${renk(m.dogruluk)}">${Math.round(m.dogruluk * 100)}</span><small>${esc(m.etiket)}</small></button>`).join('')}</div>
     <p class="alt">${S.olcuIpucu}</p>
     ${zor.length ? `<h2 class="ara">${S.zorBaslik}</h2>
     <div class="zor-yerler" style="display:flex;flex-wrap:wrap;gap:8px">${zor.map((z, i) => {
