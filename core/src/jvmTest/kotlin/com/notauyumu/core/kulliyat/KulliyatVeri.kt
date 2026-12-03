@@ -82,10 +82,23 @@ object KulliyatVeri {
     fun perdeKaynagi(): com.notauyumu.core.PerdeKaynagi =
         if (System.getenv("PERDE_KAYNAGI") == "swiftf0") com.notauyumu.core.PerdeKaynagi.SWIFTF0 else com.notauyumu.core.PerdeKaynagi.YIN
 
+    /**
+     * EK3 X2 (K-043 b–c): X2_KAPI=mn04 ise ölçer hedefe bakmayan [SiniflandiriciKapi]'yı (mn04 + lojistik; ölçüm
+     * prototipi) kullanır ve sonuç adı "-kapi" ekiyle yazılır (PERDE_KAYNAGI ekiyle birleşir: x2-swiftf0-kapi.json).
+     */
+    fun kapiAdi(): String? = when (val k = System.getenv("X2_KAPI")) {
+        null, "", "yok" -> null
+        "mn04" -> k
+        else -> error("X2_KAPI bilinmiyor: $k (mn04 ya da boş)")
+    }
+
+    /** [ses] ([sr] Hz) kaydı için kare kapısı; X2_KAPI yoksa null (eski davranış). */
+    fun kapi(ses: FloatArray, sr: Int): com.notauyumu.core.KareKapisi? = if (kapiAdi() == null) null else SiniflandiriciKapi.olustur(ses, sr)
+
     fun sonucYaz(kok: File, kume: String, ad: String, veri: Map<String, Any?>) {
         val d = File(kok, "sonuc/$kume").apply { mkdirs() }
-        val ek = if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else ""
-        File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name)))
+        val ek = (if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else "") + (if (kapiAdi() != null) "-kapi" else "")
+        File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok"))))
     }
 
     /** K-043: külliyat ölçümünün iş parçacığı sayısı (KULLIYAT_IS; varsayılan çekirdek sayısı). */

@@ -193,6 +193,16 @@ Yalnız yerel ölçümde ve deneysel şarkı sözü okumada form işaretlerinin 
 
 - Kaynak: https://github.com/tesseract-ocr/tesseract
 
+### EfficientAT (mn04_as) (Florian Schmid): MIT License
+
+Ses türü sınıflandırıcısı (AudioSet). Yalnız ölçüm prototipinde, JVM testlerinde ONNX Runtime ile çalışır (EK3 X2, K-043); uygulamaya ve web oynatıcıya girmez.
+
+- Kaynak: https://github.com/fschmid56/EfficientAT
+- Model: GitHub sürümü v0.0.1 `mn04_as_mAP_432.pt` (SHA-256 `899a8c6217063f6941793102a2780b3dd788ab11fce468d9cf5f0577c453321c`), `models/mn` koduyla ONNX'e çevrildi (opset 17, giriş log-mel [N,1,128,T]): `core/src/jvmTest/resources/siniflandirici/mn04.onnx` (SHA-256 `69085074a3217ed6e7ac80ac121ba7175b7088c0bd7e289326c4b7fd666ea2d7`).
+- `core/src/jvmTest/kotlin/com/notauyumu/core/kulliyat/SiniflandiriciKapi.kt` ve `scripts/x2_kapi_egit.py`'deki log-mel, EfficientAT'nin `models/preprocess.py` dosyasının (AugmentMelSTFT, değerlendirme kipi) aktarımıdır.
+- Schmid, F., Koutini, K., & Widmer, G. (2023). Efficient Large-Scale Audio Tagging via Transformer-to-CNN Knowledge Distillation. ICASSP 2023.
+- Lisans metni: `core/src/jvmTest/resources/siniflandirici/LICENSE-EfficientAT.txt`
+
 ### JUnit 4 (JUnit ekibi): Eclipse Public License 1.0
 
 Birim testleri.

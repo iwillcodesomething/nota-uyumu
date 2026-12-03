@@ -25,7 +25,8 @@ import kotlin.math.abs
  * eklenmiş), arkaplan_temiz / arkaplan_hatali (öbür partiler −20…−3 dB). Sınıf, eklenen kaymaya değil ortaya çıkan
  * sapmaya göre (PUANLAMA.md): |temiz ölçülen sapma + kayma| ≥ 80 c "hata", 35–80 c "sınır"; ±1200 "oktav".
  *
- * Çalıştırma (ölçüm kuyruğu): KULLIYAT=1 KULLIYAT_KUME=dev|test. Çıktı: <külliyat>/sonuc/<küme>/puan.json.
+ * Çalıştırma (ölçüm kuyruğu): KULLIYAT=1 KULLIYAT_KUME=dev|test [PERDE_KAYNAGI=swiftf0] [X2_KAPI=mn04].
+ * Çıktı: <külliyat>/sonuc/<küme>/puan[-swiftf0][-kapi].json.
  */
 class KulliyatPuanTest {
     private val sr = BasicPitch.SAMPLE_RATE
@@ -135,7 +136,7 @@ class KulliyatPuanTest {
 
     /** Uygulamanın ölçüm zinciri (GercekPuanTest ile aynı): hedefli ölçer + Basic Pitch oktav kararı. */
     private fun olc(x: FloatArray, line: VoiceLine, obur: List<Note>): List<PitchSample> {
-        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = KulliyatVeri.perdeKaynagi()).olc(x)
+        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = KulliyatVeri.perdeKaynagi(), kapi = KulliyatVeri.kapi(x, sr)).olc(x)
         if (System.getenv("OKTAV") == "0") return s
         val zs = ZamanliSes(sr)
         var i = 0
