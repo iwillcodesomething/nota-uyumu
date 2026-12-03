@@ -119,9 +119,31 @@ G6 = [
     ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise 3.0.0: imzalı APK + web + Türkçe sürüm notu", []),
 ]
 
+# v4.1 (Görev 7 + Ek 1 + EK2; K-036) DoD: docs/gorevler/GOREV-v4-EK2.md, docs/GOREV-7.md §2–4, docs/GOREV-7-EK1.md.
+V41 = [
+    ("E1", "Alakasız dosyada çökme yok (M-E1)", "Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0", []),
+    ("E2", "Tek parti algılama (M-E2)", "Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez", []),
+    ("E3", "Gürültüye dayanıklı puanlama (M-E3, R-3)", "Gürültü kırmızıya dönüşmez; R-2 bozulmaz", []),
+    ("E4", "Arka planda çalışma (M-E4, R-4)", "Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok", []),
+    ("A1", "Arka planlı kayıt (T1)", "Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez",
+     [("t1_haksiz_en_kotu", None), ("t1_degerlendirilemeyen_en_kotu", None), ("t1_bisiklet_haksiz", None)]),
+    ("A2", "Hata yakalama (T2)", "≥ %99; oktav ≥ %98", [("hata_yakalama", None), ("oktav_yakalama", None)]),
+    ("A3", "Tempo (yerel hizalama)", "Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2",
+     [(k, None) for k in ("tempo_tek_p95", "tempo_tek_kacirma", "tempo_tutti_p95", "tempo_tutti_kacirma")]),
+    ("A4", "Tempo sıçraması", "Hizalama hatası sınıfında 0", [("tempo_sicrama_hizalama_hatasi", None)]),
+    ("A5", "Tempo doğru verisi", "≥ 150 başlangıç/kayıt", [("tempo_az_dogru_veri", None)]),
+    ("B", "Uyum borcu (B1–B4)", "UYUM açık madde yok; uyum_kontrol yeşil", []),
+    ("C", "Doğruluk ve güvenilirlik (§4 1–5)", "OMR belleği 24 sayfada ≤ 300 MB artış; doğruluk farkı 0", []),
+    ("K1", "Faktöriyel deney (Ek 1 §1)", "8 kombinasyon + hakem satırı; kısa birim ve neden kodları raporlu", []),
+    ("K2", "Test külliyatı (Ek 1 §2)", "Dev/test ayrımı; test kümesi kilometre taşı başına bir kez", []),
+    ("H", "Hafıza sistemi", "docs/hafiza/; DEVIR A.3 biçiminde; H7 testi geçti", []),
+    ("—gerileme", "Gerileme", "tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi", []),
+    ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise v4.N: imzalı APK + web + Türkçe sürüm notu", []),
+]
+
 # Etkin görev: PROGRESS.md'nin başındaki tablo (<!-- DOD-BAS --> … <!-- DOD-SON -->) bunun DoD'udur. Kapanan görevler
 # docs/olcumler/gorev-ozetleri.json'a tek satır özet olarak yazılır ve "Tamamlandı" bölümüne iner (<!-- ESKI-BAS -->).
-AKTIF = {"ad": "Görev 6 (v3.0)", "liste": G6, "baslangic": "g6-baslangic.json", "baslangic_adi": "v2.6.246", "elle": "dod-elle-g6.json"}
+AKTIF = {"ad": "v4.1 (Görev 7 + Ek 1 + EK2)", "liste": V41, "baslangic": "g7-baslangic.json", "baslangic_adi": "v3.0.259", "elle": "dod-elle-v41.json"}
 
 ADLAR.update({
     "t1_std_en_kotu": "Ölçer titremesi, arka planlı kayıtta en kötü", "t1_haksiz_en_kotu": "Haksız ceza ±25, arka planlı kayıtta en kötü",

@@ -18,7 +18,7 @@ env:
   HOMR_DECODER: decoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b
   # GOREV-7 B1: bu çalışmanın yayımlayacağı sürüm etiketi. Uygulamadaki ve web'deki AGPL kaynak kodu bağlantısı
   # (Lisanslar ekranı) buraya gider; aşağıdaki sürüm adımları da aynı değeri kullanır.
-  KAYNAK_ETIKETI: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/main' && format('v3.1.{0}', github.run_number) || format('v3.1.0-deneme.{0}', github.run_number)) }}
+  KAYNAK_ETIKETI: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/main' && format('v4.{0}', github.run_number) || format('v4.1.0-deneme.{0}', github.run_number)) }}
 
 jobs:
   # UYUM denetimi (docs/UYUM-GOREVI.md §3): telif, gizlilik, maliyet, lisans, metin, erişilebilirlik, süreç, iddia.
@@ -163,7 +163,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.KAYNAK_ETIKETI }}
-          name: Nota Uyumu 3.1.${{ github.run_number }}
+          name: Nota Uyumu 4.${{ github.run_number }}
           files: NotaUyumu.apk
           # Türkçe sürüm notları: uygulamadaki "Yenilikler" ile aynı metin
           body_path: app/src/main/assets/yenilikler.txt
@@ -173,7 +173,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.KAYNAK_ETIKETI }}
-          name: Nota Uyumu 3.1, önizleme ${{ github.run_number }}
+          name: Nota Uyumu 4.1, önizleme ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk

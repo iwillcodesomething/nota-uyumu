@@ -1,14 +1,15 @@
 # Yol haritası (özet)
 
-Ayrıntılı görev belgeleri `docs/GOREV-*.md` ve `docs/gorevler/`. Sürüm çizgisi v3.x (main = v3.0.259).
+Ayrıntılı görev belgeleri `docs/GOREV-*.md` ve `docs/gorevler/`. Sürüm çizgisi: Görev 7 + Ek 1 + EK2 = **v4** (K-036); önizleme `v4.1.0-deneme.N`, sürüm `v4.N` (main = v3.0.259).
+Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 
 - **Şimdi — EK2 (gerçek kullanım sorunları):** E1 alakasız dosyada çökme → E2 tek parti algılama → E3 gürültüye
   dayanıklı puanlama → E4 arka planda çalışma. E1'in fuzz işi daha sonraki dayanıklılık işinden öne alındı.
-- **Görev 7 v3.1:** A1/A2 (faktöriyel deney), A3–A5, uyum borcu (B1–B4, kapandı), §4 doğruluk ve güvenilirlik, Ek 1
+- **v4.1 (Görev 7 §2–4):** A1/A2 (faktöriyel deney), A3–A5, uyum borcu (B1–B4, kapandı), §4 doğruluk ve güvenilirlik, Ek 1
   (test külliyatı, ölçüm kuyruğu, uyum sınıflandırması).
-- **Görev 7 v3.2:** porte görünümü, piyano rulosu, ilerleme geçmişi, kayıt kalitesi uyarısı, cihaz kontrolü sihirbazı,
+- **v4.2 (Görev 7 §5–6):** porte görünümü, piyano rulosu, ilerleme geçmişi, kayıt kalitesi uyarısı, cihaz kontrolü sihirbazı,
   tablet; Ek 1 §6 tanı paketi.
-- **Görev 7 v3.3:** tempo işaretleri, şarkı sözü.
+- **v4.3 (Görev 7 §7):** tempo işaretleri, şarkı sözü.
 
 ## Bölüm D: bütçeler
 

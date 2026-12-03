@@ -1,0 +1,30 @@
+# Denenip geri alınan yöntemler (tekrarlanmaz)
+
+Burada ölçümle denenmiş ve iyileştirmediği için geri alınmış yöntemler durur. Aynı yöntemi yeniden denemek isteyen,
+önce buradaki farkını yazar (GOREV-7 §2, GOREV-v4-EK2 §0.2). Kaynak: commit mesajları ve GERCEK-TEST-SONUCLARI.
+
+| # | Yöntem | Ne zaman | Ölçüm (önce → sonra) | Neden geri alındı |
+|---|---|---|---|---|
+| Y-1 | Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş) | G5 T1 | canlı gösterge yanlış söyleyişte boş; e2e 3 hata | ürün davranışını bozdu |
+| Y-2 | Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma | G5 T1 | Soprano haksız ceza %7,5 → %10,0 | iyileştirmedi |
+| Y-3 | Oktav adayını hedefli kanıtla (HedefliPerde) doğrulama | G5 T1 | oktav yakalama %98,3 → %95,7 | gerileme |
+| Y-4 | 35–150 c'de YIN'i hedefli kanıtla değiştirme | G6 T1 | Bas %8,5; belirsizlik Alto 5 → 96 c, Bas 10 → 112 c | gerileme |
+| Y-5 | "Tepe sahibi" kuralı (refineOnsets) | G6 T7 | hata yakalama %98,8 → %98,6, payla %99,1 → %98,8 | kapalı (tepeSahibi=false) |
+| Y-6 | Yumuşak tempo çapa zinciri | G6 T7 | Kızılcık Bas haksız %9,9 → %12,8 | kapalı (capaCeza=0) |
+| Y-7 | Tuttide partilerin başlangıç olasılıklarını toplama | G6 T9 | %95 214 ms, kaçırma %4,02 | iyileştirmedi |
+| Y-8 | Uzlaşma yoksa çapa kurmama | G6 T9 | %95 229 ms, kaçırma %4,62 | iyileştirmedi |
+| Y-9 | Aynı perdeli birleştirmeyi yalnız legato/bağla sınırlama | G5 T10 | Bisiklet %0 → %1,0, Soprano %6,4 → %11,0 | gerileme (K-026) |
+| Y-10 | Kare düzeyinde kısıtlı DTW (yerel hizalama, deneme 1) | G7 A3 | tek parti %95 150,3 → 152,2 ms | gerçek değişimleri sildi |
+| Y-11 | Aday tepeler arasında kısıtlı zincir (yerel hizalama, deneme 2) | G7 A3 | tek parti %95 → 162,0 ms | gerileme |
+| Y-12 | Plato/vibrato merkezi (F-a) | G7 Ek 1 §1 | haksız ceza ana etkisi +1,36 puan (000: %7,83 → 100: %9,34) | gerileme |
+| Y-13 | Güvenlik kuralı: plato yok ya da ölçer belirsiz → değerlendirilemedi (F-b) | G7 Ek 1 §1 | hata yakalama +0,14 ama değ. yok +1,08, hata eklenen notada değ. yok +2,24 puan | iyileşme değerlendirilemeyeni artırarak geldi (kabul edilmez) |
+| Y-14 | A1 ilk sürümleri (plato/vibrato/portamento kurallarıyla merkez, v1–v2) | G7 A1 | Kızılcık Bas haksız %9,1; değ. yok > %10 | gerileme; yerine faktöriyel deney |
+| Y-15 | OMR kodlayıcısını 8 bite nicemleme | G7 §4.5 | koro doğruluğu 0,9945 → 0,9937; parti eşleme 1,0 → 0,9917 | Ek 1 §3 doğruluk korumasını geçmedi |
+| Y-16 | OMR kodlayıcısını 16 bite indirme ve APK küçültme | G7 §4.5 | doğruluk 8 eserde aynı; risk yalnız 8 eserle sınanmıştı | Ekrem kararı K-035: modeller 32 bit, tek APK |
+| Y-17 | Yankı silici (PBFDAF) hoparlör zincirinde | G3 EK §4.3 | gürültülü odada haksız ceza %0 → %0,4; öbür koşullarda fark yok | iyileştirmedi (K-017) |
+| Y-18 | Hoparlörden çalarken puanlama | G4 | gerçek sesle orta/yüksek seste haksız ceza %11–39 | kapatıldı, yerine Eşliksiz söyle (K-024) |
+| Y-19 | Hakem güncellemesini (KAYIT_SAPMASI) ölçüte katmak | G7 A1 | 4 kayıtta yalnız 2 nota, biri zayıf kanıt; Bas %7,53 → %6,97 | kanıt yetersiz, ölçüte katılmadı |
+| Y-20 | OMR girdi bölmesini (tile) küçültmek | G7 K-035 | model girdisi sabit 256×1280 | uygulanamaz (modele dokunmadan) |
+
+Anahtar sözcükler (arama için): oktav, hedefli, YIN, tepe, arka plan, hoparlör (K-024: puanlama kapalı), AEC (K-017:
+yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek).

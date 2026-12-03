@@ -64,7 +64,7 @@ function metinler(): Plugin {
 
 /**
  * Çevrimdışı çalışma için service worker: derlemede üretilen bütün dosyaların listesi sw.js'e yazılır.
- * İlk açılışta hepsi önbelleğe alınır; sonra uygulama internetsiz açılır. (bkz. docs/KARARLAR.md K-009)
+ * İlk açılışta hepsi önbelleğe alınır; sonra uygulama internetsiz açılır. (bkz. docs/hafiza/KARARLAR.md K-009)
  */
 function serviceWorker(): Plugin {
   return {

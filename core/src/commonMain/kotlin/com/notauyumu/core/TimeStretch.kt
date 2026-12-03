@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 /**
  * Perdeyi değiştirmeden yavaşlatma (WSOLA: dalga biçimi benzerliğine dayalı örtüşmeli toplama).
  *
- * Çalışma sesini %50–100 tempoda çalmak için. Android ve web aynı kodu kullanır (docs/KARARLAR.md K-012).
+ * Çalışma sesini %50–100 tempoda çalmak için. Android ve web aynı kodu kullanır (docs/hafiza/KARARLAR.md K-012).
  * Analiz çerçeveleri girişten hız kadar ilerletilir, çıkışa sabit adımla eklenir; her çerçeve, bir öncekinin
  * doğal devamına en çok benzeyen konumdan (±[tolerance]) alınır, böylece dalga biçimi kırılmaz. Benzerlik
  * 4'e seyreltilmiş sinyalde aranıp tam çözünürlükte inceltilir (telefonda 4 dakikalık kayıt ~1 sn).
