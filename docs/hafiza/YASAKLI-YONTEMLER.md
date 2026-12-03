@@ -27,6 +27,9 @@ Burada ölçümle denenmiş ve iyileştirmediği için geri alınmış yöntemle
 | Y-20 | OMR girdi bölmesini (tile) küçültmek | G7 K-035 | model girdisi sabit 256×1280 | uygulanamaz (modele dokunmadan) |
 | Y-21 | Kişiye özgü ses imzası (WeSpeaker CAM++/ResNet34 gömmesi, tanıma kaydı, enrollment) ile kare kapısı | EK3 X2.2 | korist %99 kalırken susma anında geçen yabancı kare: CAM++ 1 sn %78–97, ResNet34 1 sn %33–95 (`scripts/x2_fizibilite_gomme.py`) | kapsam dışı (K-040): ses imzası ve 25–28 MB model eklenmez |
 | Y-22 | X2'de nota bilgili ayırma (arkada başka şarkıcı / başka parti için) | EK3 X2 | denenmedi; mn04 kapısıyla başka şarkıcı geçen %5,0 (3 kat ÇD, dev) | kapsam dışı (K-045): korist sessiz ortamda söyler; X4 parti ayırma ayrı iş |
+| Y-23 | X3 (c) kayıttan alt partide eşlemeyi son çapada kesmek (çapa dışı pay 1,5 → 0,5 sn) | EK3 X3 (c) | 3 dev parça × 4 parti (seçim altkümesi): doğruluk %93,5 → %93,5, çıkarılamayan %4,6 → %4,9; fazla notaların nedeni çapa sınırı değil ifade kayması (Bas) | geri alındı (8443b15 öncesi denendi) |
+| Y-24 | X4 nota başı: lojistik model; 32 gizli birim; güçlü L2 (0,01) | EK3 X4 (A) | eğitim yarısı 20 parça iç doğrulama F1: lojistik %87,40 / 16 birim MLP %93,31; 32 birim %92,64; L2 0,01 %95,92 / 1e-4 %96,96 | 16 birimli MLP, L2 1e-4 tutuldu |
+| Y-25 | X4 (A) bölütleyiciye Basic Pitch onset'i eklemek | EK3 X4 (A) | dev 10 parça duman: F1 %86,23 → %84,48 (değ. yok nota %0,20 aynı) | geri alındı; zincirde Basic Pitch gereksiz |
 
 Anahtar sözcükler (arama için): oktav, hedefli, YIN, tepe, arka plan, hoparlör (K-024: puanlama kapalı), AEC (K-017:
-yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek), ses imzası / konuşmacı gömmesi / enrollment (Y-21, K-040), başka şarkıcı / nota bilgili ayırma (Y-22, K-045).
+yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek), ses imzası / konuşmacı gömmesi / enrollment (Y-21, K-040), başka şarkıcı / nota bilgili ayırma (Y-22, K-045), alt parti çapa (Y-23), nota başı / onset (Y-24, Y-25).

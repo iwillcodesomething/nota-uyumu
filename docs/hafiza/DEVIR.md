@@ -57,6 +57,16 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   önce gerekli:** web'de Worker ya da ilerleme göstergesi; kapının neden olduğu "puan yok" için hoparlör metninden ayrı ileti.
   Robolectric testleri (soyleVarsayilanAyardaX2AdimiYok, soyleX2AdimiKayittan...) yalnız CI'da.
 
+- **X3 (c) birleştirildi (K-046; dallar x3c-kayittan-alt-parti + x3c-iyilestirme 8443b15):** kayıttan alt parti çıkarma,
+  Android onay ekranı, web paketi açar. Duman (dev, scratch, örneklem dışı 3 parça × 4 parti): doğruluk %95,0 → %95,8,
+  çıkarılamayan %3,0 → %3,0; seçim altkümesinde %93,5. Tam dev: kuyruk #20 (külliyat) → #21 (5a8a5dd, önce) → #23 (8443b15,
+  sonra). Robolectric ve web spec yalnız CI'da.
+- **X4 nota başı birleştirildi (x4-nota-basi):** dev tek yarı 20 parça (örneklem dışı) F1 %78,13 → %95,33, değ. yok nota
+  %0,23 → %0,23. Tam: kuyruk #22 (42 parça, çift 47 ile yeniden eğitim dahil). Kalan 2,7 puan: düşük SNR'de geç baş,
+  vibrato sahte bölme, geçişte kısa yanlış perde. X4 (B) parti ayırma SDR alt ajanda (dal x4-parti-ayirma).
+- **Varsayım 5:** Alt ajanın 93 parçalık önbellek kurması izin sınıflandırıcısınca reddedildi; ağır iş kuralı gereği aynı
+  adım kuyruk işine (#22) konuldu (kural: ağır ölçüm yalnız kuyruktan).
+
 ## Açık hipotezler
 
 - mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
