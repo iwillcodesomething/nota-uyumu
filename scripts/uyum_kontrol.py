@@ -304,6 +304,79 @@ def surec():
     r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_uyum_surec.py")], capture_output=True, text=True, cwd=KOK)
     if r.returncode != 0:
         hata("surec", "süreç kontrolü testi başarısız (scripts/test_uyum_surec.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    # GOREV-7 EK1 §4.3: etkin bir görevin ele aldığı madde "kalıcı sınır" olamaz ("planlandı (G7 §x)" olur)
+    for s in kalici_sinir_cakismalari(oku("docs/UYUM.md") or "", etkin_gorev_belgeleri()):
+        hata("surec", "docs/UYUM.md: " + s)
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_uyum_siniflandirma.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("surec", "sınıflandırma testi başarısız (scripts/test_uyum_siniflandirma.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    # GOREV-7 EK1 §5: ölçüm kuyruğu ve önbellek yardımcılarının birim testleri
+    for t in ("test_olcum_kuyrugu.py", "test_onbellek.py"):
+        if os.path.exists(os.path.join(KOK, "scripts", t)):
+            r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", t)], capture_output=True, text=True, cwd=KOK)
+            if r.returncode != 0:
+                hata("surec", f"{t} başarısız: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+
+
+# ---------------------------------------------------------------- kalıcı sınır denetimi (GOREV-7 EK1 §4.3)
+def etkin_gorev_belgeleri():
+    """scripts/uyum/etkin-gorev.txt'teki belgeler: {yol: metin}. Görev kapanınca liste güncellenir."""
+    return {f: oku(f) or "" for f in izin("etkin-gorev.txt")}
+
+
+# Konu eşlemesinde sayılmayan genel sözcükler (5 harflik kök)
+GENEL = {"olmal", "yapıl", "ölçül", "edili", "kayıt", "kayıd", "gerçe", "değer", "varsa", "yoksa", "olara", "üzeri",
+         "nasıl", "bütün", "sonra", "önce", "ayrı", "kural", "uygul", "kulla", "göster", "yalnı", "hedef"}
+
+
+def _kucuk(s):
+    return s.replace("İ", "i").replace("I", "ı").lower()
+
+
+def _kokler(metin):
+    return {w[:5] for w in re.findall(r"[a-zçğıöşü]{5,}", _kucuk(metin))} - GENEL
+
+
+def kalici_sinir_cakismalari(uyum, etkin):
+    """"kalıcı sınır" satırları için çakışmalar: (a) etkin belge satırı numarayla anıyor (#N; "PR #N" değil),
+    (b) satırın kendi kanıtı etkin göreve atıf yapıyor (ör. "GOREV-7 A4 deniyor"), (c) kural metninin en az iki
+    ayırt edici sözcüğü etkin belgenin aynı maddesinde (başlık, liste ya da tablo satırı) geçiyor."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("uyum_tablo", os.path.join(KOK, "scripts", "uyum_tablo.py"))
+    ut = importlib.util.module_from_spec(spec); spec.loader.exec_module(ut)
+    numaralar = {}
+    gorevler = set()
+    for yol, metin in etkin.items():
+        m = re.search(r"GOREV-(\d+)", yol)
+        if m:
+            gorevler.add(m.group(1))
+        for n in re.findall(r"(?<!PR )(?<!PR)#(\d+[a-z]?)\b", metin):
+            numaralar.setdefault(n, yol)
+    atif = re.compile(r"(?:GOREV-|Görev |G)(" + "|".join(sorted(gorevler) or ["-"]) + r")(?:-?EK\d+)?\s*(?:(?!B4\b)[A-F]\d|§\s*\d)")  # B4: sınıflandırmanın kendisi, plan değil
+    out = []
+    for _, _, h in ut.satirlar(uyum):
+        if h[4] != "kalıcı sınır":
+            continue
+        no = h[0]
+        if no in numaralar:
+            out.append(f"#{no} kalıcı sınır ama {numaralar[no]} bu maddeyi #{no} diye anıyor: planlandı (G… §…) yap")
+            continue
+        if m := atif.search(h[5]):
+            out.append(f"#{no} kalıcı sınır ama kanıt etkin göreve atıf yapıyor ('{m.group(0)}'): planlandı yap")
+            continue
+        kok = _kokler(h[1])
+        for yol, metin in etkin.items():
+            for satir in metin.split("\n"):
+                if not re.match(r"\s*(#|[-*]|\d+\.|\|)", satir):
+                    continue
+                ortak = {k for k in kok if re.search(r"\b" + re.escape(k), _kucuk(satir))}
+                if len(ortak) >= 2:
+                    out.append(f"#{no} kalıcı sınır ama konusu {yol} içindeki bir maddeye giriyor ({', '.join(sorted(ortak))}: {satir.strip()[:60]})")
+                    break
+            else:
+                continue
+            break
+    return out
 
 
 # Commit'in alanı: dosyanın ilk klasörü; birlikte üretilen dosyalar (ölçüm, durum tablosu, ekran görüntüsü, lisans çıktısı) sayılmaz
