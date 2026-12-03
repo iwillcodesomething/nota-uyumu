@@ -613,3 +613,28 @@ bağlayıcı olan `docs/olcumler/son.json`'daki değerdir; ölçüm koşulları 
 
 Bundan sonra commit mesajındaki sayı son.json'dan kopyalanır; son.json'u değiştiren commit'te sayılı "önce → sonra"
 yoksa uyum kontrolü kırmızı olur (`uyum_kontrol: surec`, GOREV-7 B2).
+
+## Görev 7 A3–A5: yerel hizalama, nota bilgili ayırma, tempo doğru verisi (03.12.2026)
+
+Sayıların kaynağı: `docs/olcumler/g7-a.json`. Önce: v3.0 (fe71d07), aynı önbellekler (`skor-g3j`, etkinlikler). Gerçek kayıt ölçümlerinin bir kısmı ana oturumun ölçüm sırası yüzünden yarıda kaldı; aşağıda hangisinin ölçüldüğü ayrıca yazılı.
+
+**A3, hizalama hatası kaynaklı sıçrama (hedef 0).** Beş sıçramanın her biri için başlangıç olasılıkları, kayıt zamanı–çeyrek düzleminde aday ve seçilen çapalar ve kroma benzerlik matrisi üstünde genel DTW yolu çizildi (`SicramaYerelGorselTest`, görseller yalnız `testdata-ozel/`). Kök nedenler: J'entends piyanolu 3→4'te ölçü başının çapası oktav sızıntısına, yanındaki çapa bir önceki notanın başlangıcına oturuyor; Alto-Bas 27→28'de 28. ölçü başının çapası 0,15–0,30 sn erken; Kızılcık Bas 17→18 ve 20→21'de ölçü sınırı aynı perdeli tutulan notanın içinde, kayıtta gözlenmiyor. J'entends piyanolu 73→74'te doğru başlangıçlarla ölçü başları uygulamanınkiyle 20 ms içinde aynı; oran ölçü başlarından 1,41 (hakemin doğru çizgi uydurması 1,32 veriyordu).
+
+Yöntem: sıçrayan iki ölçünün iki yanındaki güçlü çapalar (akor başlangıcı ya da ölçü başı, en çok 2 ölçü öte) arasında, yalnız orada, kısıtlı DTW: ardışık iki başlangıç arasındaki tempo iki çapanın ortalamasının 0,7–1,4 katı (`ScoreAligner.yerelYenidenHizala`). Genel hizalama değişmez; sıçrama kalkmazsa eski çapalar kalır.
+
+| Deneme | Hizalama hatası | Tek parti %95 / kaçırma | Karar |
+|---|---|---|---|
+| Önce | 5 | 150,3 ms / %1,27 | |
+| 1: kare düzeyinde kısıtlı DTW | 0 | 152,2 ms / %1,75 | geri alındı: gerçek değişimleri de siliyor (Bisiklet Bas 7→8 fermata) |
+| 2: aday tepeler, eski çapaya ödül | 2 | 162,0 ms / %1,74 | geri alındı: Kızılcık Soprano > 300 ms 3 → 8 |
+| 3: güçlü ve sızıntısız çapalar (tepe ≥ 0,75) zorunlu, 60 ms titreme payı | 4 | 150,3 ms / %1,27 | tutuldu |
+
+Deneme 3'te tutti: n 1407 → 1406, ortanca 20,6 → 20,3 ms, %95 226,9 → 226,5 ms, kaçırma %3,48 → %3,41. Kalkan sıçramalar: J'entends piyanolu 73→74 (hizalama), 39→40 (müzikal) ve Alto-Bas 85→86 (notada yok); bu kayıtta > 300 ms hata 14 → 13. Puanlama kayıtlarında (Bisiklet Bas, Kızılcıklar) yerel hizalama hiçbir sıçramada kabul edilmedi, çapalar aynı kaldı: puan, haksız ceza ve hata yakalama değişmez. Ölçü yolu örtüşmesi ve hizalama güveni ölçümü sırada.
+
+**ENGEL (A3):** 4 kaldı. J'entends piyanolu 3→4 ve Alto-Bas 27→28'de yanlış çapalar güçlü tepeli (0,84 ve 0,85); onları düşürmek başka notanın tepesini tanımayı, yani Görev 6'da geri alınan tepe sahibi kuralını gerektiriyor. Kızılcık Bas 17→18 ve 20→21'de ölçü başına 1–3 doğru başlangıç var; kısıtlı zincir sıçramayı kaldıracak kanıt bulamıyor.
+
+**A4, nota bilgili kaynak ayırma.** `NmfAyirma`: notadaki her (parti, perde) için harmonik tarak şablonu; etkinlik yalnız o partinin notalarının beklenen zamanının ±0,4 sn çevresinde (çarpımsal güncellemede sıfır sıfır kalır), KL ıraksaması, 30 yineleme, ünsüz ve gürültü için düz bir bileşen. Her notanın başlangıcı kendi bileşeninin en büyük artışı. İkinci inceltme (`ScoreAligner.nmfIncelt`): aynı anda başlayan partilerde düzeltmeler 80 ms içinde kümelenir, güçleri toplamı en büyük kümenin ortancası çapa olur (grup düşmez); tek partide o partinin kanıtı. Sentetik test: aynı perdeyi farklı zamanlarda söyleyen iki parti ayrı bulunuyor (±30 ms). Gerçek kayıtta tutti ölçümü ve süre (4 dk kayıt için JVM süresi, cihaz ölçeği) sırada: `NMF=1`.
+
+**A5, tempo doğru verisi.** Ölçüt `tempo_dogru_veri_eksik` (K-031): gereken = en çok 150, kısa kayıtta başlangıcı olan notaların %95'i. Bisiklet Bas'ın 55 eksik notası tek tek notayla karşılaştırıldı: 20'si bağ devamı (homr bağı okumuyor; kayıtta atak yok), 35'i başlangıcı olan nota. Aynı perdenin tekrarı için dördüncü yöntem eklendi: hece çukuru (perdenin harmoniklerinde enerji çukuru ve yüksek bantta ünsüz) ile spektral akının 30 ms içinde uyuşması (`scripts/hece_cukuru.py`). Doğrulama: doğru başlangıcı bilinen 117 aynı perdeli notada ortanca 0 ms, %95 88 ms, %88,9'u 50 ms içinde. Yeni doğru başlangıç: Bisiklet Bas 3, Kızılcık Bas 2 (etiketler `testdata-ozel/cikti-g7a/a5/yeni/`).
+
+**ENGEL (A5):** beklenen Bisiklet Bas 74/106 (gereken 101), Kızılcık Bas 132/410 (gereken 150). Kalan notalar legato hece tekrarları ve arka planlı kayıtta öbür partilerin örttüğü notalar; dört yöntemin hiçbiri tek aday vermiyor, görselden de karara bağlanamıyor (G5'te bu notaların çoğu zaten belirsiz kalmıştı).

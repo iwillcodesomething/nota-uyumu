@@ -1,0 +1,41 @@
+{
+ "aciklama": "Görev 7 A3–A5 (alt ajan 1). Önce: v3.0 (fe71d07), aynı önbellekler (skor-g3j, etkinlikler); yalnız sayılar ve dosya adları. Gerçek kayıt ölçümleri ana oturumun ölçüm sırası nedeniyle yarıda bırakıldı: A3 için TempoGercekTest ve kayıt analizi (SicramaYerelGorselTest, aynı KayitAnalizi.analiz) ölçüldü; GercekSesTest/HizalamaGuveni/GercekPuanTest ve A4 (NMF), A5 (yeni etiketler) ölçümü sırada.",
+ "once": {
+  "tempo_sicrama_hizalama_hatasi": 5,
+  "tempo_sicrama_muzikal": 12,
+  "tempo_sicrama_notada_yok": 3,
+  "tempo_tek": {"n": 1098, "ortanca_ms": 24.2, "p95_ms": 150.3, "kacirma_yuzde": 1.27},
+  "tempo_tutti": {"n": 1407, "ortanca_ms": 20.6, "p95_ms": 226.9, "kacirma_yuzde": 3.48},
+  "tempo_dogru": {"Bisiklet_Bass_yeni.wav": {"dogru": 71, "nota": 126}, "K_z_lc_klar_Bass_F_rat.mp3": {"dogru": 130, "nota": 410}}
+ },
+ "a3_denemeler": [
+  {"deneme": 1, "yontem": "güçlü çapalar arası kare düzeyinde kısıtlı DTW (eğim 0,7–1,4), her başlangıç grubuna en çok kanıtlı kare", "hizalama_hatasi": 0,
+   "yan_etki": "gerçek değişimler de silindi (Bisiklet Bas 7→8 fermata, Kızılcık Soprano 20→21); tek parti %95 150,3 → 152,2 ms, kaçırma %1,27 → %1,75", "karar": "geri alındı"},
+  {"deneme": 2, "yontem": "aday tepeler (±0,5 sn) arasında eğim kısıtlı zincir, eski çapa yerinde kalırsa ödül", "hizalama_hatasi": 2,
+   "yan_etki": "tek parti %95 150,3 → 162,0 ms, kaçırma %1,27 → %1,74; Kızılcık Soprano > 300 ms 3 → 8", "karar": "geri alındı"},
+  {"deneme": 3, "yontem": "deneme 2 + güçlü ve oktav sızıntısı olmayan çapalar (tepe ≥ 0,75) zorunlu + 60 ms başlangıç titremesi payı", "hizalama_hatasi": 4,
+   "tempo_tek": {"n": 1098, "ortanca_ms": 24.2, "p95_ms": 150.3, "kacirma_yuzde": 1.27},
+   "tempo_tutti": {"n": 1406, "ortanca_ms": 20.3, "p95_ms": 226.5, "kacirma_yuzde": 3.41},
+   "kalkan_sicramalar": {"hizalama": ["jentends_le_moulin.mp3 73→74"], "muzikal": ["jentends_le_moulin.mp3 39→40"], "notada_yok": ["J_etends_le_moulin_-_Alto_Bas.m4a 85→86"]},
+   "puan_kayitlari": "Bisiklet Bas ve Kızılcık (3 kayıt) içinde yerel hizalama hiçbir sıçramada kabul edilmedi: çapalar ve dolayısıyla puan, haksız ceza ve hata yakalama değişmez (ölçümle teyit sırada)",
+   "karar": "tutuldu (ScoreAligner.yerelHizalama = true); yol örtüşmesi ve hizalama güveni ölçümü sırada"}
+ ],
+ "a3_kalan": {
+  "jentends_le_moulin.mp3 3→4": "oktav sızıntısı çapası düşebiliyor ama yanındaki güçlü çapa (q6,5, tepe 0,84) bir önceki notanın başlangıcına oturmuş; onu düşürmek tepe sahibi kuralı gerektirir (yasak)",
+  "J_etends_le_moulin_-_Alto_Bas.m4a 27→28": "28. ölçü başının çapası (tepe 0,85) doğru başlangıçtan 0,15–0,30 sn erken; güçlü çapa korunuyor",
+  "K_z_lc_klar_Bass_F_rat.mp3 17→18": "18. ölçü sınırı aynı perdeli tutulan notanın içinde, kayıtta gözlenmiyor; doğru veri ölçü başına 1–3 nota",
+  "K_z_lc_klar_Bass_F_rat.mp3 20→21": "doğru veri ölçü başına 1 nota; kısıtlı zincir sıçramayı kaldıracak kanıt bulamıyor"
+ },
+ "a4": {
+  "yontem": "nota bilgili NMF (core/.../align/NmfAyirma.kt): (parti, perde) başına harmonik tarak şablonu, etkinlik notadaki zamanın ±0,4 sn çevresinde kısıtlı, KL çarpımsal güncelleme 30 yineleme, düz gürültü bileşeni; ikinci inceltme ScoreAligner.nmfIncelt (aynı anda başlayan partilerde güç ağırlıklı küme uzlaşması, tek partide o partinin kanıtı)",
+  "sentetik": "NmfAyirmaTest 2/2 (aynı perdeyi farklı zamanda söyleyen iki parti ayrı bulunuyor, ±30 ms)",
+  "gercek_olcum": "sırada (NMF=1)"
+ },
+ "a5": {
+  "olcut": "tempo_dogru_veri_eksik (G7-A5, K-031): gereken = min(150, ceil(0,95 × (nota − bağ devamı)))",
+  "bisiklet_bas": {"nota": 126, "bag_devami": 20, "gereken": 101, "dogru_once": 71, "yeni_dogru": 3, "beklenen_dogru": 74},
+  "kizilcik_bas": {"nota": 410, "gereken": 150, "dogru_once": 130, "yeni_dogru": 2, "beklenen_dogru": 132},
+  "hece_cukuru_dogrulama": {"aciklama": "aynı perdeli notalarda dördüncü yöntem (hece çukuru + spektral akı, 30 ms); doğru başlangıcı bilinen aynı perdeli notalarda", "bulunan": 117, "ortanca_ms": 0, "p95_ms": 88, "50ms_icinde_yuzde": 88.9},
+  "karar": "ENGEL: iki kayıtta da gereken sayıya ulaşılamıyor; kalan notalar legato hece tekrarları, dört yöntemin hiçbiri tek aday vermiyor"
+ }
+}
