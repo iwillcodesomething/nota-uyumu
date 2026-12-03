@@ -1,6 +1,6 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 17:10 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 03.12.2026 18:40 (İstanbul).
 
 ## Şu an ne yapılıyor
 
@@ -16,9 +16,14 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   çöp klasörü `scores/cop/`; web: eser silme onay + 10 sn Geri al; Robolectric testleri yerelde Maven 429 yüzünden
   koşmadı → CI). Külliyat hatası (#13) bulundu ve düzeldi (`_yazim`, bemollü tonda natürel perde). X2.1 teşhis düzeneği
   hazır: `scripts/x2_kulliyat.py` (12 senaryo + tanima.wav), `KulliyatX2Test`, `HedefliYol` karar dalı izi.
-- **Çalışan:** alt ajan X0 ("Bu sonuç yanlış" + hata paketi), alt ajan araştırma (`docs/arastirma/ses-cikarma.md`,
-  `x2-ses-imzasi-ve-perde.md`). Ölçüm kuyruğu (`testdata-ozel/kuyruk`): #1 külliyat üretimi → #2 dev ölçümü → #3 X2
-  külliyatı → #4 X2 teşhis (önce). Kuyruk geçmişi kap yenilenince sıfırlandı (eski #1–#17 yalnız PROGRESS'te).
+- **18:40 durumu:** X0 birleşti (2e6eaff → önizleme **v4.1.0-deneme.273** CI'da otomatik çıktı). CI'ya bütün
+  Robolectric testleri eklendi; ilk koşuda 67 testten yalnız `HataPaketiTest.pencereKayitVarsayilanKapali` düştü
+  (pencere tıklaması ana döngü boşalmadan okunuyordu) → 459a867'de bekleme eklendi, beklenti aynı; CI sonucu bekleniyor.
+  X2.1 dev teşhisi bitti (PROGRESS "EK3 X2.1 teşhis"). Çalışan: alt ajan E4; kuyruk boş.
+- **X2.2 fizibilite (sentetik dev, 15–30 parça, ölçüt değil):** korist karelerinin %99'unu tutan eşikte geçen yabancı
+  kare: WeSpeaker CAM++ 0,5 sn %85–98, 1 sn %78–97; tanıma düzeyine göre kare düzeyi (periyodik kareler) %81–97.
+  İkisi de M-X2.1 (≤ %1) için tek başına yetmiyor. Sentetik yabancı sesler koristle aynı kaynak-süzgeç sentezleyicisinden
+  üretildiği için kimlik gömmesinin burada sınanması geçerli değil → gerçek kayıt (X2.5 saha kümesi) şart.
 - Ortam: Android SDK `/opt/android-sdk` bu oturumda kuruldu; `testdata-ozel/ses` (gerçek kayıtlar) bu kapta YOK.
 
 ## Açık hipotezler
