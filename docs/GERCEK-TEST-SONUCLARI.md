@@ -521,7 +521,7 @@ Seçim: hiçbir kombinasyon bütün kısıtları sağlamıyor; kural gereği kı
 seçildi ve ENGEL olarak işaretlendi. Engel: Kızılcık Bas haksız %7,53 ve değerlendirilemeyen %10,51 (arka plan, EK2 E2/E4 işi).
 Kayıt başına 001: Bisiklet 0 / değ. yok 0; Alto 1,10 / 0,73; Soprano 2,51 / 3,23; Kızılcık Bas 7,53 / 10,51.
 
-Kısa birimler (< 3 ölçüm ya da < 120 ms; eski ortanca yöntemi = F-c kapalı): 000'da 14 doğrulanmış kısa birimin 11'i
+Kısa birimler (< 3 ölçüm ya da < 120 ms; eski ortanca yöntemi = F-c kapalı): 000'da 14 doğrulanmış kısa birimin 11'i <!-- olcum-disi: kısa birim tanımı (eşik), ölçüm değil -->
 haksız cezalı; F-c ile 13'ün 4'ü. Gerçek kayıtlardaki hata eklemesi kısa birime hiç düşmediği için (0 birim) kısa birimde
 yakalama ayrı bir hata ekleme deneyiyle ölçülüyor (kuyruk #12; sonuç gelince buraya eklenecek).
 
