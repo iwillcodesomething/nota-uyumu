@@ -215,3 +215,11 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **ENGEL:** OMR belleği 24 sayfada RSS artışı 544 MB (hedef ≤ 300 MB) gerekçeli ENGEL olarak kabul edildi (kalan bellek
   model yükü, ara tensörler ve JVM yığını; düşürmek model değişikliği ister). Kızılcık Bas haksız ceza ve hata yakalama
   X2 ve X4'ten sonra yeniden ölçülür; ENGEL ancak o zaman yazılır.
+
+## K-039 — Pil yardımı izinsiz Intent'le; REQUEST_IGNORE_BATTERY_OPTIMIZATIONS kullanılmaz (E4 ajanı, 03.12.2026)
+
+- **Karar:** Samsung ve benzerlerinde arka plan işleri için Ayarlar'daki "Arka planda kesintisiz çalışma" kartı yalnız ayar
+  ekranını açar (`APPLICATION_DETAILS_SETTINGS`, olmazsa `IGNORE_BATTERY_OPTIMIZATION_SETTINGS`). Bunlar izin istemez.
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izni ve doğrudan "muaf tut" penceresi kullanılmaz.
+- **Gerekçe:** Play politikası bu izni yalnız belirli uygulama türlerine tanır; Dinle/Söyle önplan servisiyle, nota
+  okuma WorkManager ve önplan bildirimiyle zaten korunur. Karar yalnız kullanıcının elinde kalır.

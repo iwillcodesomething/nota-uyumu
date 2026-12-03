@@ -94,3 +94,22 @@ Gerekenler: Telefon A (Nota Uyumu yüklü, kulaklık **takılı değil**), Telef
 Değerlendirme: `beklenen.md`'deki ✓ notalar "puan ≥ 0,5", ✗ notalar "puan < 0,5" olmalı (değerlendirilmeyenler
 hariç). CSV'nin ilk satırı kalibrasyonu (gecikme, yankı, oda, bozulma, gürültü) ve işlemci yükünü içerir; ses
 kaydı içermez. Sonuçları gönderince eşikleri gerçek veriye göre ayarlayacağım.
+
+## E. Arka planda ve kapalıyken çalışma — S25+ (EK2 E4)
+
+Otomatik karşılığı emülatörde koşar (`ArkaPlanCihazTest`, `scripts/arkaplan_senaryosu.sh`); bu adımlar gerçek
+Samsung'un pil yönetimi ve kilit ekranı içindir.
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| E1 | Bir eser → **Dinle** → yan tuşla ekranı kilitle, 2 dakika bekle | Çalma sürer. Kilit ekranında eser adı, oynat/duraklat, ölçü geri/ileri ve hız düğmesi | |
+| E2 | Kilit ekranında duraklat → oynat → ölçü ileri ×2 → hız düğmesi | Hepsi çalışır; ölçü atlayınca çalma o ölçüden sürer; hız %90, %80, %70, %100 sırasıyla değişir | |
+| E3 | Dinle sürerken kulaklığı çıkar; Bluetooth kulaklıkta çal/duraklat tuşuna bas | Kulaklık çıkınca duraklar; Bluetooth tuşu oynatır/duraklatır | |
+| E4 | Dinle sürerken uygulamayı son uygulamalardan kaydırıp kapat → yeniden aç → eseri aç | Çalma durmuş, bildirim kalkmış; eser kalınan ölçüden açılır ("Kaldığın yerden: N. ölçü" notu) | |
+| E5 | Kulaklık tak → **Söyle** → ekranı kilitle → eserin sonuna kadar söyle | Bildirimde "Kayıt yapılıyor" ve **Kaydı durdur**; bitince açınca puan ekranı. Kayıt kesintisiz | |
+| E6 | Söyle sürerken bildirimden **Kaydı durdur** | Mikrofon kapanır (durum çubuğunda yeşil nokta söner) | |
+| E7 | Söyle sürerken uygulamayı kaydırıp kapat → yeniden aç | "Yarım kalan çalışma" sorulur; **Gör** ile söylenen kısmın sonucu açılır, **Sil** ile kayıt silinir | |
+| E8 | Telefonu yeniden başlat; uygulamayı açmadan bekle | Mikrofon hiçbir zaman açılmaz (yeşil nokta yok) | |
+| E9 | 4 sayfalık PDF → **Eser hazırla** → hemen ana ekrana dön, uygulamayı kaydırıp kapat | Bildirimde "Nota okunuyor" ve sayfa sayısı; bitince "Eser hazır" bildirimi; açınca eser kitaplıkta | |
+| E10 | E9'u tekrarla, okuma sürerken Ayarlar → Uygulamalar → Nota Uyumu → **Durmaya zorla** → uygulamayı aç | Okuma kaldığı sayfadan sürer, eser tek kez eklenir | |
+| E11 | Ayarlar → **Arka planda kesintisiz çalışma** kartı → **Pil ayarını aç** | Uygulama bilgisi ya da pil ekranı açılır; "Kısıtsız" seçip dönünce kart durumu güncellenir. Uygulama izin penceresi açmaz | |

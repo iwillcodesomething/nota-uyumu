@@ -150,3 +150,18 @@ Sahadaki yanlış sonuçları ölçüme çevirmek için. Biçim: `docs/HATA-PAKE
 
 Görünürlük: Android'de "Eser hazırlayan benim" ya da Ayarlar → "Geliştirici yardımı"; web'de yalnız "Geliştirici yardımı"
 (web'de hazırlayan rolü yok). Ses yalnız "Ham kaydı ekle" işaretlenirse pakete girer. Ağ çağrısı yok (R-1).
+
+### Arka planda ve kapalıyken çalışma (EK2 E4)
+
+Kod `app/src/main/java/com/notauyumu/studio/arkaplan/`. Her şey süreç içinde; ağ yok (R-1, manifestte INTERNET kaldırılır).
+
+| İş | Nasıl | Sınır |
+|---|---|---|
+| Dinle | `DinleServisi` (Media3 `MediaSessionService`, mediaPlayback). Oynatıcı `KopruOynatici` (`SimpleBasePlayer`) motoru yönetmez; `CalmaKoprusu` üzerinden `AppViewModel`'in `CalmaDenetimi`'ne bağlanır. Sonraki/önceki = ±1 ölçü, özel düğme hız (%100→90→80→70). Ses odağı, kulaklık çıkınca durma ve Bluetooth düğmeleri Media3'ten. | Uygulama kaydırılınca (`onTaskRemoved`) çalma durur; kalınan ölçü `arka_plan` tercihlerine yazılır, eser oradan açılır. |
+| Söyle | `KayitServisi` (microphone FGS). Yalnız kullanıcı Söyle'ye basınca ve `OnPlan.onde` iken başlar; sistem yeniden başlatırsa (eylemsiz Intent) mikrofon açmadan kapanır (`START_NOT_STICKY`, R-4). Bildirim sürekli, "Kaydı durdur" eylemi her zaman var. | Kayıt `ParcaliKayit` ile 5 sn'lik parçalarla `files/yarim-kayit/` altına yazılır (NUP2 biçimi, önce `.gecici`). Süreç ölürse açılışta "Yarım kalan çalışma" sorulur; `KayitYenidenOlcer` canlı perde döngüsünü çevrimdışı yeniden kurar ve sonuç ekranı açılır. |
+| Nota okuma (OMR) | `AgirIsler` + `OmrIsci` (WorkManager `CoroutineWorker`, `setForeground`: Android 15+ mediaProcessing, eskilerde dataSync). Tek zincir (`agir-isler`, APPEND_OR_REPLACE), ağ kısıtı yok. Girdiler `files/agir-is/<id>/` altına kopyalanır; sonuç `sonuc.json`/`hata.json` atomik. | Porte kontrol noktası: model girdisinin SHA-256'sı anahtar (`PorteOnbellegi`); yeniden başlayan iş okunmuş porteyi modelden geçirmez. Biten iş yeniden koşmaz (idempotent). Sayfa hazırlığı yeniden yapılır. |
+| Pil | `PilYardimi` (Ayarlar → "Arka planda kesintisiz çalışma"): izinsiz Intent ile uygulama ayrıntıları ya da pil iyileştirme listesi açılır (K-039). | |
+
+Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Söyle'de kaydetmez. Platform sınırları
+`docs/PLATFORM-SINIRLARI.md`. Testler: `app` `ArkaPlanTest` (Robolectric), `androidTest` `ArkaPlanCihazTest` ve
+`ArkaPlanSenaryoTest` (+ `scripts/arkaplan_senaryosu.sh`, `cihaz-testi.yml`), `web/tests/medya-oturumu.spec.ts`.

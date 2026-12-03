@@ -89,7 +89,7 @@ export const M = {
     anaEkranSonra: 'Bir kez açtıktan sonra internet olmadan da çalışır.',
     anaEkranaEkle: 'Ana ekrana ekle',
     anaEkranaEkleNot: 'Ana ekrandan açınca internet olmadan da çalışır.',
-    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır. Bu sayfa GitHub\'da barınıyor: sayfayı açtığında GitHub bağlantı bilgilerini (IP adresi gibi) kendi kayıtlarında tutar. Söylediğin ve kayıtların GitHub\'a gitmez.',
+    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır. Bu sayfa GitHub\'da barınıyor: sayfayı açtığında GitHub bağlantı bilgilerini (IP adresi gibi) kendi kayıtlarında tutar. Söylediğin ve kayıtların GitHub\'a gitmez. Sekme arka plana geçince ya da ekran kilitlenince kayıt durur; mikrofon arka planda açık kalmaz.',
     acikKaynak: 'Açık kaynak, GNU AGPL-3.0.',
     kaynakKodu: 'Kaynak kodu',
     lisanslar: 'lisanslar',
