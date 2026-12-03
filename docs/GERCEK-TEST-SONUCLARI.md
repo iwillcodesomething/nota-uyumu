@@ -629,7 +629,7 @@ Yöntem: sıçrayan iki ölçünün iki yanındaki güçlü çapalar (akor başl
 | 2: aday tepeler, eski çapaya ödül | 2 | 162,0 ms / %1,74 | geri alındı: Kızılcık Soprano > 300 ms 3 → 8 |
 | 3: güçlü ve sızıntısız çapalar (tepe ≥ 0,75) zorunlu, 60 ms titreme payı | 4 | 150,3 ms / %1,27 | tutuldu |
 
-Deneme 3'te tutti: n 1407 → 1406, ortanca 20,6 → 20,3 ms, %95 226,9 → 226,5 ms, kaçırma %3,48 → %3,41. Kalkan sıçramalar: J'entends piyanolu 73→74 (hizalama), 39→40 (müzikal) ve Alto-Bas 85→86 (notada yok); bu kayıtta > 300 ms hata 14 → 13. Puanlama kayıtlarında (Bisiklet Bas, Kızılcıklar) yerel hizalama hiçbir sıçramada kabul edilmedi, çapalar aynı kaldı: puan, haksız ceza ve hata yakalama değişmez. Ölçü yolu örtüşmesi ve hizalama güveni ölçümü sırada.
+Deneme 3'te tutti: n 1407 → 1406, ortanca 20,6 → 20,3 ms, %95 226,9 → 226,5 ms, kaçırma %3,48 → %3,41. Kalkan sıçramalar: J'entends piyanolu 73→74 (hizalama), 39→40 (müzikal) ve Alto-Bas 85→86 (notada yok); bu kayıtta > 300 ms hata 14 → 13. Puanlama kayıtlarında (Bisiklet Bas, Kızılcıklar) yerel hizalama hiçbir sıçramada kabul edilmedi, çapalar aynı kaldı: puan, haksız ceza ve hata yakalama değişmez. Ölçü yolu örtüşmesi ve hizalama güveni ölçümü sırada. <!-- olcum-disi: ara deneme, kaynak docs/olcumler/g7-a.json; son.json tam ölçümle güncellenecek -->
 
 **ENGEL (A3):** 4 kaldı. J'entends piyanolu 3→4 ve Alto-Bas 27→28'de yanlış çapalar güçlü tepeli (0,84 ve 0,85); onları düşürmek başka notanın tepesini tanımayı, yani Görev 6'da geri alınan tepe sahibi kuralını gerektiriyor. Kızılcık Bas 17→18 ve 20→21'de ölçü başına 1–3 doğru başlangıç var; kısıtlı zincir sıçramayı kaldıracak kanıt bulamıyor.
 
