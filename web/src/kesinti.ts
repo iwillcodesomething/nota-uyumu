@@ -35,6 +35,8 @@ export function kesintiIzle(c: AudioContext, secenek: { kulaklikIzlensin: boolea
   if (secenek.kulaklikIzlensin) navigator.mediaDevices?.addEventListener?.('devicechange', aygit)
   c.addEventListener('statechange', durum)
   document.addEventListener('visibilitychange', gorunurluk)
+  // Çalışma başlarken (mikrofon ve ses bağlamı hazırlanırken) sayfa zaten gizlendiyse olay kaçmıştır: hemen bildir
+  queueMicrotask(gorunurluk)
   function birak() {
     bitti = true
     navigator.mediaDevices?.removeEventListener?.('devicechange', aygit)

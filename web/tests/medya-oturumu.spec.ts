@@ -8,8 +8,14 @@ async function medyaIzle(page: Page) {
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, any>
     w.__nuMedya = {}
+    // Linux'taki Playwright WebKit'inde Media Session yok (iOS Safari'de var): uygulamanın kayıt davranışını orada da
+    // sınamak için yalnız API'nin yüzeyi taklit edilir; işleyiciler aşağıda yine uygulamanın kaydettiği işlevlerdir.
+    if (!navigator.mediaSession) {
+      const sahte = { metadata: null as unknown, playbackState: 'none', setActionHandler: (_a: string, _f: unknown) => {}, setPositionState: () => {} }
+      Object.defineProperty(navigator, 'mediaSession', { configurable: true, get: () => sahte })
+      if (typeof w.MediaMetadata === 'undefined') w.MediaMetadata = class { title: string; constructor(o: { title: string }) { this.title = o.title; Object.assign(this, o) } }
+    }
     const ms = navigator.mediaSession
-    if (!ms) return
     const asil = ms.setActionHandler.bind(ms)
     ms.setActionHandler = (ad: MediaSessionAction, f: MediaSessionActionHandler | null) => {
       if (f) w.__nuMedya[ad] = f; else delete w.__nuMedya[ad]
