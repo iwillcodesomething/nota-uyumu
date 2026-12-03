@@ -66,7 +66,7 @@ class AgirIslerTest {
 
     @Before fun hazirla() { OnPlan.onde = false; AgirIsler.kok(app).deleteRecursively(); cozSayisi = 0 }
     @After fun temizle() {
-        IsKancalari.coz = null; IsKancalari.omrOku = null
+        IsKancalari.coz = null; IsKancalari.omrOku = null; IsKancalari.x2Ayar = null
         val lib = Library(app)
         eklenen.forEach { runCatching { lib.delete(it) } }
         AgirIsler.kok(app).deleteRecursively()
@@ -354,6 +354,38 @@ class AgirIslerTest {
         val (o, kareler) = SoyleTuru.ciktilar(app, kesik)!!
         assertEquals(Library.DEMO_ID, o.eserId)
         assertTrue(kareler.count { it.midi != null } > 50)
+    }
+
+    @Test fun soyleVarsayilanAyardaX2AdimiYok() {
+        // EK3 X2: ürün ayarı yeniden ölçüm istemiyorsa (YIN, kapı kapalı) iş X2 öncesiyle aynı adımları koşar
+        if (com.notauyumu.core.X2Ayar.URUN.yenidenOlcer) return
+        val id = soyleIsi(Library.DEMO_ID)
+        AgirIsler.calistir(app, id)
+        assertEquals(listOf("1 olcum", "1 oktav"), adimlar(id))
+        assertFalse(File(AgirIsler.klasor(app, id), "kareler-x2.bin").exists())
+    }
+
+    @Test fun soyleX2AdimiKayittanOlcerKesilinceSonucAyni() {
+        // EK3 X2 (K-045): kapı açıkken (gerçek mn04 varlığı + lojistik) kayıttan ortak zincirle ölçüm; K-044 kontrol noktası
+        IsKancalari.x2Ayar = com.notauyumu.core.X2Ayarlari(com.notauyumu.core.PerdeKaynagi.YIN, true,
+            com.notauyumu.core.X2Ayar.KAPI_KURALI, com.notauyumu.core.X2Ayar.KAPI_ESIK)
+        val kesik = soyleIsi(Library.DEMO_ID)
+        val tam = soyleIsi(Library.DEMO_ID)
+        kesAdimdan(kesik, "x2")
+        val son = AgirIsler.calistir(app, kesik)
+        assertTrue("iş tamamlanmalı: $son", son is AgirIsler.Son.Tamam)
+        birKezYapildi(kesik, listOf("olcum", "x2"), listOf("oktav"))
+        AgirIsler.calistir(app, tam)
+        for (ad in listOf("kareler-x2.bin", "oktavli.bin"))
+            assertArrayEquals(ad, File(AgirIsler.klasor(app, tam), ad).readBytes(), File(AgirIsler.klasor(app, kesik), ad).readBytes())
+        val ozet = JSONObject(File(AgirIsler.klasor(app, kesik), "x2.json").readText()).getString("ozet")
+        println("NU_TEST X2 soyle_x2 $ozet")
+        assertTrue(ozet, ozet.contains("x2_kapi=" + com.notauyumu.core.X2Ayar.KAPI_KURALI.name.lowercase()))
+        assertTrue((son as AgirIsler.Son.Tamam).ek["oktav"].orEmpty().contains("x2_kaynak=YIN"))
+        // Puan girdisi var (kalan korist karesi sayısı yalnız yazılır: eşik ana oturumun ölçümüyle değişecek)
+        val (_, kareler) = SoyleTuru.ciktilar(app, kesik)!!
+        assertTrue(kareler.size > 50)
+        println("NU_TEST X2 soyle_x2_kalan ${kareler.count { it.midi != null }} / ${kareler.size}")
     }
 
     // ------------------------------------------------------------------ paket

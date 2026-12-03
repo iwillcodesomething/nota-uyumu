@@ -5,17 +5,22 @@ import android.net.Uri
 import com.notauyumu.core.Note
 import com.notauyumu.core.PitchSample
 import com.notauyumu.core.ScoreFormatException
+import com.notauyumu.core.SoyleSonrasiOlcum
 import com.notauyumu.core.VoiceLine
+import com.notauyumu.core.X2Ayar
+import com.notauyumu.core.X2Ayarlari
 import com.notauyumu.core.ZamanliSes
 import com.notauyumu.core.omr.OmrPipeline
 import com.notauyumu.core.paket.KoroPaketi
 import com.notauyumu.core.paket.PaketManifest
+import com.notauyumu.core.siniflandirici.SesTuruSiniflandirici
 import com.notauyumu.core.transcribe.BasicPitch
 import com.notauyumu.studio.R
 import com.notauyumu.studio.audio.PracticeEngine
 import com.notauyumu.studio.data.BellekIzci
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.data.PageLoader
+import com.notauyumu.studio.data.SiniflandiriciVarligi
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -91,6 +96,8 @@ private const val COZ_PAYI = 0.92f
 object IsKancalari {
     @Volatile var coz: ((Context, Uri, (Float, String) -> Unit) -> Pair<FloatArray, BasicPitch.Activations>)? = null
     @Volatile var omrOku: ((AgirIsler.Baglam, PorteOnbellegi) -> Library.OkumaSonucu)? = null
+    /** Yalnız test: Söyle sonrası ölçümün ayarı (null: ürün değeri [X2Ayar.URUN]). */
+    @Volatile var x2Ayar: X2Ayarlari? = null
 }
 
 private fun cozAdimi(b: AgirIsler.Baglam) {
@@ -314,7 +321,18 @@ object SoyleTuru : AgirIsler.Tur {
     override val bittiMetni = R.string.is_soyle_bitti
     override val olmadiMetni = R.string.is_soyle_olmadi
 
-    override fun adimlar(b: AgirIsler.Baglam) = if (b.dosya("parcali").isDirectory || b.bilgi.optString("kaynak") == "parcali") listOf("olcum", "oktav") else listOf("oktav")
+    /**
+     * "olcum" (yalnız parçalı kayıt: diskteki kayıttan canlı zincirle), "x2" (EK3 X2, K-045: yalnız [X2Ayar] yeniden ölçüm
+     * istiyorsa ve ses tutulduysa; kayıttan külliyat zinciriyle ölçüm: perde kaynağı ve kapı, [SoyleSonrasiOlcum.olc]),
+     * "oktav" ([SoyleSonrasiOlcum.oktavla], Basic Pitch kanıtı). Ses yoksa (hoparlör yolu) "x2" yok: eski akış.
+     */
+    private fun x2Ayar(): X2Ayarlari = IsKancalari.x2Ayar ?: X2Ayar.URUN
+
+    override fun adimlar(b: AgirIsler.Baglam): List<String> {
+        val parcali = b.dosya("parcali").isDirectory || b.bilgi.optString("kaynak") == "parcali"
+        val x2 = x2Ayar().yenidenOlcer && (parcali || b.dosya("ses.bin").isFile)
+        return listOfNotNull("olcum".takeIf { parcali }, "x2".takeIf { x2 }, "oktav")
+    }
 
     private fun girdiler(o: YarimOturum, hedef: List<Note>, arka: List<Note>, obur: List<Note>): (File) -> Unit = { d ->
         AgirIsler.yazAtomikAkis(File(d, "hedef.bin")) { IsKodlari.notalarYaz(it, hedef) }
@@ -352,8 +370,24 @@ object SoyleTuru : AgirIsler.Tur {
                 b.yazAkis("kareler.bin") { IsKodlari.karelerYaz(it, olc.olcumler) }
                 b.yazAkis("ses.bin") { IsKodlari.zsesYaz(it, olc.ses) }
             }
+            "x2" -> {
+                // EK3 X2 (K-045): kayıttan, külliyat ölçümüyle aynı zincir (Android ve web aynı ortak kod). Girdi (ses.bin,
+                // hedef/arka notalar) iş kurulurken sabit; çıktı atomik yazılır: yarım kalırsa adım aynı baytlarla yeniden yapılır.
+                val ses = IsKodlari.zsesOku(b.dosya("ses.bin"))
+                b.ilerle(0f, b.ctx.getString(R.string.asama_basliyor))
+                val bas = System.nanoTime()
+                val ayar = x2Ayar()
+                // Sınıflandırıcı ağırlığı (≈3,9 MB) yalnız kapı açıkken ve yalnız bu adımın süresince bellekte
+                val sinif = if (ayar.kapiAcik) runCatching { SesTuruSiniflandirici(SiniflandiriciVarligi.agirlik(b.ctx)) }.getOrNull() else null
+                val k = SoyleSonrasiOlcum.olc(ses, hedefParti(b, o), IsKodlari.notalarOku(b.dosya("arka.bin")), sinif, ayar)
+                b.yazAkis("kareler-x2.bin") { IsKodlari.karelerYaz(it, k) }
+                b.yaz("x2.json", JSONObject().put("ozet", "x2_kaynak=%s x2_kapi=%s x2_ms=%d".format(java.util.Locale.ROOT, ayar.perdeKaynagi.name,
+                    if (!ayar.kapiAcik) "kapali" else if (sinif == null) "yuklenemedi" else ayar.kapiKurali.name.lowercase(),
+                    (System.nanoTime() - bas) / 1_000_000)).toString())
+            }
             "oktav" -> {
-                val kareler = IsKodlari.karelerOku(b.dosya("kareler.bin"))
+                // "x2" adımı koştuysa onun ölçümleri, yoksa canlı (ya da "olcum") ölçümleri
+                val kareler = IsKodlari.karelerOku(b.dosya(if (b.dosya("kareler-x2.bin").isFile) "kareler-x2.bin" else "kareler.bin"))
                 val ses = b.dosya("ses.bin").takeIf { it.isFile }?.let(IsKodlari::zsesOku)
                 b.ilerle(0f, b.ctx.getString(R.string.asama_basliyor))
                 val (duz, ozet) = SoyleAnalizi.oktavKarari(b.ctx, hedefParti(b, o), IsKodlari.notalarOku(b.dosya("obur.bin")), ses, kareler)
@@ -365,7 +399,10 @@ object SoyleTuru : AgirIsler.Tur {
 
     override fun sonuc(b: AgirIsler.Baglam): AgirIsler.Son.Tamam {
         val o = YarimOturum.coz(b.oku("oturum.json")) ?: throw ScoreFormatException("")
-        return AgirIsler.Son.Tamam(o.eserId, ek = mapOf("oktav" to JSONObject(b.oku("oktav.json")).optString("ozet")))
+        val x2 = b.dosya("x2.json").takeIf { it.isFile }?.let { JSONObject(it.readText()).optString("ozet") }
+        val oktav = JSONObject(b.oku("oktav.json")).optString("ozet")
+        // Sorun raporundaki özet: oktav kararı ve (koştuysa) X2 ölçümü
+        return AgirIsler.Son.Tamam(o.eserId, ek = mapOf("oktav" to listOfNotNull(oktav.ifEmpty { null }, x2).joinToString(" ")))
     }
 
     /** Bitmiş işin oturumu ve puanlanacak ölçümleri (oktav kararı uygulanmış). */
@@ -388,9 +425,9 @@ object SoyleAnalizi {
             val bytes = ctx.assets.open("basic-pitch/nmp.onnx").use { it.readBytes() }
             com.notauyumu.core.transcribe.OrtBasicPitchModel(bytes).use { model ->
                 val kl = com.notauyumu.core.transcribe.OktavKanitlayici(model, ses)
-                val k = com.notauyumu.core.OktavKarari(parti, obur, kl::kanit)
-                val d = k.duzelt(raw)
-                d to "oktav_supheli=%d duzeltilen=%d basic_pitch_ms=%d toplam_ms=%d".format(java.util.Locale.ROOT,
+                // Ortak zincirin oktav adımı (web ve külliyat ölçümüyle aynı kod)
+                val k = SoyleSonrasiOlcum.oktavla(raw, parti, obur, kl::kanit)
+                k.kareler to "oktav_supheli=%d duzeltilen=%d basic_pitch_ms=%d toplam_ms=%d".format(java.util.Locale.ROOT,
                     k.supheli, k.duzeltilen, kl.sureNs / 1_000_000, (System.nanoTime() - bas) / 1_000_000)
             }
         }.getOrElse { raw to null }
