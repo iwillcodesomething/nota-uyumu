@@ -88,7 +88,6 @@ private const val COZ_PAYI = 0.92f
  * ses çözücü yok; testler altyapıyı (adım, kontrol noktası, yeniden koşma) bu kancalarla gerçek sonraki adımlarla dener.
  * Uygulamada null.
  */
-@androidx.annotation.VisibleForTesting
 object IsKancalari {
     @Volatile var coz: ((Context, Uri, (Float, String) -> Unit) -> Pair<FloatArray, BasicPitch.Activations>)? = null
     @Volatile var omrOku: ((AgirIsler.Baglam, PorteOnbellegi) -> Library.OkumaSonucu)? = null
