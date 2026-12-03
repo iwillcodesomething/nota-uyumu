@@ -16,7 +16,12 @@ function hepsi(): Array<{ yol: string; metin: string }> {
   const ornek = (n: number) => [0, 1, 3, 6, 9, 10, 40, 50, 60, 85, 100][n % 11]
   const gez = (v: unknown, yol: string) => {
     if (typeof v === 'string') out.push({ yol, metin: v })
-    else if (typeof v === 'function') {
+    else if (typeof v === 'function' && yol.endsWith('.nedenOzet')) {
+      // Görev 7 Ek 1 §1.4: girdisi (neden anahtarı, sayı) listesi; dört anahtarın hepsi denenir
+      const n: Array<[string, number]> = [['kisa', 1], ['belirsiz', 3], ['hizalama', 6], ['arkaplan', 10]]
+      gez((v as (a: unknown) => unknown)(n), `${yol}(hepsi)`)
+      gez((v as (a: unknown) => unknown)(n.slice(0, 1)), `${yol}(tek)`)
+    } else if (typeof v === 'function') {
       for (let i = 0; i < 3; i++) {
         const args = Array.from({ length: v.length }, (_, k) => ornek(i + k))
         gez((v as (...a: unknown[]) => unknown)(...args), `${yol}(${i})`)
