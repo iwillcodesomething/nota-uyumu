@@ -204,6 +204,44 @@ export const M = {
     manifestYok: 'Bu dosya bir Koro Paketi değil (paket.json yok).',
     notaEksik: (baslik: string) => `Pakette "${baslik}" notası eksik. Şeften paketi yeniden göndermesini iste.`,
   },
+  // EK2 E1: güvenli içe aktarma ret iletileri (kod → metin; Android karşılığı res/values/strings_ice.xml). Web yalnız
+  // koro paketi açar. Teknik ayrıntı iletide değil, "Ayrıntılar" altında.
+  ice: {
+    turler: {
+      PDF: 'bir PDF dosyası', PNG: 'bir fotoğraf', JPEG: 'bir fotoğraf', HEIC: 'bir fotoğraf', GIF: 'bir görsel', WEBP: 'bir görsel',
+      WAV: 'bir ses kaydı', MP3: 'bir ses kaydı', M4A: 'bir ses kaydı', OGG: 'bir ses kaydı', FLAC: 'bir ses kaydı',
+      MP4_VIDEO: 'bir video', APK: 'bir uygulama kurulum dosyası (APK)', BELGE: 'bir belge (Word, Excel ya da benzeri)',
+      ZIP: 'başka bir uygulamanın ZIP arşivi', MXL: 'bir MusicXML nota dosyası', MUSICXML: 'bir MusicXML nota dosyası',
+      XML: 'bir web sayfası ya da XML dosyası', JSON: 'bir metin dosyası', METIN: 'bir metin dosyası',
+    } as Record<string, string>,
+    turBilinmiyor: 'tanınmayan bir dosya',
+    oneriEserHazirla: 'Notayı eklemek için Android uygulamasındaki Eser hazırla\'yı kullan.',
+    oneriPaket: 'Gruptaki, adı .notauyumu ile biten dosyayı seç.',
+    yanlisTur: (tur: string) => {
+      const ad = M.ice.turler[tur] ?? M.ice.turBilinmiyor
+      const sayfa = tur === 'PDF' || tur === 'PNG' || tur === 'JPEG' || tur === 'HEIC' || tur === 'GIF' || tur === 'WEBP'
+      return `Bu bir Koro Paketi değil, ${ad}. ${sayfa ? M.ice.oneriEserHazirla : M.ice.oneriPaket}`
+    },
+    kodlar: {
+      BOS_DOSYA: 'Bu dosya boş (0 bayt), büyük ihtimalle tam inmemiş. Yeniden indirip tekrar dene.',
+      COK_BUYUK: 'Bu dosya çok büyük; burada en çok 500 MB açılır. Doğru dosyayı seçtiğine bak.',
+      ZIP_BOZUK: 'Paket bozuk, açılamıyor. Paketi gönderen kişiden yeniden göndermesini iste.',
+      ZIP_KESIK: 'Paket açılamadı. Dosya eksik inmiş olabilir; WhatsApp\'tan yeniden indir, sonra yeniden aç.',
+      ZIP_YOL_ASIMI: 'Bu paket güvenli olmadığı için açılmadı: içindeki dosyalar klasör dışına yazılmak istiyor. Paketi gönderen kişiye haber ver.',
+      ZIP_BOMBASI: 'Bu paket açılınca yüzlerce kat büyüyor; güvenli olmadığı için açılmadı. Paketi gönderen kişiye haber ver.',
+      ZIP_COK_DOSYA: 'Bu arşivde binlerce dosya var, Koro Paketine benzemiyor. Gruptaki, adı .notauyumu ile biten dosyayı seç.',
+      PAKET_DEGIL: 'Bu bir Koro Paketi değil, başka bir uygulamanın ZIP arşivi. Gruptaki, adı .notauyumu ile biten dosyayı seç.',
+      MANIFEST_BOZUK: 'Paketin bilgi dosyası bozuk, paket açılamıyor. Paketi gönderen kişiden yeniden göndermesini iste.',
+      SURUM_YENI: 'Bu paket Nota Uyumu\'nun daha yeni bir sürümüyle hazırlanmış. Sayfayı yenile, sonra paketi yeniden aç.',
+      PAKETTE_ESER_YOK: 'Bu pakette söylenebilecek eser yok. Paketi gönderen kişiden doğru paketi istemeyi dene.',
+      NOTA_BOZUK: 'Paketteki nota okunamadı, paket açılmadı. Paketi gönderen kişiden yeniden göndermesini iste.',
+      SES_BOZUK: 'Paketteki ses kaydı çözülemedi. Paketi gönderen kişiden yeniden göndermesini iste.',
+      DEPOLAMA_DOLU: 'Telefonda yer kalmadı. Kullanmadığın eserleri sil, sonra paketi yeniden aç.',
+      OKUNAMADI: 'Dosya okunamadı. Dosyayı yeniden indirip tekrar dene.',
+      BEKLENMEYEN: 'Dosya açılırken beklenmeyen bir sorun çıktı; sayfa çalışmaya devam ediyor. Kitaplığın altındaki sorun bildir bağlantısıyla ayrıntıları gönderebilirsin.',
+    } as Record<string, string>,
+    ayrintilar: 'Ayrıntılar',
+  },
   eser: {
     bulunamadi: 'Eser bu cihazda yok. Paketi yeniden aç.',
     geri: 'Eserlere dön',

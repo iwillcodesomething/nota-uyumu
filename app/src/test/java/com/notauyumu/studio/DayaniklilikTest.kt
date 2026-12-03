@@ -79,6 +79,10 @@ class DayaniklilikTest {
         return PaketZip.toBytes(PaketManifest("Deneme Paketi", listOf(e)), mapOf("eserler/1/nota.json" to ScoreCodec.encode(score).encodeToByteArray()))
     }
 
+    /** EK2 E1: "Dosya aç"ta yanlış türdeki dosyanın iletisi (ne seçildi, ne bekleniyor, ne yapmalı). */
+    private fun ret(t: com.notauyumu.core.ice.DosyaTuru) = com.notauyumu.studio.data.IceMesajlari.metin(app,
+        com.notauyumu.core.ice.IceHata(com.notauyumu.core.ice.IceHataKodu.YANLIS_TUR, t), com.notauyumu.core.ice.Amac.NOTA)
+
     private fun dosya(ad: String, b: ByteArray): Uri = Uri.fromFile(File(app.cacheDir, ad).apply { writeBytes(b) })
 
     /** İçe aktarma sonucu: ileti gelir, ekran kitaplıkta kalır, kitaplık değişmez. */
@@ -156,12 +160,12 @@ class DayaniklilikTest {
     // 3. Desteklenmeyen dosya
     @Test fun s3_desteklenmeyenDosya() {
         val vm = AppViewModel(app)
-        reddedilir(vm, dosya("sarki.mp3", byteArrayOf(0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0) + ByteArray(4000) { (it * 7).toByte() }), s(R.string.desteklenmeyen_dosya))
+        reddedilir(vm, dosya("sarki.mp3", byteArrayOf(0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0) + ByteArray(4000) { (it * 7).toByte() }), ret(com.notauyumu.core.ice.DosyaTuru.MP3))
         // Belge (zip, ama ne Koro Paketi ne .mxl)
         val belge = java.io.ByteArrayOutputStream().also { o ->
             java.util.zip.ZipOutputStream(o).use { z -> z.putNextEntry(java.util.zip.ZipEntry("word/document.xml")); z.write("<w/>".toByteArray()); z.closeEntry() }
         }.toByteArray()
-        reddedilir(vm, dosya("belge.docx", belge), s(R.string.desteklenmeyen_dosya))
+        reddedilir(vm, dosya("belge.docx", belge), ret(com.notauyumu.core.ice.DosyaTuru.BELGE))
         ayakta(vm)
     }
 

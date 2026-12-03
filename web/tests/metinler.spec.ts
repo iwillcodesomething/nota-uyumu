@@ -42,7 +42,7 @@ const KURALLAR: Array<[string, RegExp]> = [
   ['etiket + iki nokta ikilemesi ("Gizlilik: ...")', /^(Gizlilik|Not|Uyarı|İpucu|Bilgi):/],
 ]
 // Büyük harfli etiket: 3+ harflik tamamı büyük kelime (kısaltmalar hariç)
-const KISALTMALAR = new Set(['GNU', 'AGPL', 'MB', 'PDF', 'WAV', 'MIDI'])
+const KISALTMALAR = new Set(['GNU', 'AGPL', 'MB', 'PDF', 'WAV', 'MIDI', 'ZIP', 'APK', 'XML'])
 
 test('arayüz metinleri TASARIM.md §3 kurallarına uyar', () => {
   const ihlaller: string[] = []

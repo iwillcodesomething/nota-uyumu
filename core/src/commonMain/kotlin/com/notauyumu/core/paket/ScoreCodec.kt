@@ -4,8 +4,10 @@ import com.notauyumu.core.Measure
 import com.notauyumu.core.Note
 import com.notauyumu.core.Score
 import com.notauyumu.core.VoiceLine
+import com.notauyumu.core.ice.IceHataKodu
 
-class PaketException(message: String) : Exception(message)
+/** Paket ya da nota okuma hatası. [kod]: güvenli içe aktarma katmanının ret kodu (EK2 E1); null ise bağlama göre seçilir. */
+class PaketException(message: String, val kod: com.notauyumu.core.ice.IceHataKodu? = null) : Exception(message)
 
 /**
  * Uygulamanın nota JSON biçimi ("nota.json", sürüm 1). Ayrıntı: docs/PAKET-BICIMI.md.
@@ -48,10 +50,15 @@ object ScoreCodec {
         },
     )
 
-    fun decode(text: String): Score {
+    /** Bozuk girdide yalnız [PaketException] (kod NOTA_BOZUK) fırlatır; tür dönüşümü ve JSON hataları sızmaz (EK2 E1). */
+    fun decode(text: String): Score = try {
         @Suppress("UNCHECKED_CAST")
-        val o = Json.parse(text) as? Map<String, Any?> ?: throw PaketException("Nota dosyası okunamadı.")
-        return fromMap(o)
+        val o = Json.parse(text) as? Map<String, Any?> ?: throw PaketException("Nota dosyası okunamadı.", IceHataKodu.NOTA_BOZUK)
+        fromMap(o)
+    } catch (e: PaketException) {
+        if (e.kod != null) throw e else throw PaketException(e.message ?: "Nota dosyası okunamadı.", IceHataKodu.NOTA_BOZUK)
+    } catch (e: Exception) {
+        throw PaketException("Nota dosyası okunamadı (${e::class.simpleName}).", IceHataKodu.NOTA_BOZUK)
     }
 
     @Suppress("UNCHECKED_CAST")

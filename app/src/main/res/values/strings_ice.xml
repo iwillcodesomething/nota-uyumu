@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EK2 E1: güvenli içe aktarma ret iletileri. Her ret kodunun (core/ice/IceHata.kt) bir metni var; IceMesajlariTest denetler.
+     Kural: ne seçildi, ne bekleniyor, ne yapmalı. Teknik ayrıntı yalnız "Ayrıntılar" penceresinde. -->
+<resources>
+    <!-- YANLIS_TUR: "Bu {beklenen} değil, {bulunan}. {öneri}" -->
+    <string name="ice_yanlis_tur">Bu %1$s değil, %2$s. %3$s</string>
+
+    <string name="ice_beklenen_paket">bir Koro Paketi</string>
+    <string name="ice_beklenen_nota">bir Koro Paketi ya da nota dosyası</string>
+    <string name="ice_beklenen_sayfa">bir nota PDF\'i ya da nota fotoğrafı</string>
+    <string name="ice_beklenen_ses">bir ses kaydı</string>
+
+    <string name="ice_tur_pdf">bir PDF dosyası</string>
+    <string name="ice_tur_gorsel">bir fotoğraf</string>
+    <string name="ice_tur_ses">bir ses kaydı</string>
+    <string name="ice_tur_video">bir video</string>
+    <string name="ice_tur_apk">bir uygulama kurulum dosyası (APK)</string>
+    <string name="ice_tur_belge">bir belge (Word, Excel ya da benzeri)</string>
+    <string name="ice_tur_zip">başka bir uygulamanın ZIP arşivi</string>
+    <string name="ice_tur_musicxml">bir MusicXML nota dosyası</string>
+    <string name="ice_tur_paket">bir Koro Paketi</string>
+    <string name="ice_tur_xml">bir web sayfası ya da XML dosyası</string>
+    <string name="ice_tur_metin">bir metin dosyası</string>
+    <string name="ice_tur_bilinmiyor">tanınmayan bir dosya</string>
+
+    <string name="ice_oneri_eser_hazirla">Notayı eklemek için Eser hazırla\'yı kullan.</string>
+    <string name="ice_oneri_kayit">Kaydı eklemek için eserin sayfasındaki Kayıt seç\'i kullan.</string>
+    <string name="ice_oneri_paket">Gruptaki, adı .notauyumu ile biten dosyayı seç.</string>
+    <string name="ice_oneri_nota_ac">Koro Paketini ya da MusicXML dosyasını kitaplıktaki Dosya aç ile ekle.</string>
+    <string name="ice_oneri_ses_sec">MP3, M4A, WAV, OGG ya da FLAC biçiminde, telefonun ses kaydedicisiyle alınmış bir kayıt seç.</string>
+    <string name="ice_oneri_sayfa_sec">Notanın PDF\'ini ya da fotoğrafını seç.</string>
+
+    <string name="ice_bos_dosya">Bu dosya boş (0 bayt), büyük ihtimalle tam inmemiş. Yeniden indirip tekrar dene.</string>
+    <string name="ice_cok_buyuk">Bu dosya çok büyük; burada en çok %1$d MB açılır. Doğru dosyayı seçtiğine bak.</string>
+    <string name="ice_zip_bozuk">Paket bozuk, açılamıyor. Paketi gönderen kişiden yeniden göndermesini iste.</string>
+    <string name="ice_zip_yol_asimi">Bu paket güvenli olmadığı için açılmadı: içindeki dosyalar uygulamanın klasörü dışına yazılmak istiyor. Paketi gönderen kişiye haber ver.</string>
+    <string name="ice_zip_bombasi">Bu paket açılınca yüzlerce kat büyüyor; güvenli olmadığı için açılmadı. Paketi gönderen kişiye haber ver.</string>
+    <string name="ice_zip_cok_dosya">Bu arşivde binlerce dosya var, Koro Paketine benzemiyor. Gruptaki, adı .notauyumu ile biten dosyayı seç.</string>
+    <string name="ice_paket_degil">Bu bir Koro Paketi değil, başka bir uygulamanın ZIP arşivi. Gruptaki, adı .notauyumu ile biten dosyayı seç.</string>
+    <string name="ice_manifest_bozuk">Paketin bilgi dosyası bozuk, paket açılamıyor. Paketi gönderen kişiden yeniden göndermesini iste.</string>
+    <string name="ice_surum_yeni">Bu paket Nota Uyumu\'nun daha yeni bir sürümüyle hazırlanmış. Uygulamayı güncelle, sonra paketi yeniden aç.</string>
+    <string name="ice_pakette_eser_yok">Bu pakette söylenebilecek eser yok. Paketi gönderen kişiden doğru paketi istemeyi dene.</string>
+    <string name="ice_nota_bozuk_paket">Paketteki nota okunamadı, paket açılmadı. Paketi gönderen kişiden yeniden göndermesini iste.</string>
+    <string name="ice_nota_bozuk_musicxml">Bu MusicXML dosyası okunamadı. Notayı MuseScore\'da açıp yeniden MusicXML olarak dışa aktar.</string>
+    <string name="ice_ses_bozuk">Bu ses kaydı çözülemedi. Başka bir kayıt seç ya da kaydı MP3 veya M4A olarak yeniden kaydet.</string>
+    <string name="ice_beklenmeyen">Dosya açılırken beklenmeyen bir sorun çıktı; uygulama çalışmaya devam ediyor. Ayarlar\'daki Sorun bildir ile ayrıntıları gönderebilirsin.</string>
+
+    <string name="ice_ayrintilar">Ayrıntılar</string>
+    <string name="ice_ayrinti_baslik">Teknik ayrıntılar</string>
+    <string name="ice_ayrinti_kod">Kod: %1$s</string>
+    <string name="ice_ayrinti_tur">Dosyanın içeriği: %1$s</string>
+</resources>

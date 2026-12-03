@@ -72,15 +72,21 @@ object Json {
         return v
     }
 
+    /** İç içe dizi/nesne sınırı: derin girdi yığını taşırmasın (EK2 E1; uygulamanın dosyalarında derinlik 6'yı geçmez). */
+    const val EN_FAZLA_DERINLIK = 64
+
     private class Parser(val s: String) {
         var i = 0
+        var derinlik = 0
         fun fail(msg: String): Nothing = throw IllegalArgumentException("Geçersiz JSON ($msg, konum $i)")
         fun ws() { while (i < s.length && s[i].isWhitespace()) i++ }
         fun value(): Any? {
             if (i >= s.length) fail("beklenmeyen son")
             return when (val c = s[i]) {
-                '{' -> obj()
-                '[' -> arr()
+                '{', '[' -> {
+                    if (++derinlik > EN_FAZLA_DERINLIK) fail("çok derin iç içe yapı")
+                    (if (c == '{') obj() else arr()).also { derinlik-- }
+                }
                 '"' -> string()
                 't' -> lit("true", true)
                 'f' -> lit("false", false)
@@ -109,7 +115,7 @@ object Json {
                             '"' -> sb.append('"'); '\\' -> sb.append('\\'); '/' -> sb.append('/')
                             'b' -> sb.append('\b'); 'f' -> sb.append('\u000C'); 'n' -> sb.append('\n')
                             'r' -> sb.append('\r'); 't' -> sb.append('\t')
-                            'u' -> { if (i + 4 > s.length) fail("\\u"); sb.append(s.substring(i, i + 4).toInt(16).toChar()); i += 4 }
+                            'u' -> { if (i + 4 > s.length) fail("\\u"); sb.append((s.substring(i, i + 4).toIntOrNull(16) ?: fail("\\u")).toChar()); i += 4 }
                             else -> fail("kaçış \\$e")
                         }
                     }
