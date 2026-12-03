@@ -223,3 +223,16 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izni ve doğrudan "muaf tut" penceresi kullanılmaz.
 - **Gerekçe:** Play politikası bu izni yalnız belirli uygulama türlerine tanır; Dinle/Söyle önplan servisiyle, nota
   okuma WorkManager ve önplan bildirimiyle zaten korunur. Karar yalnız kullanıcının elinde kalır.
+
+## K-041 — SwiftF0 çekirdeğe saf Kotlin olarak girer, ONNX Runtime'la değil (X2.3 ajanı, 03.12.2026)
+
+- **Karar:** SwiftF0 0.3.0 (MIT) perde çıkarıcısı `core/commonMain`'de saf Kotlin (`SwiftF0.kt`); ağırlıklar ONNX modelinden
+  `scripts/swiftf0_disa_aktar.py` ile Kotlin kaynağına çıkarılır. Android ve web aynı kodu çalıştırır; web'e ONNX Runtime
+  Web (WASM) eklenmez, Android'de ONNX oturumu açılmaz. Özgün model yalnız jvmTest'te altın karşılaştırma için durur.
+- **Hesap yolu:** DFT, modeldeki gibi iki aşamalı float32 matris çarpımıyla yapılır. Float64 FFT matematikçe aynı ama
+  yalın tonlarda log tayf tabanını değiştirip perdeyi 1,8 cent, güveni 0,048 kaydırıyordu (altın ölçüt ±1 cent / ±0,01).
+- **Ölçüm (altın test, 16 sentetik giriş, 4313 kare, 3790 sesli):** en büyük |Δperde| 0,244 cent, |Δgüven| 0,0049; sesli
+  kararı farklı kare 0. Süre, 10 sn ses: JVM 583 ms (RTF 0,058; ONNX Runtime 44 ms), Node.js 2016 ms (RTF 0,20).
+  Android süresi ve bellek zincire bağlanınca ölçülür (K-037).
+- **Gerekçe:** web'de ve Android'de tek kod; 135 KB'lık model için ONNX Runtime Web'in MB'larca WASM'ı gerekmez; ağırlıklar
+  APK'da (~145 KB sıkıştırılmış) ve web paketinde gelir, indirme yok (R-1).

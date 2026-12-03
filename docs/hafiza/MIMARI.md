@@ -18,6 +18,20 @@
 - **Hafıza:** `docs/hafiza/` (bu klasör); durum `PROGRESS.md`.
 
 
+### SwiftF0 perde çıkarıcısı (EK3 X2.3, K-041; zincire henüz bağlı değil)
+
+| Parça | Yer |
+|---|---|
+| Ağ ve ön/son işlem (saf Kotlin, JVM ve JS aynı kod) | `core/src/commonMain/.../SwiftF0.kt`: `SwiftF0.detect(ses, sr, fmin, fmax)` → `SwiftF0Sonuc` (zaman, Hz, güven ≥ 0,5 sesli, düzey dB; kare 16 ms), `SwiftF0.akis()` → `SwiftF0Akis.besle/bitir` |
+| Ağırlıklar | `SwiftF0Agirliklar.kt`, üretilir: `python3 -I scripts/swiftf0_disa_aktar.py [--kontrol]` (grafik yapısını denetler; 118 KB ikili, base64 Kotlin dizgileri). Kaynak dosyası yükleme yolu yok: APK'ya dex içinde, web paketine Kotlin/JS çıktısı içinde girer |
+| Yeniden örnekleme | `core/.../dsp/YenidenOrnekleyici.kt` (Kaiser sinc, akışlı, gecikmesi dengelenmiş; toplu = akış) |
+| Özgün model (yalnız test) | `core/src/jvmTest/resources/swiftf0/model.onnx` (MIT, değiştirilmeden) |
+| Testler | `SwiftF0AltinTest` (jvmTest: ONNX Runtime ile ±1 cent / ±0,01 güven; süre), `SwiftF0Test` (commonTest: JVM + JS duman, akış = toplu, süre) |
+
+Hesap yolu ONNX'i izler: DFT, modeldeki gibi iki aşamalı float32 matris çarpımıyla yapılır (float64 FFT yalın tonlarda
+log tabanını değiştirip perdeyi 2 cent'e kadar kaydırıyordu). Akış gecikmesi 176 ms (kare zaman damgasından; 10 kare ileri
+bakış + karenin kendi atlaması), üstüne besleme bloğu. Her `besle` son 11 + yeni + 10 kare üzerinde ağı yeniden çalıştırır.
+
 ### Kayıt silme ve geri alma (EK3 X1)
 
 - **Android, parti kayıtları** (`data/Library.kt`, `ui/KayitSilme.kt`, `AppViewModel.partiKaydiniSil` /
