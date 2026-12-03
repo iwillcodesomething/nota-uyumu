@@ -210,12 +210,14 @@ class DayaniklilikTest {
         vm.startSession(Mode.LISTEN)
         bekle("dinleme başlar") { vm.screen == Screen.Practice }
         app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-        bekle("çalma durur") { vm.screen == Screen.Piece }
-        assertEquals(s(R.string.kesinti_kulaklik), vm.message)
-        assertNull(vm.motor)
+        // EK2 E4: Dinle kulaklık çıkınca hoparlöre geçmeden DURAKLAR (bitmez); bildirimden/kilit ekranından sürdürülür
+        bekle("çalma duraklar") { vm.motor?.duraklatildi == true }
+        assertEquals(Screen.Practice, vm.screen)
+        assertNull(vm.message)
+        vm.stopSession(abandon = true)
         // Yeniden başlatılabilir
         vm.startSession(Mode.LISTEN)
-        bekle("yeniden başlar") { vm.screen == Screen.Practice }
+        bekle("yeniden başlar") { vm.screen == Screen.Practice && vm.motor?.duraklatildi == false }
         vm.stopSession(abandon = true)
     }
 
@@ -229,8 +231,11 @@ class DayaniklilikTest {
         val istek = shadowOf(am).lastAudioFocusRequest
         assertNotNull("oturum ses odağı ister", istek)
         istek.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
-        bekle("çalışma durur") { vm.screen == Screen.Piece }
-        assertEquals(s(R.string.kesinti_arama), vm.message)
+        // EK2 E4: arama gelince Dinle DURAKLAR (bitmez); Söyle eskisi gibi puansız biter (kesintiAyrintilari, web 7. test)
+        bekle("çalma duraklar") { vm.motor?.duraklatildi == true }
+        assertEquals(Screen.Practice, vm.screen)
+        assertNull(vm.message)
+        vm.stopSession(abandon = true)
         am.mode = AudioManager.MODE_NORMAL
     }
 
