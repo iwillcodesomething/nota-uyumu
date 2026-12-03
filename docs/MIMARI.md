@@ -78,7 +78,7 @@ ve geçici klasörde dosya kalmaz, geçerli paket ardından açılır.
 | Kimlik | Önce | Sonra |
 |---|---|---|
 | M-E1.1 | Android "Dosya aç"ta 42 girdinin 2'si çöküyordu; çekirdekte 3 girdi istisna sızdırıyordu | JVM 40/40, Android (Robolectric) 42/42 + 6 tuhaf Intent (Intent okuması ve içe aktarma), web 29/29 + 1 GB: çökme 0. Emülatörde VIEW/SEND: `IceIntentTest`, CI |
-| M-E1.2 | ölçülmedi | yerelde 300 girdi: çökme 0, asılı 0, en uzun 43 ms; 10.000 girdi ölçüm kuyruğunda (#15) |
+| M-E1.2 | ölçülmedi | 10.000 girdi (kuyruk #15, tohum 20261203): çökme 0, asılı 0, yarım veri 0; 53 kabul, 9947 kodlu ret; en uzun girdi 40 ms, toplam 9,9 sn |
 | M-E1.3 | 1 (ikinci eseri bozuk paket) | 0 (üç platformda klasör ve kitaplık karşılaştırması) |
 | M-E1.4 | genel ya da teknik iletiler, M4A/MP4 için yanlış tür | her kod × amaç × tür için Türkçe, eylem öneren ileti (`IceMesajlariTest`, `ice.spec.ts`) |
 | M-E1.5 | — | `PaketTest`, `OrnekPaketTest`, `MusicXmlParserTest`, `oynatici.spec.ts` (Koro Paketi testleri dahil) yeşil |
