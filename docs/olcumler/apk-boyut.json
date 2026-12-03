@@ -1,0 +1,6 @@
+{
+ "aciklama": "APK boyutu kaydı (K-035): sürüm → bayt. Sürümler arasında +10 MB'tan büyük artışta gerekce zorunlu (scripts/apk_boyut.py, uyum_kontrol apk). CI imzalı APK'nın boyutunu yazdırır; kayıt sürüm çıkarken elle eklenir.",
+ "kayitlar": [
+  {"surum": "3.0.0", "bayt": 133872415, "gerekce": null, "not": "v3.0.259 kaynağı (fe71d07), imzasız release, yerel derleme 03.12.2026; homr fp32 kodlayıcı 52,9 MB + kod çözücü 47,4 MB, ONNX Runtime arm64 + armeabi-v7a 31,6 MB"}
+ ]
+}

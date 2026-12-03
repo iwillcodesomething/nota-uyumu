@@ -29,6 +29,7 @@ import com.notauyumu.core.VoiceLine
 import com.notauyumu.studio.audio.PracticeEngine
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.data.PageLoader
+import com.notauyumu.studio.data.BellekIzci
 import com.notauyumu.studio.data.PieceEntry
 import com.notauyumu.studio.data.PracticePrefs
 import kotlinx.coroutines.Dispatchers
@@ -247,22 +248,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val ctx = getApplication<Application>()
-                val entry = withContext(Dispatchers.Default) {
+                // G7 §4.4: sayfalar sırası gelince yüklenir; düşük bellek uyarısında okuma durur, okunan sayfalar kaydedilir
+                val sonuc = withContext(Dispatchers.Default) {
                     val report = ilerleme()
                     uris.forEach { com.notauyumu.studio.data.IceGirisi.onDenetle(getApplication(), it, com.notauyumu.core.ice.Amac.ESER_SAYFASI) }
-                    val pages = if (kind == PageLoader.Kind.PDF) PageLoader.pdfPages(ctx, uris.first()) { report(it * 0.05f, m(R.string.asama_pdf_sayfalari)) }
-                    else uris.mapIndexed { i, u -> report(0.05f * i / uris.size, m(R.string.asama_fotograf_aciliyor, i + 1)); PageLoader.image(ctx, u) }
+                    report(0f, m(if (kind == PageLoader.Kind.PDF) R.string.asama_pdf_sayfalari else R.string.asama_fotograf_aciliyor, 1))
+                    val kaynak = if (kind == PageLoader.Kind.PDF) PageLoader.pdfKaynagi(ctx, uris.first()) else PageLoader.fotografKaynagi(ctx, uris)
                     val title = library.displayNameOf(uris.first())?.substringBeforeLast('.')?.takeIf { kind == PageLoader.Kind.PDF } ?: m(R.string.fotograftan_okunan_nota)
-                    val e = library.importScanned(title, pages) { f, label -> report(0.05f + f * 0.95f, label) }
+                    val r = kaynak.use { k ->
+                        BellekIzci(ctx).baslat().use { izci ->
+                            library.importScanned(title, k.sayi, k::sayfa, izci::durmali) { f, label -> report(f, label) }
+                        }
+                    }
                     // UYUM #186: PDF'in metin katmanındaki tempo işareti ("♩ = 112", "Andante"); taranmış PDF'te yoktur
-                    if (kind == PageLoader.Kind.PDF) pdfTempo(ctx, uris.first())?.let { t -> library.setBaseTempo(e.id, t.bpm); okunanTempo = t.bpm }
-                    e
+                    if (kind == PageLoader.Kind.PDF) pdfTempo(ctx, uris.first())?.let { t -> library.setBaseTempo(r.entry.id, t.bpm); okunanTempo = t.bpm }
+                    r
                 }
                 entries = library.entries()
                 importProgress = null
                 if (prepareStep != null) prepareStep = 2
-                openPiece(entry)
+                openPiece(sonuc.entry)
                 okunanTempo?.let { message = m(R.string.tempo_pdften_okundu, it.roundToInt()) }
+                if (sonuc.okunanSayfa < sonuc.toplamSayfa) message = m(R.string.bellek_azaldi_yarim, sonuc.okunanSayfa, sonuc.toplamSayfa)
+            } catch (e: com.notauyumu.core.omr.OmrPipeline.Durduruldu) {
+                message = m(R.string.bellek_azaldi_baslayamadi)
             } catch (e: Iptal) {
                 message = m(R.string.vazgecildi)
             } catch (e: com.notauyumu.studio.data.IceRetHatasi) {
@@ -994,41 +1003,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasBacking(id: String) = library.hasBacking(id)
 
-    // ---------------------------------------------------------------- ekran görüntüsü testleri
+    // ---------------------------------------------------------------- ekran görüntüsü ve davranış testleri
 
-    /** Sahte ölçümler: hedef notaları küçük sapmalarla söyleyen şarkıcı (bazı ölçülerde yarım ses yanlış). */
-    private fun ornekOlcumler(score: Score, line: VoiceLine, until: Double): List<PitchSample> {
-        val out = ArrayList<PitchSample>()
-        var t = 0.0
-        while (t < until) {
-            val n = line.notes.firstOrNull { t >= it.startSec && t < it.endSec }
-            val wrong = n != null && n.measureIndex in setOf(3, 6)
-            out += PitchSample(t, n?.let { it.midi + (if (wrong) 0.6 else 0.08 * kotlin.math.sin(t * 7)) })
-            t += 0.023
-        }
-        return out
-    }
-
-    /** Yalnız ekran görüntüsü testleri için: ses motoru olmadan örnek çalışma ekranı. */
-    internal fun ornekCalismaGoster(m: Mode) {
+    /**
+     * Yalnız testler için (G7 §4.1): ses motoru olmadan, verilen perde ölçümleriyle çalışma oturumu açar. Ölçümleri test
+     * üretir (gerçek zincir: OrnekSoyleyis → HedefliOlcer); uygulamada uydurma veri yoktur. [simdi] eser saniyesi:
+     * o ana kadarki ölçümler oturuma girer. Sonuç ekranı için ardından [stopSession] (abandon = false) çağrılır; puan,
+     * söyleme sonundakiyle aynı yoldan ([Scorer.evaluate]) hesaplanır.
+     */
+    @androidx.annotation.VisibleForTesting
+    internal fun olcumlerleOturumAc(m: Mode, olcumler: List<PitchSample>, simdi: Double) {
         val p = piece ?: return
         val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
-        val until = p.score.measures.last().endSec
-        val s = SessionView(p.score, line, 0.0, until, 2.0, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
-        val now = p.score.measures.getOrNull(2)?.startSec?.plus(1.2) ?: 4.0
-        ornekOlcumler(p.score, line, now).forEach { s.add(it) }
-        s.now = now
-        mode = m; session = s; screen = Screen.Practice
-    }
-
-    /** Yalnız ekran görüntüsü testleri için: örnek sonuç ekranı. */
-    internal fun ornekSonucGoster() {
-        val p = piece ?: return
-        val line = p.score.voices.firstOrNull { it.id == lineId } ?: return
-        val until = p.score.measures.last().endSec
-        report = Scorer.evaluate(line, p.score.measures, ornekOlcumler(p.score, line, until), ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
-        newRecord = true
-        screen = Screen.Result
+        stopEngine()
+        val s = SessionView(p.score, line, 0.0, p.score.measures.last().endSec, 2.0, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
+        olcumler.filter { it.timeSec <= simdi }.forEach { s.add(it) }
+        s.now = simdi
+        mode = m; report = null; newRecord = false; session = s; screen = Screen.Practice
     }
 
     fun onAppHidden() { if (screen == Screen.Practice) stopSession(abandon = true) }

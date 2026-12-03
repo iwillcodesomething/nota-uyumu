@@ -94,26 +94,28 @@ object StaffFinder {
         // Arka plan: kapanma benzeri — önce yerel en açık değer (max) ile mürekkebi sil, sonra ortala
         val bright = boxMax(img, radius / 3)
         val bg = boxMean(bright, radius)
-        val v0s = IntArray(w * h)
+        // G7 §4.4: ara değerler 0..255; bayt dizisi (Int dizisi 4 kat yer tutuyordu) ve sonuç aynı diziye yazılır
+        val v0s = ByteArray(w * h)
         val hist = IntArray(256)
         for (i in 0 until w * h) {
             val g = img.pixels[i].toInt() and 0xFF
             val b = maxOf(1, bg.pixels[i].toInt() and 0xFF)
             val v0 = minOf(255, g * 255 / b)
-            v0s[i] = v0; hist[v0]++
+            v0s[i] = v0.toByte(); hist[v0]++
         }
         // Kâğıt beyaz kalır, mürekkep koyulaşır (ince çizgiler kaybolmasın). Soluk fotoğraflarda (gri mürekkep,
         // bulanık çizgi) kazanç, en koyu %1'lik mürekkep siyaha yakın olacak kadar artırılır.
         var acc = 0L; var p1 = 0
         while (p1 < 255 && acc + hist[p1] < (w.toLong() * h) / 100) { acc += hist[p1]; p1++ }
         val gain = ((255.0 - 40) / maxOf(1, 255 - p1)).coerceIn(1.3, 3.0)
-        val out = ByteArray(w * h)
-        for (i in 0 until w * h) out[i] = (255 - ((255 - v0s[i]) * gain).toInt()).coerceIn(0, 255).toByte()
-        return GrayImage(w, h, out)
+        for (i in 0 until w * h) v0s[i] = (255 - ((255 - (v0s[i].toInt() and 0xFF)) * gain).toInt()).coerceIn(0, 255).toByte()
+        return GrayImage(w, h, v0s)
     }
 
     private fun boxMean(img: GrayImage, r: Int): GrayImage {
         val w = img.width; val h = img.height
+        // G7 §4.4: toplamlar 255·w·h'yi aşmaz; Int'e sığıyorsa Long yerine Int (1920 px sayfada 42 MB → 21 MB)
+        if (255L * w * h < Int.MAX_VALUE) return boxMeanInt(img, r)
         val integral = LongArray((w + 1) * (h + 1))
         for (y in 0 until h) { var row = 0L; for (x in 0 until w) { row += img[x, y]; integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + row } }
         val out = ByteArray(w * h)
@@ -123,6 +125,22 @@ object StaffFinder {
                 val x0 = maxOf(0, x - r); val x1 = minOf(w, x + r + 1)
                 val s = integral[y1 * (w + 1) + x1] - integral[y0 * (w + 1) + x1] - integral[y1 * (w + 1) + x0] + integral[y0 * (w + 1) + x0]
                 out[y * w + x] = (s / ((x1 - x0) * (y1 - y0))).toInt().toByte()
+            }
+        }
+        return GrayImage(w, h, out)
+    }
+
+    private fun boxMeanInt(img: GrayImage, r: Int): GrayImage {
+        val w = img.width; val h = img.height
+        val integral = IntArray((w + 1) * (h + 1))
+        for (y in 0 until h) { var row = 0; for (x in 0 until w) { row += img[x, y]; integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + row } }
+        val out = ByteArray(w * h)
+        for (y in 0 until h) {
+            val y0 = maxOf(0, y - r); val y1 = minOf(h, y + r + 1)
+            for (x in 0 until w) {
+                val x0 = maxOf(0, x - r); val x1 = minOf(w, x + r + 1)
+                val s = integral[y1 * (w + 1) + x1] - integral[y0 * (w + 1) + x1] - integral[y1 * (w + 1) + x0] + integral[y0 * (w + 1) + x0]
+                out[y * w + x] = (s / ((x1 - x0) * (y1 - y0))).toByte()
             }
         }
         return GrayImage(w, h, out)

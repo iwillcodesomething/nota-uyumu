@@ -471,8 +471,23 @@ def iddia():
                     hata("iddia", f"son.json'a bağlanmayan sayı {m.group(0)!r}: {f}:{i} (ölçüm değeri değilse satıra <!-- olcum-disi: neden --> ekle)")
 
 
+# ---------------------------------------------------------------- apk (K-035)
+def apk():
+    """APK boyutu bütçesi: sürümler arasında +10 MB'tan büyük artış gerekçe ister (docs/olcumler/apk-boyut.json)."""
+    if not os.path.exists(os.path.join(KOK, "docs/olcumler/apk-boyut.json")):
+        hata("apk", "docs/olcumler/apk-boyut.json yok (APK boyutu kaydı, K-035)")
+        return
+    sys.path.insert(0, os.path.join(KOK, "scripts"))
+    import apk_boyut
+    for h in apk_boyut.ihlaller(apk_boyut.kayitlar()):
+        hata("apk", h)
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts/test_apk_boyut.py")], capture_output=True, text=True)
+    if r.returncode != 0:
+        hata("apk", "APK boyutu kuralı testi başarısız (scripts/test_apk_boyut.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+
+
 KONTROLLER = {"telif": telif, "gizlilik": gizlilik, "maliyet": maliyet, "lisans": lisans, "metin": metin,
-              "erisilebilirlik": erisilebilirlik, "surec": surec, "iddia": iddia}
+              "erisilebilirlik": erisilebilirlik, "surec": surec, "iddia": iddia, "apk": apk}
 
 
 def main():

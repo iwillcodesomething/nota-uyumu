@@ -11,50 +11,110 @@ object OmrPipeline {
     /** [metin]: isteğe bağlı OCR; form metinlerini ("D.S. al Coda", "Fine", "To Coda") okumak için (Görev 3 A). */
     /** [soz]: isteğe bağlı hece OCR'ı; şarkı sözünü okur (G5 T11, DENEYSEL: uygulamada verilmez, K-019). */
     fun read(title: String, pages: List<GrayImage>, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null, baglariBirlestir: Boolean = true,
-             soz: SozOkuyucu.HeceOkuyucu? = null, progress: (Float, String) -> Unit = { _, _ -> }): Score {
-        val prepared = pages.mapIndexed { i, p ->
-            progress(0.02f + 0.08f * i / pages.size, "Sayfa ${i + 1} hazırlanıyor")
-            val page = StaffFinder.preparePage(p)
-            val staves = StaffFinder.find(page)
-            Triple(page, staves, StaffFinder.systems(page, staves))
-        }
-        val total = prepared.sumOf { it.second.size }
-        if (total == 0) throw ScoreFormatException("Sayfada porte bulunamadı. Notanın düz, net ve tamamı görünecek şekilde çekildiğinden emin olun.")
-        var done = 0
+             soz: SozOkuyucu.HeceOkuyucu? = null, progress: (Float, String) -> Unit = { _, _ -> }): Score =
+        oku(title, pages.size, { pages[it] }, reader, metin, baglariBirlestir, soz, progress = progress).score
+
+    /** [oku]'nun sonucu. [yarim]: düşük bellek uyarısıyla durduruldu; [score] yalnız ilk [okunanSayfa] sayfayı içerir. */
+    class Sonuc(val score: Score, val okunanSayfa: Int, val toplamSayfa: Int) {
+        val yarim: Boolean get() = okunanSayfa < toplamSayfa
+    }
+
+    /** Daha hiçbir sayfa okunamadan durdurulduysa (düşük bellek) fırlatılır. */
+    class Durduruldu : RuntimeException("durduruldu")
+
+    /**
+     * G7 §4.4: sayfa sayfa okuma. Her sayfa [sayfa] ile o an yüklenir, hazırlanır, portelerine bölünür ve okunur; sonra
+     * yalnız sıkıştırılmış hâli tutulur (form işaretleri ve söz için sonra bir kez açılır). Böylece bellekte aynı anda tek
+     * sayfa (ve ara tamponları) bulunur; önceden 24 sayfanın hem özgün hem hazırlanmış hâli birlikte duruyordu.
+     * [durdur] her sayfa sonunda sorulur (ör. sistemin düşük bellek uyarısı): true ise okuma durur, o ana kadarki
+     * sayfalarla eser kurulur ([Sonuc.yarim]).
+     */
+    fun oku(title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null,
+            baglariBirlestir: Boolean = true, soz: SozOkuyucu.HeceOkuyucu? = null, durdur: () -> Boolean = { false },
+            progress: (Float, String) -> Unit = { _, _ -> }): Sonuc {
         val t0 = System.nanoTime()
-        fun eta(): String {
-            if (done < 2) return ""
-            val left = (System.nanoTime() - t0) / 1e9 / done * (total - done)
+        var portelerBitti = 0
+        var okunanSayfa = 0
+        val systems = ArrayList<List<List<OmrSymbol>>>()
+        val layouts = ArrayList<List<StaffLayout>>()
+        // (sayfa sırası, sistem): sayfa görüntüsü sıkıştırılmış olarak [saklanan]da
+        val sistemYerleri = ArrayList<Pair<Int, List<Staff>>>()
+        val sayfaPorteleri = ArrayList<List<Staff>>() // her sistem için sayfasının bütün porteleri
+        val saklanan = ArrayList<SikiSayfa>()
+        fun ilerleme(pi: Int, icinde: Float) = 0.02f + 0.96f * (pi + icinde) / sayfaSayisi
+        fun eta(pi: Int): String {
+            if (pi < 1) return ""
+            val left = (System.nanoTime() - t0) / 1e9 / pi * (sayfaSayisi - pi)
             return when {
                 left < 60 -> ", yaklaşık ${(left / 10).toInt() * 10 + 10} sn kaldı"
                 else -> ", yaklaşık ${(left / 60 + 0.5).toInt()} dk kaldı"
             }
         }
-        val systems = ArrayList<List<List<OmrSymbol>>>()
-        val layouts = ArrayList<List<StaffLayout>>()
-        val sistemUstleri = ArrayList<Pair<GrayImage, List<Staff>>>()
-        prepared.forEachIndexed { pi, (page, staves, sys) ->
+        for (pi in 0 until sayfaSayisi) {
+            if (pi > 0 && durdur()) break
+            progress(ilerleme(pi, 0f), "Sayfa ${pi + 1} hazırlanıyor")
+            val page = StaffFinder.preparePage(sayfa(pi))
+            val staves = StaffFinder.find(page)
+            val sys = StaffFinder.systems(page, staves)
+            var k = 0
             for (system in sys) {
-                sistemUstleri += page to system
+                sistemYerleri += pi to system
+                sayfaPorteleri += staves
                 layouts += StaffFinder.layout(page, system)
                 systems += system.map { st ->
-                    progress(0.1f + 0.88f * done / total, "Sayfa ${pi + 1}: porte ${done + 1} / $total okunuyor${eta()}")
+                    progress(ilerleme(pi, 0.05f + 0.95f * k / maxOf(1, staves.size)), "Sayfa ${pi + 1} / $sayfaSayisi: porte ${k + 1} / ${staves.size} okunuyor${eta(pi)}")
                     val symbols = reader.read(StaffFinder.modelInput(page, staves, staves.indexOf(st)))
-                    done++
+                    k++; portelerBitti++
                     symbols
                 }
             }
+            saklanan += SikiSayfa.sikistir(page)
+            okunanSayfa = pi + 1
+        }
+        if (okunanSayfa == 0) throw Durduruldu()
+        if (portelerBitti == 0) throw ScoreFormatException("Sayfada porte bulunamadı. Notanın düz, net ve tamamı görünecek şekilde çekildiğinden emin olun.")
+        // Sıkıştırılmış sayfalar gerektikçe açılır; aynı anda yalnız bir tanesi bellekte
+        var acikNo = -1; var acik: GrayImage? = null
+        fun sayfaGoruntusu(no: Int): GrayImage { if (no != acikNo) { acik = null; acik = saklanan[no].ac(); acikNo = no }; return acik!! }
+        val sistemUstleri = object : AbstractList<Pair<GrayImage, List<Staff>>>() {
+            override val size get() = sistemYerleri.size
+            override fun get(index: Int) = sayfaGoruntusu(sistemYerleri[index].first) to sistemYerleri[index].second
         }
         val sistemOlculeri = ArrayList<Int>()
         var score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, sistemOlculeri = sistemOlculeri, baglariBirlestir = baglariBirlestir)
         if (soz != null && score0.lines.isNotEmpty() && sistemOlculeri.size == systems.size) {
-            val sozler = runCatching { sozleriOku(systems, sistemUstleri, prepared.flatMap { t -> t.third.map { t.second } }, sistemOlculeri, score0, soz) }.getOrNull()
+            val sozler = runCatching { sozleriOku(systems, sistemUstleri, sayfaPorteleri, sistemOlculeri, score0, soz) }.getOrNull()
             if (sozler != null) score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, baglariBirlestir = baglariBirlestir, sozler = sozler)
         }
         if (score0.lines.isEmpty()) throw ScoreFormatException("Notalar okunamadı. Daha net bir görüntü deneyin.")
         val score = runCatching { formIsaretleriEkle(score0, sistemUstleri, sistemOlculeri, metin) }.getOrDefault(score0)
+        acik = null
         progress(1f, "Hazır")
-        return score
+        return Sonuc(score, okunanSayfa, sayfaSayisi)
+    }
+
+    /** Hazırlanmış sayfanın kayıpsız sıkıştırılmış hâli (temizlenmiş nota sayfası çoğunlukla beyaz: ≈ 20 kat küçülür). */
+    class SikiSayfa(private val w: Int, private val h: Int, private val veri: ByteArray) {
+        val boyut: Int get() = veri.size
+        fun ac(): GrayImage {
+            val px = ByteArray(w * h)
+            val inf = java.util.zip.Inflater()
+            try { inf.setInput(veri); var n = 0; while (n < px.size && !inf.finished()) n += inf.inflate(px, n, px.size - n) } finally { inf.end() }
+            return GrayImage(w, h, px)
+        }
+
+        companion object {
+            fun sikistir(g: GrayImage): SikiSayfa {
+                val d = java.util.zip.Deflater(1)
+                try {
+                    d.setInput(g.pixels); d.finish()
+                    val out = java.io.ByteArrayOutputStream(g.pixels.size / 16)
+                    val buf = ByteArray(1 shl 16)
+                    while (!d.finished()) { val n = d.deflate(buf); out.write(buf, 0, n) }
+                    return SikiSayfa(g.width, g.height, out.toByteArray())
+                } finally { d.end() }
+            }
+        }
     }
 
     /** Her sistemin her portesi için hece eşlemesi (G5 T11). [sayfaPorteleri]: sistemin sayfasındaki bütün porteler. */

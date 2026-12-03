@@ -179,6 +179,8 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
 - **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).
 
+## K-034 — (K-035 ile kaldırıldı: APK küçültme durduruldu, modeller ve paketleme başlangıç hâlinde; deneme sonuçları `docs/olcumler/g7-nicemleme.json`)
+
 ## K-035 — APK küçültme durduruldu; modeller 32 bit kalır; APK boyutu yalnız izlenir (Ekrem, 03.12.2026)
 
 - **Karar:** APK küçültme çalışması durduruldu (gereksiz ve riskli). Ayrı "korist APK'sı" ya da ayrı derleme türü yok;
