@@ -171,8 +171,8 @@ object AgirIsler {
             val kaynak = if (pdf) PageLoader.pdfKaynagi(ctx, girdiler.first()) else PageLoader.fotografKaynagi(ctx, girdiler)
             val r = kaynak.use { k ->
                 BellekIzci(ctx).baslat().use { izci ->
-                    Library(ctx).importScanned(bilgi.getString("baslik"), k.sayi, k::sayfa, izci::durmali, { f, l -> ilerle(f, l) },
-                        sabitId = id, porteOkuyucu = onbellek::oku)
+                    Library(ctx).importScanned(bilgi.getString("baslik"), k.sayi, k::sayfa, izci::durmali,
+                        sabitId = id, porteOkuyucu = onbellek::oku, progress = { f, l -> ilerle(f, l) })
                 }
             }
             val tempo = if (pdf) pdfTempo(girdiler.first())?.also { Library(ctx).setBaseTempo(r.entry.id, it) } else null

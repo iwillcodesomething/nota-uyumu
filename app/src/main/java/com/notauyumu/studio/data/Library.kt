@@ -510,7 +510,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     /** PDF / fotoğraf: homr modeliyle telefonda okunur. [pages] sayfa görüntüleri. */
     fun importScanned(title: String, pages: List<GrayImage>, progress: (Float, String) -> Unit): PieceEntry =
-        importScanned(title, pages.size, { pages[it] }, { false }, progress).entry
+        importScanned(title, pages.size, { pages[it] }, { false }, progress = progress).entry
 
     /** [importScanned] sonucu: [okunanSayfa] < [toplamSayfa] ise okuma düşük bellek uyarısıyla durdu, eser ilk sayfalardan kuruldu. */
     class OkumaSonucu(val entry: PieceEntry, val okunanSayfa: Int, val toplamSayfa: Int)
@@ -521,11 +521,12 @@ class Library(private val context: Context, private val surec: String = SUREC) {
      * bellek): true ise o ana kadar okunan sayfalar eser olarak kaydedilir.
      */
     fun importScanned(
-        title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, durdur: () -> Boolean, progress: (Float, String) -> Unit,
+        title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, durdur: () -> Boolean,
         /** EK2 E4: ağır iş kimliği; verilirse eser bu kimlikle yazılır (iş yeniden koşsa da tek eser, idempotent). */
         sabitId: String? = null,
         /** EK2 E4: porte okumasının kontrol noktası (önceden okunan porte modelden geçmez). */
         porteOkuyucu: ((GrayImage, (GrayImage) -> List<com.notauyumu.core.omr.OmrSymbol>) -> List<com.notauyumu.core.omr.OmrSymbol>)? = null,
+        progress: (Float, String) -> Unit,
     ): OkumaSonucu {
         val (enc, dec) = homrModelFiles { f -> progress(f * 0.05f, context.getString(R.string.asama_nota_okuyucu_hazirlaniyor)) }
         val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
