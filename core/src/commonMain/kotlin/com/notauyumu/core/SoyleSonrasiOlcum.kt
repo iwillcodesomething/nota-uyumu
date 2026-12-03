@@ -1,0 +1,131 @@
+package com.notauyumu.core
+
+import com.notauyumu.core.siniflandirici.DiziKapisi
+import com.notauyumu.core.siniflandirici.KapiKurali
+import com.notauyumu.core.siniflandirici.LojistikKapi
+import com.notauyumu.core.siniflandirici.PencerePuanlari
+import com.notauyumu.core.siniflandirici.SesTuruSiniflandirici
+
+/**
+ * EK3 X2 (K-045): Söyle sonrası ölçümün ayarları. Ürün değeri [X2Ayar.URUN]; testler başka değerle kurar.
+ * [lojistik] null ise [LojistikKapi.VARSAYILAN].
+ */
+data class X2Ayarlari(
+    val perdeKaynagi: PerdeKaynagi,
+    val kapiAcik: Boolean,
+    val kapiKurali: KapiKurali,
+    val kapiEsik: Double,
+    val lojistik: LojistikKapi? = null,
+) {
+    /**
+     * Kaydedilen sesten yeniden ölçmek gerekir mi? Varsayılan ayarda (YIN, kapı kapalı) gerekmez: canlı ölçümler aynen
+     * kullanılır, davranış X2 öncesiyle aynıdır.
+     */
+    val yenidenOlcer: Boolean get() = kapiAcik || perdeKaynagi != PerdeKaynagi.YIN
+}
+
+/**
+ * EK3 X2 (K-045): Söyle sonrası ölçümün TEK ayar yeri (Android ve web aynı değeri okur). Ana oturum ölçüm sonucuna göre
+ * değiştirir: kapı ölçütleri tutarsa [KAPI_ACIK] = true, SwiftF0 tutarsa [PERDE_KAYNAGI] = SWIFTF0. Canlı gösterge bu
+ * ayardan etkilenmez.
+ */
+object X2Ayar {
+    val PERDE_KAYNAGI: PerdeKaynagi = PerdeKaynagi.YIN
+    const val KAPI_ACIK: Boolean = false
+    val KAPI_KURALI: KapiKurali = KapiKurali.DIZI
+    const val KAPI_ESIK: Double = 4.009
+
+    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK)
+}
+
+/**
+ * EK3 X2 (K-045): Söyle sonrası analiz zinciri, külliyat ölçümüyle (KulliyatX2Test / KulliyatPuanTest) aynı:
+ * [HedefliOlcer] (perde kaynağı [X2Ayarlari.perdeKaynagi], kapı açıksa [DiziKapisi]) → [OktavKarari] → [Scorer].
+ * Platformlar yalnız sesi, (kapı açıksa) sınıflandırıcıyı ve (varsa) oktav kanıtını verir: Android ağır işte
+ * (`SoyleTuru`, adımlar "x2" = [olc], "oktav" = [oktavla]; K-044 kontrol noktası), web `WebCore.Calisma.soyleSonrasiOlc`.
+ * Hedef notaya bakmaz (Y-1): kapının yabancı dediği ölçülmüş kare "değerlendirilemedi" olur (R-3).
+ */
+object SoyleSonrasiOlcum {
+    /** Öbür partilerin "dolu" sayılan harmonik sayısı (insan sesi; canlı akış ve külliyat ölçümüyle aynı). */
+    const val CALAN_HARMONIK = 6
+
+    class Sonuc(
+        /** Oktav kararından önceki ölçümler. */
+        val olcumler: List<PitchSample>,
+        /** Puanlanacak ölçümler (oktav kararı uygulanmış; kanıt yoksa [olcumler]). */
+        val kareler: List<PitchSample>,
+        val oktavSupheli: Int,
+        val oktavDuzeltilen: Int,
+    )
+
+    class OktavSonucu(val kareler: List<PitchSample>, val supheli: Int, val duzeltilen: Int)
+
+    /**
+     * Kaydın ([ses], [sr] Hz) kare kapısı; kapı kapalıysa ya da sınıflandırıcı yoksa (ağırlık yüklenemedi) null.
+     * [sw]: kayıt için önceden hesaplanmış SwiftF0 (verilmezse burada hesaplanır).
+     */
+    fun kapi(ses: FloatArray, sr: Int, siniflandirici: SesTuruSiniflandirici?, ayar: X2Ayarlari = X2Ayar.URUN, sw: SwiftF0Sonuc? = null): KareKapisi? {
+        if (!ayar.kapiAcik || siniflandirici == null) return null
+        return kapi(ses, sr, { x, r -> siniflandirici.pencerePuanlari(x, r, ayar.lojistik ?: LojistikKapi.VARSAYILAN) }, ayar, sw)
+    }
+
+    /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). */
+    fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null): KareKapisi =
+        DiziKapisi.olustur(puanlayici(ses, sr), sw ?: SwiftF0.detect(ses, sr), ayar.kapiKurali, ayar.kapiEsik)
+
+    /**
+     * Ölçüm adımı: kayıttan [HedefliOlcer] (ayardaki perde kaynağı ve kapıyla). [arkaPlan]: hedefli kararda arka plan
+     * sayılan notalar (canlı akıştaki gibi `AltParti.arkaPlanNotalari`). [baslangicSn]: ilk örneğin eser zamanı;
+     * [eserZamani] verilirse örnek sırası → eser zamanı ondan (çalma hızı %100 değilse).
+     * [puanlayici] verilirse [siniflandirici] yerine o kullanılır (test).
+     */
+    fun olc(
+        ses: FloatArray, sr: Int, parti: VoiceLine, arkaPlan: List<Note>, baslangicSn: Double = 0.0,
+        siniflandirici: SesTuruSiniflandirici? = null, ayar: X2Ayarlari = X2Ayar.URUN,
+        eserZamani: ((Double) -> Double)? = null,
+        puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null,
+        iz: ((PitchSample, HedefliYol) -> Unit)? = null,
+    ): List<PitchSample> {
+        val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
+        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek) SwiftF0.detect(ses, sr) else null
+        val kapi = when {
+            !kapiGerek -> null
+            puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw)
+            else -> kapi(ses, sr, siniflandirici, ayar, sw)
+        }
+        return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani, sw).olc(ses, iz)
+    }
+
+    /** [ZamanliSes] (canlı oturumun sesi, 16 bit, eser zamanı çapalı) için [olc]. */
+    fun olc(ses: ZamanliSes, parti: VoiceLine, arkaPlan: List<Note>, siniflandirici: SesTuruSiniflandirici? = null, ayar: X2Ayarlari = X2Ayar.URUN,
+            puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null): List<PitchSample> {
+        val s = ses.tumu()
+        val x = FloatArray(s.size) { s[it] / 32767f }
+        return olc(x, ses.sr, parti, arkaPlan, ses.baslangicSn, siniflandirici, ayar, eserZamani = ses::zaman, puanlayici = puanlayici)
+    }
+
+    /** Oktav adımı: [OktavKarari] ([kanit] yoksa ölçümler olduğu gibi). [obur]: hedef partinin dışındaki ses partileri. */
+    fun oktavla(olcumler: List<PitchSample>, parti: VoiceLine, obur: List<Note>, kanit: ((Double, Double) -> OktavKarari.NotaKaniti?)?): OktavSonucu {
+        if (kanit == null) return OktavSonucu(olcumler, 0, 0)
+        val k = OktavKarari(parti, obur, kanit)
+        val d = k.duzelt(olcumler)
+        return OktavSonucu(d, k.supheli, k.duzeltilen)
+    }
+
+    /** Bütün zincir (ölçüm + oktav); puan [puanla] ile. */
+    fun zincir(
+        ses: FloatArray, sr: Int, parti: VoiceLine, arkaPlan: List<Note>, obur: List<Note>, baslangicSn: Double = 0.0,
+        siniflandirici: SesTuruSiniflandirici? = null, ayar: X2Ayarlari = X2Ayar.URUN,
+        kanit: ((Double, Double) -> OktavKarari.NotaKaniti?)? = null,
+        eserZamani: ((Double) -> Double)? = null,
+        puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null,
+    ): Sonuc {
+        val o = olc(ses, sr, parti, arkaPlan, baslangicSn, siniflandirici, ayar, eserZamani, puanlayici)
+        val k = oktavla(o, parti, obur, kanit)
+        return Sonuc(o, k.kareler, k.supheli, k.duzeltilen)
+    }
+
+    /** Puan: ölçümler zamana göre sıralanıp [Scorer.evaluate]. */
+    fun puanla(parti: VoiceLine, olculer: List<Measure>, kareler: List<PitchSample>, ayarlar: ScoringSettings, bas: Double, bit: Double): PerformanceReport =
+        Scorer.evaluate(parti, olculer, kareler.sortedBy { it.timeSec }, ayarlar, bas, bit)
+}

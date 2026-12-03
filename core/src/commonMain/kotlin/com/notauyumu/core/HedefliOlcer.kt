@@ -138,12 +138,20 @@ class HedefliOlcer(
     private val kaynak: PerdeKaynagi = PerdeKaynagi.YIN,
     /** Hedefe bakmayan kare kapısı (null: kapı yok, eski davranış). */
     private val kapi: KareKapisi? = null,
+    /**
+     * EK3 X2 (Söyle sonrası ölçüm): giriş örnek sırası → eser zamanı (ör. [ZamanliSes.zaman]; çalma hızı %100 değilse ya
+     * da oturumda atlama varsa doğrusal değildir). null: eser zamanı = örnek / sr + [baslangicSn] (eski davranış). Kapı ve
+     * SwiftF0 her durumda kayıt zamanını (örnek / sr) kullanır.
+     */
+    private val eserZamani: ((Double) -> Double)? = null,
+    /** Önceden hesaplanmış SwiftF0 çıktısı (kapı da kullanıyorsa iki kez hesaplanmasın); null: gerekirse burada hesaplanır. */
+    private val swiftF0: SwiftF0Sonuc? = null,
 ) {
     /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
     fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
         val pt = PitchTracker(sr)
         val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
-        val sw = if (kaynak == PerdeKaynagi.SWIFTF0) SwiftF0.detect(ses, sr) else null
+        val sw = if (kaynak == PerdeKaynagi.SWIFTF0) swiftF0 ?: SwiftF0.detect(ses, sr) else null
         val out = ArrayList<PitchSample>()
         val blok = 512
         var i = 0
@@ -152,10 +160,13 @@ class HedefliOlcer(
             akis.ekle(b)
             val y = pt.push(b)
             for (j in 0 until y.size / 2) {
-                val t = (y[2 * j] - pt.windowSec * sr / 2) / sr + baslangicSn
-                val kor = if (sw == null) y[2 * j + 1].takeIf { !it.isNaN() } else swiftPerde(sw, t - baslangicSn)
+                val ornek = y[2 * j] - pt.windowSec * sr / 2
+                // eserZamani yokken hesap eskisiyle bit bit aynı (kayıt zamanı t − baslangicSn)
+                val t = eserZamani?.invoke(ornek) ?: (ornek / sr + baslangicSn)
+                val tk = if (eserZamani == null) t - baslangicSn else ornek / sr
+                val kor = if (sw == null) y[2 * j + 1].takeIf { !it.isNaN() } else swiftPerde(sw, tk)
                 val k0 = akis.karar(t, kor)
-                val kapandi = kapi != null && k0.midi != null && kapi.yabanci(t - baslangicSn)
+                val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
                 val k = if (kapandi) PitchSample(t, null, false) else k0
                 iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
                 out += k
