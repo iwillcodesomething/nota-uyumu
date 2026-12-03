@@ -41,6 +41,22 @@ class ZamanliSes(val sr: Int, private val enCokSn: Double = 900.0) {
         return lo
     }
 
+    /** EK2 E4 (ağır işin kontrol noktası): çapalar (örnek sırası, eser zamanı); [geriKur] ile aynı nesne kurulur. */
+    fun capalar(): Pair<IntArray, DoubleArray> = capaI.toIntArray() to capaT.toDoubleArray()
+
+    companion object {
+        /** EK2 E4: diske yazılmış ses ve çapalardan aynı [ZamanliSes] (bayt bayt aynı örnekler, aynı zaman eşlemesi). */
+        fun geriKur(sr: Int, ornekler: ShortArray, capaSira: IntArray, capaZaman: DoubleArray, enCokSn: Double = 900.0): ZamanliSes {
+            require(capaSira.size == capaZaman.size)
+            val z = ZamanliSes(sr, enCokSn)
+            z.buf = ornekler.copyOf(maxOf(ornekler.size, 1))
+            z.uzunluk = ornekler.size
+            capaSira.forEach { z.capaI += it }
+            capaZaman.forEach { z.capaT += it }
+            return z
+        }
+    }
+
     /** EK3 X0 (hata paketi): bütün oturum sesi (16 bit) ve ilk örneğin eser zamanı. */
     fun tumu(): ShortArray = buf.copyOf(uzunluk)
     val baslangicSn: Double get() = zaman(0.0)

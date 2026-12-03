@@ -33,9 +33,15 @@ object Bildirimler {
         })
     }
 
-    /** Bildirime dokununca uygulama açılır (yeni görev açmadan, var olanı öne getirir). */
-    fun uygulamayiAc(ctx: Context, istek: Int = 0): PendingIntent = PendingIntent.getActivity(
-        ctx, istek, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    /** "İş bitti" bildiriminden gelen niyetteki ağır iş kimliği (uygulama açılınca o işin sonucuna gidilir). */
+    const val EK_AGIR_IS = "com.notauyumu.studio.agir_is"
+
+    /**
+     * Bildirime dokununca uygulama açılır (yeni görev açmadan, var olanı öne getirir). [isId] verilirse niyet o ağır işin
+     * kimliğini taşır ([EK_AGIR_IS]).
+     */
+    fun uygulamayiAc(ctx: Context, istek: Int = 0, isId: String? = null): PendingIntent = PendingIntent.getActivity(
+        ctx, istek, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { isId?.let { putExtra(EK_AGIR_IS, it) } },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 }

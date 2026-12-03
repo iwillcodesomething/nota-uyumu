@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         gelenAdres(intent)?.let(vm::import)
+        // EK2 E4: "iş bitti" bildirimi: o işin sonucuna gidilir
+        runCatching { intent?.getStringExtra(com.notauyumu.studio.arkaplan.Bildirimler.EK_AGIR_IS) }.getOrNull()?.let(vm::agirIsSonucunaGit)
     }
 
     companion object {
