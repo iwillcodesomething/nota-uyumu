@@ -101,8 +101,13 @@ object KayittanAltParti {
      * Kayıttan çıkan notaları ([olaylar], eserin zamanında, perde notanın tonunda) portenin ritmine hizalar.
      * [sesli] (a, b): kayıtta o aralıkta ses var mı (0..1; null: bilinmiyor). Porte notasının süresince ses var ama
      * çıkan nota yoksa nota çıkarılamadı sayılır ([Durum.CIKARILAMADI]): portedeki nota konur, değerlendirilemez.
+     * [perdeBul] (a, b): kayıtta o aralığın ortasındaki baskın perde (null: bilinmiyor); çıkarıcının notası vibratoyla
+     * komşu yarım sese bölündüğünde perde buradan yeniden kestirilir ve bölünen parçalar birleşir.
      */
-    fun hizala(porte: List<Note>, measures: List<Measure>, olaylar: List<CikanNota>, sesli: ((Double, Double) -> Double)? = null): Oneri {
+    fun hizala(
+        porte: List<Note>, measures: List<Measure>, olaylar: List<CikanNota>, sesli: ((Double, Double) -> Double)? = null,
+        perdeBul: ((Double, Double) -> Int?)? = null,
+    ): Oneri {
         val p = porte.sortedBy { it.startSec }
         val iz = izgara(p, measures)
         if (iz.isEmpty()) return Oneri(emptyList(), p)
@@ -124,14 +129,23 @@ object KayittanAltParti {
         // 2. Perde: portenin o anki notasına göre oktav katlama (çıkarıcının oktav hatası; alt parti porteden oktavdan uzak değil)
         val perdeli = tek.map { e ->
             val r = porteAn(e.basSn) ?: porteAn((e.basSn + e.sonSn) / 2)
-            var m = e.midi
+            var m = perdeBul?.invoke(e.basSn, e.sonSn)?.takeIf { abs(it - e.midi) <= 2 } ?: e.midi
             if (r != null) { while (m - r.midi >= OKTAV_UST) m -= 12; while (r.midi - m > 12) m += 12 }
             e.copy(midi = m)
+        }
+        // 2b. Aynı perdede aralıksız süren parçalar (çıkarıcı uzun notayı böler) birleşir; ikinci parça portenin bir
+        // başlangıcına yakınsa yeniden söylenen notadır, ayrı kalır
+        val surekli = ArrayList<CikanNota>()
+        for (e in perdeli) {
+            val o = surekli.lastOrNull()
+            if (o != null && o.midi == e.midi && e.basSn - o.sonSn < BIRLESTIR_SN && p.none { abs(it.startSec - e.basSn) < CEKME_SN }) {
+                surekli[surekli.size - 1] = o.copy(sonSn = max(o.sonSn, e.sonSn), guc = max(o.guc, e.guc))
+            } else surekli += e
         }
         // 3. Başlangıçları ızgaraya çek; aynı noktaya düşenlerden ağır olan kalır
         class Aday(val e: CikanNota, val g: Izgara, val uzak: Double)
         val adaylar = LinkedHashMap<Long, Aday>()
-        for (e in perdeli) {
+        for (e in surekli) {
             val (g, d) = cek(e.basSn)
             val k = kotlin.math.round(g.t * 1000).toLong()
             val o = adaylar[k]
@@ -218,6 +232,7 @@ object KayittanAltParti {
     var RITIM_YEREL = 4.0
     var RITIM_GENEL = 1.0
     var RITIM_PERDE = 1.5
+    var RITIM_BITISIK_SN = 0.04
 
     /** Ritim eşlemesi: [puan] ve eşleşen başlangıçlar (kayıt zamanı → porte zamanı), artan. */
     data class RitimEsleme(val puan: Double, val capalar: List<Pair<Double, Double>>)
@@ -232,10 +247,16 @@ object KayittanAltParti {
     fun ritimEsle(porte: List<Note>, cikan: List<CikanNota>, yarimSes: Int, hiz0: Double): RitimEsleme {
         val pS = porte.map { it.startSec }.distinct().sorted()
         val pM = pS.map { t -> porte.filter { abs(it.startSec - t) < EPS }.map { it.midi }.toSet() }
-        val e = cikan.sortedBy { it.basSn }
+        // Aynı perdede aralıksız süren parçalar (çıkarıcı uzun notayı vibrato ya da nefesle böler) ritimde tek başlangıçtır;
+        // aynı perdede yeniden söylenen nota porte atlaması olarak ödenir
+        val e = ArrayList<CikanNota>()
+        for (x in cikan.sortedBy { it.basSn }) {
+            val o = e.lastOrNull()
+            if (o != null && o.midi == x.midi && x.basSn - o.sonSn < RITIM_BITISIK_SN) e[e.size - 1] = o.copy(sonSn = max(o.sonSn, x.sonSn)) else e += x
+        }
         val n = pS.size; val m = e.size
         if (n == 0 || m == 0 || hiz0 <= 0) return RitimEsleme(Double.NEGATIVE_INFINITY, emptyList())
-        val GI = 4; val GJ = 8
+        val GI = 4; val GJ = 12
         val skor = Array(n) { DoubleArray(m) { Double.NEGATIVE_INFINITY } }
         val oran = Array(n) { DoubleArray(m) }
         val geri = Array(n) { IntArray(m) { -1 } }

@@ -84,17 +84,28 @@ object KayittanAltPartiCikarma {
         val pmin = p.minOf { it.midi }; val pmax = p.maxOf { it.midi }
         val k0 = e.match.semitones
         val olaylar = cikarici.cikar(act, time, pmin - EN_COK_KAYMA - ARALIK_PAYI, pmax + EN_COK_KAYMA + ARALIK_PAYI + 1)
-        val tek = KayittanAltParti.tekSes(olaylar)
-        val hiz0 = ((al.recEnd - al.recStart) / (al.scoreEnd - al.scoreStart)).takeIf { it.isFinite() && it > 0.2 && it < 5 }
-            ?: run {
-                val sp = acikPorte.last().startSec - acikPorte.first().startSec
-                val sr = (tek.lastOrNull()?.basSn ?: 0.0) - (tek.firstOrNull()?.basSn ?: 0.0)
-                if (sp > 0 && sr > 0) sr / sp else 1.0
-            }
+        val zaman = DoubleArray(act.nFrames) { time(it) }
+        // Vibrato ya da kayan ses çıkarıcının notasını komşu yarım sese bölebilir: perde notanın ortasındaki baskın perdeden
+        val plo = (pmin - EN_COK_KAYMA - ARALIK_PAYI - BasicPitch.MIDI_OFFSET).coerceIn(0, BasicPitch.N_PITCH - 1)
+        val phi = (pmax + EN_COK_KAYMA + ARALIK_PAYI - BasicPitch.MIDI_OFFSET).coerceIn(plo, BasicPitch.N_PITCH - 1)
+        val tek = KayittanAltParti.tekSes(olaylar.map { o ->
+            val m = baskinPerde(act, zaman, o.basSn, o.sonSn, plo, phi)?.takeIf { abs(it - o.midi) <= 1 } ?: o.midi
+            o.copy(midi = m)
+        })
+        // Hız adayları: kroma eşlemesinin eğimi (alt parti porteden uzun süre ayrılınca yanılabilir) ve başlangıçların
+        // yayılımı; ritim puanı en yüksek olan seçilir
+        val sp = acikPorte.last().startSec - acikPorte.first().startSec
+        val sr = (tek.lastOrNull()?.basSn ?: 0.0) - (tek.firstOrNull()?.basSn ?: 0.0)
+        val hizlar = listOfNotNull(
+            ((al.recEnd - al.recStart) / (al.scoreEnd - al.scoreStart)).takeIf { it.isFinite() && it > 0.2 && it < 5 },
+            (sr / sp).takeIf { sp > 0 && sr > 0 && it.isFinite() && it > 0.2 && it < 5 },
+        ).ifEmpty { listOf(1.0) }
         // Ton adayları: −EN_COK_KAYMA..+EN_COK_KAYMA (kroma eşlemesinin bulduğu ton bunun dışındaysa alt parti uzun süre
         // porteden ayrı söylüyordur: ör. hep üçlü aşağıda; ton sayılmaz). Kaymasız ton küçük bir önsel üstünlük alır.
-        val ritim = (-EN_COK_KAYMA..EN_COK_KAYMA).map { k -> k to KayittanAltParti.ritimEsle(acikPorte, tek, k, hiz0) }
-            .maxByOrNull { (k, r) -> r.puan - KAYMA_CEZASI * abs(k) }!!
+        var hiz0 = hizlar[0]
+        val ritim = hizlar.flatMap { h -> (-EN_COK_KAYMA..EN_COK_KAYMA).map { k -> Triple(k, h, KayittanAltParti.ritimEsle(acikPorte, tek, k, h)) } }
+            .maxByOrNull { (k, _, r) -> r.puan - KAYMA_CEZASI * abs(k) }!!
+            .let { (k, h, r) -> hiz0 = h; k to r }
         val k = ritim.first
         val ritimli = ritim.second.capalar.size >= EN_AZ_CAPA
         tani?.invoke("ton=$k (kroma $k0) maliyet=%.3f hiz0=%.3f puan=%.1f capa=${ritim.second.capalar.size}/${acikPorte.size} cikan=${tek.size}".format(e.maliyet, hiz0, ritim.second.puan))
@@ -130,7 +141,6 @@ object KayittanAltPartiCikarma {
         }.filter { it.sonSn > it.basSn }
         // Kayıtta ses var mı (yazılı zaman aralığı → kayıt kareleri): partinin aralığındaki en güçlü etkinliğin ortalaması
         val ters = es.map { it.second to it.first }
-        val zaman = DoubleArray(act.nFrames) { time(it) }
         val lo = (pmin + k - ARALIK_PAYI - BasicPitch.MIDI_OFFSET).coerceIn(0, BasicPitch.N_PITCH - 1)
         val hi = (pmax + k + ARALIK_PAYI - BasicPitch.MIDI_OFFSET).coerceIn(lo, BasicPitch.N_PITCH - 1)
         val sesli = { a: Double, b: Double ->
@@ -141,8 +151,19 @@ object KayittanAltPartiCikarma {
             while (i0 < i1) { var mx = 0f; for (q in lo..hi) mx = max(mx, act.note[i0][q]); s += mx; n++; i0++ }
             if (n == 0) 0.0 else s / n
         }
-        val oneri = KayittanAltParti.hizala(p, ana.measures, eserde, sesli)
+        val perdeBul = { a: Double, b: Double -> baskinPerde(act, zaman, haritala(ters, aciga(a)), haritala(ters, aciga(b)), lo, hi)?.minus(k) }
+        val oneri = KayittanAltParti.hizala(p, ana.measures, eserde, sesli, perdeBul)
         return Sonuc(lineId, oneri, k, e.maliyet, olaylar.size, if (ritimli) es.size else 0, KayittanAltParti.yon(p, oneri.yeniNotalar))
+    }
+
+    /** Kayıtta [ra]..[rb] aralığının ortadaki yarısında etkinlik toplamı en büyük perde (MIDI, kaydın tonunda). */
+    private fun baskinPerde(act: BasicPitch.Activations, zaman: DoubleArray, ra: Double, rb: Double, lo: Int, hi: Int): Int? {
+        val c0 = ra + (rb - ra) * 0.25; val c1 = rb - (rb - ra) * 0.25
+        val i0 = zaman.binarySearch(c0).let { if (it < 0) -it - 1 else it }.coerceIn(0, act.nFrames - 1)
+        val i1 = zaman.binarySearch(c1).let { if (it < 0) -it - 1 else it }.coerceIn(i0 + 1, act.nFrames)
+        var en = -1; var enT = 0.0
+        for (q in lo..hi) { var t = 0.0; for (i in i0 until i1) t += act.note[i][q]; if (t > enT) { enT = t; en = q } }
+        return if (en < 0) null else en + BasicPitch.MIDI_OFFSET
     }
 
     /** İki eksende de artan çapalar. */
