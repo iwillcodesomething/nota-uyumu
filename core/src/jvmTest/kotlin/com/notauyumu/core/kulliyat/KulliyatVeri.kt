@@ -97,15 +97,34 @@ object KulliyatVeri {
     }
 
     /** [ses] ([sr] Hz) kaydı için kare kapısı; X2_KAPI yoksa null (eski davranış). */
-    fun kapi(ses: FloatArray, sr: Int): com.notauyumu.core.KareKapisi? = if (kapiAdi() == null) null else SiniflandiriciKapi.olustur(ses, sr)
+    fun kapi(ses: FloatArray, sr: Int): com.notauyumu.core.KareKapisi? {
+        if (kapiAdi() == null) return null
+        val kural = kapiKurali() ?: return SiniflandiriciKapi.olustur(ses, sr)
+        val p = SiniflandiriciKapi.siniflandirici.pencerePuanlari(ses, sr, SiniflandiriciKapi.lojistik)
+        val esik = System.getenv("X2_KAPI_ESIK")?.toDouble() ?: p.esik
+        return com.notauyumu.core.siniflandirici.DiziKapisi.olustur(p, com.notauyumu.core.SwiftF0.detect(ses, sr), kural, esik,
+            System.getenv("X2_KAPI_GUVEN_PAY")?.toDouble() ?: 1.0)
+    }
+
+    /** K-045 karar kuralı (X2_KAPI_KURAL: pencere | yarim | dizi | dizi_guven); yoksa prototipin pencere kuralı. */
+    fun kapiKurali(): com.notauyumu.core.siniflandirici.KapiKurali? = when (val k = System.getenv("X2_KAPI_KURAL")) {
+        null, "" -> null
+        "pencere" -> com.notauyumu.core.siniflandirici.KapiKurali.PENCERE
+        "yarim" -> com.notauyumu.core.siniflandirici.KapiKurali.YARIM_SANIYE
+        "dizi" -> com.notauyumu.core.siniflandirici.KapiKurali.DIZI
+        "dizi_guven" -> com.notauyumu.core.siniflandirici.KapiKurali.DIZI_GUVEN
+        else -> error("X2_KAPI_KURAL bilinmiyor: $k")
+    }
 
     fun sonucYaz(kok: File, kume: String, ad: String, veri: Map<String, Any?>) {
         val d = File(kok, "sonuc/$kume").apply { mkdirs() }
         val ek = (if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else "") + (if (kapiAdi() != null) "-kapi" else "") +
             (if (kapiAdi() != null && System.getenv("X2_KAPI_AGIRLIK") != null) "-yariegitim" else "") +
+            (if (kapiAdi() != null) System.getenv("X2_KAPI_KURAL")?.takeIf { it.isNotEmpty() }?.let { "-$it" } ?: "" else "") +
             (System.getenv("KULLIYAT_YARI")?.takeIf { it == "tek" || it == "cift" }?.let { "-yari$it" } ?: "")
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
-            ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi"))))
+            ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) +
+            ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi"))))
     }
 
     /** K-043: külliyat ölçümünün iş parçacığı sayısı (KULLIYAT_IS; varsayılan çekirdek sayısı). */

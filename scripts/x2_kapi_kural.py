@@ -105,7 +105,10 @@ def main():
         kor = np.concatenate([top[(r, g)] for g in ('temiz', 'konusma_5', 'tv_5', 'bagirma') if (r, g) in top])
         for olcut, e in (('temiz %95 kalır', np.percentile(top[(r, 'temiz')], 5)),
                          ('korist (hepsi) %95 kalır', np.percentile(kor, 5)),
-                         ('korist (hepsi) %97 kalır', np.percentile(kor, 3))):
+                         ('korist (hepsi) %97 kalır', np.percentile(kor, 3)),
+                         # M-X2.1 payı: her yabancı türün en çok %0,5 / %0,2 geçtiği en düşük eşik
+                         ('her yabancı ≤ %0,5 geçer', max(np.percentile(top[(r, g)], 99.5) for g in ('sus_konusma', 'sus_tv', 'sus_bagirma') if (r, g) in top and len(top[(r, g)]))),
+                         ('her yabancı ≤ %0,2 geçer', max(np.percentile(top[(r, g)], 99.8) for g in ('sus_konusma', 'sus_tv', 'sus_bagirma') if (r, g) in top and len(top[(r, g)])))):
             hucre = [f'%{100 * np.mean(top[(r, g)] >= e):.1f}' if (r, g) in top else '—' for g in gruplar]
             print(f'| {r} | {olcut} | {e:.3f} | ' + ' | '.join(hucre) + ' |')
 
