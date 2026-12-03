@@ -23,6 +23,8 @@ android {
             if (project.hasProperty("emulator")) abiFilters += "x86_64"
         }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // GOREV-7 B1: Lisanslar ekranındaki AGPL kaynak kodu bağlantısı bu sürümün git etiketine gider (CI KAYNAK_ETIKETI)
+        resValue("string", "kaynak_etiketi", System.getenv("KAYNAK_ETIKETI") ?: "main")
     }
 
     // İmza bilgileri ortam değişkenlerinden okunur (CI gizli anahtarları). Yoksa release imzasız üretilir.

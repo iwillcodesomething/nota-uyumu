@@ -48,11 +48,6 @@
     <string name="cozumle">Çözümle</string>
     <string name="ilerleme_etiketi">%1$s… %%%2$d</string>
     <string name="ilerleme_uzun_surer">Uzun kayıtta ve çok sayfalı notada birkaç dakika sürebilir. İnternet gerekmez.</string>
-    <string name="hakkinda">Hakkında</string>
-    <string name="hakkinda_metni">Sürüm %1$s\n\nNota Uyumu GNU AGPL-3.0 ile lisanslıdır. Kaynak kodu: https://github.com/iwillcodesomething/nota-uyumu\n\nNota okuma: homr, AGPL-3.0, https://github.com/liebharc/homr (model ağırlıkları DeepScoresV2, OpenScore Lieder, GrandStaff ve PDMX verileriyle eğitildi)\n\nBasic Pitch, Spotify AB (Apache License 2.0)\nhttps://github.com/spotify/basic-pitch\n\n</string>
-    <string name="hakkinda_onnx">\n\nONNX Runtime, Microsoft (MIT License)\n\n</string>
-    <string name="hakkinda_diger">\n\nAndroidX ve Jetpack Compose (Material Icons dahil), Google, Apache License 2.0\nKotlin standart kitaplığı ve kotlinx-coroutines, JetBrains, Apache License 2.0\n\nYazı tipi: Atkinson Hyperlegible Next, Braille Institute of America, SIL Open Font License 1.1\n\n</string>
-    <string name="hakkinda_okunamadi">Lisans metni okunamadı.</string>
     <string name="sorun_bildir">Sorun bildir</string>
     <string name="eser_hazirla">Eser hazırla</string>
     <string name="eser_hazirla_aciklama">Şef ya da hazırlayan kişi için. Sırayla PDF ya da fotoğraf seç, çalışma sesini seç, notaları kontrol et, Koro Paketi olarak gruba gönder. Koristler hazır hâlini açar.</string>
