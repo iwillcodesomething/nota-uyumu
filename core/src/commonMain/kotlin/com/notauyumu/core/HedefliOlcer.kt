@@ -109,6 +109,9 @@ class HedefliAkis(
     }
 }
 
+/** EK3 X2.3: kör perde kaynağı ([HedefliAkis.karar]'a giden "yin" değeri). Ölçümle karar verilene kadar varsayılan YIN. */
+enum class PerdeKaynagi { YIN, SWIFTF0 }
+
 /**
  * Bütün bir kaydı [HedefliAkis] ile ölçer (gerçek kayıt ölçümleri; uygulamanın akışıyla aynı sıra ve zaman eşlemesi:
  * YIN ölçümü pencerenin ortasına yazılır, hedefli pencere o ana kadar gelen son örneklerdir).
@@ -119,11 +122,14 @@ class HedefliOlcer(
     private val obur: List<Note>,
     private val baslangicSn: Double = 0.0,
     private val calanHarmonik: Int = 6,
+    /** YIN: PitchTracker (medyan 5). SWIFTF0: aynı zaman ızgarasında, en yakın SwiftF0 karesi (güven ≥ 0,5; değilse ses yok). */
+    private val kaynak: PerdeKaynagi = PerdeKaynagi.YIN,
 ) {
     /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
     fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
         val pt = PitchTracker(sr)
         val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
+        val sw = if (kaynak == PerdeKaynagi.SWIFTF0) SwiftF0.detect(ses, sr) else null
         val out = ArrayList<PitchSample>()
         val blok = 512
         var i = 0
@@ -133,12 +139,19 @@ class HedefliOlcer(
             val y = pt.push(b)
             for (j in 0 until y.size / 2) {
                 val t = (y[2 * j] - pt.windowSec * sr / 2) / sr + baslangicSn
-                val k = akis.karar(t, y[2 * j + 1].takeIf { !it.isNaN() })
+                val kor = if (sw == null) y[2 * j + 1].takeIf { !it.isNaN() } else swiftPerde(sw, t - baslangicSn)
+                val k = akis.karar(t, kor)
                 iz?.invoke(k, akis.sonYol)
                 out += k
             }
             i += blok
         }
         return out
+    }
+
+    private fun swiftPerde(r: SwiftF0Sonuc, t: Double): Double? {
+        if (r.size == 0) return null
+        val i = kotlin.math.round(t / SwiftF0.KARE_SN).toInt().coerceIn(0, r.size - 1)
+        return if (r.sesli(i) && r.hz[i] > 0) Pitch.freqToMidi(r.hz[i]) else null
     }
 }

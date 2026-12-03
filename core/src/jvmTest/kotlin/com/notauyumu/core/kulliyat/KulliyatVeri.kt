@@ -78,9 +78,14 @@ object KulliyatVeri {
         )
     }
 
+    /** EK3 X2.3: PERDE_KAYNAGI=swiftf0 ise ölçer SwiftF0 ile çalışır ve sonuç adı "-swiftf0" ekiyle yazılır (önce/sonra). */
+    fun perdeKaynagi(): com.notauyumu.core.PerdeKaynagi =
+        if (System.getenv("PERDE_KAYNAGI") == "swiftf0") com.notauyumu.core.PerdeKaynagi.SWIFTF0 else com.notauyumu.core.PerdeKaynagi.YIN
+
     fun sonucYaz(kok: File, kume: String, ad: String, veri: Map<String, Any?>) {
         val d = File(kok, "sonuc/$kume").apply { mkdirs() }
-        File(d, "$ad.json").writeText(Json.write(veri))
+        val ek = if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else ""
+        File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name)))
     }
 
     fun yuzde(liste: List<Double>, p: Double): Double {

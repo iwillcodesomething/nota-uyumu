@@ -181,7 +181,7 @@ class KulliyatX2Test {
     /** Uygulamanın ölçüm zinciri (KulliyatPuanTest ile aynı) + isteğe bağlı kare yolu izi. */
     private fun olc(x: FloatArray, line: VoiceLine, obur: List<Note>, iz: ((PitchSample, HedefliYol) -> Unit)?): List<PitchSample> {
         val yollar = ArrayList<HedefliYol>()
-        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6).olc(x) { _, y -> yollar += y }
+        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = KulliyatVeri.perdeKaynagi()).olc(x) { _, y -> yollar += y }
         val zs = ZamanliSes(sr)
         var i = 0
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }

@@ -129,7 +129,7 @@ class KulliyatPuanTest {
 
     /** Uygulamanın ölçüm zinciri (GercekPuanTest ile aynı): hedefli ölçer + Basic Pitch oktav kararı. */
     private fun olc(x: FloatArray, line: VoiceLine, obur: List<Note>): List<PitchSample> {
-        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6).olc(x)
+        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = KulliyatVeri.perdeKaynagi()).olc(x)
         if (System.getenv("OKTAV") == "0") return s
         val zs = ZamanliSes(sr)
         var i = 0

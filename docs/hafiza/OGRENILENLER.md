@@ -17,3 +17,8 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 11. Kap yenilenince ölçüm kopyası (`/home/user/g7-olcum`) da kaybolur; kuyruğa Gradle işi eklemeden önce yeniden kur
     (`git worktree add --detach /home/user/g7-olcum HEAD`, `local.properties` kopyası, `testdata-ozel` bağı). 03.12'de bir
     dev ölçümü ana kopyada koştu ve gönderim kancasının `jvmTest`'iyle aynı anda çalıştı (kural 2'nin ihlali).
+12. **Deneme koşusu ölçüm sonucunu ezer (03.12.2026).** `KULLIYAT_DIZIN` ana külliyatı gösterirken `X2_EN_COK=2` ile
+    koşulan KulliyatX2Test, 93 parçalık `sonuc/dev/x2.json`'un üzerine 2 parçalık sonucu yazdı (sayılar PROGRESS'te
+    korunmuştu). Ayrıca ortam değişkeni Gradle girdisi olmadığından `--rerun` olmadan test hiç koşmayabilir. Kural:
+    küçük deneme ya ayrı bir `KULLIYAT_DIZIN` kopyasında ya da `PERDE_KAYNAGI` gibi ayrı çıktı adı veren bir ayarla;
+    Gradle'a her zaman `--rerun`.
