@@ -25,6 +25,18 @@ enum class HedefliYol {
     SES_YOK,
     /** Hedefte ses yok ama YIN uzak bir perde ölçtü: koristin yanlış perdesi sayıldı. */
     YIN_UZAK,
+    /** EK3 X2 (K-040 madde 2, K-043): kare kapısı bu anki sesi koristin değil dedi; ölçüm değerlendirilemedi (R-3). */
+    KAPI,
+}
+
+/**
+ * EK3 X2 (K-040 madde 2, K-043): hedef notaya bakmayan kare kapısı. [yabanci] kaydın [tKayitSn] anındaki sesin koriste ait
+ * olmadığına (konuşma, TV, başka şarkıcı) karar verirse o anda ölçülen perde puana girmez, "değerlendirilemedi" olur; kırmızı
+ * olmaz (R-3). Sessizlik kapıdan etkilenmez: ölçüm zaten ses yok diyorsa olduğu gibi kalır (koristin susması gerçek hatadır,
+ * R-2). Y-1'den farkı: Y-1 hedefte ses yoksa ölçmüyordu (hedefe bakan kural); kapı yalnız sesin türüne bakar.
+ */
+fun interface KareKapisi {
+    fun yabanci(tKayitSn: Double): Boolean
 }
 
 /**
@@ -124,6 +136,8 @@ class HedefliOlcer(
     private val calanHarmonik: Int = 6,
     /** YIN: PitchTracker (medyan 5). SWIFTF0: aynı zaman ızgarasında, en yakın SwiftF0 karesi (güven ≥ 0,5; değilse ses yok). */
     private val kaynak: PerdeKaynagi = PerdeKaynagi.YIN,
+    /** Hedefe bakmayan kare kapısı (null: kapı yok, eski davranış). */
+    private val kapi: KareKapisi? = null,
 ) {
     /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
     fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
@@ -140,8 +154,10 @@ class HedefliOlcer(
             for (j in 0 until y.size / 2) {
                 val t = (y[2 * j] - pt.windowSec * sr / 2) / sr + baslangicSn
                 val kor = if (sw == null) y[2 * j + 1].takeIf { !it.isNaN() } else swiftPerde(sw, t - baslangicSn)
-                val k = akis.karar(t, kor)
-                iz?.invoke(k, akis.sonYol)
+                val k0 = akis.karar(t, kor)
+                val kapandi = kapi != null && k0.midi != null && kapi.yabanci(t - baslangicSn)
+                val k = if (kapandi) PitchSample(t, null, false) else k0
+                iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
                 out += k
             }
             i += blok

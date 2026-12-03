@@ -149,6 +149,26 @@ Sonuç: SwiftF0 korist söylerken her ölçütte önde (M-X2.4 hedefi ilk kez tu
 izlediği için M-X2.1 kötüleşti (%23,6 → %35,9). Varsayılan perde kaynağı değişmedi; SwiftF0 ancak kapı ya da ayırma ile
 birlikte M-X2.1'i düşürürse varsayılan olur. Puan (KulliyatPuanTest, #8) sürüyor.
 
+## EK3 X2 önce/sonra: puan (KulliyatPuanTest dev, 93 parça; kuyruk #2 YIN / #9 SwiftF0, 03.12.2026)
+
+| Puan ölçütü | YIN | SwiftF0 | n YIN / SwiftF0 |
+|---|---|---|---|
+| Temiz kayıt, haksız ceza | %0,57 | %0,03 | 3175 / 3294 |
+| Temiz kayıt, değerlendirilemeyen | %3,85 | %0,24 | 3302 / 3302 |
+| Arkada öbür partiler, haksız ceza | %3,30 | %1,80 | 2996 / 3164 |
+| Arkada öbür partiler, değerlendirilemeyen | %9,27 | %4,18 | 3302 / 3302 |
+| Hata yakalama (sapma ≥ 80 c) | %100 | %100 | 438 / 441 |
+| Oktav hatası yakalama | %94,5 | %100 | 110 / 117 |
+| Arkada öbür partiler, oktav yakalama | %91,3 | %100 | 103 / 112 |
+| Hatalı notada değerlendirilemeyen | %22,4 | %20,4 | 1077 / 1077 |
+| Arkada öbür partiler, hatalı notada değerlendirilemeyen | %27,5 | %22,3 | 1077 / 1077 |
+| En kötü parti haksız ceza | %0,94 (Tenor) | %0,11 (Alto) | 426 / 927 |
+| Ölçüm süresi | 6,5 dk | 30,3 dk | — |
+
+Sonuç: korist söylerken SwiftF0 puanda her ölçütte önde ve değerlendirilemeyen oranı her satırda düşük (iyileşme o orandan
+gelmiyor). Tek engel M-X2.1 (korist susarken yabancı ses %23,6 → %35,9; yukarıdaki tablo). SwiftF0 bir kare kapısıyla
+birlikte M-X2.1'i en az YIN düzeyine indirirse varsayılan olur.
+
 ## EK3 X2 kare kapısı keşfi (K-040 madde 2; keşif, ölçüt değil; dev, 15 parça, 03.12.2026)
 
 Hedef notaya bakmayan öznitelikler birlikte: SwiftF0 güveni, kesintisiz perde dizisi (16 ms kare), düzey (dBFS, 32 ms),
@@ -235,9 +255,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 19:16._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-03 19:46._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
 - #1 EK1 §2 külliyat üretimi (tam, #13 yeniden) (diger, ekleyen nota-uyumu): bitti, 13.1 dk
 - #2 EK1 §2 külliyat dev ölçümü (#14 yeniden) (diger, ekleyen nota-uyumu): bitti, 30.3 dk
@@ -247,11 +267,11 @@ Bekleyen 0, çalışan 1.
 - #6 EK3 X2 önce: KulliyatX2Test dev, YIN (K-040 kapsamı, ff9ca93) (diger, ekleyen nota-uyumu): bitti, 22.8 dk
 - #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): bitti, 90.4 dk
 - #8 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 16963), iş yarım kaldı; yeniden eklenmeli
-- #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü) (diger, ekleyen nota-uyumu): bitti, 30.4 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #7 EK3 X2.3 sonra: KulliyatX2Test dev, SwiftF0 (ff9ca93), 90.4 dk
+- diger: #9 EK3 X2.3 sonra: KulliyatPuanTest dev, SwiftF0 (ff9ca93; #8 yeniden, çalıştırıcı süre sınırında öldü), 30.4 dk
 
 Bütçe aşımları:
 
