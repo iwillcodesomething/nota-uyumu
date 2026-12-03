@@ -92,7 +92,7 @@ object IceGirisi {
                     while (true) {
                         val n = i.read(t); if (n < 0) break
                         top += n
-                        if (top > sinir) throw IceRetHatasi(IceHata(IceHataKodu.COK_BUYUK, tur, "kopyalanırken ${sinir / IceSinirlar.MB} MB aşıldı"), amac)
+                        if (top > sinir) throw IceRetHatasi(IceHata(IceHataKodu.COK_BUYUK, tur, "copy>${sinir / IceSinirlar.MB}MB"), amac)
                         o.write(t, 0, n)
                     }
                 }
@@ -105,7 +105,7 @@ object IceGirisi {
                     if (!PaketAcici.zipSonuVar(hedef)) throw IceRetHatasi(IceHata(IceHataKodu.ZIP_KESIK, DosyaTuru.ZIP, "ZIP sonu yok (${hedef.length()} bayt)"), amac)
                     if (tur != DosyaTuru.BILINMIYOR) throw IceRetHatasi(h, amac)
                 }
-                if (tur == DosyaTuru.BILINMIYOR) throw IceRetHatasi(IceHata(IceHataKodu.ZIP_BOZUK, DosyaTuru.ZIP, "ZIP okunamadı"), amac)
+                if (tur == DosyaTuru.BILINMIYOR) throw IceRetHatasi(IceHata(IceHataKodu.ZIP_BOZUK, DosyaTuru.ZIP, "zip-unreadable"), amac)
             }
             return GelenDosya(hedef, tur, adi(ctx, uri))
         } catch (e: Throwable) {

@@ -444,11 +444,11 @@ class Library(private val context: Context) {
     fun importGelen(g: GelenDosya): PieceEntry = when (g.tur) {
         DosyaTuru.KORO_PAKETI -> importPackageFile(g.dosya).first()
         DosyaTuru.MXL, DosyaTuru.MUSICXML, DosyaTuru.XML -> importMusicXml(g)
-        else -> throw IceRetHatasi(IceHata(IceHataKodu.YANLIS_TUR, g.tur, "içerik: ${g.tur}"), Amac.NOTA)
+        else -> throw IceRetHatasi(IceHata(IceHataKodu.YANLIS_TUR, g.tur, "content=${g.tur}"), Amac.NOTA)
     }
 
     private fun importMusicXml(g: GelenDosya): PieceEntry {
-        if (g.dosya.length() > IceSinirlar.NOTA) throw IceRetHatasi(IceHata(IceHataKodu.COK_BUYUK, g.tur, "${g.dosya.length() / IceSinirlar.MB} MB (sınır ${IceSinirlar.NOTA / IceSinirlar.MB} MB)"), Amac.NOTA)
+        if (g.dosya.length() > IceSinirlar.NOTA) throw IceRetHatasi(IceHata(IceHataKodu.COK_BUYUK, g.tur, "size=${g.dosya.length() / IceSinirlar.MB}MB limit=${IceSinirlar.NOTA / IceSinirlar.MB}MB"), Amac.NOTA)
         val bytes = g.dosya.readBytes()
         val name = g.ad?.substringBeforeLast('.') ?: context.getString(R.string.adsiz_eser)
         val score = try { MusicXmlParser.parse(bytes, name) } catch (e: ScoreFormatException) {
@@ -603,7 +603,7 @@ class Library(private val context: Context) {
                     .put("rec", score.fromRecording).put("pkg", true)
                 out += Hazir(id, PieceEntry(id, e.title, composer, score.lines.map { it.name }, o.getLong("addedAt"), false, score.fromRecording), o)
             }
-            if (out.isEmpty()) throw IceRetHatasi(IceHata(IceHataKodu.PAKETTE_ESER_YOK, DosyaTuru.KORO_PAKETI, "söylenebilir partisi olan eser yok"), Amac.KORO_PAKETI)
+            if (out.isEmpty()) throw IceRetHatasi(IceHata(IceHataKodu.PAKETTE_ESER_YOK, DosyaTuru.KORO_PAKETI, "no-singable-piece"), Amac.KORO_PAKETI)
             // Yerleştirme: aynı eserin eski türev dosyaları (ses, etkinlik, parti kayıtları, ortak eksen) kalkar, yenileri taşınır
             for (h in out) {
                 dir.listFiles()?.filter { f -> f.name == "${h.id}.pcm" || f.name == "${h.id}.act" || f.name == "${h.id}.eksen.json" || (f.name.startsWith("${h.id}.parti-") && f.name.endsWith(".pcm")) }?.forEach { it.delete() }

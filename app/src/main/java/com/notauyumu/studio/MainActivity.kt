@@ -35,12 +35,17 @@ class MainActivity : ComponentActivity() {
         vm.onAppHidden()
     }
 
-    /**
-     * "Birlikte aç" (VIEW) ve "Paylaş" (SEND). EK2 E1: başka uygulamadan gelen Intent'e güvenilmez; eksik adres, yanlış
-     * türde ek ya da okunamayan Intent etkinliği düşürmez (eski Android'de yanlış türdeki ek ClassCastException verir).
-     */
     private fun handleIntent(intent: Intent?) {
-        val uri: Uri? = runCatching {
+        gelenAdres(intent)?.let(vm::import)
+    }
+
+    companion object {
+        /**
+         * "Birlikte aç" (VIEW) ve "Paylaş" (SEND). EK2 E1: başka uygulamadan gelen Intent'e güvenilmez; eksik adres, yanlış
+         * türde ek ya da okunamayan Intent null verir, etkinliği düşürmez (eski Android'de yanlış türdeki ek
+         * ClassCastException verir).
+         */
+        fun gelenAdres(intent: Intent?): Uri? = runCatching {
             when (intent?.action) {
                 Intent.ACTION_VIEW -> intent.data
                 Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
@@ -48,6 +53,5 @@ class MainActivity : ComponentActivity() {
                 else -> null
             }
         }.getOrNull()
-        if (uri != null) vm.import(uri)
     }
 }

@@ -1,0 +1,91 @@
+# Mimari notları
+
+## Güvenli içe aktarma (EK2 E1)
+
+Kullanıcının seçtiği ya da başka bir uygulamadan gelen her dosya güvenilmez girdidir. Uzantıya ve MIME türüne bakılmaz;
+karar içeriğe göre verilir. Bir dosya reddedilince uygulama ayakta kalır, ekranda Türkçe bir ileti çıkar, kitaplıkta
+yarım veri kalmaz.
+
+### İçe aktarma noktaları
+
+| Platform | Nokta | Kod | Amaç (`Amac`) |
+|---|---|---|---|
+| Android | Kitaplık, "Dosya aç" (`OpenDocument`, `*/*`) | `LibraryScreen.picker` → `AppViewModel.import` | NOTA (Koro Paketi, MusicXML/.mxl; PDF/görsel "Eser hazırla"ya gider) |
+| Android | "Eser hazırla" kartı (PDF ya da görsel) | `PrepareCard` → aynı `picker` → `import` → `importScanned` | NOTA, sonra ESER_SAYFASI |
+| Android | Galeriden sayfa (`PickMultipleVisualMedia`) | `gallery` → `importScanned` | ESER_SAYFASI |
+| Android | Kameradan sayfa (`TakePicture`) | `camera` → `importScanned` | ESER_SAYFASI (uygulamanın kendi dosyası) |
+| Android | "Kayıttan eser" ses seçici | `audioPicker` → `pendingAudio` → `importRecording` | SES_KAYDI |
+| Android | Eser sayfası, referans kayıt | `PieceScreen.referencePicker` → `importAligned` | SES_KAYDI |
+| Android | Eser sayfası, parti kaydı | `PieceScreen.partiPicker` → `partiKaydiEkle` | SES_KAYDI |
+| Android | "Birlikte aç" (VIEW) ve "Paylaş" (SEND) | `MainActivity.handleIntent` → `import` | NOTA |
+| Web | Kitaplık, `#paket-sec` dosya seçici | `ui.ts` → `paketYukle` | Koro Paketi |
+| Web | Paylaşım hedefi (`?paylasilan`, service worker önbelleği) | `gelenPaket` → `paketYukle` | Koro Paketi |
+| Web | Dosya ilişkilendirmesi (`launchQueue`) | `gelenPaket` → `paketYukle` | Koro Paketi |
+
+Tanılama paketi ve sonuç dosyası yalnız dışa aktarılır; içe aktarma noktaları yok. Web'de ses ya da nota dosyası
+seçilen başka bir yer yok.
+
+### Katmanlar
+
+```
+seçilen adres / File
+   │  Android: IceGirisi (boyut okumadan önce, sınırlı kopya ice-gecici/gelen-*)
+   │  Web: onDenetim(f.size) okumadan önce
+   ▼
+core/ice/GuvenliIce (commonMain, JVM ve JS aynı kod)
+   Sihirli.tani        ilk 4 KB'tan tür: ZIP, PDF, PNG/JPEG/GIF/WEBP/HEIC, WAV/MP3/M4A/OGG/FLAC/MP4, XML/MusicXML, JSON, metin
+   GuvenliIce.onDenetim boş dosya, boyut sınırı, amaca uygun tür
+   Sihirli.zipTuru     ZIP içindeki adlardan: Koro Paketi, .mxl, APK, Office belgesi, başka ZIP
+   ZipDenetci          yol güvenliği (../, mutlak yol, \, :, NUL), dosya sayısı, açılmış toplam, girdi başı oran
+   GuvenliIce.manifest / nota   şema, sürüm, eser listesi, nota çözümü; JSON derinliği ≤ 64
+   ▼
+core/ice/PaketAcici (jvmMain): geçici klasöre aç, doğrula, tek rename ile hedefe taşı
+   ▼
+Android Library.importPackageFile: bütün eserler hazırlanır, sonra dosyalar taşınır, kitaplık listesi tek seferde yazılır
+Web db.eserleriKaydet: bütün eserler tek IndexedDB işleminde
+```
+
+Her okuyucu `IceSonuc` (Tamam/Ret) döner; ret `IceHata(kod, bulunan, ayrinti)` taşır. Eski giriş noktaları
+(`PaketZip.read`, `KoroPaketi.decodeManifest`, `ScoreCodec.decode`, `MusicXmlParser.parse`) yalnız kodlu
+`PaketException` ya da `ScoreFormatException` fırlatır. Arayüz kodu ileti metnini koddan kurar (Android
+`IceMesajlari` + `strings_ice.xml`, web `M.ice`); teknik açıklama yalnız "Ayrıntılar"da görünür.
+
+Sınırlar (`IceSinirlar`): paket ≤ 500 MB, tek ses ≤ 200 MB, MusicXML ≤ 20 MB, eser sayfası (PDF/görsel) ≤ 100 MB;
+ZIP içinde ≤ 2000 dosya, açılmış toplam ≤ 600 MB, 1 MB'ı aşan girdide oran ≤ 100:1; paket.json ≤ 1 MB, nota.json ≤ 20 MB.
+Bildirilen boyuta güvenilmez: açılırken gerçek bayt sayılır.
+
+### Yeniden üretme (düzeltmeden önce, 03.12.2026)
+
+Külliyat: `core/src/jvmMain/.../ice/BozukKulliyat.kt` (40 sentetik girdi, telifli dosya yok) ve testte üretilen 1 GB/3 GB
+seyrek dosya. Testler: `IceYenidenUretmeTest` (çekirdek), `IceKulliyatTest` (Android, Robolectric), `web/tests/ice.spec.ts`.
+
+| Nokta | Girdi | Düzeltmeden önce |
+|---|---|---|
+| Android "Dosya aç" | nota.json çok derin iç içe (`[[[…`) | **Çökme**: `StackOverflowError` (`vm.import` yalnız `Exception` yakalıyordu) |
+| Android "Dosya aç" | 3 GB dosya | **Çökme**: `OutOfMemoryError` (`readBytes`); 256 MB yığınlı telefonda ~300 MB'lık dosya yeter |
+| Android "Dosya aç" | ikinci eseri bozuk paket | **Yarım veri**: ilk eser kitaplığa yazılıp kaldı |
+| Çekirdek `PaketZip.read` | manifestte `eserler: [1,2,3]` | `ClassCastException` sızıyordu |
+| Çekirdek `MusicXmlParser.parse` | `PK` + rastgele bayt, kesik ZIP | `EOFException` sızıyordu |
+| Android, ileti | M4A, MP4 | "PDF ya da fotoğraf" sanılıyordu |
+| Android, ileti | yol aşımlı ZIP, bozuk ZIP, APK | teknik ya da genel ileti ("Pakette geçersiz dosya yolu: ../..", "Dosya açılamadı") |
+| Web | aynı külliyat | kod incelemesi (web testi düzeltmeyle birlikte yazıldı, eski kodda koşulmadı): `paketYukle` her hatayı yakalıyordu, iletiler genel ("Paket açılamadı"), boyut denetimi yoktu, dosya önce belleğe okunuyordu, eserler tek tek yazılıyordu |
+
+Düzeltmeden sonra: üç platformda külliyatın her girdisi kodlu, Türkçe ve eylem öneren bir iletiyle reddedilir, kitaplıkta
+ve geçici klasörde dosya kalmaz, geçerli paket ardından açılır.
+
+### Son savunma hattı
+
+`SorunRaporu.kur` (Görev 6 D5) varsayılan yakalanmamış istisna işleyicisini kurar; bütün iş parçacıklarını, coroutine'leri
+de (viewModelScope yakalanmamış istisnayı iş parçacığının işleyicisine verir) kapsar. İçe aktarma yolunda bir hata yine de
+kaçarsa `son_cokme.txt` yazılır ve sonraki açılışta sorulur. Uygulama her açılışta (`savedInstanceState == null`)
+`ice-gecici` klasörünü siler, böylece içe aktarma ortasında öldürülen süreçten kalan geçici dosya birikmez.
+
+### Testler
+
+| Test | Ne | Nerede |
+|---|---|---|
+| `GuvenliIceTest` | sihirli bayt, boyut, külliyatın her girdisi beklenen kodla, yarım veri yok, girdi başı < 5 sn, 1 GB seyrek dosya | `:core:jvmTest` |
+| `IceFuzzTest` | mutasyon fuzz'ı; varsayılan 300 girdi, 10.000 girdi ölçüm kuyruğundan (`ICE_FUZZ_SAYI`) | `:core:jvmTest` |
+| `IceKulliyatTest`, `IceMesajlariTest` | Android: külliyat, tuhaf Intent'ler, kod → metin | `:app:testDebugUnitTest` |
+| `IceIntentTest` | külliyatın her girdisi VIEW ve SEND Intent'iyle | yalnız CI emülatörü |
+| `ice.spec.ts` | web: kod kapsamı, külliyat, 1 GB, Ayrıntılar | Playwright |

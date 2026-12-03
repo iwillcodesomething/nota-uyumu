@@ -78,6 +78,25 @@ class IceIntentTest {
         }
     }
 
+    /** Adressiz, yanlış türde ekli ya da okunamayan adresli Intent etkinliği düşürmez. */
+    @Test fun tuhafIntentlerEtkinligiDusurmez() {
+        SorunRaporu.cokmeSoruldu(ctx)
+        val intentler = listOf(
+            Intent(Intent.ACTION_SEND),
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, "metin, adres değil"),
+            Intent(Intent.ACTION_VIEW),
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("content://yok.saglayici/dosya.notauyumu")),
+            Intent(Intent.ACTION_SEND_MULTIPLE),
+        )
+        for (i in intentler) {
+            ActivityScenario.launch<MainActivity>(i.setClass(ctx, MainActivity::class.java)).use { s ->
+                Thread.sleep(1500)
+                assertEquals("$i", true, s.state.isAtLeast(Lifecycle.State.CREATED))
+            }
+            assertEquals("$i", null, SorunRaporu.bekleyenCokme(ctx))
+        }
+    }
+
     @Test fun kulliyatIntentleGelir() {
         SorunRaporu.cokmeSoruldu(ctx)
         val satirlar = ArrayList<String>()

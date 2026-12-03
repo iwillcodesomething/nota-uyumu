@@ -42,7 +42,19 @@ class IceKulliyatTest {
         Thread.setDefaultUncaughtExceptionHandler { _, e -> synchronized(yakalanmamis) { yakalanmamis += e } }
     }
 
-    @After fun geriAl() { Thread.setDefaultUncaughtExceptionHandler(oncekiIsleyici) }
+    private val vmDeposu = androidx.lifecycle.ViewModelStore()
+
+    /**
+     * Test bitince viewModelScope iptal edilir: açılan eserin arka plan işi sonraki test sınıfına (Compose bekleme) taşmasın.
+     * Fabrika her testte yeni: AndroidViewModelFactory.getInstance ilk testin Application nesnesini saklar (başka klasöre yazardı).
+     */
+    private fun yeniVm(): AppViewModel =
+        androidx.lifecycle.ViewModelProvider(vmDeposu, androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(app))[AppViewModel::class.java]
+
+    @After fun geriAl() {
+        vmDeposu.clear()
+        Thread.setDefaultUncaughtExceptionHandler(oncekiIsleyici)
+    }
 
     private fun dosya(ad: String, b: ByteArray): Uri = Uri.fromFile(File(app.cacheDir, ad).apply { writeBytes(b) })
 
@@ -76,7 +88,7 @@ class IceKulliyatTest {
     }
 
     @Test fun kulliyatDosyaAc() {
-        val vm = AppViewModel(app)
+        val vm = yeniVm()
         val satirlar = ArrayList<String>()
         var kotu = 0
         val girdiler = BozukKulliyat.girdiler().map { it.ad to { dosya("girdi.${it.uzanti}", it.uret()) } } +
@@ -109,8 +121,9 @@ class IceKulliyatTest {
         val bas = System.nanoTime()
         while (vm.screen != Screen.Piece && System.nanoTime() - bas < 30_000_000_000L) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
         assertEquals(Screen.Piece, vm.screen)
-        assertTrue(yakalanmamis.isEmpty())
-        assertTrue(Library(app).entries().any { it.title == "Deneme Eseri 1" })
+        assertTrue("yakalanmamış: $yakalanmamis", yakalanmamis.isEmpty())
+        val adlar = Library(app).entries().map { it.title }
+        assertTrue("kitaplık: $adlar, ekran: ${vm.screen}, ileti: ${vm.message}", adlar.contains("Deneme Eseri 1"))
     }
 
     /**
@@ -119,7 +132,7 @@ class IceKulliyatTest {
      * başlamadan katalogdaki iletiyle reddedilir.
      */
     @Test fun kulliyatKayittanEser() {
-        val vm = AppViewModel(app)
+        val vm = yeniVm()
         val satirlar = ArrayList<String>()
         var kotu = 0
         for (g in BozukKulliyat.girdiler()) {
@@ -144,8 +157,14 @@ class IceKulliyatTest {
         assertEquals("kötü sonuç", 0, kotu)
     }
 
-    /** "Birlikte aç" / "Paylaş" Intent'leri: adressiz, yanlış türde ek, okunamayan adres. Etkinlik ayakta kalır. */
+    /**
+     * "Birlikte aç" / "Paylaş" Intent'leri: adressiz, yanlış türde ek, okunamayan adres. Etkinliğin Intent okuması
+     * ([MainActivity.gelenAdres]) ve ardından içe aktarma çökmez. Etkinlik burada kurulmaz: Robolectric'te kurulan
+     * Compose etkinliği aynı JVM'de sonraki Compose testlerini (LisanslarEkraniTest) "boşta değil" bırakıyordu; etkinliğin
+     * kendisiyle deneme IceIntentTest'te (emülatör, CI).
+     */
     @Test fun tuhafIntentler() {
+        val vm = yeniVm()
         val intentler = listOf(
             android.content.Intent(android.content.Intent.ACTION_SEND),
             android.content.Intent(android.content.Intent.ACTION_SEND).putExtra(android.content.Intent.EXTRA_STREAM, "metin, adres değil"),
@@ -159,12 +178,11 @@ class IceKulliyatTest {
         for (it in intentler) {
             it.setClass(app, MainActivity::class.java)
             val s = try {
-                val c = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, it).setup()
-                repeat(50) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(10) }
-                c.pause().stop().destroy()
-                if (yakalanmamis.isNotEmpty()) "ÇÖKME: ${yakalanmamis.removeAt(0).javaClass.simpleName}" else "ayakta"
+                val adres = MainActivity.gelenAdres(it)
+                if (adres == null) "adres yok, yok sayıldı" else dene(vm, adres)
             } catch (e: Throwable) { "ÇÖKME: ${e.javaClass.simpleName}: ${e.message}" }
-            if (s != "ayakta") kotu++
+            val iyi = s == "adres yok, yok sayıldı" || (s.startsWith("ileti: ") && s.removePrefix("ileti: ") in katalog)
+            if (!iyi || yakalanmamis.isNotEmpty()) kotu++
             satirlar += "| ${it.action} ${it.data ?: ""} ${it.extras?.keySet() ?: ""} | $s |"
         }
         println("| Intent | Sonuç |\n|---|---|\n" + satirlar.joinToString("\n"))
