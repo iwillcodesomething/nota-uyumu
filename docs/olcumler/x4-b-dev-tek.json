@@ -1,0 +1,476 @@
+{
+ "yari": "tek",
+ "n": 46,
+ "ayar": {
+  "fmax": 8000.0,
+  "harmonik": 40,
+  "genislik_c": 8.0,
+  "on": 0.2,
+  "arka": 0.2,
+  "yineleme": 40,
+  "w_ilk": 10,
+  "p": 2.0,
+  "gurultu": 0,
+  "pay_taban": 0.1,
+  "alt_adim_c": 15.0,
+  "alt_sayi": 9
+ },
+ "tablolar": {
+  "esit/karisim": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 2.5962662561050025e-16,
+    "sdr_ort": 2.5962662561050025e-16,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 4.192728115449066e-17,
+    "sdr_ort": 4.192728115449066e-17,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": -1.6072124442554799e-16,
+    "sdr_ort": -1.6072124442554799e-16,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 8.766613332302601e-17,
+    "sdr_ort": 8.766613332302601e-17,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": -2.8173603757893277e-32,
+    "sdr_ort": -2.8173603757893277e-32,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "esit/irm": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 14.939587319721529,
+    "artis_ortanca": 15.183563491278052,
+    "si_artis_ort": 14.79650750941851,
+    "sdr_karisim_ort": 2.5962662561050025e-16,
+    "sdr_ort": 14.939587319721529,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": 12.926076306181672,
+    "artis_ortanca": 12.642828754113745,
+    "si_artis_ort": 12.686382480368398,
+    "sdr_karisim_ort": 4.192728115449066e-17,
+    "sdr_ort": 12.926076306181674,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": 11.021438068407486,
+    "artis_ortanca": 10.67817737305982,
+    "si_artis_ort": 10.669585611572227,
+    "sdr_karisim_ort": -1.6072124442554799e-16,
+    "sdr_ort": 11.021438068407484,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 13.515445801826484,
+    "artis_ortanca": 13.455899205568246,
+    "si_artis_ort": 13.325629499848235,
+    "sdr_karisim_ort": 8.766613332302601e-17,
+    "sdr_ort": 13.51544580182648,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": 12.34191429739623,
+    "artis_ortanca": 12.553721406114036,
+    "si_artis_ort": 12.084755400370232,
+    "sdr_karisim_ort": -2.8173603757893277e-32,
+    "sdr_ort": 12.34191429739623,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "esit/mevcut": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 5.875646801089098,
+    "artis_ortanca": 5.743974467377881,
+    "si_artis_ort": 4.590182974619171,
+    "sdr_karisim_ort": 2.5962662561050025e-16,
+    "sdr_ort": 5.875646801089098,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": 4.754748341413573,
+    "artis_ortanca": 4.722958258993334,
+    "si_artis_ort": 2.6626879549122853,
+    "sdr_karisim_ort": 4.192728115449066e-17,
+    "sdr_ort": 4.754748341413573,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": 3.488442886778458,
+    "artis_ortanca": 3.843050270600963,
+    "si_artis_ort": 0.5349641999281284,
+    "sdr_karisim_ort": -1.6072124442554799e-16,
+    "sdr_ort": 3.4884428867784583,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 5.76918011378083,
+    "artis_ortanca": 5.560084412627769,
+    "si_artis_ort": 4.482404171002268,
+    "sdr_karisim_ort": 8.766613332302601e-17,
+    "sdr_ort": 5.7691801137808305,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": 3.792484391085721,
+    "artis_ortanca": 3.2589272229115767,
+    "si_artis_ort": 0.7829083394241482,
+    "sdr_karisim_ort": -2.8173603757893277e-32,
+    "sdr_ort": 3.792484391085721,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "esit/yeni": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 8.684776236291736,
+    "artis_ortanca": 9.318907729597154,
+    "si_artis_ort": 7.97369416545628,
+    "sdr_karisim_ort": 2.5962662561050025e-16,
+    "sdr_ort": 8.684776236291738,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": 7.852550660072498,
+    "artis_ortanca": 8.959857734431695,
+    "si_artis_ort": 6.728790680383409,
+    "sdr_karisim_ort": 4.192728115449066e-17,
+    "sdr_ort": 7.852550660072499,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": 6.523557388342168,
+    "artis_ortanca": 7.391269867624506,
+    "si_artis_ort": 5.037899986326448,
+    "sdr_karisim_ort": -1.6072124442554799e-16,
+    "sdr_ort": 6.523557388342168,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 9.800917005061326,
+    "artis_ortanca": 10.44015589099375,
+    "si_artis_ort": 9.121992607466815,
+    "sdr_karisim_ort": 8.766613332302601e-17,
+    "sdr_ort": 9.800917005061326,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": 6.093113058676479,
+    "artis_ortanca": 4.328466370544829,
+    "si_artis_ort": 4.279418381381921,
+    "sdr_karisim_ort": -2.8173603757893277e-32,
+    "sdr_ort": 6.093113058676479,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "ozgun/karisim": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 9.139889696795505,
+    "sdr_ort": 9.139889696795505,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 10.979686113901044,
+    "sdr_ort": 10.979686113901044,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 12.985187888389378,
+    "sdr_ort": 12.985187888389378,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 11.396220902673011,
+    "sdr_ort": 11.396220902673011,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.0,
+    "artis_ortanca": 0.0,
+    "si_artis_ort": 0.0,
+    "sdr_karisim_ort": 9.44439241798037,
+    "sdr_ort": 9.44439241798037,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "ozgun/irm": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 11.464349107385695,
+    "artis_ortanca": 11.329515808254069,
+    "si_artis_ort": 11.419606000651822,
+    "sdr_karisim_ort": 9.139889696795505,
+    "sdr_ort": 20.604238804181207,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": 8.73961900088185,
+    "artis_ortanca": 8.445282132116866,
+    "si_artis_ort": 8.683719902978511,
+    "sdr_karisim_ort": 10.979686113901044,
+    "sdr_ort": 19.719305114782895,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": 6.038750562095457,
+    "artis_ortanca": 5.983148667845599,
+    "si_artis_ort": 5.971297407252851,
+    "sdr_karisim_ort": 12.985187888389378,
+    "sdr_ort": 19.023938450484838,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 9.120380732204344,
+    "artis_ortanca": 9.385793439443253,
+    "si_artis_ort": 9.077194009857463,
+    "sdr_karisim_ort": 11.396220902673011,
+    "sdr_ort": 20.516601634877357,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": 8.868641308410202,
+    "artis_ortanca": 8.579991176310811,
+    "si_artis_ort": 8.796806044473279,
+    "sdr_karisim_ort": 9.44439241798037,
+    "sdr_ort": 18.313033726390575,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "ozgun/mevcut": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": -3.4791098203196835,
+    "artis_ortanca": -3.1335916768273515,
+    "si_artis_ort": -4.798907524420744,
+    "sdr_karisim_ort": 9.139889696795505,
+    "sdr_ort": 5.660779876475824,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": -5.881348422539079,
+    "artis_ortanca": -5.336792296352656,
+    "si_artis_ort": -7.6150210917916334,
+    "sdr_karisim_ort": 10.979686113901044,
+    "sdr_ort": 5.098337691361963,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": -8.759745789601547,
+    "artis_ortanca": -9.934042323249606,
+    "si_artis_ort": -10.892829901449902,
+    "sdr_karisim_ort": 12.985187888389378,
+    "sdr_ort": 4.2254420987878305,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": -5.197176212236321,
+    "artis_ortanca": -5.211817393087413,
+    "si_artis_ort": -6.171366903117078,
+    "sdr_karisim_ort": 11.396220902673011,
+    "sdr_ort": 6.199044690436691,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": -5.249782084859862,
+    "artis_ortanca": -4.545115821370095,
+    "si_artis_ort": -8.08966970698701,
+    "sdr_karisim_ort": 9.44439241798037,
+    "sdr_ort": 4.194610333120507,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  },
+  "ozgun/yeni": {
+   "Soprano": {
+    "n": 13,
+    "deg_yok_parca": 0,
+    "artis_ort": 0.6964350475505653,
+    "artis_ortanca": 0.2935302350394302,
+    "si_artis_ort": 0.19800363616006658,
+    "sdr_karisim_ort": 9.139889696795505,
+    "sdr_ort": 9.836324744346072,
+    "deg_yok_nota": 0.0,
+    "nota": 487
+   },
+   "Tümü": {
+    "n": 46,
+    "deg_yok_parca": 0,
+    "artis_ort": -0.5994684107469956,
+    "artis_ortanca": -0.11800007642292698,
+    "si_artis_ort": -1.325223538243206,
+    "sdr_karisim_ort": 10.979686113901044,
+    "sdr_ort": 10.380217703154047,
+    "deg_yok_nota": 0.0,
+    "nota": 2327
+   },
+   "Bas": {
+    "n": 15,
+    "deg_yok_parca": 0,
+    "artis_ort": -3.855643539948007,
+    "artis_ortanca": -1.8336854992103397,
+    "si_artis_ort": -4.699775137966825,
+    "sdr_karisim_ort": 12.985187888389378,
+    "sdr_ort": 9.129544348441375,
+    "deg_yok_nota": 0.0,
+    "nota": 862
+   },
+   "Alto": {
+    "n": 11,
+    "deg_yok_parca": 0,
+    "artis_ort": 2.924278752941382,
+    "artis_ortanca": 4.210802906869523,
+    "si_artis_ort": 2.5789231673926722,
+    "sdr_karisim_ort": 11.396220902673011,
+    "sdr_ort": 14.320499655614395,
+    "deg_yok_nota": 0.0,
+    "nota": 734
+   },
+   "Tenor": {
+    "n": 7,
+    "deg_yok_parca": 0,
+    "artis_ort": -1.5659450993791784,
+    "artis_ortanca": -0.8259817763476098,
+    "si_artis_ort": -3.057979685869338,
+    "sdr_karisim_ort": 9.44439241798037,
+    "sdr_ort": 7.878447318601191,
+    "deg_yok_nota": 0.0,
+    "nota": 244
+   }
+  }
+ }
+}

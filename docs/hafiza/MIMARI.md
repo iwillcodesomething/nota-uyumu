@@ -32,6 +32,15 @@ Hesap yolu ONNX'i izler: DFT, modeldeki gibi iki aşamalı float32 matris çarp�
 log tabanını değiştirip perdeyi 2 cent'e kadar kaydırıyordu). Akış gecikmesi 176 ms (kare zaman damgasından; 10 kare ileri
 bakış + karenin kendi atlaması), üstüne besleme bloğu. Her `besle` son 11 + yeni + 10 kare üzerinde ağı yeniden çalıştırır.
 
+### Sesten nota çıkarma, yol (A) (EK3 X4; uygulamaya henüz bağlı değil)
+
+| Parça | Yer |
+|---|---|
+| API (saf Kotlin, JVM ve JS aynı kod) | `core/src/commonMain/.../cikarma/SestenNotaCikarma.kt`: `SestenNotaCikarma.cikar(ses, sr)` → `List<CikanNota>` (basSn, sonSn, midi, guven); `ayrintili` ara çıktılar; `perdeden` (perde izi elde iken) |
+| Zincir | 16 kHz dışı giriş `dsp/PoliFazOrnekleme.kt` (scipy `resample_poly` ile aynı hesap) → `SwiftF0.detect` → `PerdeBolutleyici` (zarf, Viterbi, köprüleme, zarf çukurunda bölme, −40 ms; `x4_ortak.perdeden_notalar` yalın) → `NotaBasi` (10 ms karede 19 özellik, ±8 kare, 16 gizli MLP, yaslama + bölme; `x4_ortak.nb_*`). numpy karşılıkları `cikarma/Diziler.kt` |
+| Ağırlık | `cikarma/NotaBasiAgirlik.kt` (üretilir: `python3 -I scripts/x4_nota_basi_disa_aktar.py [--kontrol]`; kaynak `scripts/x4_nota_basi_model.json`, 5 847 float64 base64) |
+| Testler | `SestenNotaCikarmaAltinTest` (jvmTest; beklenti `resources/x4/cikarma-altin.json`, üretici `scripts/x4_cikarma_altin.py [--kontrol]`), `SestenNotaCikarmaTest` (commonTest: JVM + Node, 60 sn süre), `SestenNotaCikarmaDumanTest` (X4_DUMAN=1, dev 10 parça, Python F1 ile aynı), `scripts/test_x4_cikarma.py` |
+
 ### Ses türü sınıflandırıcısı: mn04 + lojistik kapı (EK3 X2, K-043; ölçere henüz bağlı değil)
 
 | Parça | Yer |
