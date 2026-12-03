@@ -334,6 +334,32 @@ class Calisma(
     val ornekSayisi: Int get() = samples.size
 
     /**
+     * EK3 X0: "Bu sonuç yanlış" hata paketi (ZIP baytları; Android ile aynı şema, docs/HATA-PAKETI.md). [bilgiJson]:
+     * {uygulamaSurumu, platform, cihaz, tarih, eserBaslik, eserId, partiAdi, ayarlar: {..}, not, onay, ek: {..}}.
+     * Parti, ölçü aralığı ve analiz bu oturumdan gelir. [kayit] (22,05 kHz gibi [kayitHizi]; ilk örneğin eser zamanı
+     * [kayitBaslangicSn]) yalnız onay varsa pakete girer.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun hataPaketi(bilgiJson: String, bitisAni: Double, kayit: FloatArray?, kayitHizi: Int, kayitBaslangicSn: Double): ByteArray {
+        val b = Json.parse(bilgiJson) as? Map<String, Any?> ?: throw IllegalArgumentException("bilgi nesne değil")
+        val until = minOf(bitis, bitisAni)
+        val sorted = samples.sortedBy { it.timeSec }
+        val r = Scorer.evaluate(line, score.measures, sorted, settings, baslangic, until)
+        val bilgi = com.notauyumu.core.hata.HataBilgisi(
+            uygulamaSurumu = b["uygulamaSurumu"] as? String ?: "", uygulamaKodu = null,
+            platform = b["platform"] as? String ?: "web", cihaz = b["cihaz"] as? String ?: "", tarih = b["tarih"] as? String ?: "",
+            eserBaslik = b["eserBaslik"] as? String ?: score.title, eserId = b["eserId"] as? String ?: "",
+            lineId = lineId, partiAdi = b["partiAdi"] as? String ?: line.name,
+            ilkOlcu = first, sonOlcu = last, ilkOlcuEtiketi = score.measures[first - 1].label, sonOlcuEtiketi = score.measures[last - 1].label,
+            ayarlar = (b["ayarlar"] as? Map<String, Any?>).orEmpty() + linkedMapOf("toleransCent" to settings.toleranceCents, "oktavAffet" to settings.forgiveOctave),
+            not = (b["not"] as? String)?.takeIf { it.isNotBlank() }, onay = b["onay"] == true,
+        )
+        val ek = (b["ek"] as? Map<String, Any?>).orEmpty() + linkedMapOf("bitisAni" to until)
+        val ses = kayit?.let { com.notauyumu.core.hata.KayitSesi(com.notauyumu.core.hata.HataPaketi.pcm16(it), kayitHizi, kayitBaslangicSn) }
+        return com.notauyumu.core.hata.HataPaketi.paketle(bilgi, com.notauyumu.core.hata.HataAnalizi.kur(sorted, r, ek), ses)
+    }
+
+    /**
      * Raporu JSON olarak üretir: genel (0..1), ölçüler [{sira, etiket, dogruluk}], en zor 3 ölçü, eğilim, sesli oran.
      * [bitisAni]: değerlendirilecek son eser saniyesi (erken bitirildiyse).
      */
@@ -362,6 +388,10 @@ class Calisma(
         ))
     }
 }
+
+/** EK3 X0: hata paketinin dosya adı ("2026-12-03T14:05:09" → "nota-uyumu-hata-20261203-140509.zip"). */
+@JsExport
+fun hataDosyaAdi(tarihIso: String): String = com.notauyumu.core.hata.HataPaketi.dosyaAdi(tarihIso)
 
 /** G7 §4.2: puan rengi ("yesil" | "sari" | "kirmizi"), Android ile aynı kural (PuanRengi, PUANLAMA.md "Renk kuralı"). */
 @JsExport
