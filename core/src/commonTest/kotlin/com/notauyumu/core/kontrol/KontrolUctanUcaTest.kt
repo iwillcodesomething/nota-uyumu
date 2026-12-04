@@ -127,6 +127,12 @@ class KontrolUctanUcaTest {
         assertTrue(s5.hatalar.isEmpty(), "hatalar: ${s5.hatalar}")
     }
 
+    /** Tur 4: özdeş bölümün kısa (8 nota, ölçü 1–2 = 5–6) kaydı da tek yere oturmaz → Bulunamadi, ilk geçiş seçilmez. */
+    @Test fun ozdesBolumunKisaKaydindaBulamaz() {
+        val (s, _) = kontrol(basEseri(), basSesi(0..7, 7), "b")
+        assertIs<YerSonucu.Bulunamadi>(s.yer, "yer: ${s.yer}")
+    }
+
     /** Web Playwright testinin kaydı: ölçü 3–6 (bas) → yer 3–6, kırmızı yok. */
     @Test fun basPartisiOlcu3ten6yaBulunur() {
         val (s, _) = kontrol(basEseri(), basSesi(8..23, 9), "b")

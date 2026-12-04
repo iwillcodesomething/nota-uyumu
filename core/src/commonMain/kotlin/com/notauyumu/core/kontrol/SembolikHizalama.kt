@@ -32,8 +32,10 @@ object SembolikHizalama {
         val kapsama: Double,
         /** İkinci en iyi, birinciyle örtüşmeyen yerel eşleşmenin puanı (özdeş kıta/tekrar ayrımı). */
         val ikinciPuan: Double,
-        /** İkinci en iyi eşleşmenin yolu (tur 2: özdeş bölüm kararı; mutlak yolda boş). */
+        /** İkinci en iyi eşleşmenin yolu (tur 2: özdeş bölüm kararı; tur 4: mutlak yolda da). */
         val ikinciYol: List<Eslesme> = emptyList(),
+        /** Yer mutlak perde yolundan bulundu (aralık yolu bulamadı). */
+        val mutlakYol: Boolean = false,
     )
 
     // Puanlama (aralık yarım ses farkı; süre oranı log farkı). Değerler F2 ön-kaydında; seçim külliyat dev yarısında.
@@ -105,25 +107,28 @@ object SembolikHizalama {
      * taramasıyla (adil). Karar: z ≥ [Z_ESIK_MUTLAK] ve kapsama ≥ [KAPSAMA_ESIK].
      */
     private fun mutlak(kayit: List<KayitNotasi>, yazili: List<YaziliNota>, t: Double, r: Random): Sonuc? {
-        fun enIyi(k: List<KayitNotasi>) = (-1..1).map { swMutlak(k, yazili, t, it) }.maxByOrNull { it.puan }!!
-        val en = enIyi(kayit)
+        fun enIyi(k: List<KayitNotasi>) = (-1..1).map { T -> T to swMutlak(k, yazili, t, T) }.maxByOrNull { it.second.puan }!!
+        val (enT, en) = enIyi(kayit)
         val perdeler = kayit.map { it.midi }; val sureler = kayit.map { it.sureSn }
         val nul = DoubleArray(NULL_SAYISI) {
             val p = perdeler.shuffled(r); val d = sureler.shuffled(r)
-            enIyi(List(kayit.size) { i -> KayitNotasi(p[i], 0.0, d[i]) }).puan
+            enIyi(List(kayit.size) { i -> KayitNotasi(p[i], 0.0, d[i]) }).second.puan
         }
         val ort = nul.average()
         val ss = sqrt(nul.sumOf { (it - ort) * (it - ort) } / max(1, nul.size - 1)).coerceAtLeast(1e-6)
         val z = (en.puan - ort) / ss
         val kapsama = if (en.yol.size < 2) 0.0 else (en.yol.last().kayit - en.yol.first().kayit).toDouble() / (kayit.size - 1)
         if (z < Z_ESIK_MUTLAK || kapsama < KAPSAMA_ESIK || en.yol.size < 4) return null
+        // tur 4 (docs/olcumler/v5-f2-tur4-onkayit.md): aralık yolundaki gibi ikinci aday — birincinin yazılı notaları yasak,
+        // aynı kaydırma T (genel ton tek). Özdeş bölüm kararı motorda ([SembolikKontrolMotoru.Ayar.ozdesOran]).
+        val ikinci = swMutlak(kayit, yazili, t, enT, en.yol.map { it.yazili }.toSet())
         val ilk = en.yol.first(); val son = en.yol.last()
         return Sonuc(YerSonucu.Bulundu(yazili[ilk.yazili].olcu, yazili[son.yazili].olcu, kayit[ilk.kayit].basSn), en.yol, en.puan, z,
-            kapsama = kapsama, ikinciPuan = 0.0)
+            kapsama = kapsama, ikinciPuan = ikinci.puan, ikinciYol = ikinci.yol, mutlakYol = true)
     }
 
     /** Nota düzeyinde (aralık değil) Smith–Waterman; benzerlik |round(kayıt) − T − yazılı| ve süre oranı. */
-    private fun swMutlak(k: List<KayitNotasi>, y: List<YaziliNota>, tempoOrani: Double, T: Int): Tablo {
+    private fun swMutlak(k: List<KayitNotasi>, y: List<YaziliNota>, tempoOrani: Double, T: Int, yasak: Set<Int> = emptySet()): Tablo {
         val n = k.size; val m = y.size
         val h = Array(n + 1) { DoubleArray(m + 1) }
         val iz = Array(n + 1) { ByteArray(m + 1) }
@@ -133,7 +138,7 @@ object SembolikHizalama {
             val p = when { f < 0.5 -> ESLESME; f < 1.5 -> YAKIN; else -> UYUSMAZ }
             val kS = k[i - 1].sureSn; val yS = y[j - 1].sureVurus * tempoOrani
             val sp = if (kS > 0 && yS > 0) -SURE_AGIRLIK * min(1.0, abs(ln(kS / yS)) / ln(2.0)) else 0.0
-            val c = h[i - 1][j - 1] + p + sp
+            val c = if ((j - 1) in yasak) Double.NEGATIVE_INFINITY else h[i - 1][j - 1] + p + sp
             val u = h[i - 1][j] + BOSLUK
             val l = h[i][j - 1] + BOSLUK
             val v = max(0.0, max(c, max(u, l)))

@@ -200,6 +200,25 @@ class SembolikKontrolMotoruTest {
         assertIs<YerSonucu.Bulunamadi>(kontrol(e, sn).yer)
     }
 
+    /**
+     * Tur 4: aynı özdeş bölümün KISA (8 nota, biri bir tam ses yanlış) kaydı. Aralık yolu güvenle oturmaz, mutlak perde
+     * yolu bulur; orada da ikinci aday (öbür geçiş) denetlenir → bulamadım (tur 3: ilk geçiş, ölçü 1–2, seçiliyordu).
+     */
+    @Test fun ozdesBolumunKisaKaydindaBulamadim() {
+        val e0 = eser()
+        val n0 = e0.lines[0].notes
+        val n = n0.mapIndexed { i, x -> if (i in 32..47) x.copy(midi = n0[i - 32].midi) else x }
+        val e = e0.copy(lines = listOf(e0.lines[0].copy(notes = n)))
+        val sn = (32..39).map { i -> val b = 1.0 + (n[i].startSec - n[32].startSec) * 1.2; Soylenen(b, b + SURE * 1.2 - 0.05, n[i].midi.toDouble() + if (i == 36) 2 else 0) }
+        val L = sn.maxOf { it.son } + 1.0
+        val g = KontrolGirdisi(FloatArray((L * 1000).toInt()), 1000, e, "e", "Soprano")
+        val tani = HashMap<String, Double>()
+        assertIs<YerSonucu.Bulunamadi>(SembolikKontrolMotoru().degerlendir(g, cikarim(sn), tani = tani).yer, "tanı: $tani")
+        assertEquals(1.0, tani["mutlak"], "mutlak yol: $tani")
+        // denetim kapalıyken aynı kayıt bir yere (ilk ya da ikinci geçiş) oturur: test bir şeyi sınıyor
+        assertIs<YerSonucu.Bulundu>(SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar(ozdesMutlak = false)).degerlendir(g, cikarim(sn)).yer)
+    }
+
     /** Tur 2 (Y1): kayıt son notanın içinde bitiyorsa (bölüt kaydın sonuna dayanıyor) o nota yer aralığına girmez. */
     @Test fun kesikSonNotaYerAraligindaDegil() {
         val e = eser()

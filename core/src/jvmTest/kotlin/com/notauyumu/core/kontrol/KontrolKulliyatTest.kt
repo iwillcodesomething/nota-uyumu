@@ -65,6 +65,7 @@ class KontrolKulliyatTest {
         System.getenv("KONTROL_OKTAV_OTESI")?.let { a = a.copy(oktavOtesiGri = it == "1") }
         System.getenv("KONTROL_YER_BANT")?.toIntOrNull()?.let { a = a.copy(yerPerdeBandi = it) }
         System.getenv("KONTROL_OZDES")?.toDoubleOrNull()?.let { a = a.copy(ozdesOran = it) }
+        System.getenv("KONTROL_OZDES_MUTLAK")?.let { a = a.copy(ozdesMutlak = it == "1") }
         System.getenv("KONTROL_YER_EN_AZ")?.toIntOrNull()?.let { a = a.copy(yerEnAzNota = it) }
         System.getenv("KONTROL_KESIK")?.toDoubleOrNull()?.let { a = a.copy(kesikSonSn = it) }
         System.getenv("KONTROL_BITIS_CAPA")?.let { a = a.copy(bitisCapasi = it == "1") }

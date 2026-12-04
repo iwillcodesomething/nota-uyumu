@@ -84,6 +84,8 @@ class SembolikKontrolMotoru(
         val yerPerdeBandi: Int = -1,
         /** İkinci (örtüşmeyen, başka yazılı ölçülerdeki) eşleşmenin puanı birincinin bu katı ya da üstündeyse Bulunamadi (özdeş bölüm). > 1 kapalı. */
         val ozdesOran: Double = 0.80,
+        /** Tur 4: özdeş bölüm denetimi mutlak perde yolundan bulunan yerde de (kısa kayıt; aralık yolu bulamamıştı). */
+        val ozdesMutlak: Boolean = true,
         /** Yer kararı için en az kayıt bölütü (kısa kayıtta bulamadım tercih edilir); başlangıç ölçüsü verildiyse uygulanmaz. */
         val yerEnAzNota: Int = 0,
         /** Bölgenin son notasının bölütü kaydın son bu kadar saniyesine uzanıyorsa nota kesiktir: yer aralığına girmez. 0 kapalı. */
@@ -144,10 +146,10 @@ class SembolikKontrolMotoru(
             tani?.put("r", R.size.toDouble())
             if (kayitSw.size < ayar.yerEnAzNota) return bos("kayıt yer bulmak için kısa")
             val s = SembolikHizalama.bul(kayitSw, swYazili(yazili))
-            tani?.apply { put("mutlak", if (s.ikinciPuan == 0.0 && s.yer is YerSonucu.Bulundu) 1.0 else 0.0); put("z", s.z); put("kapsama", s.kapsama); put("puan", s.puan); put("ikinci", s.ikinciPuan) }
+            tani?.apply { put("mutlak", if (s.mutlakYol) 1.0 else 0.0); put("z", s.z); put("kapsama", s.kapsama); put("puan", s.puan); put("ikinci", s.ikinciPuan) }
             if (s.yer !is YerSonucu.Bulundu) return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, s.yer, emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar)
             // özdeş bölüm: ikinci eşleşme puanca yakın ve BAŞKA yazılı ölçülerde (tekrarla aynı ölçüler değil) → bulamadım
-            if (s.puan > 0 && s.ikinciPuan >= ayar.ozdesOran * s.puan && s.ikinciYol.size >= 4) {
+            if ((ayar.ozdesMutlak || !s.mutlakYol) && s.puan > 0 && s.ikinciPuan >= ayar.ozdesOran * s.puan && s.ikinciYol.size >= 4) {
                 // aynı yer = başı ve sonu aynı yazılı ölçüde (±1; tekrarlı formda aynı müziğin öbür geçişi aynı yerdir)
                 fun uclar(y: List<SembolikHizalama.Eslesme>) = yazili[y.first().yazili].yaziliOlcu to yazili[y.last().yazili].yaziliOlcu
                 val (b1, s1) = uclar(s.eslesmeler); val (b2, s2) = uclar(s.ikinciYol)
