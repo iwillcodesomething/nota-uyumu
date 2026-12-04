@@ -19,7 +19,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
 | X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | ✓ yöntem 4 (K-047, #39/#40, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,02, bağırma %40,28 → %0,00 ✓; bağırmadan kırmızı %5,88 → %0,98 ✓ (değ. yok nota %38,24, varsayım DEVIR'de); hata yakalama en düşük %98,74 ✓; korist kalan konuşma %93,70, TV %92,33, bağırma %95,63 ✓ (değ. yok nota en çok %5,49); A2 %100, temiz haksız ceza %0,06 ✓. Ürün varsayılanı SwiftF0 + kapı açık | ✓ |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma ✓ dev %91,9 → %96,5, test kümesi (bir kez) %97,5 (her parti ≥ %96,5; çıkarılamayan %1,7), onay ekranı Android'de; S25+ denemesi Ekrem'de | açık |
-| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 dB (yeni ölçüt ≥ 0 ✗, K-047 b); (C) parti tanıma test kümesinde çok partili %85,0 → %95,0 (hedef %98 ✗), ikili %87,5 → %93,8 (hedef %95 ✗), tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | açık |
+| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma test kümesinde çok partili %85,0 → %97,5 (hedef %98 ✗), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
 | A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
@@ -215,6 +215,10 @@ Eşit 8,54 → 8,54 (atlanan 0/47); özgün −0,41 → −0,32 (bozulan %48,9 �
 tutmadı** (kalan: eşit düzeyde de zayıf ayrılan 3 prosedürel Bas). Tur 4 (öngörülen kazanç kuralı) alt ajanda; tek yarı
 ölçümü tur 4'ten sonra.
 
+**Tur 4 (birleşti 9c0a7ec; baskın yolda çıkış = 0,6·kayıt + 0,4·ayrılmış, eşik 1,5 dB; dev tek yarı 46 parça, #48,
+`docs/olcumler/x4-b-dev-tek-tur4.json`):** eşit 8,05 dB ✓ (ortanca 9,14; atlanan 0), özgün −0,30 → **+0,34 dB ✓** (ortanca
+1,96; bozulan %26,1; baskın yol 38/46); değ. yok parça 0/46. Varsayım (DEVIR): K-047 (b) "atlanır" yerine kısmi karışım.
+
 ## EK3 X4 (C) parti tanıma (E2 test kümesi, 8 parça, 118 kayıt; bir kez; kuyruk #36)
 
 Kaynak: `docs/olcumler/x4-c-test.json`. Yöntem (5fc2026) dev'de seçildi: Basic Pitch kanıtı zayıf kalan parti, en az 1 özgü
@@ -235,6 +239,11 @@ bulunmuyor, kayıt tek Bas sanılıyor (eşleme maliyeti 0,22–0,25). M-X4.5 ve
 tepe belirginliği (partinin öbür partilerle çakışmayan harmoniklerinde tayf tepesi / çevre, ≥ 9 dB ve ≥ 2 nota → "var").
 Rapor yarısında çok partili %97,2 → %98,3, ikili %96,5 → %97,9, tek %100,0 → %99,4 (Bas 2 kayıt geriledi, yankı), sahte
 %0,1 → %0,2; değ. yok tek %0,0 → %0,0, çok %0,6 → %0,6. Test kümesi bir kez: kuyruk #44.
+
+**Tur 2 test kümesi (bir kez; #44/#47, `docs/olcumler/x4-c-test-tur2.json`):** çok partili %95,0 → %97,5 (39/40; hedef %98 ✗),
+ikili %93,8 → %96,9 ✓, tek %100 ✓, sahte %0 ✓; değ. yok (sor) %0 → %0. **Gerçek kayıtlarda (yeniden yüklenen 10 kayıt, ölçüte
+katılmaz) tepe kanıtı tek partili kayıtlara olmayan partiler ekliyor: sahte %0 → %69,2 (9/13).** Tur 2 kuralı bu haliyle
+ürüne kalamaz; geri alınıp gerçek kayıtla birlikte yeni tur açılıyor.
 
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 
@@ -452,11 +461,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:12._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:21._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #38 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b) (faktoriyel, ekleyen nota-uyumu): iptal; bütçe 90.0 dk
 - #39 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatX2Test sesli 0.2 + kapı y4 dizi 2.237 (çift yarıda seçildi), dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 59.5 dk
 - #40 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 2.237, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 21.6 dk
 - #41 EK3 X2 yöntem 4 (K3, M-X2.1 %0 eşiği, Ekrem sorusu): KulliyatX2Test sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 50.0 dk
@@ -466,12 +474,12 @@ Bekleyen 0, çalışan 1.
 - #45 A1–A5 gerçek kayıtlar (yeniden yüklendi; doğru nota yeniden yazıldı): OMR + ses analizi + GercekPuanTest 001 (v4.1, X2 yöntem 4 dahil) (diger, ekleyen nota-uyumu): başarısız, 59.8 sn; bütçe 120.0 dk; çıkış 1
 - #46 A1–A5 gerçek kayıtlar, 2. deneme (#45 OMR modeli ölçüm kopyasında yoktu; bağlandı): OMR + ses analizi + GercekPuanTest 001 (diger, ekleyen nota-uyumu): bitti, 20.6 dk; bütçe 120.0 dk
 - #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra) (diger, ekleyen nota-uyumu): bitti, 5.7 dk
-- #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
+- #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra), 5.7 dk
-- faktoriyel: #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra), 20.7 dk (bütçe 90.0 dk)
+- faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:
 
