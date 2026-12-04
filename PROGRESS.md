@@ -118,6 +118,10 @@ Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` 
   haksız %3,4 → %6,4; genel %4,2 → %8,6; hızlı hata yakalama (x5_tek) %20,0 → **%99,2** (değ. yok %0,2); zincirleme:
   tek nota hatası komşusunda kırmızı %0,2 → %1,0. **Sentetik–gerçek çelişkisi:** gerçek kayıtta yakalama sentetikten
   yüksek (%99,2 / %90,7), haksız ceza çok daha kötü (%10,5 / %5,1) → bağlayıcı kısıt gerçek kayıtta haksız ceza.
+- **Gerçek kayıt denetimi #60 (yalnız b; ürün zinciri; 61,9 dk):** taban → b: hızlı haksız %4,9 → %5,5 (değ. yok
+  %8,3 → %8,3), 150–250 ms %5,7 → %6,4, yavaş %3,4 → %3,6, genel %4,2 → %4,6 (değ. yok %6,4 → %6,4); < 150 ms değişmedi
+  (%0). b tek başına da gerçek kayıtta geriletiyor; ürüne girmez (X5Ayar.URUN değişmedi). X5 aile 3 (r, kanıt birleşimi)
+  tek yarıda tutmadı → Y-38.
 - **Yöntemler (her biri ayrı bayrak, varsayılan kapalı; sırayla eklenerek ölçülür):**
   a) nota sınırları X4 (A) nota başı modelinden + SwiftF0 16 ms kareleri; b) geçiş bölgesi dışlama
   min(60 ms, sürenin %25'i), çekirdek < 3 güvenilir kare ise gri; c) zincirleme kesme: her nota kendi penceresinde,
@@ -604,11 +608,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 13:24._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 14:26._
 
 Bekleyen 1, çalışan 1.
 
-- #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bitti, 1.0 dk; bütçe 45.0 dk
 - #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bitti, 1.4 dk; bütçe 60.0 dk
 - #52 X5.1 hızlı pasaj külliyatı üretimi (dev 40, test 30; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 38.4 sn; bütçe 15.0 dk
 - #53 X5.1 teşhis dev (ürün + YIN zinciri; süre dilimi, zincirleme, kök neden; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 3.1 dk; bütçe 30.0 dk
@@ -618,12 +621,13 @@ Bekleyen 1, çalışan 1.
 - #57 X5.2 dev ÇİFT yarı taraması: taban, a–g tek tek, birikimli 7 birleşim, kontur eşiği 3 (ee13e53; seçim yarısı) (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
 - #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
 - #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 89.3 dk; bütçe 120.0 dk
-- #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
-- #61 tam ölçüm (tam_olcum, ekleyen g7-olcum5): bekliyor; bütçe 30 dk
+- #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 61.9 dk; bütçe 120.0 dk
+- #61 tam ölçüm (tam_olcum, ekleyen g7-olcum5): çalışıyor, 0.0 sn; bütçe 30 dk
+- #62 K-066 A3/A4 tutti: TempoGercekTest AYIRMA_X4B=1 + olcum_topla + sıçrama hakemi (2d29865) (diger, ekleyen nota-uyumu): bekliyor; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi), 89.3 dk (bütçe 120.0 dk)
+- diger: #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi), 61.9 dk (bütçe 120.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:
