@@ -147,7 +147,8 @@ class SestenNotaCikarmaAltinTest {
     @Test
     fun agirlikJsonIleAyni() {
         // Üretilmiş Kotlin sabitinin kaynağı depodaki model (betik --kontrol ile de denetlenir: scripts/test_x4_cikarma.py)
-        assertEquals(19, NotaBasiAgirlik.N_OZ)
+        assertEquals(27, NotaBasiAgirlik.N_OZ)
+        assertEquals(12, NotaBasiAgirlik.BAGLAM)
         assertEquals(NotaBasi.OZELLIK_ADLARI, (altin["ozellik_adlari"] as List<*>).map { it as String })
     }
 }

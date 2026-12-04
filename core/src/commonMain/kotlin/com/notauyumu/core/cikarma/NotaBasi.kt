@@ -5,6 +5,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.ln1p
 import kotlin.math.log10
 import kotlin.math.log2
@@ -13,8 +14,8 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Öğrenilmiş nota başı dedektörü (EK3 X4 (A)): `scripts/x4_ortak.nb_*` aktarımı. 10 ms karede 19 özellik (16 kHz ses +
- * SwiftF0 izi), ±8 kare bağlam (323 giriş), 16 gizli birimli MLP (ReLU), sigmoid → kare başına "burada nota başlıyor"
+ * Öğrenilmiş nota başı dedektörü (EK3 X4 (A)): `scripts/x4_ortak.nb_*` aktarımı. 10 ms karede 27 özellik (16 kHz ses +
+ * SwiftF0 izi), ±12 kare bağlam (675 giriş), 16 gizli birimli MLP (ReLU), sigmoid → kare başına "burada nota başlıyor"
  * olasılığı. [uygula], bölütleyicinin notalarını bu olasılığın tepelerine yaslar ve aynı perdeli tekrarı böler.
  * Ağırlık [NotaBasiAgirlik] (`scripts/x4_nota_basi_disa_aktar.py`). Altın test: `NotaBasiAltinTest` (jvmTest).
  */
@@ -24,6 +25,8 @@ object NotaBasi {
         "zarf_db", "zarf_d1", "zarf_d3", "cukur", "tiz_oran", "aki", "guven", "guven_d2", "perde_sicrama", "sesli",
         "zarf_taban", "aki_dusuk", "aki_orta", "aki_yuksek", "aki_tiz", "perde_sicrama1", "perde_sicrama6",
         "vib_once", "vib_sonra",
+        // sürüm 4 (tur 3): aynı perdeli tekrar için hece sınırı ipuçları
+        "sekil_deg3", "sekil_deg6", "sekil_deg12", "vstd_once", "vstd_sonra", "vstd_oran", "perde_jerk", "mfcc_deg6",
     )
     val K = OZELLIK_ADLARI.size
 
@@ -32,6 +35,12 @@ object NotaBasi {
     private const val W = 512
     private const val KUTU = W / 2 + 1
     private const val EPS = 1e-10
+    private const val SB = 24     // tayf şekli bantları
+    private const val NMF = 8     // şeklin DCT katsayıları 1..8
+
+    /** 150–6000 Hz'i 24 log aralıklı banda bölen kutu sınırları (np.geomspace(150, 6000, 25) kenarları, 31,25 Hz kutu). */
+    private val SEKIL_KUTU = intArrayOf(5, 6, 7, 8, 9, 11, 13, 15, 17, 20, 23, 27, 31, 36, 42, 49, 57, 66, 77, 90, 104, 122,
+        142, 165, 192)
 
     /** Kare özellikleri: n_kare × [K] float32, satır öncelikli. */
     class Ozellikler(val nKare: Int, val veri: FloatArray) {
@@ -64,8 +73,22 @@ object NotaBasi {
         // 1. geçiş: bant enerjileri ve akı bantlarının en büyüğü
         val tizOran = DoubleArray(n)
         val bantMax = DoubleArray(akiBant.size)
+        val sekil = DoubleArray(n * SB)
+        val enerji = DoubleArray(n)
         for (k in 0 until n) {
             tayf(k)
+            var ort = 0.0
+            for (i in 0 until SB) {
+                var t = 0.0
+                for (b in SEKIL_KUTU[i] until SEKIL_KUTU[i + 1]) t += S[b] * S[b]
+                val v = 10 * log10(t + EPS)
+                sekil[k * SB + i] = v; ort += v
+            }
+            ort /= SB
+            for (i in 0 until SB) sekil[k * SB + i] -= ort
+            var e5 = 0.0
+            for (b in akiBant[0]) e5 += S[b] * S[b]
+            enerji[k] = 10 * log10(e5 + EPS)
             var ea = 0.0; var et = 0.0
             for (b in alc) ea += S[b] * S[b]
             for (b in tiz) et += S[b] * S[b]
@@ -135,6 +158,8 @@ object NotaBasi {
         val vw = 15
         fun vib(a0: Int, a1: Int) = sqrt((cs2[a1] - cs2[a0]) / max(csn[a1] - csn[a0], 1.0))
         val ps3 = sicrama(3); val ps1 = sicrama(1); val ps6 = sicrama(6)
+        val (sk3, sk6, sk12, mf6) = sekilDegisim(sekil, enerji, n)
+        val (vo, vs, oran, jerk) = perdeKirilma(swZaman, swHz, swGuven, g, n)
         val veri = FloatArray(n * K)
         for (k in 0 until n) {
             val o = k * K
@@ -157,8 +182,91 @@ object NotaBasi {
             veri[o + 16] = ps6[k].toFloat()
             veri[o + 17] = (10 * vib(max(k - vw, 0), k)).toFloat()
             veri[o + 18] = (10 * vib(k, min(k + vw, n))).toFloat()
+            veri[o + 19] = (sk3[k] / 5).toFloat()
+            veri[o + 20] = (sk6[k] / 5).toFloat()
+            veri[o + 21] = (sk12[k] / 5).toFloat()
+            veri[o + 22] = (5 * vo[k]).toFloat()
+            veri[o + 23] = (5 * vs[k]).toFloat()
+            veri[o + 24] = oran[k].toFloat()
+            veri[o + 25] = (5 * jerk[k]).toFloat()
+            veri[o + 26] = mf6[k].toFloat()
         }
         return Ozellikler(n, veri)
+    }
+
+    /**
+     * `x4_ortak._nb_sekil_degisim`: [sekil] n × 24 bant şekli (dB, kare ortalaması çıkarılmış), [enerji] 0,1–5 kHz (dB).
+     * Sessiz kareler (enerji < 95. yüzdelik − 45 dB) 0; sonraki W ile önceki W karenin ortalama şekli arasındaki RMS fark
+     * (W = 3, 6, 12) ve şeklin DCT'sinde (1..8) W = 6. Kümülatif toplamla (numpy ile aynı sıra).
+     */
+    private fun sekilDegisim(sekil: DoubleArray, enerji: DoubleArray, n: Int): List<DoubleArray> {
+        val esik = Diziler.yuzdelik(enerji, 95.0) - 45
+        for (k in 0 until n) if (enerji[k] < esik) for (i in 0 until SB) sekil[k * SB + i] = 0.0
+        val mf = DoubleArray(n * NMF)
+        for (k in 0 until n) for (q in 1..NMF) {
+            var t = 0.0
+            for (i in 0 until SB) t += sekil[k * SB + i] * cos(PI * q * (i + 0.5) / SB)
+            mf[k * NMF + q - 1] = t / SB
+        }
+        fun degisim(F: DoubleArray, d: Int, w: Int): DoubleArray {
+            val cs = DoubleArray((n + 1) * d)
+            for (k in 0 until n) for (i in 0 until d) cs[(k + 1) * d + i] = cs[k * d + i] + F[k * d + i]
+            return DoubleArray(n) { k ->
+                val a0 = max(k - w, 0); val a1 = k
+                val b0 = k + 1; val b1 = min(k + 1 + w, n)
+                if (a1 - a0 < w || b1 - b0 < w) 0.0 else {
+                    var t = 0.0
+                    for (i in 0 until d) {
+                        val on = (cs[a1 * d + i] - cs[a0 * d + i]) / (a1 - a0)
+                        val so = (cs[b1 * d + i] - cs[b0 * d + i]) / (b1 - b0)
+                        t += (so - on) * (so - on)
+                    }
+                    sqrt(t / d)
+                }
+            }
+        }
+        return listOf(degisim(sekil, SB, 3), degisim(sekil, SB, 6), degisim(sekil, SB, 12), degisim(mf, NMF, 6))
+    }
+
+    /**
+     * `x4_ortak._nb_perde_kirilma`: sesli SwiftF0 örnekleri (güven ≥ 0,5, hz > 0) midi'ye çevrilip kare ızgarasına doğrusal
+     * ara değerlenir; kare sesli: kare güveni [g] ≥ 0,5 ve sağdaki ilk SwiftF0 örneği sesli. vstd: önceki / sonraki 20
+     * karede (en az 14'ü sesli) doğrusal eğilimden arındırılmış perdenin std'si; oran = ln((önce + 0,02) / (sonra + 0,02));
+     * jerk = |m(k+1) − 2·m(k) + m(k−1)| (üçü sesli; ≤ 1).
+     */
+    private fun perdeKirilma(swZaman: DoubleArray, swHz: DoubleArray, swGuven: DoubleArray, g: DoubleArray, n: Int):
+        List<DoubleArray> {
+        val sesS = BooleanArray(swZaman.size) { swGuven[it] >= 0.5 && swHz[it] > 0 }
+        val sz = swZaman.indices.filter { sesS[it] }.map { swZaman[it] }.toDoubleArray()
+        val sm = swZaman.indices.filter { sesS[it] }.map { 69 + 12 * log2(max(swHz[it], 1e-9) / 440.0) }.toDoubleArray()
+        val m = DoubleArray(n) { if (sz.size > 1) Diziler.interp(it * HOP_SN, sz, sm) else 0.0 }
+        val ses = BooleanArray(n) {
+            val j = Diziler.ara(swZaman, it * HOP_SN).coerceIn(0, swZaman.size - 1)
+            g[it] >= 0.5 && sesS[j]
+        }
+        val w = 20
+        val std = DoubleArray(n + 1)   // std[a]: [a, a + w) penceresi
+        for (a in 0..n - w) {
+            var c = 0.0; var sx = 0.0; var sy = 0.0
+            for (i in 0 until w) if (ses[a + i]) { c += 1; sx += i; sy += m[a + i] }
+            val cs = max(c, 1.0)
+            val xo = sx / cs; val yo = sy / cs
+            var sxx = 0.0; var sxy = 0.0; var syy = 0.0
+            for (i in 0 until w) if (ses[a + i]) {
+                val dx = i - xo; val dy = m[a + i] - yo
+                sxx += dx * dx; sxy += dx * dy; syy += dy * dy
+            }
+            val v = (if (sxx > 0) syy - sxy * sxy / sxx else syy) / cs
+            std[a] = if (c >= w * 0.7) sqrt(max(v, 0.0)) else 0.0
+        }
+        val vo = DoubleArray(n) { if (it - w >= 0) std[it - w] else 0.0 }
+        val vs = DoubleArray(n) { if (it + w <= n) std[it] else 0.0 }
+        val oran = DoubleArray(n) { ln((vo[it] + 0.02) / (vs[it] + 0.02)) }
+        val jerk = DoubleArray(n) {
+            if (it in 1 until n - 1 && ses[it - 1] && ses[it] && ses[it + 1]) min(abs(m[it + 1] - 2 * m[it] + m[it - 1]), 1.0)
+            else 0.0
+        }
+        return listOf(vo, vs, oran, jerk)
     }
 
     /** `x4_ortak.nb_olasilik`: kare başına nota başı olasılığı. */

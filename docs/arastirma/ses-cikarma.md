@@ -185,6 +185,60 @@ Kalanlar (40 parça, sonra): aynı perdeli tekrarın kaçırılması (birleşik,
 yanlış perde 7. Ölçüt notu: parça sesi 75 sn'de kesilir; son 0,3 sn'de başlayan notalar etikette yok, tahminde var
 (40 parçada 6 "sessizde" fazla tahmin; düzeltilmedi, ölçüt yapıtı olarak not edildi).
 
+### Nota başı 3. tur: aynı perdeli tekrar için özellikler (X4, 04.12.2026)
+
+**Düzen:** 2. turun D/O iç doğrulaması aynen (hepsi çift yarı): D = depodaki modelin eğitiminde olmayan 20 parça (O'nun 20
+parçasıyla eğitilen modelle), O = 20 eğitim parçası (2 katlı kat dışı). Her yapılandırma için üç model (tam O, iki kat)
+yeniden eğitildi; `nb_uygula` ayarı 2. turdakiyle aynı (eşik ızgarası bol_esik 0,85–0,96 × birlestir_esik 0,6–0,9 düz,
+0,93 / 0,8 kaldı). Tohum farkı büyük (aynı yapılandırma, tohum 0 ↔ 1: taban %97,56 ↔ %97,15), bu yüzden aday
+karşılaştırmaları iki tohumla. Önce: depodaki yapılandırma (19 özellik, ±8 kare) yeniden eğitimle %97,56 (2. turda %97,54;
+O katlarının yeniden eğitimi ±1 nota).
+
+**Hata dökümü (önce, 40 parça):** kaçan aynı perdeli tekrarların çoğunda önceki notayla boşluk yok ya da negatif (atak
+sapması önceki notanın sonundan önce başlatıyor: sentez zarfı iki notanın en büyüğü, çukur 3–5 dB, yankı dolduruyor);
+kalan ipuçları ünlü değişimi (formant), vibratonun kesilmesi (yeni notada 150–350 ms gecikir) ve perde izinde kırılma.
+
+**Yeni özellikler (sürüm 4, 8 sütun; `nb_ozellikler`):** tayf şekli değişimi (24 log bant, kare ortalaması çıkarılmış;
+önceki/sonraki 3, 6, 12 kare ortalamaları arasında RMS fark; şeklin DCT'sinde 6 kare), önceki/sonraki 200 ms'de eğilimden
+arındırılmış perde std'si ve oranı (vibrato kesilmesi), perde ikinci farkı. Bağlam ±12 kare (±120 ms). 27 × 25 = 675
+giriş, 16 gizli birim; 10 833 parametre.
+
+| Yapılandırma (D+O 40 parça, eski ölçüt) | Tohum 0 | Tohum 1 | Birleşik (t0 / t1) | Değ. yok |
+|---|---|---|---|---|
+| **önce:** 19 özellik, ±8 | %97,56 | %97,15 | 19 / 21 | %0,10 / %0,16 |
+| 19 özellik, ±12 | %97,41 | %97,14 | 23 / 27 | %0,16 / %0,16 |
+| + şekil (4 sütun), ±12 | %97,74 | %97,64 | 21 / 19 | %0,16 / %0,10 |
+| + vstd + jerk (4 sütun), ±12 | %97,11 | — | 31 | %0,16 |
+| + 8 sütun, ±8 | %97,74 | — | 23 | %0,10 |
+| + 8 sütun, ±8, tekrar başı ağırlığı ×3 | %97,82 | — | 19 | %0,10 |
+| + 8 sütun, ±12, tekrar başı ağırlığı ×3 | %97,74 | — | 20 | %0,10 |
+| **sonra: + 8 sütun, ±12 (seçilen)** | **%97,95** | %97,77 | 19 / 18 | %0,10 / %0,16 |
+
+| Küme | F1 | Kesinlik | Duyarlık | Değ. yok |
+|---|---|---|---|---|
+| EĞİTİM (D) 20, önce → sonra | %97,66 → %98,33 | %97,00 → %98,12 | %98,32 → %98,53 | %0,10 → %0,10 |
+| EĞİTİM (O) 20 kat dışı | %97,47 → %97,57 | %97,52 → %97,52 | %97,42 → %97,62 | %0,10 → %0,10 |
+| EĞİTİM (D)+(O) 40 (seçim) | %97,56 → %97,95 | %97,26 → %97,82 | %97,87 → %98,08 | %0,10 → %0,10 |
+| EĞİTİM kalan 7 | %97,44 → %98,04 | %97,29 → %97,89 | %97,58 → %98,19 | %0,60 → %0,60 |
+| **ÖLÇÜM (tek) 20 parça (2. turla aynı liste), bir kez** | **%96,49 → %96,60** | %95,73 → %95,84 | %97,26 → %97,37 | %0,23 → %0,23 |
+
+Kesik parça ölçüt düzeltmesiyle (aşağıda) aynı satırlar: D+O %97,79 → %98,18 (tohum 1: %97,38 → %98,00); ÖLÇÜM 20
+%96,60 → %96,71. Düzeltme yalnız fazla tahmin siler (önce satırında D+O 9, ÖLÇÜM 20 parçada 2); hedefe yaklaşma bununla açıklanmaz.
+
+Sonuç dürüstçe: iyileşme tekrar kaçırmasından gelmedi (birleşik 19 → 19 / 18; tekrar notalarında kaçan 14 → 12), sahte
+baş/geç baş azaldı (kesinlik +0,6). ÖLÇÜM yarısında kazanç bir nota (%96,49 → %96,60): iç doğrulamadaki +0,4'ün çoğu
+dışarıya taşınmadı. Seçilen yapılandırma iki tohumda da öncekinden iyi olduğu için tutuldu; M-X4.1 (≥ %98) tutmadı.
+Sonuç: `docs/olcumler/x4-a-nota-basi-tur3-tek20.json`.
+
+YASAKLI adayları (iç doğrulamada iyileştirmedi): yalnız bağlamı ±12'ye genişletmek (%97,56 / 97,15 → %97,41 / 97,14);
+yalnız vibrato/perde kırılması özellikleri (vstd, jerk; ±12'de %97,11); tekrar başı karelerine ×3 örnek ağırlığı
+(±12'de %97,95 → %97,74; birleşik değişmedi); bol_esik'i düşürmek (0,85: birleşik 19 → 16 ama F1 %97,95 → %97,85,
+sahte bölme artar).
+
+Kalan: aynı perdeli tekrar, boşluksuz/üst üste binen ve ünlüsü değişmeyen notalarda (p < 0,1) — bu sentezde ipucu
+çok zayıf; gerçek kayıtta ünsüz daha güçlü olabilir. Sıradaki aday: EĞİTİM yarısının 47 parçasıyla eğitim (tohum
+farkı veri azlığına işaret ediyor; kuyruk komutu aşağıda, ±12).
+
 ## Önerilen yollar (her iş için tek yol ya da birleşim)
 
 **(A) Tek parti → nota/perde.** Önerilen: **SwiftF0 (saf Kotlin, mevcut) + perde-izi bölütleyici + öğrenilmiş nota başı
@@ -396,12 +450,12 @@ python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-dev-swiftf0 --tur f
   --komut "python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-dev.json"
 ```
 
-Nota başı dedektörü (dışarıda tutulan sonuç; 1. adım depodaki 20 parçalık modelle, 2. adım EĞİTİM yarısının 47
+Nota başı dedektörü (dışarıda tutulan sonuç, tur 3 modeli: 27 özellik, ±12 kare; 1. adım depodaki 20 parçalık modelle, 2. adım EĞİTİM yarısının 47
 parçasıyla yeniden eğitip aynı yarıda; eşikler depodaki modelden):
 
 ```
-python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-nota-basi-tek --tur faktoriyel --butce-dk 40 \
-  --komut "nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-nota-basi-tek.json && nice -n 10 python3 scripts/x4_nota_basi.py onbellek --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek && nice -n 10 python3 scripts/x4_nota_basi.py egit --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek --gizli 16 --baglam 8 --adim 800 --cikti /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47.json && nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --nb-model /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47.json --cikti docs/olcumler/x4-a-nota-basi-tek-cift47.json"
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-nota-basi-tek-tur3 --tur faktoriyel --butce-dk 40 \
+  --komut "nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-nota-basi-tek-tur3.json && nice -n 10 python3 scripts/x4_nota_basi.py onbellek --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek && nice -n 10 python3 scripts/x4_nota_basi.py egit --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek --gizli 16 --baglam 12 --adim 800 --cikti /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47_tur3.json && nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --nb-model /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47_tur3.json --cikti docs/olcumler/x4-a-nota-basi-tek-cift47-tur3.json"
 ```
 
 Yalnız `onnxruntime`, `numpy`, `scipy` ister (sistem Python'unda var). `swift-f0` paketi yoksa depodaki aynı model

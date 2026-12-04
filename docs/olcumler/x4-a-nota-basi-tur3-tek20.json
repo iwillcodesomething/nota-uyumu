@@ -1,0 +1,126 @@
+{
+ "parcalar": [
+  "bach-bwv101.7",
+  "bach-bwv153.9",
+  "bach-bwv190.7-inst",
+  "bach-bwv244.54",
+  "bach-bwv259",
+  "bach-bwv287",
+  "bach-bwv32.6",
+  "bach-bwv346",
+  "bach-bwv359",
+  "bach-bwv38.6",
+  "bach-bwv397",
+  "bach-bwv427",
+  "bach-bwv79.6",
+  "pro-02038",
+  "pro-02089",
+  "pro-02109",
+  "pro-02132",
+  "pro-02147",
+  "pro-02171",
+  "pro-02206"
+ ],
+ "once_tur2_kesik": {
+  "n_parca": 20,
+  "n_ref": 876,
+  "n_tah": 888,
+  "f1": 0.9659863945578231,
+  "kesinlik": 0.9594594594594594,
+  "duyarlik": 0.9726027397260274,
+  "deg_yok": 0.00228310502283105,
+  "hata": {
+   "dogru": 852,
+   "perde": 4,
+   "gec": 12,
+   "erken": 0,
+   "birlesik": 5,
+   "yok": 3
+  }
+ },
+ "yalin_kesik": {
+  "n_parca": 20,
+  "n_ref": 876,
+  "n_tah": 832,
+  "f1": 0.7822014051522249,
+  "kesinlik": 0.8028846153846154,
+  "duyarlik": 0.7625570776255708,
+  "deg_yok": 0.00228310502283105,
+  "hata": {
+   "dogru": 668,
+   "perde": 3,
+   "gec": 58,
+   "erken": 0,
+   "birlesik": 144,
+   "yok": 3
+  }
+ },
+ "sonra_tur3_kesik": {
+  "n_parca": 20,
+  "n_ref": 876,
+  "n_tah": 888,
+  "f1": 0.9671201814058958,
+  "kesinlik": 0.9605855855855856,
+  "duyarlik": 0.973744292237443,
+  "deg_yok": 0.00228310502283105,
+  "hata": {
+   "dogru": 853,
+   "perde": 7,
+   "gec": 7,
+   "erken": 0,
+   "birlesik": 6,
+   "yok": 3
+  }
+ },
+ "once_tur2_ham": {
+  "n_parca": 20,
+  "n_ref": 876,
+  "n_tah": 890,
+  "f1": 0.9648924122310305,
+  "kesinlik": 0.9573033707865168,
+  "duyarlik": 0.9726027397260274,
+  "deg_yok": 0.00228310502283105,
+  "hata": {
+   "dogru": 852,
+   "perde": 4,
+   "gec": 12,
+   "erken": 0,
+   "birlesik": 5,
+   "yok": 3
+  }
+ },
+ "yalin_ham": {
+  "n_parca": 20,
+  "n_ref": 876,
+  "n_tah": 834,
+  "f1": 0.7812865497076024,
+  "kesinlik": 0.8009592326139089,
+  "duyarlik": 0.7625570776255708,
+  "deg_yok": 0.00228310502283105,
+  "hata": {
+   "dogru": 668,
+   "perde": 3,
+   "gec": 58,
+   "erken": 0,
+   "birlesik": 144,
+   "yok": 3
+  }
+ },
+ "sonra_tur3_ham": {
+  "n_parca": 20,
+  "n_ref": 876,
+  "n_tah": 890,
+  "f1": 0.9660249150622877,
+  "kesinlik": 0.9584269662921349,
+  "duyarlik": 0.973744292237443,
+  "deg_yok": 0.00228310502283105,
+  "hata": {
+   "dogru": 853,
+   "perde": 7,
+   "gec": 7,
+   "erken": 0,
+   "birlesik": 6,
+   "yok": 3
+  }
+ }
+}

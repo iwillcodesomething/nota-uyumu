@@ -193,10 +193,12 @@ def topla(sonuclar):
             hata[a] = hata.get(a, 0) + b
     return {"n_parca": len(sonuclar), "n_ref": nr, "n_tah": nt, "f1": 2 * p * r / (p + r) if p + r else 0.0,
             "kesinlik": p, "duyarlik": r, "deg_yok": sum(s["deg_yok"] * s["n_ref"] for s in sonuclar) / nr if nr else 0.0,
-            "hata": hata}
+            "hata": hata, "n_kesik": sum(s.get("n_kesik", 0) for s in sonuclar)}
 
 
-def degerlendir(parcalar, ob, model, seg_ayar=None, nb_ayar=None, onbellek_p=None):
+def degerlendir(parcalar, ob, model, seg_ayar=None, nb_ayar=None, onbellek_p=None, kesik_ham=False):
+    """kesik_ham: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri de say (eski ölçüt;
+    x4_ortak.etiket_kesik_sonu)."""
     on, so = [], []
     for pd in parcalar:
         k = yukle(pd, ob)
@@ -205,8 +207,9 @@ def degerlendir(parcalar, ob, model, seg_ayar=None, nb_ayar=None, onbellek_p=Non
             k["once"] = onbellek_p.get(("once", pd))
         ref = xo.referans_notalar(k["etiket"])
         a, b = notalar_onces_sonra(k, model, seg_ayar, nb_ayar)
-        on.append(xo.nota_olcutu(ref, a))
-        so.append(xo.nota_olcutu(ref, b))
+        ks = None if kesik_ham else xo.etiket_kesik_sonu(k["etiket"])
+        on.append(xo.nota_olcutu(ref, a, kesik_sonu=ks))
+        so.append(xo.nota_olcutu(ref, b, kesik_sonu=ks))
     return topla(on), topla(so)
 
 
@@ -234,6 +237,8 @@ def main(argv=None):
     ap.add_argument("--izgara", default=json.dumps(IZGARA), help="ara: {ayar: [değerler]} (nb_uygula ayarları)")
     ap.add_argument("--kat", default=None, help="iç katlama 'i/k': sıradaki parçalardan indeks %% k == i olanlar (ara) "
                     "ya da olmayanlar (egit); EĞİTİM yarısı içinde model seçimi için")
+    ap.add_argument("--kesik-ham", action="store_true",
+                    help="75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri de say (eski ölçüt)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     if a.kume == "test":
@@ -266,7 +271,7 @@ def main(argv=None):
     model = json.load(open(a.model, encoding="utf-8"))
     if a.komut == "degerlendir":
         nb_ayar = {**model.get("uygula_ayar", {}), **json.loads(a.nb_ayar)}
-        once, sonra = degerlendir(parcalar, a.onbellek, model, nb_ayar=nb_ayar)
+        once, sonra = degerlendir(parcalar, a.onbellek, model, nb_ayar=nb_ayar, kesik_ham=a.kesik_ham)
         print(satir("önce (yalın bölütleyici)", once))
         print(satir("sonra (+ nota başı)", sonra))
         if a.cikti:
