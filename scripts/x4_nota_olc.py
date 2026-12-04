@@ -214,8 +214,9 @@ def main(argv=None):
     ap.add_argument("--nb-model", default=os.path.join(KOK, "scripts", "x4_nota_basi_model.json"),
                     help="öğrenilmiş nota başı modeli (x4_nota_basi.py egit); yoksa '_yalin_nb' satırı üretilmez")
     ap.add_argument("--onbellek", default=None, help="model çıktılarının .npz önbelleği (ayar denemesinde modeller yeniden koşmaz)")
-    ap.add_argument("--kesik-ham", action="store_true",
-                    help="75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri de say (eski ölçüt)")
+    ap.add_argument("--kesik-duzelt", action="store_true",
+                    help="BİLGİ: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri sayma "
+                         "(Ekrem onayı bekliyor; ölçüt satırı varsayılan, düzeltmesiz olandır)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     ayar = json.loads(a.ayar)
@@ -259,7 +260,7 @@ def main(argv=None):
         bp_z = xo.bp_kare_zamani(np.arange(len(note)))
         zarf = xo.zarf_db(x, sr)
         ref = xo.referans_notalar(etiket)
-        ks = None if a.kesik_ham else xo.etiket_kesik_sonu(etiket)
+        ks = xo.etiket_kesik_sonu(etiket) if a.kesik_duzelt else None
         rr = xo.referans_perde_izi(pd, a.ozel, 0.01)
         satir = {"parca": ad, "parti": etiket["parti_ad"], "sure_sn": len(x) / sr}
         taban = xo.monofonik(xo.bp_notalar(note, onset, min_midi=xo.SES_MIN_MIDI, max_midi=xo.SES_MAX_MIDI))

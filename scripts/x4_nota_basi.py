@@ -196,7 +196,7 @@ def topla(sonuclar):
             "hata": hata, "n_kesik": sum(s.get("n_kesik", 0) for s in sonuclar)}
 
 
-def degerlendir(parcalar, ob, model, seg_ayar=None, nb_ayar=None, onbellek_p=None, kesik_ham=False):
+def degerlendir(parcalar, ob, model, seg_ayar=None, nb_ayar=None, onbellek_p=None, kesik_ham=True):
     """kesik_ham: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri de say (eski ölçüt;
     x4_ortak.etiket_kesik_sonu)."""
     on, so = [], []
@@ -237,8 +237,9 @@ def main(argv=None):
     ap.add_argument("--izgara", default=json.dumps(IZGARA), help="ara: {ayar: [değerler]} (nb_uygula ayarları)")
     ap.add_argument("--kat", default=None, help="iç katlama 'i/k': sıradaki parçalardan indeks %% k == i olanlar (ara) "
                     "ya da olmayanlar (egit); EĞİTİM yarısı içinde model seçimi için")
-    ap.add_argument("--kesik-ham", action="store_true",
-                    help="75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri de say (eski ölçüt)")
+    ap.add_argument("--kesik-duzelt", action="store_true",
+                    help="BİLGİ: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri sayma "
+                         "(Ekrem onayı bekliyor; ölçüt satırı varsayılan, düzeltmesiz olandır)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     if a.kume == "test":
@@ -271,7 +272,7 @@ def main(argv=None):
     model = json.load(open(a.model, encoding="utf-8"))
     if a.komut == "degerlendir":
         nb_ayar = {**model.get("uygula_ayar", {}), **json.loads(a.nb_ayar)}
-        once, sonra = degerlendir(parcalar, a.onbellek, model, nb_ayar=nb_ayar, kesik_ham=a.kesik_ham)
+        once, sonra = degerlendir(parcalar, a.onbellek, model, nb_ayar=nb_ayar, kesik_ham=not a.kesik_duzelt)
         print(satir("önce (yalın bölütleyici)", once))
         print(satir("sonra (+ nota başı)", sonra))
         if a.cikti:
