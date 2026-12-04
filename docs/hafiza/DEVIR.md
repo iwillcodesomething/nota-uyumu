@@ -1,8 +1,20 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 gündüz (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 15:30 (İstanbul).
 
-## Şu an ne yapılıyor (04.12 gündüz, Ekrem'in gündüz talimatı ve K-047)
+## Şu an ne yapılıyor (04.12 15:30)
+
+- **Ekrem'in "sürekli geliştirme modu" talimatı iptal edildi** (Ekrem: "son verdiğim prompt iptal, devam et normalce");
+  belge ve K-056 yazılmadı. Normal düzen: K-052 hız talimatı + K-055.
+- **X5 çelişkisi çözüldü (K-055 şartı):** gerçek kayıt (#54) hızlı notada haksız %4,9 (Bas %10,4), zincirleme yok;
+  sentetik %0,2 → sentetik ~25 kat iyimser. Kök neden tablosu PROGRESS X5 bölümünde.
+- **X5.2:** tur 1 (#58, a–h) en iyi a,b,c,d,f,h yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2 → tutmadı.
+  Tur 2 (i bayrağı, kalıntı 90 ms) %4,8 → %4,0 → tutmadı (Y-36). Kök: SwiftF0 hızlı notada yanlış perde (ölçüm katmanı).
+  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 ölçüm katmanına; tutmazsa X5 gerekçeli ENGEL.
+- **X4 C:** #55 → çok partili %97,2 (ürün) / %97,8 (tepe) → gerekçeli ENGEL (K-057). **A3–A5:** #56 → tek parti ✓, tutti ✗;
+  A4 7 hizalama sıçraması ✗; A5 yalnız Bisiklet Bas ENGEL (K-055).
+
+## Önceki durum (04.12 gündüz, K-047)
 
 - **Gündüz talimatı:** X2 ENGEL'i kaldırıldı (K-047); yöntem 4 (korist + bağırma üst üste binen pencereler kapı
   eğitiminde "yabancı") ve yöntem 5 (nota içi kısa ani sıçramayı nota perdesinden dışla, hedef notaya bakmadan) alt ajanla
@@ -167,11 +179,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. #33 (X3c) ve #34 (X4 B) sonuçlarını PROGRESS + docs/olcumler'e yaz; X4 (B) 8 dB'i geçerse DoD'a işle.
-2. X4 nota başı tur 3 alt ajanını birleştir, tek yarı ölçümünü kuyruğa koy (hedef F1 ≥ %98); sonra çok partili tanıma
-   (M-X4) ve E4 altyapısı.
-3. CI yeşilse v4.1.0-deneme önizlemesi (X3c + X4 çekirdek değişiklikleri); X2 için yöntem 4 (üst üste binme etiketi) ancak
-   X3/X4'ten sonra ve önceden kayıtla.
+1. #59/#60 sonucunu (gerçek kayıt, `g7-olcum6/olcum-cikti/x5-gercek-rapor-*.txt`) PROGRESS X5'e yaz; sentetik tur 1 ile
+   karşılaştır (gerçek kazanır).
+2. X5.2 tur 3 (ölçüm katmanı): kısa notada SwiftF0 ile YIN/ikinci kestirici uyuşmazsa kırmızı yerine gri değil, kendi
+   çekirdek karelerinden yeniden kestirim; önceden kayıt yaz, çift yarıda seç, tek yarıda ölç. Tutmazsa X5 gerekçeli ENGEL.
+3. v4.1 kalan DoD (E2, E4 S25+, K2 test kümesi bir kez, tam gerileme), PR → v4.N; A3 tutti / A4 için yeni yöntem ya da ENGEL.
 
 ## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
 
@@ -181,8 +193,8 @@ eski alt sınır × 0,5**, **kötümser = eski üst sınır × 0,75**; günde bi
 
 | İş | İyimser | Kötümser |
 |---|---|---|
-| Kuyruk #54–#56 (X5 gerçek kayıt, X4 C resmî, A3–A5) | 04.12 16:00 | 04.12 17:00 |
-| X5 gerçek kayıt çelişkisi + kök neden (K-055) | 04.12 20:00 | 05.12 02:00 |
+| Kuyruk #54–#56 (X5 gerçek kayıt, X4 C resmî, A3–A5) | bitti 04.12 15:00 | — |
+| X5 gerçek kayıt çelişkisi + kök neden (K-055) | bitti 04.12 15:00 | — |
 | X5.2 yöntemleri ölç, seç, tek yarı + gerileme, önizleme | 05.12 10:00 | 05.12 22:00 |
 | **v4.N** (test kümesi bir kez, tam ölçüm, PR) | **05.12 16:00** | **06.12 12:00** |
 | v4.2 (Görev 7 §5–6) | 06.12 06:00 | 07.12 12:00 |
@@ -208,13 +220,6 @@ eski alt sınır × 0,5**, **kötümser = eski üst sınır × 0,75**; günde bi
 
 ## Ekrem'den beklenen
 
-- A5 Bisiklet Bas (76/99 doğru başlangıç, legato aynı perde tekrarları): gerekçeli ENGEL mi, yeniden kayıt mı?
-- A4 Kızılcık Bas 17→18 sıçraması: doğru girişler gerçek tempo değişimi gösteriyor; "müzikal" sayılsın mı (şu an hizalama)?
-
-- Gerçek kayıtlar ve 3 PDF 04.12 gündüz yeniden yüklendi (10 kayıt eski envanterle süre/örnekleme/kanalda birebir; ek:
-  Kızılcık Tenor, Bisiklet demo, Bisiklet2.mscz → `testdata-ozel/ses-ek/`). Doğru nota (`testdata-ozel/dogru/`) alt ajanla
-  yeniden yazıldı: Bisiklet ve J'entends vektör PDF'ten (`scripts/pdf_vektor_dogru.py`), Kızılcıklar gözle (B 19 son nota
-  basılı E#3, kuşkulu). **Varsayım:** J'entends'in adsız üst sesi "D" (eski tablodaki D 100). A1–A5 ölçümü kuyruk #45.
-- Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
+- Bekleyen karar yok (A5 ENGEL ve A4 müzikal K-055 ile verildi). Yeni önizleme çıkınca telefonda deneme ve "Bu sonuç yanlış"
+  paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
-- Kararlar K-047 ile verildi (X2 devam, X4 A etiket, X4 B özgün atlama, Söyle puanı öncelik); şu an bekleyen karar yok.
