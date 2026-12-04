@@ -79,3 +79,19 @@ Seçimden sonra dev TEK yarıda BİR kez seçilen yapılandırma ve taban (`X5_Y
 Her satırda değ. yok yazılır; değ. yok artarak gelen iyileşme sayılmaz. 1–5 tek yarıda tutarsa yöntem ana oturuma
 "aday" olarak önerilir (bayrak yine kapalı; gerçek kayıt + A1/A2 denetimi ana oturumda). Tutmazsa "tutmadı", bayrak
 kapalı, YASAKLI'ya yazılmak üzere sayılarıyla raporlanır.
+
+## Ek 1 (04.12, çift yarı A sonuçlarından SONRA, B ölçülmeden önce)
+
+**Çift yarı, ön-kayıtlı yöntem (A: karar verilen nota birimden ayrılır), 48 yapılandırma:** hiçbiri tutmadı. Hızlı yakalama
+en çok %71,3 (a,f,p s250 g40 k2; taban %18,1), hızlı haksız %0,9–2,4 (taban %0,2), genel haksız %0,7–1,8 (taban %0,2 →
+ölçüt 5 ✗), < 150 ms haksız %1,1–3,1; hatalı hızlının komşusu hatalı/hatasız %1,9–3,6 / %1,1–1,9 (taban %2,6 / %0,4; taban
+da ölçüt 4'ü tutmuyor). f'siz birleşimlerde hızlı değ. yok %14,0 → %16,4–18,1: yöntem kendisi notayı griye çevirmese de
+karar verilen notayı birimden ayırınca, kararsız kalan komşu hızlı nota yalnız kalıyor ve kapı kareleri birimin
+çoğunluğu olunca gri oluyor ("gri artmasın" ✗).
+
+**B (ek varyant, `pAyir=false`, "üstüne yaz"):** birimler eskisi gibi kurulur ve puanlanır; yalnız nota düzeyi karar
+verilen hızlı notanın sonucu o kararla değişir. Böylece kararsız notalar ve birim komşuları bit bit tabanla aynı kalır
+(gri artamaz). Gerekçe: ön-kayıttaki "karar yoksa eski davranış" ilkesinin daha sıkı uygulaması; A'nın gri artışı
+gözlendikten sonra eklendi (sonradan eklendiği için açıkça yazılıyor). Izgara: `p`, `p,f` × SURE × G × K (24 + 24). Seçim
+kuralı ve tek yarı kuralı aynı (tek yarıda yine bir kez). Ayrıca teşhis sayacı (karar / nota başı yok / parça boş /
+güvenilir az / kare az / tutarsız) eklendi; puanı değiştirmez.
