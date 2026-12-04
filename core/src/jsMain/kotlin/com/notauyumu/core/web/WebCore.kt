@@ -352,7 +352,7 @@ class Calisma(
         if (m != null && targets.isNotEmpty()) {
             tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val g = Scorer.grade(m, targets.map { it.midi }, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val g = Scorer.canliDerece(m, targets, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
         if (m != null && targets.isNotEmpty()) {
             val nearest = targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) }
             val c = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)

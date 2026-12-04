@@ -132,7 +132,7 @@ class SessionView(
         if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
             tuning.push(p.timeSec, targets.map { Pitch.centsOff(m0, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val grade = Scorer.grade(p.midi, targets.map { it.midi }, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val grade = Scorer.canliDerece(p.midi, targets, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
         val m = p.midi
         var shown = m
         var cents: Double? = null

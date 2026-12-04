@@ -15,6 +15,7 @@ import com.notauyumu.core.ScoringSettings
 import com.notauyumu.core.SoyleSonrasiOlcum
 import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.X2Ayar
+import com.notauyumu.core.X5Yontem
 import com.notauyumu.core.ZamanliSes
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.transcribe.BasicPitch
@@ -42,11 +43,16 @@ import kotlin.math.abs
  *   ([kokNeden]); ayrıca pasaj türü, parti ve vibratoya göre dilimler; ilk 300 sorunlu notanın ayrıntısı.
  *
  * Çalıştırma (ölçüm kuyruğu; tam küme ağır): X5=1 X5_KUME=dev|test|duman [X5_DIZIN=...] [X5_EN_COK=N] [X5_ZINCIR=urun,yin]
- *   ./gradlew :core:jvmTest --tests '*X5TeshisTest*'
+ *   [X5_YONTEM=a,b,c,d,e] [X5_KONTUR=dogru,hata] [X5_YARI=cift|tek] ./gradlew :core:jvmTest --tests '*X5TeshisTest*'
+ * X5.2: X5_YONTEM yöntem bayrakları ([X5Yontem]; (a) yalnız `urun` zincirinde, ölçümde); X5_KONTUR F-c eşikleri (cent);
+ * X5_YARI parça kimliği özetinin (SHA-1, ilk 8 onaltılık; scripts/kulliyat_nota.kume ile aynı özet) paritesi: çift yarı
+ * eşik seçimi, tek yarı dışarıda tutulan değerlendirme. Yöntem ya da yarı verilince çıktı adı ek alır
+ * (sonuc-<küme>[-<yarı>][-x5<harfler>[-k<doğru>_<hata>]].json); verilmezse eski ad.
  */
 class X5TeshisTest {
     private val sr = BasicPitch.SAMPLE_RATE
-    private val ayar = ScoringSettings()
+    private val x5: X5Yontem = X5Yontem.ayristir(System.getenv("X5_YONTEM"), System.getenv("X5_KONTUR"))
+    private val ayar = ScoringSettings(x5 = x5)
 
     private class Sayac { var n = 0; var k = 0; fun ekle(b: Boolean) { n++; if (b) k++ }; fun oran(): Double? = if (n == 0) null else 100.0 * k / n }
 
@@ -73,7 +79,11 @@ class X5TeshisTest {
             ?.takeIf { it.isDirectory } ?: run { println("X5 külliyatı yok (python3 scripts/x5_kulliyat.py)"); return }
         val zincirler = (System.getenv("X5_ZINCIR") ?: "urun,yin").split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val enCok = System.getenv("X5_EN_COK")?.toIntOrNull() ?: Int.MAX_VALUE
-        val parcalar = (File(kok, kume).listFiles { f -> f.isDirectory && File(f, "ses/etiket.json").exists() }?.sortedBy { it.name } ?: emptyList()).take(enCok)
+        val yari = System.getenv("X5_YARI")?.takeIf { it.isNotBlank() }
+        require(yari == null || yari == "cift" || yari == "tek") { "X5_YARI=cift|tek: $yari" }
+        val parcalar = (File(kok, kume).listFiles { f -> f.isDirectory && File(f, "ses/etiket.json").exists() }?.sortedBy { it.name } ?: emptyList())
+            .filter { yari == null || (ozetParite(it.name) == 0) == (yari == "cift") }.take(enCok)
+        println("X5 yöntem: ${x5.ad} (X5_YONTEM=${System.getenv("X5_YONTEM") ?: ""}), yarı: ${yari ?: "hepsi"}, ${parcalar.size} parça")
         val t0 = System.nanoTime()
         val say = LinkedHashMap<String, Sayac>()
         fun s(ad: String) = say.getOrPut(ad) { Sayac() }
@@ -167,6 +177,8 @@ class X5TeshisTest {
 
         // Özet ve JSON
         val sonuc = linkedMapOf<String, Any?>("kume" to kume, "parca" to parcaSay, "zincirler" to zincirler, "olcut_degil" to "X5.1 teşhis (ölçüt değil)",
+            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
+            "yari" to (yari ?: "hepsi"),
             "x2_ayar" to mapOf("perde" to X2Ayar.PERDE_KAYNAGI.name, "kapi" to X2Ayar.KAPI_ACIK, "kural" to X2Ayar.KAPI_KURALI.name, "esik" to X2Ayar.KAPI_ESIK, "sesli" to X2Ayar.SESLI_ESIK))
         for (z in zincirler) {
             val dil = linkedMapOf<String, Any?>()
@@ -191,7 +203,7 @@ class X5TeshisTest {
                 .mapValues { (k, metrikler) -> metrikler.distinct().associateWith { m -> linkedMapOf("oran" to s("$z|$m|$k").oran(), "n" to s("$z|$m|$k").n) } }.toSortedMap()
             val kn = kok3.filterKeys { it.startsWith("$z|") }.mapKeys { it.key.removePrefix("$z|") }.toSortedMap()
             sonuc[z] = linkedMapOf("dilimler" to dil, "zincirleme" to zc, "kok_neden" to kn, "kirilim" to dilimler)
-            println("X5 TOPLU [$z] ($kume, $parcaSay parça)")
+            println("X5 TOPLU [$z] ($kume, $parcaSay parça, yöntem ${x5.ad}, yarı ${yari ?: "hepsi"})")
             for ((dd, v) in dil) { v as Map<*, *>
                 println("  %-8s haksız %s (n=%s, değ.yok %s)  yakalama %s (n=%s, değ.yok %s)".format(dd, y(v["haksiz_ceza"]), v["haksiz_n"], y(v["temiz_degerlendirilemeyen"]),
                     y(v["hata_yakalama"]), v["yakalama_n"], y(v["hatali_degerlendirilemeyen"]))) }
@@ -202,8 +214,11 @@ class X5TeshisTest {
         sonuc["parcalar"] = parcaSatir
         sonuc["ornekler"] = ornekler
         sonuc["sure_sn"] = (System.nanoTime() - t0) / 1e9
-        File(kok, "sonuc-$kume.json").writeText(Json.write(temizle(sonuc)))
-        println("X5 yazıldı: ${File(kok, "sonuc-$kume.json")} (%.0f sn)".format((System.nanoTime() - t0) / 1e9))
+        val ek = (yari?.let { "-$it" } ?: "") + (if (x5 == X5Yontem()) "" else "-x5" + x5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
+            (if (x5.konturDogru != Scorer.KONTUR_DOGRU_CENT || x5.konturHata != Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else ""))
+        val cikti = File(kok, "sonuc-$kume$ek.json")
+        cikti.writeText(Json.write(temizle(sonuc)))
+        println("X5 yazıldı: $cikti (%.0f sn)".format((System.nanoTime() - t0) / 1e9))
     }
 
     private fun y(v: Any?) = (v as? Double)?.let { "%%%.1f".format(it) } ?: "-"
@@ -264,6 +279,7 @@ class X5TeshisTest {
                     if (kap >= gv) "kapi" else "pencere:hedefli_belirsiz"
                 }
                 BirimTani.Asama.KISA -> "F-c:komsu_yok"
+                BirimTani.Asama.CEKIRDEK -> "x5b:cekirdek_yetersiz"
                 BirimTani.Asama.OLCUM -> "diger:${r?.neden?.name ?: "yok"}"
             }
             else -> {}
@@ -374,7 +390,7 @@ class X5TeshisTest {
         val yol = ArrayList<HedefliYol>()
         return when (z) {
             "urun" -> {
-                val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN) { _, y -> yol += y }
+                val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN, x5 = x5) { _, y -> yol += y }
                 val son = SoyleSonrasiOlcum.oktavla(once, line, emptyList(), kanitlayici(x)::kanit).kareler
                 Olcum(son, once, yol, null)
             }
@@ -393,6 +409,12 @@ class X5TeshisTest {
     }
 
     private companion object {
+        /** Parça kimliği özetinin paritesi (SHA-1'in ilk 8 onaltılığı; kulliyat_nota.kume'deki özetle aynı). */
+        fun ozetParite(kimlik: String): Int {
+            val h = java.security.MessageDigest.getInstance("SHA-1").digest(kimlik.toByteArray(Charsets.UTF_8))
+            val ilk8 = h.take(4).joinToString("") { "%02x".format(it) }.toLong(16)
+            return (ilk8 % 2).toInt()
+        }
         const val HIZLI_SN = 0.25
         val DILIMLER = listOf("<100", "100-150", "150-250", ">250")
         fun dilim(sn: Double) = when { sn < 0.100 -> "<100"; sn < 0.150 -> "100-150"; sn < 0.250 -> "150-250"; else -> ">250" }

@@ -18,6 +18,9 @@ import kotlin.math.round
  *   [baş − 0,25, son + 0,25] aralığına merkezi düşen pencerelerin ortalaması (nota düzeyinin notaya bakmayan karşılığı).
  * - [KapiKurali.DIZI_GUVEN]: DIZI + dizinin ortalama SwiftF0 güveni ≥ 0,9 ise puana [guvenPay] eklenir.
  * SwiftF0'ın sessiz dediği karede (YIN yolu ses bulabilir) en yakın pencere kararı geçerlidir.
+ * X5.2 (f) `ifade` (varsayılan kapalı): DIZI kurallarında dizi yalnız sessiz karede ya da ≥ [IFADE_SICRAMA_CENT] sıçramada
+ * kesilir; hızlı pasajın (kesintisiz sesli, < 700 c adımlı) tamamı tek karar alır (kısa notalar ayrı ayrı, kendi çevresindeki
+ * 0,5 sn'lik pencere ortalamasıyla yargılanmaz). Hedefe bakmaz: yalnız SwiftF0 sesliliği ve perde adımı.
  */
 enum class KapiKurali { PENCERE, YARIM_SANIYE, DIZI, DIZI_GUVEN }
 
@@ -39,6 +42,8 @@ class DiziKapisi private constructor(
 
     companion object {
         const val SICRAMA_CENT = 80.0
+        /** X5.2 (f): ifade düzeyinde dizide kesme sıçraması (oktav ve harmonik sıçraması yine keser). */
+        const val IFADE_SICRAMA_CENT = 700.0
         const val YARIM = 0.25
 
         private fun enYakin(p: PencerePuanlari, t: Double): Int =
@@ -54,7 +59,8 @@ class DiziKapisi private constructor(
          * [sw] kare zamanları kayıt başından saniye. [esik] verilmezse lojistik kapının eşiği ([PencerePuanlari.esik]).
          * Sessiz karelerin puanı NaN tutulur (yabanci(t) orada en yakın pencereye düşer).
          */
-        fun olustur(p: PencerePuanlari, sw: SwiftF0Sonuc, kural: KapiKurali, esik: Double = p.esik, guvenPay: Double = 1.0): DiziKapisi {
+        fun olustur(p: PencerePuanlari, sw: SwiftF0Sonuc, kural: KapiKurali, esik: Double = p.esik, guvenPay: Double = 1.0, ifade: Boolean = false): DiziKapisi {
+            val sicrama = if (ifade) IFADE_SICRAMA_CENT else SICRAMA_CENT
             val n = sw.size
             val t = sw.zamanSn
             val puan = DoubleArray(n) { Double.NaN }
@@ -68,7 +74,7 @@ class DiziKapisi private constructor(
                     while (i < n) {
                         if (midi[i].isNaN()) { i++; continue }
                         var k = i + 1
-                        while (k < n && !midi[k].isNaN() && abs(midi[k] - midi[k - 1]) * 100 < SICRAMA_CENT) k++
+                        while (k < n && !midi[k].isNaN() && abs(midi[k] - midi[k - 1]) * 100 < sicrama) k++
                         var v = ortalama(p, t[i] - YARIM, t[k - 1] + YARIM, enYakin(p, t[i]))
                         if (kural == KapiKurali.DIZI_GUVEN) {
                             var g = 0.0; for (q in i until k) g += sw.guven[q]
