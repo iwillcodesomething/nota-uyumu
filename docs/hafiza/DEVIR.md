@@ -1,13 +1,16 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 19:40 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 01:30 (İstanbul).
 
-## EKREM İÇİN ÖZET (04.12 19:40)
+## EKREM İÇİN ÖZET (05.12 01:30)
 
 - Son önizleme: v4.1.0-deneme.355 (otomatik, iş dalı). Elle önizleme: Kontrol gerçek motoru takılınca.
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
   gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
+- Yeni (05.12 gece): X5 beşinci aile (t: perde sınıfı spektral + oktav ürün/kör kararından) tutmadı (Y-48); oktav
+  çözüldü ama oktav içi perde SwiftF0'dan kötü → X5 gerekçeli ENGEL (K-068), bayraklar kapalı. Haftalık kullanım
+  limiti 21:00–01:00 arası ajanları durdurdu; Kontrol F2 tur 3 (eşlik) ajanı devam ediyor.
 - Sürüyor: A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
   ve web (F4) sahte motorla hazır, v5-kontrol dalında.
 - Bekleyen kararlarınız (2):
@@ -20,10 +23,9 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   eşlik haksız %11,8 ✗ (motor eşliğe kilitleniyor). v5-kontrol faed227.
 - Telefonda denenecek: Kontrol sekmesi (sahte motor; akış, geçmiş, Bu bölümü çalış) — v5 önizlemesi çıkınca.
 
-## Hedeflere yetişiyor mu (04.12 19:40)
+## Hedeflere yetişiyor mu (05.12 01:30)
 
-- X5 (5 Aralık): **hayır** — karar katmanında üç aile tükendi; sıradaki tur ölçüm katmanı (hızlı notada perde
-  kestirimi). İyimser 6 Aralık, kötümser ENGEL gerekçesiyle 6 Aralık akşamı.
+- X5 (5 Aralık): **ENGEL (K-068)** — beş aile tükendi; v4.N buna bağlı değil artık.
 - Bas aralığı (A1/A2/X5 Bas): A2 kör oktav #65 sonucu bu gece; A1 ve X5 Bas için çalışan yöntem yok (Y-40).
 - A3 tutti / A4: ENGEL (K-067); kapandı.
 - v4.N: **6 Aralık** (X5 ve A1 kararına bağlı; tam gerileme denetimi FormDuzeltmeTest kararını bekliyor).

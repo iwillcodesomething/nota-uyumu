@@ -561,3 +561,16 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - Gözlem (doğrulanmadı, kök neden adayı): baskın olmayan partiler ayırmada yalnız −6…−14 dB; tutti kuyruğu ayırma
   kalitesiyle sınırlı. K-066'nın koşulu gereği A3 tutti ve A4 gerekçeli ENGEL; bayrak kapalı kalır.
 - Yeniden açma koşulu: parti ayırmada baskın olmayan partilerde ≥ +6 dB ek SDR sağlayan bir yöntem (ön-kayıtla).
+
+## K-068 — X5 hızlı nota: beş aile tükendi, gerekçeli ENGEL (ana oturum, 04.12.2026)
+
+- K-061 ile açılan X5'te beş yöntem ailesi tutmadı: r kanıt birleşimi (Y-38), p nota düzeyi (Y-39), q öğrenilmiş karar
+  (Y-41, en iyi hızlı yakalama %79,9; hedef %95), s spektral tek kestirim (Y-42), t perde sınıfı spektral + oktav ürün/kör
+  kararından (Y-48; oktav payı %18–24 → %2,3–2,7 ile oktav çözüldü, ama oktav içi perde SwiftF0'dan kötü: doğru hızlı
+  notada |r| > 100 c %6,0 → en iyi %16,1, eşik ≤ %3,0).
+- Gerekçe (ölçülen): 250 ms altındaki notada bu cihazda kullanılabilen hiçbir hedefsiz kestirici (SwiftF0, YIN, Basic
+  Pitch, SHS, ACF) doğru notayı hatalı notadan ayıracak kadar isabetli perde vermiyor; karar katmanı da ölçüm katmanı da
+  denendi. Ölçüt gevşetilmedi.
+- Ürün: bütün X5 bayrakları kapalı (X5Ayar.URUN değişmez); hızlı notada bugünkü davranış sürer.
+- Yeniden açılma şartı: hızlı notada (< 250 ms) doğru notaların ≤ %3'ünü > 100 c saptıran yeni bir perde kestiricisi
+  (dev çift teşhisinde ölçülmüş) ya da Ekrem'in ölçüt kararı.
