@@ -1,7 +1,7 @@
 // v5 F4: Kontrol sekmesi (kaydı esere göre denetleme). Ses cihazdan çıkmaz ve diske yazılmaz (yalnız sonuç saklanır, R-1);
 // mikrofon yalnız kullanıcı "Şimdi kaydet"e basınca açılır (R-4). Analiz bir Web Worker'da (kontrol-isci.ts) koşar; worker
-// kurulamazsa aynı işlev ana iş parçacığında koşar. Motor, çekirdeğin `kontrolEt` kapısıdır (şimdilik sahte motor; gerçek
-// motor takılınca web tarafı değişmez). R-3: gri = değerlendirilemedi, asla kırmızı değil.
+// kurulamazsa aynı işlev ana iş parçacığında koşar. Motor, çekirdeğin `kontrolEt` kapısıdır: ürün motoru (gerçek analiz,
+// `UrunKontrol`; Android ile aynı Kotlin kodu, perde izi çekirdeğin SwiftF0'ı). R-3: gri = değerlendirilemedi, asla kırmızı değil.
 import { kontrolEt, notaOzeti } from './core'
 import * as db from './db'
 import type { EserKaydi } from './db'

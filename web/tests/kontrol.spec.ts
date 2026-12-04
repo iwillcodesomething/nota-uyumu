@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { bolum, dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hataliAraliklar, hucre, miktar, noktalar, oncekiyleKarsilastir, ozet, rozet, satirlar, secimAraligi, zamanSatiri, type KNota, type KSonuc, type KayitOzeti } from '../src/kontrol-tur'
-import { testPaketi, wav } from './yardimci'
+import { KONTROL_BAS, kontrolPaketi, soylenmisKayit } from './yardimci'
 
 // v5 F4 (web Kontrol sekmesi). İlk bölüm Node'da (DOM yok): Kotlin KontrolGecmisi/KontrolMetni ile aynı kurallar, aynı örnekler.
-// İkinci bölüm tarayıcıda: dosyadan ses → eser ve parti → analiz (sahte motor, Web Worker) → sonuç → geçmiş. Mikrofon
-// yalnız "Şimdi kaydet" ile istenir (R-4); dış ağ isteği yok (R-1).
+// İkinci bölüm tarayıcıda: dosyadan ses → eser ve parti → analiz (ÜRÜN motoru: gerçek çekirdek, Web Worker) → sonuç →
+// geçmiş. Kayıtlar sentetik söylenmiş sestir (soylenmisKayit; gerçek kayıt yok). Mikrofon yalnız "Şimdi kaydet" ile istenir
+// (R-4); dış ağ isteği yok (R-1).
 
 const nota = (i: number, olcu: number, durum: KNota['durum']): KNota => ({ i, olcu, midi: 60, bas: 0, son: 0.5, durum, cent: null, ms: null, gri: durum === 'DEGERLENDIRILEMEDI' ? 'GURULTU' : null })
 const hata = (bas: number, son = bas) => ({ tur: 'PERDE' as const, olcuBas: bas, olcuSon: son, notalar: [0], yon: -1, cent: 100, ms: null, bas: 0, son: 1 })
@@ -84,7 +85,7 @@ test.describe('Kontrol hesapları (Node)', () => {
 /** Paket yüklenir, Kontrol sekmesi açılır. */
 async function kontrolAc(page: Page) {
   await page.goto('./')
-  await page.locator('#paket-sec').setInputFiles({ name: 'Test.nuk', mimeType: 'application/octet-stream', buffer: testPaketi() })
+  await page.locator('#paket-sec').setInputFiles({ name: 'Test.nuk', mimeType: 'application/octet-stream', buffer: kontrolPaketi() })
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
   await page.locator('#geri').click()
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kitaplik')
@@ -92,10 +93,9 @@ async function kontrolAc(page: Page) {
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol')
 }
 
-function sesDosyasi(sn: number) {
-  const hiz = 22050, x = new Float32Array(hiz * sn)
-  for (let i = 0; i < x.length; i++) x[i] = 0.2 * Math.sin((2 * Math.PI * 220 * i) / hiz)
-  return { name: 'kayit.wav', mimeType: 'audio/wav', buffer: Buffer.from(wav(x, hiz)) }
+/** Bas partisinin [bas]..[son] ölçülerini söyleyen sentetik kayıt; [degistir] (sıra, midi) → söylenen midi. */
+function basKaydi(bas: number, son: number, degistir: (k: number, m: number) => number = (_k, m) => m) {
+  return soylenmisKayit(KONTROL_BAS.slice((bas - 1) * 4, son * 4).map((m, k) => degistir(k, m)))
 }
 
 test.describe('Kontrol sekmesi', () => {
@@ -110,16 +110,19 @@ test.describe('Kontrol sekmesi', () => {
     })
     await kontrolAc(page)
     await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })
-    await page.locator('#kontrol-dosya').setInputFiles(sesDosyasi(6))
-    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 30_000 })
+    // ölçü 3–6; ölçü 4'ün ikinci notası iki yarım ses tiz
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(3, 6, (k, m) => (k === 5 ? m + 2 : m)))
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 60_000 })
     await expect(page.locator('body')).toHaveAttribute('data-kontrol', /^(worker|ana)$/)
     await expect(page.locator('#kontrol-dogru')).toContainText(/Notaların %\d+ doğru/)
+    await expect(page.locator('#kontrol-ozet')).toContainText('Bas partisi, ölçü 3–6')
     // porte ve satırlar
     await expect(page.locator('#kontrol-porte')).toBeVisible()
     expect(await page.locator('.porte-daire').count()).toBeGreaterThan(0)
     const satirlar = await page.locator('.kontrol-metin').allTextContents()
     expect(satirlar.length).toBeGreaterThan(0)
     for (const s of satirlar) expect(s).toMatch(/^Ölçü \d+: /)
+    expect(satirlar.some((s) => s.startsWith('Ölçü 4: '))).toBe(true)
     // gri satır kırmızı değil
     for (const li of await page.locator('.kontrol-hata[data-durum="gri"] .kontrol-nokta').all()) {
       expect(await li.evaluate((e) => (e as HTMLElement).style.background)).toContain('--hedef')
@@ -138,13 +141,16 @@ test.describe('Kontrol sekmesi', () => {
 
   test('ikinci kontrol önceki kontrolle yan yana; silme geri alınır; "Bu bölümü çalış" eser sayfasını aralıkla açar', async ({ page }) => {
     await kontrolAc(page)
-    await page.locator('#kontrol-dosya').setInputFiles(sesDosyasi(6))
-    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 30_000 })
+    await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(3, 6, (k, m) => (k === 5 ? m + 2 : m)))
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 60_000 })
     await expect(page.locator('#kontrol-once-sonra')).toHaveCount(0) // ilk kontrolün önceki kaydı yok
     await page.locator('#geri').click()
     await page.waitForTimeout(20)
-    await page.locator('#kontrol-dosya').setInputFiles(sesDosyasi(6))
-    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 30_000 })
+    await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })
+    // aynı bölüm yeniden (yine bir hata: "Bu bölümü çalış" en hatalı aralığı önerir)
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(3, 6, (k, m) => (k === 9 ? m - 2 : m)))
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 60_000 })
     await expect(page.locator('#kontrol-once-sonra')).toBeVisible()
     await expect(page.locator('#kontrol-once-sonra')).toContainText('Önceki kontrole göre')
     await expect(page.locator('#kontrol-zaman')).toContainText(/ölçü \d+–\d+: /)
@@ -166,17 +172,20 @@ test.describe('Kontrol sekmesi', () => {
     await expect(page.locator('.kontrol-ac')).toHaveCount(2)
   })
 
-  test('kısa kayıtta yer bulunamaz: başlangıç ölçüsü sorulur, geçersiz değer reddedilir, yanıtla sonuç gelir', async ({ page }) => {
+  test('eserde iki yerde geçen bölümde yer bulunamaz: başlangıç ölçüsü sorulur, geçersiz değer reddedilir, yanıtla sonuç gelir', async ({ page }) => {
     await kontrolAc(page)
-    await page.locator('#kontrol-dosya').setInputFiles(sesDosyasi(2))
-    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-soru', { timeout: 30_000 })
+    await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })
+    // bas ölçü 1–3 = 5–7: kayıt eserde tek yere oturmaz
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(1, 3))
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-soru', { timeout: 60_000 })
     await expect(page.locator('#kontrol-soru-tamam')).toBeVisible()
     await page.locator('#kontrol-olcu').fill('99')
     await page.locator('#kontrol-soru-tamam').click()
-    await expect(page.locator('#kontrol-olcu-hata')).toHaveText('1 ile 4 arasında bir ölçü numarası yaz.')
-    await page.locator('#kontrol-olcu').fill('2')
+    await expect(page.locator('#kontrol-olcu-hata')).toHaveText('1 ile 8 arasında bir ölçü numarası yaz.')
+    await page.locator('#kontrol-olcu').fill('5')
     await page.locator('#kontrol-soru-tamam').click()
-    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 30_000 })
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 60_000 })
+    await expect(page.locator('#kontrol-ozet')).toContainText('Bas partisi, ölçü 5–7')
   })
 
   test('eser yokken dürüst ileti; çözülemeyen dosya iletiyle reddedilir', async ({ page }) => {

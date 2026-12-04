@@ -515,8 +515,9 @@ class SembolikKontrolMotoru(
 
         /** Partinin yazılı notaları çalınma sırasına açılmış ([formaGoreAc] zamanları), indeks yazılı sıradır. */
         fun yaziliNotalar(eser: Score, parti: String): List<YNota> {
+            // Android ve web partiyi hat kimliğiyle verir (VoiceLine.id); külliyat adla. Ad önce (ölçülen yol değişmez).
             val hat = eser.lines.firstOrNull { it.name == parti } ?: eser.lines.firstOrNull { it.partName == parti }
-                ?: eser.lines.firstOrNull { !it.accompaniment } ?: return emptyList()
+                ?: eser.lines.firstOrNull { it.id == parti } ?: eser.lines.firstOrNull { !it.accompaniment } ?: return emptyList()
             val acik = eser.formaGoreAc()
             val f = eser.form
             val sira = if (f == null || f.bos) (1..eser.measures.size).toList() else f.ac(eser.measures.size, f.donusteTekrar ?: false)

@@ -7,6 +7,7 @@ import com.notauyumu.core.kontrol.KontrolGirdisi
 import com.notauyumu.core.kontrol.KontrolMotoru
 import com.notauyumu.core.kontrol.KontrolSonucu
 import com.notauyumu.core.kontrol.OrnekKontrol
+import com.notauyumu.core.kontrol.UrunKontrol
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.R
 import com.notauyumu.studio.audio.AudioDecoder
@@ -15,19 +16,23 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * v5 F3: motor seçimi ve test kancaları. Gerçek analiz çekirdeği hazır olunca [varsayilan] onu döndürür; şimdilik SAHTE
- * motor ([OrnekKontrol]) vardır.
+ * v5 F3: motor seçimi ve test kancaları. Ürün yolu [varsayilan]: gerçek çekirdek ([UrunKontrol.motor]: SwiftF0 perde izi →
+ * X4 A notaları → yer → hizalama → ton kestirimi → sınıflama → eşlik algısı, K-051); web ile aynı kod. Ağır işin içinde
+ * (WorkManager, `Dispatchers.Default`) koşar, ana iş parçacığını bloklamaz. Sahte motor ([sahte]) yalnız test/önizleme.
  */
 object KontrolMotorlari {
     /** Yalnız test: motoru ve sesin çözülmesini (Robolectric'te MediaCodec yok) değiştirir. */
     @Volatile var motor: KontrolMotoru? = null
     @Volatile var coz: ((Context, File) -> Pair<FloatArray, Int>)? = null
 
+    /** Ürün motoru (gerçek analiz). */
+    val varsayilan: KontrolMotoru = UrunKontrol.motor()
+
     /**
-     * varsayım: sahte motor, 4 saniyeden kısa kaydı eserde "bulamaz" (Bulunamadi); böylece "Başlangıç ölçüsünü seç"
-     * akışı gerçek motor gelmeden de görülebilir. Gerçek motor kendi kararını verir.
+     * Yalnız test/önizleme: SAHTE motor ([OrnekKontrol]; sese bakmaz). 4 saniyeden kısa kaydı eserde "bulamaz"
+     * (Bulunamadi), böylece "Başlangıç ölçüsünü seç" akışı belirlenimci sınanır.
      */
-    val varsayilan = KontrolMotoru { girdi, ilerleme ->
+    val sahte = KontrolMotoru { girdi, ilerleme ->
         val sn = girdi.ses.size.toDouble() / girdi.ornekleme.coerceAtLeast(1)
         OrnekKontrol(mod = if (sn < 4.0) OrnekKontrol.Mod.BULUNAMADI else OrnekKontrol.Mod.NORMAL).kontrolEt(girdi, ilerleme)
     }

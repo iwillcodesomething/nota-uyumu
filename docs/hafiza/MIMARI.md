@@ -259,6 +259,14 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 - `kontrol/EslikAlgisi.kt` (tur 3, `docs/olcumler/v5-f2-tur3-onkayit.md`): sesli karelerde kaydın şimdiki ve son 0,3 sn'deki
   kendi perdelerinin harmoniklerine (±70 c) uymayan ≥ 2 belirgin tepeli ("çok perdeli") kare payı; ≥ 0,08 →
   `eslikNedeniyleGuvenilmez` (yer bulunamasa da), notalar gri. Hedefe ve yazılı partiye bakmaz. Tur 1–2 enerji payı Y-47.
+- **Ürün yolu (04.12.2026):** `kontrol/UrunKontrol.kt` → `UrunKontrol.motor()` = `SembolikKontrolMotoru` (varsayılan `Ayar`)
+  + adım anahtarlarının Türkçe metni. Android `arkaplan/KontrolTuru.kt` `KontrolMotorlari.varsayilan` (ağır iş: WorkManager,
+  `Dispatchers.Default`; ses `AudioDecoder` → `ses.f32`), web `KontrolWeb.kt` `webKontrolMotoru()` (`kontrol-isci.ts`
+  Worker'ı). Perde izi iki platformda da çekirdeğin saf Kotlin SwiftF0'ı + X4 A (`Cikarim.sesten`); model APK/paket içinde,
+  ağ yok. Sahte `OrnekKontrol` yalnız test/önizleme (`KontrolMotorlari.sahte`; Robolectric akış testleri sabit sesle).
+  Parti uygulamalardan hat kimliğiyle (`VoiceLine.id`) gelir; `yaziliNotalar` ad → parti adı → kimlik sırasıyla arar.
+  Uçtan uca: commonTest `KontrolUctanUcaTest` (sentetik söylenmiş ses → ürün motoru), app `KontrolAkisTest.urunMotoru*`,
+  web `kontrol.spec.ts` (sentetik WAV, `soylenmisKayit`).
 - Varsayımlar: `KontrolNotasi.olcu` çalınma ölçüsü (tekrarlı formda açılmış); `GenelTon.kaymaCent` kayıt başında (t = 0);
   eşlik işaretinde yer ve ton bilgi olarak kalır. Ölçüm: `KontrolKulliyatTest` + `NotaDegerlendirme` (jvmTest; çıkarım
   önbelleği `core/build/kontrol-onbellek`, yalnız hız).

@@ -65,6 +65,8 @@ class KontrolTekrarTest {
         File(app.filesDir, "kontrol").deleteRecursively(); File(app.filesDir, "kontrol-cop").deleteRecursively()
         app.getSharedPreferences("kontrol", 0).edit().clear().apply()
         KontrolMotorlari.coz = { _, _ -> FloatArray(22050 * 6) { 0.1f } to 22050 }
+        // ürün motoru gerçek analiz; bu akış testleri sabit sesle arayüzü sınar, belirlenimci sahte motoru kullanır
+        KontrolMotorlari.motor = KontrolMotorlari.sahte
     }
 
     @After fun temizle() {
