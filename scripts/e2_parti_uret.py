@@ -31,16 +31,17 @@ TINILAR = {"parlak": 0.45, "koyu": 1.3}
 IKILILER = [("Tenor", "Bas"), ("Soprano", "Alto"), ("Alto", "Tenor"), ("Soprano", "Bas")]
 
 
-def parcalar(n_dev, n_test, tohum0=7000):
+def parcalar(n_dev, n_test, tohum0=7000, bach_dizin=None):
     """SATB, eşliksiz parçalar: prosedürel ve (varsa) Bach koralleri sırayla; kümeler dolunca durur."""
+    BACH_ = bach_dizin or BACH
     kalan = {"dev": n_dev, "test": n_test}
-    bach = sorted(f for f in os.listdir(BACH) if f.endswith(".mxl")) if os.path.isdir(BACH) else []
+    bach = sorted(f for f in os.listdir(BACH_) if f.endswith(".mxl")) if os.path.isdir(BACH_) else []
     t, bi = tohum0, 0
     while kalan["dev"] > 0 or kalan["test"] > 0:
         p = None
         if bach and t % 2 == 1 and bi < len(bach):
             f = bach[bi]; bi += 1
-            p = kn.bach_oku(open(os.path.join(BACH, f), "rb").read(), "bach-" + f[:-4], t)
+            p = kn.bach_oku(open(os.path.join(BACH_, f), "rb").read(), "bach-" + f[:-4], t)
         if p is None:
             p = kn.prosedurel(t)
             if p.dizilis != "SATB" or p.eslikli:
@@ -130,9 +131,10 @@ def main():
     a.add_argument("--dev", type=int, default=10)
     a.add_argument("--test", type=int, default=8)
     a.add_argument("--sure", type=float, default=20.0, help="kayıt süresi (sn)")
+    a.add_argument("--bach-dizin", default=None, help="music21/corpus/bach klasörü (varsayılan: testdata-ozel/kulliyat/kucuk/kaynak/...)")
     a.add_argument("--atla", action="store_true", help="etiket.json'u olan parçayı yeniden üretme (küme genişletme)")
     g = a.parse_args()
-    for kume, p in parcalar(g.dev, g.test):
+    for kume, p in parcalar(g.dev, g.test, bach_dizin=g.bach_dizin):
         d = os.path.join(g.cikti, kume, p.kimlik)
         if g.atla and os.path.exists(os.path.join(d, "etiket.json")):
             continue

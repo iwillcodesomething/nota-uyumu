@@ -34,6 +34,10 @@ ASAMA_YOLLARI = {
     "basicpitch": [f"{_J}/transcribe/BasicPitch.kt", f"{_J}/transcribe/OrtBasicPitchModel.kt", "app/src/main/assets/basic-pitch/nmp.onnx"],
     "perde": [f"{_C}/Yin.kt", f"{_C}/PitchTracker.kt", f"{_C}/Pitch.kt", f"{_C}/HedefliOlcer.kt", f"{_C}/dsp"],
     "hizalama": [f"{_J}/align", f"{_C}/Model.kt"],
+    # SwiftF0 (ses → perde/güven/düzey kareleri): yalnız bu dosyalar ve yeniden örnekleyici
+    "swiftf0": [f"{_C}/SwiftF0.kt", f"{_C}/SwiftF0Agirliklar.kt", f"{_C}/dsp"],
+    # Bütün çekirdek: ürün zincirini bütünüyle koşan ara sonuçlar (perde izi) için; çekirdekte her değişiklik geçersiz kılar
+    "cekirdek": [f"{_C}", f"{_J}", "app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/siniflandirici"],
 }
 
 

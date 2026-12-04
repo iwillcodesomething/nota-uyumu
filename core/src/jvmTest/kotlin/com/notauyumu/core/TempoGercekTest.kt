@@ -82,7 +82,7 @@ class TempoGercekTest {
                 val serbest = com.notauyumu.core.align.ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() }
                 val model = listOf("../app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/basic-pitch/nmp.onnx").map(::File).first { it.exists() }
                 val ay = com.notauyumu.core.transcribe.OrtBasicPitchModel(model.readBytes()).use { m ->
-                    AyirmaX4b.incelt(ses, sr, o0.eser, duyulan, serbest, { x -> BasicPitch.run(m, x) })
+                    AyirmaX4b.incelt(ses, sr, o0.eser, duyulan, serbest, { x -> OlcumOnbellek.varsayilan.basicPitch(x) { BasicPitch.run(m, x) } })
                 }
                 val sn = (System.nanoTime() - t0) / 1e9; val dk = ses.size.toDouble() / sr / 60
                 println("AYIRMA-SURE $ad: %.1f sn, kayıt %.2f dk, partiler ${ay.ayrilmis.entries.joinToString(" ") { (id, h) -> "$id(baskın=${h.atlandi}, dB=${h.baskinlikDb?.let { "%.2f".format(it) }}, boş=${h.bosNota}/${h.nota})" }}".format(sn, dk))

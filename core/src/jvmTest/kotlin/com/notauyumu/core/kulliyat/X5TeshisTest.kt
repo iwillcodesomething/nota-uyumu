@@ -9,6 +9,7 @@ import com.notauyumu.core.Note
 import com.notauyumu.core.NoteResult
 import com.notauyumu.core.PerdeKaynagi
 import com.notauyumu.core.PitchSample
+import com.notauyumu.core.OlcumOnbellek
 import com.notauyumu.core.PitchTracker
 import com.notauyumu.core.Scorer
 import com.notauyumu.core.ScoringSettings
@@ -413,16 +414,16 @@ class X5TeshisTest {
     /** (r) ana ayar: X5_R=E,B (cent, Basic Pitch eşiği); verilmezse [X5Kanit.VARSAYILAN]. */
     private val rAyar: X5Kanit.Ayar = System.getenv("X5_R")?.takeIf { it.isNotBlank() }?.split(',')?.let { X5Kanit.VARSAYILAN.copy(esikCent = it[0].trim().toDouble(), bpEsik = it[1].trim().toDouble()) } ?: X5Kanit.VARSAYILAN
 
-    /** (r) ızgara: X5_R_IZGARA=40,50,60;0.2,0.35 (E değerleri; B değerleri). */
+    /** (r) ızgara: X5_R_IZGARA=40,50,60;0.2,0.35 (E değerleri; B değerleri). Tek geçiş: kanıtlar kayıt başına bir kez ([rKanit]), her ızgara noktası yalnız X5Kanit.uygula ([rTopla]). */
     private val rIzgara: List<X5Kanit.Ayar> = System.getenv("X5_R_IZGARA")?.takeIf { it.isNotBlank() }?.split(';')?.let { (e, b) ->
         e.split(',').flatMap { ev -> b.split(',').map { bv -> X5Kanit.VARSAYILAN.copy(esikCent = ev.trim().toDouble(), bpEsik = bv.trim().toDouble()) } } } ?: emptyList()
 
     /** (r) kanıtlar: ürün zinciriyle aynı SwiftF0 (X2 sesli eşiği), X2 kapısı ve zaman eşlemesi; Basic Pitch bütün kayıtta bir kez. */
     private fun rKanit(x: FloatArray, line: VoiceLine): Map<Note, X5Kanit.NotaKaniti> {
-        val sw = SwiftF0.detect(x, sr).sesliEsikle(X2Ayar.URUN.sesliEsik)
+        val sw = OlcumOnbellek.varsayilan.swiftF0(x, sr) { SwiftF0.detect(x, sr) }.sesliEsikle(X2Ayar.URUN.sesliEsik)  // OLCUM_ONBELLEK=1: bit-aynı önbellek
         val kapi = SoyleSonrasiOlcum.kapi(x, sr, SiniflandiriciKapi.siniflandirici, X2Ayar.URUN, sw, x5)
         val ez: (Double) -> Double = if (x5.a) X5Sinir.eserZamani(x, sr, line, sw, 0.0, null) else { o -> o / sr }
-        val akt = BasicPitch.run(bpModel, x)
+        val akt = OlcumOnbellek.varsayilan.basicPitch(x) { BasicPitch.run(bpModel, x) }
         val z = DoubleArray(akt.nFrames) { ez(BasicPitch.frameToTime(it) * sr) }
         val bp = OktavKarari.NotaKaniti(z, akt.note)
         return X5Kanit.kanitlar(x, sr, line, sw, kapi, ez, { _, _ -> bp }, rAyar)

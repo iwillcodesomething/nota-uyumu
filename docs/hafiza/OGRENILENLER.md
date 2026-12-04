@@ -50,3 +50,15 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (04.12) Ortak bir fonksiyonun imzası değişince (ör. `Scorer.evaluate`'e parametre) yerel jsTest bayat derlemeyle
   IrLinkageError verir ve pre-push düşer; ikinci kez görüldü. Çare: JS derleme klasörlerini sil (`core/build/classes/kotlin/js`,
   `core/build/compileSync/js`, `build/js/packages/nota-uyumu-core-test`, `core/build/kotlin/compile*KotlinJs`). Kod hatası değil.
+- (04.12) Ölçüm hızlandırma (v5 §5): üç katman. (a) `OLCUM_ONBELLEK=1` (varsayılan kapalı) SwiftF0, Basic Pitch ve perde izini
+  girdi sha256 + kod sürümü (`Onbellek.ASAMA_YOLLARI`: `swiftf0`, `basicpitch`, `cekirdek`) + ayarla `testdata-ozel/onbellek`'e
+  yazar; kodlayıcılar ham bit (ActivationStore 8 bite nicemler, bit-aynı değildir, bu yüzden kullanılmadı); `OlcumOnbellekTest`
+  bit-aynılığı kilitler. Disk sınırında önce eski sürümler silinir, sığmazsa yazılmaz, disk dolu hatası ölçümü düşürmez.
+  Eski `PERDE_ONBELLEK` önbelleği kod sürümü anahtarı taşımaz (kod değişince bayatlar); `OLCUM_ONBELLEK=1` açıkken o yol atlanır.
+  Hız kazancı ölçülmedi; ilk koşu (soğuk) aynı süredir, kazanç eşik/kural taramasının tekrar koşularında gelir.
+  (b) X5TeshisTest (r) ızgarası zaten tek geçişli: kanıtlar (SwiftF0, YIN, Basic Pitch) kayıt başına bir kez, ızgara yalnız
+  `X5Kanit.uygula`; ürün zincirinin içindeki SwiftF0 ve oktav kanıtlayıcı (OktavKanitlayici) üretim koduna gömülü olduğu için
+  önbelleğe alınmadı (gerekirse üretim koduna kanca gerekir; ürün davranışı değişmeden yapılamadı). (c) `sentetik-olcum.yml`
+  yalnız `veri_kur.sh --kucuk` ile sıfırdan üretilen duman külliyatını koşar; resmî ölçüm değildir.
+- (04.12) `veri_kur.sh --kucuk` ile üretilen alt küme tam kümeyle dosya dosya kıyaslanabilir ama `bilgi.json` ve külliyat
+  `manifest.json` alt küme sayılarına bağlıdır (ses/gravür seçimi karışık sıradaki indekse bakar); kıyasta bunları ayır.
