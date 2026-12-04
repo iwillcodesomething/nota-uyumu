@@ -60,6 +60,8 @@ class E2PartiTest {
         val yari = System.getenv("E2_YARI")
         // E2_TEPE="ESIK_C=220,..." tepe belirginliği ayarı; E2_TEPE_ESIK=dB (çok büyük: tepe kanıtı kapalı, tur 1 kararı)
         System.getenv("E2_TEPE")?.let { com.notauyumu.core.align.TepeBelirginligi.ayarla(it) }
+        // K-054: tepe kanıtı ürün varsayılanında kapalı; E2_TEPE_ACIK=1 ile açılır (tur 2/3 ölçümleri)
+        com.notauyumu.core.align.PartiVarligi.TEPE_ACIK = System.getenv("E2_TEPE_ACIK") == "1"
         System.getenv("E2_TEPE_ESIK")?.let { com.notauyumu.core.align.PartiVarligi.TEPE_ESIK = it.toDouble() }
         // EK3 X4 (C) tur 3: E2_TEPE_BAGIL=dB (göreli tepe eşiği; başvurusuz kayıtta tepe kanıtı yine kullanılmaz)
         System.getenv("E2_TEPE_BAGIL")?.let { com.notauyumu.core.align.PartiVarligi.TEPE_BAGIL_DB = it.toDouble() }

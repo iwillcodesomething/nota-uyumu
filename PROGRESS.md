@@ -44,6 +44,25 @@ Ayrı dal `v5-kontrol`; önizleme `v5.0.0-deneme.N`. F0 (araştırma/tasarım) v
 
 Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` üretir; PROGRESS'te tek DoD tablosu kuralı).
 
+## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
+
+- **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı
+  eğitim/eşik seçimi**, **tek yarı dışarıda tutulan değerlendirme**. Test kümesi kilometre taşında bir kez.
+- **Teşhis (X5.1, ölçüt değil):** kuyruk #53 (dev), #54 (gerçek kayıt). Duman gözlemi (3 parça): kaçan hızlı hataların
+  çoğu kısa birim kuralından (birim 3 sn / 18 notaya uzuyor, birim içi zamanlama payı 0,15 sn, birim merkezi hatayı
+  siliyor); ürün zincirinde değerlendirilemeyenin nedeni X2 kapısı; ölçüm ızgarası SwiftF0 16 ms yerine YIN 23 ms.
+- **Yöntemler (her biri ayrı bayrak, varsayılan kapalı; sırayla eklenerek ölçülür):**
+  a) nota sınırları X4 (A) nota başı modelinden + SwiftF0 16 ms kareleri; b) geçiş bölgesi dışlama
+  min(60 ms, sürenin %25'i), çekirdek < 3 güvenilir kare ise gri; c) zincirleme kesme: her nota kendi penceresinde,
+  çapalar arası yerel hizalama, komşu kayması pencereyi kaydırmaz; kısa birim kuralı yalnız gerçekten ölçülemeyen
+  notaya uygulanır; d) F-c kısa birimde: yakalamayı düşürüyorsa kapatılır ya da eşik çift yarıda seçilir;
+  e) canlı göstergede kısa notada kırmızı yanıp sönme yok.
+- **Ölçütler (aynen GOREV-v5-KONTROL §A):** < 150 ms haksız ceza ≤ %5 (< 100 ms ayrıca); hızlı notada hata yakalama
+  ≥ %95; hızlı nota değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; gerilemez: A1, A2,
+  X2, X3, X4, temiz kümede haksız ceza. Değerlendirilemeyeni yükselterek gelen iyileşme sayılmaz.
+- **Karar kuralı:** tek yarıda ölçütlerin hepsi + gerileme denetimi tutarsa ürüne (K-052 önizleme şartı); tutmazsa
+  bayrak kapalı kalır, yöntem YASAKLI'ya. 3 yöntem turu tutmazsa gerekçeli ENGEL.
+
 ## v4.1 gerçek kayıt yeniden ölçümü (A1–A5; kuyruk #46, #49–#51; 04.12.2026; `docs/olcumler/gercek-v41-yeniden.json`)
 
 Eski (v3.0.259 dönemi) değerlerle **karşılaştırılamaz**: skor-g3j bağlar birleşik yeniden üretildi (≈ 2111 → 1908 nota),
@@ -485,11 +504,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:56._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 10:12._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 1, çalışan 1.
 
-- #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 18.5 dk
 - #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bitti, 20.7 dk; bütçe 90.0 dk
 - #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90) (diger, ekleyen nota-uyumu): bitti, 6.9 dk
 - #45 A1–A5 gerçek kayıtlar (yeniden yüklendi; doğru nota yeniden yazıldı): OMR + ses analizi + GercekPuanTest 001 (v4.1, X2 yöntem 4 dahil) (diger, ekleyen nota-uyumu): başarısız, 59.8 sn; bütçe 120.0 dk; çıkış 1
@@ -499,10 +517,13 @@ Bekleyen 0, çalışan 0.
 - #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): bitti, 11.7 dk; bütçe 40.0 dk
 - #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bitti, 1.0 dk; bütçe 45.0 dk
 - #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bitti, 1.4 dk; bütçe 60.0 dk
+- #52 X5.1 hızlı pasaj külliyatı üretimi (dev 40, test 30; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 38.4 sn; bütçe 15.0 dk
+- #53 X5.1 teşhis dev (ürün + YIN zinciri; süre dilimi, zincirleme, kök neden; 2dd9e3d) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 30.0 dk
+- #54 X5.1 gerçek kayıt hızlı pasaj raporu (ürün zinciri, X5_GERCEK zincirleme; 2dd9e3d) (diger, ekleyen nota-uyumu): bekliyor; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1, 1.4 dk (bütçe 60.0 dk)
+- diger: #52 X5.1 hızlı pasaj külliyatı üretimi (dev 40, test 30; 2dd9e3d), 38.4 sn (bütçe 15.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:

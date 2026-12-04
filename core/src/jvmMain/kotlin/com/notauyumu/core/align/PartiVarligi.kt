@@ -94,6 +94,13 @@ object PartiVarligi {
      */
     var TEPE_BAGIL_DB = 11.0
 
+    /**
+     * K-054 (HIZ TALİMATI 3, K-052): tepe kanıtı ürün varsayılanında KAPALI (tur 1 kararı). Tur 3 dışarıda tutulan dev tek
+     * yarıda çok partili %97,8 (< %98) ve tek parti %100 → %99,4; ölçütü tutmayan değişiklik ürüne varsayılan girmez.
+     * Ölçümler `E2_TEPE_ACIK=1` ile açar.
+     */
+    var TEPE_ACIK = false
+
     enum class Karar { TEK_PARTI, SOR, COK_PARTILI }
 
     /** Bir partinin kanıtı. [pay]: enerji payı (0..1, ses partileri arasında). */
@@ -152,7 +159,7 @@ object PartiVarligi {
     ): Sonuc {
         val bp = olcBp(eser, act, time, tani)
         if (ses == null) return bp
-        val tepe = if (bp.kanitlar.values.any { !it.var_ }) TepeBelirginligi.olc(ses, sr, eser) else emptyMap()
+        val tepe = if (TEPE_ACIK && bp.kanitlar.values.any { !it.var_ }) TepeBelirginligi.olc(ses, sr, eser) else emptyMap()
         val nmf = if (nmfGerekli(bp)) nmfPaylari(ses, sr, eser) else emptyMap()
         // Tepe başvurusu: Basic Pitch'le var sayılan partilerin (yeterli notada ölçülmüş) en büyük tepesi
         val basvuru = bp.kanitlar.values.filter { it.bpVar }.mapNotNull { k -> tepe[k.parti]?.takeIf { it.nota >= TEPE_EN_AZ_NOTA }?.db }.maxOrNull()

@@ -171,8 +171,19 @@ class PartiVarligiTest {
         return y.act()
     }
 
+    /** K-054: tepe kanıtı ürün varsayılanında kapalı; bu testler tepe yolunun kendisini sınar (beklentiler aynı). */
+    private fun <T> tepeAcik(f: () -> T): T { val eski = PartiVarligi.TEPE_ACIK; PartiVarligi.TEPE_ACIK = true; try { return f() } finally { PartiVarligi.TEPE_ACIK = eski } }
+
     @Test
-    fun tepeBelirginligiHicBulunmayanPartiyiBulur() {
+    fun tepeKanitiUrunVarsayilanindaKapali() {
+        assertTrue(!PartiVarligi.TEPE_ACIK)
+        val b = sentez(basT, 0.0, 10.0); val t = sentez(tenorT, 1.3, 10.0)
+        val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = FloatArray(b.size) { b[it] + t[it] }, sr = sr)
+        assertEquals(null, s.kanitlar.getValue("t").tepe)
+    }
+
+    @Test
+    fun tepeBelirginligiHicBulunmayanPartiyiBulur() = tepeAcik {
         val b = sentez(basT, 0.0, 10.0); val t = sentez(tenorT, 1.3, 10.0)
         val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = FloatArray(b.size) { b[it] + t[it] }, sr = sr)
         val k = s.kanitlar.getValue("t")
@@ -183,7 +194,7 @@ class PartiVarligiTest {
     }
 
     @Test
-    fun tepeBelirginligiYalnizBasdaTenoruVarSaymaz() {
+    fun tepeBelirginligiYalnizBasdaTenoruVarSaymaz() = tepeAcik {
         val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = sentez(basT, 0.0, 10.0), sr = sr)
         val k = s.kanitlar.getValue("t")
         assertTrue("tenor tepe ${k.tepe} / ${k.tepeNota} nota", k.tepe != null && k.tepeNota >= PartiVarligi.TEPE_EN_AZ_NOTA && !k.tepeVar)
