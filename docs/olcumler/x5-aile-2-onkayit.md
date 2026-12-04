@@ -80,3 +80,19 @@ bayrak kapalı kalır, yöntem YASAKLI'ya.
   bağlam ekler.
 - **Y-37** (ölçüm katmanında YIN uyumu, komşuya göre katlama): ölçülen perde değişmez, katlama yapılmaz; oktav bilgisini
   model d_i − T_i ile görür.
+
+## Ön-kayıt eki 1 (04.12.2026, yine ölçümden önce; ana oturum bilgisi #59)
+
+Ana oturum: gerçek 4 kayıtta a,b,c,d,f,g,h hızlı yakalamayı %20 → %99,2'ye çıkarıyor ama hızlı haksızı %4,9 → %10,5'e
+(< 100 ms %0 → %30) çıkarıyor; gerçekte bağlayıcı kısıt HAKSIZ CEZA, sentetik iyimser. Buna göre:
+
+- **Bozulmalı ek eğitim kümesi** `testdata-ozel/x5/egitim-qz` (120 parça, kimlik `x5qz-`, tohum 800000+; aynı üretici +
+  `scripts/x5q_egitim_kulliyat.py --zor`): her notaya önceki perdeden kayarak giriş (olasılık 0,8; hızlıda sürenin
+  %25–55'i), yankılı oda (RT60 0,8–2,0 sn, DRR −6…2 dB), MP3 (48–128 kbit/sn). Yalnız sentetik; gerçek kayıtla eğitim yok.
+  Eğitim tarafı = dev çift ∪ egitim-q ∪ egitim-qz.
+- **Eşik kuralı (haksıza ağırlık; önceki kuralın yerine):** OOF'ta kısıtlar: temiz taraf (dev çift ∪ egitim-q) hızlı haksız
+  ≤ %3,0 ve < 100 ms haksız ≤ %3,0; bozulmalı taraf (egitim-qz) hızlı haksız ≤ %5,0 ve < 100 ms ≤ %5,0; değ. yok temiz ≤ %8,
+  bozulmalı ≤ %10; komşu 3 notada haksız − genel ≤ 0,8 puan; genel haksız ≤ taban + 0,3 puan. Bunlar içinde temiz taraf
+  hızlı yakalaması en yüksek olan; eşitlikte haksız (iki tarafın toplamı) en düşük. Hiçbir aday kısıtları sağlamazsa
+  haksız kısıtı korunur, yakalama kısıtı düşer: "tutmadı" yazılır, eşik gevşetilmez.
+- Model seçimi log-kaybı yine üç kümenin birleşik OOF'unda; ayrıca küme küme raporlanır.
