@@ -102,7 +102,7 @@ class GercekPuanTest {
             onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "")
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             Scorer.platoNedenleri.fill(0)
-            val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit)
+            val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit).let { x5r(it, ses, line, o.eser.measures, olc(ses), ayar) }
             println("PUAN $ad G7 değerlendirilemedi nedenleri (temiz ölçüm): az ölçüm ${Scorer.platoNedenleri[0]}, plato yok ${Scorer.platoNedenleri[1]}, artık büyük ${Scorer.platoNedenleri[2]}, tahminler ayrışık ${Scorer.platoNedenleri[3]}")
             // Ceza alan notalar ve nedenleri
             // EK §1.3: üç yönlü hakem (PDF doğru nota, OMR, kayıtta duyulan); ölçütler yalnız UYUYOR notalarda
@@ -381,7 +381,8 @@ class GercekPuanTest {
                 for (n in kalan.toList()) if (grup.size < 6 && grup.none { abs(sira.getValue(it) - sira.getValue(n)) < 4 }) { grup += n; kalan -= n }
                 val y = ses.copyOf()
                 for (n in grup) kaydir(y, n.startSec, n.endSec, if (tad == "oktav") (if (n.midi >= 60) -1200.0 else 1200.0) else cent0)
-                val r2 = Scorer.evaluate(line, olculer, olc(y), ayar.copy(forgiveOctave = false), bas, bit).notes.associateBy { it.note }
+                val r2 = Scorer.evaluate(line, olculer, olc(y), ayar.copy(forgiveOctave = false), bas, bit)
+                    .let { x5r(it, y, line, olculer, olc(y), ayar.copy(forgiveOctave = false)) }.notes.associateBy { it.note }
                 for (n in grup) {
                     val nr = r2[n] ?: continue
                     val k = sira.getValue(n)
@@ -394,6 +395,25 @@ class GercekPuanTest {
                 }
             }
         }
+    }
+
+    /**
+     * X5 aile 3 (r): X5_URUN=1 ve X5_YONTEM'de r varsa hızlı pasaj notaları üç kestiricinin oyuyla ([X5Kanit]); Basic Pitch
+     * ürünün oktav kanıtlayıcısıyla yalnız pasaj bölgelerinde (a da açıksa bütün kayıtta bir kez, bükülmüş zamanla).
+     * Ayar X5_R=E,B (verilmezse [X5Kanit.VARSAYILAN]).
+     */
+    private fun x5r(rap: PerformanceReport, x: FloatArray, line: VoiceLine, olculer: List<Measure>, ornekler: List<PitchSample>, ayar: ScoringSettings): PerformanceReport {
+        if (!(X5_URUN && X5.r)) return rap
+        val rAyar = System.getenv("X5_R")?.takeIf { it.isNotBlank() }?.split(',')?.let { X5Kanit.VARSAYILAN.copy(esikCent = it[0].trim().toDouble(), bpEsik = it[1].trim().toDouble()) } ?: X5Kanit.VARSAYILAN
+        val sw = SwiftF0.detect(x, sr).sesliEsikle(X2Ayar.URUN.sesliEsik)
+        val kapi = SoyleSonrasiOlcum.kapi(x, sr, com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, X2Ayar.URUN, sw, X5)
+        val k = if (X5.a) {
+            val ez = X5Sinir.eserZamani(x, sr, line, sw, 0.0, null)
+            val akt = BasicPitch.run(bpModel, x)
+            val bp = OktavKarari.NotaKaniti(DoubleArray(akt.nFrames) { ez(BasicPitch.frameToTime(it) * sr) }, akt.note)
+            X5Kanit.kanitlar(x, sr, line, sw, kapi, ez, { _, _ -> bp }, rAyar)
+        } else X5Kanit.kanitlar(x, sr, line, sw, kapi, { o -> o / sr }, bpKanitlayici(x)::kanit, rAyar)
+        return X5Kanit.uygula(rap, olculer, k, X5Kanit.akort(line, ornekler, ayar), ayar, rAyar)
     }
 
     /** Uygulamanın yolu: ses [ZamanliSes]'e bloklar hâlinde yazılır (kayıt zamanı = eser zamanı), kanıt oradan çıkarılır. */

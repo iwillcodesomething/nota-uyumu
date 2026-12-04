@@ -57,11 +57,13 @@ data class X5Yontem(
     val g: Boolean = false,
     val h: Boolean = false,
     val i: Boolean = false,
+    /** X5 aile 3: hızlı pasajda kanıt birleşimi (SwiftF0 + YIN + Basic Pitch nota düzeyi oylama; çelişkide gri), [X5Kanit]. */
+    val r: Boolean = false,
     val konturDogru: Double = Scorer.KONTUR_DOGRU_CENT,
     val konturHata: Double = Scorer.KONTUR_HATA_CENT,
 ) {
     /** Açık bayraklar ("a,b,c"; hiçbiri yoksa "yok") ve varsayılandan farklıysa kontur eşikleri. */
-    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i })
+    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i }, "r".takeIf { r })
         .joinToString(",").ifEmpty { "yok" } +
         (if (konturDogru != Scorer.KONTUR_DOGRU_CENT || konturHata != Scorer.KONTUR_HATA_CENT) " kontur=${konturDogru.toInt()},${konturHata.toInt()}" else "")
 
@@ -81,12 +83,12 @@ data class X5Yontem(
          */
         fun ayristir(yontem: String?, kontur: String? = null): X5Yontem {
             val h = (yontem ?: "").split(',', ' ', '+').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "yok" }.toSet()
-            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i")
-            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i)" }
+            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "r")
+            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i, r)" }
             val k = kontur?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }
             if (kontur != null && !kontur.isBlank()) require(k != null && k.size == 2 && k[0] < k[1]) { "X5_KONTUR=dogru,hata (dogru < hata): $kontur" }
-            return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h,
-                k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT)
+            return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h, r = "r" in h,
+                konturDogru = k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, konturHata = k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT)
         }
     }
 }
