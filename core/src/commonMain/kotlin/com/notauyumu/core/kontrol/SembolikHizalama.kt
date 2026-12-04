@@ -28,6 +28,8 @@ object SembolikHizalama {
         val eslesmeler: List<Eslesme>,
         val puan: Double,
         val z: Double,
+        /** Kayıt aralıklarının hizalamaya giren oranı (ilgisiz kayıtta yerel eşleşme kısa kalır). */
+        val kapsama: Double,
         /** İkinci en iyi, birinciyle örtüşmeyen yerel eşleşmenin puanı (özdeş kıta/tekrar ayrımı). */
         val ikinciPuan: Double,
     )
@@ -40,6 +42,8 @@ object SembolikHizalama {
     var SURE_AGIRLIK = 0.5
     var Z_ESIK = 4.0
     var NULL_SAYISI = 30
+    /** z tek başına yetmedi: ilgisiz ama aynı üsluptaki melodide z eşiğe dayanıyordu (JS'te geçti, JVM'de geçmedi). */
+    var KAPSAMA_ESIK = 0.6
 
     private fun aralik(a: Double, b: Double) = b - a
 
@@ -97,7 +101,7 @@ object SembolikHizalama {
     }
 
     fun bul(kayit: List<KayitNotasi>, yazili: List<YaziliNota>, tohum: Int = 1): Sonuc {
-        if (kayit.size < 4 || yazili.size < 4) return Sonuc(YerSonucu.Bulunamadi("kayıtta yeterli nota yok"), emptyList(), 0.0, 0.0, 0.0)
+        if (kayit.size < 4 || yazili.size < 4) return Sonuc(YerSonucu.Bulunamadi("kayıtta yeterli nota yok"), emptyList(), 0.0, 0.0, 0.0, 0.0)
         val t = tempo(kayit, yazili)
         val en = sw(kayit, yazili, t)
         val r = Random(tohum)
@@ -115,10 +119,12 @@ object SembolikHizalama {
         val z = (en.puan - ort) / ss
         val kullanilan = en.yol.map { it.yazili }.toSet()
         val ikinci = sw(kayit, yazili, t, kullanilan).puan
-        if (z < Z_ESIK || en.yol.size < 4) return Sonuc(YerSonucu.Bulunamadi("kayıt esere güvenle oturmadı"), emptyList(), en.puan, z, ikinci)
+        val kapsama = if (en.yol.size < 2) 0.0 else (en.yol.last().kayit - en.yol.first().kayit).toDouble() / (kayit.size - 1)
+        if (z < Z_ESIK || kapsama < KAPSAMA_ESIK || en.yol.size < 4)
+            return Sonuc(YerSonucu.Bulunamadi("kayıt esere güvenle oturmadı"), emptyList(), en.puan, z, ikinci, kapsama)
         val ilk = en.yol.first(); val son = en.yol.last()
         val yer = YerSonucu.Bulundu(yazili[ilk.yazili].olcu, yazili[son.yazili].olcu, kayit[ilk.kayit].basSn)
-        return Sonuc(yer, en.yol, en.puan, z, ikinci)
+        return Sonuc(yer, en.yol, en.puan, z, ikinci, kapsama)
     }
 }
 

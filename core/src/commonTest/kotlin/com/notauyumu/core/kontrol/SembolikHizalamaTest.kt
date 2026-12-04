@@ -32,9 +32,19 @@ class SembolikHizalamaTest {
 
     @Test fun ilgisizKayittaBulamadim() {
         val y = melodi(200, tohum = 7)
-        val baska = kaydet(melodi(40, tohum = 99), ton = 0.0)
-        val s = SembolikHizalama.bul(baska, y)
-        assertTrue(s.yer is YerSonucu.Bulunamadi, "z=${s.z} puan=${s.puan}")
+        // Tek tohum kırılgandı (JVM geçti, JS kaldı); 10 ilgisiz melodinin hiçbiri yer bulmamalı.
+        for (t in 90 until 100) {
+            val s = SembolikHizalama.bul(kaydet(melodi(40, tohum = t), ton = 0.0), y)
+            assertTrue(s.yer is YerSonucu.Bulunamadi, "tohum=$t z=${s.z} kapsama=${s.kapsama}")
+        }
+    }
+
+    @Test fun farkliEserlerdeParcayiBulur() {
+        for (t in 1..6) {
+            val y = melodi(160, tohum = t)
+            val yer = SembolikHizalama.bul(kaydet(y.subList(60, 100), ton = 0.3), y).yer
+            assertTrue(yer is YerSonucu.Bulundu && yer.olcuBas == 16, "tohum=$t yer=$yer")
+        }
     }
 
     @Test fun birkacHataliNotayaRagmenBulur() {
