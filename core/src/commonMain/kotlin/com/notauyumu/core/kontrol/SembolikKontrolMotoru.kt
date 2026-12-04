@@ -23,13 +23,21 @@ class Cikarim(
     val kareAdim: Double = if (kareSn.size >= 2) kareSn[1] - kareSn[0] else 0.016
 
     companion object {
-        fun sesten(ses: FloatArray, sr: Int): Cikarim {
+        /**
+         * [ilerleme] (0..1, artan): SwiftF0 pencereleri, bölütleme ve eşlik taraması boyunca. Çıktı geri çağrıdan bağımsız
+         * (bit bit aynı; `KontrolUctanUcaTest`). Geri çağrı iptal noktasıdır: fırlatırsa çıkarım orada durur.
+         */
+        fun sesten(ses: FloatArray, sr: Int, ilerleme: ((Double) -> Unit)? = null): Cikarim {
             if (ses.isEmpty()) return Cikarim(DoubleArray(0), DoubleArray(0), emptyList())
-            val a = SestenNotaCikarma.ayrintili(ses, sr)
+            val a = SestenNotaCikarma.ayrintili(ses, sr, ilerleme?.let { f -> { o: Double -> f(PAY_NOTA * o) } })
             val p = a.perde
             val midi = DoubleArray(p.size) { i -> if (p.sesli(i) && p.hz[i] > 0) Pitch.freqToMidi(p.hz[i]) else Double.NaN }
-            return Cikarim(p.zamanSn.copyOf(), midi, a.notalar, EslikAlgisi.puan(ses, sr, p.zamanSn, midi))
+            val eslik = EslikAlgisi.puan(ses, sr, p.zamanSn, midi, ilerleme?.let { f -> { o: Double -> f(PAY_NOTA + (1 - PAY_NOTA) * o) } })
+            return Cikarim(p.zamanSn.copyOf(), midi, a.notalar, eslik)
         }
+
+        /** İlerlemede nota çıkarmanın payı (kalanı eşlik algısı); yalnız gösterim. */
+        private const val PAY_NOTA = 0.85
     }
 }
 
@@ -45,7 +53,8 @@ class Cikarim(
  */
 class SembolikKontrolMotoru(
     val ayar: Ayar = Ayar(),
-    private val cikarici: (FloatArray, Int) -> Cikarim = Cikarim::sesten,
+    /** Ses → çıkarım; üçüncü argüman çıkarım içi ilerleme (0..1) ve iptal noktası. */
+    private val cikarici: (FloatArray, Int, (Double) -> Unit) -> Cikarim = { ses, sr, ilerleme -> Cikarim.sesten(ses, sr, ilerleme) },
 ) : KontrolMotoru {
 
     data class Ayar(
@@ -104,7 +113,8 @@ class SembolikKontrolMotoru(
 
     override fun kontrolEt(girdi: KontrolGirdisi, ilerleme: (adim: String, oran: Double) -> Unit): KontrolSonucu {
         ilerleme("notalar", 0.05)
-        val c = cikarici(girdi.ses, girdi.ornekleme)
+        // çıkarım uzun adımdır (SwiftF0 + bölütleme + eşlik): 0,05 → 0,4 arası ara ilerleme; Android'de iptal de buradan işler
+        val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
         return degerlendir(girdi, c, ilerleme)
     }
 

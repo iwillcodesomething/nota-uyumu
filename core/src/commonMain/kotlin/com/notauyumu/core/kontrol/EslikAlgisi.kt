@@ -36,7 +36,8 @@ object EslikAlgisi {
     var ALT_HZ = 80.0
     var UST_HZ = 4000.0
 
-    fun puan(ses: FloatArray, sr: Int, kareSn: DoubleArray, kareMidi: DoubleArray): Double {
+    /** [ilerleme] (0..1) kare taramasında ara ara çağrılır; puanı değiştirmez, iptal noktasıdır. */
+    fun puan(ses: FloatArray, sr: Int, kareSn: DoubleArray, kareMidi: DoubleArray, ilerleme: ((Double) -> Unit)? = null): Double {
         if (ses.isEmpty() || sr <= 0) return Double.NaN
         val n = Fft.kuvvet2((0.07 * sr).roundToInt()).coerceAtLeast(256)
         val fft = Fft(n)
@@ -84,7 +85,9 @@ object EslikAlgisi {
                 if (yabanci >= EN_AZ_YABANCI) cok++
             }
             k += ADIM
+            if (ilerleme != null && k % 128 == 0) ilerleme(k.toDouble() / kareSn.size)
         }
+        ilerleme?.invoke(1.0)
         return if (sayi == 0) Double.NaN else cok.toDouble() / sayi
     }
 

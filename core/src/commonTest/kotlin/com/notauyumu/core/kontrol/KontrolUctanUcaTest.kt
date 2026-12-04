@@ -133,6 +133,43 @@ class KontrolUctanUcaTest {
         assertIs<YerSonucu.Bulunamadi>(s.yer, "yer: ${s.yer}")
     }
 
+    /** Çıkarım içi ilerleme geri çağrısı çıktıyı değiştirmez (bit bit), artan ve 1'de biter; ≥ 2 SwiftF0 penceresi. */
+    @Test fun cikarimIlerlemesiCiktiyiDegistirmez() {
+        val x = ses(eser())
+        val a = Cikarim.sesten(x, SR)
+        val oranlar = ArrayList<Double>()
+        val b = Cikarim.sesten(x, SR) { oranlar += it }
+        assertTrue(a.kareSn.contentEquals(b.kareSn))
+        assertEquals(a.kareMidi.map { it.toRawBits() }, b.kareMidi.map { it.toRawBits() })
+        assertEquals(a.notalar, b.notalar)
+        assertEquals(a.eslikPuani.toRawBits(), b.eslikPuani.toRawBits())
+        assertTrue(oranlar.size >= 5 && oranlar.zipWithNext().all { (p, q) -> q >= p } && oranlar.last() == 1.0, "oranlar: $oranlar")
+        assertTrue(oranlar.count { it > 0.05 && it < 0.85 } >= 2, "SwiftF0 pencereleri: $oranlar")
+    }
+
+    /** "Notalar" adımı 0,05 → 0,4 arası ara ilerleme verir; geri çağrı fırlatınca (Android iptali) motor çıkarımın içinde durur. */
+    @Test fun notalarAdimindaAraIlerlemeVeIptal() {
+        val e = eser(); val x = ses(e)
+        val notalar = UrunKontrol.adimMetni("notalar")
+        val olaylar = ArrayList<Pair<String, Double>>()
+        UrunKontrol.motor().kontrolEt(KontrolGirdisi(x, SR, e, "uc", "s")) { a, o -> olaylar += a to o }
+        val n = olaylar.filter { it.first == notalar }.map { it.second }
+        assertTrue(n.size >= 5 && n.first() == 0.05 && n.all { it in 0.05..0.4 } && n.zipWithNext().all { (p, q) -> q >= p }, "notalar: $n")
+        assertTrue(n.count { it > 0.05 && it < 0.4 } >= 3, "ara ilerleme yok: $n")
+
+        class Iptal : RuntimeException()
+        val sonra = ArrayList<String>()
+        var hata: Throwable? = null
+        try {
+            UrunKontrol.motor().kontrolEt(KontrolGirdisi(x, SR, e, "uc", "s")) { a, o ->
+                sonra += a
+                if (a == notalar && o > 0.05) throw Iptal()
+            }
+        } catch (t: Iptal) { hata = t }
+        assertTrue(hata != null, "iptal işlemedi")
+        assertTrue(sonra.all { it == notalar } && sonra.size == 2, "iptalden sonra adımlar: $sonra")
+    }
+
     /** Web Playwright testinin kaydı: ölçü 3–6 (bas) → yer 3–6, kırmızı yok. */
     @Test fun basPartisiOlcu3ten6yaBulunur() {
         val (s, _) = kontrol(basEseri(), basSesi(8..23, 9), "b")
