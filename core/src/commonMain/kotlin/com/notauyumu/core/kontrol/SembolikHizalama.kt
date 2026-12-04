@@ -1,0 +1,137 @@
+package com.notauyumu.core.kontrol
+
+import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.round
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+/**
+ * v5 F2 — kısmi kayıtta yer bulma, H3 (docs/arastirma/v5-F0-KONTROL.md): kayıttan çıkarılan nota dizisi ile partinin
+ * yazılı nota dizisi arasında ARALIK tabanlı yerel hizalama (Smith–Waterman). Aralık kullanıldığı için genel ton ve sabit
+ * kaymadan bağımsızdır (ton ayrıca [GenelTonKestirimi] ile). Karar: en iyi puanın, aynı kaydın karıştırılmış
+ * dizileriyle elde edilen null dağılımına göre z değeri; eşik altında [YerSonucu.Bulunamadi] — DoD: yanlış yer yok.
+ */
+object SembolikHizalama {
+    /** Kayıttan çıkarılan nota: ölçülen perde (MIDI, kesirli), başlangıç ve süre saniye. */
+    data class KayitNotasi(val midi: Double, val basSn: Double, val sureSn: Double)
+
+    /** Yazılı nota: indeks (parti içinde), ölçü, MIDI, süre (vuruş). */
+    data class YaziliNota(val indeks: Int, val olcu: Int, val midi: Int, val sureVurus: Double)
+
+    data class Eslesme(val kayit: Int, val yazili: Int)
+
+    data class Sonuc(
+        val yer: YerSonucu,
+        val eslesmeler: List<Eslesme>,
+        val puan: Double,
+        val z: Double,
+        /** İkinci en iyi, birinciyle örtüşmeyen yerel eşleşmenin puanı (özdeş kıta/tekrar ayrımı). */
+        val ikinciPuan: Double,
+    )
+
+    // Puanlama (aralık yarım ses farkı; süre oranı log farkı). Değerler F2 ön-kaydında; seçim külliyat dev yarısında.
+    var ESLESME = 2.0
+    var YAKIN = 0.5        // aralık farkı 1 yarım ses
+    var UYUSMAZ = -1.5
+    var BOSLUK = -1.2
+    var SURE_AGIRLIK = 0.5
+    var Z_ESIK = 4.0
+    var NULL_SAYISI = 30
+
+    private fun aralik(a: Double, b: Double) = b - a
+
+    private fun benzerlik(ka: Double, ya: Int, kSure: Double, ySure: Double): Double {
+        val f = abs(round(ka) - ya)
+        val p = when {
+            f < 0.5 -> ESLESME
+            f < 1.5 -> YAKIN
+            else -> UYUSMAZ
+        }
+        val s = if (kSure > 0 && ySure > 0) -SURE_AGIRLIK * min(1.0, abs(ln(kSure / ySure)) / ln(2.0)) else 0.0
+        return p + s
+    }
+
+    private class Tablo(val puan: Double, val iBit: Int, val jBit: Int, val yol: List<Eslesme>)
+
+    /** Aralık dizileri üzerinde Smith–Waterman; en iyi yerel hizalama ve iz. */
+    private fun sw(k: List<KayitNotasi>, y: List<YaziliNota>, tempoOrani: Double, yasak: Set<Int> = emptySet()): Tablo {
+        val n = k.size - 1; val m = y.size - 1
+        if (n < 1 || m < 1) return Tablo(0.0, 0, 0, emptyList())
+        val h = Array(n + 1) { DoubleArray(m + 1) }
+        val iz = Array(n + 1) { ByteArray(m + 1) } // 1 çapraz, 2 yukarı, 3 sol
+        var en = 0.0; var ei = 0; var ej = 0
+        for (i in 1..n) for (j in 1..m) {
+            val ka = aralik(k[i - 1].midi, k[i].midi)
+            val ya = y[j].midi - y[j - 1].midi
+            val kS = k[i - 1].sureSn; val yS = y[j - 1].sureVurus * tempoOrani
+            val c = if (j in yasak) Double.NEGATIVE_INFINITY else h[i - 1][j - 1] + benzerlik(ka, ya, kS, yS)
+            val u = h[i - 1][j] + BOSLUK
+            val l = h[i][j - 1] + BOSLUK
+            val v = max(0.0, max(c, max(u, l)))
+            h[i][j] = v
+            iz[i][j] = when (v) { 0.0 -> 0; c -> 1; u -> 2; else -> 3 }
+            if (v > en) { en = v; ei = i; ej = j }
+        }
+        val yol = ArrayList<Eslesme>()
+        var i = ei; var j = ej
+        while (i > 0 && j > 0 && h[i][j] > 0) {
+            when (iz[i][j].toInt()) {
+                1 -> { yol.add(Eslesme(i, j)); i--; j-- }
+                2 -> i--
+                3 -> j--
+                else -> break
+            }
+        }
+        if (yol.isNotEmpty()) yol.add(Eslesme(yol.last().kayit - 1, yol.last().yazili - 1))
+        return Tablo(en, ei, ej, yol.reversed())
+    }
+
+    /** Kaydın yaklaşık tempo oranı (sn / vuruş): kayıt nota sürelerinin ortancası / yazılı süre ortancası. */
+    private fun tempo(k: List<KayitNotasi>, y: List<YaziliNota>): Double {
+        val a = k.map { it.sureSn }.sorted(); val b = y.map { it.sureVurus }.filter { it > 0 }.sorted()
+        if (a.isEmpty() || b.isEmpty()) return 0.5
+        return a[a.size / 2] / b[b.size / 2]
+    }
+
+    fun bul(kayit: List<KayitNotasi>, yazili: List<YaziliNota>, tohum: Int = 1): Sonuc {
+        if (kayit.size < 4 || yazili.size < 4) return Sonuc(YerSonucu.Bulunamadi("kayıtta yeterli nota yok"), emptyList(), 0.0, 0.0, 0.0)
+        val t = tempo(kayit, yazili)
+        val en = sw(kayit, yazili, t)
+        val r = Random(tohum)
+        // Null: kaydın ARALIKLARI ve süreleri ayrı ayrı karıştırılır (aralık dağılımı korunur; perde karıştırmak büyük
+        // sıçramalar üretip null'u zayıflatıyor, ilgisiz ama aynı üslupta melodide z şişiyordu — test ilgisizKayittaBulamadim).
+        val araliklar = (1 until kayit.size).map { kayit[it].midi - kayit[it - 1].midi }
+        val sureler = kayit.map { it.sureSn }
+        val nul = DoubleArray(NULL_SAYISI) {
+            val a = araliklar.shuffled(r); val d = sureler.shuffled(r)
+            var p = kayit[0].midi
+            sw(List(kayit.size) { i -> if (i > 0) p += a[i - 1]; KayitNotasi(p, 0.0, d[i]) }, yazili, t).puan
+        }
+        val ort = nul.average()
+        val ss = sqrt(nul.sumOf { (it - ort) * (it - ort) } / max(1, nul.size - 1)).coerceAtLeast(1e-6)
+        val z = (en.puan - ort) / ss
+        val kullanilan = en.yol.map { it.yazili }.toSet()
+        val ikinci = sw(kayit, yazili, t, kullanilan).puan
+        if (z < Z_ESIK || en.yol.size < 4) return Sonuc(YerSonucu.Bulunamadi("kayıt esere güvenle oturmadı"), emptyList(), en.puan, z, ikinci)
+        val ilk = en.yol.first(); val son = en.yol.last()
+        val yer = YerSonucu.Bulundu(yazili[ilk.yazili].olcu, yazili[son.yazili].olcu, kayit[ilk.kayit].basSn)
+        return Sonuc(yer, en.yol, en.puan, z, ikinci)
+    }
+}
+
+/** Genel ton (DoD: notalar topluca kırmızı olmaz): eşleşen notalarda (ölçülen − yazılı) cent, Huber ortası. */
+object GenelTonKestirimi {
+    fun sabit(farkCent: List<Double>, k: Double = 50.0): Double? {
+        if (farkCent.isEmpty()) return null
+        var m = farkCent.sorted()[farkCent.size / 2]
+        repeat(20) {
+            var pay = 0.0; var payda = 0.0
+            for (f in farkCent) { val r = f - m; val w = if (abs(r) <= k) 1.0 else k / abs(r); pay += w * f; payda += w }
+            m = pay / payda
+        }
+        return m
+    }
+}
