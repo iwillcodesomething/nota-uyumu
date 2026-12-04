@@ -4,26 +4,18 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Şu an ne yapılıyor
 
-- Etkin görev: **v4.1** (K-036, K-038, K-040, K-043, **K-045**). Sıra: X2 (ana oturum, öncelik 1) → X3(c) → X4 →
-  v4.1'in kalanı (A1/A2 yeniden ölçüm, test kümesi bir kez, tam_olcum.sh, PR, v4.N) → v4.2 → v4.3.
-- **K-045 (Ekrem, 03.12 gece):** X2 hedefi yalnız konuşma, TV, ani bağırma. Arkada başka şarkıcı / başka parti kapsam
-  dışı; nota bilgili ayırma X2'de yok (Y-22); X4'teki hocanın kaydından parti ayırma aynen sürer. Yeni ölçüt M-X2.9
-  korist koruma: korist söylerken arkada konuşma/TV/bağırma varken korist kalan ≥ %90, değerlendirilemeyen nota ≤ %10.
-  Kapı kararı yarım saniye / nota düzeyinde, SwiftF0 güveniyle birlikte. Ölçütler tutarsa SwiftF0 varsayılan olur.
-- **Bu oturumda yapılanlar:** K-045 belgelere işlendi (KARARLAR, YASAKLI Y-22, GOREV-v4-EK3 M-X2 tablosu, DoD, PROGRESS
-  X2 tablolarından başka şarkıcı/melodi satırları çıktı). `x2_kulliyat.py` SURUM 3: tv_5, tv_hatali_5, sus_bagirma eklendi,
-  başka şarkıcı dosyaları yazılmaz/silinir (öbür senaryolar bayt bayt aynı). `KulliyatX2Test`: kapsam dışı türler atlanır,
-  M-X2.1 tür başına (bağırmada yalnız bağırma anları), M-X2.9 (x2.9_korist_kalan, x2.9_degerlendirilemeyen_nota,
-  x2.9_korist_kapida_atilan). `x2_kapi_egit.py` etiketleri K-045'e göre (yabancı: konuşma, TV, bağırma; korist: temiz +
-  konusma_5/tv_5/bagirma). Dışarıda tutulan değerlendirme altyapısı (b90e2e7): dev çift sıralı 47 parçayla eğit
-  (X2_YARI=cift), tek sıralı 46 parçada ölç (KULLIYAT_YARI=tek, X2_KAPI_AGIRLIK).
-- **Alt ajan (çalışıyor):** mn04 + lojistik kapının saf Kotlin ürün aktarımı (commonMain; ağırlık ikili dosya APK/web
-  varlığı; altın test ORT'ye karşı; MIT lisansı uygulamaya). Uygulamaya bağlama ve karar kuralı ana oturumda.
-- **Kuyruk:** #11/#12 (tek yarı, SwiftF0 kapısız; X2 ve puan) bitti; #13/#14 (eski etiketli çift yarı ağırlıkla kapı) çalışıyor;
-  #15 X2 külliyatı SURUM 3 yeniden üretimi (dev) bekliyor.
-- **A3–A5 sentetik tempo (#2/#10):** fark yok denecek kadar küçük (tek kaçırma %18,5 → %18,3); DoD A3–A5 gerçek kayıtla.
-- Ortam: Android SDK `/opt/android-sdk`; `testdata-ozel/ses` ve eser PDF'leri bu kapta YOK; lojistik yarı ağırlıklar
-  `testdata-ozel/x2kapi/`.
+- Etkin görev: **v4.1** (K-036, K-038, K-040, K-043, K-045). Gece sırası: X2 → X3(c) → X4 → v4.1'in kalanı.
+- **X2 gerekçeli ENGEL (04.12 ~05:15):** üç yöntem dışarıda tutulan dev tek yarıda tutmadı (PROGRESS "Açık sorunlar /
+  ENGEL" ve "yöntem 3" tablosu; `docs/olcumler/g7-x2-yontem3-tek.json`). En iyi yöntem 3 (SwiftF0 sesli 0,3 + kapı 3,795):
+  yabancı kare %0,00 (konuşma, TV, bağırma), korist kalan konuşma %92,68 ✓, TV %89,91 ✗, bağırmadan kırmızı %5,88 ✗.
+  Ürün davranışı değişmedi (varsayılan YIN, kapı kapalı), bu yüzden X2 önizlemesi çıkmadı. Kök neden ve sıradaki yöntem
+  önerisi: korist + bağırma üst üste binen pencereleri kapı eğitiminde "yabancı" etiketlemek (önceden kayıtlı değil).
+- **X3(c):** tur 2 birleşti; tam ölçüm kuyruk #33.
+- **X4 (A) nota çıkarma:** tur 2 F1 %97,16 (hedef 98); tur 3 alt ajanı çalışıyor (dal x4-nota-basi-tur3).
+- **X4 (B) parti ayırma:** tur 2 birleşti (eşlik hattına tek şablon; çift yarı 8,29 → 8,54 dB); tam tek yarı kuyruk #34
+  (`/home/user/g7-olcum`, 3bbb1f3). Kestirim ≈ 8,05 dB, sınırda.
+- **Kuyruk:** #31/#32 (X2 eşik 0,2, yalnız bilgi), #33 (X3c), #34 (X4 B).
+- Ortam: Android SDK `/opt/android-sdk`; `testdata-ozel/ses` ve eser PDF'leri bu kapta YOK.
 
 ## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
 
@@ -100,12 +92,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. #15 bitince: yeni etiketlerle çift yarı ağırlık eğit (`X2_YARI=cift python3 -I scripts/x2_kapi_egit.py ... --birlikte`),
-   karar kuralını (yarım saniye/nota, SwiftF0 güveni) çekirdekte yaz, kuyruğa tek yarı önce/sonra (X2 + puan; kapısız ve
-   kapılı). Tablo: M-X2.1 (konuşma/TV/bağırma), M-X2.3, M-X2.4, M-X2.9, A2 yakalama, temiz haksız ceza; değ. yok her satırda.
-2. Alt ajanın saf Kotlin kapısını birleştir, uygulamaya (Android + web, aynı kural) bağla; tutarsa SwiftF0 varsayılan.
-   Üç yöntem tutmazsa gerekçeli ENGEL. Sonra önizleme + Ekrem'e 6 satır.
-3. CI (88c6d48 ve sonrası) yeşil mi bak; kırmızıysa önce o.
+1. #33 (X3c) ve #34 (X4 B) sonuçlarını PROGRESS + docs/olcumler'e yaz; X4 (B) 8 dB'i geçerse DoD'a işle.
+2. X4 nota başı tur 3 alt ajanını birleştir, tek yarı ölçümünü kuyruğa koy (hedef F1 ≥ %98); sonra çok partili tanıma
+   (M-X4) ve E4 altyapısı.
+3. CI yeşilse v4.1.0-deneme önizlemesi (X3c + X4 çekirdek değişiklikleri); X2 için yöntem 4 (üst üste binme etiketi) ancak
+   X3/X4'ten sonra ve önceden kayıtla.
 
 ## Takvim (İstanbul saati; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
 
@@ -138,4 +129,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   nota PDF'lerini yeniden yükle.
 - Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
+- **Karar bekliyor (X4 B, özgün koşul):** hedef partinin öne çıktığı kayıtta ayırma kaydı bozuyor (tek yarı −0,60 dB, Bas
+  −3,86 dB; kâhin tavanı 8,74). Öneri: M-X4.3 tutti tanımıyla ölçülsün, özgün koşulda "artış ≥ 0 dB" bozmama ölçütü
+  eklensin ya da hedef zaten baskınsa ayırma atlansın. Varsayım (gece): ölçüt eşit (tutti) koşulda; özgün yalnız bilgi.
 - **Karar bekliyor:** Söyle puanının oktav adımı ağır iş kuyruğunda (K-044); öneri: Söyle puanı kuyruğun önüne alınsın.
