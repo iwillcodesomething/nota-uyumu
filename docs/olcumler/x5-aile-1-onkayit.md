@@ -106,3 +106,24 @@ notalar tabanın birim yolunda kalıyor); hızlı değ. yok `p` %12,3–13,1 (ta
 Haksız ölçütlerini (1, 4, 5) tutan yapılandırma yok (5 her birinde ✗) → seçim kuralı 2: hızlı haksız + genel haksız artışı
 en düşük olan: **`p`, SURE 0,15, G 0,04, K 3, B** (hızlı haksız %0,7, genel %0,5; G 0,06 bit bit aynı, küçük olan alındı).
 Bu değerler `X5Yontem` varsayılanı yapıldı (`X5_YONTEM=p`). Tek yarıda bir kez bu ve taban koşulur.
+
+## Sonuç: dev TEK yarı (dışarıda tutulan, 30 parça; bir kez; `docs/olcumler/x5-aile-1-sonuc.json`)
+
+| Satır (hızlı = < 250 ms) | Taban | p (s150 g40 k3 B) | Ölçüt |
+|---|---|---|---|
+| < 150 ms haksız (n) | %0,0 (965) | %1,3 (987) | ≤ %5 ✓ |
+| < 100 ms haksız | %0,0 | %2,1 | ≤ %5 ✓ |
+| hızlı haksız (değ. yok) | %0,3 (%14,0) | %1,1 (%12,8) | bilgi |
+| hızlı yakalama (değ. yok) | %14,1 (%12,6) | %42,1 (%11,6) | ≥ %95 ✗ |
+| hızlı değ. yok (temiz) | %14,0 | %12,8 | ≤ %10 ✗ |
+| genel haksız (değ. yok) | %0,2 (%13,9) | %0,7 (%13,1) | tabandan yüksek değil ✗ |
+| komşu tüm − genel | 0,0 puan | 0,0 puan | ≤ 1 ✓ |
+| hatalı hızlının komşusu hatalı / hatasız | %1,9 / %0,1 | %2,1 / %0,6 | fark ≤ 1 ✗ (1,5 puan; tabanda 1,8) |
+
+Karar sayacı (tek, temiz+hatalı): karar 782, nota başı yok 1046, güvenilir az 278, kare az 110, tutarsız 12 → hızlı
+(< 150 ms) grupların yalnız %35'inde nota düzeyi karar verildi. **Tutmadı** (2, 3, 4, 5). Bayrak kapalı kalır
+(`X5Ayar.URUN` değişmedi). Kök: (1) X4 (A) nota başı (≥ 0,7) hızlı notaların ~%47'sinde notanın ±min(80 ms, ½ süre)
+penceresinde yok (model 10 ms kare/±12 bağlamla uzun-kısa nota sınırına eğitildi; hızlı legato/dizi geçişinde tepe zayıf);
+(2) karar verilen notalarda bile doğru notada haksız artıyor (genel %0,2 → %0,7): SwiftF0 hızlı notada yanlış perde
+veriyor (tur 2–3 kökü) ve medyan bunu tek karara taşıyor. Değ. yok azalması (%14,0 → %12,8) gerçek, ama yakalama
+artışı yetersiz.
