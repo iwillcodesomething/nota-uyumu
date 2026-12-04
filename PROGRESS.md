@@ -380,13 +380,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 05:10._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 05:18._
 
-Bekleyen 2, çalışan 1.
+Bekleyen 4, çalışan 1.
 
-- #26 EK3 X2 yöntem 2 sonra: KulliyatX2Test YIN + mn04 kapı dizi 4,009, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 17197), iş yarım kaldı; yeniden eklenmeli
-- #27 EK3 X2 tanı: M-X2.3 kırmızı nota ayrıntısı, SwiftF0 + mn04 kapı dizi 4,009, dev tek yarı (570183c) (diger, ekleyen nota-uyumu): bitti, 50.8 dk
-- #28 X4 (A) nota başı 2. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (114161e) (faktoriyel, ekleyen nota-uyumu): bitti, 7.0 dk; bütçe 40.0 dk
 - #29 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 40.4 dk
 - #30 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 19.8 dk
 - #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 44.8 dk
@@ -394,13 +391,18 @@ Bekleyen 2, çalışan 1.
 - #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bitti, 30.2 sn
 - #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 75.0 dk
 - #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): başarısız; bütçe 40.0 dk; çalıştırıcı durdu (pid 225), iş yarım kaldı; yeniden eklenmeli
-- #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026) (diger, ekleyen nota-uyumu): bekliyor
-- #38 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 90.0 dk
+- #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): bitti, 6.0 dk
+- #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026) (diger, ekleyen nota-uyumu): bitti, 1.8 dk
+- #38 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b) (faktoriyel, ekleyen nota-uyumu): iptal; bütçe 90.0 dk
+- #39 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatX2Test sesli 0.2 + kapı y4 dizi 2.237 (çift yarıda seçildi), dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
+- #40 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 2.237, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bekliyor
+- #41 EK3 X2 yöntem 4 (K3, M-X2.1 %0 eşiği, Ekrem sorusu): KulliyatX2Test sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bekliyor
+- #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bekliyor
+- #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069), 30.2 sn
+- diger: #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026), 1.8 dk
 - faktoriyel: #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3), 10.0 dk (bütçe 75.0 dk)
 
 Bütçe aşımları:
