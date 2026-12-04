@@ -92,7 +92,7 @@ object KayittanAltPartiCikarma {
         val phi = (pmax + EN_COK_KAYMA + ARALIK_PAYI - BasicPitch.MIDI_OFFSET).coerceIn(plo, BasicPitch.N_PITCH - 1)
         val tek = KayittanAltParti.tekSes(olaylar.map { o ->
             val m = baskinPerde(act, zaman, o.basSn, o.sonSn, plo, phi)?.takeIf { abs(it - o.midi) <= 1 } ?: o.midi
-            o.copy(midi = m)
+            o.copy(midi = temelPerde(act, zaman, o.basSn, o.sonSn, m, plo))
         })
         // Hız adayları: kroma eşlemesinin eğimi (alt parti porteden uzun süre ayrılınca yanılabilir) ve başlangıçların
         // yayılımı (ikisi de [HIZ_ARALIGI] içindeyse) ve 1; ritim puanı en yüksek olan seçilir
@@ -159,6 +159,31 @@ object KayittanAltPartiCikarma {
         val oneri = KayittanAltParti.hizala(p, ana.measures, eserde, sesli, perdeBul)
         return Sonuc(lineId, oneri, k, e.maliyet, olaylar.size, if (ritimli) es.size else 0, KayittanAltParti.yon(p, oneri.yeniNotalar))
     }
+
+    /**
+     * Alt harmonik düzeltmesi: kalın seste çıkarıcı temel yerine üst harmoniği (oktav, oktav + beşli, iki oktav) en güçlü
+     * verebilir; oktav katlaması bunu beşliye indirir. [m]'nin [ALT_HARMONIKLER] kadar altındaki perdede etkinlik [m]'ninkinin
+     * en az [ALT_HARMONIK_ORAN] katıysa temel odur (en güçlüsü). [lo]: aralığın alt ucu (Basic Pitch dizini).
+     */
+    private fun temelPerde(act: BasicPitch.Activations, zaman: DoubleArray, ra: Double, rb: Double, m: Int, lo: Int): Int {
+        if (ALT_HARMONIK_ORAN <= 0.0) return m
+        val c0 = ra + (rb - ra) * 0.25; val c1 = rb - (rb - ra) * 0.25
+        val i0 = zaman.binarySearch(c0).let { if (it < 0) -it - 1 else it }.coerceIn(0, act.nFrames - 1)
+        val i1 = zaman.binarySearch(c1).let { if (it < 0) -it - 1 else it }.coerceIn(i0 + 1, act.nFrames)
+        fun ort(midi: Int): Double {
+            val q = midi - BasicPitch.MIDI_OFFSET
+            if (q < lo || q >= BasicPitch.N_PITCH) return 0.0
+            var t = 0.0; for (i in i0 until i1) t += act.note[i][q]; return t / (i1 - i0)
+        }
+        val am = ort(m)
+        if (am <= 0.0) return m
+        return ALT_HARMONIKLER.map { m - it }.map { it to ort(it) }.filter { it.second >= ALT_HARMONIK_ORAN * am }
+            .maxByOrNull { it.second }?.first ?: m
+    }
+
+    /** Alt harmonik düzeltmesinin aralıkları (yarım ses) ve eşiği (0: kapalı). */
+    var ALT_HARMONIKLER = listOf(12, 19, 24)
+    var ALT_HARMONIK_ORAN = 0.5
 
     /** Kayıtta [ra]..[rb] aralığının ortadaki yarısında etkinlik toplamı en büyük perde (MIDI, kaydın tonunda). */
     private fun baskinPerde(act: BasicPitch.Activations, zaman: DoubleArray, ra: Double, rb: Double, lo: Int, hi: Int): Int? {
