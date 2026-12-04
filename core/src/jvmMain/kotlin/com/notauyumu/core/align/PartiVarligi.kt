@@ -33,7 +33,8 @@ import kotlin.math.sqrt
  *    (sentetik tuttide ve S+B, T+B ikililerinde sık), partinin notalarının öbür partilerden uzak ("temiz") harmoniklerinde
  *    tayfta tepe varsa ([TEPE_ESIK] dB ve üstü, en az [TEPE_EN_AZ_NOTA] notada ölçülmüş) parti "var" sayılır. Ölçü
  *    Basic Pitch'ten ve ayırmadan bağımsızdır; sızıntıya dayanıklılığı temiz harmonik seçiminden gelir (dev çift yarı:
- *    en az 2 notada ölçülen, kayıtta olmayan partinin değeri en çok 7,7 dB, olanınki en az 9,3 dB).
+ *    en az 2 notada ölçülen, kayıtta olmayan partinin değeri en çok 7,7 dB, olanınki en az 9,3 dB). Tur 3: tepe göreli
+ *    ([TEPE_BAGIL_DB]); gerçek kayıtlarda söylenmeyen partilerde de 8–19 dB tepe çıkıyordu (tek parti kayıtları çok partili).
  * Eşikler dev kümesinde (scripts/e2_parti_uret.py, E2PartiTest) ayarlandı; test kümesinde doğrulanır.
  */
 object PartiVarligi {
@@ -84,6 +85,14 @@ object PartiVarligi {
     /** EK3 X4 (C) tur 2: tepe belirginliği (dB, [TepeBelirginligi.Olcu.db]) bu ve üstündeyse ve ölçülen nota ≥ [TEPE_EN_AZ_NOTA] ise parti var. */
     var TEPE_ESIK = 9.0
     var TEPE_EN_AZ_NOTA = 2
+    /**
+     * EK3 X4 (C) tur 3: tepe kanıtı göreli. Başvuru: Basic Pitch'le var sayılan partilerin (en az [TEPE_EN_AZ_NOTA] notada
+     * ölçülmüş) en büyük tepesi; parti ancak tepesi başvurudan en çok bu kadar (dB) aşağıdaysa var. Başvuru yoksa tepe kanıtı
+     * kullanılmaz. Gerçek kayıtlarda (yankısız ortam, düşük gürültü tabanı; piyano ya da arka plan sesleri) söylenmeyen
+     * partilerin temiz harmoniklerinde de 8–19 dB tepe çıkıyor; söylenen partininki 26–48 dB. Dev çift yarıda 6–30 dB
+     * arası aynı sonucu verdi; gerçek tek parti kayıtları 16 dB'nin altını istiyor (Kızılcıklar Bas: alto 26,3 − 10,3).
+     */
+    var TEPE_BAGIL_DB = 11.0
 
     enum class Karar { TEK_PARTI, SOR, COK_PARTILI }
 
@@ -96,6 +105,8 @@ object PartiVarligi {
         val nmf: Double? = null,
         /** EK3 X4 (C) tur 2: tepe belirginliği (dB) ve ölçüldüğü nota sayısı ([TepeBelirginligi]); null: ölçülmedi. */
         val tepe: Double? = null, val tepeNota: Int = 0,
+        /** EK3 X4 (C) tur 3: kayıttaki tepe başvurusu ([TEPE_BAGIL_DB]); null: başvuru yok, tepe kanıtı kullanılmaz. */
+        val tepeBasvuru: Double? = null,
     ) {
         /** Bağımsız enerji: onset'siz notalar [ONSETSIZ_AGIRLIK] ağırlıkla. */
         val guc: Double get() = gucOnsetli + ONSETSIZ_AGIRLIK * gucOnsetsiz
@@ -106,7 +117,8 @@ object PartiVarligi {
         /** EK3 X4 (C) ayırma kanıtı: kayıtta az da olsa bulunmuş ve ayırmada belirgin enerji payı var. */
         val nmfVar: Boolean get() = nmf != null && ozgu >= EN_AZ_OZGU && bulunan >= NMF_EN_AZ_BULUNAN && nmf >= NMF_ESIK
         /** EK3 X4 (C) tur 2 tepe kanıtı: partinin temiz harmoniklerinde tayf tepesi belirgin. */
-        val tepeVar: Boolean get() = tepe != null && tepeNota >= TEPE_EN_AZ_NOTA && tepe >= TEPE_ESIK
+        val tepeVar: Boolean get() = tepe != null && tepeNota >= TEPE_EN_AZ_NOTA && tepe >= TEPE_ESIK &&
+            tepeBasvuru != null && tepe >= tepeBasvuru - TEPE_BAGIL_DB
         /** Bağımsız kanıt eşiği aşıyor mu. */
         val var_: Boolean get() = bpVar || nmfVar || tepeVar
         /** Güven düzeyi (arayüz dili için): 3 güçlü, 2 var, 1 zayıf iz, 0 yok. */
@@ -142,7 +154,9 @@ object PartiVarligi {
         if (ses == null) return bp
         val tepe = if (bp.kanitlar.values.any { !it.var_ }) TepeBelirginligi.olc(ses, sr, eser) else emptyMap()
         val nmf = if (nmfGerekli(bp)) nmfPaylari(ses, sr, eser) else emptyMap()
-        return karar(bp.kanitlar.mapValues { (id, k) -> k.copy(nmf = nmf[id], tepe = tepe[id]?.db, tepeNota = tepe[id]?.nota ?: 0) })
+        // Tepe başvurusu: Basic Pitch'le var sayılan partilerin (yeterli notada ölçülmüş) en büyük tepesi
+        val basvuru = bp.kanitlar.values.filter { it.bpVar }.mapNotNull { k -> tepe[k.parti]?.takeIf { it.nota >= TEPE_EN_AZ_NOTA }?.db }.maxOrNull()
+        return karar(bp.kanitlar.mapValues { (id, k) -> k.copy(nmf = nmf[id], tepe = tepe[id]?.db, tepeNota = tepe[id]?.nota ?: 0, tepeBasvuru = basvuru) })
     }
 
     /** Ayırma kararı değiştirebilir mi: Basic Pitch'le var sayılmayan ama en az [NMF_EN_AZ_BULUNAN] özgü notası bulunmuş parti var. */

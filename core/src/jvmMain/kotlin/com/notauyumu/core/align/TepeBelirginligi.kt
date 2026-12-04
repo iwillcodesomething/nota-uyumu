@@ -53,20 +53,24 @@ object TepeBelirginligi {
      * [db]: temiz harmonikli notaların nota başına ortalama tepe/halka oranının (dB) ortancası (çift sayıda notada iki
      * ortanın ortalaması; üst orta değer iki notada en büyüğü olur); [nota]: o nota sayısı.
      */
-    data class Olcu(val db: Double, val nota: Int)
+    data class Olcu(val db: Double, val nota: Int, val notalar: List<NotaTepe> = emptyList())
+
+    /** Bir notanın ölçüsü (tanı ve ölçüm testleri için): başlangıç (sn), perde, tepe/halka (dB). */
+    data class NotaTepe(val sn: Double, val midi: Int, val db: Double)
 
     private fun hz(m: Int) = 440.0 * 2.0.pow((m - 69) / 12.0)
     private fun cent(a: Double, b: Double) = 1200 * ln(a / b) / ln(2.0)
 
     /** Bir notanın temiz harmoniği: tepe bandının ve halkanın kutuları (kareden bağımsız). */
     private class Harmonik(val tepe: IntArray, val halka: IntArray)
-    private class Is(val parti: String, val k0: Int, val k1: Int, val harm: List<Harmonik>) { var top = 0.0; var say = 0 }
+    private class Is(val parti: String, val k0: Int, val k1: Int, val harm: List<Harmonik>, val sn: Double, val midi: Int) { var top = 0.0; var say = 0 }
 
     /**
      * Ses partileri başına ölçü ([eser] kayıt zamanında). Temiz harmoniği olmayan partinin ölçüsü yoktur. Tayf kareleri
-     * zaman sırasıyla bir kez hesaplanır (uzun kayıtta da bellek bir kare kadar).
+     * zaman sırasıyla bir kez hesaplanır (uzun kayıtta da bellek bir kare kadar). [kaymaC] ≠ 0: denetim ölçüsü (tanı), notalar
+     * bu kadar cent kaydırılmış; kimsenin söylemediği perdelerin taban değeri (gerçek kayıtlarda 0–3 dB).
      */
-    fun olc(ses: FloatArray, sr: Int, eser: Score): Map<String, Olcu> {
+    fun olc(ses: FloatArray, sr: Int, eser: Score, kaymaC: Double = 0.0): Map<String, Olcu> {
         val n = PENCERE; val nk = n / 2 + 1; val df = sr.toDouble() / n
         fun kare(t: Double) = ((t * sr) / HOP).toInt()
         val nf = ses.size / HOP
@@ -78,9 +82,11 @@ object TepeBelirginligi {
                 if (nt.durationSec < EN_KISA_SN) continue
                 val es = digerleri.filter { it.startSec < nt.endSec + ES_PAY_SN && nt.startSec < it.endSec + ES_PAY_SN }
                 if (es.any { it.midi == nt.midi && it.startSec < nt.endSec + 0.1 && nt.startSec < it.endSec + 0.1 }) continue
-                val f0 = hz(nt.midi)
+                val f0 = hz(nt.midi) * 2.0.pow(kaymaC / 1200)
                 val digerKism = ArrayList<Double>()
-                for (m in es) { val fm = hz(m.midi); var j = 1; while (j * fm < F_EN_FAZLA * 1.3) { digerKism += j * fm; j++ } }
+                // Denetim ölçüsü (kaymaC ≠ 0): kaydırılmış perde, partinin kendi (kaydırılmamış) notalarından da uzak olmalı
+                val kendi = if (kaymaC == 0.0) emptyList() else l.notes.filter { it.startSec < nt.endSec + ES_PAY_SN && nt.startSec < it.endSec + ES_PAY_SN }
+                for (m in es + kendi) { val fm = hz(m.midi); var j = 1; while (j * fm < F_EN_FAZLA * 1.3) { digerKism += j * fm; j++ } }
                 val harm = ArrayList<Harmonik>()
                 for (h in 1..H_EN_FAZLA) {
                     val fh = h * f0
@@ -98,10 +104,10 @@ object TepeBelirginligi {
                 }
                 if (harm.isEmpty()) continue
                 val k0 = maxOf(0, kare(nt.startSec + 0.08)); val k1 = minOf(nf - 1, kare(nt.endSec - 0.05))
-                if (k1 >= k0) isler += Is(l.id, k0, k1, harm)
+                if (k1 >= k0) isler += Is(l.id, k0, k1, harm, nt.startSec, nt.midi)
             }
         }
-        val notaDb = LinkedHashMap<String, ArrayList<Double>>()
+        val notaDb = LinkedHashMap<String, ArrayList<NotaTepe>>()
         if (isler.isNotEmpty()) {
             val fft = Fft(n)
             val pen = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / n) }
@@ -129,14 +135,15 @@ object TepeBelirginligi {
                     a.top += 20 * log10((tepe + 1e-9) / (ort + 1e-9)); a.say++
                 }
             }
-            for (a in isler) if (a.say > 0) notaDb.getOrPut(a.parti) { ArrayList() } += a.top / a.say
+            for (a in isler) if (a.say > 0) notaDb.getOrPut(a.parti) { ArrayList() } += NotaTepe(a.sn, a.midi, a.top / a.say)
         }
         val out = LinkedHashMap<String, Olcu>()
         for (l in sesler) {
-            val s = notaDb[l.id]?.sorted() ?: continue
+            val nl = notaDb[l.id] ?: continue
+            val s = nl.map { it.db }.sorted()
             val m = s.size / 2
             val db = if (s.size % 2 == 1) s[m] else (s[m - 1] + s[m]) / 2
-            out[l.id] = Olcu(db, s.size)
+            out[l.id] = Olcu(db, s.size, nl)
         }
         return out
     }
