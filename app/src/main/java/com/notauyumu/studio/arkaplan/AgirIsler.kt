@@ -41,7 +41,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Paketi ([PaketTuru]). X4 (sesten nota çıkarma) yeni bir [Tur] olarak [kaydet] ile eklenir.
  *
  * - **Kuyruk:** bütün ağır işler tek benzersiz zincirde ([ZINCIR], APPEND_OR_REPLACE): aynı anda en fazla bir iş koşar,
- *   öbürleri sırayla bekler.
+ *   öbürleri sırayla bekler. İstisna (K-047 c): Söyle sonrası puan [ZINCIR_ONCELIKLI]'de koşar; öbür işler adım
+ *   aralarında öncelikli iş bitene dek bekler, adımın içindeyse kesilip sonra kontrol noktasından sürer.
  * - **Ağ yok (R-1, M-E4.5):** iş tanımında ağ kısıtı yok ([kisitlar]: NetworkType.NOT_REQUIRED); işler ağ kullanmaz.
  * - **Ön plan:** iş `setForeground` ile bildirim gösterir; tür Android 15+ mediaProcessing, eskilerde dataSync.
  * - **Kontrol noktası (M-E4.4):** girdiler önce iş klasörüne kopyalanır (seçicinin verdiği geçici izin süreç ölünce
@@ -54,6 +55,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object AgirIsler {
     const val ZINCIR = "agir-isler"
+    /** K-047 (c): Söyle sonrası puan öbür ağır işleri beklemez; kendi zincirinde koşar, öbür işler adım arasında ona yol verir. */
+    const val ZINCIR_ONCELIKLI = "agir-isler-oncelikli"
     const val ETIKET = "agir-is"
     const val ETIKET_OMR = "omr"
     const val EK_IS = "is"
@@ -147,6 +150,12 @@ object AgirIsler {
     /** İş türü kimliğin önekidir ("omr-…", "paket-…"). */
     fun turAdi(id: String): String = id.substringBefore('-')
 
+    /** K-047 (c): Söyle sonrası puan kuyruğun önündedir. */
+    fun oncelikli(id: String): Boolean = turAdi(id) == "soyle"
+
+    /** İşin gireceği WorkManager zinciri. */
+    fun zincir(id: String): String = if (oncelikli(id)) ZINCIR_ONCELIKLI else ZINCIR
+
     fun istek(id: String): OneTimeWorkRequest = OneTimeWorkRequestBuilder<OmrIsci>()
         .setInputData(workDataOf(EK_IS to id))
         .setConstraints(kisitlar())
@@ -194,7 +203,7 @@ object AgirIsler {
 
     /** İşi kuyruğa koyar. WorkManager yoksa (testler) false döner; çağıran işi kendisi koşturur. */
     fun kuyrugaAl(ctx: Context, id: String): Boolean = runCatching {
-        WorkManager.getInstance(ctx).enqueueUniqueWork(ZINCIR, ExistingWorkPolicy.APPEND_OR_REPLACE, istek(id))
+        WorkManager.getInstance(ctx).enqueueUniqueWork(zincir(id), ExistingWorkPolicy.APPEND_OR_REPLACE, istek(id))
     }.isSuccess
 
     fun iptal(ctx: Context, id: String) {
@@ -264,7 +273,17 @@ object AgirIsler {
         val tur = turler[bilgi.optString("tur")] ?: return Son.Hata("diger", null)
         val calisma = (runCatching { File(d, "calisma.txt").readText().trim().toInt() }.getOrDefault(0) + 1).also { File(d, "calisma.txt").writeText("$it") }
         fun dur() { if (id in iptalEdilenler || durdu()) throw Iptal() }
-        val b = Baglam(ctx, id, d, bilgi, calisma) { f, etiket -> dur(); yayinla(id, Durum(f, etiket)); bildir(f, etiket) }
+        // K-047 (c): adımın içinde de (en çok saniyede bir) öncelikli işe bakılır; varsa iş kesilir (Kesildi → WorkManager
+        // yeniden dener) ve sonra kontrol noktasından sürer. Bellekte iki ağır model aynı anda tutulmaz.
+        var sonSorgu = 0L
+        fun yolVer() {
+            if (oncelikli(id)) return
+            val simdi = System.nanoTime()
+            if (sonSorgu != 0L && simdi - sonSorgu < 1_000_000_000L) return
+            sonSorgu = simdi
+            if (oncelikliBekliyor(ctx)) throw Iptal()
+        }
+        val b = Baglam(ctx, id, d, bilgi, calisma) { f, etiket -> dur(); yolVer(); yayinla(id, Durum(f, etiket)); bildir(f, etiket) }
         val son: Son = try {
             val adimlar = tur.adimlar(b)
             val toplam = adimlar.sumOf { tur.agirlik(it).toDouble() }.toFloat().takeIf { it > 0f } ?: 1f
@@ -274,6 +293,7 @@ object AgirIsler {
                 b.bas = onceki / toplam; b.pay = w / toplam
                 if (!File(d, "adim-$a.tamam").isFile) {
                     dur()
+                    if (!oncelikli(id)) while (oncelikliBekliyor(ctx)) { dur(); Thread.sleep(300) }
                     b.yazilanlar.clear()
                     val rss0 = rssKb()
                     tur.adim(b, a)
@@ -310,6 +330,18 @@ object AgirIsler {
     }
 
     private class Iptal : RuntimeException("iptal")
+
+    /**
+     * K-047 (c): öncelikli zincirde (Söyle puanı) bekleyen ya da koşan iş var mı. Öbür işler adım aralarında buna bakar
+     * ve varsa bekler; adımın içindeki ilerleme bildirimlerinde görürlerse kesilip ([Kesildi]) sonra kontrol noktasından
+     * sürerler. Böylece aynı anda yine tek ağır iş koşar ve Söyle puanı uzun bir nota okumanın bitmesini beklemez.
+     * WorkManager yoksa (testler) false.
+     */
+    internal var oncelikliBekliyor: (Context) -> Boolean = { ctx ->
+        runCatching {
+            WorkManager.getInstance(ctx).getWorkInfosForUniqueWork(ZINCIR_ONCELIKLI).get().any { !it.state.isFinished }
+        }.getOrDefault(false)
+    }
 
     /** Sürecin o anki ve en yüksek yerleşik belleği (kB; /proc/self/status). Okunamazsa -1. */
     internal fun rssKb(): Long = durumSatiri("VmRSS:")

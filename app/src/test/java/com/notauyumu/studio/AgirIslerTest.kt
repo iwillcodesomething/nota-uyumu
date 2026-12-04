@@ -178,6 +178,50 @@ class AgirIslerTest {
         assertFalse(AgirIsler.klasor(app, iptal).exists())
     }
 
+    /** K-047 (c): Söyle puanı kendi zincirinde; öbür işler adım aralarında öncelikli iş bitene dek bekler. */
+    @Test fun soylePuaniKuyrugunOnundeOburIslerAdimArasindaBekler() {
+        assertTrue(AgirIsler.oncelikli("soyle-1"))
+        assertFalse(AgirIsler.oncelikli("omr-1"))
+        assertEquals(AgirIsler.ZINCIR_ONCELIKLI, AgirIsler.zincir("soyle-1"))
+        assertEquals(AgirIsler.ZINCIR, AgirIsler.zincir("omr-1"))
+        assertEquals(AgirIsler.ZINCIR, AgirIsler.zincir("parti-1"))
+        val sayac = HashMap<String, Int>()
+        AgirIsler.kaydet(DenemeTuru(sayac))
+        val eski = AgirIsler.oncelikliBekliyor
+        try {
+            // Öncelikli iş 3 sorgu boyunca sürüyor: deneme işi ilk adımdan önce bekler, sonra üç adımı yapar.
+            var sorgu = 0
+            AgirIsler.oncelikliBekliyor = { sorgu++ < 3 }
+            val id = AgirIsler.hazirla(app, "deneme", "D", emptyList(), JSONObject().put("tohum", "k"))
+            assertTrue(AgirIsler.calistir(app, id) is AgirIsler.Son.Tamam)
+            assertTrue("sorgu: $sorgu", sorgu >= 6) // 3 bekleme + her adımdan önce birer kez (+ adım içi, saniyede en çok bir)
+            assertEquals(listOf("1 a", "1 b", "1 c"), adimlar(id))
+            // Beklerken kesilme (süreç durdu) iş kaybettirmez: iş sonra kaldığı adımdan sürer.
+            AgirIsler.oncelikliBekliyor = { true }
+            val kesik = AgirIsler.hazirla(app, "deneme", "D", emptyList(), JSONObject().put("tohum", "k"))
+            var n = 0
+            val e = runCatching { AgirIsler.calistir(app, kesik, durdu = { n++ > 2 }) }.exceptionOrNull()
+            assertTrue("iş kesilmedi: $e", e is AgirIsler.Kesildi)
+            AgirIsler.oncelikliBekliyor = { false }
+            assertTrue(AgirIsler.calistir(app, kesik) is AgirIsler.Son.Tamam)
+            // Adımın ortasında öncelikli iş gelir: iş kesilir (yol verir), sonra yalnız yarım adım yeniden yapılır.
+            var cagri = 0
+            AgirIsler.oncelikliBekliyor = { ++cagri == 2 } // 1: a'dan önce (yok), 2: a içindeki ilk ilerleme (var)
+            val orta = AgirIsler.hazirla(app, "deneme", "D", emptyList(), JSONObject().put("tohum", "m"))
+            val e2 = runCatching { AgirIsler.calistir(app, orta) }.exceptionOrNull()
+            assertTrue("iş yol vermedi: $e2", e2 is AgirIsler.Kesildi)
+            assertFalse(AgirIsler.adimTamam(app, orta, "a"))
+            AgirIsler.oncelikliBekliyor = { false }
+            assertTrue(AgirIsler.calistir(app, orta) is AgirIsler.Son.Tamam)
+            assertEquals(listOf("2 a", "2 b", "2 c"), adimlar(orta))
+            // Söyle işi kendisi hiç beklemez ve yol vermez
+            AgirIsler.oncelikliBekliyor = { true }
+            assertFalse(AgirIsler.oncelikli(orta))
+        } finally {
+            AgirIsler.oncelikliBekliyor = eski
+        }
+    }
+
     // ------------------------------------------------------------------ nota okuma (sayfa başı kontrol noktası)
 
     @Test fun omrSayfaOrtasindaKesilinceOkunanPorteYenidenOkunmaz() {

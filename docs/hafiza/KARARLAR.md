@@ -359,3 +359,32 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   `scripts/x3c_kulliyat.py` (S/A/T/B ayrı, iki alt parti ayrı sentez), ölçüm `KulliyatX3cTest`; dev'de ayar, test bir kez.
 - **Gerekçe:** Notada olmayan bölünmede hazırlayanın elindeki tek kaynak kayıttır; öneri + onay, yanlış çıkarmanın
   eseri sessizce bozmasını önler.
+
+## K-047 — X2 ENGEL kaldırıldı; X4 ölçüt kararları; Söyle puanı kuyruğun önünde (Ekrem, 04.12.2026 gündüz)
+
+- **X2:** 04.12 gece yazılan gerekçeli ENGEL kaldırıldı. Gerekçe: bağırmanın notayı bozması ve yabancı sesin puanlanması
+  Ekrem'in bildirdiği iki asıl sorun; ürün değişmedi; TV korist kalan %89,91 sınırda. İki yöntem daha denenir:
+  yöntem 4 (korist + bağırma üst üste binen pencereler kapı eğitiminde "yabancı"), yöntem 5 (nota perdesi hesaplanırken
+  nota içindeki kısa ani sıçramalar aykırı değer olarak dışlanır; hedef notaya bakılmaz, Y-1). Ölçütler aynen (M-X2.1,
+  M-X2.3, M-X2.4, M-X2.9, A2). Tutarsa kapı + SwiftF0 varsayılan → önizleme. İkisi de tutmazsa ENGEL; ama M-X2.1'i
+  %0'a indiren kapı koristi en iyi koruyan eşikle ayrıca ölçülür ve Ekrem'e tek satırda "açılsın mı?" diye sunulur.
+- **(a) X4 (A) kesik parça:** ölçüt değişmez. Külliyat etiketi kesik bölüme kadar düzeltilir (75. saniyede kesilen
+  seste o ana kadar başlayan notalar etikete yazılır), sonuçlar yeniden ölçülür. `--kesik-duzelt` yalnız bilgi kalır.
+- **(b) X4 (B) özgün koşul:** hedef parti zaten baskınsa ayırma atlanır. Yeni ölçüt: özgün koşulda SDR artışı ≥ 0 dB
+  (bozmama). Tutti (eşit düzey) koşulunda ≥ 8 dB hedefi aynen kalır (M-X4.3).
+- **(c) Söyle sonrası puan** ağır iş kuyruğunun önüne alınır (K-044'teki öneri onaylandı). Uygulama: Söyle işi ayrı
+  WorkManager zincirinde (`ZINCIR_ONCELIKLI`); öbür işler her adımdan önce öncelikli iş bitene dek bekler. Aynı anda yine
+  tek ağır adım koşar; Söyle puanı en çok o an koşan adımı (ör. nota okumanın bir adımı) bekler.
+
+## K-048 — X4 (C) parti tanıma yalnız Android'de (hazırlayan tarafı); web'de kayıt analizi yok (ana oturum, 04.12.2026 gündüz)
+
+- **Karar:** Çok partili ve ikili parti tanıma (Basic Pitch kanıtı + X4 (B) ayırma payı) jvm çekirdekte kalır ve yalnız
+  Android uygulamasında çalışır. Web oynatıcıya taşınmaz.
+- **Gerekçe:** Parti tanıma yalnız "parti kaydı ekle" / referans kaydı akışında gerekir; bu akış hazırlayanındır ve
+  yalnız Android'de var (EK3 X4.2: ağır modeller hazırlayan tarafında çalışır, sonuçlar pakete girer, koristin cihazı
+  yeniden yapmaz). Web oynatıcı koristin aracıdır: paketi açar, dinletir, Söyle'yi puanlar; kayıt yükleyip parti
+  tanımlayan bir akışı yok (web/src'de kayıt analizi çağrısı yok). Web'e taşımak Basic Pitch + NMF'yi tarayıcıya
+  getirir (boyut ve süre), karşılığında kullanılacak bir akış yoktur. Paketteki parti bilgisi Android'de tanınmış
+  hâliyle web'e gelir; iki platform aynı sonucu gösterir.
+- **Koşul:** Web'e kayıt yükleme/hazırlama akışı eklenirse bu karar yeniden açılır ve tanıma ortak çekirdeğe (commonMain)
+  taşınır.

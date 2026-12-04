@@ -17,9 +17,9 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17) | açık |
 | X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | ✓ birleşti (2e6eaff): 'Bu sonuç yanlış' düğmesi (yalnız hazırlayan), yerel hata paketi (hata.json, analiz.json; kayıt yalnız açık onayla), scripts/hata_paketi_ac.sh; web 4/4; Android HataPaketiTest beklemesi 459a867'de düzeltildi, CI'da doğrulanıyor | ✓ |
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
-| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | gerekçeli ENGEL (04.12.2026; 3 yöntem, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 ✓; hata yakalama ≥ %99,34 ✓; A2 %100 ve temiz haksız ceza %0,06 korundu ✓; en iyi yöntemde (3) korist kalan konuşma %92,68 ✓ ama TV %89,91 ✗ (değ. yok nota %6,32), bağırmadan kırmızı %5,88 ✗ (değ. yok %8,82). Kapı ve SwiftF0 üründe hazır, varsayılan YIN ve kapı kapalı kalır | açık |
+| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | sürüyor (K-047: gece ENGEL'i kaldırıldı, yöntem 4–5 deneniyor; 3 yöntem dışarıda tutulan dev tek yarıda): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 ✓; hata yakalama ≥ %99,34 ✓; A2 %100 ve temiz haksız ceza %0,06 korundu ✓; en iyi yöntemde (3) korist kalan konuşma %92,68 ✓ ama TV %89,91 ✗ (değ. yok nota %6,32), bağırmadan kırmızı %5,88 ✗ (değ. yok %8,82). Kapı ve SwiftF0 üründe hazır, varsayılan YIN ve kapı kapalı kalır | açık |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma X4'ü bekler (≥ %95 hedefi açık) | açık |
-| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → SwiftF0 + nota başı %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma SDR artışı eşit düzeyde 4,75 → 7,85 dB (hedef 8 ✗), tur 2 kuyrukta; (C) parti tanıma dev'de iyileşti, test kümesi kuyrukta | açık |
+| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 dB (yeni ölçüt ≥ 0 ✗, K-047 b); (C) parti tanıma dev'de iyileşti, test kümesi kuyrukta | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
 | A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
@@ -93,7 +93,7 @@ Sesli eşik ve kapı eşiği yalnız çift yarıda, "korist %99 kalır" kuralıy
 
 Sonuç: M-X2.1, M-X2.4, A2 ve temiz haksız ceza tuttu; korist kalan konuşma %89,60 → %92,68 ✓ ve değerlendirilemeyen nota
 %6,32'ye indi (TV), ama **M-X2.9 TV %89,91 (hedef ≥ %90) ve M-X2.3 %5,88 (hedef ≤ %1) tutmadı.** Üç yöntem de tutmadığı
-için X2 gerekçeli ENGEL (aşağıda); varsayılan YIN, kapı kapalı kalır. #31/#32 (eşik 0,2) yalnız bilgi.
+için X2 gerekçeli ENGEL yazıldı; K-047 ile kaldırıldı, yöntem 4 ve 5 deneniyor. Varsayılan YIN, kapı kapalı. #31/#32 (eşik 0,2) yalnız bilgi.
 **Bilgi (#31/#32, eşik 0,2 + kapı 3,676; karar değil, `docs/olcumler/g7-x2-yontem3-sesli02-bilgi.json`):** korist kalan
 konuşma %93,32, TV %91,82 (değ. yok nota %6,26), yabancı kare %0,00; ama M-X2.3 %6,86 (değ. yok %7,84). Kalan tek engel
 bağırma + korist üst üste binmesi.
@@ -151,6 +151,16 @@ Kaynak: `docs/olcumler/x4-b-dev-tek.json`. Ayar dev çift yarıda seçildi. Değ
 | X4 özgün külliyat (öbür partiler −3…−20 dB), ortalama | ≥ 8 | −5,88 | −0,60 (ortanca −0,12) | 8,74 |
 
 Hedef tutmadı: eşit düzeyde ortalama 7,85 dB (ortanca 8,96; 12 parçalık dumanda 9,10 idi). Özgün koşulda kâhin bile 8,74.
+
+**Tur 2 (eşlik hattına tek şablon, 3bbb1f3; kuyruk #34; kaynak `docs/olcumler/x4-b-dev-tek-tur2.json`; değ. yok parça 0/46, nota %0):**
+
+| X4 parti ayırma tur 2, SDR artışı (dB) | Hedef | Tur 1 (#24) | Tur 2 (#34) | Parti bazında tur 2 (S / A / T / B) |
+|---|---|---|---|---|
+| X4 eşit düzey (tutti), ortalama | ≥ 8 | 7,85 | 8,05 (ortanca 9,14) | 8,91 / 9,80 / 6,50 / 6,75 |
+| X4 özgün koşul, ortalama (K-047 b: yeni ölçüt ≥ 0) | ≥ 0 | −0,60 | −0,30 (ortanca −0,12) | 1,23 / 2,92 / −1,07 / −3,63 |
+
+Tutti hedefi (M-X4.3 ≥ 8 dB) ortalamada tuttu, sınırda. Özgün koşulda bozmama ölçütü (K-047 b) henüz tutmuyor; "hedef
+baskınsa ayırmayı atla" kuralı geliştiriliyor (x4-b-ozgun).
 
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 
@@ -368,11 +378,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 02:51._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 03:01._
 
 Bekleyen 2, çalışan 1.
 
-- #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3) (faktoriyel, ekleyen nota-uyumu): bitti, 11.9 dk; bütçe 90.0 dk
 - #25 EK3 X2 yöntem 2 önce: KulliyatX2Test YIN kapısız, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): bitti, 4.9 dk
 - #26 EK3 X2 yöntem 2 sonra: KulliyatX2Test YIN + mn04 kapı dizi 4,009, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 17197), iş yarım kaldı; yeniden eklenmeli
 - #27 EK3 X2 tanı: M-X2.3 kırmızı nota ayrıntısı, SwiftF0 + mn04 kapı dizi 4,009, dev tek yarı (570183c) (diger, ekleyen nota-uyumu): bitti, 50.8 dk
@@ -382,14 +391,15 @@ Bekleyen 2, çalışan 1.
 - #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 44.8 dk
 - #32 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 11.1 dk
 - #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bitti, 30.2 sn
-- #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 75.0 dk
-- #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 40.0 dk
+- #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 75.0 dk
+- #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 40.0 dk
 - #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): bekliyor
+- #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026) (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069), 30.2 sn
-- faktoriyel: #28 X4 (A) nota başı 2. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (114161e), 7.0 dk (bütçe 40.0 dk)
+- faktoriyel: #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3), 10.0 dk (bütçe 75.0 dk)
 
 Bütçe aşımları:
 
@@ -407,7 +417,7 @@ Bütçe aşımları:
 ## Açık sorunlar / ENGEL
 
 - Görev 6'dan devreden ENGEL'ler (T1, T2, T7, T9) bu görevin A1–A5 maddeleridir (yukarıdaki tablo).
-- **X2 (K-045) gerekçeli ENGEL (04.12.2026):** üç yöntem dışarıda tutulan dev tek yarıda ölçüldü, hiçbiri ölçütlerin
+- **X2 (K-045) ENGEL'i K-047 ile kaldırıldı (04.12 gündüz; yöntem 4–5 deneniyor). Gece yazılan gerekçe:** üç yöntem dışarıda tutulan dev tek yarıda ölçüldü, hiçbiri ölçütlerin
   hepsini tutmadı. Yöntem 1 (SwiftF0 + kapı 4,009, #17/#18): korist kalan konuşma %89,60, TV %84,10; M-X2.3 %5,88.
   Yöntem 2 (YIN, #25): kapısız tavan konuşma %74,29, TV %70,52 (kapı yalnız düşürür). Yöntem 3 (sesli 0,3 + kapı 3,795,
   #29/#30): TV %89,91, M-X2.3 %5,88. M-X2.1 (konuşma, TV, bağırma) her SwiftF0+kapı koşusunda %0,00. Kök neden (#27):

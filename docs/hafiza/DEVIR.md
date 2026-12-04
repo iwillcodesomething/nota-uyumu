@@ -2,39 +2,21 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 01:10 (İstanbul).
 
-## SABAH RAPORU (04.12, gece çalışması; taslak, gece boyunca güncellenir)
+## Şu an ne yapılıyor (04.12 gündüz, Ekrem'in gündüz talimatı ve K-047)
 
-1. Ne bitti: arka plan sesi (X2) üç yöntemle denendi. Korist susarken konuşma/TV/bağırma artık hiç puanlanmıyor (%35 → %0),
-   ama TV yanında koristin %89,9'u kalıyor (hedef %90) ve bağırma bazen koristin notasını kırmızı yapıyor (%5,9; hedef %1):
-   gerekçeli ENGEL, uygulama eskisi gibi çalışıyor. Kayıttan nota çıkarma %84,7 → %97,2 (hedef %98), parti ayırma 4,8 → 7,9 dB
-   (hedef 8), notada olmayan alt partiyi kayıttan çıkarma %91,9 → %96,5 (hedef %95 ✓, deneme verisinde; test verisi ölçümde).
-2. Önizleme: v4.1.0-deneme.317 (CI APK). S25+'ta: (a) bir eser sil → kitaplıktan kalktığını gör; (b) CIHAZ-KONTROL E1–E14
-   (kilit ekranında Dinle, Söyle, parti kaydı ekleme); (c) tek partili bir kayıtla "Parti kaydı ekle": parti doğru tanınmalı.
-3. Takılan: X2'de bağırma koristle aynı anda olunca ayırt edilemiyor; nota çıkarmada aynı perdede tekrarlanan notalar.
-4. Tek istek: gerçek kayıtlar ve üç eserin PDF'leri (liste aşağıda "Ekrem'den beklenen").
-5. Bugün: X3(c) ve X4 ölçümlerini bitirip ölçütleri tutanları ürüne almak, çok partili tanımayı %85'ten yukarı çekmek.
-
-## Şu an ne yapılıyor
-
-- Etkin görev: **v4.1** (K-036, K-038, K-040, K-043, K-045). Gece sırası: X2 → X3(c) → X4 → v4.1'in kalanı.
-- **X2 gerekçeli ENGEL (04.12 ~05:15):** üç yöntem dışarıda tutulan dev tek yarıda tutmadı (PROGRESS "Açık sorunlar /
-  ENGEL" ve "yöntem 3" tablosu; `docs/olcumler/g7-x2-yontem3-tek.json`). En iyi yöntem 3 (SwiftF0 sesli 0,3 + kapı 3,795):
-  yabancı kare %0,00 (konuşma, TV, bağırma), korist kalan konuşma %92,68 ✓, TV %89,91 ✗, bağırmadan kırmızı %5,88 ✗.
-  Ürün davranışı değişmedi (varsayılan YIN, kapı kapalı), bu yüzden X2 önizlemesi çıkmadı. Kök neden ve sıradaki yöntem
-  önerisi: korist + bağırma üst üste binen pencereleri kapı eğitiminde "yabancı" etiketlemek (önceden kayıtlı değil).
-- **X3(c):** tur 2 dev %94,5 → %96,5 (#33; her parti ≥ %95, çıkarılamayan %2,8). Test kümesi bir kez kuyruk #37.
-- **X4 (A) nota çıkarma:** tur 3 birleşti (27 özellik, bağlam ±12; çift yarı D+O F1 %97,56 → %97,95; tek yarı 20 parça bir
-  kez %96,49 → %96,60, değ. yok %0,23 aynı). Aynı perdede tekrarlanan notalar (birleşik 19) çözülmedi. Tam ölçüm kuyruk #35
-  (`/home/user/g7-olcum3`, 445b75c). **Varsayım:** ajanın "kesik parça sonu" ölçüt düzeltmesi (75 sn'de kesilen seste
-  etikete giremeyen son notalara düşen tahminleri saymamak) varsayılan yapılmadı; `--kesik-duzelt` ile yalnız bilgi.
-- **X4 (B) parti ayırma:** tur 2 birleşti (eşlik hattına tek şablon; çift yarı 8,29 → 8,54 dB); tam tek yarı kuyruk #34
-  (`/home/user/g7-olcum`, 3bbb1f3). Kestirim ≈ 8,05 dB, sınırda.
-- **X4 (C) parti tanıma birleşti (x4-c-tanima):** Basic Pitch kanıtı zayıf kalan partiye, en az 1 özgü notası bulunduysa
-  ve X4 (B) ayırma payı ≥ 0,12 ise "var" (yalnız jvm; web kayıt analizi yapmıyor). Dev 36 parça (530 kayıt): çok partili
-  %93,9 → %97,8, ikili %94,4 → %97,9, tek parti %99,7 aynı, sahte %0,1 aynı, "sor" çok %3,9 → %0,6. Test kümesi kuyruk #36
-  (`/home/user/g7-olcum4`; çıktı `olcum-cikti/x4c-test-*.txt`). AgirIslerTest yerelde koşulamadı (Maven 429), CI'da bakılacak.
-- **Kuyruk:** #31/#32 (X2 eşik 0,2, yalnız bilgi), #33 (X3c), #34 (X4 B), #35 (X4 A), #36 (X4 C test).
-- Ortam: Android SDK `/opt/android-sdk`; `testdata-ozel/ses` ve eser PDF'leri bu kapta YOK.
+- **Gündüz talimatı:** X2 ENGEL'i kaldırıldı (K-047); yöntem 4 (korist + bağırma üst üste binen pencereler kapı
+  eğitiminde "yabancı") ve yöntem 5 (nota içi kısa ani sıçramayı nota perdesinden dışla, hedef notaya bakmadan) alt ajanla
+  (dal x2-yontem45). İkisi de tutmazsa ENGEL + M-X2.1'i %0'a indiren kapının koristi en iyi koruyan eşikle ölçümü ve
+  Ekrem'e "açılsın mı?" satırı.
+- **K-047 (a)** X4 (A) etiket kesik bölüme kadar düzeltilir (alt ajan, dal x4-a-tur4, tekrar eden notalarla birlikte).
+  **(b)** X4 (B) hedef baskınsa ayırma atlanır, özgün koşul ≥ 0 dB (alt ajan, dal x4-b-ozgun). **(c)** Söyle puanı ağır iş
+  kuyruğunun önünde: uygulandı (ayrı zincir, öbür işler yol verir; AgirIslerTest'e test; CI'da doğrulanacak).
+- **K-048:** X4 (C) parti tanıma yalnız Android (web'de kayıt analizi akışı yok); gerekçe KARARLAR'da.
+- **CI:** "AgirIslerTest.partiKaydiSorusu…" kırmızısı 93c246b'de düzelmişti (koşu 314'ten beri yeşil; son 320 yeşil,
+  Android birim testleri dahil). **Varsayım:** Ekrem'in gördüğü kırmızı 310–313 koşularıdır; yeni bir düzeltme gerekmedi.
+- **Ölçüm sonuçları:** X4 (B) tur 2 tam tek yarı (#34): tutti SDR artışı 8,05 dB ✓ (ortanca 9,14), özgün −0,30 dB.
+  X3(c) tur 2 dev %96,5 ✓ (test kümesi #37 kuyrukta). X4 (C) test kümesi #36, X4 (A) tur 3 #35 çalışıyor.
+- **Son önizleme:** v4.1.0-deneme.320 (CI, 06c488e). Sıradaki önizleme K-047 (c) ile; 6 satırlık özet o zaman.
 
 ## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
 
@@ -148,10 +130,4 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   nota PDF'lerini yeniden yükle.
 - Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
-- **Karar bekliyor (X4 A, ölçüt):** sentetik seste 75. saniyede kesilen parçalarda son notalar etikete yazılmıyor; bu
-  bölgedeki tahminler "sahte" sayılıyor. Düzeltme F1'i ~%0,1–0,4 yükseltir. Öneri: külliyat etiketi düzeltilsin (kesik
-  bölüme kadar etiketlensin), ölçüt aynı kalsın. Onaysız varsayılan yapılmadı.
-- **Karar bekliyor (X4 B, özgün koşul):** hedef partinin öne çıktığı kayıtta ayırma kaydı bozuyor (tek yarı −0,60 dB, Bas
-  −3,86 dB; kâhin tavanı 8,74). Öneri: M-X4.3 tutti tanımıyla ölçülsün, özgün koşulda "artış ≥ 0 dB" bozmama ölçütü
-  eklensin ya da hedef zaten baskınsa ayırma atlansın. Varsayım (gece): ölçüt eşit (tutti) koşulda; özgün yalnız bilgi.
-- **Karar bekliyor:** Söyle puanının oktav adımı ağır iş kuyruğunda (K-044); öneri: Söyle puanı kuyruğun önüne alınsın.
+- Kararlar K-047 ile verildi (X2 devam, X4 A etiket, X4 B özgün atlama, Söyle puanı öncelik); şu an bekleyen karar yok.
