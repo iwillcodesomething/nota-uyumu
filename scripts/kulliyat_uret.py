@@ -109,6 +109,9 @@ def _parca(is_):
         for ad, x in pf.ses.items():
             ks.wav_yaz(os.path.join(sd, ad + ".wav"), x, pf.sr)
         _yaz_json(os.path.join(sd, "etiket.json"), pf.etiket)
+        ek = ks.kesik_etiket(pf)  # K-047 a: yalnız X4 (A) okur; etiket.json değişmez
+        if ek is not None:
+            _yaz_json(os.path.join(sd, "etiket_kesik.json"), ek)
         b["ses"] = {"parti": pf.etiket["parti_ad"], "sure": pf.etiket["sure"], "hata_sayisi": sum(1 for n in pf.etiket["notalar"] if n["hata"])}
     _yaz_json(os.path.join(d, "bilgi.json"), b)
     return {"kimlik": p.kimlik, "kume": b["kume"], "kaynak": p.kaynak, "dizilis": p.dizilis, "eslikli": p.eslikli,

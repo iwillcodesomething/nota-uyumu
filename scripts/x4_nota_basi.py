@@ -82,9 +82,12 @@ def onbellek_kur(parcalar, ob):
         print("önbellek", os.path.basename(pd), O.shape, flush=True)
 
 
+ESKI_ETIKET = False   # --eski-etiket / --kesik-duzelt: etiket_kesik.json eklenmez (K-047 a öncesi; yalnız bilgi)
+
+
 def yukle(pd, ob):
     k = dict(np.load(onbellek_yolu(ob, pd)))
-    k["etiket"] = json.load(open(os.path.join(pd, "ses", "etiket.json"), encoding="utf-8"))
+    k["etiket"] = xo.etiket_oku(pd, duzelt=not ESKI_ETIKET)
     return k
 
 
@@ -238,12 +241,16 @@ def main(argv=None):
     ap.add_argument("--kat", default=None, help="iç katlama 'i/k': sıradaki parçalardan indeks %% k == i olanlar (ara) "
                     "ya da olmayanlar (egit); EĞİTİM yarısı içinde model seçimi için")
     ap.add_argument("--kesik-duzelt", action="store_true",
-                    help="BİLGİ: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri sayma "
-                         "(Ekrem onayı bekliyor; ölçüt satırı varsayılan, düzeltmesiz olandır)")
+                    help="BİLGİ (eski etiketle): 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri "
+                         "sayma. Ölçüt satırı varsayılandır: düzeltilmiş etiket (etiket_kesik.json, K-047 a), süzgeçsiz")
+    ap.add_argument("--eski-etiket", action="store_true",
+                    help="BİLGİ: etiket_kesik.json eklenmeden, yalnız etiket.json (K-047 a öncesi sayılar)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     if a.kume == "test":
         raise SystemExit("test kümesine dokunulmaz (ölçüm disiplini)")
+    global ESKI_ETIKET
+    ESKI_ETIKET = a.eski_etiket or a.kesik_duzelt
     parcalar = yari_sec(a.kok, a.yari, a.kume, a.n)
     if a.atla_duman:
         dm = duman_adlari(a.kok, a.kume)

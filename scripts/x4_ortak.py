@@ -216,6 +216,33 @@ def bp_kontur_f0(kontur):
 
 # ------------------------------------------------------------------------------------------ doğru cevap
 
+ETIKET_SURE_SINIRI = 75.0     # kulliyat_ses.performans(sure_siniri=75): ses burada kesilir
+
+
+def etiket_oku(parca_dizin, duzelt=True):
+    """X4 (A) doğru cevabı: ses/etiket.json, kesilen kayıtta ses/etiket_kesik.json'un ek notalarıyla (K-047 a).
+
+    Ses 75 sn'de kesildiyse etiket.json kesik bölümde başlayan notaları tutmaz (kulliyat_ses.performans); düzeltme
+    dosyası onları ekler (kulliyat_ses.kesik_etiket; üretim scripts/x4_etiket_kesik.py). etiket.json'u okuyan X2/X3/E2
+    ölçümleri değişmez; ek yalnız burada birleşir. duzelt=False: eski etiket (bilgi, `--eski-etiket`).
+    Kesilen kayıtta düzeltme dosyası yoksa hata (eski etiketle sessizce ölçülmesin)."""
+    et = json.load(open(os.path.join(parca_dizin, "ses", "etiket.json"), encoding="utf-8"))
+    et["kesik_ek"] = 0
+    if not duzelt or float(et.get("sure", 0.0)) < ETIKET_SURE_SINIRI - 1e-3:
+        return et
+    yol = os.path.join(parca_dizin, "ses", "etiket_kesik.json")
+    if not os.path.exists(yol):
+        raise FileNotFoundError(f"{yol} yok: kesilen kayıt için etiket düzeltmesi üretilmemiş "
+                                f"(python3 scripts/x4_etiket_kesik.py --kume <dev|test>)")
+    ek = json.load(open(yol, encoding="utf-8"))
+    if ek.get("parca") != et.get("parca") or ek.get("parti") != et.get("parti"):
+        raise ValueError(f"{yol}: etiket.json ile parça/parti uyuşmuyor")
+    ekler = ek["ek_notalar"]   # performans()'ın süzgecinin tümleyeni: etiket.json'daki notalarla kesişmez
+    et["notalar"] = sorted(et["notalar"] + ekler, key=lambda n: n["bas"])
+    et["kesik_ek"] = len(ekler)
+    return et
+
+
 def referans_notalar(etiket):
     """Temiz kayıt için doğru notalar: (bas, son, midi, gerçek_merkez_cent_mutlak). Temizde hata yok (merkez = doğal + kayma)."""
     out = []
@@ -281,13 +308,16 @@ def sentez_perde_izi(parca_dizin, ozel_kok, sure_siniri=75.0):
     return c, et["sr"], et["notalar"]
 
 
-def referans_perde_izi(parca_dizin, ozel_kok, hop_sn):
+def referans_perde_izi(parca_dizin, ozel_kok, hop_sn, notalar=None):
     """RPA için doğru perde izi: (zamanlar, midi_float, sesli_maske); sesli = bir notanın [bas, son) aralığı.
+    notalar: sesli maskenin nota listesi (etiket_oku'nun düzeltilmiş listesi; None: etiket.json'unki).
     Sentez yeniden üretilemezse None (o parça RPA'da değerlendirilemedi sayılır)."""
     r = sentez_perde_izi(parca_dizin, ozel_kok)
     if r is None:
         return None
     c, sr, ns = r
+    if notalar is not None:
+        ns = notalar
     N = len(c)
     zaman = np.arange(0, N / sr, hop_sn)
     idx = np.minimum((zaman * sr).astype(np.int64), N - 1)
@@ -322,14 +352,14 @@ def nota_eslestir(ref, tah, onset_tol=0.05, perde_tol_cent=50.0):
     return n
 
 
-ETIKET_SURE_SINIRI = 75.0     # kulliyat_ses.performans(sure_siniri=75): ses burada kesilir
 ATAK_SAPMA_MAKS = 0.12        # kulliyat_ses: şarkıcının atak sapması ≤ 0,12 sn (sonraki nota öncekinin sonundan bu kadar önce başlayabilir)
 
 
 def etiket_kesik_sonu(etiket):
     """Ses ETIKET_SURE_SINIRI'nda kesildiyse etiket yalnız son ≤ süre − 0,2 sn notaları tutar (kulliyat_ses.performans);
     kesik bölümde başlayan notalar seste VAR, etikette YOK. Dönüş: kesik parçada son etiketli notanın (bas, son), yoksa None.
-    nota_olcutu bunu, etikete giremeyecek notalara düşen tahminleri saymamak için kullanır."""
+    nota_olcutu bunu, etikete giremeyecek notalara düşen tahminleri saymamak için kullanır. Yalnız BİLGİ, eski etiketle
+    (`--kesik-duzelt`): K-047 a ile ölçüt değişmez, etiket düzeltilir (etiket_oku + etiket_kesik.json)."""
     if not etiket.get("notalar") or float(etiket.get("sure", 0.0)) < ETIKET_SURE_SINIRI - 1e-3:
         return None
     son = max(etiket["notalar"], key=lambda n: n["bas"])

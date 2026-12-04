@@ -242,6 +242,24 @@ class PerformansTest(unittest.TestCase):
                 self.assertEqual(set(pf.ses), {"temiz", "hatali", "arkaplan_temiz", "arkaplan_hatali"})
         self.assertTrue({"sinir", "yarim", "tam", "ucluk", "yanlis_nota", "oktav", "kisa_aralik"} <= sinif, sinif)
 
+    def test_kesik_etiket(self):
+        # K-047 a: kesilen kayıtta etikete giremeyen notalar ayrı düzeltmede; etiket.json'un notaları değişmez
+        sinirsiz = ks.performans(self.p, tohum=5, sure_siniri=None, ses_uret=False).etiket["notalar"]
+        orta = next(n for n in sinirsiz[len(sinirsiz) // 2:] if n["son"] - n["bas"] > 0.4)
+        sinir = orta["bas"] + 0.2                                # bir notanın ortasında kes (0,2 sn duyulur)
+        pf = ks.performans(self.p, tohum=5, sure_siniri=sinir, ses_uret=False)
+        self.assertEqual(pf.etiket["notalar"], [n for n in sinirsiz if n["son"] <= sinir - 0.2])
+        self.assertEqual(pf.etiket["notalar"] + pf.kesik_notalar, sinirsiz)
+        ek = ks.kesik_etiket(pf)
+        beklenen = [n for n in sinirsiz if n["son"] > sinir - 0.2 and n["bas"] <= sinir - ks.KESIK_DUYULUR_MIN_SN]
+        self.assertEqual([n["bas"] for n in ek["ek_notalar"]], [n["bas"] for n in beklenen])
+        self.assertTrue(ek["ek_notalar"])
+        for n in ek["ek_notalar"]:
+            self.assertLessEqual(n["son"], sinir)
+            self.assertEqual(n["kirpik"], n["son_ozgun"] > sinir)
+        self.assertTrue(ek["ek_notalar"][-1]["kirpik"])
+        self.assertIsNone(ks.kesik_etiket(ks.performans(self.p, tohum=5, sure_siniri=None, ses_uret=False)))
+
     def test_form_acilimina_gore_sira(self):
         p = next(kn.prosedurel(t) for t in range(30) if (kn.prosedurel(t).form or {}).get("ds"))
         pf = ks.performans(p, tohum=1, sure_siniri=None, ses_uret=False)

@@ -70,6 +70,23 @@ class OlcutTest(unittest.TestCase):
         self.assertEqual((o["n_tah"], o["eslesen"], o["n_kesik"]), (3, 2, 1))
         self.assertEqual(xo.nota_olcutu(ref, tah)["n_tah"], 4)
 
+    def test_etiket_oku_kesik_duzeltme(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "ses"))
+            et = {"parca": "p", "parti": "S", "sure": 75.0, "notalar": [{"bas": 72.0, "son": 72.9, "midi": 60}]}
+            json.dump(et, open(os.path.join(d, "ses", "etiket.json"), "w"))
+            with self.assertRaises(FileNotFoundError):   # kesilen kayıt düzeltmesiz sessizce ölçülmez
+                xo.etiket_oku(d)
+            self.assertEqual(len(xo.etiket_oku(d, duzelt=False)["notalar"]), 1)
+            ek = {"parca": "p", "parti": "S", "ek_notalar": [{"bas": 73.0, "son": 75.0, "midi": 62}]}
+            json.dump(ek, open(os.path.join(d, "ses", "etiket_kesik.json"), "w"))
+            o = xo.etiket_oku(d)
+            self.assertEqual([n["bas"] for n in o["notalar"]], [72.0, 73.0])
+            self.assertEqual(o["kesik_ek"], 1)
+            json.dump({**et, "sure": 64.0}, open(os.path.join(d, "ses", "etiket.json"), "w"))
+            self.assertEqual(len(xo.etiket_oku(d)["notalar"]), 1)   # kesilmeyen kayıtta düzeltme okunmaz
+
     def test_rpa(self):
         z = np.arange(0, 1, 0.01)
         ref_m = np.full(len(z), 69.0)
