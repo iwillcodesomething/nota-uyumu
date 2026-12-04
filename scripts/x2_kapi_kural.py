@@ -109,7 +109,9 @@ def main():
                          ('korist (hepsi) %99 kalır', np.percentile(kor, 1)),
                          # M-X2.1 payı: her yabancı türün en çok %0,5 / %0,2 geçtiği en düşük eşik
                          ('her yabancı ≤ %0,5 geçer', max(np.percentile(top[(r, g)], 99.5) for g in ('sus_konusma', 'sus_tv', 'sus_bagirma') if (r, g) in top and len(top[(r, g)]))),
-                         ('her yabancı ≤ %0,2 geçer', max(np.percentile(top[(r, g)], 99.8) for g in ('sus_konusma', 'sus_tv', 'sus_bagirma') if (r, g) in top and len(top[(r, g)])))):
+                         ('her yabancı ≤ %0,2 geçer', max(np.percentile(top[(r, g)], 99.8) for g in ('sus_konusma', 'sus_tv', 'sus_bagirma') if (r, g) in top and len(top[(r, g)]))),
+                         # M-X2.1 = %0: hiçbir yabancı kare geçmeyen en düşük eşik (en büyük yabancı puanının hemen üstü)
+                         ('her yabancı %0 geçer', np.nextafter(max(np.max(top[(r, g)]) for g in ('sus_konusma', 'sus_tv', 'sus_bagirma') if (r, g) in top and len(top[(r, g)])), np.inf))):
             hucre = [f'%{100 * np.mean(top[(r, g)] >= e):.1f}' if (r, g) in top else '—' for g in gruplar]
             print(f'| {r} | {olcut} | {e:.3f} | ' + ' | '.join(hucre) + ' |')
 
