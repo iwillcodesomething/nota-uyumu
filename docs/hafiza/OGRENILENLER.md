@@ -50,3 +50,4 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (04.12) Ortak bir fonksiyonun imzası değişince (ör. `Scorer.evaluate`'e parametre) yerel jsTest bayat derlemeyle
   IrLinkageError verir ve pre-push düşer; ikinci kez görüldü. Çare: JS derleme klasörlerini sil (`core/build/classes/kotlin/js`,
   `core/build/compileSync/js`, `build/js/packages/nota-uyumu-core-test`, `core/build/kotlin/compile*KotlinJs`). Kod hatası değil.
+- (04.12) Ek worktree'lerde (g7-olcum*, v5-kontrol) `app/src/main/assets/homr/` (git dışı OMR modelleri) yok; `OmrModelTest` kalır ve hem gönderim kancasını hem tam ölçümü (#61) düşürür. Yeni worktree açınca: `ln -s /home/user/nota-uyumu/app/src/main/assets/homr <wt>/app/src/main/assets/homr`.
