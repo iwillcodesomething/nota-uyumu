@@ -155,4 +155,39 @@ class PartiVarligiTest {
         assertEquals(PartiVarligi.Karar.TEK_PARTI, k.karar)
         assertEquals(listOf("b"), k.partiler)
     }
+
+    // ------------------------------------------------------------------ EK3 X4 (C) tur 2: tepe belirginliği
+
+    /** Notalar arasında 0,4 sn boşluk (tepe ölçüsü komşu bas notasının harmoniklerini de dışlar); tenor yine +15. */
+    private val basT = listOf(43, 45, 47, 48, 50, 48, 47, 45).mapIndexed { i, m -> nota(m, i * 1.2, 0.8, i) }
+    private val tenorT = basT.mapIndexed { i, n -> nota(n.midi + 15, n.startSec, n.durationSec, i) }
+    private val eserT = Score("t", null, listOf(VoiceLine("t", "Tenor", "Tenor", tenorT), VoiceLine("b", "Bas", "Bas", basT)),
+        (0 until 8).map { Measure(it + 1, "${it + 1}", it * 1.2, it * 1.2 + 1.2, listOf(it * 1.2)) }, 50.0)
+
+    /** Basic Pitch yalnız bası görüyor (tenorun bulunan notası 0: ayırma yolu kapalı). */
+    private fun yalnizBasEtkinligi(): BasicPitch.Activations {
+        val y = Yapici(1000)
+        for (n in basT) y.ses(n.midi, n.startSec, n.endSec, 0.95f, true)
+        return y.act()
+    }
+
+    @Test
+    fun tepeBelirginligiHicBulunmayanPartiyiBulur() {
+        val b = sentez(basT, 0.0, 10.0); val t = sentez(tenorT, 1.3, 10.0)
+        val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = FloatArray(b.size) { b[it] + t[it] }, sr = sr)
+        val k = s.kanitlar.getValue("t")
+        assertEquals(0, k.bulunan)
+        assertTrue("tenor tepe ${k.tepe} / ${k.tepeNota} nota", k.tepeVar)
+        assertEquals(PartiVarligi.Karar.COK_PARTILI, s.karar)
+        assertEquals(setOf("t", "b"), s.partiler.toSet())
+    }
+
+    @Test
+    fun tepeBelirginligiYalnizBasdaTenoruVarSaymaz() {
+        val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = sentez(basT, 0.0, 10.0), sr = sr)
+        val k = s.kanitlar.getValue("t")
+        assertTrue("tenor tepe ${k.tepe} / ${k.tepeNota} nota", k.tepe != null && k.tepeNota >= PartiVarligi.TEPE_EN_AZ_NOTA && !k.tepeVar)
+        assertEquals(PartiVarligi.Karar.TEK_PARTI, s.karar)
+        assertEquals(listOf("b"), s.partiler)
+    }
 }

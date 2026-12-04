@@ -14,6 +14,7 @@ Dev/test ayrımı külliyattaki kuralla (kulliyat_nota.kume: kimliğin SHA-1 öz
 Kullanım:
   python3 scripts/e2_parti_uret.py                  # dev 10 + test 8 parça, kayıt başına ≤ 20 sn
   python3 scripts/e2_parti_uret.py --dev 4 --test 0 --sure 15
+  python3 scripts/e2_parti_uret.py --dev 72 --test 0 --atla   # dev'i genişlet (var olanlar aynı kalır)
 """
 import argparse, json, os, random, sys
 
@@ -129,9 +130,12 @@ def main():
     a.add_argument("--dev", type=int, default=10)
     a.add_argument("--test", type=int, default=8)
     a.add_argument("--sure", type=float, default=20.0, help="kayıt süresi (sn)")
+    a.add_argument("--atla", action="store_true", help="etiket.json'u olan parçayı yeniden üretme (küme genişletme)")
     g = a.parse_args()
     for kume, p in parcalar(g.dev, g.test):
         d = os.path.join(g.cikti, kume, p.kimlik)
+        if g.atla and os.path.exists(os.path.join(d, "etiket.json")):
+            continue
         os.makedirs(os.path.join(d, "ses"), exist_ok=True)
         skor = kn.skor_json(p)
         rnd = random.Random(p.tohum or 0)

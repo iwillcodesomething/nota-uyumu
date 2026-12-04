@@ -29,6 +29,11 @@ import kotlin.math.sqrt
  *    payı ([NMF_ESIK] ve üstü) partiyi "var" yapar. Kayıtta hiç bulunmayan parti (bulunan 0) bu yolla var sayılmaz:
  *    ayırma komşu perdeye ve harmoniklere sızar (dev: tek parti kayıtlarında olmayan partinin payı 0,40'a dek çıkıyor).
  *    Ayırma yalnız kararı değiştirebilecekse ([nmfGerekli]) koşar; tek parti kayıtlarının çoğunda hiç koşmaz.
+ * 5. EK3 X4 (C) tur 2: tepe belirginliği ([TepeBelirginligi]). Basic Pitch bir partinin hiçbir notasını bulmasa da
+ *    (sentetik tuttide ve S+B, T+B ikililerinde sık), partinin notalarının öbür partilerden uzak ("temiz") harmoniklerinde
+ *    tayfta tepe varsa ([TEPE_ESIK] dB ve üstü, en az [TEPE_EN_AZ_NOTA] notada ölçülmüş) parti "var" sayılır. Ölçü
+ *    Basic Pitch'ten ve ayırmadan bağımsızdır; sızıntıya dayanıklılığı temiz harmonik seçiminden gelir (dev çift yarı:
+ *    en az 2 notada ölçülen, kayıtta olmayan partinin değeri en çok 7,7 dB, olanınki en az 9,3 dB).
  * Eşikler dev kümesinde (scripts/e2_parti_uret.py, E2PartiTest) ayarlandı; test kümesinde doğrulanır.
  */
 object PartiVarligi {
@@ -76,6 +81,9 @@ object PartiVarligi {
      * Dev: 0,37 ve 0,41 maliyetli (ton ya da zaman yanlış oturmuş) iki kayıtta ayırma olmayan partilere pay verdi.
      */
     var NMF_EN_FAZLA_MALIYET = 0.28
+    /** EK3 X4 (C) tur 2: tepe belirginliği (dB, [TepeBelirginligi.Olcu.db]) bu ve üstündeyse ve ölçülen nota ≥ [TEPE_EN_AZ_NOTA] ise parti var. */
+    var TEPE_ESIK = 9.0
+    var TEPE_EN_AZ_NOTA = 2
 
     enum class Karar { TEK_PARTI, SOR, COK_PARTILI }
 
@@ -86,6 +94,8 @@ object PartiVarligi {
         val gucOnsetli: Double, val gucOnsetsiz: Double, val pay: Double = 0.0,
         /** EK3 X4 (C): nota bilgili ayırmanın partiye verdiği enerji payı ([nmfPaylari]); null: ölçülmedi. */
         val nmf: Double? = null,
+        /** EK3 X4 (C) tur 2: tepe belirginliği (dB) ve ölçüldüğü nota sayısı ([TepeBelirginligi]); null: ölçülmedi. */
+        val tepe: Double? = null, val tepeNota: Int = 0,
     ) {
         /** Bağımsız enerji: onset'siz notalar [ONSETSIZ_AGIRLIK] ağırlıkla. */
         val guc: Double get() = gucOnsetli + ONSETSIZ_AGIRLIK * gucOnsetsiz
@@ -95,8 +105,10 @@ object PartiVarligi {
         val bpVar: Boolean get() = ozgu >= EN_AZ_OZGU && bulunma >= BULUNMA_ESIK && pay >= PAY_ESIK && onsetOrani >= ONSET_ORAN_ESIK
         /** EK3 X4 (C) ayırma kanıtı: kayıtta az da olsa bulunmuş ve ayırmada belirgin enerji payı var. */
         val nmfVar: Boolean get() = nmf != null && ozgu >= EN_AZ_OZGU && bulunan >= NMF_EN_AZ_BULUNAN && nmf >= NMF_ESIK
+        /** EK3 X4 (C) tur 2 tepe kanıtı: partinin temiz harmoniklerinde tayf tepesi belirgin. */
+        val tepeVar: Boolean get() = tepe != null && tepeNota >= TEPE_EN_AZ_NOTA && tepe >= TEPE_ESIK
         /** Bağımsız kanıt eşiği aşıyor mu. */
-        val var_: Boolean get() = bpVar || nmfVar
+        val var_: Boolean get() = bpVar || nmfVar || tepeVar
         /** Güven düzeyi (arayüz dili için): 3 güçlü, 2 var, 1 zayıf iz, 0 yok. */
         val duzey: Int get() = when {
             var_ && bulunma >= 0.7 -> 3
@@ -120,13 +132,17 @@ object PartiVarligi {
      */
     fun olc(
         eser: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, tani: ((String) -> Unit)? = null,
-        /** EK3 X4 (C): kaydın sesi (mono, [sr] Hz). Verilirse ve gerekirse ([nmfGerekli]) ayırma enerjisi kanıta katılır. */
+        /**
+         * EK3 X4 (C): kaydın sesi (mono, [sr] Hz). Verilirse tepe belirginliği ve, gerekirse ([nmfGerekli]), ayırma
+         * enerjisi kanıta katılır.
+         */
         ses: FloatArray? = null, sr: Int = 22050,
     ): Sonuc {
         val bp = olcBp(eser, act, time, tani)
-        if (ses == null || !nmfGerekli(bp)) return bp
-        val nmf = nmfPaylari(ses, sr, eser)
-        return karar(bp.kanitlar.mapValues { (id, k) -> k.copy(nmf = nmf[id]) })
+        if (ses == null) return bp
+        val tepe = if (bp.kanitlar.values.any { !it.var_ }) TepeBelirginligi.olc(ses, sr, eser) else emptyMap()
+        val nmf = if (nmfGerekli(bp)) nmfPaylari(ses, sr, eser) else emptyMap()
+        return karar(bp.kanitlar.mapValues { (id, k) -> k.copy(nmf = nmf[id], tepe = tepe[id]?.db, tepeNota = tepe[id]?.nota ?: 0) })
     }
 
     /** Ayırma kararı değiştirebilir mi: Basic Pitch'le var sayılmayan ama en az [NMF_EN_AZ_BULUNAN] özgü notası bulunmuş parti var. */

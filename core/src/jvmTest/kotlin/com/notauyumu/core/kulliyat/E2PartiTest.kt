@@ -40,22 +40,32 @@ class E2PartiTest {
         val kok = File(oz, "e2")
         val model by lazy { OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes()) }
         val kumeler = if (kume == "hepsi") listOf("dev", "test") else listOf(kume)
-        for (k in kumeler) for (p in (File(kok, k).listFiles { f -> f.isDirectory }?.sortedBy { it.name } ?: emptyList())) {
+        // EK3 X4 (C) tur 2: E2_YARI=cift|tek: adına göre sıralı parçaların 0'dan sayılan çift / tek sıralıları (seçim / rapor)
+        val yari = System.getenv("E2_YARI")
+        // E2_TEPE="ESIK_C=220,..." tepe belirginliği ayarı; E2_TEPE_ESIK=dB (çok büyük: tepe kanıtı kapalı, tur 1 kararı)
+        System.getenv("E2_TEPE")?.let { com.notauyumu.core.align.TepeBelirginligi.ayarla(it) }
+        System.getenv("E2_TEPE_ESIK")?.let { com.notauyumu.core.align.PartiVarligi.TEPE_ESIK = it.toDouble() }
+        // E2_PARALEL=n: kayıtlar n iş parçacığında (sıra korunur)
+        val gorevler = ArrayList<() -> Satir>()
+        for (k in kumeler) for ((i, p) in (File(kok, k).listFiles { f -> f.isDirectory }?.sortedBy { it.name } ?: emptyList()).withIndex()) {
+            if (yari != null && (i % 2 == 0) != (yari == "cift")) continue
             @Suppress("UNCHECKED_CAST") val et = Json.parse(File(p, "etiket.json").readText()) as Map<String, Any?>
-            val skorlar = HashMap<String, Score>()
             @Suppress("UNCHECKED_CAST")
             for (e in et["kayitlar"] as List<Map<String, Any?>>) {
                 val sen = e["senaryo"] as String
                 if (System.getenv("E2_SENARYO")?.let { sen.startsWith(it) } == false) continue
-                val score = skorlar.getOrPut(e["nota"] as String) { ScoreCodec.decode(File(p, e["nota"] as String).readText()) }
-                val act = etkinlik({ model }, File(p, "ses/$sen.wav"))
-                @Suppress("UNCHECKED_CAST")
-                // EK3 X4 (C): ses verilir (ayırma enerjisi); E2_NMF=0 ile EK2 E2 kararı (yalnız Basic Pitch)
-                val ses = if (System.getenv("E2_NMF") == "0") null else KulliyatVeri.wav(File(p, "ses/$sen.wav"))
-                val s = Satir(k, p.name, sen, e["tur"] as String, e["partiler"] as List<String>, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050))
-                satirlar += s; yaz(s)
+                gorevler += {
+                    val score = ScoreCodec.decode(File(p, e["nota"] as String).readText())
+                    val act = etkinlik({ model }, File(p, "ses/$sen.wav"))
+                    // EK3 X4 (C): ses verilir (ayırma enerjisi); E2_NMF=0 ile EK2 E2 kararı (yalnız Basic Pitch)
+                    val ses = if (System.getenv("E2_NMF") == "0") null else KulliyatVeri.wav(File(p, "ses/$sen.wav"))
+                    @Suppress("UNCHECKED_CAST")
+                    Satir(k, p.name, sen, e["tur"] as String, e["partiler"] as List<String>, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050)).also { yaz(it) }
+                }
             }
         }
+        val havuz = java.util.concurrent.Executors.newFixedThreadPool(System.getenv("E2_PARALEL")?.toIntOrNull() ?: 1)
+        try { satirlar += gorevler.map { g -> havuz.submit(java.util.concurrent.Callable { g() }) }.map { it.get() } } finally { havuz.shutdown() }
         if (System.getenv("E2_GERCEK") == "1") for ((kayit, eser, tur, dogru) in GERCEK) {
             val f = File(oz, "ses/$kayit"); if (!f.exists()) continue
             val score = ScoreCodec.decode(File(oz, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor-g3j") + "/$eser.json").readText())
@@ -70,7 +80,7 @@ class E2PartiTest {
         println("E2 ÖLÇÜTLER ($kume, ${satirlar.size} kayıt): " + ol.entries.joinToString { (a, v) -> "$a=$v" })
         val g = satirlar.filter { it.kume == "gercek" }
         if (g.isNotEmpty()) println("E2 GERÇEK: " + olcutler(g).entries.joinToString { (a, v) -> "$a=$v" })
-        File(kok, "sonuc-$kume.json").writeText(Json.write(mapOf("kume" to kume, "olcutler" to ol, "kayitlar" to satirlar.map { s ->
+        File(kok, "sonuc-$kume${yari?.let { "-$it" } ?: ""}.json").writeText(Json.write(mapOf("kume" to kume, "olcutler" to ol, "kayitlar" to satirlar.map { s ->
             mapOf("kume" to s.kume, "parca" to s.parca, "senaryo" to s.senaryo, "tur" to s.tur, "dogru" to s.dogru) + sonuc(s)
         })))
     }
@@ -108,9 +118,9 @@ class E2PartiTest {
     /** Yeni karar (varsa). */
     private fun yeni(s: Satir): Map<String, Any?> {
         val v = s.o?.varlik ?: return emptyMap()
-        return mapOf("kanit" to v.kanitlar.values.map { k -> listOf(k.parti, k.ozgu, k.bulunan, k.onset, k.harmonik, k.gucOnsetli, k.gucOnsetsiz) },
+        return mapOf("kanit" to v.kanitlar.values.map { k -> listOf(k.parti, k.ozgu, k.bulunan, k.onset, k.harmonik, k.gucOnsetli, k.gucOnsetsiz, k.nmf, k.tepe, k.tepeNota) },
             "yeni_karar" to v.karar.name, "yeni_partiler" to v.partiler, "yeni_pay" to "%.2f".format(v.baskinPay),
-            "yeni_kanit" to v.kanitlar.values.joinToString(",") { k -> "${(s.adlar[k.parti] ?: k.parti).take(3)}:${k.bulunan}/${k.ozgu}h${k.harmonik}o${k.onset}p%.2f".format(k.pay) + (k.nmf?.let { "n%.2f".format(it) } ?: "") })
+            "yeni_kanit" to v.kanitlar.values.joinToString(",") { k -> "${(s.adlar[k.parti] ?: k.parti).take(3)}:${k.bulunan}/${k.ozgu}h${k.harmonik}o${k.onset}p%.2f".format(k.pay) + (k.nmf?.let { "n%.2f".format(it) } ?: "") + (k.tepe?.let { "t%.1f/${k.tepeNota}".format(it) } ?: "") })
     }
 
     /**
