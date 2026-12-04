@@ -62,6 +62,17 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   `TEST-SAYISI` satırlarında.
 - **v4.1 tahmini kalan: 27–39 ajan saati** (X4 C 4–6, X5 17–25, kalan ölçümler/PR 6–8).
 
+## A4/A5 tempo verisi geri kuruldu (04.12 öğleden sonra; alt ajan, `scripts/tempo_etiket_capa.py`)
+
+- Eski etiket içeriği git'te yoktu; biçim ve yöntem geri kazanıldı, etiketler bağımsız kanıtla (çapa aralığı, tayf, hece
+  çukuru; uygulama zamanı gösterilmeden) yeniden üretildi: Kızılcık Alto +11 (beklenen 154/150), Kızılcık Bas +32
+  (155/150), Bisiklet Bas +16 (76/99 ✗). Hakem: 22 sıçrama = 11 müzikal, 3 notada yok, 8 hizalama → A4 ✗. Ölçüm #56.
+- **Varsayımlar:** (1) Kızılcık Bas 17→18 geçmiş karar "hizalama" korundu, doğru girişler oran 0,64 (uygulama 0,63) ile
+  gerçek tempo değişimine işaret ediyor; A4'ü gevşetmemek için hizalama sayıldı, Ekrem "müzikal" derse değişir.
+  (2) Yeni 5 sıçrama doğru girişle doğrulanamadığı için hizalama sayıldı (temkinli seçenek).
+  (3) Bisiklet Bas: K-031'e göre bağ devamı yalnız PDF'te gözle doğrulanınca düşülür; doğrulama alt ajanda. Bağ çıkmazsa
+  A5 Bisiklet Bas için ✗ kalır (legato aynı perde tekrarı K-031 gereği başlangıçlı nota).
+
 ## v5 — Kontrol ve X5 (Ekrem, 04.12.2026 öğle; K-049, K-050, K-051)
 
 - Görev belgesi `docs/gorevler/GOREV-v5-KONTROL.md`. v5 = yeni tema (koristin herhangi bir kaydını nota/PDF'e ya da
