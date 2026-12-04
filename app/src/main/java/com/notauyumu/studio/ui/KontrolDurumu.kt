@@ -15,7 +15,11 @@ import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.hata.HataBilgisi
 import com.notauyumu.core.ice.Amac
 import com.notauyumu.core.ice.IceSonuc
+import com.notauyumu.core.kontrol.BolumOlcusu
+import com.notauyumu.core.kontrol.GecmisKaydi
+import com.notauyumu.core.kontrol.GecmisNoktasi
 import com.notauyumu.core.kontrol.KaynakTuru
+import com.notauyumu.core.kontrol.KontrolGecmisi
 import com.notauyumu.core.kontrol.KontrolSonucu
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.R
@@ -53,7 +57,19 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     enum class Asama { YOK, ONAY, ESER, PARTI }
 
     /** Ölçü ölçü listenin açık sonucu: kayıt, parti notaları (varsa) ve hazır metinler. */
-    internal class Acik(val kayit: KontrolDeposu.Kayit, val partiAdi: String, val hatNotalari: List<Note>?, val satirlar: List<HataSatiri>, val ozet: KontrolOzeti)
+    internal class Acik(
+        val kayit: KontrolDeposu.Kayit, val partiAdi: String, val hatNotalari: List<Note>?, val satirlar: List<HataSatiri>, val ozet: KontrolOzeti,
+        /** v5 F5: aynı eser ve parti için bir önceki kontrole göre bu kontrolün kapsadığı bölüm (önceki bu bölümü kapsadıysa). */
+        val onceki: Onceki? = null,
+        /** v5 F5: aynı eser ve parti için kontrol geçmişi, eskiden yeniye (bu kontrol dahil). */
+        val zaman: List<GecmisNoktasi> = emptyList(),
+    )
+
+    /** "Önce / sonra": aynı bölümde önceki kontrol ile bu kontrol. Doğru oranı null: puan yok (gri ya da eşlik). */
+    internal class Onceki(val tarih: Long, val aralik: IntRange, val once: BolumOlcusu, val simdi: BolumOlcusu)
+
+    /** "Bu bölümü çalış" ile Kontrol'e giden ya da Kontrol'den eser sayfasına giden eser, parti ve (varsa) bölüm. */
+    class Hedef(val eser: PieceEntry, val parti: String, val partiAdi: String, val bolum: IntRange?)
 
     /** "Başlangıç ölçüsünü seç" sorusu: [ses] yanıt gelene kadar saklanır. */
     class Soru(val eserId: String, val eserBasligi: String, val parti: String, val kaynak: KaynakTuru, val ses: File, val olcuSayisi: Int)
@@ -73,6 +89,12 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     var soru by mutableStateOf<Soru?>(null); private set
     internal var acik by mutableStateOf<Acik?>(null); private set
     internal var ab by mutableStateOf<Ab?>(null); private set
+    /** v5 F5: eser sayfasından ya da "Bu bölümü yeniden kontrol et"ten gelindi: eser ve parti seçili, gelen ses doğrudan analiz edilir. */
+    var hedef by mutableStateOf<Hedef?>(null); private set
+    /** v5 F5: "Bu bölümü çalış" ile eser sayfasında çalışılan bölüm (yeniden kontrol önerisi gösterilir). */
+    var calisilan by mutableStateOf<Hedef?>(null); private set
+    /** v5 F5: sonuç ekranında işaretlenen hatalı satırlar (nota dizinleri). */
+    var secim by mutableStateOf<Set<Int>>(emptySet()); private set
     var kaydediyor by mutableStateOf(false); private set
     var kayitSuresiSn by mutableIntStateOf(0); private set
 
@@ -126,9 +148,33 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         secilenEser = null
         vm.ekranaGit(Screen.Kontrol)
         asama = if (onayVar) Asama.ESER else Asama.ONAY
+        if (asama == Asama.ESER) hedefVarsaBaslat()
     }
 
-    fun onayla() { sp.edit().putBoolean(ONAY, true).apply(); asama = Asama.ESER }
+    fun onayla() { sp.edit().putBoolean(ONAY, true).apply(); asama = Asama.ESER; hedefVarsaBaslat() }
+
+    /** v5 F5: eser ve parti zaten belli (eser sayfası / bölüm çalışması): sorulmadan analiz başlar. */
+    private fun hedefVarsaBaslat() {
+        val h = hedef ?: return
+        val ses = gelen ?: return
+        asama = Asama.YOK
+        secilenEser = h.eser; kaynak = KaynakTuru.NOTA
+        calistir(h.eser, h.parti, KaynakTuru.NOTA, ses, h.bolum?.first)
+    }
+
+    /**
+     * v5 F5: eser sayfasındaki "Kaydımı kontrol et" ve "Bu bölümü yeniden kontrol et": Kontrol sekmesi açılır, eser ve parti
+     * seçili gelir; kullanıcı dosya seçer ya da kaydeder (mikrofon kendiliğinden açılmaz, R-4).
+     */
+    fun hedefeGit(e: PieceEntry, parti: String, partiAdi: String, bolum: IntRange? = null) {
+        hedef = Hedef(e, parti, partiAdi, bolum)
+        vm.ekranaGit(Screen.Kontrol)
+    }
+
+    fun hedefiBirak() { hedef = null }
+
+    /** Kitaplıktaki "son kontrol" rozeti için: eser başına en yeni kayıt. */
+    internal fun sonKontroller(): Map<String, KontrolDeposu.Kayit> = gecmis.groupBy { it.eserId }.mapValues { (_, l) -> l.maxByOrNull { it.tarih }!! }
 
     /** Onay ya da eser seçimi kapatıldı: gelen ses atılır (uygulama alanında kalmaz). */
     fun akisiIptal() {
@@ -208,6 +254,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
                 }
                 gecmisiYenile()
                 gecmis = listOf(k) + gecmis.filter { it.id != k.id }
+                hedef = null
                 if (ac) ac(k) else vm.message = app.getString(R.string.kontrol_bitti_ileti, y.olcuBas, y.olcuSon, s.hatalar.size)
             }
             is YerSonucu.Bulunamadi -> {
@@ -239,10 +286,60 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             val score: Score? = withContext(Dispatchers.IO) { runCatching { vm.library.calinacak(k.eserId).first }.getOrNull() }
             val hat = score?.lines?.firstOrNull { it.id == k.sonuc.parti } ?: score?.lines?.firstOrNull { it.name == k.sonuc.parti }
             val satirlar = KontrolMetni.satirlar(app, k.sonuc, hat?.notes)
-            acik = Acik(k, hat?.name ?: k.sonuc.parti, hat?.notes, satirlar, KontrolMetni.ozet(app, k.sonuc))
-            ab = null
+            val kayitlar = gecmis.let { g -> if (g.any { it.id == k.id }) g else g + k }.map { GecmisKaydi(it.id, it.tarih, it.sonuc) }
+            acik = Acik(k, hat?.name ?: k.sonuc.parti, hat?.notes, satirlar, KontrolMetni.ozet(app, k.sonuc),
+                onceki = oncekiyleKarsilastir(kayitlar, k), zaman = KontrolGecmisi.noktalar(kayitlar, k.eserId, k.sonuc.parti))
+            ab = null; secim = emptySet()
             vm.ekranaGit(Screen.KontrolSonuc)
         }
+    }
+
+    /** Aynı eser ve parti için bu kontrolden hemen önceki kontrol; o bölümü kapsıyorsa önce/sonra çifti. */
+    internal fun oncekiyleKarsilastir(kayitlar: List<GecmisKaydi>, k: KontrolDeposu.Kayit): Onceki? {
+        val aralik = KontrolGecmisi.kapsam(k.sonuc) ?: return null
+        val simdi = KontrolGecmisi.bolum(k.sonuc, aralik) ?: return null
+        val once = KontrolGecmisi.ayniEser(kayitlar, k.eserId, k.sonuc.parti).lastOrNull { it.id != k.id && it.tarih < k.tarih } ?: return null
+        val o = KontrolGecmisi.bolum(once.sonuc, aralik) ?: return null
+        return Onceki(once.tarih, aralik, o, simdi)
+    }
+
+    // ------------------------------------------------------------ "Bu bölümü çalış"
+
+    /** Satırın seçimi (yalnız hatalı satır); ikinci dokunuş kaldırır. */
+    internal fun secimDegistir(s: HataSatiri) {
+        if (s.hata == null) return
+        secim = if (s.notaIndeksi in secim) secim - s.notaIndeksi else secim + s.notaIndeksi
+    }
+
+    /** Seçili satırların ölçü aralığı; seçim yoksa en çok hata olan bölüm; hata yoksa null. */
+    internal fun calisAraligi(a: Acik): IntRange? {
+        val secili = a.satirlar.filter { it.hata != null && it.notaIndeksi in secim }
+        if (secili.isNotEmpty()) return KontrolGecmisi.secimAraligi(secili.flatMap { it.hata!!.olcuBas..it.hata.olcuSon.coerceAtLeast(it.hata.olcuBas) })
+        return KontrolGecmisi.enHataliAralik(a.kayit.sonuc)
+    }
+
+    /** Eser sayfası açılır, parti ve ölçü aralığı seçilir; mevcut Dinle/Söyle ekranı o bölümle çalışır. */
+    internal fun bolumuCalis(a: Acik, aralik: IntRange) {
+        val e = vm.entries.firstOrNull { it.id == a.kayit.eserId } ?: run { vm.message = app.getString(R.string.eser_acilamadi); return }
+        sesiDurdur()
+        scope.launch {
+            vm.eseriAc(e)
+            val p = vm.piece ?: return@launch
+            if (p.entry.id != e.id) return@launch
+            val hat = p.score.lines.firstOrNull { it.id == a.kayit.sonuc.parti } ?: p.score.lines.firstOrNull { it.name == a.kayit.sonuc.parti }
+            if (hat != null) vm.selectLine(hat.id)
+            vm.selectRange(aralik)
+            calisilan = Hedef(e, hat?.id ?: a.kayit.sonuc.parti, hat?.name ?: a.partiAdi, aralik)
+        }
+    }
+
+    /** Eser sayfasında "Bu bölümü yeniden kontrol et" ya da başlığın kapatılması. */
+    fun calisilaniKapat() { calisilan = null }
+
+    fun calisilaniYenidenKontrol() {
+        val c = calisilan ?: return
+        calisilan = null
+        hedefeGit(c.eser, c.parti, c.partiAdi, c.bolum)
     }
 
     // ------------------------------------------------------------ silme (X1: onay + Geri al)

@@ -76,6 +76,13 @@ const val KONTROL_OZET = "kontrol-ozet"
 const val KONTROL_PORTE = "kontrol-porte"
 const val KONTROL_SATIR = "kontrol-satir"
 const val KONTROL_MENU = "kontrol-menu"
+const val KONTROL_HEDEF = "kontrol-hedef"
+const val KONTROL_CALIS = "kontrol-calis"
+const val KONTROL_SEC = "kontrol-sec"
+const val KONTROL_ONCE_SONRA = "kontrol-once-sonra"
+const val KONTROL_ZAMAN = "kontrol-zaman"
+const val ESER_KONTROL = "eser-kontrol"
+const val ESER_BOLUM_YENIDEN = "eser-bolum-yeniden"
 
 /** Alt gezinme: "Çalış" (kitaplık ve eser) ve "Kontrol". Yalnız bu iki üst düzey ekranda görünür; öbür ekranlar eskisi gibi tam ekran. */
 @Composable
@@ -132,6 +139,7 @@ fun KontrolScreen(vm: AppViewModel) {
                 modifier = Modifier.semantics { heading() })
         }
         item { Text(stringResource(R.string.kontrol_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
+        k.hedef?.let { h -> item { HedefKarti(h, onVazgec = k::hedefiBirak) } }
         item {
             if (k.kaydediyor) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,16 +335,22 @@ fun KontrolSonucScreen(vm: AppViewModel) {
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { OzetKarti(a) }
+            a.onceki?.let { o -> item { OnceSonraKarti(a, o) } }
             item { PorteKarti(a, seciliNota) { idx -> a.satirlar.firstOrNull { it.notaIndeksi == idx }?.let(k::abDinle) } }
+            if (a.zaman.size > 1) item { ZamanKarti(a) }
             if (a.ozet.eslikGuvenilmez) {
                 item { Text(stringResource(R.string.kontrol_eslik_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
             } else {
                 item { Text(stringResource(R.string.kontrol_hatalar_baslik), style = MaterialTheme.typography.titleMedium, color = Palette.Text, modifier = Modifier.semantics { heading() }) }
                 if (a.satirlar.isEmpty()) item { Text(stringResource(R.string.kontrol_hata_yok), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
-                items(a.satirlar, key = { "${it.notaIndeksi}-${it.gri}-${it.olcu}" }) { s -> SatirKarti(s, secili = s.notaIndeksi == seciliNota, onClick = { k.abDinle(s) }) }
+                items(a.satirlar, key = { "${it.notaIndeksi}-${it.gri}-${it.olcu}" }) { s ->
+                    SatirKarti(s, secili = s.notaIndeksi == seciliNota, isaretli = s.notaIndeksi in k.secim, onClick = { k.abDinle(s) }, onIsaret = { k.secimDegistir(s) })
+                }
             }
         }
         k.ab?.let { ab -> AbPaneli(ab, onTekrar = { k.abDinle(ab.satir) }, onDurdur = k::sesiDurdur) }
+        val aralik = if (a.ozet.eslikGuvenilmez) null else k.calisAraligi(a)
+        if (aralik != null) CalisCubugu(aralik, onCalis = { k.bolumuCalis(a, aralik) })
     }
     if (hataAcik) HataBildirPenceresi(onKapat = { hataAcik = false }) { not, kayit -> hataAcik = false; k.hataPaketiPaylas(not, kayit) }
     if (silSorusu) AlertDialog(
@@ -386,16 +400,107 @@ private fun PorteKarti(a: KontrolDurumu.Acik, secili: Int?, onNota: (Int) -> Uni
 }
 
 @Composable
-private fun SatirKarti(s: HataSatiri, secili: Boolean, onClick: () -> Unit) {
+private fun SatirKarti(s: HataSatiri, secili: Boolean, isaretli: Boolean, onClick: () -> Unit, onIsaret: () -> Unit) {
     val renk = if (s.gri) Palette.Target else Palette.Miss
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
             .background(Palette.Surface).then(if (secili) Modifier.border(BorderStroke(2.dp, Palette.Accent), MaterialTheme.shapes.medium) else Modifier)
-            .clickable(onClickLabel = stringResource(R.string.kontrol_ab_baslik), onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp).testTag(KONTROL_SATIR),
+            .clickable(onClickLabel = stringResource(R.string.kontrol_ab_baslik), onClick = onClick).padding(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 4.dp).testTag(KONTROL_SATIR),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Spacer(Modifier.size(12.dp).clip(CircleShape).background(renk))
         Text(s.metin, style = MaterialTheme.typography.bodyLarge, color = if (s.gri) Palette.Muted else Palette.Text, modifier = Modifier.weight(1f))
+        // Yalnız hatalı satır çalışılabilir (gri satır değerlendirilemedi: çalışılacak bir hata yok)
+        if (!s.gri) {
+            val etiket = stringResource(R.string.kontrol_sec)
+            androidx.compose.material3.Checkbox(
+                checked = isaretli, onCheckedChange = { onIsaret() },
+                modifier = Modifier.size(48.dp).semantics { contentDescription = etiket }.testTag(KONTROL_SEC),
+                colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = Palette.Accent, uncheckedColor = Palette.Muted, checkmarkColor = Palette.OnAccent),
+            )
+        }
+    }
+}
+
+/** v5 F5: "Bu bölümü çalış" çubuğu (seçili satırlar ya da en çok hata olan bölüm). */
+@Composable
+private fun CalisCubugu(aralik: IntRange, onCalis: () -> Unit) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().background(Palette.SurfaceHigh).padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Button(
+            onClick = onCalis, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(KONTROL_CALIS),
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+        ) { Text(stringResource(R.string.kontrol_calis_bolum) + ": " + KontrolMetni.olcuAraligi(ctx, aralik)) }
+        Text(stringResource(R.string.kontrol_calis_ipucu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** v5 F5: Kontrol sekmesinde eser ve parti önceden seçili. */
+@Composable
+internal fun HedefKarti(h: KontrolDurumu.Hedef, onVazgec: () -> Unit) {
+    val ctx = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(start = 16.dp, top = 8.dp, bottom = 8.dp).testTag(KONTROL_HEDEF),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.kontrol_hedef_baslik, h.eser.title, h.partiAdi), style = MaterialTheme.typography.titleSmall, color = Palette.Text)
+            Text(
+                h.bolum?.let { stringResource(R.string.kontrol_hedef_bolum, KontrolMetni.olcuAraligi(ctx, it)) } ?: stringResource(R.string.kontrol_hedef_genel),
+                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+            )
+        }
+        TextButton(onClick = onVazgec, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.vazgec)) }
+    }
+}
+
+/** v5 F5: aynı bölümde önceki kontrolle bu kontrol, yan yana iki sütun. */
+@Composable
+internal fun OnceSonraKarti(a: KontrolDurumu.Acik, o: KontrolDurumu.Onceki) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(16.dp).testTag(KONTROL_ONCE_SONRA), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.kontrol_once_sonra_baslik), style = MaterialTheme.typography.titleSmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
+        Text(KontrolMetni.olcuAraligi(ctx, o.aralik), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            for ((baslik, olcu) in listOf(stringResource(R.string.kontrol_once_baslik, KontrolMetni.tarih(o.tarih)) to o.once, stringResource(R.string.kontrol_simdi_baslik) to o.simdi)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(baslik, style = MaterialTheme.typography.labelLarge, color = Palette.Text)
+                    KontrolMetni.hucre(ctx, olcu).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
+                }
+            }
+        }
+    }
+}
+
+/** v5 F5: bu eserin kontrolleri, zaman içinde doğru oranı ve (ayrı çizgi) değerlendirilemeyen oranı. Gri kırmızı değildir (R-3). */
+@Composable
+internal fun ZamanKarti(a: KontrolDurumu.Acik) {
+    val ctx = LocalContext.current
+    val aciklama = stringResource(R.string.kontrol_zaman_grafik)
+    val dogruRenk = Palette.Hit; val griRenk = Palette.Target; val cizgi = Palette.Line
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(16.dp).testTag(KONTROL_ZAMAN), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.kontrol_zaman_baslik), style = MaterialTheme.typography.titleSmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = aciklama }) {
+            val n = a.zaman.size
+            fun x(i: Int) = if (n <= 1) size.width / 2 else size.width * i / (n - 1)
+            fun y(d: Double) = size.height * (1f - d.toFloat().coerceIn(0f, 1f))
+            drawLine(cizgi, androidx.compose.ui.geometry.Offset(0f, y(0.0)), androidx.compose.ui.geometry.Offset(size.width, y(0.0)))
+            drawLine(cizgi, androidx.compose.ui.geometry.Offset(0f, y(1.0)), androidx.compose.ui.geometry.Offset(size.width, y(1.0)))
+            fun seri(renk: androidx.compose.ui.graphics.Color, deger: (com.notauyumu.core.kontrol.GecmisNoktasi) -> Double?) {
+                var onceki: androidx.compose.ui.geometry.Offset? = null
+                a.zaman.forEachIndexed { i, nk ->
+                    val d = deger(nk)
+                    if (d == null) { onceki = null; return@forEachIndexed } // puan yok: çizgi kopar, sıfır çizilmez
+                    val p = androidx.compose.ui.geometry.Offset(x(i), y(d))
+                    onceki?.let { drawLine(renk, it, p, strokeWidth = 3f) }
+                    drawCircle(renk, 6f, p)
+                    onceki = p
+                }
+            }
+            seri(griRenk) { it.olcu.degerlendirilemeyenOrani }
+            seri(dogruRenk) { it.olcu.dogruOrani }
+        }
+        a.zaman.forEach { Text(KontrolMetni.zamanSatiri(ctx, it), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
     }
 }
 

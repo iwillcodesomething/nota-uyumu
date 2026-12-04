@@ -2,6 +2,8 @@ package com.notauyumu.studio.ui
 
 import android.content.Context
 import com.notauyumu.core.Note
+import com.notauyumu.core.kontrol.BolumOlcusu
+import com.notauyumu.core.kontrol.GecmisNoktasi
 import com.notauyumu.core.kontrol.GenelTon
 import com.notauyumu.core.kontrol.GriNeden
 import com.notauyumu.core.kontrol.HataTuru
@@ -130,5 +132,34 @@ internal object KontrolMetni {
             hatali = s.notalar.count { it.durum == NotaDurumu.HATALI },
             gri = s.notalar.count { it.durum == NotaDurumu.DEGERLENDIRILEMEDI },
         )
+    }
+
+    // ---------------------------------------------------------------- v5 F5: geçmiş, önce/sonra, rozet
+
+    fun tarih(ms: Long): String = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, TR).format(java.util.Date(ms))
+
+    private fun yuzde(d: Double) = (d * 100).roundToInt()
+
+    /** Önce/sonra sütununun satırları: doğru oranı (yoksa dürüst ileti), değerlendirilemeyen oranı ayrı, hata sayısı. */
+    fun hucre(ctx: Context, o: BolumOlcusu): List<String> = listOfNotNull(
+        o.dogruOrani?.let { ctx.getString(R.string.kontrol_hucre_dogru, yuzde(it)) } ?: ctx.getString(R.string.kontrol_hucre_dogru_yok),
+        ctx.getString(R.string.kontrol_hucre_gri, yuzde(o.degerlendirilemeyenOrani)),
+        ctx.getString(R.string.kontrol_hucre_hata, o.hataSayisi),
+    )
+
+    fun olcuAraligi(ctx: Context, r: IntRange): String =
+        if (r.first == r.last) ctx.getString(R.string.kontrol_calis_tek, r.first) else ctx.getString(R.string.kontrol_calis_aralik, r.first, r.last)
+
+    /** Geçmiş satırı: puan yoksa "hesaplanamadı" denir, gri oranı yine ayrı yazılır. */
+    fun zamanSatiri(ctx: Context, n: GecmisNoktasi): String {
+        val gri = yuzde(n.olcu.degerlendirilemeyenOrani)
+        return n.olcu.dogruOrani?.let { ctx.getString(R.string.kontrol_zaman_satir, tarih(n.tarih), n.olcuBas, n.olcuSon, yuzde(it), gri) }
+            ?: ctx.getString(R.string.kontrol_zaman_satir_yok, tarih(n.tarih), n.olcuBas, n.olcuSon, gri)
+    }
+
+    /** Kitaplıkta eserin altında: "Son kontrol: %80 doğru, 4 Ara 2026" (puan yoksa yalnız tarih). */
+    fun rozet(ctx: Context, s: KontrolSonucu, tarihMs: Long): String {
+        val d = if (s.eslikNedeniyleGuvenilmez) null else s.dogruOrani
+        return if (d == null) ctx.getString(R.string.kontrol_rozet_yok, tarih(tarihMs)) else ctx.getString(R.string.kontrol_rozet, yuzde(d), tarih(tarihMs))
     }
 }

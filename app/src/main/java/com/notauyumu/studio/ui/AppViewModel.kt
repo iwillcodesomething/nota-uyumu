@@ -700,8 +700,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun openPiece(entry: PieceEntry) {
-        viewModelScope.launch {
+    fun openPiece(entry: PieceEntry) { viewModelScope.launch { eseriAc(entry) } }
+
+    /** v5 F5: eser ekranını açar ve biten işi bekletir ("Bu bölümü çalış" açılıştan sonra aralık seçer). */
+    internal suspend fun eseriAc(entry: PieceEntry) {
+        run {
             busy = true
             try {
                 // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır (Görev 4 B: parti kaydı eksen

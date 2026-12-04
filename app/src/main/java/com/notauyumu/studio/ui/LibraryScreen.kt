@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +81,8 @@ import androidx.compose.ui.res.stringResource
 import com.notauyumu.studio.R
 import com.notauyumu.studio.data.PieceEntry
 
+const val KONTROL_ROZET = "kontrol-rozet"
+
 @Composable
 fun LibraryScreen(vm: AppViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -137,7 +140,8 @@ fun LibraryScreen(vm: AppViewModel) {
                 item { IlkAcilisRehberi() }
                 item { SectionLabel(stringResource(R.string.ornek_eserle_dene)) }
             }
-            items(sirali, key = { it.id }) { e -> PieceCard(e) { vm.openPiece(e) } }
+            val sonKontrol = vm.kontrol.sonKontroller()
+            items(sirali, key = { it.id }) { e -> PieceCard(e, sonKontrol[e.id]?.let { KontrolMetni.rozet(context, it.sonuc, it.tarih) }) { vm.openPiece(e) } }
             if (hazirlayan) item {
                 // Hazırlayan modu: bugünkü bütün eser hazırlama araçları
                 SectionLabel(stringResource(R.string.eser_hazirla))
@@ -209,7 +213,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PieceCard(e: PieceEntry, onClick: () -> Unit) {
+private fun PieceCard(e: PieceEntry, sonKontrol: String? = null, onClick: () -> Unit) {
     // Kart yerine çizgiyle ayrılmış satır (web ile aynı liste dili)
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -220,6 +224,8 @@ private fun PieceCard(e: PieceEntry, onClick: () -> Unit) {
                 Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = listOfNotNull(e.composer, e.lineNames.joinToString(", ").takeIf { it.isNotEmpty() && !e.isDemo })
                 if (sub.isNotEmpty()) Text(sub.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // v5 F5: son kontrol rozeti (puan yoksa yalnız tarih; gri renk, kırmızı değil: R-3)
+                if (sonKontrol != null) Text(sonKontrol, style = MaterialTheme.typography.bodyMedium, color = Palette.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag(KONTROL_ROZET))
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Palette.Muted)
         }

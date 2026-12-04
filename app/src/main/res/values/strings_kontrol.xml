@@ -113,4 +113,29 @@
     <string name="kontrol_ab_hazirlaniyor">Ses hazırlanıyor</string>
     <string name="kontrol_ab_olmadi">Ses çalınamadı.</string>
     <string name="kontrol_ab_kayit_yok">Bu notada senin kaydından dinlenecek bir yer yok. Yalnız doğrusu çalıyor.</string>
+    <!-- v5 F5: tekrar çalış, önce/sonra, geçmiş, rozet -->
+    <string name="kontrol_calis_bolum">Bu bölümü çalış</string>
+    <string name="kontrol_calis_aralik">Ölçü %1$d–%2$d</string>
+    <string name="kontrol_calis_tek">Ölçü %1$d</string>
+    <string name="kontrol_calis_ipucu">Çalışmak istediğin hatalı satırları işaretle; işaretlemezsen en çok hata olan bölüm açılır.</string>
+    <string name="kontrol_sec">Çalışmak için işaretle</string>
+    <string name="kontrol_bolum_banner">Kontrol sonucundan çalışıyorsun: %1$s partisi, %2$s</string>
+    <string name="kontrol_bolum_yeniden">Bu bölümü yeniden kontrol et</string>
+    <string name="kontrol_eser_kontrol">Kaydımı kontrol et</string>
+    <string name="kontrol_hedef_baslik">Hazır: %1$s, %2$s partisi</string>
+    <string name="kontrol_hedef_bolum">%1$s için bir kayıt seç ya da şimdi kaydet. Eser ve parti sorulmaz.</string>
+    <string name="kontrol_hedef_genel">Bir kayıt seç ya da şimdi kaydet. Eser ve parti sorulmaz.</string>
+    <string name="kontrol_once_sonra_baslik">Önceki kontrole göre</string>
+    <string name="kontrol_once_baslik">Önce (%1$s)</string>
+    <string name="kontrol_simdi_baslik">Şimdi</string>
+    <string name="kontrol_hucre_dogru">%%%1$d doğru</string>
+    <string name="kontrol_hucre_dogru_yok">doğru oranı hesaplanamadı</string>
+    <string name="kontrol_hucre_gri">%%%1$d değerlendirilemedi</string>
+    <string name="kontrol_hucre_hata">%1$d hata</string>
+    <string name="kontrol_zaman_baslik">Bu eserin kontrolleri</string>
+    <string name="kontrol_zaman_satir">%1$s, ölçü %2$d–%3$d: %%%4$d doğru, %%%5$d değerlendirilemedi</string>
+    <string name="kontrol_zaman_satir_yok">%1$s, ölçü %2$d–%3$d: doğru oranı hesaplanamadı, %%%4$d değerlendirilemedi</string>
+    <string name="kontrol_zaman_grafik">Zaman içinde doğru oranı (yeşil) ve değerlendirilemeyen oranı (gri)</string>
+    <string name="kontrol_rozet">Son kontrol: %%%1$d doğru, %2$s</string>
+    <string name="kontrol_rozet_yok">Son kontrol: %1$s</string>
 </resources>
