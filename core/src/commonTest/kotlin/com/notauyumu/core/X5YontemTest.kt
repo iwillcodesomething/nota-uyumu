@@ -461,6 +461,73 @@ class X5YontemTest {
         assertEquals(-1, puanla(o, X5Yontem(p = true, pAyir = true)).getValue(3).grup)
     }
 
+    // ---------------------------------------------------------------- (q) X5 aile 2: öğrenilmiş karar
+
+    /** Elle kurulmuş lojistik model: yalnız |d − ton| (≤ 300 c) özelliğine bakar; 60 c'de p = 0,5. Mekanizma testi için. */
+    private val elleModel: X5OgrenilmisAgirlik.Model = run {
+        val f = X5Ogrenilmis.N_OZ
+        val w2 = DoubleArray(f); w2[X5Ogrenilmis.OZELLIK_ADLARI.indexOf("abs_rel_300")] = 0.1
+        X5OgrenilmisAgirlik.Model(DoubleArray(f), DoubleArray(f) { 1.0 }, 0, DoubleArray(0), DoubleArray(0), w2, -6.0, 0.2, 0.8)
+    }
+
+    @Test fun qAyristirilirVeAdaGirer() {
+        val y = X5Yontem.ayristir("c,q")
+        assertTrue(y.q && y.c && !y.a)
+        assertEquals("c,q", y.ad)
+        assertFalse(X5Yontem().q)
+        assertFalse(X5Ayar.URUN.q)
+        assertEquals(X5Ogrenilmis.N_OZ, X5OgrenilmisAgirlik.MODEL.ort.size, "ağırlık dosyası özellik listesiyle uyumlu")
+    }
+
+    @Test fun qHizliHataKirmiziDogruYesilYavasAyni() {
+        // Hızlı 4. nota +200 c; öbürleri doğru. Elle model: hatalı nota kırmızı, öbür hızlılar yeşil; yavaş notalar Scorer'daki gibi.
+        val o = soyle { i, _ -> if (i == 4) 200.0 else 0.0 }.sortedBy { it.timeSec }
+        val t0 = Scorer.evaluate(parti, olculer, o, taban)
+        val q = X5Ogrenilmis.uygula(notalar, o, t0.notes, elleModel).associateBy { notalar.indexOf(it.note) }
+        assertTrue(q.getValue(4).evaluated && q.getValue(4).accuracy < 0.5, "${q.getValue(4)}")
+        assertEquals(NedenKodu.HATA_PERDE, q.getValue(4).neden)
+        for (j in (1..8) - 4) assertTrue(q.getValue(j).evaluated && q.getValue(j).accuracy >= 0.5, "nota $j: ${q.getValue(j)}")
+        val t = t0.notes.associateBy { notalar.indexOf(it.note) }
+        assertEquals(t.getValue(0), q.getValue(0)); assertEquals(t.getValue(9), q.getValue(9))
+    }
+
+    @Test fun qSessizHizliNotaGriKirmiziDegil() {
+        // 5. notada hiç ses yok (R-3): kırmızı değil, değerlendirilemedi; belirsiz bant (p ara) da gri
+        val o = soyle { i, _ -> if (i == 5) null else if (i == 2) 60.0 else 0.0 }.sortedBy { it.timeSec }
+        val t0 = Scorer.evaluate(parti, olculer, o, taban).notes
+        val q = X5Ogrenilmis.uygula(notalar, o, t0, elleModel).associateBy { notalar.indexOf(it.note) }
+        // özelliksiz nota: Scorer'ın sonucu kalır; Scorer'da da sonuç yoksa gri
+        assertEquals(t0.first { it.note == notalar[5] }, q.getValue(5))
+        val q2 = X5Ogrenilmis.uygula(notalar, o, t0.filter { it.note != notalar[5] }, elleModel).associateBy { notalar.indexOf(it.note) }
+        assertFalse(q2.getValue(5).evaluated, "${q2.getValue(5)}")
+        assertFalse(q.getValue(2).evaluated, "60 c: p = 0,5 belirsiz bantta: ${q.getValue(2)}")
+        assertEquals(NedenKodu.DEG_YOK_BELIRSIZ, q.getValue(2).neden)
+    }
+
+    @Test fun qOzellikleriYaziliMutlakPerdeyeBakmaz() {
+        // Eser ve söyleyiş birlikte 5 yarım ses aktarılınca özellikler aynı (yalnız yazılı aralık ve ölçülen − yazılı fark)
+        val o = soyle { i, d -> if (i == 3) 120.0 + 30 * sin(2 * PI * 6 * d) else 10.0 }.sortedBy { it.timeSec }
+        val a = X5Ogrenilmis.ozellikler(notalar, o)
+        val notalar5 = notalar.map { it.copy(midi = it.midi + 5) }
+        val b = X5Ogrenilmis.ozellikler(notalar5, o.map { it.copy(midi = it.midi?.plus(5)) })
+        for (i in notalar.indices) {
+            if (a[i] == null) { assertEquals(null, b[i]); continue }
+            for (k in a[i]!!.indices) assertEquals(a[i]!![k], b[i]!![k], 1e-6, "nota $i özellik ${X5Ogrenilmis.OZELLIK_ADLARI[k]}")
+        }
+        assertTrue(a.subList(1, 9).all { it != null } && a[0] == null && a[9] == null, "yalnız hızlı notalar")
+    }
+
+    @Test fun qScorerYoluVeGenelPuan() {
+        // Scorer içinden (bayrakla): hızlı notalar ürün modelinden, rapor tutarlı
+        val o = soyle { i, _ -> if (i == 6) 200.0 else 0.0 }
+        val r = Scorer.evaluate(parti, olculer, o, taban.copy(x5 = X5Yontem(q = true)))
+        assertEquals(notalar.size, r.notes.size)
+        assertTrue(r.overall in 0.0..1.0 && r.evaluatedRatio in 0.0..1.0)
+        val m = r.notes.associateBy { notalar.indexOf(it.note) }
+        assertTrue(m.getValue(6).evaluated && m.getValue(6).accuracy < 0.5, "ürün modeli +200 c'yi yakalar: ${m.getValue(6)}")
+        assertTrue((1..8).filter { it != 6 }.none { m.getValue(it).evaluated && m.getValue(it).accuracy < 0.5 }, "doğru hızlı notada kırmızı yok: $m")
+    }
+
     private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000
 
     // ---------------------------------------------------------------- r (X5 aile 3: kanıt birleşimi)
