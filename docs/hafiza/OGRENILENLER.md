@@ -27,3 +27,11 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
     YIN'in yaklaşık 4 katı sürer (X2: 22,8 → 90,4 dk). Kural: çalıştırıcı `setsid nohup python3 scripts/olcum_kuyrugu.py
     calistir --bekleme-yok >> /tmp/kuyruk-calistir.log 2>&1 < /dev/null &` ile bağımsız başlatılır; bitişi ayrı bir
     bekleme döngüsü izler.
+
+- **testdata-ozel bir önbellektir, kaynak değil (04.12.2026):** 6,1 GB (külliyat 5,4 GB). GitHub'a konmaz: kural 2 (telif;
+  gerçek kayıt/PDF de bu klasörde) ve boyut (100 MB dosya sınırı; LFS kotası 1 GB, ücretli = R-1/0 TL'ye aykırı). Sentetik
+  kısım betiklerden sabit tohumla bayt bayt yeniden üretilir; yeni kapta bedeli yalnız süre (~1–2 sa üretim + yarım ölçümler).
+  Bu yüzden uzun ölçüm zinciri sürerken oturumu yeni sohbete devretmek verimsizdir; aynı oturumda kalınır (bağlam özetlenir).
+- **JS IrLinkageError gönderimi durdurabilir (04.12.2026):** birleşmeden sonra eski Kotlin/JS ara çıktıları "No constructor
+  found" verdi; `core/build/classes/kotlin/js`, `core/build/kotlin/compile*KotlinJs`, `build/js/packages/nota-uyumu-core-test`
+  silinip `:core:jsTest` yeniden koşunca geçti. Kod hatası sanma; önce bu temizliği dene.
