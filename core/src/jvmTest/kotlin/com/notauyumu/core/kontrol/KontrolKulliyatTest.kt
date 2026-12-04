@@ -58,6 +58,16 @@ class KontrolKulliyatTest {
         System.getenv("KONTROL_RITIM_ESIK")?.toDoubleOrNull()?.let { a = a.copy(ritimEsikMs = it) }
         System.getenv("KONTROL_ESLIK_ESIK")?.toDoubleOrNull()?.let { a = a.copy(eslikEsik = it) }
         System.getenv("KONTROL_Z_MUTLAK")?.toDoubleOrNull()?.let { SembolikHizalama.Z_ESIK_MUTLAK = it }
+        // tur 2 (ön-kayıt docs/olcumler/v5-f2-tur2-onkayit.md)
+        System.getenv("KONTROL_RITIM_SIGMA")?.toDoubleOrNull()?.let { a = a.copy(ritimSigmaKat = it) }
+        System.getenv("KONTROL_RITIM_BANT")?.toDoubleOrNull()?.let { a = a.copy(ritimBantMs = it) }
+        System.getenv("KONTROL_RITIM_TAVAN")?.toDoubleOrNull()?.let { a = a.copy(ritimTavanMs = it) }
+        System.getenv("KONTROL_OKTAV_OTESI")?.let { a = a.copy(oktavOtesiGri = it == "1") }
+        System.getenv("KONTROL_YER_BANT")?.toIntOrNull()?.let { a = a.copy(yerPerdeBandi = it) }
+        System.getenv("KONTROL_OZDES")?.toDoubleOrNull()?.let { a = a.copy(ozdesOran = it) }
+        System.getenv("KONTROL_YER_EN_AZ")?.toIntOrNull()?.let { a = a.copy(yerEnAzNota = it) }
+        System.getenv("KONTROL_KESIK")?.toDoubleOrNull()?.let { a = a.copy(kesikSonSn = it) }
+        System.getenv("KONTROL_BITIS_CAPA")?.let { a = a.copy(bitisCapasi = it == "1") }
         return a
     }
 
@@ -154,7 +164,7 @@ class KontrolKulliyatTest {
         val nd = NotaDegerlendirme(sonuclar.map { it.second.dogruluk to it.second.kontrol }, gercek.ayar)
         val sonucJson = mapOf(
             "surum" to 2, "kume" to kume, "ornek_sayisi" to sonuclar.size, "motor" to motor.javaClass.simpleName,
-            "ayar" to mapOf("perde_esik_cent" to gercek.ayar.perdeEsikCent, "ritim_esik_ms" to gercek.ayar.ritimEsikMs),
+            "ayar" to mapOf("perde_esik_cent" to gercek.ayar.perdeEsikCent, "ritim_esik_ms" to gercek.ayar.ritimEsikMs, "tum" to gercek.ayar.toString()),
             "yer_bulma" to mapOf(
                 "genel" to genel.json(false),
                 "kosula_gore" to kosulSay.toSortedMap().mapValues { it.value.json(false) },

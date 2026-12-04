@@ -32,6 +32,8 @@ object SembolikHizalama {
         val kapsama: Double,
         /** İkinci en iyi, birinciyle örtüşmeyen yerel eşleşmenin puanı (özdeş kıta/tekrar ayrımı). */
         val ikinciPuan: Double,
+        /** İkinci en iyi eşleşmenin yolu (tur 2: özdeş bölüm kararı; mutlak yolda boş). */
+        val ikinciYol: List<Eslesme> = emptyList(),
     )
 
     // Puanlama (aralık yarım ses farkı; süre oranı log farkı). Değerler F2 ön-kaydında; seçim külliyat dev yarısında.
@@ -177,7 +179,8 @@ object SembolikHizalama {
         val ss = sqrt(nul.sumOf { (it - ort) * (it - ort) } / max(1, nul.size - 1)).coerceAtLeast(1e-6)
         val z = (en.puan - ort) / ss
         val kullanilan = en.yol.map { it.yazili }.toSet()
-        val ikinci = sw(kayit, yazili, t, kullanilan).puan
+        val ikinciT = sw(kayit, yazili, t, kullanilan)
+        val ikinci = ikinciT.puan
         val kapsama = if (en.yol.size < 2) 0.0 else (en.yol.last().kayit - en.yol.first().kayit).toDouble() / (kayit.size - 1)
         if (z < Z_ESIK || kapsama < KAPSAMA_ESIK || en.yol.size < 4) {
             if (MUTLAK) mutlak(kayit, yazili, t, Random(tohum + 1))?.let { return it }
@@ -185,7 +188,7 @@ object SembolikHizalama {
         }
         val ilk = en.yol.first(); val son = en.yol.last()
         val yer = YerSonucu.Bulundu(yazili[ilk.yazili].olcu, yazili[son.yazili].olcu, kayit[ilk.kayit].basSn)
-        return Sonuc(yer, en.yol, en.puan, z, kapsama = kapsama, ikinciPuan = ikinci)
+        return Sonuc(yer, en.yol, en.puan, z, kapsama = kapsama, ikinciPuan = ikinci, ikinciYol = ikinciT.yol)
     }
 }
 

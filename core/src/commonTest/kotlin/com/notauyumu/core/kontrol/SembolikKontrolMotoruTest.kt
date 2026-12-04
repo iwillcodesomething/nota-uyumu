@@ -162,6 +162,63 @@ class SembolikKontrolMotoruTest {
         assertEquals(null, s.dogruOrani)
     }
 
+    /** Tur 2 (R2): eşiğe yakın ritim sapması (120 ± 20 ms bandı) gri, kırmızı değil; bandın üstü GEC. */
+    @Test fun ritimBelirsizlikBandindaGri() {
+        val e = eser()
+        val sn = soyle(e) { i, s ->
+            when (i) {
+                26 -> Soylenen(s.bas + 0.125, s.son + 0.02, s.midi)   // eşiğin hemen üstü: bantta
+                36 -> Soylenen(s.bas + 0.2, s.son + 0.03, s.midi)     // açıkça geç
+                else -> s
+            }
+        }
+        val s = kontrol(e, sn)
+        val n26 = s.notalar.single { it.notaIndeksi == 26 }
+        assertEquals(NotaDurumu.DEGERLENDIRILEMEDI, n26.durum, n26.toString())
+        assertEquals(GriNeden.OLCULEMEDI, n26.griNeden)
+        assertEquals(HataTuru.GEC, s.hatalar.single { 36 in it.notaIndeksleri }.tur)
+        assertTrue(s.hatalar.none { 26 in it.notaIndeksleri }, s.hatalar.toString())
+    }
+
+    /** Tur 2 (E2): oktavdan büyük, oktav bandı dışında sapma (ör. 3. harmonik +1900 c) çıkarım hatasıdır: gri. */
+    @Test fun oktavOtesiSapmaGri() {
+        val e = eser()
+        val s = kontrol(e, soyle(e) { i, s -> if (i == 30) Soylenen(s.bas, s.son, s.midi + 19.0) else s })
+        val n = s.notalar.single { it.notaIndeksi == 30 }
+        assertEquals(NotaDurumu.DEGERLENDIRILEMEDI, n.durum, n.toString())
+        assertTrue(s.hatalar.none { 30 in it.notaIndeksleri }, s.hatalar.toString())
+    }
+
+    /** Tur 2 (Y3): aynı müzik eserde iki ayrı yerde (ve tekrar işaretiyle değil) → bulamadım (yanlış yer yok). */
+    @Test fun ozdesBolumdeBulamadim() {
+        val e0 = eser()
+        // 32–47 notaları 0–15'in aynısı: ölçü 9–12 ile 1–4 özdeş; kayıt 32–47
+        val n0 = e0.lines[0].notes
+        val n = n0.mapIndexed { i, x -> if (i in 32..47) x.copy(midi = n0[i - 32].midi) else x }
+        val e = e0.copy(lines = listOf(e0.lines[0].copy(notes = n)))
+        val sn = (32..47).map { i -> val b = 1.0 + (n[i].startSec - n[32].startSec) * 1.2; Soylenen(b, b + SURE * 1.2 - 0.05, n[i].midi.toDouble()) }
+        assertIs<YerSonucu.Bulunamadi>(kontrol(e, sn).yer)
+    }
+
+    /** Tur 2 (Y1): kayıt son notanın içinde bitiyorsa (bölüt kaydın sonuna dayanıyor) o nota yer aralığına girmez. */
+    @Test fun kesikSonNotaYerAraligindaDegil() {
+        val e = eser()
+        val n = e.lines[0].notes
+        val sn = soyle(e)
+        // 48. nota (ölçü 13'ün ilk notası) başladı, kayıt onun içinde bitti (bölüt kaydın sonuna dayanıyor)
+        val b48 = 1.0 + (n[48].startSec - n[16].startSec) * 1.2
+        val son = b48 + SURE * 1.2 - 0.06
+        val kesik = sn + Soylenen(b48, son, n[48].midi.toDouble())
+        val g = KontrolGirdisi(FloatArray(((son + 0.01) * 1000).toInt()), 1000, e, "e", "Soprano")
+        val c = cikarim(kesik).let { x -> val k = x.kareSn.indices.filter { x.kareSn[it] < son + 0.01 }; Cikarim(DoubleArray(k.size) { x.kareSn[it] }, DoubleArray(k.size) { x.kareMidi[it] }, x.notalar) }
+        val y = assertIs<YerSonucu.Bulundu>(SembolikKontrolMotoru().degerlendir(g, c).yer)
+        assertEquals(5, y.olcuBas)
+        assertEquals(12, y.olcuSon)
+        // kural kapalıyken aynı kayıt ölçü 13'ü de sayar (testin bir şeyi sınadığının kanıtı)
+        val y0 = assertIs<YerSonucu.Bulundu>(SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar(kesikSonSn = 0.0)).degerlendir(g, c).yer)
+        assertEquals(13, y0.olcuSon)
+    }
+
     @Test fun tonBirDisaridaTekNotaKendiDuzeltmesiniCekmez() {
         val t = DoubleArray(30) { it.toDouble() }
         val d = DoubleArray(30) { if (it == 12) 60.0 else 0.0 }

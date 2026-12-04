@@ -56,3 +56,45 @@ yeniden. (Y3) özdeş bölüm: ikinci (örtüşmeyen) eşleşme puanı ≥ o × 
    Hiçbiri sağlamazsa iki koşulun ritim haksız toplamı en küçük olan ve "tutmadı".
 4. **R3** tavan ∈ {kapalı, 300 ms}: seçilen ritimle; haksız (HEPSI) düşüyor VE ERKEN/GEC yakalama düşmüyorsa 300.
 5. Sonda seçilmiş ayarla bir tam dev koşusu; tablo tur 1 → tur 2, her satırda değ. yok.
+
+## Ek 1 (04.12.2026, Y3'ün ilk dev koşusundan SONRA; nedenle)
+
+Y3'ün ilk uygulamasında "başka yazılı ölçüler" ölçü KÜMELERİNİN örtüşmesiyle (< yarı) sınanıyordu; kd-0023'te (tekrarlı
+form, gerçek çalınma 11–20 = yazılı 11, 12, 5…12; bulunan 3–12) iki aday aynı yazılı ölçüleri büyük ölçüde paylaştığı
+için (%89) özdeş sayılmadı ve hiçbir aday değişmedi. Ön-kaydın niyeti ("tekrarla aynı ölçüler değil") ölçütün kendi
+"aynı yer" tanımıyla (KontrolKulliyatTest.yerDogruMu: baş ve son yazılı ölçü ±1) uygulandı: iki adayın baş VE son yazılı
+ölçüsü ±1 içinde değilse özdeş. Izgara (0,75 / 0,80 / 0,85) ve seçim kuralı aynı; seçim bu düzeltilmiş uygulamayla yapıldı.
+
+## Sonuç (dev, n = 150; her satırda değerlendirilemedi; c6ee382 → tur 2 seçilmiş ayar)
+
+Seçimler (§3 kuralıyla): Y1 k = 0,08 (0,08/0,15/0,3 eşit, en küçük); Y2 açık (yer eşit, yakalama %70,3 → %71,6);
+Y3 o = 0,80 (0,75 ile yanlış eşit %0,8, doğru %88,5'e karşı %90,1); Y4 kapalı (6 eşit, 8 doğru %85,5); E1 kapalı (±3/±5:
+yanlış %0,8 → %1,5); E2 açık (haksız %4,2 → %4,0, eşlik %13,0 → %11,8, yakalama aynı); ritim E_r 120 ms, c 2,5, B 20 ms
+(koşulu sağlayan iki adaydan ERKEN+GEC yakalaması yüksek olan: %38 / %34); R3 tavan kapalı (300 ms: haksız %2,4 → %2,1 ama
+ERKEN/GEC yakalama %38 → %36, kural gereği kapalı).
+
+| Satır (hedef) | Tur 1 | Tur 2 |
+|---|---|---|
+| Yer doğru (≥ %98) / yanlış (0) / bulamadım | %90,1 / %3,8 / %6,1 | %90,1 / %0,8 (1: kd-0135) / %9,2 |
+| İlgisizde doğru ret | 19/19 | 19/19 |
+| Hata yakalama HEPSI (≥ %99), değ. yok | %70,3, %18,9 | %65,5, %23,6 |
+| PERDE / OKTAV yakalama (değ. yok) | %82,1 (17,9) / %76,9 (23,1) | %80,6 (19,4) / %76,9 (23,1) |
+| ERKEN / GEC yakalama (değ. yok) | %40,0 (32,0) / %60,0 (12,0) | %32,0 (40,0) / %44,0 (28,0) |
+| 100 ms ritim hatası (ERKEN+GEC, n = 27) | %33,3 | %14,8 |
+| Doğru ölçü (≥ %98) / tür (≥ %95) | %98,1 / %96,2 | %99,0 / %96,9 |
+| Haksız temiz (≤ %2), değ. yok | %3,07, %9,3 | %0,70, %11,5 |
+| Haksız gürültü (≤ %5), değ. yok | %9,17, %4,8 | %5,10, %6,1 |
+| Haksız eşlik (≤ %5), değ. yok | %9,09, %84,2 | %11,8, %83,7 |
+| Haksız HEPSI, değ. yok | %4,16, %22,9 | %2,38, %25,7 |
+| Ton ±10 c kayıt payı (değ. yok) | %91,6 (%6,1) | %89,3 (%9,2; düşüş yalnız bulamadım artışından) |
+
+Değerlendirilemedi artışıyla gelen kısım (kural 3): haksız ceza düşüşünün bir bölümü ritim bandının griye çevirmesinden
+(temizde değ. yok +2,2, gürültüde +1,3 puan); yanlış yer düşüşü bulamadım artışıyla (+3,1 puan) geldi; hata yakalama
+düştü (ritim eşiği 120 ms + bant: 100 ms hataları kâhin sınırının da altında).
+
+Tutmayanlar ve kök neden: (1) ritim yakalama — §1 kâhin analizi: külliyatta doğal sapma ≤ 120 ms ile 100 ms hata örtüşüyor,
+ilke olarak ayrılamaz (külliyat tasarımı; ölçüt gevşetilmedi). (2) eşlik — işaretlenmeyen 4 eşlikli kayıtta (algı puanı
+0,05–0,13; eşliksizlerin üst ucu 0,16) eşliğe kilitlenmiş oktav (4) ve büyük başlangıç kayması (4, 392–673 ms); algı
+puanı iki grubu ayırmıyor; NMF ayırma commonMain'de yok. Y2 eşlikte haksızı %9,1 → %13,0 artırdı (yer/yakalama kuralı
+seçti). (3) yer — 6 eşlikli kayıtta çıkarım dağınık (kapsama < 0,6), kd-0135'te 13,6 sn'lik fermatalı nota ve ardından
+AYNI perdeli yazılı nota (bitiş çapası yalnız farklı perdede); özdeş kuralı 3 doğru kaydı (kd-0008/0064/0101) bulamadıma çevirdi.
