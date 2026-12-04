@@ -255,6 +255,8 @@ def _nota_degerlendirilemedi(p, bilesen, H, sr, kare_ofset):
 
 # --------------------------------------------------------------------------------------------------- yeni (sonra)
 
+ATLA_ESIK_DB = 1.5  # K-047 (b) eşiği; dev çift yarıda seçildi (docs/arastirma/ses-cikarma.md "(B) tur 3")
+
 VARSAYILAN = {
     "fmax": 8000.0,       # NMF'nin modellediği üst frekans (üstü: karenin üst bandındaki hedef payı)
     "harmonik": 40,       # fmax altında en çok harmonik
@@ -269,6 +271,7 @@ VARSAYILAN = {
     "alt_adim_c": 15.0,   # perde başına alt-perde şablonları arası (cent): vibrato/kayma izlenir
     "alt_sayi": 9,        # alt-perde şablon sayısı (1: yalnız yazılı perde)
     "eslik_tek": 1,       # 1: eşlik partisine (piyano) yalnız yazılı perdenin şablonu
+    "atla_esik_db": ATLA_ESIK_DB,  # K-047 (b): baskınlık ≥ bu (dB) ise ayırma atlanır; None: hiç atlanmaz
 }
 
 
@@ -346,6 +349,76 @@ def yeni_ayir(p, ayar=None, donus_maske=False):
     return (y, nd, Mt) if donus_maske else (y, nd)
 
 
+# --------------------------------------------------------------------------------------------------- baskınlık (K-047 b)
+
+def enerji_payi(x, y):
+    """Ayrılmış hedefin kayıttaki enerji payı Σy²/Σx² (kayıt sessizse None)."""
+    ex = float(np.dot(x, x))
+    return float(np.dot(y, y)) / ex if ex > 0 else None
+
+
+def sentez_ses(notalar, n, sr):
+    """Partisyondan genel ses: her notada 5,5 Hz ±30 c vibrato, 1/h genlikli harmonikler (en yüksek vibratoda < 8 kHz),
+    30 ms giriş / 50 ms çıkış. Kotlin: NmfAyirma.sentezSes."""
+    x = np.zeros(n)
+    for m, b, s in notalar:
+        a, e = max(0, int(b * sr)), min(n, int(s * sr))
+        if e <= a:
+            continue
+        t = np.arange(e - a) / sr
+        f0 = 440.0 * 2 ** ((m - 69) / 12)
+        f = f0 * 2 ** (30 / 1200 * np.sin(2 * np.pi * 5.5 * t))
+        ph = np.cumsum(2 * np.pi * f / sr)
+        zarf = np.minimum(1.0, t / 0.03) * np.minimum(1.0, (e - np.arange(a, e)) / sr / 0.05)
+        hmax = int(8000.0 / (f0 * 2 ** (30 / 1200)))
+        y = np.zeros(e - a)
+        for h in range(1, hmax + 1):
+            y += np.sin(h * ph) / h
+        x[a:e] += zarf * y
+    return x
+
+
+def sentez_piyano(notalar, n, sr):
+    """Eşlik (piyano) için genel ses: 5 harmonik (0,6^k), üstel sönüm. Kotlin: NmfAyirma.sentezPiyano."""
+    x = np.zeros(n)
+    for m, b, s in notalar:
+        a, e = max(0, int(b * sr)), min(n, int(s * sr))
+        if e <= a:
+            continue
+        t = np.arange(e - a) / sr
+        f = 440.0 * 2 ** ((m - 69) / 12)
+        x[a:e] += sum(0.6 ** k * np.sin(2 * np.pi * f * (k + 1) * t) for k in range(5)) * np.exp(-2.5 * t)
+    return x
+
+
+def _logit_db(p):
+    p = min(max(p, 1e-6), 1 - 1e-6)
+    return 10 * math.log10(p / (1 - p))
+
+
+def baskinlik(p, y, ayar=None):
+    """K-047 (b): hedefin baskınlığı (dB), hedef ses düzeyine bakmadan. Ayırmanın kayıttaki hedef payı, aynı
+    partisyonun eşit düzeyli sentetik karışımında (hedef gücü = öbürlerinin toplam gücü) aynı ayırmanın verdiği payla
+    karşılaştırılır: logit_dB(pay_kayıt) − logit_dB(pay_sentez). Ayırmanın parçaya özgü yanlılığı (ör. Bas'ın
+    harmoniklerini üst partilerin şablonlarının alması) böylece düşer; eşit düzeyde ≈ 0 dB. Hesaplanamazsa None."""
+    pk = enerji_payi(p["karisim"], y)
+    n, sr = len(p["karisim"]), p["sr"]
+    eslik = p.get("eslik", set())
+    hedef = sentez_ses(p["notalar"].get(p["hedef"], []), n, sr)
+    obur = np.zeros(n)
+    for lid, ns in p["notalar"].items():
+        if lid != p["hedef"]:
+            obur += (sentez_piyano if lid in eslik else sentez_ses)(ns, n, sr)
+    eh, eo = float(np.dot(hedef, hedef)), float(np.dot(obur, obur))
+    if pk is None or eh <= 0 or eo <= 0:
+        return None
+    q = dict(p)
+    q["karisim"] = hedef + obur * math.sqrt(eh / eo)
+    ys, _ = yeni_ayir(q, ayar)
+    ps = enerji_payi(q["karisim"], ys)
+    return _logit_db(pk) - _logit_db(ps)
+
+
 # --------------------------------------------------------------------------------------------------- koşturucu
 
 def olc(parcalar, yontem, ayar=None, kosul="ozgun", log=None):
@@ -366,11 +439,20 @@ def olc(parcalar, yontem, ayar=None, kosul="ozgun", log=None):
                 y, nd = istft(X * M, len(p["ref"])), (0, len(p["notalar"][p["hedef"]]))
             else:
                 y, nd = yeni_ayir(p, ayar)
+            ek = {}
+            if yontem == "yeni":
+                # K-047 (b): hedef zaten baskınsa ayırma atlanır, kayıt olduğu gibi kullanılır (artış 0 dB)
+                esik = {**VARSAYILAN, **(ayar or {})}["atla_esik_db"]
+                b = baskinlik(p, y, ayar) if esik is not None else None
+                ek = {"artis_ham": sdr(y, p["ref"]) - sdr(p["karisim"], p["ref"]), "baskinlik_db": b,
+                      "atlandi": b is not None and b >= esik}
+                if ek["atlandi"]:
+                    y = p["karisim"]
             s0, s1 = sdr(p["karisim"], p["ref"]), sdr(y, p["ref"])
             r = {"parca": p["kimlik"], "parti": p["parti_ad"], "arkaplan_db": p["arkaplan_db"], "rt60": p["rt60"],
                  "eslikli": "Piyano" in p["partiler"], "sdr_karisim": s0, "sdr": s1, "artis": s1 - s0,
                  "si_artis": si_sdr(y, p["ref"]) - si_sdr(p["karisim"], p["ref"]), "nota_bos": nd[0], "nota": nd[1],
-                 "sn": time.time() - t0, "hata": None}
+                 "sn": time.time() - t0, "hata": None, **ek}
             if not all(math.isfinite(r[k]) for k in ("sdr", "artis")):
                 r["hata"] = "sonlu değil"
         except Exception as e:  # değerlendirilemedi (parça)
@@ -408,7 +490,14 @@ def ozet(satirlar):
             "sdr_karisim_ort": float(np.mean([r["sdr_karisim"] for r in iyi])) if iyi else None,
             "sdr_ort": float(np.mean([r["sdr"] for r in iyi])) if iyi else None,
             "deg_yok_nota": (nb / nn) if nn else None, "nota": nn,
+            # Parça başına bozulan oran (artış < 0); atlanan (K-047 b) parçada artış 0 sayılır
+            "bozulan_oran": float(np.mean([r["artis"] < 0 for r in iyi])) if iyi else None,
         }
+        if iyi and "atlandi" in iyi[0]:
+            out[g]["atlanan"] = sum(bool(r["atlandi"]) for r in iyi)
+            out[g]["baskinlik_yok"] = sum(r["baskinlik_db"] is None for r in iyi)
+            out[g]["artis_ham_ort"] = float(np.mean([r["artis_ham"] for r in iyi]))
+            out[g]["bozulan_ham_oran"] = float(np.mean([r["artis_ham"] < 0 for r in iyi]))
     return out
 
 
@@ -421,6 +510,7 @@ def main():
     ap.add_argument("--kosul", default="ozgun,esit")
     ap.add_argument("--ayar", default="{}", help="yeni için JSON ayar")
     ap.add_argument("--cikti", required=True)
+    ap.add_argument("--paralel", type=int, default=1, help="eşzamanlı süreç sayısı (parça başına)")
     a = ap.parse_args()
     ps = dev_parcalari(a.kok)
     if a.yari != "hepsi":
@@ -432,7 +522,14 @@ def main():
     with open(a.cikti + ".jsonl", "w", encoding="utf-8") as log:
         for kosul in a.kosul.split(","):
             for y in a.yontem.split(","):
-                rs = olc(ps, y, ayar if y == "yeni" else None, kosul, log)
+                if a.paralel > 1:
+                    import multiprocessing
+                    with multiprocessing.Pool(a.paralel) as havuz:
+                        rs = [r for rr in havuz.starmap(olc, [([d], y, ayar if y == "yeni" else None, kosul) for d in ps]) for r in rr]
+                    for r in rs:
+                        print(json.dumps(r, ensure_ascii=False), file=log, flush=True)
+                else:
+                    rs = olc(ps, y, ayar if y == "yeni" else None, kosul, log)
                 sonuc["tablolar"][f"{kosul}/{y}"] = ozet(rs)
                 print(kosul, y, json.dumps(sonuc["tablolar"][f"{kosul}/{y}"]["Tümü"], ensure_ascii=False), flush=True)
     json.dump(sonuc, open(a.cikti, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

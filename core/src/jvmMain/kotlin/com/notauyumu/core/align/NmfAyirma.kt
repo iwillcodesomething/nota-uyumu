@@ -7,7 +7,9 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.log10
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -350,5 +352,110 @@ object NmfAyirma {
             sonuc[id] = AyrilmisParti(FloatArray(ses.size) { i -> val j = i + n / 2; (yy[j] / maxOf(ws[j], 1e-8)).toFloat() }, bos[pi], say[pi])
         }
         return sonuc
+    }
+
+    // ------------------------------------------------------------------------------------------------- K-047 (b) atlama
+
+    /** K-047 (b) eşiği (dB): [baskinlikDb] bunu geçerse ayırma atlanır. Dev kümesinin çift sıralı yarısında seçildi. */
+    const val ATLA_ESIK_DB = 1.5
+
+    /**
+     * Tek partinin ayrılmış sesi ya da (hedef zaten baskınsa) kaydın kendisi. [atlandi]: ayırma atlandı, [ses] kayıttır.
+     * [baskinlikDb]: null ise hesaplanamadı (hedefin ya da öbür partilerin notası yok, kayıt sessiz); ayırma uygulanır.
+     */
+    class HedefSesi(val ses: FloatArray, val atlandi: Boolean, val baskinlikDb: Double?, val bosNota: Int, val nota: Int)
+
+    /**
+     * EK3 X4 (B), K-047 (b): hedef partinin sesi. Ayırma ([ayir]) yapılır; hedef kayıtta zaten baskınsa
+     * ([baskinlikDb] ≥ [atlaEsikDb]) ayrılmış ses yerine kayıt olduğu gibi döner (öne çıkmış parti kaydında ayırma
+     * SDR'yi düşürüyor). Yalnız ayrılmış sesin kullanıldığı yol içindir; X4 (C) ayırma payı ([PartiVarligi.nmfPaylari])
+     * [ayir]'ı doğrudan çağırır, bundan etkilenmez. Maliyet: iki ayırma (kayıt + sentetik karışım). Python karşılığı:
+     * `scripts/x4_ayirma.py` olc (yeni) + baskinlik.
+     */
+    fun ayirHedef(
+        ses: FloatArray, sr: Int, eser: Score, hedefId: String,
+        ayar: AyirmaAyar = AyirmaAyar(), atlaEsikDb: Double = ATLA_ESIK_DB,
+    ): HedefSesi {
+        val ay = ayir(ses, sr, eser, ayar).getValue(hedefId)
+        val b = baskinlikDb(ses, ay.ses, sr, eser, hedefId, ayar)
+        val atla = b != null && b >= atlaEsikDb
+        return HedefSesi(if (atla) ses.copyOf() else ay.ses, atla, b, ay.bosNota, ay.nota)
+    }
+
+    /** Ayrılmış sesin kayıttaki enerji payı Σy²/Σx²; kayıt sessizse null. */
+    fun enerjiPayi(ses: FloatArray, y: FloatArray): Double? {
+        var ex = 0.0; var ey = 0.0
+        for (i in ses.indices) { ex += ses[i].toDouble() * ses[i]; ey += y[i].toDouble() * y[i] }
+        return if (ex > 0) ey / ex else null
+    }
+
+    /**
+     * K-047 (b): hedefin kayıtta baskınlığı (dB), hedef ses düzeyine bakmadan, yalnız kayıttan ve partisyondan.
+     * logit_dB(kayıtta hedef payı) − logit_dB(aynı partisyonun eşit düzeyli sentetik karışımında hedef payı); pay,
+     * ayırmanın ayrılmış hedef enerjisi / kayıt enerjisi. Sentetik karışım: hedef [sentezSes], öbür partiler
+     * [sentezSes] ya da eşlikse [sentezPiyano], öbürlerinin toplam gücü hedefinkine eşit. Ayırmanın parçaya özgü
+     * yanlılığı (ör. Bas'ın harmoniklerini üst partilerin şablonları alıyor) böylece düşer: eşit düzeyde ≈ 0 dB.
+     */
+    fun baskinlikDb(ses: FloatArray, ayrilmis: FloatArray, sr: Int, eser: Score, hedefId: String, ayar: AyirmaAyar = AyirmaAyar()): Double? {
+        val pk = enerjiPayi(ses, ayrilmis) ?: return null
+        val n = ses.size
+        val hedef = eser.lines.firstOrNull { it.id == hedefId } ?: return null
+        val h = sentezSes(hedef.notes, n, sr)
+        val o = DoubleArray(n)
+        for (l in eser.lines) if (l.id != hedefId) {
+            val x = if (l.accompaniment) sentezPiyano(l.notes, n, sr) else sentezSes(l.notes, n, sr)
+            for (i in 0 until n) o[i] += x[i]
+        }
+        var eh = 0.0; var eo = 0.0
+        for (i in 0 until n) { eh += h[i] * h[i]; eo += o[i] * o[i] }
+        if (eh <= 0 || eo <= 0) return null
+        val k = sqrt(eh / eo)
+        val karisim = FloatArray(n) { (h[it] + o[it] * k).toFloat() }
+        val ps = enerjiPayi(karisim, ayir(karisim, sr, eser, ayar).getValue(hedefId).ses) ?: return null
+        return logitDb(pk) - logitDb(ps)
+    }
+
+    private fun logitDb(p: Double): Double { val q = p.coerceIn(1e-6, 1 - 1e-6); return 10 * log10(q / (1 - q)) }
+
+    /**
+     * Partisyondan genel ses: her notada 5,5 Hz ±30 c vibrato, 1/h genlikli harmonikler (en yüksek vibratoda 8 kHz'in
+     * altı), 30 ms giriş / 50 ms çıkış. Python: `x4_ayirma.sentez_ses`.
+     */
+    fun sentezSes(notalar: List<com.notauyumu.core.Note>, n: Int, sr: Int): DoubleArray {
+        val x = DoubleArray(n)
+        val vib = Math.pow(2.0, 30.0 / 1200)
+        for (nt in notalar) {
+            val a = maxOf(0, (nt.startSec * sr).toInt()); val e = minOf(n, (nt.endSec * sr).toInt())
+            if (e <= a) continue
+            val f0 = 440.0 * Math.pow(2.0, (nt.midi - 69) / 12.0)
+            val hmax = (8000.0 / (f0 * vib)).toInt()
+            var ph = 0.0
+            for (i in a until e) {
+                val t = (i - a).toDouble() / sr
+                ph += 2 * PI * f0 * Math.pow(2.0, 30.0 / 1200 * sin(2 * PI * 5.5 * t)) / sr
+                val zarf = minOf(1.0, t / 0.03) * minOf(1.0, (e - i).toDouble() / sr / 0.05)
+                var s = 0.0
+                for (hh in 1..hmax) s += sin(hh * ph) / hh
+                x[i] += zarf * s
+            }
+        }
+        return x
+    }
+
+    /** Eşlik (piyano) için genel ses: 5 harmonik (0,6^k), üstel sönüm. Python: `x4_ayirma.sentez_piyano`. */
+    fun sentezPiyano(notalar: List<com.notauyumu.core.Note>, n: Int, sr: Int): DoubleArray {
+        val x = DoubleArray(n)
+        for (nt in notalar) {
+            val a = maxOf(0, (nt.startSec * sr).toInt()); val e = minOf(n, (nt.endSec * sr).toInt())
+            if (e <= a) continue
+            val f = 440.0 * Math.pow(2.0, (nt.midi - 69) / 12.0)
+            for (i in a until e) {
+                val t = (i - a).toDouble() / sr
+                var s = 0.0
+                for (k in 0 until 5) s += Math.pow(0.6, k.toDouble()) * sin(2 * PI * f * (k + 1) * t)
+                x[i] += s * exp(-2.5 * t)
+            }
+        }
+        return x
     }
 }
