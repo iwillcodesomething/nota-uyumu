@@ -8,6 +8,13 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   eğitiminde "yabancı") ve yöntem 5 (nota içi kısa ani sıçramayı nota perdesinden dışla, hedef notaya bakmadan) alt ajanla
   (dal x2-yontem45). İkisi de tutmazsa ENGEL + M-X2.1'i %0'a indiren kapının koristi en iyi koruyan eşikle ölçümü ve
   Ekrem'e "açılsın mı?" satırı.
+- **X2 yöntem 4–5 (alt ajan bitti, dal x2-yontem45, 031eb83):** yöntem 5 (sıçrama dışlama) tutmadı, geri alındı (Y-30).
+  Yöntem 4 (üst üste binme "yabancı" etiketi, `kapi-y4-cift.json`) çift vekilde bağırmadan kırmızı %14,74 → %1,05, ama
+  bağırmaya değen notalarda değ. yok %15,8 → %50,5. ÖNCEDEN KAYITLI: K1 = sesli 0,2 + eşik 2,237 (karar), K3 = eşik 7,672
+  (M-X2.1 %0 eşiği; Ekrem'e "açılsın mı?"). Kuyruk #39/#40 (K1), #41/#42 (K3), `/home/user/g7-olcum5`.
+  **Varsayım / dikkat:** M-X2.3 yalnız değ. yok yükselerek tutarsa kural 3 gereği "iyileşme sayılmaz"; o durumda K1 ölçütü
+  tutmuş sayılmaz, Ekrem'e ayrıca sunulur (fiziksel olarak bağırma notayı örtüyor; R-3'e göre atılan kare kırmızı değil
+  değerlendirilemedi). M-X2.9 değ. yok ≤ %10 sınırı ayrıca kontrol edilir.
 - **K-047 (a)** X4 (A) etiket kesik bölüme kadar düzeltilir (alt ajan, dal x4-a-tur4, tekrar eden notalarla birlikte).
   **(b)** X4 (B) hedef baskınsa ayırma atlanır, özgün koşul ≥ 0 dB (alt ajan, dal x4-b-ozgun). **(c)** Söyle puanı ağır iş
   kuyruğunun önünde: uygulandı (ayrı zincir, öbür işler yol verir; AgirIslerTest'e test; CI'da doğrulanacak).
