@@ -53,9 +53,17 @@ Toplam 48 yapılandırma; p parametre ızgarası bir koşuda (ölçüm parametre
 
 ## Seçim kuralı (çift yarı)
 
-Çift yarıda bütün ölçütleri tutan yapılandırmalar arasında hızlı (< 250 ms) yakalaması en yüksek olan; eşitlikte hızlı
-haksız cezası düşük, sonra hızlı değ. yok düşük. Hiçbiri tutmuyorsa: tutmayan ölçüt sayısı en az olan, eşitlikte aynı
-sıra. Seçimden sonra dev TEK yarıda BİR kez seçilen yapılandırma ve taban (`X5_YONTEM=` boş) koşulur.
+**Güncelleme (04.12, ölçümden önce; ana oturum bilgisi #59):** gerçek kayıtta a,b,c,d,f,g,h hızlı yakalamayı %20 → %99,2
+çıkarıyor ama doğru hızlı notada haksız cezayı %4,9 → %10,5'e (< 100 ms %0 → %30; genel %4,2 → %8,6) çıkarıyor; sentetik
+haksızı çok iyimser gösteriyor (%5,1). Gerçekte bağlayıcı kısıt HAKSIZ CEZA olduğundan seçim haksızı önceliklendirir:
+
+1. Önce haksız ölçütleri (1, 4, 5) çift yarıda tutan yapılandırmalar; bunlar içinde bütün ölçütleri tutan varsa onlardan,
+   yoksa hepsinden: hızlı (< 250 ms) haksız cezası en düşük olan; eşitlikte (≤ 0,2 puan fark) < 150 ms haksız düşük,
+   sonra hızlı yakalama yüksek, sonra hızlı değ. yok düşük.
+2. Haksız ölçütlerini tutan yoksa: hızlı haksız + genel haksız artışı en düşük olan.
+
+Seçimden sonra dev TEK yarıda BİR kez seçilen yapılandırma ve taban (`X5_YONTEM=` boş) koşulur. Gerçek kayıt denetimi
+(haksızın asıl ölçüldüğü yer) için kuyruk komutu ana oturuma verilir.
 
 ## Ölçütler ve karar kuralı (tek yarı; aynen, gevşetilmez)
 
