@@ -1,6 +1,22 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 16:30 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 17:00 (İstanbul).
+
+## EKREM İÇİN ÖZET (04.12 17:00)
+
+- Son önizleme: v4.1.0-deneme.334 (X2 süzgeci). Yeni önizleme: X5 kazanan yöntemi ölçülünce.
+- Bitti: X2 ✓; X4 parti tanıma çok partili %97,2 ENGEL; A1, A3 tutti, A4, A5 Bisiklet Bas ENGEL (gerekçeli).
+- Sürüyor: X5 hızlı notalar üç yöntem ailesi aynı anda (gerçek kayıtta şu an hızlı notada haksız ceza %4,9, Bas %10,4);
+  Kontrol çekirdek sözleşmesi sabit, Android Kontrol ekranı sahte veriyle yazılıyor; A2 (hata yakalama %98,72) son tur.
+- Takıldı: yok. Bekleyen kararınız: yok.
+- Telefonda denenecek: X3 alt parti onay ekranı ve E4 arka plan adımları (CIHAZ-KONTROL E1–E18).
+
+## Hedeflere yetişiyor mu (04.12 17:00)
+
+- X5 (5 Aralık): **evet, riskli** — üç aile 18:00–22:00 arası sonuç verir; gerçek kayıt denetimi kuyrukta ~80 dk/koşu.
+- v4.N (5–6 Aralık): **evet** — kalan A2 son tur, K2 test kümesi, tam gerileme (#61), PR.
+- Kontrol Android ilk önizleme (6 Aralık): **evet** — sözleşme sabit, arayüz sahte veriyle bugün; çekirdek F2 yarın.
+- Kontrol web (8 Aralık): henüz başlamadı (ölçüm hızlandırmadan sonra alt ajan C).
 
 ## Şu an ne yapılıyor (04.12 15:30)
 
@@ -179,11 +195,16 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. A2 son yöntem turu (hata yakalama ≥ %99, oktav ≥ %98; kaçan 4 oktav hatası Kızılcık Bas): önceden kayıt + gerçek kayıt
-   ölçümü (kuyruk); tutmazsa ENGEL (K-059'a ek). #59/#60 (X5 gerçek kayıt denetimi) sonucunu PROGRESS X5'e yaz.
-2. K2 test kümesi (kilometre taşında bir kez) + `tam_olcum.sh` gerileme denetimi kuyruğa; sonra v4.1 PR (DoD: E4 ve X3
-   S25+ adımları Ekrem'de — sürüm notunda "cihazda doğrulanacak" diye ayrı satır).
-3. v4.N sürümü (imzalı APK + web + Türkçe not), ardından v4.2 (Görev 7 §5–6).
+1. X5 üç aile ajanının sonucunu al (X5-AILE-ORTAK §7 raporları); tek yarı sayılarını karşılaştır, kazananın gerçek kayıt
+   denetimini kuyruğa koy (gerçek kazanır), Söyle + Kontrol çekirdeğine birleştir; önizleme.
+2. v5: arayüz ajanını incele ve v5-kontrol'e birleştir; külliyat ajanı B ve ölçüm hızlandırma ajanı C'yi (slot boşalınca)
+   başlat; çekirdek F2 (alt dizi hizalama, genel ton, hata türleri) ana oturumda.
+3. v4.1: A2 ajan sonucu → kuyruk; #59/#60/#61 sonuçları; K2 test kümesi bir kez; PR → v4.N.
+
+## Varsayımlar (ANA-TALIMAT-v5)
+
+- X5 aile bayrak harfleri p/q/r; ortak çerçeve `docs/gorevler/X5-AILE-ORTAK.md`. Alt ajan sınırı X5 süresince 5 (K-063).
+- Kontrol çekirdek sözleşmesi `KontrolSonucu.kt` sürüm 1 (MIMARI); arayüz ajanı v5-arayuz dalında sahte motorla.
 
 ## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
 

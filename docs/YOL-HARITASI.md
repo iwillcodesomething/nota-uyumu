@@ -12,7 +12,7 @@ Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 - **v4.3 (Görev 7 §7):** tempo işaretleri, şarkı sözü.
 - **v4.1'e eklenen hata — X5 (K-050):** hızlı nota geçişleri (kısa nota, zincirleme haksız ceza); v4.1 DoD'unda.
 
-## Sonraki sürümler (K-049, 04.12.2026)
+## Sonraki sürümler (K-049; sıra K-062, 04.12.2026)
 
 | Sürüm | Tema | Görev belgesi |
 |---|---|---|
@@ -24,8 +24,9 @@ Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 | v10 | Platform | — |
 | v11 | Sürüm adayı; koroya gönderim | — |
 
-v5 önizlemeleri `v5.0.0-deneme.N`, sürümler `v5.N`, dal `v5-kontrol`. Sıra: v4.1 → v4.2 → v4.3 → v5 (v5 F0 araştırması
-paralel olabilir; ürün kodu v4.3 sonrasına).
+v5 önizlemeleri `v5.0.0-deneme.N`, sürümler `v5.N`, dal `v5-kontrol`. **Sıra (K-062): v4.1 → v5 Kontrol → v4.2 → v4.3 →
+v6 …; v5 v4.1'i beklemez, paralel.** Hedefler: X5 5 Aralık; v4.N 5–6 Aralık; Kontrol Android ilk önizleme 6 Aralık,
+tamamı 6 akşamı–7 Aralık; Kontrol web 8 Aralık; sonra v4.2, v4.3. Ana talimat: `docs/gorevler/ANA-TALIMAT-v5.md`.
 
 ## Bölüm D: bütçeler
 
