@@ -608,11 +608,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 14:26._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 14:43._
 
-Bekleyen 1, çalışan 1.
+Bekleyen 0, çalışan 1.
 
-- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bitti, 1.4 dk; bütçe 60.0 dk
 - #52 X5.1 hızlı pasaj külliyatı üretimi (dev 40, test 30; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 38.4 sn; bütçe 15.0 dk
 - #53 X5.1 teşhis dev (ürün + YIN zinciri; süre dilimi, zincirleme, kök neden; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 3.1 dk; bütçe 30.0 dk
 - #54 X5.1 gerçek kayıt hızlı pasaj raporu (ürün zinciri, X5_GERCEK zincirleme; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 83.0 dk; bütçe 120.0 dk
@@ -622,13 +621,14 @@ Bekleyen 1, çalışan 1.
 - #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
 - #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 89.3 dk; bütçe 120.0 dk
 - #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 61.9 dk; bütçe 120.0 dk
-- #61 tam ölçüm (tam_olcum, ekleyen g7-olcum5): çalışıyor, 0.0 sn; bütçe 30 dk
-- #62 K-066 A3/A4 tutti: TempoGercekTest AYIRMA_X4B=1 + olcum_topla + sıçrama hakemi (2d29865) (diger, ekleyen nota-uyumu): bekliyor; bütçe 120.0 dk
+- #61 tam ölçüm (tam_olcum, ekleyen g7-olcum5): başarısız, 16.5 dk; bütçe 30 dk; çıkış 1
+- #62 K-066 A3/A4 tutti: TempoGercekTest AYIRMA_X4B=1 + olcum_topla + sıçrama hakemi (2d29865) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi), 61.9 dk (bütçe 120.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
+- tam_olcum: #61 tam ölçüm, 16.5 dk (bütçe 30 dk)
 
 Bütçe aşımları:
 
