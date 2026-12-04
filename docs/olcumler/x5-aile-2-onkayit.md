@@ -1,0 +1,82 @@
+# X5 aile 2 — ÖĞRENİLMİŞ KARAR (bayrak `q`): ön-kayıt (04.12.2026, ölçümden önce)
+
+Çerçeve: `docs/gorevler/X5-AILE-ORTAK.md`, ANA-TALIMAT-v5 §3 (2). Bu belge ilk ölçümden önce commit edilir; sonradan
+değişen her şey "ön-kayıttan sapma" başlığıyla bu dosyanın sonuna eklenir.
+
+## Yöntem
+
+Hızlı notanın (yazılı/çalınan süresi < 250 ms; tek sesli akor grubu) kararı Scorer'ın birim merkezi yerine küçük bir
+öğrenilmiş sınıflandırıcıdan gelir. Yavaş notalar (≥ 250 ms) Scorer'da olduğu gibi kalır. Kod: `core/src/commonMain/
+kotlin/com/notauyumu/core/X5Ogrenilmis.kt` (özellik + ileri geçiş, saf Kotlin, commonMain) ve üretilen
+`X5OgrenilmisAgirlik.kt` (ağırlıklar sabit olarak; kaynak JSON `scripts/x5q_model.json`). Eğitim: `scripts/x5q_egit.py`
+(numpy). Özellik dökümü: `X5QOzellikTest` (jvmTest; ürünle AYNI `X5Ogrenilmis.ozellikler` fonksiyonu).
+
+**Girdi kareleri:** Scorer'a verilen ölçümler (Söyle sonrası zincir: SwiftF0 + X2 kapısı + oktav kararı); yalnız güvenilir
+(kapıdan geçmiş, R-5) kareler. Notanın penceresi yazılı (çalınan) başından sonuna; (a) açıksa ölçüm zamanı zaten nota
+başlarına bükülmüştür. Hiçbir kare hedefe göre seçilmez, atılmaz, taşınmaz; ölçüm katmanı değişmez (Y-1).
+
+**Özellikler (nota i, hızlı):**
+- Notanın kendi kare dağılımı (hedefsiz, notanın kendi ortancasına göre): sesli kare sayısı (log), sesli oran,
+  güvenilir oran (kapı/güven vekili; `PitchSample` SwiftF0 güvenini taşımaz, sesli = SwiftF0 güveni ≥ eşik), çeyrekler
+  arası yayılım, MAD, kararlı kare oranı (ortancadan ≤ 30 c), ilk %25 ile orta %50 farkı, son %25 ile orta %50 farkı,
+  önceki / sonraki notanın ÖLÇÜLEN merkezine ≤ 50 c kare oranı (kalıntı / erken geçiş).
+- Tek hedefli özellik: d_i = ölçülen merkez (sesli karelerin ortancası) − yazılı perde (cent, ±1500 kırpılmış); aynı farkın
+  komşulardaki değerleri d_{i±1}, d_{i±2} ve genel ton kayması T_i = ortanca(d_j, j ∈ i±4, j ≠ i). Modele d_i − T_i, |d_i − T_i|,
+  T_i, d_{i±1} − T_i, d_{i±2} − T_i girer (türetilmiş; başka hedefli özellik yok).
+- Hedefsiz komşu bağlamı: ölçülen aralıklar (m_i − m_{i−1}, m_{i+1} − m_i; m = ölçülen merkez, cent), yazılı aralığın YÖNÜ ve
+  büyüklüğü (w_i − w_{i−1}, w_{i+1} − w_i; yazılı mutlak perde girmez), aralık hatası (ölçülen − yazılı aralık), yön uyuşması,
+  komşu var/yok maskeleri, notanın süresi.
+
+**Çıktı:** p = P(hatalı). Karar: p ≥ t_hi → hatalı (kırmızı, `HATA_PERDE`; |d_i − T_i| > 600 c ise `HATA_OKTAV`),
+p ≤ t_lo → doğru, arası → değerlendirilemez (gri, `DEG_YOK_BELIRSIZ`). Penceresinde hiç güvenilir sesli kare olmayan hızlı
+nota modele girmez, gri (ölçüm yok; kapı kapattıysa R-5 gereği zaten puanlanamaz).
+
+**Model adayları (k-katlı çapraz doğrulamayla seçilir):** lojistik regresyon (L2 ∈ {1e-4, 1e-3, 1e-2}); tek gizli katmanlı MLP
+(gizli ∈ {8, 16}, tanh, L2 ∈ {1e-4, 1e-3}; Adam, erken durdurma yok, sabit 400 dönem, 3 tohum ortalaması). Ölçüt: parça
+gruplu 5-katlı çapraz doğrulamada log-kayıp; eşit (±%2) ise küçük model.
+
+## Eğitim verisi ve ayrım
+
+- YALNIZ dev çift yarı (`X5_YARI=cift`, 10 parça; parça kimliği SHA-1 paritesi) etiketleri: eklenen hata = hatalı,
+  değişmemiş (temiz sürümün bütün notaları ve hatalı sürümün hatasız notaları) = doğru.
+- Ek eğitim parçaları: aynı üretici (`scripts/x5_kulliyat.py` `parca_uret` + `performans`) ile `testdata-ozel/x5/egitim-q/`,
+  kimlik öneki `x5q-`, tohum 700000+ (dev/test tohumları 5050+ ile çakışmaz; kimlikler dev tek ve test kimlikleriyle
+  ayrık — betik denetler). Sayı: 120 parça.
+- Dev TEK yarı ve test kümesi eğitimde, özellik seçiminde ve eşik seçiminde KULLANILMAZ. Tek yarı: seçim bittikten sonra
+  BİR kez `X5TeshisTest`. Test kümesine dokunulmaz.
+
+## Serbest parametreler ve aralıkları (yalnız eğitim tarafında seçilir)
+
+1. Ölçüm bayrakları (özellikleri değiştirir): {yok, f, a+f}.
+2. Yavaş not puanlaması (yalnız yavaş notaları ve zincirlemeyi etkiler): {yok, c, c+h}.
+3. Model ailesi ve L2 / gizli birim (yukarıda).
+4. Eşikler t_lo ≤ t_hi, ızgara 0,02–0,98 adım 0,02 (tek geçişte, döküm üzerinde Python'da; X5TeshisTest ölçütleriyle
+   birebir aynı sayım).
+
+## Karar kuralı (eşik seçimi; eğitim tarafı OOF tahminleriyle)
+
+Eğitim tarafı = dev çift ∪ egitim-q; tahminler parça gruplu 5-katlı çapraz doğrulamanın dışarıda kalan katından (OOF).
+Kısıtlar: hızlı haksız ≤ %4,0 ve < 100 ms haksız ≤ %4,0 (ölçüt %5'e pay), hızlı değ. yok (hatasız ve hatalı sürüm ayrı)
+≤ %8,0, komşu 3 notada haksız − genel ≤ 0,8 puan, genel haksız ≤ taban + 0,3 puan. Bunları sağlayanlar içinde hızlı hata
+yakalaması en yüksek olan; eşitlikte değ. yok en düşük. Aynı seçim yalnız dev çift OOF'unda da raporlanır. Ölçüm ve yavaş
+puanlama bayrakları da aynı ölçüte göre seçilir (en yüksek yakalama, kısıtlar içinde).
+
+Son karar (tek yarı, bir kez): X5-AILE-ORTAK ölçütlerinin hepsi (< 150 ms haksız ≤ %5, < 100 ms ayrıca; hızlı yakalama
+≥ %95; hızlı değ. yok ≤ %10; komşu 3 notada haksız genelden ≤ 1 puan fazla; genel haksız tabandan gerilemez; A1, A2, X2–X4
+gerilemez — bunların gerçek kayıt / tam ölçüm denetimi ana oturumda). Değ. yok artırarak gelen iyileşme sayılmaz. Tutmazsa
+bayrak kapalı kalır, yöntem YASAKLI'ya.
+
+## YASAKLI farkı
+
+- **Y-1** (hedefte ses yoksa ölçmeme): ölçüm katmanı hiç değişmez; özellikler hedefsiz SwiftF0 karelerinden. Yazılı perde
+  yalnız ölçüm SONRASI tek fark özelliğinde (d_i) ve komşu değerlerinde; hiçbir kare hedefe göre atılmaz.
+- **Y-3 / Y-4** (hedefli kanıtla oktav / 35–150 c düzeltme): hedefli kanıt kullanılmaz; oktav kararı ürün zincirinde olduğu
+  gibi; sınıflandırıcı perdeyi değiştirmez, yalnız notanın sınıfını verir.
+- **Y-13** (plato yok / ölçer belirsiz → gri, elle kural): gri bant elle kural değil öğrenilmiş olasılık bandı; genişliği
+  değ. yok ≤ %8 kısıtıyla eğitim tarafında seçilir ve her satırda değ. yok raporlanır.
+- **Y-36** (c'nin haksızını puanlama kurallarıyla düşürme: kalıntı bekleme, sesli kare eşikleri, kararlı kanıt): eşikli elle
+  kurallar yerine aynı bilgiler (kalıntı oranı, sesli oran, yayılım) birlikte öğrenilmiş ağırlıklarla; karar nota düzeyinde
+  komşu bağlamıyla (komşuların ölçülen perdeleri ve ton kayması) verilir — kare sınıfları tek başına ayırt etmiyordu (Y-36),
+  bağlam ekler.
+- **Y-37** (ölçüm katmanında YIN uyumu, komşuya göre katlama): ölçülen perde değişmez, katlama yapılmaz; oktav bilgisini
+  model d_i − T_i ile görür.
