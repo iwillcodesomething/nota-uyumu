@@ -70,14 +70,16 @@ object SoyleSonrasiOlcum {
      * Kaydın ([ses], [sr] Hz) kare kapısı; kapı kapalıysa ya da sınıflandırıcı yoksa (ağırlık yüklenemedi) null.
      * [sw]: kayıt için önceden hesaplanmış SwiftF0 (verilmezse burada hesaplanır).
      */
-    fun kapi(ses: FloatArray, sr: Int, siniflandirici: SesTuruSiniflandirici?, ayar: X2Ayarlari = X2Ayar.URUN, sw: SwiftF0Sonuc? = null): KareKapisi? {
+    fun kapi(ses: FloatArray, sr: Int, siniflandirici: SesTuruSiniflandirici?, ayar: X2Ayarlari = X2Ayar.URUN, sw: SwiftF0Sonuc? = null,
+             x5: X5Yontem = X5Ayar.URUN): KareKapisi? {
         if (!ayar.kapiAcik || siniflandirici == null) return null
-        return kapi(ses, sr, { x, r -> siniflandirici.pencerePuanlari(x, r, ayar.lojistik ?: LojistikKapi.VARSAYILAN) }, ayar, sw)
+        return kapi(ses, sr, { x, r -> siniflandirici.pencerePuanlari(x, r, ayar.lojistik ?: LojistikKapi.VARSAYILAN) }, ayar, sw, x5)
     }
 
     /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). */
-    fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null): KareKapisi =
-        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: SwiftF0.detect(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik)
+    fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null,
+             x5: X5Yontem = X5Ayar.URUN): KareKapisi =
+        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: SwiftF0.detect(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
 
     /**
      * Ölçüm adımı: kayıttan [HedefliOlcer] (ayardaki perde kaynağı ve kapıyla). [arkaPlan]: hedefli kararda arka plan
@@ -90,14 +92,21 @@ object SoyleSonrasiOlcum {
         siniflandirici: SesTuruSiniflandirici? = null, ayar: X2Ayarlari = X2Ayar.URUN,
         eserZamani: ((Double) -> Double)? = null,
         puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null,
+        /** X5.2 yöntemleri ([X5Ayar.URUN]); burada (a) SwiftF0 16 ms ızgarası + nota başı bükümü ([X5Sinir]) ve (f) ifade düzeyinde kapı. */
+        x5: X5Yontem = X5Ayar.URUN,
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
-        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null
+        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek || x5.a) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null
         val kapi = when {
             !kapiGerek -> null
-            puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw)
-            else -> kapi(ses, sr, siniflandirici, ayar, sw)
+            puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw, x5)
+            else -> kapi(ses, sr, siniflandirici, ayar, sw, x5)
+        }
+        if (x5.a && sw != null) {
+            // X5.2 (a): zaman yalnız sesten (nota başı) bükülür; perde SwiftF0 karelerinde, hedefe bakılmadan
+            val ez = X5Sinir.eserZamani(ses, sr, parti, sw, baslangicSn, eserZamani)
+            return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, PerdeKaynagi.SWIFTF0, kapi, ez, sw, swiftIzgara = true).olc(ses, iz)
         }
         return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani, sw).olc(ses, iz)
     }
