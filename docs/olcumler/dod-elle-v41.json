@@ -16,6 +16,6 @@
   "X5": "açık: X5.1 teşhis (dev 40, ürün zinciri): hızlı notada haksız %0,2 ✓, hata yakalama %15,0 ✗ (hedef ≥ %95), değ. yok %14,0 ✗ (X2 kapısı), zincirleme komşu +1,8 puan ✗; kök: kısa birim kuralı. X5.2 yöntemleri kapalı bayrakla yazılıyor",
   "A2": "v4.1 yeniden ölçüm: hata yakalama %98,72 ✗ (hedef %99), oktav %96,85 ✗ (4 kaçan, hepsi Kızılcık Bas); değ. yok %0,13; eski arka plan kuralıyla %98,95 / %97,52",
   "A3": "v4.1 yeniden ölçüm (#50): tek parti %95 150,3 ms (GA 131–171, belirsiz), kaçırma %1,8 ✓; tutti %95 256 ms ✗, kaçırma %4,1 ✗; NMF=1 (#51) daha kötü (348 ms, %7,8)",
-  "A4": "açık: hakem/tempo-sicrama.json kaybı; git geçmişinden geri kurulacak (geçici: 3 kesin + 5 sınıflanmamış sıçrama)",
-  "A5": "tempo-etiket/ kayboldu: 10 kaydın 3'ünde doğru başlangıç < 150 (Kızılcık Alto 143, Kızılcık Bas 123, Bisiklet Bas 60/104); yeniden elle etiket gerekir"
+  "A4": "hakem yeniden kuruldu: 22 sıçrama; Kızılcık Bas 17→18 müzikal (K-055) → 12 müzikal, 3 notada yok, 7 hizalama (beklenen; ölçüm #56) ✗",
+  "A5": "tempo-etiket yeniden kuruldu (bağımsız kanıt): Kızılcık Alto beklenen 154/150, Kızılcık Bas 155/150; Bisiklet Bas 76/99 → gerekçeli ENGEL (K-055: legato aynı perde tekrarı, test verisi sınırı). Ölçüm #56"
 }

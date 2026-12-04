@@ -452,3 +452,16 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   varsayılan olarak girmez: `PartiVarligi.TEPE_ACIK = false` (ürün tur 1 kararı), ölçüm `E2_TEPE_ACIK=1`.
 - Resmî kuyruk ölçümü #55 (tepe açık/kapalı, tek yarı + gerçek). Üç tur (tur 1, 2, 3) çok partili ≥ %98'i dışarıda tutulan
   yarıda tutturamadıysa M-E2.3 için gerekçeli ENGEL yazılır (ikili ≥ %95 tur 1'de de tutuyor).
+
+## K-055 — A5 Bisiklet Bas gerekçeli ENGEL; A4 Kızılcık Bas 17→18 müzikal; X5 önce gerçek kayıt çelişkisi (Ekrem, 04.12.2026)
+
+- **A5 Bisiklet Bas: gerekçeli ENGEL.** Legato aynı perde tekrarında (aynı hecede yeni atak yok) doğru başlangıç verisi
+  kurulamıyor; test verisi sınırı. Bağ doğrulaması: skor-g3j bağları zaten birleştiriyor, bağ devamı 0, gereken 99,
+  doğru 76. Yeniden kayıt istenmez. Diğer kayıtlarda A5 ölçütü aynen geçerli.
+- **A4 Kızılcık Bas 17→18: müzikal tempo değişimi** (hizalama hatası değil). Doğru girişlerden oran 0,64, uygulama 0,63.
+  Hakem dosyası (`testdata-ozel/hakem/tempo-sicrama.json`) buna göre güncellendi.
+- **X5:** Sentetik teşhiste hızlı notada haksız ceza %0,2 iken Ekrem'in şikâyeti doğru söylenen hızlı notanın hatalı
+  sayılması ve komşuların bozulması. Bu çelişki çözülmeden X5.2'ye (yöntem taraması) geçilmez: önce gerçek kayıtlardaki
+  hızlı pasajlarda (Söyle sonrası zincir, X2 kapısı açık, cihaz ayarları) haksız ceza ve zincirleme ayrıca raporlanır;
+  sentetiğin bunu neden göstermediği kök neden tablosuna eklenir. Yakalama %15 de ayrıca çözülür. Kuyruk #57 (X5.2
+  çift yarı taraması) bu yüzden iptal edildi; çelişki çözülünce yeniden eklenir.

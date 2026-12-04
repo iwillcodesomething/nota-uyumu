@@ -173,29 +173,25 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 3. CI yeşilse v4.1.0-deneme önizlemesi (X3c + X4 çekirdek değişiklikleri); X2 için yöntem 4 (üst üste binme etiketi) ancak
    X3/X4'ten sonra ve önceden kayıtla.
 
-## Takvim (İstanbul saati; 04.12 13:00 güncel; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
+## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
 
-X5 (K-050) v4.1'e eklendiği için v4.N için verilen "Pazar gecesi (6 Aralık)" tarihi **8 Aralık'a** kayar.
+**Düzeltme gerekçesi (ölçülen):** X2 tahmini 5 Aralık'tı, 04.12 06:54'te bitti (başlangıç 03.12 14:00, ~17 sa); X4 (A)(B)
+tahmini 8 Aralık'tı, 04.12 08:19–09:32'de bitti. Gerçekleşen süre eski tahminin ~%40–60'ı. Yeni tahmin: **iyimser =
+eski alt sınır × 0,5**, **kötümser = eski üst sınır × 0,75**; günde bir ~5 sa 15 dk limit duraklaması dahil.
 
-| İş | Ajan saati | Tahmini bitiş |
+| İş | İyimser | Kötümser |
 |---|---|---|
-| X4 (C) tur 3 (gerçek kayıtta sahte parti %69,2 → ≤ %1) | 4–6 | 5 Aralık |
-| X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden) | 5–7 | 5 Aralık |
-| X5.2 yöntemler a–e (önceden kayıt, eğitim/dışarıda tutulan yarı) + önizleme | 12–18 | 7 Aralık |
-| v4.1'in kalanı (A1–A5 karşılaştırılabilir ölçüm, test kümesi bir kez, tam ölçüm, PR, **v4.N**) | 6–8 | 8 Aralık |
-| v4.2 (Görev 7 §5–6) | 16–20 | 10 Aralık |
-| v4.3 (Görev 7 §7) | 8–10 | 11 Aralık |
-| v5 F0 araştırma/tasarım (paralel alt ajan) | 6–8 | 5 Aralık |
-| v5 F1 Kontrol külliyatı → `v5.0.0-deneme` | 10–14 | 12 Aralık |
-| v5 F2 çekirdek (giriş, alt dizi hizalama, genel ton, hata türleri) | 24–32 | 14 Aralık |
-| v5 F3 Android Kontrol + Paylaş ile açılış + sonuç ekranı | 14–18 | 16 Aralık |
-| v5 F4 web Kontrol (F3 ile kısmen paralel) | 8–12 | 16 Aralık |
-| v5 F5 Tekrar çalış + geçmiş + A/B | 12–16 | 18 Aralık |
-| v5 F6 tam ölçüm, test kümesi bir kez, CIHAZ-KONTROL, **v5.0** | 8–12 | 21–23 Aralık |
-
-F0 tahmini (04.12): F1 8–12, F2 40–55, F3 20–30, F4 15–22, F5 12–18, F6 8–12 → toplam 105–150 ajan saati; F2/F3
-yukarıdaki satırlardan uzun, v5.0 21–23 Aralık. İlk risk: hizalama güven özellikleri Basic Pitch'e bağlı, SwiftF0 ile
-aynı başarı ölçülmedi (F2'nin ilk işi).
+| Kuyruk #54–#56 (X5 gerçek kayıt, X4 C resmî, A3–A5) | 04.12 16:00 | 04.12 17:00 |
+| X5 gerçek kayıt çelişkisi + kök neden (K-055) | 04.12 20:00 | 05.12 02:00 |
+| X5.2 yöntemleri ölç, seç, tek yarı + gerileme, önizleme | 05.12 10:00 | 05.12 22:00 |
+| **v4.N** (test kümesi bir kez, tam ölçüm, PR) | **05.12 16:00** | **06.12 12:00** |
+| v4.2 (Görev 7 §5–6) | 06.12 06:00 | 07.12 12:00 |
+| v4.3 (Görev 7 §7) | 06.12 14:00 | 07.12 22:00 |
+| v5 F1 Kontrol külliyatı (ilk v5 önizlemesi) | 06.12 22:00 | 08.12 12:00 |
+| v5 F2 çekirdek | 08.12 10:00 | 10.12 12:00 |
+| v5 F3 + F4 Android ve web | 09.12 12:00 | 12.12 06:00 |
+| v5 F5 tekrar çalış, geçmiş, A/B | 10.12 06:00 | 13.12 06:00 |
+| **v5.0** (F6) | **10.12 18:00** | **14.12 06:00** |
 
 ## Dikkat
 
