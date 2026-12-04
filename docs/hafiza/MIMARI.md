@@ -312,7 +312,8 @@ arayüz ayrıntısı sorulmaz); F3/F4'te DEVIR'e "varsayım" olarak yazılır.
   parçacığında okunup aktarılır, `x2-isci.ts` düzeni). Sekme kapanırsa iş kaybolur (ileti: "Analiz sürerken sekmeyi
   kapatma"); yarım adım IndexedDB'ye yazılmaz (varsayım).
 - Sonuç ve A/B `web/src/kontrol.ts`; geçmiş IndexedDB `kontroller` deposu (kayıt + sonuç; X1 Geri al düzeni);
-  metinler `M.kontrol`. Ogg Opus çözülemezse yedek wasm çözücü dinamik import (yalnız gerekince).
+  metinler `M.kontrol`. **Uygulanan (F4/F5):** geçmiş `kv` deposunda (`kontrol-dizin`, `kontrol|<id>`; ses saklanmaz), hesaplar
+  `kontrol-tur.ts`, motor kapısı `KontrolWeb.kt`; Android geçmiş hesapları `core/.../kontrol/KontrolGecmisi.kt`. Ogg Opus çözülemezse yedek wasm çözücü dinamik import (yalnız gerekince).
 - Web'de olmayanlar (öneri, karar ana oturumda; araştırma §6): OMR, çok partili ayırma/parti tanıma, Basic Pitch oktav
   ikinci görüşü, 3gp/AMR.
 
