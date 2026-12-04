@@ -74,6 +74,11 @@ jobs:
       - name: Çekirdek testleri (JVM ve JS)
         run: ./gradlew --no-daemon --continue :core:jvmTest :core:jsTest :core:webCekirdek
 
+      # HIZ TALİMATI 2: çekirdek test sayısı burada (sonraki belirlenimcilik adımı jvmTest sonuçlarını tek testle ezer)
+      - name: Koşan çekirdek test sayısı
+        if: always()
+        run: python3 scripts/test_sayisi.py
+
       # GOREV-7 EK1 §5.4: aynı girdi ve aynı kodla iki koşu birebir aynı sayıyı vermeli. Sentetik alt küme
       # (Isınma Korali, iki parti; gerçek veri yok) iki ayrı JVM'de çalışır, sonuçlar yuvarlanmadan karşılaştırılır.
       - name: Belirlenimcilik (sentetik alt küme iki kez)
