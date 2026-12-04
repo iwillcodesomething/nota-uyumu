@@ -386,4 +386,79 @@ class X5YontemTest {
     }
 
     private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000
+
+    // ---------------------------------------------------------------- r (X5 aile 3: kanıt birleşimi)
+
+    @Test fun rAyristirilirVeAdaGirer() {
+        assertTrue(X5Yontem.ayristir("r").r)
+        assertEquals("r", X5Yontem(r = true).ad)
+        assertEquals(X5Yontem(a = true, r = true), X5Yontem.ayristir("a,r"))
+        assertFalse(X5Ayar.URUN.r)
+    }
+
+    @Test fun rOyKurali() {
+        val e = 50.0
+        assertEquals(X5Kanit.Oy.DOGRU, X5Kanit.oy(listOf(10.0, -20.0, 120.0), e).oy)
+        assertEquals(X5Kanit.Oy.DOGRU, X5Kanit.oy(listOf(10.0, null, -5.0), e).oy) // iki kanıtın uyuşması yeter
+        assertEquals(X5Kanit.Oy.HATALI, X5Kanit.oy(listOf(105.0, 98.0, 0.0), e).oy) // ikisi aynı yanlış perdede
+        assertEquals(X5Kanit.Oy.HATALI, X5Kanit.oy(listOf(-1195.0, null, -1200.0), e).oy)
+        assertEquals(X5Kanit.Oy.GRI, X5Kanit.oy(listOf(0.0, 100.0, 200.0), e).oy) // çelişki: gri
+        assertEquals(X5Kanit.Oy.GRI, X5Kanit.oy(listOf(100.0, -100.0, null), e).oy) // iki farklı yanlış perde: gri
+        assertEquals(X5Kanit.Oy.GRI, X5Kanit.oy(listOf(0.0, null, null), e).oy) // tek kanıt: gri
+        assertEquals(X5Kanit.Oy.GRI, X5Kanit.oy(listOf(null, null, null), e).oy)
+    }
+
+    @Test fun rPasajHizliNotalarVeBirKomsu() {
+        // 8 hızlı nota (130 ms) + iki yanındaki uzun nota
+        assertEquals(notalar.toSet(), X5Kanit.pasaj(notalar))
+        // uzun notalar arasında tek hızlı nota: yalnız o ve ±1 komşu
+        val ns = listOf(Note(60, 0.0, 0.6, 1, chordGroup = 0), Note(62, 0.6, 0.6, 1, chordGroup = 1), Note(64, 1.2, 0.1, 1, chordGroup = 2),
+            Note(65, 1.3, 0.6, 1, chordGroup = 3), Note(67, 1.9, 0.6, 1, chordGroup = 4))
+        assertEquals(setOf(ns[1], ns[2], ns[3]), X5Kanit.pasaj(ns))
+        assertEquals(emptySet(), X5Kanit.pasaj(ns.filter { it.durationSec > 0.2 }))
+    }
+
+    @Test fun rUygulaPasajNotalariniOylar() {
+        val o = soyle() // ürün ölçümü her notada doğru
+        val s = taban
+        val rap = Scorer.evaluate(parti, olculer, o, s)
+        val k = mapOf(
+            notalar[3] to X5Kanit.NotaKaniti(notalar[3].midi + 1.02, notalar[3].midi + 0.98, notalar[3].midi + 1.0, 0.6), // üçü +100 c
+            notalar[4] to X5Kanit.NotaKaniti(notalar[4].midi + 0.0, notalar[4].midi + 1.0, notalar[4].midi + 2.0, 0.6),   // çelişki
+            notalar[5] to X5Kanit.NotaKaniti(notalar[5].midi + 0.05, null, notalar[5].midi + 0.0, 0.6),                     // iki doğru
+            notalar[6] to X5Kanit.NotaKaniti(notalar[6].midi + 0.0, notalar[6].midi + 1.0, notalar[6].midi + 1.0, 0.1),   // BP eşik altı
+        )
+        val y = X5Kanit.uygula(rap, olculer, k, { 0.0 }, s, X5Kanit.Ayar(esikCent = 50.0, bpEsik = 0.2)).notes.associateBy { notalar.indexOf(it.note) }
+        assertTrue(y.getValue(3).evaluated && y.getValue(3).accuracy < 0.5); assertEquals(NedenKodu.HATA_PERDE, y.getValue(3).neden)
+        assertFalse(y.getValue(4).evaluated); assertEquals(NedenKodu.DEG_YOK_BELIRSIZ, y.getValue(4).neden)
+        assertTrue(y.getValue(5).evaluated && y.getValue(5).accuracy >= 0.5)
+        assertFalse(y.getValue(6).evaluated) // SwiftF0 doğru, YIN yanlış, BP kanıt sayılmaz: çelişki
+        // kanıtı olmayan notalar ürün sonucunu korur
+        val eski = rap.notes.associateBy { notalar.indexOf(it.note) }
+        for (i in listOf(0, 1, 2, 7, 8, 9)) assertEquals(eski.getValue(i), y.getValue(i))
+    }
+
+    @Test fun rKanitlarHedefsizOlcer() {
+        // Sinüs dizisi; 3. nota +100 c söylenir. SwiftF0 izi ve Basic Pitch olasılıkları yapay, YIN gerçek.
+        val sr = 22050
+        val sapma = mapOf(3 to 100.0)
+        fun hz(i: Int) = 440.0 * 2.0.pow((notalar[i].midi + (sapma[i] ?: 0.0) / 100 - 69) / 12.0)
+        val n = (notalar.last().endSec * sr).toInt()
+        var faz = 0.0
+        val ses = FloatArray(n) { k -> val t = k.toDouble() / sr; val i = notalar.indexOfLast { t >= it.startSec }; faz += 2 * PI * hz(i) / sr; (0.3 * sin(faz)).toFloat() }
+        val swZ = DoubleArray((notalar.last().endSec / 0.016).toInt()) { it * 0.016 }
+        fun nota(t: Double) = notalar.indexOfLast { t >= it.startSec }.coerceAtLeast(0)
+        val sw = SwiftF0Sonuc(swZ, DoubleArray(swZ.size) { hz(nota(swZ[it])) }, DoubleArray(swZ.size) { 0.9 }, DoubleArray(swZ.size) { -20.0 }, 0.2)
+        val bpZ = DoubleArray((notalar.last().endSec / 0.0116).toInt()) { it * 0.0116 }
+        val bp = OktavKarari.NotaKaniti(bpZ, Array(bpZ.size) { f -> FloatArray(88).also { v -> val i = nota(bpZ[f]); v[notalar[i].midi + (if (i == 3) 1 else 0) - 21] = 0.8f } })
+        val k = X5Kanit.kanitlar(ses, sr, parti, sw, null, { o -> o / sr }, { _, _ -> bp })
+        assertEquals(notalar.toSet(), k.keys)
+        for (i in notalar.indices) {
+            val beklenen = notalar[i].midi + (sapma[i] ?: 0.0) / 100
+            val kn = k.getValue(notalar[i])
+            assertEquals(beklenen, kn.swift!!, 0.05, "SwiftF0 $i")
+            assertEquals(beklenen, kn.yin!!, 0.3, "YIN $i")
+            assertEquals(beklenen, kn.bp!!, 0.01, "BP $i"); assertTrue(kn.bpGuc > 0.7)
+        }
+    }
 }

@@ -15,7 +15,12 @@ import com.notauyumu.core.ScoringSettings
 import com.notauyumu.core.SoyleSonrasiOlcum
 import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.X2Ayar
+import com.notauyumu.core.X5Kanit
+import com.notauyumu.core.X5Sinir
 import com.notauyumu.core.X5Yontem
+import com.notauyumu.core.OktavKarari
+import com.notauyumu.core.SwiftF0
+import com.notauyumu.core.PerformanceReport
 import com.notauyumu.core.ZamanliSes
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.transcribe.BasicPitch
@@ -57,7 +62,9 @@ class X5TeshisTest {
     private class Sayac { var n = 0; var k = 0; fun ekle(b: Boolean) { n++; if (b) k++ }; fun oran(): Double? = if (n == 0) null else 100.0 * k / n }
 
     /** Bir zincirin bir sürümdeki ölçümü: kareler (oktav sonrası), oktav öncesi, karar dalı, ham YIN (yalnız yin). */
-    private class Olcum(val son: List<PitchSample>, val once: List<PitchSample>, val yol: List<HedefliYol>, val hamYin: List<Double?>?) {
+    private class Olcum(val son: List<PitchSample>, val once: List<PitchSample>, val yol: List<HedefliYol>, val hamYin: List<Double?>?,
+                        /** X5 aile 3 (r): pasaj notalarının üç kestirici kanıtı. */
+                        val kanit: Map<Note, X5Kanit.NotaKaniti>? = null) {
         private val zaman = son.map { it.timeSec }.toDoubleArray()
         fun indis(t: Double): Int {
             var lo = 0; var hi = zaman.size - 1
@@ -66,7 +73,9 @@ class X5TeshisTest {
         }
     }
 
-    private class Puanlama(val rapor: Map<Note, NoteResult>, val birim: Map<Note, BirimTani>)
+    private class Puanlama(val rapor: Map<Note, NoteResult>, val birim: Map<Note, BirimTani>,
+                           /** (r): oy öncesi ürün raporu ve akort kayması (ızgara taraması için). */
+                           val taban: PerformanceReport? = null, val akort: ((Double) -> Double)? = null)
 
     private class Hazir(val et: Map<String, Any?>, val line: VoiceLine, val olculer: List<com.notauyumu.core.Measure>,
                         val olcum: Map<String, Map<String, Olcum>>) // zincir → sürüm → ölçüm
@@ -121,7 +130,8 @@ class X5TeshisTest {
             val hataKomsu = n.indices.filter { j -> j !in hataIdx && hataIdx.any { i -> hizli[i] && abs(i - j) in 1..3 } }.toSet()
             val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to hz.et["parti_ad"], "bpm" to hz.et["bpm"], "vibrato" to hz.et["vibrato"])
             for (z in zincirler) {
-                val pu = listOf("temiz", "hatali").associateWith { v -> puanla(line, hz.olculer, hz.olcum.getValue(z).getValue(v).son, bas, bit) }
+                val pu = listOf("temiz", "hatali").associateWith { v -> hz.olcum.getValue(z).getValue(v).let { o -> puanla(line, hz.olculer, o.son, bas, bit, o.kanit) } }
+                if (x5.r && z == "urun") rTopla(n, et, hizli, hataIdx, pu.getValue("temiz"), pu.getValue("hatali"), hz.olcum.getValue(z), hz.olculer)
                 val tz = pu.getValue("temiz"); val hl = pu.getValue("hatali")
                 var haksizParca = 0; var degParca = 0
                 for (i in n.indices) {
@@ -195,7 +205,7 @@ class X5TeshisTest {
 
         // Özet ve JSON
         val sonuc = linkedMapOf<String, Any?>("kume" to kume, "parca" to parcaSay, "zincirler" to zincirler, "olcut_degil" to "X5.1 teşhis (ölçüt değil)",
-            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "f" to x5.f, "g" to x5.g, "h" to x5.h, "i" to x5.i, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
+            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "f" to x5.f, "g" to x5.g, "h" to x5.h, "i" to x5.i, "r" to x5.r, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
             "yari" to (yari ?: "hepsi"),
             "x2_ayar" to mapOf("perde" to X2Ayar.PERDE_KAYNAGI.name, "kapi" to X2Ayar.KAPI_ACIK, "kural" to X2Ayar.KAPI_KURALI.name, "esik" to X2Ayar.KAPI_ESIK, "sesli" to X2Ayar.SESLI_ESIK))
         for (z in zincirler) {
@@ -229,6 +239,7 @@ class X5TeshisTest {
                 "hatalı hızlı notanın komşusu: hatalı sürümde ${y(k2h)} / hatasızda ${y(k2t)} (n=${s("$z|zincir2|hata_komsusu_hatali").n})")
             for ((k, v) in kn) if (k.endsWith("|hizli") || k.endsWith("|yavas")) println("  kök neden $k: $v")
         }
+        if (x5.r) sonuc["r"] = rOzet()
         sonuc["parcalar"] = parcaSatir
         sonuc["ornekler"] = ornekler
         sonuc["sure_sn"] = (System.nanoTime() - t0) / 1e9
@@ -387,10 +398,34 @@ class X5TeshisTest {
         "pasaj" to et[i]["pasaj"], "hata" to et[i]["hata"], "neden_kodu" to r?.neden?.name, "kisa_birim" to r?.kisaBirim, "grup" to r?.grup,
         "medyan_sapma" to r?.medyanSapma, "dogruluk" to r?.accuracy, "kok" to kod)
 
-    private fun puanla(line: VoiceLine, olculer: List<com.notauyumu.core.Measure>, kareler: List<PitchSample>, bas: Double, bit: Double): Puanlama {
+    private fun puanla(line: VoiceLine, olculer: List<com.notauyumu.core.Measure>, kareler: List<PitchSample>, bas: Double, bit: Double,
+                       kanit: Map<Note, X5Kanit.NotaKaniti>? = null): Puanlama {
         val birim = HashMap<Note, BirimTani>()
         val r = Scorer.evaluate(line, olculer, kareler.sortedBy { it.timeSec }, ayar, bas, bit) { b -> b.notalar.forEach { birim[it] = b } }
+        if (x5.r && kanit != null) {
+            // X5 aile 3 (r): pasaj notaları oyla
+            val ak = X5Kanit.akort(line, kareler, ayar)
+            return Puanlama(X5Kanit.uygula(r, olculer, kanit, ak, ayar, rAyar).notes.associateBy { it.note }, birim, r, ak)
+        }
         return Puanlama(r.notes.associateBy { it.note }, birim)
+    }
+
+    /** (r) ana ayar: X5_R=E,B (cent, Basic Pitch eşiği); verilmezse [X5Kanit.VARSAYILAN]. */
+    private val rAyar: X5Kanit.Ayar = System.getenv("X5_R")?.takeIf { it.isNotBlank() }?.split(',')?.let { X5Kanit.VARSAYILAN.copy(esikCent = it[0].trim().toDouble(), bpEsik = it[1].trim().toDouble()) } ?: X5Kanit.VARSAYILAN
+
+    /** (r) ızgara: X5_R_IZGARA=40,50,60;0.2,0.35 (E değerleri; B değerleri). */
+    private val rIzgara: List<X5Kanit.Ayar> = System.getenv("X5_R_IZGARA")?.takeIf { it.isNotBlank() }?.split(';')?.let { (e, b) ->
+        e.split(',').flatMap { ev -> b.split(',').map { bv -> X5Kanit.VARSAYILAN.copy(esikCent = ev.trim().toDouble(), bpEsik = bv.trim().toDouble()) } } } ?: emptyList()
+
+    /** (r) kanıtlar: ürün zinciriyle aynı SwiftF0 (X2 sesli eşiği), X2 kapısı ve zaman eşlemesi; Basic Pitch bütün kayıtta bir kez. */
+    private fun rKanit(x: FloatArray, line: VoiceLine): Map<Note, X5Kanit.NotaKaniti> {
+        val sw = SwiftF0.detect(x, sr).sesliEsikle(X2Ayar.URUN.sesliEsik)
+        val kapi = SoyleSonrasiOlcum.kapi(x, sr, SiniflandiriciKapi.siniflandirici, X2Ayar.URUN, sw, x5)
+        val ez: (Double) -> Double = if (x5.a) X5Sinir.eserZamani(x, sr, line, sw, 0.0, null) else { o -> o / sr }
+        val akt = BasicPitch.run(bpModel, x)
+        val z = DoubleArray(akt.nFrames) { ez(BasicPitch.frameToTime(it) * sr) }
+        val bp = OktavKarari.NotaKaniti(z, akt.note)
+        return X5Kanit.kanitlar(x, sr, line, sw, kapi, ez, { _, _ -> bp }, rAyar)
     }
 
     private val bpModel by lazy {
@@ -411,7 +446,7 @@ class X5TeshisTest {
             "urun" -> {
                 val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN, x5 = x5) { _, y -> yol += y }
                 val son = SoyleSonrasiOlcum.oktavla(once, line, emptyList(), kanitlayici(x)::kanit).kareler
-                Olcum(son, once, yol, null)
+                Olcum(son, once, yol, null, if (x5.r) rKanit(x, line) else null)
             }
             "yin" -> {
                 val once = HedefliOlcer(sr, line, emptyList(), calanHarmonik = SoyleSonrasiOlcum.CALAN_HARMONIK, kaynak = PerdeKaynagi.YIN).olc(x) { _, y -> yol += y }
@@ -425,6 +460,85 @@ class X5TeshisTest {
             }
             else -> error("X5_ZINCIR bilinmiyor: $z (urun | yin)")
         }
+    }
+
+    // ---------------------------------------------------------------- X5 aile 3 (r): ızgara ve kestirici özeti
+
+    private val rSay = LinkedHashMap<String, Sayac>()
+    private fun rs(a: String) = rSay.getOrPut(a) { Sayac() }
+    private fun rAd(c: X5Kanit.Ayar) = "E%.0f B%.2f".format(c.esikCent, c.bpEsik)
+
+    /** Bir parçanın (r) ızgara ölçümleri (ana döngüdeki tanımlarla aynı) ve kestiricilerin tek başına nota düzeyi sayıları. */
+    private fun rTopla(n: List<Note>, et: List<Map<String, Any?>>, hizli: List<Boolean>, hataIdx: Set<Int>, tz: Puanlama, hl: Puanlama,
+                       o: Map<String, Olcum>, olculer: List<com.notauyumu.core.Measure>) {
+        val kt = o.getValue("temiz").kanit ?: return; val kh = o.getValue("hatali").kanit ?: return
+        fun d(i: Int, k: String) = (et[i][k] as Number).toDouble()
+        val komsuTum = n.indices.filter { j -> n.indices.any { i -> hizli[i] && abs(i - j) in 1..3 } }.toSet()
+        val hataKomsu = n.indices.filter { j -> j !in hataIdx && hataIdx.any { i -> hizli[i] && abs(i - j) in 1..3 } }.toSet()
+        for (c in (listOf(rAyar) + rIzgara).distinct()) {
+            val a = rAd(c)
+            val rt = X5Kanit.uygula(tz.taban!!, olculer, kt, tz.akort!!, ayar, c).notes.associateBy { it.note }
+            val rh = X5Kanit.uygula(hl.taban!!, olculer, kh, hl.akort!!, ayar, c).notes.associateBy { it.note }
+            for (i in n.indices) {
+                val r = rt[n[i]]; val deg = r?.evaluated == true; val haksiz = deg && r!!.accuracy < 0.5
+                val dil = dilim(d(i, "plan_sure"))
+                for (g in listOfNotNull("genel", if (hizli[i]) "hizli" else null, dil.takeIf { hizli[i] })) {
+                    rs("$a|degyok|$g").ekle(!deg); if (deg) rs("$a|haksiz|$g").ekle(haksiz)
+                }
+                if (deg && i in komsuTum) rs("$a|komsu_tum").ekle(haksiz)
+                val h = rh[n[i]]; val hDeg = h?.evaluated == true
+                if (i in hataIdx && hizli[i]) { rs("$a|hata_degyok").ekle(!hDeg); if (hDeg) rs("$a|yakalama").ekle(h!!.accuracy < 0.5) }
+                if (i in hataKomsu) { if (hDeg) rs("$a|hk_hatali").ekle(h!!.accuracy < 0.5); if (deg) rs("$a|hk_temiz").ekle(haksiz) }
+            }
+        }
+        // Kestiriciler tek başına (ana ayarın E ve B'si), yalnız hızlı notalar
+        val e = rAyar.esikCent
+        val adlar = listOf("SwiftF0", "YIN", "BasicPitch")
+        for (i in n.indices) {
+            if (!hizli[i]) continue
+            for ((surum, kanit, pu) in listOf(Triple("temiz", kt, tz), Triple("hatali", kh, hl))) {
+                if (surum == "hatali" && i !in hataIdx) continue
+                val k = kanit[n[i]] ?: continue
+                val (t0, t1) = X5Kanit.cekirdek(n[i])
+                val sp = X5Kanit.sapmalar(listOf(n[i]), k, pu.akort!!((t0 + t1) / 2), ayar, rAyar.bpEsik)
+                val tur = if (surum == "temiz") "temiz" else "hata"
+                val hc = if (surum == "temiz") 0.0 else d(i, "hata_cent")
+                for ((j, ad) in adlar.withIndex()) {
+                    val v = sp[j]
+                    rs("est|$ad|$tur|kanit").ekle(v != null)
+                    if (v != null) { rs("est|$ad|$tur|dogru_perde").ekle(abs(v - hc) <= e); if (surum == "hatali") rs("est|$ad|hata|yakalar").ekle(abs(v) > e) }
+                }
+                for ((x, y) in listOf(0 to 1, 0 to 2, 1 to 2)) {
+                    val a = sp[x]; val b = sp[y]
+                    if (a != null && b != null) rs("est|${adlar[x]}-${adlar[y]}|$tur|uyusmaz").ekle(abs(a - b) > e)
+                }
+                val oy = X5Kanit.oy(sp, e).oy
+                for (o2 in X5Kanit.Oy.values()) rs("est|oy|$tur|${o2.name}").ekle(oy == o2)
+            }
+        }
+    }
+
+    private fun rOzet(): Map<String, Any?> {
+        val out = linkedMapOf<String, Any?>()
+        println("X5R IZGARA (hızlı: haksız / <100 / 100-150 / değ.yok; yakalama (hatalı değ.yok); genel haksız (değ.yok); komşu tüm − genel; hata komşusu hatalı/hatasız)")
+        for (c in (listOf(rAyar) + rIzgara).distinct()) {
+            val a = rAd(c)
+            fun o(k: String) = rs("$a|$k").oran()
+            val g = o("haksiz|genel")
+            println("X5R %s: hızlı haksız %s (n=%d) <100 %s 100-150 %s değ.yok %s | yakalama %s (n=%d, değ.yok %s) | genel haksız %s (değ.yok %s) | komşu %s | hk %s / %s".format(
+                a, y(o("haksiz|hizli")), rs("$a|haksiz|hizli").n, y(o("haksiz|<100")), y(o("haksiz|100-150")), y(o("degyok|hizli")),
+                y(o("yakalama")), rs("$a|yakalama").n, y(o("hata_degyok")), y(g), y(o("degyok|genel")),
+                o("komsu_tum")?.let { v -> g?.let { "%+.1f".format(v - it) } } ?: "-", y(o("hk_hatali")), y(o("hk_temiz"))))
+            out[a] = linkedMapOf("hizli_haksiz" to o("haksiz|hizli"), "hizli_n" to rs("$a|haksiz|hizli").n, "lt100_haksiz" to o("haksiz|<100"),
+                "100_150_haksiz" to o("haksiz|100-150"), "150_250_haksiz" to o("haksiz|150-250"), "hizli_degyok" to o("degyok|hizli"),
+                "lt100_degyok" to o("degyok|<100"), "yakalama" to o("yakalama"), "yakalama_n" to rs("$a|yakalama").n, "hata_degyok" to o("hata_degyok"),
+                "genel_haksiz" to g, "genel_degyok" to o("degyok|genel"), "komsu_tum_haksiz" to o("komsu_tum"),
+                "hata_komsusu_hatali" to o("hk_hatali"), "hata_komsusu_temiz" to o("hk_temiz"))
+        }
+        val est = linkedMapOf<String, Any?>()
+        for ((k, v) in rSay) if (k.startsWith("est|")) { est[k.removePrefix("est|")] = linkedMapOf("oran" to v.oran(), "n" to v.n); println("X5R KESTIRICI ${k.removePrefix("est|")}: ${y(v.oran())} (n=${v.n})") }
+        out["kestiriciler"] = est
+        return out
     }
 
     private companion object {
