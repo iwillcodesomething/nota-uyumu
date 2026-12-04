@@ -478,7 +478,7 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - Ürün: tur 1 (TEPE_ACIK = false) kalır. İkili M-E2.4 %96,5 ✓ (≥ %95), gerçek kayıt 4/4 doğru, sahte 0/13 ✓.
 - Yeniden açma koşulu: parti başına kaynak ayırma güveni ya da nota bilgili yeni kanıt (YASAKLI Y-22/Y-34 farkı yazılarak).
 
-## K-058 — X5 hızlı notada hata yakalama ve değerlendirilemeyen: gerekçeli ENGEL (ana oturum, 04.12.2026)
+## K-058 — X5 hızlı notada hata yakalama ve değerlendirilemeyen: gerekçeli ENGEL (ana oturum, 04.12.2026) — X5 kısmı K-061 ile kaldırıldı
 
 - Üç tur dev çift yarıda tutmadı: tur 1 a–h (#58) en iyi yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2;
   tur 2 i (kalıntı dışlama) haksız %4,8 → %4,0, diğerleri aynı (Y-36); tur 3 j/k (ölçüm katmanı) yakalama ≤ %90,7,
@@ -506,3 +506,34 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - **A2 (hata yakalama ≥ %99, oktav ≥ %98) açık:** yalnız Y-3 ve Y-13 hedefe yönelikti; kaçan 4 oktav hatasının hepsi
   Kızılcık Bas. Bir yöntem turu daha denenir; tutmazsa ENGEL.
 - Yeniden açma: v6/v9 ses katmanında bas aralığı için ayrı perde kestiricisi; tutti için parti ayırma (X4 B) sonrası hizalama.
+
+## K-060 — Ana talimat v4.1 + v5 (Ekrem, 04.12.2026)
+
+- `docs/gorevler/ANA-TALIMAT-v5.md`; önceki dağınık talimatların (hız K-052, sürekli geliştirme, sıra, takvim, ölçüm
+  hızlandırma) yerine geçer. Soru yok; belirsizlik → DEVIR "varsayım". Her 6 saatte DEVIR üstüne "Hedeflere yetişiyor mu".
+  DEVIR üstünde "EKREM İÇİN ÖZET" (≤ 10 satır). Durma yalnız geri alınamaz işlem / değişmez kural / kökten tasarım.
+
+## K-061 — X5 ENGEL'i kaldırıldı; üç yaklaşım ailesi paralel (Ekrem, 04.12.2026)
+
+- K-058'in X5 kısmı geri alındı. Gerekçe (Ekrem): hızlı notada haksız ceza asıl gerçek kullanım şikâyeti; önceki üç tur
+  (a–h, i, j/k) aynı aile (kare düzeyi düzeltmeler).
+- Aileler aynı anda üç alt ajanda (Opus, high): (1) nota düzeyi (X4 A nota başı + kararlı kısımdan tek perde, geçiş
+  dışlanır); (2) öğrenilmiş karar (nota + hedefsiz komşu bağlamıyla doğru/hatalı/değ. yok sınıflandırıcısı; Y-1 yasak);
+  (3) kanıt birleşimi (SwiftF0 + YIN + Basic Pitch; çelişkide gri). Her biri ön-kayıt + YASAKLI farkı + çift/tek yarı +
+  gerçek kayıt hızlı pasaj raporu. Kazanan Söyle ve Kontrol çekirdeğine; üçü de tutmazsa yeni gerekçeli ENGEL.
+
+## K-062 — Sıra v4.1 → v5 → v4.2 → v4.3 → v6 (Ekrem, 04.12.2026; K-049/K-050 sırasını değiştirir)
+
+- v5 v4.1'i beklemez, paralel başlar (dal v5-kontrol). Hedef: X5 5 Aralık; v4.N 5–6 Aralık; Kontrol Android ilk önizleme
+  6 Aralık, tamamı 6 akşamı–7 Aralık; Kontrol web 8 Aralık; sonra v4.2, v4.3.
+
+## K-063 — X5 süresince alt ajan sınırı 5 (Ekrem, 04.12.2026)
+
+- CLAUDE.md kuralı 7'nin (en fazla 3) geçici istisnası; X5 bitince yeniden 3. Mekanik işler Sonnet, tasarım/ölçüm yorumu
+  ve birleştirme öncesi inceleme Opus.
+
+## K-064 — Ölçüm hızlandırma (Ekrem, 04.12.2026)
+
+- Ara sonuç önbelleği (kilit: önbellekli = önbelleksiz bit bit; disk sınırı), tek geçişte eşik taraması, sentetik
+  ölçümler GitHub Actions matrix'te (yerel ile birebir aynı değilse kullanılmaz; gerçek kayıt GitHub'a asla), yerelde
+  doğruluk ölçümleri eşzamanlı (süre ölçümleri yalnız makine boşken). Veri güvencesi: VERI-ENVANTERI.md + scripts/veri_kur.sh.
