@@ -1,0 +1,446 @@
+package com.notauyumu.core.kontrol
+
+import com.notauyumu.core.Pitch
+import com.notauyumu.core.Score
+import com.notauyumu.core.cikarma.CikanNota
+import com.notauyumu.core.cikarma.SestenNotaCikarma
+import com.notauyumu.core.formaGoreAc
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sign
+
+/**
+ * Kayıttan çıkarılan ara bilgi: SwiftF0 kareleri (zaman sn, perde MIDI — sessiz karede NaN) ve X4 (A) notaları.
+ * Motor yalnız bunu görür; külliyat testi çıkarımı önbelleğe alabilir (sonuç aynı, yalnız hız).
+ */
+class Cikarim(
+    val kareSn: DoubleArray, val kareMidi: DoubleArray, val notalar: List<CikanNota>,
+    /** K-051 eşlik algısı puanı ([EslikAlgisi]); hesaplanmadıysa NaN (eşlik kararı verilmez). */
+    val eslikPuani: Double = Double.NaN,
+) {
+    val kareAdim: Double = if (kareSn.size >= 2) kareSn[1] - kareSn[0] else 0.016
+
+    companion object {
+        fun sesten(ses: FloatArray, sr: Int): Cikarim {
+            if (ses.isEmpty()) return Cikarim(DoubleArray(0), DoubleArray(0), emptyList())
+            val a = SestenNotaCikarma.ayrintili(ses, sr)
+            val p = a.perde
+            val midi = DoubleArray(p.size) { i -> if (p.sesli(i) && p.hz[i] > 0) Pitch.freqToMidi(p.hz[i]) else Double.NaN }
+            return Cikarim(p.zamanSn.copyOf(), midi, a.notalar, EslikAlgisi.puan(ses, sr, p.zamanSn, midi))
+        }
+    }
+}
+
+/**
+ * v5 F2 gerçek Kontrol çekirdeği (F0 §7 S2 yolu; ön-kayıt docs/olcumler/v5-f2-onkayit.md):
+ * çıkarım ([Cikarim]: X4 A notaları + SwiftF0 kareleri) → yer ([SembolikHizalama.bul]; kullanıcı başlangıç ölçüsü verdiyse
+ * o ölçüden) → bulunan bölgede yazılı ↔ kayıt notaları DP hizalaması → nota başına kararlı çekirdek perdesi (hedefe bakmadan,
+ * Y-1) → genel ton ([TonKestirimi], bir-dışarıda) → sınıflama (OKTAV > PERDE > EKSIK_NOTA > ERKEN/GEC; FAZLA_NOTA kayıt
+ * bölütünden) → ardışık aynı tür/yön birleşimi. R-3: ölçülemeyen nota DEGERLENDIRILEMEDI, asla HATALI değil.
+ *
+ * Sözleşme ([KontrolSonucu]) değişmez. Ölçü numaraları çalınma sırasına açılmış ölçüdür ([formaGoreAc]; 1 tabanlı), nota
+ * indeksi partinin yazılı nota sırasıdır (tekrarlı formda aynı indeks farklı ölçülerde yinelenir).
+ */
+class SembolikKontrolMotoru(
+    val ayar: Ayar = Ayar(),
+    private val cikarici: (FloatArray, Int) -> Cikarim = Cikarim::sesten,
+) : KontrolMotoru {
+
+    data class Ayar(
+        /** |sapma| ≥ bu → PERDE (cent; ton düzeltmesinden sonra). Dev'de seçilir (ön-kayıt §3). */
+        val perdeEsikCent: Double = 30.0,
+        /** İki komşudan beklenen başlangıca göre aynı işaretli sapmanın küçüğü ≥ bu → ERKEN/GEC (ms). Dev'de seçilir. */
+        val ritimEsikMs: Double = 100.0,
+        /** Oktav: |s − 1200k| < bu (k ≠ 0). */
+        val oktavPayCent: Double = 150.0,
+        /** Kararlı çekirdek: baştan ve sondan min(bu, süre × [gecisOrani]) dışarıda (X5 b). */
+        val gecisEnCokSn: Double = 0.06,
+        val gecisOrani: Double = 0.25,
+        /** Çekirdekte en az bu kadar güvenilir kare; azsa gri. */
+        val cekirdekEnAzKare: Int = 3,
+        /** Kısa bölütte (< [KISA_SN]) çekirdekte en az bu kadar kare; azsa gri (KISA_NOTA). */
+        val kisaCekirdekEnAzKare: Int = 5,
+        /** Eşleşmeyen notanın penceresinde sesli kare oranı bunun altındaysa (ve komşular sesliyse) EKSIK_NOTA. */
+        val eksikSesliOran: Double = 0.25,
+        /** Fazladan nota: eşleşmeyen kayıt bölütü en az bu süre ve komşu yazılı notalardan en az bu uzak. */
+        val fazlaEnAzSn: Double = 0.15,
+        val fazlaUzakCent: Double = 150.0,
+        /** K-051: eşlik puanı ([EslikAlgisi]) ≥ bu → "eşlik nedeniyle güvenilmez", notalar gri (ESLIK), hata yok. Dev'de seçilir. */
+        val eslikEsik: Double = 0.14,
+        /** "Mutlak değerlendirme": ton düzeltmesi yok (ton yine raporlanır). */
+        val mutlak: Boolean = false,
+    )
+
+    /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
+    class YNota(val indeks: Int, val olcu: Int, val midi: Int, val basSn: Double, val sureSn: Double)
+
+    /** Kayıt bölütü: X4 A notası + karelerden ortanca perde (kesirli MIDI; ölçülemezse NaN). */
+    private class RNota(val bas: Double, val son: Double, val midi: Double, val tamMidi: Int) {
+        val sure get() = son - bas
+    }
+
+    override fun kontrolEt(girdi: KontrolGirdisi, ilerleme: (adim: String, oran: Double) -> Unit): KontrolSonucu {
+        ilerleme("notalar", 0.05)
+        val c = cikarici(girdi.ses, girdi.ornekleme)
+        return degerlendir(girdi, c, ilerleme)
+    }
+
+    /** Çıkarım elde iken zincirin kalanı (test ve önbellek için). */
+    fun degerlendir(
+        girdi: KontrolGirdisi, c: Cikarim, ilerleme: (adim: String, oran: Double) -> Unit = { _, _ -> },
+        /** Tanı (ölçüm/test): bölge eşleşme oranı "q", sahipsiz kayıt bölütü oranı "u". */
+        tani: MutableMap<String, Double>? = null,
+    ): KontrolSonucu {
+        val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null) }
+        val L = if (girdi.ornekleme > 0) girdi.ses.size.toDouble() / girdi.ornekleme else c.kareSn.lastOrNull() ?: 0.0
+        val yazili = yaziliNotalar(girdi.eser, girdi.parti)
+        if (yazili.size < 4) return bos("notada yeterli nota yok")
+        val R = c.notalar.sortedBy { it.basSn }.map { RNota(it.basSn, it.sonSn, kareOrtanca(c, it.basSn, it.sonSn, 0.0), it.midi) }
+        if (R.size < 4) return bos("kayıtta yeterli nota yok")
+
+        // ---------- 1. yer
+        ilerleme("yer", 0.4)
+        val kayitSw = R.map { SembolikHizalama.KayitNotasi(it.tamMidi.toDouble(), it.bas, it.sure) }
+        val swYazili = { ys: List<YNota> -> ys.mapIndexed { i, n -> SembolikHizalama.YaziliNota(i, n.olcu, n.midi, n.sureSn) } }
+        val capalar: List<Pair<Int, Int>>   // (yazili indeksi [listede], kayıt indeksi)
+        val yer: YerSonucu
+        val bo = girdi.baslangicOlcusu
+        if (bo != null) {
+            val ilk = yazili.indexOfFirst { it.olcu >= bo }.takeIf { it >= 0 } ?: return bos("başlangıç ölçüsü notada yok")
+            val alt = yazili.subList(ilk, yazili.size)
+            val s = SembolikHizalama.bul(kayitSw, swYazili(alt))
+            capalar = if (s.yer is YerSonucu.Bulundu) s.eslesmeler.map { (ilk + it.yazili) to it.kayit } else listOf(ilk to 0)
+            yer = YerSonucu.Bulundu(bo, bo, R[capalar.first().second].bas) // olcuSon aşağıda düzeltilir
+        } else {
+            val s = SembolikHizalama.bul(kayitSw, swYazili(yazili))
+            tani?.apply { put("mutlak", if (s.ikinciPuan == 0.0 && s.yer is YerSonucu.Bulundu) 1.0 else 0.0); put("z", s.z); put("kapsama", s.kapsama); put("puan", s.puan); put("ikinci", s.ikinciPuan); put("r", R.size.toDouble()) }
+            if (s.yer !is YerSonucu.Bulundu) return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, s.yer, emptyList(), emptyList(), null)
+            capalar = s.eslesmeler.map { it.yazili to it.kayit }
+            yer = s.yer
+        }
+
+        // ---------- 2. zaman bükmesi + bölge
+        ilerleme("hizala", 0.55)
+        var bukme = Bukme.kur(capalar.map { yazili[it.first].basSn to R[it.second].bas }, ortancaTempo(yazili, R))
+        val bolge = yazili.indices.filter { j ->
+            val y = yazili[j]; val b = bukme.kayit(y.basSn); val s = bukme.kayit(y.basSn + y.sureSn)
+            b >= -0.25 && s <= L + 0.25
+        }
+        if (bolge.isEmpty()) return bos("kayıt esere güvenle oturmadı")
+        val W0 = bolge.map { yazili[it] }
+        val ton0 = TonKestirimi.ortanca(capalar.mapNotNull { (j, i) -> R[i].midi.takeIf { !it.isNaN() }?.let { (it - yazili[j].midi) * 100 } })
+        val esle0 = dp(W0, R, bukme, ton0)
+        // bölge kenarı: baştaki ve sondaki eşleşmeyen yazılı notalar kayda düşmüyor (bükmenin dış kestirimi taşar);
+        // bunlar eksik nota sayılmaz, bölgeden çıkar
+        val j0 = esle0.keys.minOrNull() ?: return bos("kayıt esere güvenle oturmadı")
+        val j1 = esle0.keys.max()
+        val W = W0.subList(j0, j1 + 1)
+        val esle = esle0.mapKeys { it.key - j0 }
+
+        // eşleşmelerle (perdesi yakın olanlar) bükme yenilenir
+        val iyi = W.indices.mapNotNull { j -> esle[j]?.let { i -> if (!R[i].midi.isNaN() && abs((R[i].midi - W[j].midi) * 100 - ton0) < 100) W[j].basSn to R[i].bas else null } }
+        if (iyi.size >= 2) bukme = Bukme.kur(iyi, bukme.tempo)
+
+        // ---------- 3. nota başına ölçüm (hedefe bakmadan)
+        ilerleme("degerlendir", 0.7)
+        val kullanilanR = HashSet<Int>().apply { esle.values.forEach { add(it) } }
+        class Olcum(val bas: Double?, val son: Double?, val midi: Double, val kapsanan: Boolean, var eksik: Boolean = false, var griNeden: GriNeden? = null)
+        val olcumler = ArrayList<Olcum>()
+        for (j in W.indices) {
+            val y = W[j]
+            val pb = bukme.kayit(y.basSn); val ps = bukme.kayit(y.basSn + y.sureSn)
+            val i = esle[j]
+            if (i != null) {
+                val r = R[i]
+                // bölütün sonu bir sonraki notanın başını geçmesin (birleşmiş tekrar)
+                val sonraki = esle[j + 1]?.let { R[it].bas } ?: Double.POSITIVE_INFINITY
+                val son = min(r.son, max(r.bas + 0.05, min(sonraki, ps + 0.3)))
+                val kisa = son - r.bas < KISA_SN
+                val m = kareOrtanca(c, r.bas, son, cekirdekPay(son - r.bas), if (kisa) ayar.kisaCekirdekEnAzKare else ayar.cekirdekEnAzKare)
+                olcumler += Olcum(r.bas, son, m, false, griNeden = if (m.isNaN()) (if (kisa) GriNeden.KISA_NOTA else GriNeden.OLCULEMEDI) else null)
+                continue
+            }
+            // eşleşmeyen yazılı nota: pencere bükmeden
+            val a = max(0.0, pb); val b = min(L, ps)
+            if (b - a < 0.05) { olcumler += Olcum(pb, ps, Double.NaN, false, griNeden = GriNeden.OLCULEMEDI); continue }
+            val pay = cekirdekPay(b - a)
+            val oran = sesliOran(c, a + pay, b - pay)
+            // penceredeki sesin sahibi: eşleşmemiş bir kayıt bölütü mü (bu notanın kendisi), komşu notanın bölütü mü
+            val ortusen = R.indices.filter { R[it].son > a + pay && R[it].bas < b - pay }
+            val sahipsiz = ortusen.filter { it !in kullanilanR }.maxByOrNull { min(R[it].son, b) - max(R[it].bas, a) }
+            when {
+                sahipsiz != null && !R[sahipsiz].midi.isNaN() -> {
+                    val r = R[sahipsiz]; kullanilanR += sahipsiz
+                    olcumler += Olcum(r.bas, r.son, kareOrtanca(c, r.bas, r.son, cekirdekPay(r.sure)), false)
+                }
+                oran < ayar.eksikSesliOran && ps - pb < KISA_SN -> olcumler += Olcum(pb, ps, Double.NaN, false, griNeden = GriNeden.KISA_NOTA)
+                oran < ayar.eksikSesliOran -> olcumler += Olcum(pb, ps, Double.NaN, false, eksik = true)
+                else -> {
+                    // ses komşunun bölütünden: perdesi bu notaya yakınsa kapsanan (bağ / birleşmiş tekrar), değilse söylenmedi
+                    val m = kareOrtanca(c, a, b, pay)
+                    val komsu = ortusen.firstOrNull { it in kullanilanR }
+                    val yakin = !m.isNaN() && abs((m - y.midi) * 100 - ton0) < 100
+                    if (yakin) olcumler += Olcum(pb, ps, m, true)
+                    else if (komsu != null) olcumler += Olcum(pb, ps, Double.NaN, false, eksik = true)
+                    else olcumler += Olcum(pb, ps, m, true, griNeden = if (m.isNaN()) GriNeden.OLCULEMEDI else null)
+                }
+            }
+        }
+        // eksik notada komşuların en az biri sesli olmalı (bölüm hiç söylenmediyse hata değil, gri)
+        for (j in W.indices) if (olcumler[j].eksik) {
+            val komsuSesli = listOf(j - 1, j + 1).any { k -> k in W.indices && !olcumler[k].eksik && !olcumler[k].midi.isNaN() }
+            if (!komsuSesli) { olcumler[j].eksik = false; olcumler[j].griNeden = GriNeden.SESSIZ }
+        }
+
+        // ---------- 4. genel ton (bir-dışarıda)
+        val tonIdx = W.indices.filter { !olcumler[it].midi.isNaN() && olcumler[it].griNeden == null }
+        val tonT = DoubleArray(tonIdx.size) { k -> olcumler[tonIdx[k]].let { o -> ((o.bas ?: 0.0) + (o.son ?: 0.0)) / 2 } }
+        val tonD = DoubleArray(tonIdx.size) { k -> (olcumler[tonIdx[k]].midi - W[tonIdx[k]].midi) * 100 }
+        val ton = if (tonIdx.isEmpty()) null else TonKestirimi.kestir(tonT, tonD)
+        val tonLoo = HashMap<Int, Double>().apply { tonIdx.forEachIndexed { k, j -> put(j, if (ayar.mutlak || ton == null) 0.0 else ton.loo(k)) } }
+
+        // ---------- 5. ritim: iki komşudan beklenen başlangıç (yerel tempo, bir-dışarıda)
+        // aynı perdeli önceki notanın bölütüne bitişik (ara < 15 ms) ya da önceki eşleşmemişse başlangıç anı güvenilmez: ritim ölçülmez (R-3)
+        val baslar = W.indices.map { j ->
+            val i = esle[j]
+            if (i == null || olcumler[j].kapsanan) null
+            else if (AYNI_PERDE_RITIM_YOK && j > 0 && W[j - 1].midi == W[j].midi && esle[j - 1]?.let { p -> R[i].bas - R[p].son < 0.015 } != false) null
+            else olcumler[j].bas
+        }
+        fun yerelTempo(j: Int): Double {
+            val ornek = ArrayList<Double>()
+            var onceki: Int? = null
+            for (k in max(0, j - 6)..min(W.size - 1, j + 6)) {
+                if (k == j || baslar[k] == null) continue
+                onceki?.let { p -> val dw = W[k].basSn - W[p].basSn; if (dw > 1e-3) ornek += (baslar[k]!! - baslar[p]!!) / dw }
+                onceki = k
+            }
+            return if (ornek.isEmpty()) bukme.tempo else TonKestirimi.ortanca(ornek)
+        }
+        fun ritimMs(j: Int): Double? {
+            val b = baslar[j] ?: return null
+            if (j == 0 || j == W.size - 1) return null
+            val p = baslar[j - 1] ?: return null
+            val n = baslar[j + 1] ?: return null
+            val tp = yerelTempo(j)
+            val d1 = b - (p + (W[j].basSn - W[j - 1].basSn) * tp)
+            val d2 = b - (n - (W[j + 1].basSn - W[j].basSn) * tp)
+            return if (sign(d1) == sign(d2)) sign(d1) * min(abs(d1), abs(d2)) * 1000 else 0.0
+        }
+
+        // ---------- 6. sınıflama
+        ilerleme("siniflandir", 0.85)
+        class Karar(val tur: HataTuru?, val yon: Int, val cent: Double?, val ms: Double?)
+        val notalar = ArrayList<KontrolNotasi>(); val kararlar = ArrayList<Karar?>()
+        for (j in W.indices) {
+            val y = W[j]; val o = olcumler[j]
+            if (o.eksik) {
+                notalar += KontrolNotasi(y.indeks, y.olcu, y.midi, o.bas, o.son, NotaDurumu.HATALI)
+                kararlar += Karar(HataTuru.EKSIK_NOTA, 0, null, null); continue
+            }
+            if (o.midi.isNaN() || o.griNeden != null) {
+                notalar += KontrolNotasi(y.indeks, y.olcu, y.midi, o.bas, o.son, NotaDurumu.DEGERLENDIRILEMEDI, griNeden = o.griNeden ?: GriNeden.OLCULEMEDI)
+                kararlar += null; continue
+            }
+            val s = (o.midi - y.midi) * 100 - (tonLoo[j] ?: 0.0)
+            val zms = if (o.kapsanan) null else ritimMs(j)
+            val k = (s / 1200).roundToInt()
+            val karar = when {
+                k != 0 && abs(s - 1200 * k) < ayar.oktavPayCent -> Karar(HataTuru.OKTAV, sign(s).toInt(), s, null)
+                abs(s) >= ayar.perdeEsikCent -> Karar(HataTuru.PERDE, sign(s).toInt(), s, null)
+                zms != null && abs(zms) >= ayar.ritimEsikMs -> Karar(if (zms < 0) HataTuru.ERKEN else HataTuru.GEC, sign(zms).toInt(), null, zms)
+                else -> null
+            }
+            notalar += KontrolNotasi(y.indeks, y.olcu, y.midi, o.bas, o.son, if (karar == null) NotaDurumu.DOGRU else NotaDurumu.HATALI, s, zms)
+            kararlar += karar
+        }
+
+        // ---------- 7. hatalar: ardışık aynı tür + yön birleşir; fazladan notalar kayıt bölütlerinden
+        val hatalar = ArrayList<KontrolHatasi>()
+        var j = 0
+        while (j < W.size) {
+            val k = kararlar[j]
+            if (k?.tur == null) { j++; continue }
+            var e = j
+            while (e + 1 < W.size && kararlar[e + 1]?.let { it.tur == k.tur && it.yon == k.yon } == true) e++
+            val grup = (j..e)
+            val c1 = grup.mapNotNull { kararlar[it]?.cent }; val m1 = grup.mapNotNull { kararlar[it]?.ms }
+            hatalar += KontrolHatasi(k.tur, W[j].olcu, W[e].olcu, grup.map { W[it].indeks }, k.yon,
+                c1.takeIf { it.isNotEmpty() }?.average(), m1.takeIf { it.isNotEmpty() }?.average(),
+                notalar[j].kayitBasSn ?: 0.0, notalar[e].kayitSonSn ?: notalar[j].kayitBasSn ?: 0.0)
+            j = e + 1
+        }
+        val bolgeBas = notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: 0.0
+        val bolgeSon = notalar.lastOrNull()?.kayitSonSn ?: L
+        for ((ri, r) in R.withIndex()) {
+            if (ri in kullanilanR || r.midi.isNaN() || r.sure < ayar.fazlaEnAzSn || r.bas < bolgeBas || r.son > bolgeSon + 0.2) continue
+            // içinde bulunduğu ya da önceki yazılı nota ve sonraki nota
+            val onceki = W.indices.lastOrNull { (notalar[it].kayitBasSn ?: Double.MAX_VALUE) <= r.bas } ?: continue
+            val komsular = listOfNotNull(onceki, (onceki + 1).takeIf { it < W.size })
+            val tonR = ton?.deger((r.bas + r.son) / 2)?.takeIf { !ayar.mutlak } ?: 0.0
+            val uzak = komsular.all { abs((r.midi - W[it].midi) * 100 - tonR) >= ayar.fazlaUzakCent }
+            if (!uzak) continue
+            hatalar += KontrolHatasi(HataTuru.FAZLA_NOTA, W[onceki].olcu, W[onceki].olcu, listOf(W[onceki].indeks), 0, kayitBasSn = r.bas, kayitSonSn = r.son)
+        }
+        hatalar.sortBy { it.kayitBasSn }
+        if (tani != null) {
+            tani["q"] = W.indices.count { j -> esle[j]?.let { i -> !R[i].midi.isNaN() && abs((R[i].midi - W[j].midi) * 100 - ton0) < 100 } == true }.toDouble() / W.size
+            val bolgeR = R.indices.filter { R[it].bas >= bolgeBas && R[it].son <= bolgeSon + 0.2 }
+            tani["u"] = if (bolgeR.isEmpty()) 0.0 else bolgeR.count { it !in kullanilanR && R[it].sure >= ayar.fazlaEnAzSn }.toDouble() / bolgeR.size
+        }
+
+        // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
+        val eslikVar = !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik
+        if (eslikVar) {
+            for (k in notalar.indices) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)
+            hatalar.clear()
+        }
+        tani?.put("eslikPuani", c.eslikPuani)
+        val yerSon = when (yer) {
+            // yer, SW'nin yerel eşleşme aralığı değil bölgenin tamamı (bükmeyle kayda düşen yazılı notalar)
+            // ölçü aralığı yalnız kayda tamamı düşen notalardan (kenarda yarım kalan nota aralığı uzatmaz)
+            is YerSonucu.Bulundu -> {
+                val tam = W.indices.filter { bukme.kayit(W[it].basSn) >= -0.1 && bukme.kayit(W[it].basSn + W[it].sureSn) <= L + 0.1 }
+                    .ifEmpty { W.indices.toList() }
+                YerSonucu.Bulundu(W[tam.first()].olcu, W[tam.last()].olcu, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
+            }
+            else -> yer
+        }
+        ilerleme("bitti", 1.0)
+        return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, yerSon, notalar, hatalar,
+            ton?.let { GenelTon(it.tam[0], it.tam[1] * 60) }, eslikNedeniyleGuvenilmez = eslikVar)
+    }
+
+    private fun cekirdekPay(sure: Double) = min(ayar.gecisEnCokSn, sure * ayar.gecisOrani)
+
+    /** [a+pay, b−pay] içindeki sesli karelerin ortanca MIDI'si; < [Ayar.cekirdekEnAzKare] kare → NaN. */
+    private fun kareOrtanca(c: Cikarim, a: Double, b: Double, pay: Double, enAz: Int = ayar.cekirdekEnAzKare): Double {
+        val x = ArrayList<Double>()
+        val lo = a + pay; val hi = b - pay
+        if (hi <= lo) return Double.NaN
+        var i = ilkKare(c, lo)
+        while (i < c.kareSn.size && c.kareSn[i] < hi) { val m = c.kareMidi[i]; if (!m.isNaN()) x += m; i++ }
+        return if (x.size < enAz) Double.NaN else TonKestirimi.ortanca(x)
+    }
+
+    private fun sesliOran(c: Cikarim, a: Double, b: Double): Double {
+        if (b <= a) return 0.0
+        var n = 0; var s = 0
+        var i = ilkKare(c, a)
+        while (i < c.kareSn.size && c.kareSn[i] < b) { n++; if (!c.kareMidi[i].isNaN()) s++; i++ }
+        return if (n == 0) 0.0 else s.toDouble() / n
+    }
+
+    private fun ilkKare(c: Cikarim, t: Double): Int {
+        var lo = 0; var hi = c.kareSn.size
+        while (lo < hi) { val m = (lo + hi) / 2; if (c.kareSn[m] < t) lo = m + 1 else hi = m }
+        return lo
+    }
+
+    /** Yazılı sn → kayıt sn, çapalar arasında parça parça doğrusal, dışında [tempo] eğimiyle. */
+    private class Bukme(val w: DoubleArray, val r: DoubleArray, val tempo: Double) {
+        fun kayit(t: Double): Double {
+            if (w.isEmpty()) return t * tempo
+            if (t <= w[0]) return r[0] + (t - w[0]) * tempo
+            if (t >= w[w.size - 1]) return r[r.size - 1] + (t - w[w.size - 1]) * tempo
+            var lo = 0; var hi = w.size - 1
+            while (hi - lo > 1) { val m = (lo + hi) / 2; if (w[m] <= t) lo = m else hi = m }
+            val f = (t - w[lo]) / (w[hi] - w[lo])
+            return r[lo] + f * (r[hi] - r[lo])
+        }
+
+        companion object {
+            /** Çapalar (yazılı sn, kayıt sn): tekdüze olmayanlar ve yerel aykırılar (kayan ortancadan > 0,3 sn) atılır. */
+            fun kur(ham: List<Pair<Double, Double>>, tempo0: Double): Bukme {
+                val s = ham.sortedBy { it.first }
+                val tek = ArrayList<Pair<Double, Double>>()
+                for (p in s) if (tek.isEmpty() || (p.first > tek.last().first + 1e-6 && p.second > tek.last().second + 1e-3)) tek += p
+                val egimler = (1 until tek.size).map { (tek[it].second - tek[it - 1].second) / (tek[it].first - tek[it - 1].first) }
+                val tempo = if (egimler.isEmpty()) tempo0 else TonKestirimi.ortanca(egimler).coerceIn(0.2, 5.0)
+                val e = tek.map { it.second - tempo * it.first }
+                val temiz = tek.filterIndexed { k, _ ->
+                    val kom = e.subList(max(0, k - 3), min(e.size, k + 4))
+                    abs(e[k] - TonKestirimi.ortanca(kom)) <= 0.3
+                }.ifEmpty { tek }
+                return Bukme(DoubleArray(temiz.size) { temiz[it].first }, DoubleArray(temiz.size) { temiz[it].second }, tempo)
+            }
+        }
+    }
+
+    private fun ortancaTempo(y: List<YNota>, r: List<RNota>): Double {
+        val a = TonKestirimi.ortanca(r.map { it.sure }); val b = TonKestirimi.ortanca(y.map { it.sureSn }.filter { it > 0 })
+        return if (a > 0 && b > 0) (a / b).coerceIn(0.2, 5.0) else 1.0
+    }
+
+    /**
+     * Yazılı (bölge) ↔ kayıt notaları tek yönlü hizalama. Eşleşme maliyeti: perde farkı (oktav eşdeğeri biraz pahalı; tavan
+     * 2,5) + başlangıç farkı (beklenen sürenin %35'i ölçekli; tavan 3). Atlama: yazılı 2,0 (eksik), kayıt 0,4 + kısa
+     * bölütte ucuz (parça, geçiş). Dönüş: yazılı indeks → kayıt indeksi.
+     */
+    private fun dp(W: List<YNota>, R: List<RNota>, bk: Bukme, ton0: Double): Map<Int, Int> {
+        val n = W.size; val m = R.size
+        val atlaW = 2.0
+        val atlaR0 = DoubleArray(m) { 0.4 + 1.2 * min(1.0, R[it].sure / 0.4) }
+        val pb = DoubleArray(n) { bk.kayit(W[it].basSn) }
+        val pe = DoubleArray(n) { bk.kayit(W[it].basSn + W[it].sureSn) }
+        val olcek = DoubleArray(n) { max(0.12, 0.35 * (pe[it] - pb[it])) }
+        fun rMidi(i: Int) = if (R[i].midi.isNaN()) R[i].tamMidi.toDouble() else R[i].midi
+        /** j yazılı notası eşlendikten sonra i bölütünü atlamak: j'nin penceresinde ve perdesinde ise (bölünmüş uzun nota) ucuz. */
+        fun atlaR(j: Int, i: Int): Double {
+            if (j >= 0 && R[i].bas >= pb[j] - 0.1 && R[i].bas <= pe[j] + 0.15 && abs((rMidi(i) - W[j].midi) * 100 - ton0) < 100) return 0.1
+            return atlaR0[i]
+        }
+        fun es(j: Int, i: Int): Double {
+            val r = R[i]
+            val mm = if (r.midi.isNaN()) r.tamMidi.toDouble() else r.midi
+            val d = abs((mm - W[j].midi) * 100 - ton0)
+            val pc = min(min(d, abs(d - 1200) + 50.0) / 100.0, 2.5)
+            val tc = min(abs(r.bas - pb[j]) / olcek[j], 8.0)
+            return pc + tc
+        }
+        val D = Array(n + 1) { DoubleArray(m + 1) }
+        val iz = Array(n + 1) { ByteArray(m + 1) }
+        for (i in 1..m) { D[0][i] = D[0][i - 1] + atlaR0[i - 1]; iz[0][i] = 2 }
+        for (j in 1..n) { D[j][0] = D[j - 1][0] + atlaW; iz[j][0] = 1 }
+        for (j in 1..n) for (i in 1..m) {
+            val a = D[j - 1][i - 1] + es(j - 1, i - 1)
+            val b = D[j - 1][i] + atlaW
+            val c = D[j][i - 1] + atlaR(j - 1, i - 1)
+            if (a <= b && a <= c) { D[j][i] = a; iz[j][i] = 0 } else if (b <= c) { D[j][i] = b; iz[j][i] = 1 } else { D[j][i] = c; iz[j][i] = 2 }
+        }
+        val out = HashMap<Int, Int>()
+        var j = n; var i = m
+        while (j > 0 || i > 0) {
+            when (iz[j][i].toInt()) {
+                0 -> { out[j - 1] = i - 1; j--; i-- }
+                1 -> j--
+                else -> i--
+            }
+        }
+        return out
+    }
+
+    companion object {
+        const val KISA_SN = 0.15
+        /** Geliştirme bayrağı: aynı perdeli bitişik notada ritim ölçme (dev'de kapalı/açık karşılaştırıldı). */
+        var AYNI_PERDE_RITIM_YOK = false
+
+        /** Partinin yazılı notaları çalınma sırasına açılmış ([formaGoreAc] zamanları), indeks yazılı sıradır. */
+        fun yaziliNotalar(eser: Score, parti: String): List<YNota> {
+            val hat = eser.lines.firstOrNull { it.name == parti } ?: eser.lines.firstOrNull { it.partName == parti }
+                ?: eser.lines.firstOrNull { !it.accompaniment } ?: return emptyList()
+            val acik = eser.formaGoreAc()
+            val f = eser.form
+            val sira = if (f == null || f.bos) (1..eser.measures.size).toList() else f.ac(eser.measures.size, f.donusteTekrar ?: false)
+            val olcudeki = hat.notes.withIndex().groupBy { it.value.measureIndex }
+            val out = ArrayList<YNota>()
+            for ((k, mi) in sira.withIndex()) {
+                val kayma = (acik.measures.getOrNull(k)?.startSec ?: continue) - eser.measures[mi - 1].startSec
+                for ((idx, n) in olcudeki[mi].orEmpty()) out += YNota(idx, k + 1, n.midi, n.startSec + kayma, n.durationSec)
+            }
+            return out.sortedBy { it.basSn }
+        }
+    }
+}

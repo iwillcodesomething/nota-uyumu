@@ -245,6 +245,19 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
   (K-051). `dogruOrani` değerlendirilenler içinde; `degerlendirilemeyenOrani` ayrı.
 - Değişiklik yalnız geriye uyumlu (alan ekleme); kırıcı değişiklikte `SURUM` artar ve okuyucu eski sürümü de okur.
 
+### v5 Kontrol motoru (F2, 04.12.2026; ön-kayıt `docs/olcumler/v5-f2-onkayit.md`)
+
+- `kontrol/SembolikKontrolMotoru.kt`: gerçek `KontrolMotoru` (S2 yolu). `Cikarim` (X4 A çıkarımı: 16 ms kare perdesi +
+  bölütler + eşlik puanı) → yer (`SembolikHizalama.bul`; aralık SW, bulamazsa mutlak perde SW, z ≥ 2,0; başlangıç ölçüsü
+  verildiyse atlanır) → parça parça doğrusal bükme → DP nota hizalaması → kararlı çekirdek perdesi → `TonKestirimi` →
+  sınıflama (OKTAV > PERDE ≥ 30 c > ERKEN/GEC ≥ 100 ms; EKSIK, FAZLA ≥ 150 ms ve ≥ 150 c) → ardışık aynı tür+yön birleşir.
+  Belirsiz → `DEGERLENDIRILEMEDI` + `GriNeden` (R-3). `Ayar` eşikleri dev'de seçildi (ön-kayıt Ek 1).
+- `kontrol/TonKestirimi.kt`: Huber (δ 25 c) doğrusal ton, bir-dışarıda; eğim ancak ≥ 20 sn ve ≥ 8 notada.
+- `kontrol/EslikAlgisi.kt`: f0 harmonikleri dışı belirgin tonal tepe payı; ≥ 0,14 → `eslikNedeniyleGuvenilmez`, notalar gri.
+- Varsayımlar: `KontrolNotasi.olcu` çalınma ölçüsü (tekrarlı formda açılmış); `GenelTon.kaymaCent` kayıt başında (t = 0);
+  eşlik işaretinde yer ve ton bilgi olarak kalır. Ölçüm: `KontrolKulliyatTest` + `NotaDegerlendirme` (jvmTest; çıkarım
+  önbelleği `core/build/kontrol-onbellek`, yalnız hız).
+
 ### v5 Kontrol (taslak; F0, 04.12.2026 — ürün kodu yok, K-049)
 
 Araştırma ve gerekçeler: `docs/arastirma/v5-F0-KONTROL.md`. Aşağıdaki ekran ayrıntıları **varsayım**dır (GOREV-v5 §F:

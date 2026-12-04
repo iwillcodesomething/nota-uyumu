@@ -44,6 +44,9 @@ object SembolikHizalama {
     var NULL_SAYISI = 30
     /** z tek başına yetmedi: ilgisiz ama aynı üsluptaki melodide z eşiğe dayanıyordu (JS'te geçti, JVM'de geçmedi). */
     var KAPSAMA_ESIK = 0.6
+    /** Aralık yolu bulamazsa mutlak perde yolu (ön-kayıt ek 1); eşiği dev'de, ilgisiz kayıtta yanlış yer 0 şartıyla. */
+    var MUTLAK = true
+    var Z_ESIK_MUTLAK = 2.0
 
     private fun aralik(a: Double, b: Double) = b - a
 
@@ -93,6 +96,62 @@ object SembolikHizalama {
         return Tablo(en, ei, ej, yol.reversed())
     }
 
+    /**
+     * v5 F2 (ön-kayıt ek 1): aralık yolu bulamadığında MUTLAK perde yolu. Korist yazılı tonda söyler (genel ton ±100 c);
+     * kısa kayıtta (6–15 nota) aralık dizisi az bilgi taşır, mutlak perde iki katı kanıt verir. Kaydırma T ∈ {−1, 0, +1}
+     * yarım ses (genel ton yarım sese yakınsa); null: kaydın perdeleri ve süreleri ayrı ayrı karıştırılır, null da aynı T
+     * taramasıyla (adil). Karar: z ≥ [Z_ESIK_MUTLAK] ve kapsama ≥ [KAPSAMA_ESIK].
+     */
+    private fun mutlak(kayit: List<KayitNotasi>, yazili: List<YaziliNota>, t: Double, r: Random): Sonuc? {
+        fun enIyi(k: List<KayitNotasi>) = (-1..1).map { swMutlak(k, yazili, t, it) }.maxByOrNull { it.puan }!!
+        val en = enIyi(kayit)
+        val perdeler = kayit.map { it.midi }; val sureler = kayit.map { it.sureSn }
+        val nul = DoubleArray(NULL_SAYISI) {
+            val p = perdeler.shuffled(r); val d = sureler.shuffled(r)
+            enIyi(List(kayit.size) { i -> KayitNotasi(p[i], 0.0, d[i]) }).puan
+        }
+        val ort = nul.average()
+        val ss = sqrt(nul.sumOf { (it - ort) * (it - ort) } / max(1, nul.size - 1)).coerceAtLeast(1e-6)
+        val z = (en.puan - ort) / ss
+        val kapsama = if (en.yol.size < 2) 0.0 else (en.yol.last().kayit - en.yol.first().kayit).toDouble() / (kayit.size - 1)
+        if (z < Z_ESIK_MUTLAK || kapsama < KAPSAMA_ESIK || en.yol.size < 4) return null
+        val ilk = en.yol.first(); val son = en.yol.last()
+        return Sonuc(YerSonucu.Bulundu(yazili[ilk.yazili].olcu, yazili[son.yazili].olcu, kayit[ilk.kayit].basSn), en.yol, en.puan, z,
+            kapsama = kapsama, ikinciPuan = 0.0)
+    }
+
+    /** Nota düzeyinde (aralık değil) Smith–Waterman; benzerlik |round(kayıt) − T − yazılı| ve süre oranı. */
+    private fun swMutlak(k: List<KayitNotasi>, y: List<YaziliNota>, tempoOrani: Double, T: Int): Tablo {
+        val n = k.size; val m = y.size
+        val h = Array(n + 1) { DoubleArray(m + 1) }
+        val iz = Array(n + 1) { ByteArray(m + 1) }
+        var en = 0.0; var ei = 0; var ej = 0
+        for (i in 1..n) for (j in 1..m) {
+            val f = abs(round(k[i - 1].midi) - T - y[j - 1].midi)
+            val p = when { f < 0.5 -> ESLESME; f < 1.5 -> YAKIN; else -> UYUSMAZ }
+            val kS = k[i - 1].sureSn; val yS = y[j - 1].sureVurus * tempoOrani
+            val sp = if (kS > 0 && yS > 0) -SURE_AGIRLIK * min(1.0, abs(ln(kS / yS)) / ln(2.0)) else 0.0
+            val c = h[i - 1][j - 1] + p + sp
+            val u = h[i - 1][j] + BOSLUK
+            val l = h[i][j - 1] + BOSLUK
+            val v = max(0.0, max(c, max(u, l)))
+            h[i][j] = v
+            iz[i][j] = when (v) { 0.0 -> 0; c -> 1; u -> 2; else -> 3 }
+            if (v > en) { en = v; ei = i; ej = j }
+        }
+        val yol = ArrayList<Eslesme>()
+        var i = ei; var j = ej
+        while (i > 0 && j > 0 && h[i][j] > 0) {
+            when (iz[i][j].toInt()) {
+                1 -> { yol.add(Eslesme(i - 1, j - 1)); i--; j-- }
+                2 -> i--
+                3 -> j--
+                else -> break
+            }
+        }
+        return Tablo(en, ei, ej, yol.reversed())
+    }
+
     /** Kaydın yaklaşık tempo oranı (sn / vuruş): kayıt nota sürelerinin ortancası / yazılı süre ortancası. */
     private fun tempo(k: List<KayitNotasi>, y: List<YaziliNota>): Double {
         val a = k.map { it.sureSn }.sorted(); val b = y.map { it.sureVurus }.filter { it > 0 }.sorted()
@@ -120,11 +179,13 @@ object SembolikHizalama {
         val kullanilan = en.yol.map { it.yazili }.toSet()
         val ikinci = sw(kayit, yazili, t, kullanilan).puan
         val kapsama = if (en.yol.size < 2) 0.0 else (en.yol.last().kayit - en.yol.first().kayit).toDouble() / (kayit.size - 1)
-        if (z < Z_ESIK || kapsama < KAPSAMA_ESIK || en.yol.size < 4)
-            return Sonuc(YerSonucu.Bulunamadi("kayıt esere güvenle oturmadı"), emptyList(), en.puan, z, ikinci, kapsama)
+        if (z < Z_ESIK || kapsama < KAPSAMA_ESIK || en.yol.size < 4) {
+            if (MUTLAK) mutlak(kayit, yazili, t, Random(tohum + 1))?.let { return it }
+            return Sonuc(YerSonucu.Bulunamadi("kayıt esere güvenle oturmadı"), emptyList(), en.puan, z, kapsama = kapsama, ikinciPuan = ikinci)
+        }
         val ilk = en.yol.first(); val son = en.yol.last()
         val yer = YerSonucu.Bulundu(yazili[ilk.yazili].olcu, yazili[son.yazili].olcu, kayit[ilk.kayit].basSn)
-        return Sonuc(yer, en.yol, en.puan, z, ikinci, kapsama)
+        return Sonuc(yer, en.yol, en.puan, z, kapsama = kapsama, ikinciPuan = ikinci)
     }
 }
 

@@ -21,10 +21,10 @@ import kotlin.math.abs
  *   KONTROL_KULLIYAT_SINIR ilk N örnek
  *   KULLIYAT_IS            iş parçacığı sayısı (KulliyatVeri.isSayisi)
  * Çıktı: <kök>/sonuc/<küme>/kontrol.json. Her satırda n, oranlar ve `degerlendirilemedi_orani` bulunur (kural 3: o oranı
- * yükselterek gelen iyileşme sayılmaz). Henüz ölçülmeyen alanlar (hata türü, haksız ceza, ton, ms/cent doğruluğu) null'dır;
- * F2 çekirdek motoru bağlanınca [motor] değişir, alanlar dolar.
+ * yükselterek gelen iyileşme sayılmaz).
  *
- * Şimdiki motor [YerBulmaMotoru]: yalnız yer bulma = [SestenNotaCikarma] (X4 A) + [SembolikHizalama] (H3). Notalar boş döner.
+ * Motor F2'den beri [SembolikKontrolMotoru] (çıkarım `build/kontrol-onbellek`'te önbellekli; sonuç aynı, yalnız hız).
+ * `KONTROL_MOTOR=yer` F1'in yalnız yer bulan [YerBulmaMotoru]'nu koşturur. Nota düzeyi ölçütler [NotaDegerlendirme]'de.
  *
  * Yer doğruluğu: bulunan [olcuBas, olcuSon] gerçek aralıkla çalınma ölçüsünde ya da (tekrarlı/formlu eserde aynı müzik) yazılı
  * ölçüde ±1 ölçü içinde ise DOĞRU; başka yer YANLIŞ; bulunamadi "bulamadim". İlgisiz kayıtta beklenen bulamadim
@@ -47,9 +47,21 @@ class KontrolKulliyatTest {
         }
     }
 
-    private val motor: KontrolMotoru = YerBulmaMotoru()
+    /** F2 gerçek motoru; KONTROL_MOTOR=yer ise F1'in yalnız yer bulan motoru. */
+    private val gercek = SembolikKontrolMotoru(ayarOrtamdan())
+    private val motor: KontrolMotoru = if (System.getenv("KONTROL_MOTOR") == "yer") YerBulmaMotoru() else gercek
 
-    private class Sonuc(val dogruluk: Map<String, Any?>, val yer: YerSonucu, val sn: Double, val cikanNota: Int)
+    /** Ortamdan ayar (yalnız geliştirme; ürün varsayılanı [SembolikKontrolMotoru.Ayar]). */
+    private fun ayarOrtamdan(): SembolikKontrolMotoru.Ayar {
+        var a = SembolikKontrolMotoru.Ayar()
+        System.getenv("KONTROL_PERDE_ESIK")?.toDoubleOrNull()?.let { a = a.copy(perdeEsikCent = it) }
+        System.getenv("KONTROL_RITIM_ESIK")?.toDoubleOrNull()?.let { a = a.copy(ritimEsikMs = it) }
+        System.getenv("KONTROL_ESLIK_ESIK")?.toDoubleOrNull()?.let { a = a.copy(eslikEsik = it) }
+        System.getenv("KONTROL_Z_MUTLAK")?.toDoubleOrNull()?.let { SembolikHizalama.Z_ESIK_MUTLAK = it }
+        return a
+    }
+
+    private class Sonuc(val dogruluk: Map<String, Any?>, val yer: YerSonucu, val sn: Double, val cikanNota: Int, val kontrol: KontrolSonucu)
 
     @Suppress("UNCHECKED_CAST")
     private fun Map<String, Any?>.m(k: String) = this[k] as Map<String, Any?>?
@@ -103,8 +115,13 @@ class KontrolKulliyatTest {
             val ses = KulliyatVeri.wav(File(dir, "kayit.wav"))
             val t0 = System.nanoTime()
             val ilerleme: (String, Double) -> Unit = { _, _ -> }
-            val s = motor.kontrolEt(KontrolGirdisi(ses, (d["sr"] as Number).toInt(), eser(d["eser"] as String), d["eser"] as String, d["parti"] as String), ilerleme)
-            Sonuc(d, s.yer, (System.nanoTime() - t0) / 1e9, s.notalar.size)
+            val girdi = KontrolGirdisi(ses, (d["sr"] as Number).toInt(), eser(d["eser"] as String), d["eser"] as String, d["parti"] as String)
+            val tani = HashMap<String, Double>()
+            val s = if (motor === gercek) gercek.degerlendir(girdi, CikarimOnbellek.al(File(dir, "kayit.wav"), kume, dir.name) { Cikarim.sesten(ses, girdi.ornekleme) }
+                .let { c -> Cikarim(c.kareSn, c.kareMidi, c.notalar, EslikAlgisi.puan(ses, girdi.ornekleme, c.kareSn, c.kareMidi)) }, ilerleme, tani)
+            else motor.kontrolEt(girdi, ilerleme)
+            System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.json").writeText(s.json()); File(it, "${dir.name}.tani.json").writeText(Json.write(tani)) }
+            Sonuc(d, s.yer, (System.nanoTime() - t0) / 1e9, s.notalar.size, s)
         }) { dir, s -> sonuclar += dir to s }
 
         // ---------- yer bulma
@@ -133,20 +150,11 @@ class KontrolKulliyatTest {
                 "analiz_sn" to s.sn)
         }
 
-        // ---------- hata türü / haksız ceza / ton iskeleti (F2 motoru bağlanınca dolar); gerçek sayılar külliyattan
-        val turGercek = HashMap<String, Int>()
-        val kosulNota = HashMap<String, Int>()
-        for ((_, s) in sonuclar) {
-            for (n in s.dogruluk.l("notalar")) {
-                @Suppress("UNCHECKED_CAST") val nm = n as Map<String, Any?>
-                nm.m("hata")?.let { h -> turGercek.merge(h["tur"] as String, 1, Int::plus) }
-                if (nm["hata"] == null && nm["etkilenen"] == false) kosulNota.merge(s.dogruluk["kosul"] as String, 1, Int::plus)
-            }
-        }
-        val bos = { n: Int? -> mapOf("n_gercek" to n, "yakalama_orani" to null, "tur_dogrulugu" to null, "olcu_dogrulugu" to null,
-            "degerlendirilemedi_orani" to null, "durum" to "olculmedi (F2 motoru yok)") }
+        // ---------- nota düzeyi: hata yakalama, haksız ceza, ton, değerlendirilemedi (ön-kayıt docs/olcumler/v5-f2-onkayit.md §2)
+        val nd = NotaDegerlendirme(sonuclar.map { it.second.dogruluk to it.second.kontrol }, gercek.ayar)
         val sonucJson = mapOf(
-            "surum" to 1, "kume" to kume, "ornek_sayisi" to sonuclar.size, "motor" to motor.javaClass.simpleName,
+            "surum" to 2, "kume" to kume, "ornek_sayisi" to sonuclar.size, "motor" to motor.javaClass.simpleName,
+            "ayar" to mapOf("perde_esik_cent" to gercek.ayar.perdeEsikCent, "ritim_esik_ms" to gercek.ayar.ritimEsikMs),
             "yer_bulma" to mapOf(
                 "genel" to genel.json(false),
                 "kosula_gore" to kosulSay.toSortedMap().mapValues { it.value.json(false) },
@@ -154,18 +162,18 @@ class KontrolKulliyatTest {
                 "ilgisiz" to ilgisiz.json(true),
                 "hedef" to mapOf("dogru_yer_orani_en_az" to 0.98, "yanlis_yer" to "yok (bulamadim demeli)"),
             ),
-            "hata_yakalama" to com.notauyumu.core.kontrol.HataTuru.values().associate { it.name to bos(turGercek[it.name] ?: 0) },
-            "haksiz_ceza" to listOf("temiz", "gurultu", "eslik").associateWith { k ->
-                mapOf("n_nota" to (kosulNota[k] ?: 0), "haksiz_ceza_orani" to null, "degerlendirilemedi_orani" to null, "durum" to "olculmedi (F2 motoru yok)")
-            },
-            "ton" to mapOf("kayma_hatasi_cent_ortanca" to null, "notalar_toplu_kirmizi_orani" to null, "degerlendirilemedi_orani" to null,
-                "durum" to "olculmedi (F2 motoru yok)"),
+            "hata_yakalama" to nd.hataJson(),
+            "haksiz_ceza" to nd.haksizJson(),
+            "ton" to nd.tonJson(),
+            "sahte_fazla" to nd.sahteFazlaJson(),
+            "esik_taramasi" to nd.taramaJson(),
             "analiz_sn_ortalama" to if (sonuclar.isEmpty()) null else sonuclar.map { it.second.sn }.average(),
             "ayrinti" to ayrinti,
         )
         val d = File(kok, "sonuc/$kume").apply { mkdirs() }
         File(d, "kontrol.json").writeText(Json.write(sonucJson))
         println("KONTROL_KULLIYAT $kume: n=${sonuclar.size} yer(genel)=${genel.json(false)} ilgisiz=${ilgisiz.json(true)}")
+        nd.yazdir()
         for (a in ayrinti) println("  ${a["ornek"]} ${a["kosul"]}/${a["kapsam"]} ${a["sonuc"]} bulunan=${a["bulunan"]} gercek=${a["gercek"]}")
     }
 }
