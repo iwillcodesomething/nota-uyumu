@@ -142,9 +142,10 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Ekrem'den beklenen
 
-- Gerçek kayıtlar (tek satır): Kızılcıklar Oldu mu'nun Soprano, Alto ve Bas kayıtlarını; Bisiklet'in Soprano, Mezzo, Alto
-  ve Bas kayıtlarını; J'entends le moulin'in Soprano-Tenor, Alto-Bas ve piyanolu tam kaydını (toplam 10 ses) ve bu üç eserin
-  nota PDF'lerini yeniden yükle.
+- Gerçek kayıtlar ve 3 PDF 04.12 gündüz yeniden yüklendi (10 kayıt eski envanterle süre/örnekleme/kanalda birebir; ek:
+  Kızılcık Tenor, Bisiklet demo, Bisiklet2.mscz → `testdata-ozel/ses-ek/`). Doğru nota (`testdata-ozel/dogru/`) alt ajanla
+  yeniden yazıldı: Bisiklet ve J'entends vektör PDF'ten (`scripts/pdf_vektor_dogru.py`), Kızılcıklar gözle (B 19 son nota
+  basılı E#3, kuşkulu). **Varsayım:** J'entends'in adsız üst sesi "D" (eski tablodaki D 100). A1–A5 ölçümü kuyruk #45.
 - Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
 - Kararlar K-047 ile verildi (X2 devam, X4 A etiket, X4 B özgün atlama, Söyle puanı öncelik); şu an bekleyen karar yok.
