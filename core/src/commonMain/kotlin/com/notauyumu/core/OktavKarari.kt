@@ -1,6 +1,7 @@
 package com.notauyumu.core
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Görev 6 T1/T2: oktav kararını ikinci, bağımsız bir tahminciye (Basic Pitch nota olasılıkları) verir.
@@ -28,6 +29,15 @@ class OktavKarari(
     val sinirDenetimi: Boolean = true,
     /** Tanı: sınır denetimindeki nota, merkez sapması (cent), hedef ve komşu yarım sesteki Basic Pitch kanıtı. */
     private val sinirTani: ((Note, Double, Double, Double) -> Unit)? = null,
+    /**
+     * Görev 7 A2 (tur 2, varsayılan kapalı): kör oktav kararı ([korDuzelt]). Hedef notaya bakmaz: notanın penceresindeki
+     * ölçümler iki oktava bölünmüşse (ortanca kümesi ve en az [korEnAzKare] kare bir/iki oktav ötede) hangisinin
+     * gerçek olduğunu Basic Pitch'in bu iki perdedeki kanıtı söyler; öbür oktav [korOran] kat güçlüyse bütün kareler o
+     * oktava taşınır. [korEnAzKare] = 0: bölünme aranmaz, her notada ortancanın bir oktav altı ve üstü de sorulur.
+     */
+    val korOktav: Boolean = false,
+    val korOran: Double = 2.0,
+    val korEnAzKare: Int = KOR_EN_AZ_KARE,
 ) {
     /** [zaman] her karenin eser zamanı (sn); [olasilik] kare × 88 perde (MIDI 21–108). */
     class NotaKaniti(val zaman: DoubleArray, val olasilik: Array<FloatArray>)
@@ -70,8 +80,64 @@ class OktavKarari(
                 out[i] = s.copy(midi = s.midi!! - o)
             }
         }
+        if (korOktav) kor(out, sirali)
         if (sinirDenetimi) sinir(out, sirali)
         return out
+    }
+
+    /** Kör oktav kararında Basic Pitch'e bakılan ve kareleri taşınan nota sayısı (son [duzelt] ya da [korDuzelt]). */
+    var korBakilan = 0; private set
+    var korDuzeltilen = 0; private set
+
+    /** Yalnız kör oktav adımı (hedefli oktav düzeltmesi ve sınır denetimi olmadan); teşhis ve testler için. */
+    fun korDuzelt(ornekler: List<PitchSample>): List<PitchSample> {
+        val out = ornekler.toMutableList()
+        kor(out, ornekler.indices.sortedBy { ornekler[it].timeSec })
+        return out
+    }
+
+    /**
+     * Görev 7 A2 tur 2: kör oktav kararı. Ölçer (YIN alt harmoniği ya da hedefli kanıtın eksik temel frekansı) oktav
+     * kaymış sesi kısmen hedef perdede ölçebilir; puanlamanın ortancası o zaman hedefe düşer ve oktav hatası kaçar. Burada
+     * yazılı perde kullanılmaz: ikili küme ölçümlerin kendisinden (ortanca ve ondan bir/iki oktav ötedeki kareler), karar
+     * Basic Pitch'in o iki perdedeki (±1 yarım ses) ortalama olasılığından. Yalnız öbür küme hem ≥ [esik] hem ortanca
+     * kümesinin [korOran] katıysa kareler oraya taşınır; Basic Pitch ortanca kümesini doğruluyor ya da kararsızsa hiçbir
+     * şey değişmez (eski davranış: aykırı kareleri puanlama atar).
+     */
+    private fun kor(out: MutableList<PitchSample>, sirali: List<Int>) {
+        korBakilan = 0; korDuzeltilen = 0
+        for (n in parti.notes) {
+            val bas = n.startSec + minOf(0.2 * n.durationSec, 0.12); val son = n.endSec - 0.04
+            if (son <= bas) continue
+            val ic = sirali.filter { val s = out[it]; s.timeSec >= bas && s.timeSec < son && s.midi != null }
+            if (ic.size < 3) continue
+            val ortanca = ic.map { out[it].midi!! }.sorted()[ic.size / 2]
+            var enO = 0; var enSay = 0
+            for (o in OKTAVLAR) {
+                val say = ic.count { abs((out[it].midi!! - ortanca - o) * 100) <= YIN_KABUL_CENT }
+                if (say > enSay) { enSay = say; enO = o }
+            }
+            // Aday oktav: ölçümlerin kendisinin gösterdiği öbür küme; korEnAzKare = 0 ise küme yoksa bir oktav altı ve üstü
+            val adaylar = when {
+                enO != 0 && enSay >= maxOf(1, korEnAzKare) -> intArrayOf(enO)
+                korEnAzKare == 0 -> intArrayOf(-12, 12)
+                else -> continue
+            }
+            val k = kanit(n.startSec, n.endSec) ?: continue
+            korBakilan++
+            val a = ortanca.roundToInt()
+            val kA = yakin(k, a, bas, son) ?: 0.0
+            var secilen = 0; var kB = -1.0
+            for (o in adaylar) { val v = yakin(k, a + o, bas, son) ?: continue; if (v > kB) { kB = v; secilen = o } }
+            if (secilen == 0 || kB < esik || kB < korOran * kA) continue
+            korDuzeltilen++
+            val merkez = ortanca + secilen
+            for (i in ic) {
+                val s = out[i]
+                val o = KATLAMA.firstOrNull { abs((s.midi!! - merkez - it) * 100) <= YIN_KABUL_CENT } ?: continue
+                if (o != 0) out[i] = s.copy(midi = s.midi!! - o)
+            }
+        }
     }
 
     /** Sınır denetiminde güvenilmez sayılan nota sayısı. */
@@ -122,5 +188,11 @@ class OktavKarari(
         return if (n == 0) null else top / n
     }
 
-    private companion object { val OKTAVLAR = intArrayOf(-12, 12, -24, 24) }
+    companion object {
+        private val OKTAVLAR = intArrayOf(-12, 12, -24, 24)
+        private val KATLAMA = intArrayOf(0, -12, 12, -24, 24, -36, 36)
+
+        /** Kör oktav kararı için ortancadan bir/iki oktav ötede en az bu kadar kare olmalı (tek kare ölçer sıçramasıdır). */
+        const val KOR_EN_AZ_KARE = 2
+    }
 }

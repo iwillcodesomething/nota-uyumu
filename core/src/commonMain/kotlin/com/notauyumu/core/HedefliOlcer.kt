@@ -151,13 +151,19 @@ class HedefliOlcer(
      * olsun); hedefli pencere karenin merkezine ortalanır. false: eski ızgara (bit bit aynı).
      */
     private val swiftIzgara: Boolean = false,
+    /**
+     * K-065 bas aralığı (BAS_CAPRAZ, varsayılan kapalı: null): ölçülen perdesi bas aralığında ([BAS_UST_MIDI] altı) olan
+     * karede YIN ve SwiftF0 (oktav katlanarak) bu kadar centten fazla ayrışırsa kare değerlendirilemedi olur. Yazılı hedefe
+     * bakılmaz. Yalnız eski ızgarada ([swiftIzgara] = false).
+     */
+    private val basCapraz: Double? = null,
 ) {
     /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
     fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
         if (swiftIzgara) return olcSwift(ses, iz)
         val pt = PitchTracker(sr)
         val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
-        val sw = if (kaynak == PerdeKaynagi.SWIFTF0) swiftF0 ?: SwiftF0.detect(ses, sr) else null
+        val sw = if (kaynak == PerdeKaynagi.SWIFTF0 || basCapraz != null) swiftF0 ?: SwiftF0.detect(ses, sr) else null
         val out = ArrayList<PitchSample>()
         val blok = 512
         var i = 0
@@ -170,8 +176,11 @@ class HedefliOlcer(
                 // eserZamani yokken hesap eskisiyle bit bit aynı (kayıt zamanı t − baslangicSn)
                 val t = eserZamani?.invoke(ornek) ?: (ornek / sr + baslangicSn)
                 val tk = if (eserZamani == null) t - baslangicSn else ornek / sr
-                val kor = if (sw == null) y[2 * j + 1].takeIf { !it.isNaN() } else swiftPerde(sw, tk)
-                val k0 = akis.karar(t, kor)
+                val yinM = y[2 * j + 1].takeIf { !it.isNaN() }
+                val swM = if (sw != null) swiftPerde(sw, tk) else null
+                val kor = if (kaynak == PerdeKaynagi.SWIFTF0) swM else yinM
+                val karar = akis.karar(t, kor)
+                val k0 = if (basCapraz == null) karar else basCaprazKare(karar, yinM, swM, basCapraz)
                 val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
                 val k = if (kapandi) PitchSample(t, null, false, kapandi = true) else k0
                 iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
@@ -203,6 +212,23 @@ class HedefliOlcer(
             out += k
         }
         return out
+    }
+
+    companion object {
+        /** Bas aralığının üst sınırı (MIDI, ölçülen perde): Sol3. */
+        const val BAS_UST_MIDI = 55.0
+
+        /**
+         * K-065 BAS_CAPRAZ: [k] karesinin YIN ([yin]) ve SwiftF0 ([swift]) ölçümlerinden biri bas aralığındaysa ve ikisi
+         * oktav katlandıktan sonra [esikCent]'ten fazla ayrışıyorsa kare güvenilmez. İkisinden biri sessizse dokunulmaz.
+         */
+        fun basCaprazKare(k: PitchSample, yin: Double?, swift: Double?, esikCent: Double): PitchSample {
+            if (k.midi == null || !k.guvenilir || yin == null || swift == null) return k
+            if (yin >= BAS_UST_MIDI && swift >= BAS_UST_MIDI) return k
+            val d = (yin - swift) * 100
+            val katli = d - 1200 * kotlin.math.round(d / 1200)
+            return if (abs(katli) > esikCent) k.copy(guvenilir = false) else k
+        }
     }
 
     private fun swiftPerde(r: SwiftF0Sonuc, t: Double): Double? {
