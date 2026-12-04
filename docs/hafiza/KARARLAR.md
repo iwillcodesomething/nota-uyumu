@@ -465,3 +465,15 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   hızlı pasajlarda (Söyle sonrası zincir, X2 kapısı açık, cihaz ayarları) haksız ceza ve zincirleme ayrıca raporlanır;
   sentetiğin bunu neden göstermediği kök neden tablosuna eklenir. Yakalama %15 de ayrıca çözülür. Kuyruk #57 (X5.2
   çift yarı taraması) bu yüzden iptal edildi; çelişki çözülünce yeniden eklenir.
+
+## K-057 — X4 (C) çok partili tanıma (M-E2.3) gerekçeli ENGEL (ana oturum, 04.12.2026; kuyruk #55)
+
+- Üç tur dışarıda tutulan dev tek yarıda %98'e ulaşmadı: tur 1 (ürün) %97,2 (175/180), tur 2 mutlak tepe gerçek kayıtta
+  sahte %69,2 (Y-34), tur 3 göreli tepe (11 dB) %97,8 (176/180) ama tek parti %100 → %99,4, Bas %100 → %98,5 (gerileme).
+  Test kümesinde tur 1: %97,5. Kural "3 yöntem → gerekçeli ENGEL".
+- Gerekçe (#55 kaçanlar, ürün): 5 kaçağın 5'i de ikili karışım (tutti 36/36 doğru). 2'sinde ikinci partinin
+  parçada 1–2 notası var (Soprano 0/1, 0/2 bulundu); 2'sinde Bas notalarının çoğu Tenor altında bulunamıyor (6/26, 1/16);
+  1'i belirsiz → "sor". Tepe kanıtı bunlardan yalnız birini kurtarıyor; daha gevşek tepe söylenmeyen partide de 8–19 dB
+  tepe görüyor (Y-34, Y-35), ayrım sinyal düzeyinde çakışıyor.
+- Ürün: tur 1 (TEPE_ACIK = false) kalır. İkili M-E2.4 %96,5 ✓ (≥ %95), gerçek kayıt 4/4 doğru, sahte 0/13 ✓.
+- Yeniden açma koşulu: parti başına kaynak ayırma güveni ya da nota bilgili yeni kanıt (YASAKLI Y-22/Y-34 farkı yazılarak).
