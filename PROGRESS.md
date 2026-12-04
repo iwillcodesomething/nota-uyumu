@@ -78,6 +78,22 @@ Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` 
   Sonuç: Ekrem'in şikâyeti doğru; gerçek kayıtta hızlı pasajda haksız ceza X5 hedefinin (%5) sınırında, Bas'ta iki
   katı. Sentetik külliyat bu nedenle X5.2'de tek başına yeterli değil: her yöntem birleşimi gerçek kayıtta da ölçülür
   (gerçek kayıt kazanır).
+- **X5.2 tur 1, dev ÇİFT yarı taraması (#58, a410020; seçim yarısı, ölçüt değil):** hızlı notada (< 250 ms)
+
+  | Yöntem birleşimi | haksız | değ. yok | yakalama (değ. yok) | genel haksız | hatalı hızlının komşusu hatalı / hatasız |
+  |---|---|---|---|---|---|
+  | taban (hepsi kapalı) | %0,2 | %14,0 | %18,1 (%19,4) | %0,2 | %2,6 / %0,4 |
+  | yalnız a / b / d / f / g | %0,2–0,5 | %4,7–14,0 | %15,7–19,1 | %0,2–0,4 | %1,5–2,8 / %0,4–0,6 |
+  | yalnız h | %0,5 | %12,4 | %29,4 (%17,5) | %0,4 | %2,1 / %0,4 |
+  | yalnız c | %4,0 | %19,7 | %47,5 (%22,3) | %2,6 | %6,8 / %3,0 |
+  | a,b,c,h | %4,6 | %21,5 | %91,0 (%24,3) | %3,1 | %8,0 / %2,4 |
+  | a,b,c,d,f,h | %4,8 | %11,8 | %90,7 (%16,5) | %3,2 | %3,8 / %3,0 |
+  | a,b,c,d,f,g,h | %5,1 | %11,5 | %90,7 (%16,5) | %3,4 | %4,0 / %3,2 |
+
+  Kontur eşiği (40/70, 60/90, 70/110) d açıkken etkisiz. **Tur 1 hiçbir birleşimde tutmuyor:** yakalama ≤ %91 (hedef
+  %95), değ. yok ≥ %11,5 (hedef %10) ve c açıldığında genel haksız ceza %0,2 → %2,6–3,4 (temiz kümede haksız ceza
+  gerilemez kuralı ✗). Yakalamanın kaynağı c (zincir kesme) + h (tekrar ayrı); haksızın kaynağı da c. Bayraklar kapalı
+  kalır; tek yarıya gidilmedi. Gerçek kayıt denetimi #59 (tam birleşim), #60 (yalnız b) kuyrukta.
 - **Yöntemler (her biri ayrı bayrak, varsayılan kapalı; sırayla eklenerek ölçülür):**
   a) nota sınırları X4 (A) nota başı modelinden + SwiftF0 16 ms kareleri; b) geçiş bölgesi dışlama
   min(60 ms, sürenin %25'i), çekirdek < 3 güvenilir kare ise gri; c) zincirleme kesme: her nota kendi penceresinde,
@@ -550,11 +566,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 11:46._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 11:55._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 1, çalışan 1.
 
-- #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 120.0 dk
 - #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): bitti, 11.7 dk; bütçe 40.0 dk
 - #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bitti, 1.0 dk; bütçe 45.0 dk
 - #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bitti, 1.4 dk; bütçe 60.0 dk
@@ -564,11 +579,13 @@ Bekleyen 0, çalışan 1.
 - #55 X4 (C) tur 3 resmî ölçüm (c75b20c): dev tek yarı + gerçek, tepe açık (E2_TEPE_ACIK=1) ve ürün varsayılanı (kapalı) (diger, ekleyen nota-uyumu): bitti, 7.1 dk; bütçe 60.0 dk
 - #56 A3/A4/A5 v4.1 yeniden etiketle: TempoGercekTest + olcum_topla + tempo sıçrama hakemi (tempo-etiket ve hakem geri kuruldu) (diger, ekleyen nota-uyumu): bitti, 59.7 sn; bütçe 60.0 dk
 - #57 X5.2 dev ÇİFT yarı taraması: taban, a–g tek tek, birikimli 7 birleşim, kontur eşiği 3 (ee13e53; seçim yarısı) (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
-- #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
+- #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
+- #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
+- #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bekliyor; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #56 A3/A4/A5 v4.1 yeniden etiketle: TempoGercekTest + olcum_topla + tempo sıçrama hakemi (tempo-etiket ve hakem geri kuruldu), 59.7 sn (bütçe 60.0 dk)
+- diger: #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı), 8.9 dk (bütçe 120.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:
