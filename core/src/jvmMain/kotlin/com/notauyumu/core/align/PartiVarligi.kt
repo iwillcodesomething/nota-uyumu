@@ -23,6 +23,12 @@ import kotlin.math.sqrt
  *    çıkmaz; zarf ilintisi vibratonun genlik izini de taşır.)
  * 3. Parti başına: bağımsız bulunma oranı (özgü notaların kayıtta bağımsız duyulan payı), bağımsız onset oranı ve
  *    enerji payı (özgü notalardaki bağımsız etkinliğin partiler arasındaki payı).
+ * 4. EK3 X4 (C): nota bilgili ayırmadan ([NmfAyirma.ayir]) parti enerjisi. Basic Pitch çok partili karışımda sesleri
+ *    sık kaçırır (sentetik tuttide seslendirilen karede ortalama ~2 ses görür); bir partinin özgü notalarından yalnız
+ *    birkaçı bulunduysa (bağımsız kanıt eşiğin altında, ama ≥ [NMF_EN_AZ_BULUNAN]) ayırmanın o partiye verdiği enerji
+ *    payı ([NMF_ESIK] ve üstü) partiyi "var" yapar. Kayıtta hiç bulunmayan parti (bulunan 0) bu yolla var sayılmaz:
+ *    ayırma komşu perdeye ve harmoniklere sızar (dev: tek parti kayıtlarında olmayan partinin payı 0,40'a dek çıkıyor).
+ *    Ayırma yalnız kararı değiştirebilecekse ([nmfGerekli]) koşar; tek parti kayıtlarının çoğunda hiç koşmaz.
  * Eşikler dev kümesinde (scripts/e2_parti_uret.py, E2PartiTest) ayarlandı; test kümesinde doğrulanır.
  */
 object PartiVarligi {
@@ -62,6 +68,14 @@ object PartiVarligi {
     var ZAYIF_ONSET = 0.05
     /** Partinin özgü nota sayısı bundan azsa kanıt yetersiz. */
     var EN_AZ_OZGU = 2
+    /** EK3 X4 (C): ayırma enerji payı bu ve üstündeyse (ve ≥ [NMF_EN_AZ_BULUNAN] özgü nota bulunduysa) parti var. */
+    var NMF_ESIK = 0.12
+    var NMF_EN_AZ_BULUNAN = 1
+    /**
+     * Ayırma yalnız eşleme maliyeti bu ve altındaysa kullanılır (uygulamanın "notaya benzemiyor" sınırı, Library.denetle).
+     * Dev: 0,37 ve 0,41 maliyetli (ton ya da zaman yanlış oturmuş) iki kayıtta ayırma olmayan partilere pay verdi.
+     */
+    var NMF_EN_FAZLA_MALIYET = 0.28
 
     enum class Karar { TEK_PARTI, SOR, COK_PARTILI }
 
@@ -70,13 +84,19 @@ object PartiVarligi {
         val parti: String, val ozgu: Int, val bulunan: Int, val onset: Int, val harmonik: Int,
         /** Özgü nota başına ortalama etkinlik: kendi başlangıcı olan ve olmayan bulunmuş notalardan. */
         val gucOnsetli: Double, val gucOnsetsiz: Double, val pay: Double = 0.0,
+        /** EK3 X4 (C): nota bilgili ayırmanın partiye verdiği enerji payı ([nmfPaylari]); null: ölçülmedi. */
+        val nmf: Double? = null,
     ) {
         /** Bağımsız enerji: onset'siz notalar [ONSETSIZ_AGIRLIK] ağırlıkla. */
         val guc: Double get() = gucOnsetli + ONSETSIZ_AGIRLIK * gucOnsetsiz
         val bulunma: Double get() = if (ozgu == 0) 0.0 else bulunan.toDouble() / ozgu
         val onsetOrani: Double get() = if (ozgu == 0) 0.0 else onset.toDouble() / ozgu
+        /** Basic Pitch'in bağımsız kanıtı eşiği aşıyor mu. */
+        val bpVar: Boolean get() = ozgu >= EN_AZ_OZGU && bulunma >= BULUNMA_ESIK && pay >= PAY_ESIK && onsetOrani >= ONSET_ORAN_ESIK
+        /** EK3 X4 (C) ayırma kanıtı: kayıtta az da olsa bulunmuş ve ayırmada belirgin enerji payı var. */
+        val nmfVar: Boolean get() = nmf != null && ozgu >= EN_AZ_OZGU && bulunan >= NMF_EN_AZ_BULUNAN && nmf >= NMF_ESIK
         /** Bağımsız kanıt eşiği aşıyor mu. */
-        val var_: Boolean get() = ozgu >= EN_AZ_OZGU && bulunma >= BULUNMA_ESIK && pay >= PAY_ESIK && onsetOrani >= ONSET_ORAN_ESIK
+        val var_: Boolean get() = bpVar || nmfVar
         /** Güven düzeyi (arayüz dili için): 3 güçlü, 2 var, 1 zayıf iz, 0 yok. */
         val duzey: Int get() = when {
             var_ && bulunma >= 0.7 -> 3
@@ -98,7 +118,44 @@ object PartiVarligi {
      * harmonik dışlaması yalnız kayıtta izi bulunan (ya da henüz değerlendirilmemiş, daha tiz olmayan) alçak partilere
      * göre yapılır; kayıtta olmayan bir parti harmonik üretemez (ikili kayıtlarda özgü nota sayısını artırır).
      */
-    fun olc(eser: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, tani: ((String) -> Unit)? = null): Sonuc {
+    fun olc(
+        eser: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, tani: ((String) -> Unit)? = null,
+        /** EK3 X4 (C): kaydın sesi (mono, [sr] Hz). Verilirse ve gerekirse ([nmfGerekli]) ayırma enerjisi kanıta katılır. */
+        ses: FloatArray? = null, sr: Int = 22050,
+    ): Sonuc {
+        val bp = olcBp(eser, act, time, tani)
+        if (ses == null || !nmfGerekli(bp)) return bp
+        val nmf = nmfPaylari(ses, sr, eser)
+        return karar(bp.kanitlar.mapValues { (id, k) -> k.copy(nmf = nmf[id]) })
+    }
+
+    /** Ayırma kararı değiştirebilir mi: Basic Pitch'le var sayılmayan ama en az [NMF_EN_AZ_BULUNAN] özgü notası bulunmuş parti var. */
+    fun nmfGerekli(s: Sonuc): Boolean = s.kanitlar.values.any { !it.bpVar && it.ozgu >= EN_AZ_OZGU && it.bulunan >= NMF_EN_AZ_BULUNAN }
+
+    /**
+     * EK3 X4 (C): ses partileri başına nota bilgili ayırmanın ([NmfAyirma.ayir], X4 (B) varsayılanları) enerji payı:
+     * partinin en az [EN_KISA_SN] süren ve o anda (±[PAY_SN]) başka partide aynı perdesi olmayan notalarında ayrılmış
+     * sesin enerjisi / kaydın enerjisi (notaların enerjisiyle ağırlıklı). [eser] kayıt zamanında.
+     */
+    fun nmfPaylari(ses: FloatArray, sr: Int, eser: Score): Map<String, Double> {
+        val ay = NmfAyirma.ayir(ses, sr, eser)
+        val out = LinkedHashMap<String, Double>()
+        for (l in eser.lines) {
+            if (l.accompaniment || l.notes.isEmpty()) continue
+            val y = ay[l.id]?.ses ?: continue
+            val ayni = eser.lines.filter { it.id != l.id }.flatMap { it.notes }
+            var ex = 0.0; var ey = 0.0
+            for (n in l.notes) {
+                if (n.durationSec < EN_KISA_SN || ayni.any { it.midi == n.midi && aralikta(n, it, PAY_SN) }) continue
+                val a0 = (n.startSec * sr).toInt().coerceIn(0, ses.size); val a1 = (n.endSec * sr).toInt().coerceIn(a0, ses.size)
+                for (i in a0 until a1) { ex += ses[i].toDouble() * ses[i]; ey += y[i].toDouble() * y[i] }
+            }
+            if (ex > 0) out[l.id] = ey / ex
+        }
+        return out
+    }
+
+    private fun olcBp(eser: Score, act: BasicPitch.Activations, time: (Int) -> Double, tani: ((String) -> Unit)?): Sonuc {
         val zaman = DoubleArray(act.nFrames) { time(it) }
         fun kare(t: Double): Int { var lo = 0; var hi = zaman.size; while (lo < hi) { val m = (lo + hi) ushr 1; if (zaman[m] < t) lo = m + 1 else hi = m }; return lo }
         fun medyan(l: com.notauyumu.core.VoiceLine) = l.notes.map { it.midi }.sorted()[l.notes.size / 2]

@@ -46,11 +46,13 @@ object AltPartiOnerisi {
      * [score]: alt partili eser. Alt parti yoksa yalnız olağan analiz ([KayitAnalizi.analiz]) yapılır. Özet birleşik
      * eserin hat kimlikleriyle döner (grup kimliği = birleşik hattın kimliği).
      */
-    fun analiz(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime): Sonuc {
+    fun analiz(score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime,
+               /** EK3 X4 (C): kaydın sesi; parti varlığına ayırma enerjisi katılır ([KayitAnalizi.analiz]). */
+               ses: FloatArray? = null, sr: Int = 22050): Sonuc {
         val ana = AltParti.anaGorunum(score)
-        if (ana === score) return Sonuc(KayitAnalizi.analiz(score, act, time), null)
+        if (ana === score) return Sonuc(KayitAnalizi.analiz(score, act, time, ses = ses, sr = sr), null)
         val e = KayitAnalizi.eslesme(ana, act, time) ?: return Sonuc(null, null)
-        val o = KayitAnalizi.analiz(ana, act, time, es = e) ?: return Sonuc(null, null)
+        val o = KayitAnalizi.analiz(ana, act, time, es = e, ses = ses, sr = sr) ?: return Sonuc(null, null)
         val g = o.partiler.singleOrNull { id -> ana.lines.firstOrNull { it.id == id }?.accompaniment == false }
         val grup = AltParti.gruplar(score).firstOrNull { it.grup == g } ?: return Sonuc(o, null)
         // EK3 X3 (c): ortak notalı ya da kayıttan çıkarılmış grupta öneri kaydın çıkan notalarıyla (ayırt eden nota çifti
