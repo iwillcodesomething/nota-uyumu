@@ -10,7 +10,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
 - Yeni (05.12 gece): X5 beşinci aile (t: perde sınıfı spektral + oktav ürün/kör kararından) tutmadı (Y-48); oktav
   çözüldü ama oktav içi perde SwiftF0'dan kötü → X5 gerekçeli ENGEL (K-068), bayraklar kapalı. Haftalık kullanım
-  limiti 21:00–01:00 arası ajanları durdurdu; Kontrol F2 tur 3 (eşlik) ajanı devam ediyor.
+  limiti 21:00–01:00 arası ajanları durdurdu.
+- Kontrol F2 tur 3 (eşlik) kabul (v5-kontrol fb2486c): çok perdeli kare payı ≥ 0,08 → "Eşlik nedeniyle sonuç güvenilir
+  değil"; dev eşlikli 28/28 işaretli, eşliksizde yanlış işaret 0/122; diğer satırlar gerilemedi (temiz haksız %0,70 →
+  %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
+  Sıradaki: gerçek motoru Android/web'e bağlama (sahte motor yerine).
 - Sürüyor: A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
   ve web (F4) sahte motorla hazır, v5-kontrol dalında.
 - Bekleyen kararlarınız (2):
@@ -20,7 +24,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
      100 ms hatalarının %56'sını yakalıyor. Öneri: doğal sapmayı gerçek kayıtlardan ölçüp (ör. ±50 ms) külliyatı yeniden
      üretmek; seçenek: ritim hatasını ≥ 150 ms tanımlamak. İkisi de ölçüt tanımını değiştirir → onayınız gerekir.
 - Kontrol motoru (F2, tur 2; dev 150): yanlış yer %0,8 (1 kayıt), haksız temiz %0,70 ✓, tür %96,9 ✓; yakalama %65,5 ✗,
-  eşlik haksız %11,8 ✗ (motor eşliğe kilitleniyor). v5-kontrol faed227.
+  eşlik → tur 3'te işaretleniyor (yukarıda).
 - Telefonda denenecek: Kontrol sekmesi (sahte motor; akış, geçmiş, Bu bölümü çalış) — v5 önizlemesi çıkınca.
 
 ## Hedeflere yetişiyor mu (05.12 01:30)
