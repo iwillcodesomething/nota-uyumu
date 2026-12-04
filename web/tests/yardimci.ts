@@ -88,11 +88,22 @@ export function cokEserliPaket(): Buffer {
 }
 
 /**
- * Sahte mikrofon: getUserMedia, uygulamanın kendi ses bağlamında bir osilatör akışı döndürür. Oturum başlayınca
- * uygulama __nuTestBasladi kancasını çağırır; osilatör partinin notalarını tam zamanında (+ kaydırma yarım ses) çalar.
+ * Sahte mikrofonun sesi. 'ses' (varsayılan): sentetik insan sesi, kaynak-süzgeç modeli: her notada 20 harmonik, genlik
+ * 1/k × ünlü biçimleyicileri (formant ≈500, 1100, 2500 Hz; "a"/"o" arası). Söyle sonrası kapı (EK3 X2, mn04) insan sesi
+ * olmayanı "yabancı" sayar; yalın sinüs insan sesi değildir ve kapı onu büyük ölçüde kapatır (ürün davranışı, K-047).
+ * 'konusma': aynı ses, ama perdesi tonlama gibi kayan (±3 yarım ses, 3,7 Hz) ve hece ritmiyle (4 Hz) açılıp kapanan;
+ * şarkı değil konuşmaya benzer, kapı onu yabancı sayar (kapının "arka planda konuşma" yolunu sınamak için). Yalın sinüs bu
+ * iş için kullanılmaz: kapı onu zamanlamaya göre kimi koşuda %80, kimi koşuda %20 kapatıyor (CI 326'da oynak).
+ * 'sinus': yalın sinüs (eski sahte mikrofon).
  */
-export async function sahteMikrofon(page: Page, kaydirma = 0) {
-  await page.addInitScript((k) => {
+export type SahteSes = 'ses' | 'konusma' | 'sinus'
+
+/**
+ * Sahte mikrofon: getUserMedia, uygulamanın kendi ses bağlamında bir osilatör akışı döndürür. Oturum başlayınca
+ * uygulama __nuTestBasladi kancasını çağırır; partinin notaları tam zamanında (+ kaydırma yarım ses) çalınır.
+ */
+export async function sahteMikrofon(page: Page, kaydirma = 0, tur: SahteSes = 'ses') {
+  await page.addInitScript(([k, sesTuru]) => {
     const w = window as unknown as Record<string, any>
     w.__nuKaydirma = k
     // WebKit'te navigator.mediaDevices örneğine atama kalıcı olmuyor (o zaman WebKit'in kendi deneme mikrofonu
@@ -102,23 +113,54 @@ export async function sahteMikrofon(page: Page, kaydirma = 0) {
       const osc = c.createOscillator()
       const g = c.createGain(); g.gain.value = 0
       const dest = c.createMediaStreamDestination()
-      osc.connect(g); g.connect(dest); osc.start()
+      if (sesTuru === 'sinus') osc.connect(g)
+      g.connect(dest); osc.start()
       w.__nuSahte = { osc, g }
       return dest.stream
     } })
+    /** Sentetik ünlü: f0'a göre harmonik genlikleri (1/k × biçimleyici zarfı); PeriodicWave tepe değere göre düzgelenir. */
+    const unlu = (c: AudioContext, f: number) => {
+      const H = 20, re = new Float32Array(H + 1), im = new Float32Array(H + 1)
+      const tepe = (x: number, m: number, s: number) => Math.exp(-((x - m) ** 2) / (2 * s * s))
+      for (let h = 1; h <= H; h++) {
+        const fh = f * h
+        im[h] = (tepe(fh, 500, 200) + 0.7 * tepe(fh, 1100, 250) + 0.3 * tepe(fh, 2500, 400) + 0.05) / h
+      }
+      return c.createPeriodicWave(re, im)
+    }
     w.__nuTestBasladi = (b: { t0: number; kayma: number; notalar: number[]; dinle: boolean }) => {
       w.__nuTestBilgi = b
       if (b.dinle || !w.__nuSahte) return
       const { osc, g } = w.__nuSahte
+      const c: AudioContext = w.__nuSesBaglami
       for (let i = 0; i < b.notalar.length; i += 4) {
         const st = b.notalar[i], du = b.notalar[i + 1], m = b.notalar[i + 2] + w.__nuKaydirma
         const t = b.t0 + (st - b.kayma)
-        osc.frequency.setValueAtTime(440 * Math.pow(2, (m - 69) / 12), t)
+        const f = 440 * Math.pow(2, (m - 69) / 12)
+        if (sesTuru === 'sinus') osc.frequency.setValueAtTime(f, t)
+        else {
+          const bas = Math.max(c.currentTime, t), son = Math.max(c.currentTime, t + du)
+          const o = c.createOscillator()
+          o.setPeriodicWave(unlu(c, f)); o.frequency.value = f
+          if (sesTuru === 'ses') o.connect(g)
+          else {
+            // Konuşma: perde ±3 yarım ses 3,7 Hz'te kayar (tonlama), genlik 4 Hz'te açılıp kapanır (hece ritmi)
+            const lfo = (hz: number, derinlik: number, hedef: AudioParam) => {
+              const l = c.createOscillator(), d = c.createGain()
+              l.frequency.value = hz; d.gain.value = derinlik
+              l.connect(d); d.connect(hedef); l.start(bas); l.stop(son)
+            }
+            const hece = c.createGain(); hece.gain.value = 0.5
+            lfo(3.7, 300, o.detune); lfo(4, 0.5, hece.gain)
+            o.connect(hece); hece.connect(g)
+          }
+          o.start(bas); o.stop(son)
+        }
         g.gain.setValueAtTime(0.3, t + 0.01)
         g.gain.setValueAtTime(0, t + du - 0.03)
       }
     }
-  }, kaydirma)
+  }, [kaydirma, tur] as const)
 }
 
 /**
