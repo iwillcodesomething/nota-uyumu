@@ -569,7 +569,14 @@ object Scorer {
             weighted += acc * k.sure; totalWeight += k.sure
         }
 
-        val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
+        // X5 aile 2 (q): hızlı notaların kararı öğrenilmiş sınıflandırıcıdan; genel puan değerlendirilen notalardan yeniden
+        val sonuclar = if (!x5.q) results else X5Ogrenilmis.uygula(notes, samples, results).also { r ->
+            val g = r.distinctBy { it.note.chordGroup }
+            totalWeight = g.filter { it.evaluated }.sumOf { it.note.durationSec }
+            weighted = g.filter { it.evaluated }.sumOf { it.accuracy * it.note.durationSec }
+            allWeight = notes.distinctBy { it.chordGroup }.sumOf { it.durationSec }
+        }
+        val measureResults = sonuclar.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
             val byGroup = rs.distinctBy { it.note.chordGroup }
             val w = byGroup.sumOf { it.note.durationSec }
             val a = if (w > 0) byGroup.sumOf { it.accuracy * it.note.durationSec } / w else 0.0
@@ -579,7 +586,7 @@ object Scorer {
         return PerformanceReport(
             lineName = line.name,
             overall = if (totalWeight > 0) weighted / totalWeight else 0.0,
-            notes = results,
+            notes = sonuclar,
             measures = measureResults,
             tendencyCents = if (allSignedN >= 10) allSigned / allSignedN else null,
             voicedRatio = if (totalWindow > 0) totalVoiced.toDouble() / totalWindow else 0.0,

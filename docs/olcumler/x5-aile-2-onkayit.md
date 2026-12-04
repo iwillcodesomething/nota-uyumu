@@ -8,7 +8,7 @@ değişen her şey "ön-kayıttan sapma" başlığıyla bu dosyanın sonuna ekle
 Hızlı notanın (yazılı/çalınan süresi < 250 ms; tek sesli akor grubu) kararı Scorer'ın birim merkezi yerine küçük bir
 öğrenilmiş sınıflandırıcıdan gelir. Yavaş notalar (≥ 250 ms) Scorer'da olduğu gibi kalır. Kod: `core/src/commonMain/
 kotlin/com/notauyumu/core/X5Ogrenilmis.kt` (özellik + ileri geçiş, saf Kotlin, commonMain) ve üretilen
-`X5OgrenilmisAgirlik.kt` (ağırlıklar sabit olarak; kaynak JSON `scripts/x5q_model.json`). Eğitim: `scripts/x5q_egit.py`
+`X5OgrenilmisAgirlik.kt` (ağırlıklar sabit olarak; kaynak JSON `scripts/x5q_model.json`). Eğitim: `scripts/x5q_ogren.py`
 (numpy). Özellik dökümü: `X5QOzellikTest` (jvmTest; ürünle AYNI `X5Ogrenilmis.ozellikler` fonksiyonu).
 
 **Girdi kareleri:** Scorer'a verilen ölçümler (Söyle sonrası zincir: SwiftF0 + X2 kapısı + oktav kararı); yalnız güvenilir
@@ -108,3 +108,25 @@ Ana oturum: gerçek 4 kayıtta a,b,c,d,f,g,h hızlı yakalamayı %20 → %99,2'y
   değ. yok ≤ %10). Bu durumda sonuç "tutmadı" yazılır.
 - **eqz-m0 dökümü** (ölçüm bayraksız, bozulmalı küme) yerine yalnız f ve a+f karşılaştırıldı: m0'da özelliksiz hızlı nota
   %16–17 (kapı), değ. yok ölçütünü baştan bozuyor.
+
+## Sonuç (04.12.2026; ayrıntı `docs/olcumler/x5-aile-2-sonuc.json`)
+
+**Seçim (eğitim tarafı: dev çift 10 + egitim-q 120 + egitim-qz 120 parça; parça gruplu 5 kat × 3 tohum):** ölçüm a+f
+(f'den az farkla daha yüksek yakalama), yavaş puanlama "yok" (c ve c+h ile özelliksiz notalarda Scorer'ın haksızı ölçütü
+bozuyor, aday yok), model mlp8 (L2 1e-4; log-kayıp 0,110; lojistik 0,206, mlp16 0,110 → küçük olan), eşik t_lo 0,26 /
+t_hi 0,28. Paylı kısıtları sağlayan aday yok; ölçüt sınırlarıyla (sapma 1) seçildi → baştan "tutmadı".
+
+| OOF (eşik 0,26/0,28) | hızlı haksız | < 100 ms | değ. yok | yakalama (değ. yok) | genel haksız |
+|---|---|---|---|---|---|
+| dev çift | %0,9 | %2,8 | %5,3 | %75,8 (%11,7) | %0,8 |
+| egitim-q | %1,8 | %3,3 | %8,2 | %79,9 (%9,0) | %1,3 |
+| egitim-qz (bozulmalı) | %3,8 | %5,0 | %4,2 | %61,4 (%4,6) | %2,6 |
+
+**Dev TEK yarı (30 parça, bir kez, `X5_YONTEM=a,f,q`) — taban (`X5_YONTEM=`) ile:** hızlı haksız %0,3 → %1,5;
+< 100 ms %0 → %2,3, 100–150 ms %0 → %2,0; hızlı değ. yok %14,0 → %12,1 (hatalıda %12,6 → %9,0); hızlı yakalama
+%14,1 → %79,9; genel haksız %0,16 → %0,98; komşu yavaş − genel −0,16 → −0,98 puan; hatalı hızlının komşusu hatalı/hatasız
+%1,9/%0,1 → %1,3/%0,9. **Tutmadı:** yakalama < %95, değ. yok > %10, genel haksız tabandan geriledi. Bayrak q kapalı kalır.
+
+Kök (OOF çözümlemesi): doğru söylenen hızlı notaların %6,8'inde ölçülen merkez ton kaymasından > 100 c uzak (SwiftF0 +
+kısa pencere; oktav dahil), eklenen hataların %6,3'ünde < 60 c görünüyor. Bu notalar özellikle sınıflandırıcının girdisinde
+ayırt edilemiyor; haksızı %3'ün altında tutunca yakalama ~%80'de kalıyor. Sınır ölçüm katmanında (Y-36, Y-37 ile aynı yön).

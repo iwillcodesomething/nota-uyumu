@@ -46,6 +46,8 @@ import kotlin.math.min
  *   başından ~90 ms sonra %1'in altına iner). Ölçülen perde değişmez, hiçbir kare hedefe çekilmez (Y-1); karar yalnız
  *   yazılı zamandan ve komşu notanın yazılı perdesinden (mevcut rubato payı kuralı gibi). Etkisi için [c] gerekir
  *   ([c] kapalıyken rubato payı zaten ≥ 50 ms ve hızlı notalar birleşik).
+ * - [q] X5 aile 2, öğrenilmiş karar ([X5Ogrenilmis]): hızlı notanın (< 250 ms) doğru / hatalı / değerlendirilemez kararı
+ *   notanın tamamının kare özellikleri ve hedefsiz komşu bağlamıyla küçük bir sınıflandırıcıdan; yavaş notalar aynı.
  */
 data class X5Yontem(
     val a: Boolean = false,
@@ -59,9 +61,10 @@ data class X5Yontem(
     val i: Boolean = false,
     val konturDogru: Double = Scorer.KONTUR_DOGRU_CENT,
     val konturHata: Double = Scorer.KONTUR_HATA_CENT,
+    val q: Boolean = false,
 ) {
     /** Açık bayraklar ("a,b,c"; hiçbiri yoksa "yok") ve varsayılandan farklıysa kontur eşikleri. */
-    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i })
+    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i }, "q".takeIf { q })
         .joinToString(",").ifEmpty { "yok" } +
         (if (konturDogru != Scorer.KONTUR_DOGRU_CENT || konturHata != Scorer.KONTUR_HATA_CENT) " kontur=${konturDogru.toInt()},${konturHata.toInt()}" else "")
 
@@ -81,12 +84,12 @@ data class X5Yontem(
          */
         fun ayristir(yontem: String?, kontur: String? = null): X5Yontem {
             val h = (yontem ?: "").split(',', ' ', '+').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "yok" }.toSet()
-            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i")
-            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i)" }
+            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "q")
+            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i, q)" }
             val k = kontur?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }
             if (kontur != null && !kontur.isBlank()) require(k != null && k.size == 2 && k[0] < k[1]) { "X5_KONTUR=dogru,hata (dogru < hata): $kontur" }
             return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h,
-                k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT)
+                k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT, q = "q" in h)
         }
     }
 }
