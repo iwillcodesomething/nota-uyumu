@@ -1,0 +1,65 @@
+{
+  "tarih": "2026-12-04",
+  "kuyruk": 53,
+  "commit": "2dd9e3d",
+  "kume": "dev 40 parça (sentetik hızlı pasaj; ölçüt değil, teşhis)",
+  "urun": {
+    "lt100": {
+      "haksiz": 0.0,
+      "degyok": 11.8,
+      "yakalama": 3.9,
+      "n_hata": 77
+    },
+    "100_150": {
+      "haksiz": 0.0,
+      "degyok": 13.6,
+      "yakalama": 1.5,
+      "n_hata": 133
+    },
+    "150_250": {
+      "haksiz": 0.6,
+      "degyok": 15.7,
+      "yakalama": 34.6,
+      "n_hata": 136
+    },
+    "gt250": {
+      "haksiz": 0.1,
+      "degyok": 12.8,
+      "yakalama": 68.6,
+      "n_hata": 204
+    },
+    "hizli": {
+      "haksiz": 0.2,
+      "degyok": 14.0,
+      "yakalama": 15.0,
+      "yakalama_degyok": 14.4,
+      "n_hata": 346
+    },
+    "zincirleme": {
+      "hatali_hizli_komsu_hatali": 2.0,
+      "hatasiz": 0.2,
+      "genel": 0.2
+    },
+    "kacan_hizli_kok": {
+      "kisa_birim:komsu_aday": 96,
+      "kisa_birim:birim_merkezi": 90,
+      "pencere:komsu_perde": 34,
+      "diger:gorunur": 33,
+      "kapi": 17,
+      "olcum": 13
+    },
+    "degyok_kok": "neredeyse tümü X2 kapısı (temiz: hızlı 351, yavaş 184 nota)"
+  },
+  "yin": {
+    "hizli": {
+      "haksiz": 0.8,
+      "degyok": 0.3,
+      "yakalama": 17.0,
+      "n_hata": 401
+    },
+    "zincirleme": {
+      "hatali_hizli_komsu_hatali": 3.0,
+      "hatasiz": 0.7
+    }
+  }
+}
