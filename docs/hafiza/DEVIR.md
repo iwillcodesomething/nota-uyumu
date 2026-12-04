@@ -29,7 +29,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   etikete giremeyen son notalara düşen tahminleri saymamak) varsayılan yapılmadı; `--kesik-duzelt` ile yalnız bilgi.
 - **X4 (B) parti ayırma:** tur 2 birleşti (eşlik hattına tek şablon; çift yarı 8,29 → 8,54 dB); tam tek yarı kuyruk #34
   (`/home/user/g7-olcum`, 3bbb1f3). Kestirim ≈ 8,05 dB, sınırda.
-- **Kuyruk:** #31/#32 (X2 eşik 0,2, yalnız bilgi), #33 (X3c), #34 (X4 B).
+- **X4 (C) parti tanıma birleşti (x4-c-tanima):** Basic Pitch kanıtı zayıf kalan partiye, en az 1 özgü notası bulunduysa
+  ve X4 (B) ayırma payı ≥ 0,12 ise "var" (yalnız jvm; web kayıt analizi yapmıyor). Dev 36 parça (530 kayıt): çok partili
+  %93,9 → %97,8, ikili %94,4 → %97,9, tek parti %99,7 aynı, sahte %0,1 aynı, "sor" çok %3,9 → %0,6. Test kümesi kuyruk #36
+  (`/home/user/g7-olcum4`; çıktı `olcum-cikti/x4c-test-*.txt`). AgirIslerTest yerelde koşulamadı (Maven 429), CI'da bakılacak.
+- **Kuyruk:** #31/#32 (X2 eşik 0,2, yalnız bilgi), #33 (X3c), #34 (X4 B), #35 (X4 A), #36 (X4 C test).
 - Ortam: Android SDK `/opt/android-sdk`; `testdata-ozel/ses` ve eser PDF'leri bu kapta YOK.
 
 ## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
