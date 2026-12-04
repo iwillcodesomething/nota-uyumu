@@ -65,6 +65,40 @@ class NmfAyirmaAyirTest {
         }
     }
 
+    /** Akortlu eşlik: 5 harmonik (0,6^k), üstel sönüm, vibrato yok (Python test_x4_ayirma.piyano). */
+    private fun piyano(notalar: List<Triple<Int, Double, Double>>, sure: Double): FloatArray {
+        val x = FloatArray((sure * sr).toInt())
+        for ((midi, bas, bit) in notalar) {
+            val f = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
+            val a = (bas * sr).toInt(); val b = minOf(x.size, (bit * sr).toInt())
+            for (i in a until b) {
+                val t = (i - a).toDouble() / sr
+                var s = 0.0
+                for (k in 0 until 5) s += Math.pow(0.6, k.toDouble()) * sin(2 * PI * f * (k + 1) * t)
+                x[i] += (0.1 * s * Math.exp(-2.5 * t)).toFloat()
+            }
+        }
+        return x
+    }
+
+    @Test
+    fun eslikliUcParti() {
+        // Piyano sopranoyu aynı perdede katlıyor; eşliğe yalnız yazılı perdenin şablonu (eslikTek). Python
+        // test_eslik_tek_sablon ile aynı sayılar.
+        val b = sentez(bas, 4.4, 0.0); val s = sentez(sop, 4.4, 1.0); val e = piyano(sop, 4.4)
+        val karisim = FloatArray(b.size) { b[it] + s[it] + e[it] }
+        val piyanoHat = VoiceLine("e", "Piyano", VoiceLine.ACCOMPANIMENT, sop.mapIndexed { i, (m, bs, bt) -> Note(m, bs, bt - bs, 1, chordGroup = i) })
+        val eser = Score("t", null, listOf(hat("b", bas, 0.06), hat("s", sop, -0.06), piyanoHat), olcu, 120.0, fromRecording = true)
+        val ay = NmfAyirma.ayir(karisim, sr, eser)
+        val beklenen = mapOf("b" to 10.976, "s" to 7.915, "e" to 9.094)
+        for ((id, ref) in listOf("b" to b, "s" to s, "e" to e)) {
+            val artis = sdr(ay.getValue(id).ses, ref) - sdr(karisim, ref)
+            assertEquals("$id Python ile aynı", beklenen.getValue(id), artis, 0.1)
+        }
+        val eski = NmfAyirma.ayir(karisim, sr, eser, NmfAyirma.AyirmaAyar(eslikTek = false)).getValue("s").ses
+        assertTrue("eşlik tek şablon sopranoyu iyileştirir", sdr(ay.getValue("s").ses, s) > sdr(eski, s) + 1.0)
+    }
+
     @Test
     fun tekPartiBozulmadanGeriGelir() {
         val s = sentez(sop, 4.4, 1.0)

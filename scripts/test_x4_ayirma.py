@@ -33,6 +33,20 @@ def sentez(notalar, sure, faz):
     return x
 
 
+def piyano(notalar, sure):
+    """Akortlu eşlik: 5 harmonik (0,6^k), üstel sönüm, vibrato yok (kulliyat_ses.eslik_sentezle benzeri)."""
+    x = np.zeros(int(sure * SR))
+    for m, b, s in notalar:
+        a, e = int(b * SR), min(len(x), int(s * SR))
+        t = np.arange(e - a) / SR
+        f = 440 * 2 ** ((m - 69) / 12)
+        x[a:e] += 0.1 * sum(0.6 ** k * np.sin(2 * np.pi * f * (k + 1) * t) for k in range(5)) * np.exp(-2.5 * t)
+    return x
+
+
+ESLIKLI = {"b": 10.976, "s": 7.915, "e": 9.094}  # eslik_tek = 1 ile SDR artışı (Kotlin testiyle aynı)
+
+
 class StftTest(unittest.TestCase):
     def test_kayipsiz_yeniden_sentez(self):
         x = np.random.default_rng(1).standard_normal(5000)
@@ -72,6 +86,23 @@ class AyirmaTest(unittest.TestCase):
         p = {"sr": SR, "karisim": self.s, "ref": self.s, "hedef": "s", "notalar": {"s": self.notalar["s"]}}
         y, _ = xa.yeni_ayir(p)
         self.assertGreater(xa.sdr(y, self.s), 20.0)
+
+    def test_eslik_tek_sablon(self):
+        # Piyano sopranoyu aynı perdede katlıyor; eşliğe yalnız yazılı perdenin şablonu verilince (vibratosuz)
+        # vibratolu ses ondan ayrılır. Kotlin NmfAyirmaAyirTest.eslikliUcParti aynı düzen ve sayılar.
+        e = piyano(SOP, 4.4)
+        karisim = self.b + self.s + e
+        notalar = dict(self.notalar, e=[(m, x, y) for m, x, y in SOP])
+        sonuc = {}
+        for tek in (0, 1):
+            for hedef, ref in (("b", self.b), ("s", self.s), ("e", e)):
+                p = {"sr": SR, "karisim": karisim, "ref": ref, "hedef": hedef, "notalar": notalar, "eslik": {"e"}}
+                y, _ = xa.yeni_ayir(p, {"eslik_tek": tek})
+                sonuc[(tek, hedef)] = xa.sdr(y, ref) - xa.sdr(karisim, ref)
+        self.assertGreater(sonuc[(1, "s")], sonuc[(0, "s")] + 1.0)
+        self.assertAlmostEqual(sonuc[(1, "b")], ESLIKLI["b"], delta=0.05)
+        self.assertAlmostEqual(sonuc[(1, "s")], ESLIKLI["s"], delta=0.05)
+        self.assertAlmostEqual(sonuc[(1, "e")], ESLIKLI["e"], delta=0.05)
 
     def test_yari_bolme(self):
         ps = [f"p{i}" for i in range(7)]

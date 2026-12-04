@@ -87,6 +87,7 @@ def parca_yukle(dizin):
         "kimlik": et["parca"], "sr": sr, "karisim": karisim, "ref": g * temiz, "hedef": et["parti"],
         "parti_ad": et["parti_ad"], "notalar": notalar, "arkaplan_db": et["ortam"]["arkaplan_db"],
         "rt60": et["ortam"]["rt60"], "partiler": [l["parti"] for l in skor["partiler"]],
+        "eslik": {l["id"] for l in skor["partiler"] if l["parti"] == "Piyano"},
     }
 
 
@@ -267,6 +268,7 @@ VARSAYILAN = {
     "pay_taban": 0.1,     # maske = (Vt + τ·ort(Vt)) / (V + τ·ort(V)); modellenmeyen kutuda karenin hedef payı
     "alt_adim_c": 15.0,   # perde başına alt-perde şablonları arası (cent): vibrato/kayma izlenir
     "alt_sayi": 9,        # alt-perde şablon sayısı (1: yalnız yazılı perde)
+    "eslik_tek": 1,       # 1: eşlik partisine (piyano) yalnız yazılı perdenin şablonu
 }
 
 
@@ -287,9 +289,12 @@ def yeni_ayir(p, ayar=None, donus_maske=False):
     sapmalar = [adim * (j - (sayi - 1) / 2) for j in range(sayi)]
     perde_c = []  # her perde bileşeni (bilesen sırası) için W sütunları
     etk = []
+    sahip = []
+    eslik = p.get("eslik", set())
     for (lid, mm), c in bilesen.items():
         cs = []
-        for d in sapmalar:
+        # Eşlik (piyano) akortludur: vibrato/kayma yok, yalnız yazılı perdenin şablonu
+        for d in ([0.0] if a["eslik_tek"] and lid in eslik else sapmalar):
             w = np.zeros(kmax)
             f0 = 440.0 * 2 ** ((mm - 69 + d / 100) / 12)
             for h in range(1, int(a["harmonik"]) + 1):
@@ -303,8 +308,8 @@ def yeni_ayir(p, ayar=None, donus_maske=False):
             cs.append(len(kol))
             kol.append(w)
             etk.append(A[c])
+            sahip.append(lid)
         perde_c.append(cs)
-    sahip = [lid for (lid, mm) in bilesen for _ in sapmalar]
     for j in range(int(a["gurultu"])):
         kol.append(np.ones(kmax) if j == 0 else np.linspace(1.0, 0.05, kmax))
         etk.append(np.ones(nf, bool))
