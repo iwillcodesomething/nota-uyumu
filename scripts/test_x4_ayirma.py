@@ -46,6 +46,7 @@ def piyano(notalar, sure):
 
 ESLIKLI = {"b": 10.976, "s": 7.915, "e": 9.094}  # eslik_tek = 1 ile SDR artışı (Kotlin testiyle aynı)
 BASKINLIK = {"esit_s": -0.508, "esit_b": 0.169, "baskin_s": 18.837, "baskin_b": 19.525}  # dB (Kotlin testiyle aynı)
+BASKIN_SDR = {"baskin_s": 23.148, "baskin_b": 21.097}  # α = 0,6 baskın yol çıkışının SDR'si (Kotlin testiyle aynı)
 
 
 class StftTest(unittest.TestCase):
@@ -115,6 +116,18 @@ class AyirmaTest(unittest.TestCase):
             d = xa.baskinlik(p, y)
             self.assertAlmostEqual(d, BASKINLIK[ad], delta=0.05, msg=ad)
             self.assertEqual(d >= xa.ATLA_ESIK_DB, ad.startswith("baskin"), ad)
+
+    def test_baskin_cikis(self):
+        # K-047 (b) tur 4: baskın yol α·kayıt + (1 − α)·ayrılmış; α = 1 kaydın kendisi. Kotlin NmfAyirmaAtlamaTest aynı.
+        self.assertEqual(xa.BASKIN_KARISIM, 0.6)
+        for ad, karisim, hedef, ref in (("baskin_s", self.s + 0.1 * self.b, "s", self.s),
+                                        ("baskin_b", self.b + 0.1 * self.s, "b", self.b)):
+            p = {"sr": SR, "karisim": karisim, "ref": ref, "hedef": hedef, "notalar": self.notalar}
+            y, _ = xa.yeni_ayir(p)
+            np.testing.assert_array_equal(xa.baskin_cikis(karisim, y, 1.0), karisim)
+            z = xa.baskin_cikis(karisim, y, xa.BASKIN_KARISIM)
+            np.testing.assert_allclose(z, 0.6 * karisim + 0.4 * y)
+            self.assertAlmostEqual(xa.sdr(z, ref), BASKIN_SDR[ad], delta=0.05, msg=ad)
 
     def test_atlanan_parca_artis_sifir(self):
         # olc: atlanan parçada ayrılmış ses yerine kayıt kullanılır, artış tam 0

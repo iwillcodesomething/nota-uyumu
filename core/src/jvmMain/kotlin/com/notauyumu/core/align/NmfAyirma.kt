@@ -354,32 +354,44 @@ object NmfAyirma {
         return sonuc
     }
 
-    // ------------------------------------------------------------------------------------------------- K-047 (b) atlama
+    // ------------------------------------------------------------------------------------------------- K-047 (b) baskın yol
 
-    /** K-047 (b) eşiği (dB): [baskinlikDb] bunu geçerse ayırma atlanır. Dev kümesinin çift sıralı yarısında seçildi. */
+    /** K-047 (b) eşiği (dB): [baskinlikDb] bunu geçerse baskın yol. Dev kümesinin çift sıralı yarısında seçildi. */
     const val ATLA_ESIK_DB = 1.5
 
     /**
-     * Tek partinin ayrılmış sesi ya da (hedef zaten baskınsa) kaydın kendisi. [atlandi]: ayırma atlandı, [ses] kayıttır.
-     * [baskinlikDb]: null ise hesaplanamadı (hedefin ya da öbür partilerin notası yok, kayıt sessiz); ayırma uygulanır.
+     * K-047 (b) tur 4: baskın yolda çıkışa geri katılan kayıt payı α; çıkış = α·kayıt + (1 − α)·ayrılmış. 1,0 = ayırma
+     * tümüyle atlanır (tur 3). Dev çift yarıda seçildi (özgün koşul ortalaması α 0,4–0,7 arasında düz; ortası).
+     */
+    const val BASKIN_KARISIM = 0.6
+
+    /**
+     * Tek partinin ayrılmış sesi ya da (hedef zaten baskınsa) kayıtla karıştırılmış hâli. [atlandi]: baskın yol
+     * (ses = α·kayıt + (1 − α)·ayrılmış; α = 1 ise kaydın kendisi). [baskinlikDb]: null ise hesaplanamadı (hedefin ya da
+     * öbür partilerin notası yok, kayıt sessiz); ayırma olduğu gibi uygulanır.
      */
     class HedefSesi(val ses: FloatArray, val atlandi: Boolean, val baskinlikDb: Double?, val bosNota: Int, val nota: Int)
 
     /**
      * EK3 X4 (B), K-047 (b): hedef partinin sesi. Ayırma ([ayir]) yapılır; hedef kayıtta zaten baskınsa
-     * ([baskinlikDb] ≥ [atlaEsikDb]) ayrılmış ses yerine kayıt olduğu gibi döner (öne çıkmış parti kaydında ayırma
-     * SDR'yi düşürüyor). Yalnız ayrılmış sesin kullanıldığı yol içindir; X4 (C) ayırma payı ([PartiVarligi.nmfPaylari])
-     * [ayir]'ı doğrudan çağırır, bundan etkilenmez. Maliyet: iki ayırma (kayıt + sentetik karışım). Python karşılığı:
-     * `scripts/x4_ayirma.py` olc (yeni) + baskinlik.
+     * ([baskinlikDb] ≥ [atlaEsikDb]) ayrılmış sese kayıt [baskinKarisim] payıyla geri katılır (öne çıkmış parti kaydında
+     * tam ayırma SDR'yi düşürüyor; tam atlama ise ayırmanın kazancını sıfırlıyor). Yalnız ayrılmış sesin kullanıldığı yol
+     * içindir; X4 (C) ayırma payı ([PartiVarligi.nmfPaylari]) [ayir]'ı doğrudan çağırır, bundan etkilenmez. Maliyet: iki
+     * ayırma (kayıt + sentetik karışım). Python karşılığı: `scripts/x4_ayirma.py` olc (yeni) + baskinlik + baskin_cikis.
      */
     fun ayirHedef(
         ses: FloatArray, sr: Int, eser: Score, hedefId: String,
-        ayar: AyirmaAyar = AyirmaAyar(), atlaEsikDb: Double = ATLA_ESIK_DB,
+        ayar: AyirmaAyar = AyirmaAyar(), atlaEsikDb: Double = ATLA_ESIK_DB, baskinKarisim: Double = BASKIN_KARISIM,
     ): HedefSesi {
         val ay = ayir(ses, sr, eser, ayar).getValue(hedefId)
         val b = baskinlikDb(ses, ay.ses, sr, eser, hedefId, ayar)
-        val atla = b != null && b >= atlaEsikDb
-        return HedefSesi(if (atla) ses.copyOf() else ay.ses, atla, b, ay.bosNota, ay.nota)
+        val baskin = b != null && b >= atlaEsikDb
+        val cikis = when {
+            !baskin -> ay.ses
+            baskinKarisim >= 1.0 -> ses.copyOf()
+            else -> FloatArray(ses.size) { (baskinKarisim * ses[it] + (1 - baskinKarisim) * ay.ses[it]).toFloat() }
+        }
+        return HedefSesi(cikis, baskin, b, ay.bosNota, ay.nota)
     }
 
     /** Ayrılmış sesin kayıttaki enerji payı Σy²/Σx²; kayıt sessizse null. */
