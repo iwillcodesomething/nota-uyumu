@@ -611,11 +611,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 15:56._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 16:42._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #55 X4 (C) tur 3 resmî ölçüm (c75b20c): dev tek yarı + gerçek, tepe açık (E2_TEPE_ACIK=1) ve ürün varsayılanı (kapalı) (diger, ekleyen nota-uyumu): bitti, 7.1 dk; bütçe 60.0 dk
 - #56 A3/A4/A5 v4.1 yeniden etiketle: TempoGercekTest + olcum_topla + tempo sıçrama hakemi (tempo-etiket ve hakem geri kuruldu) (diger, ekleyen nota-uyumu): bitti, 59.7 sn; bütçe 60.0 dk
 - #57 X5.2 dev ÇİFT yarı taraması: taban, a–g tek tek, birikimli 7 birleşim, kontur eşiği 3 (ee13e53; seçim yarısı) (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
 - #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
@@ -625,11 +624,11 @@ Bekleyen 0, çalışan 1.
 - #62 K-066 A3/A4 tutti: TempoGercekTest AYIRMA_X4B=1 + olcum_topla + sıçrama hakemi (2d29865) (diger, ekleyen nota-uyumu): bitti, 28.1 dk; bütçe 120.0 dk
 - #63 tam ölçüm (yeniden; #61 homr modeli eksikti) (tam_olcum, ekleyen nota-uyumu): başarısız, 38.2 dk; bütçe 45.0 dk; çıkış 1
 - #64 v5 F1 Kontrol külliyatı üretimi (dev 150, test 100; ca0550f) (diger, ekleyen nota-uyumu): bitti, 6.7 dk; bütçe 60.0 dk
-- #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 150.0 dk
+- #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi) (diger, ekleyen nota-uyumu): bitti, 46.3 dk; bütçe 150.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #64 v5 F1 Kontrol külliyatı üretimi (dev 150, test 100; ca0550f), 6.7 dk (bütçe 60.0 dk)
+- diger: #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi), 46.3 dk (bütçe 150.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 - tam_olcum: #63 tam ölçüm (yeniden; #61 homr modeli eksikti), 38.2 dk (bütçe 45.0 dk)
 
