@@ -2,7 +2,7 @@
   "E1": "✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da",
   "E2": "kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17)",
   "E4": "kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor",
-  "A1": "faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038)",
+  "A1": "v4.1 yeniden ölçüm (#46/#49, karşılaştırılamaz: skor-g3j ve doğru nota yeniden yazıldı): Kızılcık Bas haksız %7,3 ✗, değ. yok en kötü %1,23 ✓; eski arka plan kuralıyla (E2_ARKA=eski) %8,07 / %10,56 → değ. yok düşüşü E2 §6'dan (M-E2.6), haksız ceza farkı skor/doğru nota değişiminden",
   "B": "✓ B1–B4 kapandı (uyum_kontrol yeşil)",
   "C": "✓ / gerekçeli ENGEL kabul (K-038): OMR 24 sayfa RSS artışı 2366 → 544 MB (hedef ≤ 300), yığın 1594 → 149 MB, doğruluk farkı 0 (8 eser); puan rengi tek kural, roller, ekran görüntüleri gerçek zincirden",
   "K1": "✓ 8 kombinasyon + hakem satırı; kısa birim: haksız 11/14 → 4/13 ama yakalama F-c ile %53,6 (15/28; F-c kapalı 4/4) — ele alınacak",
@@ -13,5 +13,9 @@
   "X2": "✓ yöntem 4 (K-047, #39/#40, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,02, bağırma %40,28 → %0,00 ✓; bağırmadan kırmızı %5,88 → %0,98 ✓ (değ. yok nota %38,24, varsayım DEVIR'de); hata yakalama en düşük %98,74 ✓; korist kalan konuşma %93,70, TV %92,33, bağırma %95,63 ✓ (değ. yok nota en çok %5,49); A2 %100, temiz haksız ceza %0,06 ✓. Ürün varsayılanı SwiftF0 + kapı açık",
   "X3": "kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma ✓ dev %91,9 → %96,5, test kümesi (bir kez) %97,5 (her parti ≥ %96,5; çıkarılamayan %1,7), onay ekranı Android'de; S25+ denemesi Ekrem'de",
   "X4": "sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma test kümesinde çok partili %85,0 → %97,5 (hedef %98 ✗), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı",
-  "X5": "açık: X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden tablosu) başladı (04.12)"
+  "X5": "açık: X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden tablosu) başladı (04.12)",
+  "A2": "v4.1 yeniden ölçüm: hata yakalama %98,72 ✗ (hedef %99), oktav %96,85 ✗ (4 kaçan, hepsi Kızılcık Bas); değ. yok %0,13; eski arka plan kuralıyla %98,95 / %97,52",
+  "A3": "v4.1 yeniden ölçüm (#50): tek parti %95 150,3 ms (GA 131–171, belirsiz), kaçırma %1,8 ✓; tutti %95 256 ms ✗, kaçırma %4,1 ✗; NMF=1 (#51) daha kötü (348 ms, %7,8)",
+  "A4": "açık: hakem/tempo-sicrama.json kaybı; git geçmişinden geri kurulacak (geçici: 3 kesin + 5 sınıflanmamış sıçrama)",
+  "A5": "tempo-etiket/ kayboldu: 10 kaydın 3'ünde doğru başlangıç < 150 (Kızılcık Alto 143, Kızılcık Bas 123, Bisiklet Bas 60/104); yeniden elle etiket gerekir"
 }
