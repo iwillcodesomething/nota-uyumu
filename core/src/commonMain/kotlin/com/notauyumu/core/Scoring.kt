@@ -260,12 +260,13 @@ object Scorer {
      * aynı perdeli ve aralıksız ardışık notalar (bağ ve legato zinciri; OMR bağı kaybetse de), 150 ms'den kısa
      * notalar (tek başına güvenilir ölçülemez, komşusuyla birleşir) ve söz varsa aynı heceye düşen notalar (melizma).
      */
-    fun birimler(groups: List<List<Note>>, sozVar: Boolean, zincirKes: Boolean = false): List<List<List<Note>>> {
+    fun birimler(groups: List<List<Note>>, sozVar: Boolean, zincirKes: Boolean = false, tekrarAyri: Boolean = false): List<List<List<Note>>> {
         val out = ArrayList<MutableList<List<Note>>>()
         for (g in groups) {
             val son = out.lastOrNull()?.last()
             val bitisik = son != null && g.first().startSec - son.first().endSec < BITISIK_SN
-            val ayniPerde = son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
+            // X5.2 (h) [tekrarAyri]: aynı perdeli bitişik notalar (yeniden atak) birleşmez; her nota kendi penceresinde
+            val ayniPerde = !tekrarAyri && son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
             // X5.2 (c) [zincirKes]: her nota kendi biriminde; yalnız aynı perdeli bitişik notalar (bağ, legato) birleşir.
             // Gerçekten ölçülemeyen kısa nota sonra komşuya katılır ([evaluate]).
             val kisa = !zincirKes && son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
@@ -397,7 +398,7 @@ object Scorer {
         val sozVar = notes.count { it.lyric != null } * 2 > notes.size
         val x5 = s.x5
         val konturAcik = s.faktorKontur && !x5.d
-        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c)
+        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h)
         // X5.2 (c): ölçülemeyen nota komşuya katılır; (b) açıksa katılmaz, aşağıda gri olur
         val birimler = if (x5.c && !x5.b) olculemeyeniKat(birimler0, samples, s) else birimler0
         for ((bi, birim) in birimler.withIndex()) {
