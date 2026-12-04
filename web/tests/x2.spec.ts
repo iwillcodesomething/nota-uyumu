@@ -112,6 +112,8 @@ test('Söyle sonrası ölçüm: worker yoksa ana iş parçacığında, gösterge
 test('Söyle sonrası kapı bütün notaları kapatınca "arka planda başka ses" metni çıkar', async ({ page }) => {
   await x2Ac(page, { kapiAcik: true })
   await x2Soyle(page)
+  // Eser ekranı söylemeden önce de açık: önce çalışmaya geçildiğini bekle (WebKit'te Başla'dan sonra geçiş gecikebiliyor)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma', { timeout: 30_000 })
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser', { timeout: 120_000 })
   console.log(`[x2 kapı] bildirim="${await page.locator('#bildirim').textContent()}" x2="${await page.locator('body').getAttribute('data-x2')}"`)
   await expect(page.locator('body')).toHaveAttribute('data-x2', 'worker')
