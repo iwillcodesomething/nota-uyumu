@@ -70,3 +70,26 @@ sağlayanlar içinde en yüksek yakalama ("tutmadı" yazılır); o da yoksa en d
 Seçilen aday ve taban (`X5_YONTEM=`) dev tek yarıda bir kez. Ölçütlerin hepsi tutarsa gerçek kayıt denetimi için komut
 ana oturuma verilir (GERCEK_SES=1 burada koşturulmaz); tutmazsa bayrak `s` kapalı kalır, YASAKLI önerisi rapora.
 Değerlendirilemeyeni artırarak gelen iyileşme sayılmaz. Test kümesine dokunulmaz.
+
+## Sonuç — aşama 1 teşhisi (04.12.2026; dev ÇİFT yarı, 10 parça; `X5STeshisTest`)
+
+Ürün dalı denetimi: 12 kayıtta `SoyleSonrasiOlcum.olc(x5 = a,f,s)` teşhisteki `uygula` ile bit-aynı (fark 0).
+Oranlar ölçülen notalar içinde; ölçülemeyen hızlı nota (d yok) her varyantta aynı (yapı gereği): a,f doğru %9,8 /
+hata %13,6; bayraksız %17,9 / %18,4.
+
+| ölçüm a,f | M1 doğru \|r\|>100 (n=1143) | bunun oktavı (> 600 c; aşağı) | M2 hata \|r\|<60 (n=89) |
+|---|---|---|---|
+| taban (s kapalı) | %6,0 | %1,8 (%0,3) | %12,4 |
+| SHS G25 | %32,1 | %23,8 (%5,2) | %10,1 |
+| SHS G50 | %30,8 | %23,4 (%5,4) | %9,0 |
+| ACF G25 | %27,1 | %23,5 (%16,5) | %5,6 |
+| ACF G50 | %22,0 | %18,5 (%12,2) | %5,6 |
+
+Bayraksız ölçümde aynı yön: taban M1 %7,9 / M2 %9,5; en iyi ACF G50 M1 %25,5 / M2 %7,1.
+
+**Eşik tutmadı → durduldu** (tek yarıya gidilmedi, puanlama ölçülmedi). M2 en çok %12,4 → %5,6'ya iniyor (yarıya
+yakın, yarı değil); M1 her varyantta 4–5 kat kötüleşiyor. Kök: hedefsiz tek kestirim oktavda kararsız — SHS çoğunlukla
+bir oktav YUKARI (tenor/bas zayıf temel: Bas %39, Tenor %33 oktav), ACF çoğunlukla bir oktav AŞAĞI; oktav kararı (Basic
+Pitch) bunları düzeltmiyor. Oktav dışı kalan M1 (M1 − oktav): taban %4,2, ACF G50 %3,5, SHS G25 %8,3 — yarım ton
+düzeyinde bile belirgin kazanç yok. Ürün tabanı kare düzeyinde hedefli akış + oktav kararıyla oktavı tutuyor; bütün
+pencereden tek kestirim bu bilgiyi kaybediyor. Bayrak `s` kapalı kalır (kod ve birim testleri kapalı bayrakta).
