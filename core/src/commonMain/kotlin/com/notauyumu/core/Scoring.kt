@@ -8,8 +8,10 @@ import kotlin.math.abs
  * puana katılmaz.
  * [kapandi] true: kareyi Söyle sonrası ölçümün kapısı (EK3 X2, [KareKapisi]) yabancı ses saydı; [guvenilir] de false.
  * Puan verilmediğinde nedenin (kapı mı, hoparlör mü) seçilmesi için tutulur ([PerformanceReport.puanYokNedeni]).
+ * [notaBasiSn]: X5 (p) açıkken kayıtta bu ölçüme en yakın X4 (A) nota başının eser zamanı ([X5NotaDuzeyi.isaretle]); null: yok.
  */
-data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true, val kapandi: Boolean = false)
+data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true, val kapandi: Boolean = false,
+                       val notaBasiSn: Double? = null)
 
 enum class Grade { HIT, NEAR, MISS, SILENT }
 
@@ -260,11 +262,13 @@ object Scorer {
      * aynı perdeli ve aralıksız ardışık notalar (bağ ve legato zinciri; OMR bağı kaybetse de), 150 ms'den kısa
      * notalar (tek başına güvenilir ölçülemez, komşusuyla birleşir) ve söz varsa aynı heceye düşen notalar (melizma).
      */
-    fun birimler(groups: List<List<Note>>, sozVar: Boolean, zincirKes: Boolean = false, tekrarAyri: Boolean = false): List<List<List<Note>>> {
+    fun birimler(groups: List<List<Note>>, sozVar: Boolean, zincirKes: Boolean = false, tekrarAyri: Boolean = false,
+                 /** X5 (p): true dönen grup hiçbir kuralla komşusuyla birleşmez (nota düzeyi karar verildi). */
+                 ayri: ((List<Note>) -> Boolean)? = null): List<List<List<Note>>> {
         val out = ArrayList<MutableList<List<Note>>>()
         for (g in groups) {
             val son = out.lastOrNull()?.last()
-            val bitisik = son != null && g.first().startSec - son.first().endSec < BITISIK_SN
+            val bitisik = son != null && g.first().startSec - son.first().endSec < BITISIK_SN && (ayri == null || !ayri(g) && !ayri(son))
             // X5.2 (h) [tekrarAyri]: aynı perdeli bitişik notalar (yeniden atak) birleşmez; her nota kendi penceresinde
             val ayniPerde = !tekrarAyri && son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
             // X5.2 (c) [zincirKes]: her nota kendi biriminde; yalnız aynı perdeli bitişik notalar (bağ, legato) birleşir.
@@ -398,7 +402,9 @@ object Scorer {
         val sozVar = notes.count { it.lyric != null } * 2 > notes.size
         val x5 = s.x5
         val konturAcik = s.faktorKontur && !x5.d
-        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h)
+        // X5 aile 1 (p): hızlı notanın nota düzeyi kararı (nota başından nota başına); karar verilen nota komşuya katılmaz
+        val pKarar = if (x5.p) X5NotaDuzeyi.kararlar(groups, samples, s, offsetAt) else emptyMap()
+        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h, ayri = if (pKarar.isEmpty() || !x5.pAyir) null else { g -> g.first() in pKarar })
         // X5.2 (c): ölçülemeyen nota komşuya katılır; (b) açıksa katılmaz, aşağıda gri olur
         val birimler = if (x5.c && !x5.b) olculemeyeniKat(birimler0, samples, s) else birimler0
         for ((bi, birim) in birimler.withIndex()) {
@@ -411,6 +417,17 @@ object Scorer {
                 continue
             }
             val sure = son.endSec - ilk.startSec
+            val pk = if (birim.size == 1) pKarar[ilk] else null
+            if (pk != null) {
+                // X5 aile 1 (p): notanın kararlı kısmından tek merkez; puan ürünün nota puanıyla
+                val acc = notaPuani(pk.merkez, pk.kare, pk.kare, s)
+                allWeight += sure; weighted += acc * sure; totalWeight += sure
+                totalWindow += pk.kareler.size; totalVoiced += pk.kare
+                tani?.invoke(BirimTani(tumNotalar, pk.bas, pk.bit, 0.0, pk.kareler, BirimTani.Asama.OLCUM))
+                val kod = sonucKodu(pk.merkez, acc, s)
+                tumNotalar.forEach { results += NoteResult(it, acc, pk.merkez, pk.kare.toDouble() / maxOf(1, pk.kareler.size), medyanSapma = pk.merkez, grup = grupNo, neden = kod) }
+                continue
+            }
             // Komşu birimler (rubato payı): önceki birimin son, sonraki birimin ilk perdesi
             val prev = birimler.getOrNull(bi - 1)?.last()?.takeIf { ilk.startSec - it.first().endSec < 0.3 }
             val next = birimler.getOrNull(bi + 1)?.first()?.takeIf { it.first().startSec - son.endSec < 0.3 }
@@ -569,6 +586,15 @@ object Scorer {
             weighted += acc * k.sure; totalWeight += k.sure
         }
 
+        // X5 (p) üstüne yazma ([X5Yontem.pAyir] false): birimler eskisi gibi; karar verilen hızlı notanın sonucu nota düzeyi
+        // kararla değişir, birimdeki öbür notalar (ve genel puan) eski yolla aynı
+        if (pKarar.isNotEmpty() && !x5.pAyir) for ((j, r) in results.withIndex()) {
+            val pk = if (r.grup >= 0 && !r.hizalamaGuvensiz) pKarar[r.note] else null
+            if (pk != null) {
+                val acc = notaPuani(pk.merkez, pk.kare, pk.kare, s)
+                results[j] = NoteResult(r.note, acc, pk.merkez, pk.kare.toDouble() / maxOf(1, pk.kareler.size), medyanSapma = pk.merkez, neden = sonucKodu(pk.merkez, acc, s))
+            }
+        }
         val measureResults = results.filter { it.evaluated }.groupBy { it.note.measureIndex }.entries.sortedBy { it.key }.map { (mi, rs) ->
             val byGroup = rs.distinctBy { it.note.chordGroup }
             val w = byGroup.sumOf { it.note.durationSec }

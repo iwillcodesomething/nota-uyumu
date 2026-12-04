@@ -46,6 +46,10 @@ import kotlin.math.min
  *   başından ~90 ms sonra %1'in altına iner). Ölçülen perde değişmez, hiçbir kare hedefe çekilmez (Y-1); karar yalnız
  *   yazılı zamandan ve komşu notanın yazılı perdesinden (mevcut rubato payı kuralı gibi). Etkisi için [c] gerekir
  *   ([c] kapalıyken rubato payı zaten ≥ 50 ms ve hızlı notalar birleşik).
+ * - [p] X5 aile 1, NOTA DÜZEYİ ([X5NotaDuzeyi]; ön-kayıt `docs/olcumler/x5-aile-1-onkayit.md`): ölçümde X4 (A) nota
+ *   başları ölçümlere işlenir ([PitchSample.notaBasiSn]); puanlamada yazılı süresi < [pSure] olan nota kendi nota başından
+ *   sonrakinin başına kadarki parçanın kararlı kısmından (geçiş min([pGecis], %25) dışlanır; ≥ [pKare] güvenilir sesli kare,
+ *   medyana çoğunluk uyumu) tek merkezle puanlanır ve komşuya katılmaz; karar yoksa eski davranış.
  */
 data class X5Yontem(
     val a: Boolean = false,
@@ -57,15 +61,26 @@ data class X5Yontem(
     val g: Boolean = false,
     val h: Boolean = false,
     val i: Boolean = false,
+    val p: Boolean = false,
     /** X5 aile 3: hızlı pasajda kanıt birleşimi (SwiftF0 + YIN + Basic Pitch nota düzeyi oylama; çelişkide gri), [X5Kanit]. */
     val r: Boolean = false,
     val konturDogru: Double = Scorer.KONTUR_DOGRU_CENT,
     val konturHata: Double = Scorer.KONTUR_HATA_CENT,
+    /** (p): nota düzeyi karar verilen yazılı süre üst sınırı (sn), geçiş üst sınırı (sn), en az kare (çift yarıda seçilir). */
+    val pSure: Double = P_SURE,
+    val pGecis: Double = P_GECIS,
+    val pKare: Int = P_KARE,
+    /** (p): true karar verilen nota birimden ayrılır (ön-kayıt A); false eski birimler korunur, yalnız notanın sonucu değişir (ek B). */
+    val pAyir: Boolean = P_AYIR,
 ) {
-    /** Açık bayraklar ("a,b,c"; hiçbiri yoksa "yok") ve varsayılandan farklıysa kontur eşikleri. */
-    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i }, "r".takeIf { r })
+    /** Açık bayraklar ("a,b,c"; hiçbiri yoksa "yok") ve varsayılandan farklıysa kontur eşikleri ve (p) parametreleri. */
+    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i }, "p".takeIf { p }, "r".takeIf { r })
         .joinToString(",").ifEmpty { "yok" } +
-        (if (konturDogru != Scorer.KONTUR_DOGRU_CENT || konturHata != Scorer.KONTUR_HATA_CENT) " kontur=${konturDogru.toInt()},${konturHata.toInt()}" else "")
+        (if (konturDogru != Scorer.KONTUR_DOGRU_CENT || konturHata != Scorer.KONTUR_HATA_CENT) " kontur=${konturDogru.toInt()},${konturHata.toInt()}" else "") +
+        (if (pSure != P_SURE || pGecis != P_GECIS || pKare != P_KARE || pAyir != P_AYIR) " p=$pAd" else "")
+
+    /** (p) parametreleri kısa adla ("s250g40k3"). */
+    val pAd: String get() = "s${kotlin.math.round(pSure * 1000).toInt()}g${kotlin.math.round(pGecis * 1000).toInt()}k$pKare" + (if (pAyir) "" else "u")
 
     companion object {
         const val GECIS_EN_COK_SN = 0.06
@@ -73,6 +88,11 @@ data class X5Yontem(
         const val CEKIRDEK_EN_AZ = 3
         /** (i): önceki notanın perde kalıntısının arandığı süre, notanın yazılı başından (sn; çift yarı ölçümü). */
         const val KALINTI_SN = 0.09
+        /** (p) parametreleri: dev çift yarıda seçilen (ön-kayıt seçim kuralı 2; `docs/olcumler/x5-aile-1-onkayit.md`). */
+        const val P_SURE = 0.15
+        const val P_GECIS = 0.04
+        const val P_KARE = 3
+        const val P_AYIR = false
 
         /** Notanın başındaki geçiş bölgesi (sn): min(60 ms, sürenin %25'i). */
         fun gecis(sureSn: Double): Double = min(GECIS_EN_COK_SN, GECIS_ORANI * sureSn)
@@ -83,12 +103,26 @@ data class X5Yontem(
          */
         fun ayristir(yontem: String?, kontur: String? = null): X5Yontem {
             val h = (yontem ?: "").split(',', ' ', '+').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "yok" }.toSet()
-            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "r")
-            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i, r)" }
+            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "p", "r")
+            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i, p, r)" }
             val k = kontur?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }
             if (kontur != null && !kontur.isBlank()) require(k != null && k.size == 2 && k[0] < k[1]) { "X5_KONTUR=dogru,hata (dogru < hata): $kontur" }
-            return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h, r = "r" in h,
+            return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h, "p" in h,
+                r = "r" in h,
                 konturDogru = k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, konturHata = k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT)
+        }
+
+        /**
+         * (p) parametre ızgarası: `X5_P_IZGARA="sure1,sure2;gecis1,...;kare1,...[;ayir,ustune]"` (sn; sn; kare; birim
+         * yapısı). Boş ya da null: yalnız [temel]. Dönen her öğe [temel]'in (p) parametreleri değişmiş kopyası.
+         */
+        fun pIzgara(temel: X5Yontem, metin: String?): List<X5Yontem> {
+            if (metin.isNullOrBlank()) return listOf(temel)
+            val p = metin.split(';').map { b -> b.split(',').map { it.trim() }.filter { it.isNotEmpty() } }
+            require((p.size == 3 || p.size == 4) && p.all { it.isNotEmpty() }) { "X5_P_IZGARA=sure,..;gecis,..;kare,..[;ayir,ustune]: $metin" }
+            val sure = p[0].map { it.toDouble() }; val gecis = p[1].map { it.toDouble() }; val kare = p[2].map { it.toInt() }
+            val ayir = p.getOrNull(3)?.map { require(it == "ayir" || it == "ustune") { "birim yapısı ayir|ustune: $it" }; it == "ayir" } ?: listOf(temel.pAyir)
+            return ayir.flatMap { ay -> sure.flatMap { su -> gecis.flatMap { ge -> kare.map { ka -> temel.copy(pSure = su, pGecis = ge, pKare = ka, pAyir = ay) } } } }
         }
     }
 }
@@ -178,9 +212,11 @@ object X5Sinir {
      * Ölçümlerin eser zamanına uygulanacak büküm. [eserZamani]: örnek sırası → eser zamanı (null: örnek / sr + [baslangicSn]).
      * Dönen fonksiyon [HedefliOlcer]'in `eserZamani`'nın yerine geçer (örnek sırası → hizalanmış eser zamanı).
      */
-    fun eserZamani(ses: FloatArray, sr: Int, parti: VoiceLine, sw: SwiftF0Sonuc, baslangicSn: Double, eserZamani: ((Double) -> Double)?): (Double) -> Double {
+    fun eserZamani(ses: FloatArray, sr: Int, parti: VoiceLine, sw: SwiftF0Sonuc, baslangicSn: Double, eserZamani: ((Double) -> Double)?,
+                   /** Önceden hesaplanmış [tepeler] (X5 (p) de kullanıyorsa iki kez hesaplanmasın). */
+                   tepe: Pair<DoubleArray, DoubleArray>? = null): (Double) -> Double {
         val ilk: (Double) -> Double = eserZamani ?: { o -> o / sr + baslangicSn }
-        val (tz, tp) = tepeler(ses, sr, sw)
+        val (tz, tp) = tepe ?: tepeler(ses, sr, sw)
         val eser = DoubleArray(tz.size) { ilk(tz[it] * sr) }
         val b = bukum(capalar(eser, tp, parti.notes))
         return { o -> b(ilk(o)) }

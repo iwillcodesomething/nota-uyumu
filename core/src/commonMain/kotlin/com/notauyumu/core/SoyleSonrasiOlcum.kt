@@ -97,11 +97,20 @@ object SoyleSonrasiOlcum {
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
-        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek || x5.a) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null
+        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek || x5.a || x5.p) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null
         val kapi = when {
             !kapiGerek -> null
             puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw, x5)
             else -> kapi(ses, sr, siniflandirici, ayar, sw, x5)
+        }
+        if (x5.p && sw != null) {
+            // X5 aile 1 (p): X4 (A) nota başları ölçümlerle aynı eser zamanına çevrilip ölçümlere işlenir (perde aynen)
+            val tepe = X5Sinir.tepeler(ses, sr, sw)
+            val ez: (Double) -> Double = if (x5.a) X5Sinir.eserZamani(ses, sr, parti, sw, baslangicSn, eserZamani, tepe)
+                else eserZamani ?: { o -> o / sr + baslangicSn }
+            val o = if (x5.a) HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, PerdeKaynagi.SWIFTF0, kapi, ez, sw, swiftIzgara = true).olc(ses, iz)
+                else HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani, sw).olc(ses, iz)
+            return X5NotaDuzeyi.isaretle(o, DoubleArray(tepe.first.size) { ez(tepe.first[it] * sr) }.also { it.sort() })
         }
         if (x5.a && sw != null) {
             // X5.2 (a): zaman yalnız sesten (nota başı) bükülür; perde SwiftF0 karelerinde, hedefe bakılmadan

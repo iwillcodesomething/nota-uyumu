@@ -385,6 +385,82 @@ class X5YontemTest {
         assertEquals(puanla(o, X5Yontem()), puanla(o, X5Yontem(i = true)))
     }
 
+    // ---------------------------------------------------------------- (p) nota düzeyi (X5 aile 1)
+
+    /** [o]'ya nota başlarını işler: her notanın yazılı başı + [kayma] (sn). */
+    private fun basli(o: List<PitchSample>, kayma: Double = 0.0) =
+        X5NotaDuzeyi.isaretle(o, DoubleArray(notalar.size) { notalar[it].startSec + kayma })
+
+    @Test fun pAyristirmaVeIzgara() {
+        val y = X5Yontem.ayristir("p")
+        assertTrue(y.p && !y.a && !y.c)
+        assertEquals("p", y.ad)
+        assertFalse(X5Ayar.URUN.p)
+        val iz = X5Yontem.pIzgara(y, "0.15,0.25;0.02,0.04,0.06;2,3")
+        assertEquals(12, iz.size)
+        assertTrue(iz.all { it.p })
+        assertEquals("s150g20k2u", iz.first().pAd)
+        assertEquals("p p=s150g20k2u", iz.first().ad)
+        assertEquals(24, X5Yontem.pIzgara(y, "0.15,0.25;0.02,0.04,0.06;2,3;ayir,ustune").size)
+        assertEquals(listOf(y), X5Yontem.pIzgara(y, null))
+        assertFailsWith<IllegalArgumentException> { X5Yontem.pIzgara(y, "0.15;0.02") }
+    }
+
+    @Test fun pIsaretlemePerdeyiDegistirmez() {
+        val o = soyle(adim = 0.016)
+        val b = basli(o, 0.004)
+        assertEquals(o.map { it.copy(notaBasiSn = null) }, b.map { it.copy(notaBasiSn = null) })
+        assertEquals(notalar.size, b.count { it.notaBasiSn != null })
+    }
+
+    @Test fun pHizliHataNotaDuzeyindeYakalanir() {
+        // Hızlı 4. nota (Fa4) +200 c (komşu Sol4'ün perdesi): eski yolda birim merkezinde kaçar; (p) ile nota kendi nota
+        // başından sonrakinin başına kadar tek merkezle puanlanır, kırmızı; komşular doğru kalır.
+        val o = basli(soyle(adim = 0.016) { i, _ -> if (i == 3) 200.0 else 0.0 })
+        val eski = puanla(o, X5Yontem())
+        val p = puanla(o, X5Yontem(p = true))
+        assertTrue(eski.getValue(3).grup >= 0 && eski.getValue(3).accuracy >= 0.5, "eski yolda kaçıyordu (teşhis): ${eski.getValue(3)}")
+        assertEquals(-1, p.getValue(3).grup)
+        assertTrue(p.getValue(3).evaluated && p.getValue(3).accuracy < 0.5, "${p.getValue(3)}")
+        assertEquals(200.0, p.getValue(3).medyanSapma!!, 1e-9)
+        for (j in listOf(1, 2, 4, 5, 6, 7)) assertTrue(p.getValue(j).evaluated && p.getValue(j).accuracy >= 0.999, "komşu $j: ${p.getValue(j)}")
+    }
+
+    @Test fun pNotaBasiYoksaEskiDavranis() {
+        // Nota başı işlenmemiş ölçümler: (p) açık da olsa sonuç eski yolla aynı (gri artmaz)
+        val o = soyle(adim = 0.016) { i, _ -> if (i == 3) 200.0 else 0.0 }
+        assertEquals(puanla(o, X5Yontem()), puanla(o, X5Yontem(p = true)))
+    }
+
+    @Test fun pGecisDislanirVeGecSoylenenNotaKaymayla() {
+        // Şarkıcı her hızlı notaya 30 ms geç giriyor (o 30 ms önceki notanın perdesi) ve nota başları buna göre: (p) geçişi
+        // ölçülen nota başından dışlar, hiçbir doğru nota kırmızı değil
+        val gec = 0.03
+        val ham = soyle(adim = 0.016) { i, d -> if (i in 2..8 && d < gec) (notalar[i - 1].midi - notalar[i].midi) * 100.0 else 0.0 }
+        val o = X5NotaDuzeyi.isaretle(ham, DoubleArray(notalar.size) { notalar[it].startSec + if (it in 2..8) gec else 0.0 })
+        val p = puanla(o, X5Yontem(p = true))
+        for (j in 1..8) {
+            assertEquals(-1, p.getValue(j).grup, "nota $j kendi başına")
+            assertTrue(p.getValue(j).evaluated && p.getValue(j).accuracy >= 0.999, "nota $j: ${p.getValue(j)}")
+        }
+    }
+
+    @Test fun pTutarsizKararliKisimdaKararYok() {
+        // Kararlı kısım tutarsız (kareler +300 / 0 / −300 c dönüyor): bu notaya nota düzeyi karar verilmez (eski birim yolu),
+        // komşularına verilir
+        val o = basli(soyle(adim = 0.016) { i, d -> if (i == 3) 300.0 * (1 - (d / 0.016).toInt() % 3) else 0.0 })
+        val k = X5NotaDuzeyi.kararlar(notalar.map { listOf(it) }, o, taban.copy(x5 = X5Yontem(p = true))) { 0.0 }
+        assertFalse(notalar[3] in k)
+        assertTrue(notalar[2] in k && notalar[4] in k)
+        assertFalse(notalar[0] in k || notalar[9] in k, "uzun notalar nota düzeyi kararın dışında")
+        // Üstüne yazma (varsayılan, pAyir=false): kararsız nota ve uzun notalar eski yolla bit bit aynı; ayırmada (A)
+        // kararsız nota yalnız kalır
+        val eski = puanla(o, X5Yontem())
+        val u = puanla(o, X5Yontem(p = true))
+        for (j in listOf(0, 3, 9)) assertEquals(eski.getValue(j), u.getValue(j), "nota $j")
+        assertEquals(-1, puanla(o, X5Yontem(p = true, pAyir = true)).getValue(3).grup)
+    }
+
     private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000
 
     // ---------------------------------------------------------------- r (X5 aile 3: kanıt birleşimi)

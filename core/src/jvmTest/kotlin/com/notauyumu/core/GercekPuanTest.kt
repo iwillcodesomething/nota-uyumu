@@ -99,7 +99,7 @@ class GercekPuanTest {
             } else null
             oktavSay.fill(0); bpSure = 0
             // Ölçer sürümü: hedefli + oktav kararı ayarları (değişince önbellek geçersiz)
-            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "")
+            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "") + (if (X5_URUN && X5.p) "|x5p" else "")
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             Scorer.platoNedenleri.fill(0)
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit).let { x5r(it, ses, line, o.eser.measures, olc(ses), ayar) }
@@ -446,10 +446,14 @@ class GercekPuanTest {
         val dosya = File(onbellekDizin, md.digest().joinToString("") { "%02x".format(it) } + ".bin")
         if (dosya.exists()) {
             val d = java.io.DataInputStream(dosya.inputStream().buffered())
-            return d.use { List(it.readInt()) { _ -> val t = it.readDouble(); val m = it.readDouble(); PitchSample(t, m.takeIf { v -> !v.isNaN() }, it.readBoolean()) } }
+            // X5 (p): nota başı da saklanır (anahtar "|x5p" ile ayrı dosya; eski biçim değişmez)
+            val nb = X5_URUN && X5.p
+            return d.use { List(it.readInt()) { _ -> val t = it.readDouble(); val m = it.readDouble(); val g = it.readBoolean()
+                PitchSample(t, m.takeIf { v -> !v.isNaN() }, g, notaBasiSn = if (nb) it.readDouble().takeIf { v -> !v.isNaN() } else null) } }
         }
         val r = f(x)
-        java.io.DataOutputStream(dosya.outputStream().buffered()).use { o -> o.writeInt(r.size); r.forEach { p -> o.writeDouble(p.timeSec); o.writeDouble(p.midi ?: Double.NaN); o.writeBoolean(p.guvenilir) } }
+        java.io.DataOutputStream(dosya.outputStream().buffered()).use { o -> o.writeInt(r.size); r.forEach { p -> o.writeDouble(p.timeSec); o.writeDouble(p.midi ?: Double.NaN); o.writeBoolean(p.guvenilir)
+            if (X5_URUN && X5.p) o.writeDouble(p.notaBasiSn ?: Double.NaN) } }
         return r
     }
 
