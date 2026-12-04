@@ -69,3 +69,33 @@ X5 hedefleri (gevşetilmez): hızlı yakalama ≥ %95; hızlı değ. yok ≤ %10
 gerilemez); genel haksız tabandan gerilemez; komşu 3 notada haksız genelden ≤ 1 puan. Değ. yok artışıyla gelen iyileşme
 sayılmaz. Tek yarı hızlı test boyutundaysa (dakikalar) ajan koşar; ağırsa ana oturuma kuyruk komutu önerilir. Test
 kümesine dokunulmaz; gerçek kayıt koşturulmaz.
+
+## Sonuç — aşama 1 teşhisi (04.12.2026; dev ÇİFT yarı, 10 parça; `X5TTeshisTest`, `x5-aile-5-teshis.json`)
+
+t varyantları ürün dalının kendisiyle (`SoyleSonrasiOlcum.oktavla(..., x5.t)`) koşuldu; t kapalıyken ses verilen dal
+12 kayıtta ürünle bit-aynı (fark 0). Taban Y-42 ile birebir aynı (M1 %6,0, M2 %12,4). Oranlar ölçülen notalar içinde;
+ölçülemeyen hızlı nota her satırda aynı: a,f doğru %9,8 / hata %13,6 (bayraksız %17,9 / %18,4).
+
+| ölçüm a,f | M1 doğru \|r\|>100 (n=1143) | bunun oktavı (> 600 c) | M2 hata \|r\|<60 (n=89) |
+|---|---|---|---|
+| taban (t kapalı) | %6,0 | %1,8 | %12,4 |
+| kör oktav (bilgi; spektral yok) | %6,0 | %1,8 | %12,4 |
+| SHS G25, ürün oktavı | %18,7 | %2,4 | %10,1 |
+| SHS G50, ürün oktavı | %19,2 | %2,3 | %10,1 |
+| ACF G25, ürün oktavı | %19,8 | %2,7 | %7,9 |
+| ACF G50, ürün oktavı | %16,1 | %2,4 | %10,1 |
+| SHS G25, kör oktav | %18,7 | %2,4 | %9,0 |
+| SHS G50, kör oktav | %19,2 | %2,3 | %9,0 |
+| ACF G25, kör oktav | %19,8 | %2,7 | %7,9 |
+| ACF G50, kör oktav | %16,1 | %2,4 | %9,0 |
+
+Bayraksız ölçümde aynı yön: taban M1 %7,9 / M2 %9,5; t en iyi ACF G50 M1 %16,9, en düşük M2 SHS G25 kör %4,8 (M1 %19,0).
+Dilim (a,f, ACF G50 ürün): < 100 ms M1 %11,9 → %21,7, 100–150 ms %5,0 → %17,6, 150–250 ms %2,6 → %10,5; Soprano %4,0 →
+%15,9; eklenen oktav hatasında M2 %33,3 → %40,0 (oktav üründen geldiği için t oktav hatasını açamaz).
+
+**Eşik tutmadı → durduldu** (tek yarıya gidilmedi, puanlama ölçülmedi). Oktav sorunu çözüldü (> 600 c %1,8 → %2,3–2,7,
+Y-42'de %18–24), ama M1 yine 2,7–3,3 kat kötüleşti: spektral kestirimin oktav içi perdesi hızlı notada SwiftF0
+karelerinin ortancasından daha kötü (en iyi varyantta bile notaların ≈ %10'u ek olarak > 100 c). M2 en çok %12,4 →
+%7,9 (yarı %6,2 değil). Kör oktav M1'i hiç değiştirmedi (sentetik külliyatta ürün oktavı zaten doğru). Y-42'nin "oktav
+dışı M1 %3,5" sayısı yanıltıcıydı: muhtemelen 12'li/5'li (1902 c) hatalar > 600 c kovasında sayılıyordu; katlanınca
+±500–700 c'lik hatalara dönüşüyor (varsayım, ayrıca doğrulanmadı). Bayrak `t` kapalı kalır (Y-48).

@@ -134,11 +134,24 @@ object SoyleSonrasiOlcum {
         return olc(x, ses.sr, parti, arkaPlan, ses.baslangicSn, siniflandirici, ayar, eserZamani = ses::zaman, puanlayici = puanlayici)
     }
 
-    /** Oktav adımı: [OktavKarari] ([kanit] yoksa ölçümler olduğu gibi). [obur]: hedef partinin dışındaki ses partileri. */
-    fun oktavla(olcumler: List<PitchSample>, parti: VoiceLine, obur: List<Note>, kanit: ((Double, Double) -> OktavKarari.NotaKaniti?)?): OktavSonucu {
+    /**
+     * Oktav adımı: [OktavKarari] ([kanit] yoksa ölçümler olduğu gibi). [obur]: hedef partinin dışındaki ses partileri.
+     * X5 aile 5 ([X5Yontem.t]; [ses] verilirse): oktav kararından sonra hızlı notada perde sınıfı spektral kestirimden
+     * ([X5SinifOktav]); [ez] örnek sırası → eser zamanı (ölçümle aynı eşleme).
+     */
+    fun oktavla(olcumler: List<PitchSample>, parti: VoiceLine, obur: List<Note>, kanit: ((Double, Double) -> OktavKarari.NotaKaniti?)?,
+                x5: X5Yontem = X5Ayar.URUN, ses: FloatArray? = null, sr: Int = 0, ez: ((Double) -> Double)? = null,
+                tAyar: X5SinifOktav.Ayar = X5SinifOktav.VARSAYILAN): OktavSonucu {
         if (kanit == null) return OktavSonucu(olcumler, 0, 0)
         val k = OktavKarari(parti, obur, kanit)
         val d = k.duzelt(olcumler)
+        if (x5.t && ses != null && ez != null) {
+            // X5 aile 5 (t): oktav ürünün kararından (ya da kör oktavdan), perde sınıfı spektral kestirimden
+            val sirali = d.indices.sortedBy { d[it].timeSec }
+            val ds = sirali.map { d[it] }
+            val bv = if (tAyar.kor) OktavKarari(parti, obur, kanit, korOktav = true, korEnAzKare = X5SinifOktav.KOR_EN_AZ_KARE).duzelt(olcumler).let { b -> sirali.map { b[it] } } else ds
+            return OktavSonucu(X5SinifOktav.uygula(ds, ses, sr, parti.notes, ez, tAyar, bv), k.supheli, k.duzeltilen)
+        }
         return OktavSonucu(d, k.supheli, k.duzeltilen)
     }
 

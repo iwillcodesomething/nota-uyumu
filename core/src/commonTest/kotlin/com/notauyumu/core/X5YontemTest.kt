@@ -675,4 +675,68 @@ class X5YontemTest {
         val o = (0 until 120).map { PitchSample(it * 0.01, 61.0) }
         assertEquals(o, X5Spektral.uygula(o, ses, sr, kisa, { s -> s / sr }))
     }
+
+    // ---------------------------------------------------------------- X5 aile 5 (t): perde sınıfı spektral, oktav üründen
+
+    @Test fun tVarsayilanKapaliVeAyristirilir() {
+        assertFalse(X5Yontem().t); assertFalse(X5Ayar.URUN.t)
+        val y = X5Yontem.ayristir("a,f,t")
+        assertTrue(y.t && y.a && y.f && !y.s && !y.q)
+        assertEquals("a,f,t", y.ad)
+        assertEquals(12.0 + 60.3, X5SinifOktav.katla(60.3, 71.9), 1e-9)
+        assertEquals(60.3 - 24, X5SinifOktav.katla(60.3, 37.0), 1e-9)
+    }
+
+    @Test fun tPerdeSinifiSpektraldenOktavKarelerden() {
+        // ses bir oktav aşağıda ve hızlı 3. notada +200 c; kareler (oktav kararı sonrası) yazılı oktavda, 3. notada −300 c
+        val sr = 22050
+        val ses = harmonikSes(sr, mapOf(3 to 200.0), oktav = -1)
+        val o = soyle { i, _ -> if (i == 3) -300.0 else 0.0 }.mapIndexed { k, p ->
+            val i = notalar.indexOfLast { p.timeSec >= it.startSec }
+            when {
+                i == 3 && k % 4 == 0 -> p.copy(midi = null)
+                i == 3 && k % 4 == 1 -> p.copy(guvenilir = false)
+                else -> p
+            }
+        }
+        for (kest in X5Spektral.Kestirici.entries) {
+            val y = X5SinifOktav.uygula(o, ses, sr, notalar, { s -> s / sr }, X5SinifOktav.Ayar(kest))
+            var degisen = 0
+            for ((a, b) in o.zip(y)) {
+                val i = notalar.indexOfLast { a.timeSec >= it.startSec }
+                if (i in 1..8 && a.guvenilir && a.midi != null) {
+                    // oktav karelerden (yazılı oktav), perde sınıfı sesten (3. notada +200 c)
+                    assertEquals(notalar[i].midi + (if (i == 3) 2.0 else 0.0), b.midi!!, 0.15, "$kest nota $i"); if (i == 3) degisen++
+                } else assertEquals(a, b)  // sessiz/güvenilmez ve yavaş notalar aynen
+            }
+            assertTrue(degisen >= 3)
+        }
+        // ses yoksa ölçümler aynen
+        assertEquals(o, X5SinifOktav.uygula(o, FloatArray(0), sr, notalar, { s -> s / sr }))
+    }
+
+    @Test fun tKorVaryantindaOktavBasvurudan() {
+        val sr = 22050
+        val ses = harmonikSes(sr, emptyMap())
+        val o = soyle()
+        // başvuru (kör oktav çıktısı) bir oktav yukarıda: hızlı notaların oktavı oradan, kareler o oktava taşınır
+        val b = o.map { p -> p.midi?.let { p.copy(midi = it + 12) } ?: p }
+        val y = X5SinifOktav.uygula(o, ses, sr, notalar, { s -> s / sr }, X5SinifOktav.Ayar(kor = true), basvuru = b)
+        for ((a, c) in o.zip(y)) {
+            val i = notalar.indexOfLast { a.timeSec >= it.startSec }
+            if (i in 1..8) assertEquals(notalar[i].midi + 12.0, c.midi!!, 0.15) else assertEquals(a, c)
+        }
+    }
+
+    @Test fun tOktavlaBayrakKapaliykenAynen() {
+        val sr = 22050
+        val ses = harmonikSes(sr, mapOf(3 to 200.0))
+        val o = soyle { i, _ -> if (i == 3) -300.0 else 0.0 }
+        val kanit: (Double, Double) -> OktavKarari.NotaKaniti? = { _, _ -> null }
+        val kapali = SoyleSonrasiOlcum.oktavla(o, parti, emptyList(), kanit, X5Yontem(), ses, sr, { s -> s / sr }).kareler
+        assertEquals(SoyleSonrasiOlcum.oktavla(o, parti, emptyList(), kanit).kareler, kapali)
+        val acik = SoyleSonrasiOlcum.oktavla(o, parti, emptyList(), kanit, X5Yontem(t = true), ses, sr, { s -> s / sr }).kareler
+        val ucuncu = acik.filter { it.timeSec >= notalar[3].startSec && it.timeSec < notalar[3].endSec }
+        assertTrue(ucuncu.isNotEmpty() && ucuncu.all { abs(it.midi!! - (notalar[3].midi + 2.0)) < 0.15 })
+    }
 }

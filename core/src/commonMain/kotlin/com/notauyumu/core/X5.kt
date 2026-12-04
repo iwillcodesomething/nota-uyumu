@@ -54,6 +54,8 @@ import kotlin.math.min
  *   notanın tamamının kare özellikleri ve hedefsiz komşu bağlamıyla küçük bir sınıflandırıcıdan; yavaş notalar aynı.
  * - [s] X5 aile 4, ÖLÇÜM KATMANI ([X5Spektral]; ön-kayıt `docs/olcumler/x5-aile-4-onkayit.md`): hızlı notanın güvenilir
  *   sesli karelerinin perdesi, notanın kararlı penceresindeki bütün sesten tek hedefsiz spektral kestirimle değişir.
+ * - [t] X5 aile 5 ([X5SinifOktav]; ön-kayıt `docs/olcumler/x5-aile-5-onkayit.md`): hızlı notada perde sınıfı (oktav içi
+ *   cent) aynı spektral kestirimden, oktav ürünün oktav kararı sonrası karelerinden; oktav adımından sonra.
  */
 data class X5Yontem(
     val a: Boolean = false,
@@ -82,9 +84,14 @@ data class X5Yontem(
     val s: Boolean = false,
     /** (s) kestirici ve geçiş dışlama ([X5Spektral.Ayar]; dev çift yarıda seçilen [X5Spektral.VARSAYILAN]). */
     val sAyar: X5Spektral.Ayar = X5Spektral.VARSAYILAN,
+    /**
+     * X5 aile 5: hızlı notada perde sınıfı spektral kestirimden, oktav ürünün oktav kararından ([X5SinifOktav]; oktav
+     * adımından sonra, [SoyleSonrasiOlcum.oktavla]). Her zaman adıyla verilir.
+     */
+    val t: Boolean = false,
 ) {
     /** Açık bayraklar ("a,b,c"; hiçbiri yoksa "yok") ve varsayılandan farklıysa kontur eşikleri ve (p) parametreleri. */
-    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i }, "p".takeIf { p }, "r".takeIf { r }, "q".takeIf { q }, "s".takeIf { s })
+    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i }, "p".takeIf { p }, "r".takeIf { r }, "q".takeIf { q }, "s".takeIf { s }, "t".takeIf { t })
         .joinToString(",").ifEmpty { "yok" } +
         (if (konturDogru != Scorer.KONTUR_DOGRU_CENT || konturHata != Scorer.KONTUR_HATA_CENT) " kontur=${konturDogru.toInt()},${konturHata.toInt()}" else "") +
         (if (pSure != P_SURE || pGecis != P_GECIS || pKare != P_KARE || pAyir != P_AYIR) " p=$pAd" else "") +
@@ -114,13 +121,13 @@ data class X5Yontem(
          */
         fun ayristir(yontem: String?, kontur: String? = null): X5Yontem {
             val h = (yontem ?: "").split(',', ' ', '+').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "yok" }.toSet()
-            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "p", "r", "q", "s")
-            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i, p, r, q, s)" }
+            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "p", "r", "q", "s", "t")
+            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i, p, r, q, s, t)" }
             val k = kontur?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }
             if (kontur != null && !kontur.isBlank()) require(k != null && k.size == 2 && k[0] < k[1]) { "X5_KONTUR=dogru,hata (dogru < hata): $kontur" }
             return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h, "p" in h,
                 r = "r" in h, q = "q" in h, s = "s" in h,
-                konturDogru = k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, konturHata = k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT)
+                konturDogru = k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, konturHata = k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT, t = "t" in h)
         }
 
         /**
