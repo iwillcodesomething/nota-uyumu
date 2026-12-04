@@ -45,3 +45,27 @@ eşlenir; motorun vermediği külliyat notası "değerlendirilemedi" sayılır (
   Hiçbiri sağlamazsa en büyük aday ve ölçüt "tutmadı" yazılır (gevşetme yok).
 - Geliştirme `KONTROL_KULLIYAT_SINIR=20` (dev'in ilk 20'si) ile; sonda bir kez tam dev (150). Çıkarım önbelleği (kare perdesi +
   notalar) yalnız hızlandırma; sonuç önbellekli/önbelleksiz aynı olmalı.
+
+## Ek 1 (04.12.2026, ilk dev geliştirme koşularından sonra; son tam dev koşusundan ÖNCE commit)
+
+Neden: ilk koşularda (dev, `KONTROL_KULLIYAT_SINIR=20/40` ve keşif amaçlı tam dev) yer bulma %69–89, eşlikte haksız ceza
+%17–42 çıktı; toplam haksız cezanın çoğu ritimden geliyordu. Değişiklikler ve seçim kuralları (hepsi dev; test yarısına
+dokunulmadı):
+
+1. **Yer:** aralık SW bulamazsa mutlak perde SW'si (T ∈ {−1, 0, +1} yarım ses, aynı null yöntemi). Keşif koşusunda (eşik 0)
+   kapsamayı geçen ilgisiz kayıtların en büyük z'si 0,35. Aday {2; 2,5; 3; 4; 5}; kural: (ilgisizde en büyük z + 1,5) ≤ eşik
+   olan en küçük aday → **2,0**. Yer ölçü aralığı SW'nin yerel eşleşmesinden değil, bölgedeki (kayda tamamı düşen) yazılı
+   notalardan; bölgenin başındaki/sonundaki eşleşmeyen notalar bölgeden çıkar (eksik sayılmaz).
+2. **Eşlik algısı (K-051):** `EslikAlgisi` (sesli karelerde f0 harmonikleri dışındaki belirgin tonal tepelerin enerji payı,
+   hedefe bakmaz). Aday {0,12; 0,14; 0,15; 0,17; 0,20}; kural: eşliksiz kayıtlarda işaretlenme ≤ %2 olan en küçük → **0,14**
+   (dev'de eşliksiz 103 kayıttan 2'si ≥ 0,14). İşaretli kayıtta `eslikNedeniyleGuvenilmez`, notalar gri (ESLIK), hata yok.
+3. **Eşik seçimi kaynağa göre** (§3'ün yerine): E_p = temizde PERDE/OKTAV kaynaklı haksız ≤ %1 VE gürültüde ≤ %2,5 olan en
+   küçük aday; E_r = temizde ERKEN/GEC kaynaklı haksız ≤ %1 VE gürültüde ≤ %2,5 olan en küçük aday; sağlanmazsa en büyük aday
+   ve "tutmadı". Neden: toplam haksız cezanın çoğu ritimden; toplamla seçim perde eşiğini gereksizce yükseltiyordu. Kök neden
+   (külliyat, kâhin): doğal atak sapması ≤ 120 ms, eklenen ritim hatası 100/200 ms; gerçek başlangıç bilinse bile hatasız
+   notaların 100 ms eşikte %1,2'si, 50 ms'de %12,6'sı eşiği aşıyor; 100 ms hatalarının %24'ü 100 ms altında kalıyor.
+4. **Geliştirme kuralları (dev'de, sabit):** kısa bölütte (< 150 ms) çekirdekte ≥ 5 kare yoksa gri (KISA_NOTA); < 150 ms
+   pencerede eksik nota denmez (gri); DP'de zaman maliyeti tavanı 8, uzun notanın aynı perdeli parçaları ucuz atlanır;
+   aynı perdeli bitişik notada da ritim ölçülür (atlama kuralı açıkken ERKEN/GEC yakalama %32/%36, kapalıyken %56/%72).
+5. **Değerlendirme eşlemesi:** külliyat notası motor notasına aynı nota_indeksi + en yakın kayıt zamanı (≤ 1,5 sn) ile; hata
+   ölçüsü yazılı ölçüye çevrilerek karşılaştırılır (tekrarlı formda aynı müziğin öbür geçişi doğru ölçü).
