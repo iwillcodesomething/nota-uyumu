@@ -232,6 +232,19 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 `docs/PLATFORM-SINIRLARI.md`. Testler: `app` `ArkaPlanTest` ve `AgirIslerTest` (Robolectric), `androidTest` `ArkaPlanCihazTest` ve
 `ArkaPlanSenaryoTest` (+ `scripts/arkaplan_senaryosu.sh`, `cihaz-testi.yml`), `web/tests/medya-oturumu.spec.ts`.
 
+### v5 Kontrol çekirdek sözleşmesi (SABİT, 04.12.2026; ANA-TALIMAT-v5 §4)
+
+`core/src/commonMain/kotlin/com/notauyumu/core/kontrol/KontrolSonucu.kt` — Android (F3) ve web (F4) yalnız bunu kullanır:
+- Giriş: `KontrolMotoru.kontrolEt(KontrolGirdisi, ilerleme: (adim, oran) -> Unit): KontrolSonucu`. `KontrolGirdisi`: tek
+  kanal ses + örnekleme, `Score`, eserId, parti, `KaynakTuru` (NOTA/REFERANS), isteğe bağlı referans ses, kullanıcının
+  seçtiği başlangıç ölçüsü (yer bulunamadıysa).
+- Çıkış: `KontrolSonucu` (sürüm alanlı JSON: `json()` / `KontrolSonucu.json(metin)`), `YerSonucu.Bulundu(olcuBas,
+  olcuSon, kayitBasSn)` ya da `Bulunamadi(neden)`; `KontrolNotasi` (durum DOGRU/HATALI/DEGERLENDIRILEMEDI, ton sonrası
+  sapma cent/ms, `GriNeden`), `KontrolHatasi` (`HataTuru` PERDE/OKTAV/ERKEN/GEC/EKSIK_NOTA/FAZLA_NOTA, ölçü aralığı, yön,
+  miktar, kayıttaki zaman — A/B dinleme bu zamanlarla), `GenelTon` (kayma cent, eğim cent/dk), `eslikNedeniyleGuvenilmez`
+  (K-051). `dogruOrani` değerlendirilenler içinde; `degerlendirilemeyenOrani` ayrı.
+- Değişiklik yalnız geriye uyumlu (alan ekleme); kırıcı değişiklikte `SURUM` artar ve okuyucu eski sürümü de okur.
+
 ### v5 Kontrol (taslak; F0, 04.12.2026 — ürün kodu yok, K-049)
 
 Araştırma ve gerekçeler: `docs/arastirma/v5-F0-KONTROL.md`. Aşağıdaki ekran ayrıntıları **varsayım**dır (GOREV-v5 §F:
