@@ -18,8 +18,8 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | ✓ birleşti (2e6eaff): 'Bu sonuç yanlış' düğmesi (yalnız hazırlayan), yerel hata paketi (hata.json, analiz.json; kayıt yalnız açık onayla), scripts/hata_paketi_ac.sh; web 4/4; Android HataPaketiTest beklemesi 459a867'de düzeltildi, CI'da doğrulanıyor | ✓ |
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
 | X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | sürüyor (K-047: gece ENGEL'i kaldırıldı, yöntem 4–5 deneniyor; 3 yöntem dışarıda tutulan dev tek yarıda): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 ✓; hata yakalama ≥ %99,34 ✓; A2 %100 ve temiz haksız ceza %0,06 korundu ✓; en iyi yöntemde (3) korist kalan konuşma %92,68 ✓ ama TV %89,91 ✗ (değ. yok nota %6,32), bağırmadan kırmızı %5,88 ✗ (değ. yok %8,82). Kapı ve SwiftF0 üründe hazır, varsayılan YIN ve kapı kapalı kalır | açık |
-| X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma X4'ü bekler (≥ %95 hedefi açık) | açık |
-| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 dB (yeni ölçüt ≥ 0 ✗, K-047 b); (C) parti tanıma dev'de iyileşti, test kümesi kuyrukta | açık |
+| X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma ✓ dev %91,9 → %96,5, test kümesi (bir kez) %97,5 (her parti ≥ %96,5; çıkarılamayan %1,7), onay ekranı Android'de; S25+ denemesi Ekrem'de | açık |
+| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 dB (yeni ölçüt ≥ 0 ✗, K-047 b); (C) parti tanıma test kümesinde çok partili %85,0 → %95,0 (hedef %98 ✗), ikili %87,5 → %93,8 (hedef %95 ✗), tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
 | A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
@@ -126,6 +126,15 @@ Kazanç fazla (sahte) notaların atılmasından; doğru nota sayısı aynı (139
 Dev'de hedef tuttu (her parti ≥ %95); çıkarılamayan oran artmadı. Tur 2 seçiminde 12 parçanın 6'sı kullanıldı; test kümesi
 (10 parça × 4 parti) bir kez kuyrukta.
 
+**Test kümesi (bir kez; kuyruk #37, 5fc2026; kaynak `docs/olcumler/g7-x3c-test.json`; 10 parça × 4 parti, 80 kayıt, eşlenmeyen 0):**
+
+| X3 (c) test kümesi | Hedef | Sonuç | Çıkarılamayan |
+|---|---|---|---|
+| X3 (c) test doğruluk, toplam | ≥ %95 | %97,5 (1312/1346) | %1,7 |
+| X3 (c) test Soprano / Alto / Tenor / Bas | ≥ %95 | %96,5 / %97,8 / %98,8 / %96,8 | %3,5 / %1,0 / %0,9 / %1,5 |
+
+X3 (c) hedefi test kümesinde tuttu.
+
 ## EK3 X4 (A) nota çıkarma (dev tek yarı, duman dışı 42 parça; kuyruk #22)
 
 Kaynak: `docs/olcumler/x4-a-nota-basi-tek.json`, `x4-a-nota-basi-tek-cift47.json`. Nota başı modeli çift yarıda eğitildi.
@@ -163,6 +172,22 @@ Hedef tutmadı: eşit düzeyde ortalama 7,85 dB (ortanca 8,96; 12 parçalık dum
 
 Tutti hedefi (M-X4.3 ≥ 8 dB) ortalamada tuttu, sınırda. Özgün koşulda bozmama ölçütü (K-047 b) henüz tutmuyor; "hedef
 baskınsa ayırmayı atla" kuralı geliştiriliyor (x4-b-ozgun).
+
+## EK3 X4 (C) parti tanıma (E2 test kümesi, 8 parça, 118 kayıt; bir kez; kuyruk #36)
+
+Kaynak: `docs/olcumler/x4-c-test.json`. Yöntem (5fc2026) dev'de seçildi: Basic Pitch kanıtı zayıf kalan parti, en az 1 özgü
+notası bulunduysa ve X4 (B) ayırma payı ≥ 0,12 ise "var". Değerlendirilemedi = "sor" (uygulama kullanıcıya sorar).
+
+| X4 (C) ölçütü | Hedef | Önce (yalnız Basic Pitch) | Sonra (+ ayırma payı) | Değerlendirilemedi önce / sonra |
+|---|---|---|---|---|
+| M-X4.5 çok partili kaydın tanınması | ≥ %98 | %85,0 (34/40) | %95,0 (38/40) | %7,5 / %0,0 |
+| M-X4.6 ikili karışımda iki partinin bulunması | ≥ %95 | %87,5 (28/32) | %93,8 (30/32) | — |
+| M-X4.7 tek parti kayıtlarında | ≥ %99 | %98,7 (77/78) | %100,0 (78/78) | %1,3 / %0,0 |
+| Tek parti, Bas | ≥ %98 | %96,7 (29/30) | %100,0 (30/30) | — |
+| Sahte parti (M-E2.5) | ≤ %1 | %0,0 (0/298) | %0,0 (0/298) | — |
+
+Değerlendirilemedi oranı düştü (iyileşme ondan gelmiyor). Kalan 2 hata: Soprano+Bas ve Tenor+Bas karışımında üst parti
+bulunmuyor, kayıt tek Bas sanılıyor (eşleme maliyeti 0,22–0,25). M-X4.5 ve M-X4.6 tutmadı; tur 2 dev'de.
 
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 

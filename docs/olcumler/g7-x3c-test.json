@@ -1,0 +1,35 @@
+{
+ "aciklama": "EK3 X3 (c) tur 2 TEST kümesi (10 parça × 4 parti, 80 kayıt; bir kez), kuyruk #37 (5fc2026).",
+ "sonuc": {
+  "Alto": {
+   "dogruluk": 97.8,
+   "n": 313,
+   "dogru": 306,
+   "cikarilamayan": 1.0
+  },
+  "Bas": {
+   "dogruluk": 96.8,
+   "n": 344,
+   "dogru": 333,
+   "cikarilamayan": 1.5
+  },
+  "Soprano": {
+   "dogruluk": 96.5,
+   "n": 346,
+   "dogru": 334,
+   "cikarilamayan": 3.5
+  },
+  "Tenor": {
+   "dogruluk": 98.8,
+   "n": 343,
+   "dogru": 339,
+   "cikarilamayan": 0.9
+  },
+  "TOPLAM": {
+   "dogruluk": 97.5,
+   "n": 1346,
+   "dogru": 1312,
+   "cikarilamayan": 1.7
+  }
+ }
+}
