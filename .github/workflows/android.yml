@@ -100,13 +100,19 @@ jobs:
           ls -la src/cekirdek
           # Ajan oturumları artifact indiremiyor; çekirdeği günlükten alabilsinler diye (≈100 KB)
           echo "CEKIRDEK_TGZ_BASLA"; tar czf - -C src/cekirdek . | base64 -w0; echo; echo "CEKIRDEK_TGZ_BITIR"
-          npm ci --no-audit --no-fund
+          ../scripts/ag_tekrar.sh 3 npm ci --no-audit --no-fund
           npm run build
+
+      - name: Playwright tarayıcılarını önbellekten al
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('web/package-lock.json') }}
 
       - name: Web uçtan uca testleri (Playwright)
         working-directory: web
         run: |
-          npx playwright install --with-deps chromium webkit
+          ../scripts/ag_tekrar.sh 3 npx playwright install --with-deps chromium webkit
           npm run test:e2e
 
       - name: Playwright raporu
@@ -127,33 +133,15 @@ jobs:
       - name: Debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
-      # EK3 X0/X1: Android birim testlerinin hepsi (Robolectric). Yerel kapta Maven Central 429 verdiğinde bu testlerin
-      # tek doğrulama yeri burası; önceden yalnız ekranlar.yml iki sınıfı koşturuyordu.
-      # Robolectric android-all-instrumented jar'ını ilk koşuda Maven'dan ~/.m2'ye indirir; ağ hatası (429/IOException)
-      # bütün testleri düşürüyordu (47140367874). Jar önbellekte tutulur; yalnız ağ hatasında iki kez yeniden denenir.
-      - name: Robolectric jar önbelleğini al
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-4.14.1-sdk35
-
+      # EK3 X0/X1: Android birim testlerinin hepsi (Robolectric). HIZ TALİMATI 2: Robolectric'in SDK jar'ları artık
+      # Gradle bağımlılığı (app/build.gradle.kts robolectricSdk*, Maven Central yansısı, Gradle yeniden denemesi;
+      # setup-gradle önbelleği) ve testler robolectric.offline ile koşar: test sırasında ağ yok, yeniden deneme yok.
       - name: Android birim testleri (Robolectric, hepsi)
-        run: |
-          for deneme in 1 2 3; do
-            if ./gradlew --no-daemon :app:testDebugUnitTest > robolectric.log 2>&1; then tail -5 robolectric.log; exit 0; fi
-            tail -60 robolectric.log
-            if ! grep -q "MavenArtifactFetcher" app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null; then exit 1; fi
-            echo "Robolectric jar indirilemedi (ağ); $deneme. deneme, 60 sn sonra yeniden"; sleep 60
-          done
-          exit 1
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
 
-      - name: Robolectric jar önbelleğini kaydet
+      - name: Koşan test sayısı (önce/sonra karşılaştırması)
         if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-4.14.1-sdk35
-        continue-on-error: true
+        run: python3 scripts/test_sayisi.py
 
       - name: Android lint (erişilebilirlik dahil)
         # Hata olursa bütün lint hataları günlüğe yazılır (Gradle yalnız ilkini gösterir)

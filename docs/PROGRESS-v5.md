@@ -4,7 +4,7 @@ K-049; görev `docs/gorevler/GOREV-v5-KONTROL.md` §E. v4.3'ten sonra etkin gör
 
 | # | Ölçüt | Hedef | Başlangıç (v4.1) | Son | Durum |
 |---|---|---|---|---|---|
-| K1 | Hata yakalama (tür tür) | Nota kaynağıyla ≥ %99; referans ses kaynağıyla ≥ %98 | — | açık (F0 araştırma sürüyor) | açık |
+| K1 | Hata yakalama (tür tür) | Nota kaynağıyla ≥ %99; referans ses kaynağıyla ≥ %98 | — | açık; F0 araştırma/tasarım bitti (docs/arastirma/v5-F0-KONTROL.md, dal v5-kontrol): ilk seçim ScoreAligner'ı commonMain'e taşıma + SwiftF0 özellikleri, yedek aralık tabanlı yerel eşleme | açık |
 | K2 | Haksız ceza | Temiz ≤ %2; ev gürültüsü ≤ %5; eşlikli prova ≤ %5 (tutmazsa puan yok, uyarı; K-051) | — | açık | açık |
 | K3 | Hatanın yeri ve türü | Doğru ölçüde gösterme ≥ %98; hata türü doğruluğu ≥ %95 | — | açık | açık |
 | K4 | Kısmi kayıtta yer bulma (15–60 sn) | ≥ %98; bulamazsa yanlış yer yerine "bulamadım" | — | açık | açık |

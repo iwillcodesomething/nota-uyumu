@@ -51,6 +51,17 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   başladı; kuyruk çalıştırıcısı yeniden başlatıldı, #35 yarım (ilk adımı: tek yarı tur 3 %97,21).
 - **Son önizleme:** v4.1.0-deneme.320 (CI, 06c488e). Sıradaki önizleme K-047 (c) ile; 6 satırlık özet o zaman.
 
+## Hız talimatı (Ekrem, 04.12.2026 öğleden sonra; K-052, `docs/gorevler/HIZ-TALIMATI.md`)
+
+- Kalite kuralları aynen; çelişki olursa kalite kuralı kazanır ve buraya yazılır. Şu an çelişki yok.
+- v4.1 kapsamı donduruldu: X4 (C), X5, DoD'daki kalan ölçümler (A1–A5, E2, E4, K2, X3, test kümesi). Yeni fikir → v5+.
+- Önizleme: CI yeşil + DoD ölçümü + gerileme yok → beklemeden. Ölçülmemiş değişiklik kapalı bayrakla.
+- CI ağ katmanı (2. madde) uygulandı: Robolectric jar'ları Gradle bağımlılığı + çevrimdışı Robolectric, Gradle indirme
+  yeniden denemesi, npm/Playwright indirmesine yeniden deneme, Playwright önbelleği. Önce sayıları (CI 334): çekirdek JVM
+  353 geçti (günlük), Playwright 255 geçti + 24 atlandı, Robolectric kaynakta 108 @Test. Sonra sayıları yeni CI'da
+  `TEST-SAYISI` satırlarında.
+- **v4.1 tahmini kalan: 27–39 ajan saati** (X4 C 4–6, X5 17–25, kalan ölçümler/PR 6–8).
+
 ## v5 — Kontrol ve X5 (Ekrem, 04.12.2026 öğle; K-049, K-050, K-051)
 
 - Görev belgesi `docs/gorevler/GOREV-v5-KONTROL.md`. v5 = yeni tema (koristin herhangi bir kaydını nota/PDF'e ya da
@@ -163,7 +174,11 @@ X5 (K-050) v4.1'e eklendiği için v4.N için verilen "Pazar gecesi (6 Aralık)"
 | v5 F3 Android Kontrol + Paylaş ile açılış + sonuç ekranı | 14–18 | 16 Aralık |
 | v5 F4 web Kontrol (F3 ile kısmen paralel) | 8–12 | 16 Aralık |
 | v5 F5 Tekrar çalış + geçmiş + A/B | 12–16 | 18 Aralık |
-| v5 F6 tam ölçüm, test kümesi bir kez, CIHAZ-KONTROL, **v5.0** | 8–12 | 19–20 Aralık |
+| v5 F6 tam ölçüm, test kümesi bir kez, CIHAZ-KONTROL, **v5.0** | 8–12 | 21–23 Aralık |
+
+F0 tahmini (04.12): F1 8–12, F2 40–55, F3 20–30, F4 15–22, F5 12–18, F6 8–12 → toplam 105–150 ajan saati; F2/F3
+yukarıdaki satırlardan uzun, v5.0 21–23 Aralık. İlk risk: hizalama güven özellikleri Basic Pitch'e bağlı, SwiftF0 ile
+aynı başarı ölçülmedi (F2'nin ilk işi).
 
 ## Dikkat
 

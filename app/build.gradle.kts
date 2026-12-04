@@ -121,7 +121,27 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
 
+// HIZ TALİMATI 2 (ağ katmanı): Robolectric'in Android SDK jar'ları test sırasında Robolectric'in kendi indiricisiyle
+// (yeniden denemesiz, Maven Central 429'a açık) değil, Gradle bağımlılığı olarak çözülür: Gradle'ın yeniden denemesi
+// (gradle.properties) ve önbelleği kullanılır; testler robolectric.offline ile yalnız bu klasörden okur. Test sayısı
+// ve şartları değişmez. Testler @Config(sdk = [34]) ya da varsayılan targetSdk 35 kullanır.
+// Aynı modülün iki sürümü tek yapılandırmada çakışır (Gradle yalnız yenisini seçer); her SDK ayrı yapılandırmada.
+val robolectricSdk34: Configuration by configurations.creating { isTransitive = false }
+val robolectricSdk35: Configuration by configurations.creating { isTransitive = false }
+dependencies {
+    robolectricSdk34("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdk35("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val robolectricSdkDizin = layout.buildDirectory.dir("robolectric-sdk")
+val robolectricSdkHazirla by tasks.registering(Sync::class) {
+    from(robolectricSdk34, robolectricSdk35)
+    into(robolectricSdkDizin)
+}
+
 tasks.withType<Test>().configureEach {
+    dependsOn(robolectricSdkHazirla)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricSdkDizin.get().asFile.absolutePath)
     systemProperty("roborazzi.test.record", "true")
     // Ekran görüntülerinin yazılacağı klasör (docs/ekranlar/<etiket>)
     systemProperty("ekran.dizin", rootProject.file("docs/ekranlar/" + (project.findProperty("ekranEtiket") ?: "son")).absolutePath)

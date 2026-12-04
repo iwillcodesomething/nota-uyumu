@@ -414,3 +414,33 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **K-048 ile ilişki:** v5 web'e kayıt yükleme akışı getirir; K-048'in koşulu (web'e kayıt yükleme gelirse karar
   yeniden açılır) v5 F0'da yeniden değerlendirilecek. O zamana dek K-048 geçerli; web'de olmayan yetenek için gerekçe
   KARAR'a ve arayüzde dürüst ileti olarak yazılır.
+
+## K-052 — Hız talimatı: boşta bekleme yok, CI ağ katmanı, önizleme şartları, v4.1 kapsamı donduruldu (Ekrem, 04.12.2026)
+
+- Belge `docs/gorevler/HIZ-TALIMATI.md`. Kalite kuralıyla çelişirse kalite kuralı kazanır; çelişki DEVIR'e yazılır.
+- **Önizleme şartı:** CI yeşil + özelliğin DoD ölçümü yapılmış + tam gerileme denetiminde gerileme yok. Ölçülmemiş ya da
+  ölçütü tutmamış değişiklik varsayılan olarak kapalı bayrakla kalır.
+- **v4.1 kapsamı donduruldu:** X4 (C), X5 ve DoD'daki kalan ölçümler; yeni fikir v5+'ya. DoD'dan madde çıkmaz.
+- **Süre ölçümleri** yalnız makine boşken (paralel iş varken alınan süre geçersiz).
+- **CI ağ katmanı (uygulama):** Robolectric SDK jar'ları Gradle bağımlılığı (Maven Central'ın Google Cloud yansısı, yalnız
+  `org.robolectric` grubu) ve `robolectric.offline`; Gradle indirme yeniden denemesi (`gradle.properties`); npm ci ve
+  Playwright tarayıcı indirmesi `scripts/ag_tekrar.sh` ile (yalnız indirme komutları); Playwright tarayıcı önbelleği.
+  Testler, şartları ve zaman aşımları değişmedi; koşan test sayısı `scripts/test_sayisi.py` ile CI günlüğünde.
+
+## K-053 — v5 F0 sonrası varsayımlar: yanlış yer, büyük ton kayması, Y-1 sınırı, ölçüt numaraları (ana oturum, 04.12.2026)
+
+Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0 belgesi `docs/arastirma/v5-F0-KONTROL.md`
+(dal `v5-kontrol`). İtiraz gelirse yeniden açılır.
+
+- **Kısmi kayıtta yanlış yer:** DoD "doğru yer ≥ %98; bulamazsa yanlış yer yerine bulamadım" aynen. Test kümesinde
+  yanlış yer hedefi **%0**; "bulamadım" eşikleri dev kümesinde yanlış yer ≤ %0,5 kısıtıyla seçilir (tasarım kısıtı,
+  ölçüt değil). Notada **birebir özdeş** iki yer (kıta tekrarı) varsa "ikisinden biri" doğru yer sayılır, çünkü
+  değerlendirme iki yerde aynıdır; notada en az bir nota farklıysa sayılmaz.
+- **Yarım ses ve daha büyük ton kayması:** kaydın tamamı sabit olarak ≥ 100 c kaymışsa notalar topluca kırmızı
+  yapılmaz; sonuç başında "Eseri yaklaşık N yarım ses pes/tiz söyledin" bildirilir ve notalar o tona göre (göreli)
+  değerlendirilir; "Mutlak değerlendirme" anahtarı açıksa hepsi hata sayılır. Göreli kip yalnız kayma kaydın ≥ %80'inde
+  sabitse (kesim ±30 c) devreye girer; değilse mutlak.
+- **Y-1 sınırı:** düşük serbestlikli genel ton/kayma kestirimi (eser ya da bölüm düzeyinde, Huber, parçalı doğrusal)
+  serbesttir; tek bir notanın ölçülen perdesini kendi hedefine bakarak değiştirmek Y-1 gereği yasaktır. Bir notaya
+  uygulanan düzeltme o nota dışarıda tutularak kestirilir.
+- **v5 DoD numaraları** K1–K11 (`docs/PROGRESS-v5.md`) GOREV §E sırasıyla aynen.
