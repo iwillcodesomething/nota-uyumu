@@ -21,6 +21,13 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %38,24; kırmızı gerçekten azaldı (bağırma örttüğü nota R-3 gereği değerlendirilemedi), K-045'in ≤ %10 sınırı korist
   kalan (M-X2.9) içindir ve tutuyor; bu yüzden ✓ sayıldı, Ekrem'e ayrıca bildirildi. Ürün varsayılanı yöntem 4
   (`X2Ayar.URUN`: SwiftF0 + kapı y4 + DIZI 2,237 + sesli 0,2). K3 (#41/#42) yalnız Ekrem'in "açılsın mı?" sorusu için.
+- **X4 (A) ✓ (#43):** çift 47 eğitim tohum 0 dev tek yarı F1 %98,41 (tohum 1 %98,50), değ. yok %0,33; ürüne girdi (5a3fddc).
+- **X4 (B) tur 4 (birleşti 9c0a7ec; dev çift):** özgün −0,32 → +0,90 dB, eşit 8,54 aynı, ama bozulan parça %6,4 → %21,3.
+  **Varsayım:** K-047 (b) "baskınsa atlanır" tam atlama ≥ 0'a ulaşmıyor; baskın yolda çıkış = 0,6·kayıt + 0,4·ayrılmış
+  kabul edildi (ölçüt "ortalama ≥ 0"). Ekrem'e bildirildi; parça başına bozmama öncelikliyse α = 0,9 (+0,18 dB, bozulan
+  %10,6). Tek yarı doğrulaması kuyruk #48.
+- **Web CI (326) kırmızı:** X2 varsayılan açılınca web Playwright 33 test düştü (sonuç ekranı gelmiyor); alt ajan
+  (dal web-x2-varsayilan) düzeltiyor. Son yeşil önizleme v4.1.0-deneme.325 (X2 filtresi yok).
 - **K-047 (a)** X4 (A) etiket kesik bölüme kadar düzeltilir (alt ajan, dal x4-a-tur4, tekrar eden notalarla birlikte).
   **(b)** X4 (B) hedef baskınsa ayırma atlanır, özgün koşul ≥ 0 dB (alt ajan, dal x4-b-ozgun). **(c)** Söyle puanı ağır iş
   kuyruğunun önünde: uygulandı (ayrı zincir, öbür işler yol verir; AgirIslerTest'e test; CI'da doğrulanacak).
