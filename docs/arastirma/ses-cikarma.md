@@ -441,6 +441,68 @@ tutarlı görünüyor. Ama orada ayrı bir koruma ölçütü gerekir: `ayir` öz
 tek yarıda −0,60 dB, Bas −3,86). Öneri: "öne çıkmış parti kaydında artış ≥ 0 dB" türünden bir bozmama ölçütü, ya da
 üründe hedef zaten baskınsa ayırmayı atlamak. Bu bir öneri, karar değil.
 
+## (B) tur 3: hedef zaten baskınsa ayırma atlanır (K-047 b, 04.12.2026)
+
+Karar: hedef parti kayıtta zaten baskınsa ayırma yapılmaz, kayıt olduğu gibi kullanılır (artış 0 dB sayılır). Ölçüt:
+özgün koşulda SDR artışı ≥ 0 dB (bozmama; ortalama ve parça başına bozulan oran). Eşit koşulda ≥ 8 dB aynen.
+
+**Ölçü (baskınlık, dB).** Hedef ses düzeyine bakmaz; yalnız kayıt ve partisyon. `pay` = ayrılmış hedefin enerjisi /
+kaydın enerjisi. Aynı partisyondan eşit düzeyli bir sentetik karışım kurulur: her parti genel bir sesle (5,5 Hz ±30 c
+vibrato, 1/h harmonikler 8 kHz'e kadar; eşlik partisi 5 harmonikli sönümlü piyano), öbürlerinin toplam gücü hedefinkine
+eşit. Aynı ayırma bu karışıma da uygulanır. Baskınlık = logit_dB(pay_kayıt) − logit_dB(pay_sentez). Sentetik pay,
+ayırmanın bu parçaya ve partiye özgü yanlılığını taşır (Bas'ın harmoniklerini üst partilerin şablonları alıyor:
+eşit düzeyde Bas'ın ham payı 0,19–0,43, gerçek 0,5). Eşik: baskınlık ≥ 1,5 dB → atla. Kod: Python
+`x4_ayirma.baskinlik` (`olc` içinde `yeni` yöntemi, `atla_esik_db`), Kotlin `NmfAyirma.ayirHedef` / `baskinlikDb`.
+Maliyet: ikinci bir ayırma (sentetik karışım) ve sentez.
+
+**Uygulamadaki yeri.** Bugün üründe ayrılmış ses kullanan bir yol yok; ayırmanın tek çağrıldığı yer X4 (C) parti
+tanımanın ayırma payı (`PartiVarligi.nmfPaylari` → `NmfAyirma.ayir`). O yol değişmedi (`ayir` aynı;
+`NmfAyirmaAtlamaTest.esikKapatilincaHicAtlanmaz` ve `PartiVarligiTest` yeşil). Atlama yalnız `ayirHedef`'te, ayrılmış
+sesin kullanılacağı yol için.
+
+**Eşik seçimi yalnız dev çift yarıda** (47 parça). Eşit koşulda baskınlık −3,46…+0,90 dB; eşik 1,5 dB eşit koşulun
+en büyüğünden 0,6 dB yukarıda (eşit koşulda atlanan 0 kalsın diye pay bırakıldı; çift yarıda özgün ortalamasını en çok
+yükselten eşik değil). Dev tek yarıya bakılmadı.
+
+Dev çift yarı, n = 47, değ. yok parça 0/47, nota 0/2262 (her iki koşulda), baskınlığı hesaplanamayan 0
+(`docs/olcumler/x4-b-dev-cift-tur3.json`). Önce = atlamasız `ayir`, sonra = K-047 (b):
+
+| Koşul | Parti (n) | Önce ort. (ortanca) | Bozulan | Sonra ort. (ortanca) | Bozulan | Atlanan |
+|---|---|---|---|---|---|---|
+| eşit | Tümü (47) | 8,54 (8,90) | %0 | **8,54 (8,90)** | %0 | 0/47 |
+| | Soprano (12) / Alto (12) | 9,71 / 9,70 | | 9,71 / 9,70 | | 0 / 0 |
+| | Tenor (9) / Bas (14) | 8,07 / 6,83 | | 8,07 / 6,83 | | 0 / 0 |
+| özgün | Tümü (47) | −0,41 (0,06) | %48,9 | **−0,32 (0,00)** | **%6,4** | 42/47 |
+| | Soprano (12) | 1,10 | %58 | 0,00 | %0 | 12 |
+| | Alto (12) | 2,27 | %25 | 0,00 | %0 | 12 |
+| | Tenor (9) | −1,20 | %56 | 0,76 | %0 | 8 |
+| | Bas (14) | −3,49 | %57 | −1,56 | %21 | 10 |
+
+Okuma:
+- Eşit koşul bozulmadı (atlanan 0; M-X4.3 ≥ 8 dB satırı aynı).
+- Özgün koşulda parça başına bozulma %48,9 → %6,4. Ortalama −0,41 → −0,32: **≥ 0 dB ölçütü çift yarıda tutmadı.**
+  Kalan bozulan üç parça: pro-02033 Bas 1 (−6,30 dB, baskınlık 1,09), pro-02148 Bas 2 (−7,75; 0,09), pro-02168 Bas
+  (−9,66; 0,76). Üçü de prosedürel, ayırmanın eşit koşulda da zayıf olduğu (2,7–4,1 dB) Bas parçaları. Sentetik
+  kalibrasyon onların yanlılığını tam karşılamıyor: eşit koşulda baskınlıkları −3,4…−2,8 dB, özgünde 0,1…1,1 dB.
+  Bu üçünü yakalayacak eşik (0,0 dB: özgün +0,04, bozulan %0) eşit koşulda 13 parçayı atlatıyor (8,54 → 5,96).
+- Atlanan 42 parçanın 22'sinde ayırma aslında kazandırıyordu (atlanmamış artış ortalaması −0,10 dB); Soprano ve Alto'nun
+  özgündeki +1,1/+2,3 dB'lik kazancı atlamayla 0'a iniyor. Karar gereği (baskınsa kayıt olduğu gibi) bu bekleniyor.
+
+YASAKLI adayları (ölçüldü, seçilmedi; yalnız dev çift, eşit ve özgün; ayrıntı yalnız çalışma notu):
+- **Ham ayırma payı** (Σy²/Σx², bütün kayıt; yalnız hedef notalarında; yalnız özgü notalarında: üçü aynı sonuç):
+  eşit koşulda atlanan 0 kalan eşiklerde (≥ 0,55) özgün −0,79…−0,19; 0,55–0,70 arası −0,50…−0,79, en iyisi 0,825:
+  −0,19, bozulan %21. Eşit koşul payı 0,19–0,53, özgün 0,35–0,97: Bas çakışıyor.
+- **W sabit (yalnız H güncellenen) ayırmanın payı** (40 ya da 20 yineleme): Bas'ta daha kötü (özgün 0,23–0,61);
+  eşit atlanan 0 iken (eşik ≥ 0,525) özgün −1,02…+0,06; +0,06 yalnız eşik 0,825'te (bozulan %21), komşu eşiklerde
+  −0,04 / +0,01.
+- **NMF'siz çakışmasız harmonik enerjisi** (hedefin ve öbürlerinin başka partinin harmoniğine ±100 c yaklaşmayan
+  harmoniklerinde ortalama enerji farkı, h ≤ 1, 3, 6; ayrıca oktav bantlarına göre eşleştirilmiş): partiye bağlı yanlılık
+  ±10 dB (Soprano yüksek, Bas düşük); eşit koşulda −15…+25 dB, özgünle tamamen çakışıyor. Eşit atlanan 0 iken özgün
+  −0,59…+0,02, bozulan ≥ %26.
+- Sentetik kalibrasyonun çeşitleri (12 harmonik, eşliğe piyano yok / var): eşit en büyük 1,15 / 1,15 dB, eşik 1,5'te
+  özgün −0,19 / −0,32. Seçilen sürüm (8 kHz'e kadar harmonik, piyanolu eşlik) gerçekçi ses gerekçesiyle; fark gürültü
+  düzeyinde.
+
 ## Tam ölçüm için kuyruk komutları (ana oturum ekler)
 
 <WT> = bu dalın worktree'si (ana oturumda birleştirildiyse ana kopya). Duman parçaları `--atla-duman` ile dışarıda (83 parça).
@@ -479,6 +541,15 @@ python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek --tur fakto
 ```
 python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek-tur2 --tur faktoriyel --butce-dk 75 \
   --komut "OMP_NUM_THREADS=1 nice -n 10 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem karisim,yeni --kosul esit,ozgun --cikti docs/olcumler/x4-b-dev-tek-tur2.json"
+```
+
+(B) tur 3 (K-047 b atlama, eşik 1,5 dB), dev tek yarının tamamı, iki koşul, yalnız `yeni` (satırlarda `artis_ham`
+atlamasız, `artis` atlamalı; özetlerde `atlanan`, `bozulan_oran`). Parça başına iki ayırma + sentez. Dev çift yarı
+(47 parça, iki koşul) `--paralel 3` ile makine yükü 17–20 iken ~90 dk sürdü; boş makinede ~25–35 dk beklenir:
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek-tur3 --tur faktoriyel --butce-dk 120 \
+  --komut "OMP_NUM_THREADS=1 nice -n 10 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem yeni --kosul esit,ozgun --paralel 3 --cikti docs/olcumler/x4-b-dev-tek-tur3.json"
 ```
 
 ## Açık kalanlar
