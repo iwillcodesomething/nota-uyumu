@@ -76,6 +76,13 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - CI 05d533d kırmızısı Android testinden değil `lisans_uret.py --gradle --kontrol` adımında bağımlılık çözümünden
   (FAILED satırları; muhtemelen Maven erişimi). 64991ba koşusu izleniyor.
 
+- **X2 yöntem 2 (YIN) tutmadı (#25, kapısız):** korist kalan konuşma %74,29, TV %70,52 (değ. yok nota %16,71 / %19,93);
+  kapı yalnız düşürebileceği için ≥ %90 olamaz. Kapılı koşu (#26) kap yeniden başlarken öldü, yeniden koşturulmadı.
+- **X2 yöntem 3 = SwiftF0 sesli eşiği 0,3 + kapı DIZI eşik 3,795 (ÖNCEDEN KAYITLI, 04.12 ~04:40):** eşik çift yarıda
+  seçildi (kapısız vekil TV kalan %85,0 → %93,5; kapı "korist %99 kalır" kuralıyla yeniden seçildi,
+  `testdata-ozel/x2kapi/kural-cift-sesli0.3.txt`). Karar yalnız #29/#30 (0,3) ile verilir. #31/#32 (eşik 0,2) yalnız
+  bilgidir; tek yarıya bakılarak 0,2 seçilmez (o zaman tek yarı örneklem içi olur).
+
 ## Açık hipotezler
 
 - mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
