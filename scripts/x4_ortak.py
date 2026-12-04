@@ -322,16 +322,42 @@ def nota_eslestir(ref, tah, onset_tol=0.05, perde_tol_cent=50.0):
     return n
 
 
-def nota_olcutu(ref, tah):
+ETIKET_SURE_SINIRI = 75.0     # kulliyat_ses.performans(sure_siniri=75): ses burada kesilir
+ATAK_SAPMA_MAKS = 0.12        # kulliyat_ses: şarkıcının atak sapması ≤ 0,12 sn (sonraki nota öncekinin sonundan bu kadar önce başlayabilir)
+
+
+def etiket_kesik_sonu(etiket):
+    """Ses ETIKET_SURE_SINIRI'nda kesildiyse etiket yalnız son ≤ süre − 0,2 sn notaları tutar (kulliyat_ses.performans);
+    kesik bölümde başlayan notalar seste VAR, etikette YOK. Dönüş: kesik parçada son etiketli notanın (bas, son), yoksa None.
+    nota_olcutu bunu, etikete giremeyecek notalara düşen tahminleri saymamak için kullanır."""
+    if not etiket.get("notalar") or float(etiket.get("sure", 0.0)) < ETIKET_SURE_SINIRI - 1e-3:
+        return None
+    son = max(etiket["notalar"], key=lambda n: n["bas"])
+    return float(son["bas"]), float(son["son"])
+
+
+def nota_olcutu(ref, tah, kesik_sonu=None):
     """M-X4.1: F1 (ana), kesinlik, duyarlık. Değerlendirilemeyen: hiçbir tahmin notasıyla zamanda örtüşmeyen ref notası
-    oranı (yöntem o notada çıktı vermedi; bu notalar yine kaçırma sayılır, oran yalnız bilgi içindir)."""
+    oranı (yöntem o notada çıktı vermedi; bu notalar yine kaçırma sayılır, oran yalnız bilgi içindir).
+
+    kesik_sonu (etiket_kesik_sonu): ses 75 sn'de kesilmiş parçada, son etiketli notadan SONRAKİ (etikette olmayan) notalara
+    düşen tahminler sayılmaz: başlangıcı son etiketli notanın başından onset toleransından fazla sonra VE o notanın
+    sonundan en çok ATAK_SAPMA_MAKS önce ya da sonra olan tahmin. Böyle bir tahmin hiçbir ref notasıyla eşleşemez; seste
+    gerçekten var olan nota etiket kuralı yüzünden yoktur (ölçüt yapıtı, sahte fazla tahmin). Sayılmayan tahmin sayısı
+    "n_kesik" alanında."""
+    n_kesik = 0
+    if kesik_sonu is not None:
+        sb, ss = kesik_sonu
+        tut = [t for t in tah if not (t[0] > sb + 0.05 and t[0] >= ss - ATAK_SAPMA_MAKS)]
+        n_kesik = len(tah) - len(tut)
+        tah = tut
     e = nota_eslestir(ref, tah)
     p = e / len(tah) if tah else 0.0
     r = e / len(ref) if ref else 0.0
     f = 2 * p * r / (p + r) if p + r > 0 else 0.0
     bos = sum(1 for (b, s, _, _) in ref if not any(t[0] < s and t[1] > b for t in tah))
     return {"n_ref": len(ref), "n_tah": len(tah), "eslesen": e, "f1": f, "kesinlik": p, "duyarlik": r,
-            "deg_yok": bos / len(ref) if ref else 0.0, "hata": hata_siniflari(ref, tah)}
+            "deg_yok": bos / len(ref) if ref else 0.0, "hata": hata_siniflari(ref, tah), "n_kesik": n_kesik}
 
 
 def hata_siniflari(ref, tah, onset_tol=0.05):

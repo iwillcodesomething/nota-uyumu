@@ -57,6 +57,19 @@ class OlcutTest(unittest.TestCase):
         self.assertAlmostEqual(o["kesinlik"], 1 / 4)
         self.assertEqual(o["deg_yok"], 0.0)
 
+    def test_kesik_parca_sonu(self):
+        # 75 sn'de kesilen parça: son etiketli nota 73,0–74,6; seste 74,52'de etiketsiz bir nota daha başlıyor
+        etiket = {"sure": 75.0, "notalar": [{"bas": 72.0, "son": 72.9}, {"bas": 73.0, "son": 74.6}]}
+        ks = xo.etiket_kesik_sonu(etiket)
+        self.assertEqual(ks, (73.0, 74.6))
+        self.assertIsNone(xo.etiket_kesik_sonu({"sure": 64.3, "notalar": etiket["notalar"]}))
+        ref = [(72.0, 72.9, 60, 6000.0), (73.0, 74.6, 62, 6200.0)]
+        tah = [(72.0, 72.9, 60), (73.01, 74.5, 62), (73.8, 74.5, 62), (74.52, 75.0, 64)]
+        o = xo.nota_olcutu(ref, tah, kesik_sonu=ks)
+        # 74,52 sayılmaz (etikete giremeyen nota); 73,8'deki sahte bölme sayılır (son notanın içinde, sonundan erken)
+        self.assertEqual((o["n_tah"], o["eslesen"], o["n_kesik"]), (3, 2, 1))
+        self.assertEqual(xo.nota_olcutu(ref, tah)["n_tah"], 4)
+
     def test_rpa(self):
         z = np.arange(0, 1, 0.01)
         ref_m = np.full(len(z), 69.0)
