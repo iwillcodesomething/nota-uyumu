@@ -75,6 +75,18 @@ class TempoGercekTest {
                 val sn = (System.nanoTime() - t0) / 1e9; val dk = ses.size.toDouble() / sr / 60
                 println("NMF-SURE $ad: %.1f sn, kayıt %.2f dk, 4 dk için %.1f sn (JVM)".format(sn, dk, sn / dk * 4))
                 yeni
+            } else if (System.getenv("AYIRMA_X4B") == "1" && !tekParti0) {
+                // K-066: X4 (B) ayırmasıyla parti başına ayrılmış sinyalde Basic Pitch + nota başı inceltme (AyirmaX4b)
+                val t0 = System.nanoTime()
+                val acik = score.formaGoreAc(es.donusteTekrar)
+                val serbest = com.notauyumu.core.align.ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() }
+                val model = listOf("../app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/basic-pitch/nmp.onnx").map(::File).first { it.exists() }
+                val ay = com.notauyumu.core.transcribe.OrtBasicPitchModel(model.readBytes()).use { m ->
+                    AyirmaX4b.incelt(ses, sr, o0.eser, duyulan, serbest, { x -> BasicPitch.run(m, x) })
+                }
+                val sn = (System.nanoTime() - t0) / 1e9; val dk = ses.size.toDouble() / sr / 60
+                println("AYIRMA-SURE $ad: %.1f sn, kayıt %.2f dk, partiler ${ay.ayrilmis.entries.joinToString(" ") { (id, h) -> "$id(baskın=${h.atlandi}, dB=${h.baskinlikDb?.let { "%.2f".format(it) }}, boş=${h.bosNota}/${h.nota})" }}".format(sn, dk))
+                o0.copy(eser = ay.eser)
             } else o0
             val (aki, akiTepe) = spektralAki(ses, 0.06)
             val zayifTepe = spektralAki(ses, 0.015).second.toDoubleArray()
