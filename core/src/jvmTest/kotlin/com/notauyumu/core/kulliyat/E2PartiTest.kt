@@ -50,7 +50,9 @@ class E2PartiTest {
                 val score = skorlar.getOrPut(e["nota"] as String) { ScoreCodec.decode(File(p, e["nota"] as String).readText()) }
                 val act = etkinlik({ model }, File(p, "ses/$sen.wav"))
                 @Suppress("UNCHECKED_CAST")
-                val s = Satir(k, p.name, sen, e["tur"] as String, e["partiler"] as List<String>, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act))
+                // EK3 X4 (C): ses verilir (ayırma enerjisi); E2_NMF=0 ile EK2 E2 kararı (yalnız Basic Pitch)
+                val ses = if (System.getenv("E2_NMF") == "0") null else KulliyatVeri.wav(File(p, "ses/$sen.wav"))
+                val s = Satir(k, p.name, sen, e["tur"] as String, e["partiler"] as List<String>, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050))
                 satirlar += s; yaz(s)
             }
         }
@@ -59,8 +61,9 @@ class E2PartiTest {
             val score = ScoreCodec.decode(File(oz, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor-g3j") + "/$eser.json").readText())
             val act = GercekSesTest.etkinlikler(oz, f)
             val d = dogru.map { ad -> score.lines.first { it.name.startsWith(ad) }.id }
-            val s = Satir("gercek", eser, kayit, tur, d, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act))
-            if (System.getenv("E2_TANI") == kayit) s.o?.let { o -> com.notauyumu.core.align.PartiVarligi.olc(o.eser, act) { println("E2TANI $it") } }
+            val ses = if (System.getenv("E2_NMF") == "0") null else GercekSesTest.coz(f, 22050)
+            val s = Satir("gercek", eser, kayit, tur, d, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050))
+            if (System.getenv("E2_TANI") == kayit) s.o?.let { o -> com.notauyumu.core.align.PartiVarligi.olc(o.eser, act, tani = { println("E2TANI $it") }) }
             satirlar += s; yaz(s)
         }
         val ol = olcutler(satirlar.filter { it.kume != "gercek" })
@@ -107,7 +110,7 @@ class E2PartiTest {
         val v = s.o?.varlik ?: return emptyMap()
         return mapOf("kanit" to v.kanitlar.values.map { k -> listOf(k.parti, k.ozgu, k.bulunan, k.onset, k.harmonik, k.gucOnsetli, k.gucOnsetsiz) },
             "yeni_karar" to v.karar.name, "yeni_partiler" to v.partiler, "yeni_pay" to "%.2f".format(v.baskinPay),
-            "yeni_kanit" to v.kanitlar.values.joinToString(",") { k -> "${(s.adlar[k.parti] ?: k.parti).take(3)}:${k.bulunan}/${k.ozgu}h${k.harmonik}o${k.onset}p%.2f".format(k.pay) })
+            "yeni_kanit" to v.kanitlar.values.joinToString(",") { k -> "${(s.adlar[k.parti] ?: k.parti).take(3)}:${k.bulunan}/${k.ozgu}h${k.harmonik}o${k.onset}p%.2f".format(k.pay) + (k.nmf?.let { "n%.2f".format(it) } ?: "") })
     }
 
     /**

@@ -257,6 +257,8 @@ object KayitAnalizi {
     fun analiz(
         score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, es: Eslesme? = null,
         zorlaPartiler: List<String>? = null, zorlaYarimSes: Int? = null,
+        /** EK3 X4 (C): kaydın sesi (mono, [sr] Hz); verilirse parti varlığına nota bilgili ayırma enerjisi katılır. */
+        ses: FloatArray? = null, sr: Int = 22050,
     ): Ozet? {
         val e = es ?: eslesme(score, act, time, zorlaPartiler, zorlaYarimSes) ?: return null
         val match = e.match
@@ -266,7 +268,9 @@ object KayitAnalizi {
             capaPartileri = e.altKume.toSet(), serbestEtiket = ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() })
         val uyum = ScoreAligner.agreement(eser, act, time)
         val guc = ScoreAligner.meanSupport(eser, act, time)
-        val varlik = if (zorlaPartiler == null) PartiVarligi.olc(eser, act, time) else null
+        val varlik = if (zorlaPartiler == null) PartiVarligi.olc(eser, act, time,
+            // Ayırma notadaki zamana dayanır: eşleme güvenilmezse (uygulamanın reddettiği maliyet) kullanılmaz
+            ses = ses?.takeIf { match.alignment.cost <= PartiVarligi.NMF_EN_FAZLA_MALIYET }, sr = sr) else null
         val eskiVar = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else varolanPartiler(score, uyum, guc)
         // EK2 E2: ses partileri harmonik farkındalıklı varlık kararıyla. Tek parti (kesin ya da sorulacak): yalnız baskın
         // parti (öbür partilerin "uyumu" alçak sesin harmoniklerinden gelebilir). Çok partili: eski kural (öne çıkarılmış

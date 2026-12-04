@@ -86,4 +86,73 @@ class PartiVarligiTest {
         assertEquals(PartiVarligi.Karar.SOR, s.karar)
         assertEquals(listOf("b"), s.partiler)
     }
+
+    // ------------------------------------------------------------------ EK3 X4 (C): nota bilgili ayırma enerjisi
+
+    /** Tenor her bas notasının küçük onuncusunda (+15: harmonik değil, hepsi özgü); bas yalnız. */
+    private val basX4 = listOf(43, 45, 47, 48, 50, 48, 47, 45).mapIndexed { i, m -> nota(m, i * 1.0, 0.9, i) }
+    private val tenorX4 = basX4.mapIndexed { i, n -> nota(n.midi + 15, n.startSec, n.durationSec, i) }
+    private val eserX4 = Score("t", null, listOf(VoiceLine("t", "Tenor", "Tenor", tenorX4), VoiceLine("b", "Bas", "Bas", basX4)),
+        (0 until 8).map { Measure(it + 1, "${it + 1}", it * 1.0, it + 1.0, listOf(it * 1.0)) }, 60.0)
+    private val sr = 22050
+
+    /** Harmonik tınılı, vibratolu ses (NmfAyirmaAyirTest gibi). */
+    private fun sentez(notalar: List<Note>, faz: Double, sure: Double = 8.5): FloatArray {
+        val x = FloatArray((sure * sr).toInt())
+        for (n in notalar) {
+            val f0 = 440.0 * Math.pow(2.0, (n.midi - 69) / 12.0)
+            val a = (n.startSec * sr).toInt(); val b = minOf(x.size, (n.endSec * sr).toInt())
+            var ph = 0.0
+            for (i in a until b) {
+                val t = (i - a).toDouble() / sr
+                ph += 2 * Math.PI * f0 * Math.pow(2.0, 30.0 / 1200 * Math.sin(2 * Math.PI * 5.5 * t + faz)) / sr
+                val zarf = minOf(1.0, t / 0.03) * minOf(1.0, (b - i).toDouble() / sr / 0.05)
+                var s = 0.0
+                for (h in 1..10) s += Math.sin(h * ph) / h
+                x[i] += (0.1 * zarf * s).toFloat()
+            }
+        }
+        return x
+    }
+
+    /** Basic Pitch basın hepsini, tenorun 8 notasından yalnız birini görüyor (karışımda kaçırma). */
+    private fun etkinlikX4(): BasicPitch.Activations {
+        val y = Yapici(900)
+        for (n in basX4) y.ses(n.midi, n.startSec, n.endSec, 0.95f, true)
+        val t = tenorX4[2]; y.ses(t.midi, t.startSec, t.endSec, 0.7f, true)
+        return y.act()
+    }
+
+    @Test
+    fun ayirmaEnerjisiKacirilanPartiyiBulur() {
+        val bp = PartiVarligi.olc(eserX4, etkinlikX4(), zaman)
+        assertEquals(1, bp.kanitlar.getValue("t").bulunan)
+        assertTrue(!bp.kanitlar.getValue("t").var_)
+        assertTrue(PartiVarligi.nmfGerekli(bp))
+        val b = sentez(basX4, 0.0); val t = sentez(tenorX4, 1.3)
+        val s = PartiVarligi.olc(eserX4, etkinlikX4(), zaman, ses = FloatArray(b.size) { b[it] + t[it] }, sr = sr)
+        assertTrue("tenor payı ${s.kanitlar.getValue("t").nmf}", s.kanitlar.getValue("t").nmfVar)
+        assertEquals(PartiVarligi.Karar.COK_PARTILI, s.karar)
+        assertEquals(setOf("t", "b"), s.partiler.toSet())
+    }
+
+    /** Kayıtta yalnız bas var; Basic Pitch'in tek "tenor" notası ayırmada enerji almaz: çok partili denmez. */
+    @Test
+    fun ayirmaYalnizBasdaTenoruVarSaymaz() {
+        val s = PartiVarligi.olc(eserX4, etkinlikX4(), zaman, ses = sentez(basX4, 0.0), sr = sr)
+        val t = s.kanitlar.getValue("t")
+        assertTrue("tenor payı ${t.nmf}", t.nmf != null && !t.nmfVar)
+        assertTrue(s.karar != PartiVarligi.Karar.COK_PARTILI)
+        assertEquals(listOf("b"), s.partiler)
+    }
+
+    /** Hiç bulunmamış parti ayırma payı yüksek olsa da var sayılmaz (ayırma komşu perdeye ve harmoniklere sızar). */
+    @Test
+    fun hicBulunmayanPartiAyirmaylaVarSayilmaz() {
+        val k = PartiVarligi.karar(mapOf(
+            "t" to PartiVarligi.Kanit("t", 9, 0, 0, 0, 0.0, 0.0, nmf = 0.4),
+            "b" to PartiVarligi.Kanit("b", 20, 18, 16, 0, 0.6, 0.1, nmf = 0.5)))
+        assertEquals(PartiVarligi.Karar.TEK_PARTI, k.karar)
+        assertEquals(listOf("b"), k.partiler)
+    }
 }

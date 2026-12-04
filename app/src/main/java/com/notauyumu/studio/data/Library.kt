@@ -357,7 +357,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         var parti = lineId
         if (parti == null) {
             // EK3 X3: alt partili eserde parti önce birleşik eserde bulunur; bölünmüş partiyse alt parti sorulur (öneriyle)
-            val sonuc = com.notauyumu.core.align.AltPartiOnerisi.analiz(score, act)
+            val sonuc = com.notauyumu.core.align.AltPartiOnerisi.analiz(score, act, ses = audio, sr = AudioDecoder.TARGET_RATE)
             sonuc.oneri?.let { a ->
                 val hatlar = a.hatlar.map { h -> h to (score.lines.firstOrNull { it.id == h }?.name ?: h) }
                 val grupAdi = score.lines.firstOrNull { it.id == a.hatlar[0] }?.partName ?: hatlar[0].second
@@ -456,7 +456,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun analyzeRecordingKur(scoreId: String, audio: FloatArray, act: BasicPitch.Activations, progress: (Float, String) -> Unit): KayitTaslagi {
         val score = loadTempolu(scoreId)
         progress(0.92f, context.getString(R.string.asama_kayit_notaya_esleniyor))
-        val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
+        val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act, ses = audio, sr = AudioDecoder.TARGET_RATE)
             ?: throw ScoreFormatException(context.getString(R.string.kayit_notayla_eslesmedi_uzun))
         denetle(ozet)
         return KayitTaslagi(scoreId, score, audio, act, ozet)
