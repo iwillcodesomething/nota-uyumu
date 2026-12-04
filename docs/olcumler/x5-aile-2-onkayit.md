@@ -96,3 +96,15 @@ Ana oturum: gerçek 4 kayıtta a,b,c,d,f,g,h hızlı yakalamayı %20 → %99,2'y
   hızlı yakalaması en yüksek olan; eşitlikte haksız (iki tarafın toplamı) en düşük. Hiçbir aday kısıtları sağlamazsa
   haksız kısıtı korunur, yakalama kısıtı düşer: "tutmadı" yazılır, eşik gevşetilmez.
 - Model seçimi log-kaybı yine üç kümenin birleşik OOF'unda; ayrıca küme küme raporlanır.
+
+## Ön-kayıttan sapma 1 (04.12.2026; yalnız eğitim tarafı OOF'a bakılarak, dev TEK yarı ölçülmeden ÖNCE)
+
+- **Özelliksiz hızlı nota:** penceresinde güvenilir sesli kare olmayan hızlı nota (temiz tarafta hızlıların %7–12'si;
+  çoğu staccato) ön-kayıtta gri idi; bu tek başına değ. yok ≤ %8 kısıtını bozuyor (f ile temiz OOF %11,6). Değişiklik:
+  böyle notada Scorer'ın kendi sonucu kalır (Scorer'da da sonuç yoksa gri). Yakalama bu notalarda tabanla aynı.
+- **Kısıtlar sağlanmazsa seçim kuralının açıklaması:** "haksız kısıtı korunur" = hızlı ve < 100 ms haksız ile değ. yok
+  (hatasız ve hatalı sürüm) kısıtları korunur, zincirleme ve genel haksız kısıtları düşer; en yüksek yakalama seçilir.
+  Paylı sınırlarla (temiz haksız ≤ %3, değ. yok ≤ %8) aday yoksa ölçütün kendi sınırları (iki tarafta haksız ≤ %5,
+  değ. yok ≤ %10). Bu durumda sonuç "tutmadı" yazılır.
+- **eqz-m0 dökümü** (ölçüm bayraksız, bozulmalı küme) yerine yalnız f ve a+f karşılaştırıldı: m0'da özelliksiz hızlı nota
+  %16–17 (kapı), değ. yok ölçütünü baştan bozuyor.
