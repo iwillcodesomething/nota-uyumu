@@ -53,3 +53,21 @@ Yasaklı yöntemlerden farkı:
 - Karar: seçilen D tek yarıda (`X5_YARI=tek`, `KULLIYAT_YARI=tek`) BİR kez; aynı şartlar ve Bas haksız düşmeli.
   Tutarsa gerçek kayıt ölçümü (A1, A2, X5 Bas) kuyruktan; gerçek kayıtta kabul: A1 Bas haksız düşer, A2 gerilemez,
   değ. yok ≤ %10 ve iyileşme değ. yok artışından gelmez.
+
+## 5. Sonuç (çift yarı, 04.12.2026) — BAS_CAPRAZ tutmadı
+
+Külliyat dev çift yarı (YIN zinciri, 47 parça); haksız % / değ. yok % / yakalama % / hatalı notada değ. yok %:
+
+| Parti | kapalı | D = 50 | D = 80 | D = 120 |
+|---|---|---|---|---|
+| Bas | 1,14 / 5,05 / 98,96 / 28,11 | 1,03 / 12,09 / 98,91 / 31,34 | 1,02 / 11,37 / 98,91 / 31,34 | 1,02 / 11,37 / 98,91 / 31,34 |
+| Tenor | 0,76 / 5,71 / 100 / 22,58 | 1,16 / 7,86 / 100 / 22,58 | 0,78 / 7,86 / 100 / 22,58 | aynı (D = 80) |
+| Alto | 0,26 / 1,52 / 98,41 / 19,47 | değişmez | değişmez | değişmez |
+| Soprano | 0,00 / 3,03 / 96,77 / 19,82 | değişmez | değişmez | değişmez |
+
+X5 dev çift yarı (ürün zinciri, 10 parça; kapalı satırı aynı gün 12:07 koşusundan): Bas 1,85 / 6,90 / 58,82 / 10,53
+→ D = 50: 1,94 / 11,21 / 58,82 / 10,53; Tenor değ. yok 7,50 → 10,38, yakalama 39,19 → 38,57.
+
+Her D'de Bas değ. yok +6,3 puandan fazla arttı (şart ≤ +1), haksız ancak 0,1 puan düştü; D = 80 ile 120 aynı:
+çelişkiler oktav dışı büyük farklar (> 120 c; artış birkaç parçada toplu, ör. bwv274 Bas %2,7 → %32,4). Kural gereği
+tek yarı koşulmadı; bayrak kodda kapalı kalır, YASAKLI'ya yazılmalı (ana oturum). X5 D = 80/120 koşusu durduruldu.
