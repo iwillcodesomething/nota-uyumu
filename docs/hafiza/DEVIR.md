@@ -2,6 +2,18 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 01:10 (İstanbul).
 
+## SABAH RAPORU (04.12, gece çalışması; taslak, gece boyunca güncellenir)
+
+1. Ne bitti: arka plan sesi (X2) üç yöntemle denendi. Korist susarken konuşma/TV/bağırma artık hiç puanlanmıyor (%35 → %0),
+   ama TV yanında koristin %89,9'u kalıyor (hedef %90) ve bağırma bazen koristin notasını kırmızı yapıyor (%5,9; hedef %1):
+   gerekçeli ENGEL, uygulama eskisi gibi çalışıyor. Kayıttan nota çıkarma %84,7 → %97,2 (hedef %98), parti ayırma 4,8 → 7,9 dB
+   (hedef 8), notada olmayan alt partiyi kayıttan çıkarma %91,9 → %94,5 (hedef %95; tur 2 ölçümde).
+2. Önizleme: v4.1.0-deneme.317 (CI APK). S25+'ta: (a) bir eser sil → kitaplıktan kalktığını gör; (b) CIHAZ-KONTROL E1–E14
+   (kilit ekranında Dinle, Söyle, parti kaydı ekleme); (c) tek partili bir kayıtla "Parti kaydı ekle": parti doğru tanınmalı.
+3. Takılan: X2'de bağırma koristle aynı anda olunca ayırt edilemiyor; nota çıkarmada aynı perdede tekrarlanan notalar.
+4. Tek istek: gerçek kayıtlar ve üç eserin PDF'leri (liste aşağıda "Ekrem'den beklenen").
+5. Bugün: X3(c) ve X4 ölçümlerini bitirip ölçütleri tutanları ürüne almak, çok partili tanımayı %85'ten yukarı çekmek.
+
 ## Şu an ne yapılıyor
 
 - Etkin görev: **v4.1** (K-036, K-038, K-040, K-043, K-045). Gece sırası: X2 → X3(c) → X4 → v4.1'in kalanı.
