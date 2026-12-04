@@ -552,3 +552,12 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   hizalama) hazır (X4 B tutti SDR artışı 8,05 dB ✓). Bir tur denenir (ön-kayıt; NMF=1 #51 farkı yazılır: o eski ayırma
   yoluydu); tutmazsa gerekçeli ENGEL geri gelir.
 - EKREM İÇİN ÖZET'te önizleme numarası her güncellemede gerçek son etiketten yazılır (şu an v4.1.0-deneme.351).
+
+## K-067 — A3 tutti ve A4: K-066 turu tutmadı, gerekçeli ENGEL geri geldi (04.12.2026)
+
+- Ön-kayıtlı tek tur (PROGRESS "A3/A4 tutti tur (K-066)"; bayrak `AYIRMA_X4B=1`, kuyruk #62, 2d29865): tutti %95 nota
+  başı sapması 255,8 → 255,2 ms (hedef ≤ 150), kaçırma %4,09 → %3,75 (≤ 2), ortanca 20,5 → 14,5 ms; tempo sıçraması
+  toplam 22 → 19, hizalama kaynaklı 7 → 4 (hedef 0). Tek parti değişmedi (149,5 ms, %1,81).
+- Gözlem (doğrulanmadı, kök neden adayı): baskın olmayan partiler ayırmada yalnız −6…−14 dB; tutti kuyruğu ayırma
+  kalitesiyle sınırlı. K-066'nın koşulu gereği A3 tutti ve A4 gerekçeli ENGEL; bayrak kapalı kalır.
+- Yeniden açma koşulu: parti ayırmada baskın olmayan partilerde ≥ +6 dB ek SDR sağlayan bir yöntem (ön-kayıtla).
