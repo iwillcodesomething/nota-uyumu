@@ -231,3 +231,80 @@ Kod `app/src/main/java/com/notauyumu/studio/arkaplan/`. Her şey süreç içinde
 Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Söyle'de kaydetmez. Platform sınırları
 `docs/PLATFORM-SINIRLARI.md`. Testler: `app` `ArkaPlanTest` ve `AgirIslerTest` (Robolectric), `androidTest` `ArkaPlanCihazTest` ve
 `ArkaPlanSenaryoTest` (+ `scripts/arkaplan_senaryosu.sh`, `cihaz-testi.yml`), `web/tests/medya-oturumu.spec.ts`.
+
+### v5 Kontrol (taslak; F0, 04.12.2026 — ürün kodu yok, K-049)
+
+Araştırma ve gerekçeler: `docs/arastirma/v5-F0-KONTROL.md`. Aşağıdaki ekran ayrıntıları **varsayım**dır (GOREV-v5 §F:
+arayüz ayrıntısı sorulmaz); F3/F4'te DEVIR'e "varsayım" olarak yazılır.
+
+**Çekirdek (commonMain; Android ve web aynı kod)**
+
+| Modül (önerilen yer) | Görev |
+|---|---|
+| `core/.../hizalama/Ozellik.kt` | Perde kroması (SwiftF0, tek sesli korist), spektral kroma (`NmfAyirma.spektrogram` taşınır; çok sesli referans), nota başı kanalı (X4 A `NotaBasi`) |
+| `core/.../hizalama/AltDiziDtw.kt` | `ScoreAligner.align` motorunun taşınmışı: serbest baş/son, ölçü sınırında sıçrama (Kontrol'de geri sıçrama her ölçü başında), "notada yok" durumları, 12 aktarım, tempo düzgünlüğü; maliyet işlevi parametre. jvm `ScoreAligner` bunu çağıran sarmalayıcıya döner |
+| `core/.../hizalama/YerBulma.kt` | Kaba ızgarada k aday, null dağılımı (ters/karıştırılmış nota), z/Δ/κ → `Bulundu(gecisler)` / `Bulunamadi` / `Ozdes(adaylar)` |
+| `core/.../hizalama/SembolikHizalama.kt` | Aralık tabanlı Smith–Waterman (yedek ve ikinci görüş) |
+| `core/.../hizalama/YerelCapalar.kt` | A3/A4 yerel yeniden hizalamanın taşınmışı (nota başı kanıtı NotaBasi) |
+| `core/.../hizalama/SesSesHizalama.kt` | Referans ↔ korist perde eğrisi DTW'si (yol B) |
+| `core/.../kontrol/TonKestirimi.kt` | Huber + parçalı doğrusal kayma, bir-dışarıda kestirim, eğim/adım/tavan sınırları |
+| `core/.../kontrol/KontrolDegerlendirme.kt` | Nota başına ölçüm (Scorer, X5 kararlı çekirdek), iki kanıt birleşimi, "kaynak belirsiz" |
+| `core/.../kontrol/HataSiniflama.kt` | Karar ağacı → `KontrolHatasi(tur, yon, kova, olcuBas, olcuSon, notaSayisi, deneme, …)`, gruplama |
+| `core/.../kontrol/KontrolSonucu.kt` | Sonuç modeli + JSON codec (sürüm alanı); özet (doğru oranı, en çok hatalı 3 bölüm, genel ton, ritim sapması) |
+| `core/.../kontrol/KontrolGecmisi.kt` | Aynı eserin kontrolleri; bölüm (ölçü aralığı) bazında ilerleme; önce/sonra |
+| `core/.../ice/OggAyristirici.kt` | Yedek: Ogg sayfa/paket ayrıştırma (platform Opus çözücüsü açamazsa) |
+| jvmMain `align/KontrolReferansHazirlik.kt` | Çok partili/piyanolu referans: X4 (C) `PartiVarligi` + X4 (B) `NmfAyirma` + X4 (A); yalnız Android |
+
+**Android**
+
+- **Giriş:** Alt gezinme çubuğu iki hedefli: "Çalış" (bugünkü Kitaplık → Eser → Dinle/Söyle) ve "Kontrol" (varsayım;
+  bugün `Screen` enum'unda alt çubuk yok, `Screen.Kontrol`, `Screen.KontrolSonuc` eklenir). Eser sayfasında ayrıca
+  "Kaydımı kontrol et" düğmesi (eser önceden seçili gelir).
+- **Kontrol sekmesi:** üstte iki büyük düğme "Dosyadan seç" (`OpenDocument`, `audio/*`) ve "Şimdi kaydet" (yalnız
+  kayıt, canlı gösterge yok; isteğe bağlı eşlik yalnız kulaklık takılıyken; R-4: kullanıcı başlatır, `KayitServisi`);
+  altında geçmiş (eser başına gruplu kartlar: tarih, süre, doğru oranı, ölçü aralığı; kaydırınca sil → X1 onay + Geri al).
+- **Paylaş → Nota Uyumu:** manifestte `SEND` için `audio/*` (ve `application/ogg`) eklenir; `MainActivity.handleIntent`
+  ses türünü (`Sihirli.tani`) görünce Kontrol akışına yönlendirir. Dosya `IceGirisi` ile uygulama alanına kopyalanır
+  (`files/kontrol/gelen/`), KVKK onayı yoksa önce onay. Ardından alt sayfa: **"Hangi esere göre kontrol edilsin?"**
+  — (1) Kitaplıktan seç (son çalışılan eser en üstte, arama), (2) PDF ya da fotoğraf ekle (OMR ağır işi, sonra devam),
+  (3) Referans ses ekle (hocanın kaydı; dosya seçici). Seçimden sonra **parti** (alt partiler dahil, X3; son parti
+  önerili) ve kaynak (nota / referans / ikisi; ikisi varsa varsayılan referans, C2).
+- **Analiz:** `AgirIsler` türü `KontrolTuru` ("kontrol"); adımlar `coz` (MediaCodec → `ses.f32`), `perde` (SwiftF0 +
+  NotaBasi → `kareler.bin`), `kapi` (mn04; yalnız ses türü sınıflandırıcısı ortam sesi/eşlik görürse), `kaynak`
+  (referans hazırlığı; referans kimliğiyle `files/kontrol/referans/<id>/` önbelleği; çok partiliyse X4 C/B), `hizala`
+  (YerBulma + AltDiziDtw + YerelCapalar; `Bulunamadi` → iş "soru" sonucu ile biter: "başlangıç ölçüsünü seç", cevap
+  yeni iş, çözümleme devralınır — K-044 parti kaydı sorusu düzeni), `degerlendir` (ton + Scorer + sınıflama →
+  `sonuc.json`). İlerleme bildirimi; bitince "Kontrol bitti: Ölçü 9–24, 4 hata" bildirimi → sonuç ekranı. Söyle
+  puanı öncelikli zincirde kalır (K-047 c).
+- **Sonuç ekranı (`KontrolSonucEkrani`):** başlık özeti (doğru nota oranı, genel ton cümlesi, kayma varsa küçük çizgi
+  grafik, ritim sapması); "Mutlak değerlendirme" anahtarı; porte görünümü (mevcut porte bileşeni; yalnız kaydın
+  kapsadığı ölçüler; yeşil/kırmızı/gri, kırmızıda ↓/↑ ve "½" ya da cent); altında ölçü ölçü hata listesi (§4 şablonları;
+  gri satırlar kısa neden). Satıra ya da kırmızı notaya dokun → **A/B**: önce doğrusu (referans ses dilimi; yoksa
+  `Synth` ile nota sentezi), 300 ms ara, sonra koristin kaydı; "Tekrar dinle", "Yalnız benimki". Çoklu seçim →
+  **"Bu bölümü çalış"**. Menüde "Bu sonuç yanlış" (X0 hata paketi; ses yalnız işaretlenirse) ve "Kaydı sil" (X1).
+  Eşlikli kayıt ölçütü tutmazsa puan yerine "Eşlik nedeniyle sonuç güvenilir değil" (K-051), porte gri.
+- **Bu bölümü çalış:** Dinle ekranı seçili ölçü aralığında döngü, hız %60/%75/%100 (WSOLA, K-012), karışım "yalnız
+  partin" / "partin önde"; ardından "Bu bölümü yeniden kontrol et": Söyle (bölüm sınırlı) ya da "Şimdi kaydet"; sonuç
+  önce/sonra iki sütun (bölüm doğru oranı, hata sayısı) ve geçmişe bölüm kaydı.
+- **Geçmiş:** `files/kontrol/<eserId>/<kontrolId>/{kayit.<uzantı>, sonuc.json}`; kitaplık listesinde eser başına
+  "son kontrol" rozeti (varsayım). Bölüm ilerlemesi: aynı ölçü aralığını kapsayan kontrollerin doğru oranı zaman çizgisi.
+- **Metinler:** `res/values/strings_kontrol.xml`; hata türleri `KontrolHatasi` → anahtar.
+
+**Web**
+
+- Kitaplık üstünde "Kontrol" sekmesi (varsayım): dosya seç + sayfaya sürükle bırak + "Şimdi kaydet"; eser seçimi
+  yalnız yüklü paketlerden (PDF yok → "Notayı telefonda hazırla ya da paket olarak aç"); referans ses dosyası eklenebilir
+  (tek parti; çok partiliyse paket hazır ayrılmış parti taşımıyorsa dürüst ileti).
+- Analiz `web/src/kontrol-isci.ts` (Web Worker; adım sırası Android ile aynı; ilerleme iletisi; ağırlıklar ana iş
+  parçacığında okunup aktarılır, `x2-isci.ts` düzeni). Sekme kapanırsa iş kaybolur (ileti: "Analiz sürerken sekmeyi
+  kapatma"); yarım adım IndexedDB'ye yazılmaz (varsayım).
+- Sonuç ve A/B `web/src/kontrol.ts`; geçmiş IndexedDB `kontroller` deposu (kayıt + sonuç; X1 Geri al düzeni);
+  metinler `M.kontrol`. Ogg Opus çözülemezse yedek wasm çözücü dinamik import (yalnız gerekince).
+- Web'de olmayanlar (öneri, karar ana oturumda; araştırma §6): OMR, çok partili ayırma/parti tanıma, Basic Pitch oktav
+  ikinci görüşü, 3gp/AMR.
+
+**Testler (taslak):** commonTest `YerBulmaTest`, `AltDiziDtwTest`, `TonKestirimiTest`, `HataSiniflamaTest`,
+`SesSesHizalamaTest`, `OggAyristiriciTest`, `KontrolKabul1..5Test`; jvmTest `KulliyatKontrolTest` (külliyat, kuyruktan),
+`KontrolKabul3Test`; app `KontrolAkisTest`, `PaylasKontrolTest`, `SonucEkraniTest`, `BuBolumuCalisTest`,
+`AgirIslerTest.kontrolTuru`; androidTest `ArkaPlanSenaryoTest` (ekran kapalı kontrol), `IceIntentTest` (SEND audio);
+web `kontrol-*.spec.ts`; `IceFuzzTest` yeni giriş yolları.
