@@ -47,3 +47,6 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   yazılmalı; ajan raporunda kuyruk dışı ölçüm varsa ana oturum o sayıları kuyruk sonucu gelene dek ölçüt saymaz.
 - (04.12) Robolectric SDK jar'ları Gradle bağımlılığı + `robolectric.offline` ile kapta da koşuyor (önce Maven 429).
   Aynı modülün iki sürümü tek Gradle yapılandırmasında çakışır (yalnız yenisi iner): her SDK ayrı yapılandırma.
+- (04.12) Ortak bir fonksiyonun imzası değişince (ör. `Scorer.evaluate`'e parametre) yerel jsTest bayat derlemeyle
+  IrLinkageError verir ve pre-push düşer; ikinci kez görüldü. Çare: JS derleme klasörlerini sil (`core/build/classes/kotlin/js`,
+  `core/build/compileSync/js`, `build/js/packages/nota-uyumu-core-test`, `core/build/kotlin/compile*KotlinJs`). Kod hatası değil.
