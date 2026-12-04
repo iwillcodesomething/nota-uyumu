@@ -1,0 +1,67 @@
+{
+ "aciklama": "EK3 X4 (C) tur 2 (6170cf0): parti varlığına nota bilgili tepe belirginliği (TEPE_ESIK 9 dB, en az 2 nota). Dev 72 parça (1060 kayıt) sentetik; yarılar parça adına göre sıra (çift = seçim, tek = rapor). Kaynak: E2PartiTest dökümü (alt ajan, E2_YARI). Test kümesi kuyruk #44.",
+ "cift": {
+  "cok_partili": {
+   "once": 96.7,
+   "sonra": 100.0,
+   "n": 180
+  },
+  "ikili": {
+   "once": 97.2,
+   "sonra": 100.0
+  },
+  "tek": {
+   "once": 99.7,
+   "sonra": 99.7
+  },
+  "tek_bas": {
+   "once": 99.3,
+   "sonra": 99.3
+  },
+  "sahte": {
+   "once": 0.1,
+   "sonra": 0.1
+  },
+  "degyok_tek": {
+   "once": 0.3,
+   "sonra": 0.3
+  },
+  "degyok_cok": {
+   "once": 0.6,
+   "sonra": 0.0
+  }
+ },
+ "tek": {
+  "cok_partili": {
+   "once": 97.2,
+   "sonra": 98.3,
+   "n": 180
+  },
+  "ikili": {
+   "once": 96.5,
+   "sonra": 97.9,
+   "n": 144
+  },
+  "tek": {
+   "once": 100.0,
+   "sonra": 99.4
+  },
+  "tek_bas": {
+   "once": 100.0,
+   "sonra": 98.5,
+   "n": 134
+  },
+  "sahte": {
+   "once": 0.1,
+   "sonra": 0.2
+  },
+  "degyok_tek": {
+   "once": 0.0,
+   "sonra": 0.0
+  },
+  "degyok_cok": {
+   "once": 0.6,
+   "sonra": 0.6
+  }
+ }
+}

@@ -200,6 +200,12 @@ Hedef tutmadı: eşit düzeyde ortalama 7,85 dB (ortanca 8,96; 12 parçalık dum
 Tutti hedefi (M-X4.3 ≥ 8 dB) ortalamada tuttu, sınırda. Özgün koşulda bozmama ölçütü (K-047 b) henüz tutmuyor; "hedef
 baskınsa ayırmayı atla" kuralı geliştiriliyor (x4-b-ozgun).
 
+**Tur 3 (K-047 b, birleşti 9fa11ca; `docs/olcumler/x4-b-dev-cift-tur3.json`, yalnız dev çift yarı 47 parça):** baskınlık
+(kayıttaki ayırma payı, partisyondan kurulan eşit düzeyli sentetik karışımın payına göre, dB) ≥ 1,5 ise ayırma atlanır.
+Eşit 8,54 → 8,54 (atlanan 0/47); özgün −0,41 → −0,32 (bozulan %48,9 → %6,4, atlanan 42/47); değ. yok 0/47. **Özgün ≥ 0
+tutmadı** (kalan: eşit düzeyde de zayıf ayrılan 3 prosedürel Bas). Tur 4 (öngörülen kazanç kuralı) alt ajanda; tek yarı
+ölçümü tur 4'ten sonra.
+
 ## EK3 X4 (C) parti tanıma (E2 test kümesi, 8 parça, 118 kayıt; bir kez; kuyruk #36)
 
 Kaynak: `docs/olcumler/x4-c-test.json`. Yöntem (5fc2026) dev'de seçildi: Basic Pitch kanıtı zayıf kalan parti, en az 1 özgü
@@ -215,6 +221,11 @@ notası bulunduysa ve X4 (B) ayırma payı ≥ 0,12 ise "var". Değerlendirileme
 
 Değerlendirilemedi oranı düştü (iyileşme ondan gelmiyor). Kalan 2 hata: Soprano+Bas ve Tenor+Bas karışımında üst parti
 bulunmuyor, kayıt tek Bas sanılıyor (eşleme maliyeti 0,22–0,25). M-X4.5 ve M-X4.6 tutmadı; tur 2 dev'de.
+
+**Tur 2 (birleşti 6170cf0; `docs/olcumler/x4-c-dev-tur2.json`; dev 72 parça, seçim çift / rapor tek yarı):** nota bilgili
+tepe belirginliği (partinin öbür partilerle çakışmayan harmoniklerinde tayf tepesi / çevre, ≥ 9 dB ve ≥ 2 nota → "var").
+Rapor yarısında çok partili %97,2 → %98,3, ikili %96,5 → %97,9, tek %100,0 → %99,4 (Bas 2 kayıt geriledi, yankı), sahte
+%0,1 → %0,2; değ. yok tek %0,0 → %0,0, çok %0,6 → %0,6. Test kümesi bir kez: kuyruk #44.
 
 ## EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
 
