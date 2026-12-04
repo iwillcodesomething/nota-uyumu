@@ -70,6 +70,23 @@ class OlcutTest(unittest.TestCase):
         self.assertEqual((o["n_tah"], o["eslesen"], o["n_kesik"]), (3, 2, 1))
         self.assertEqual(xo.nota_olcutu(ref, tah)["n_tah"], 4)
 
+    def test_etiket_oku_kesik_duzeltme(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "ses"))
+            et = {"parca": "p", "parti": "S", "sure": 75.0, "notalar": [{"bas": 72.0, "son": 72.9, "midi": 60}]}
+            json.dump(et, open(os.path.join(d, "ses", "etiket.json"), "w"))
+            with self.assertRaises(FileNotFoundError):   # kesilen kayıt düzeltmesiz sessizce ölçülmez
+                xo.etiket_oku(d)
+            self.assertEqual(len(xo.etiket_oku(d, duzelt=False)["notalar"]), 1)
+            ek = {"parca": "p", "parti": "S", "ek_notalar": [{"bas": 73.0, "son": 75.0, "midi": 62}]}
+            json.dump(ek, open(os.path.join(d, "ses", "etiket_kesik.json"), "w"))
+            o = xo.etiket_oku(d)
+            self.assertEqual([n["bas"] for n in o["notalar"]], [72.0, 73.0])
+            self.assertEqual(o["kesik_ek"], 1)
+            json.dump({**et, "sure": 64.0}, open(os.path.join(d, "ses", "etiket.json"), "w"))
+            self.assertEqual(len(xo.etiket_oku(d)["notalar"]), 1)   # kesilmeyen kayıtta düzeltme okunmaz
+
     def test_rpa(self):
         z = np.arange(0, 1, 0.01)
         ref_m = np.full(len(z), 69.0)
@@ -216,6 +233,31 @@ class NotaBasiTest(unittest.TestCase):
         # aynı perdeli ya da uzak boşluk taşınmaz
         self.assertAlmostEqual(xo.nb_uygula([(0.5, 1.0, 60, 0.9), (1.4, 2.0, 62, 0.9)], zn, p,
                                             {**dar, "bosluk_yasla_sn": 0.25})[1][0], 1.4)
+
+    def test_uygula_surum3_vibrato_yeniden_baslayinca_boler(self):
+        # tur 4: 0,93'ün altındaki tepe (0,6) yalnız vibrato yeniden başlıyorsa (tepeden sonra perde düz) böler
+        zn = np.arange(0, 2.5, xo.NB_HOP)
+        p = np.zeros(len(zn))
+        p[int(round(0.2 / xo.NB_HOP))], p[int(round(1.2 / xo.NB_HOP))] = 1.0, 0.6
+        z = np.arange(0, 2.5, 0.016)
+        vib = 0.4 * np.sin(2 * np.pi * 5.5 * z)                                   # ±40 cent
+        orta = float(np.median(vib[(z >= 0.95) & (z < 1.17)]))                  # yeni nota öncekinin ortanca perdesinde
+        hz_tekrar = 440 * 2 ** ((np.where((z >= 1.2) & (z < 1.5), orta, vib)) / 12)  # 1,2'de yeni nota: vibrato 300 ms yok
+        hz_ayni = 440 * 2 ** (vib / 12)                                          # vibrato sürüyor: aynı nota
+        g = np.ones(len(z))
+        nota = [(0.2, 2.3, 69, 0.9)]
+        ay = {"bol_esik": 0.93, "yasla_esik": 0.7, "tekrar_bol_esik": 0.5, "tekrar_vstd_cent": 2.0, "tekrar_dc_cent": 8.0}
+        out = xo.nb_uygula(nota, zn, p, ay, perde=(z, hz_tekrar, g))
+        self.assertEqual([(round(o[0], 2), round(o[1], 2)) for o in out], [(0.2, 1.2), (1.2, 2.3)])
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, ay, perde=(z, hz_ayni, g))), 1)
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, ay)), 1)                  # perde izi yoksa sürüm 3 atlanır
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, {**ay, "tekrar_bol_esik": 0.7}, perde=(z, hz_tekrar, g))), 1)
+        hz_kayma = hz_tekrar * 2 ** (0.2 / 12)                                   # sonrası 20 cent yukarı: perde farkı
+        hz_kayma[z < 1.2] = hz_tekrar[z < 1.2]
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, ay, perde=(z, hz_kayma, g))), 1)
+        vs, dc = xo.nb_tekrar_ozellik(*xo.nb_perde_kare(z, hz_tekrar, g, len(zn)), 120)
+        self.assertLess(vs, 0.5)
+        self.assertLess(abs(dc), 8.0)
 
     def test_egitim_ayrilabilir_veride_ogrenir(self):
         spec2 = importlib.util.spec_from_file_location("x4_nota_basi", os.path.join(KOK, "scripts", "x4_nota_basi.py"))

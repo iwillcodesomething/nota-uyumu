@@ -16,7 +16,8 @@ import kotlin.math.round
  * [SestenNotaCikarma]'nın M-X4.1 F1'i, Python "swiftf0_yalin_nb" satırıyla karşılaştırılır. Yalnız X4_DUMAN=1 ile
  * koşar (külliyat testdata-ozel'de, depoda yok); varsayılanda atlanır. X4_DUMAN_PY=<x4_nota_olc --cikti JSON'u> verilirse
  * parça başına eşleşen ve tahmin sayısı ile mikro F1 Python'la aynı olmalı. Sonuç core/build/x4/x4-duman-kotlin.json.
- * Ölçüt Python `nota_eslestir`/`nota_olcutu` ile aynı (başlangıç ±50 ms, perde ±50 c, açgözlü birebir eşleme).
+ * Ölçüt Python `nota_eslestir`/`nota_olcutu` ile aynı (başlangıç ±50 ms, perde ±50 c, açgözlü birebir eşleme); doğru
+ * cevap `x4_ortak.etiket_oku` ile aynı (etiket.json + kesilen kayıtta etiket_kesik.json, K-047 a).
  */
 class SestenNotaCikarmaDumanTest {
     private class Ref(val bas: Double, val son: Double, val midi: Int, val merkezCent: Double)
@@ -74,7 +75,11 @@ class SestenNotaCikarmaDumanTest {
         val farkli = ArrayList<String>()
         for (p in parcalar(kok)) {
             val etiket = KulliyatVeri.json(File(p, "ses/etiket.json"))
-            val ref = (etiket["notalar"] as List<Map<String, Any?>>).map {
+            // K-047 a (x4_ortak.etiket_oku): 75 sn'de kesilen kayıtta etiket_kesik.json'un ek notaları da doğru cevaptır
+            val kesik = File(p, "ses/etiket_kesik.json")
+            if ((etiket["sure"] as Number).toDouble() >= 75.0 - 1e-3) check(kesik.isFile) { "$kesik yok (scripts/x4_etiket_kesik.py)" }
+            val ekNotalar = if (kesik.isFile) KulliyatVeri.json(kesik)["ek_notalar"] as List<Map<String, Any?>> else emptyList()
+            val ref = ((etiket["notalar"] as List<Map<String, Any?>>) + ekNotalar).map {
                 val midi = (it["midi"] as Number).toInt()
                 Ref((it["bas"] as Number).toDouble(), (it["son"] as Number).toDouble(), midi,
                     100.0 * midi + (it["dogal_cent"] as Number).toDouble() + (it["kayma_cent"] as Number).toDouble())

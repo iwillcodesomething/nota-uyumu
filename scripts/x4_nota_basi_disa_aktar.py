@@ -37,7 +37,8 @@ UYGULA_VARSAYILAN = {"bol_esik": 0.5, "bol_kenar_sn": 0.08, "yasla_esik": 0.3, "
                      "yasla_sonra_sn": 0.08, "yasla_secim": "en_buyuk", "min_sn": 0.06, "yasla_ceza": 1.0,
                      "birlestir_esik": 0.0, "birlestir_bosluk_sn": 0.03, "kanit_sn": 0.03,
                      "kisa_sn": 0.0, "kisa_esik": 0.5, "kisa_ileri_esik": 0.9,
-                     "bosluk_yasla_sn": 0.0, "bosluk_yasla_kayma_sn": 0.0}  # x4_ortak.nb_uygula (sürüm 2 dahil)
+                     "bosluk_yasla_sn": 0.0, "bosluk_yasla_kayma_sn": 0.0,
+                     "tekrar_bol_esik": 0.0, "tekrar_vstd_cent": 2.0, "tekrar_dc_cent": 8.0}  # x4_ortak.nb_uygula (sürüm 3 dahil)
 YASLA_SECIM = {"en_buyuk": 0, "en_yakin": 1, "uzaklik": 2}  # NotaBasi.UygulaAyar.yaslaSecim
 
 
@@ -104,6 +105,9 @@ def kotlin(yol):
     s.append(f"    const val KISA_ILERI_ESIK = {kt_sayi(a['kisa_ileri_esik'])}")
     s.append(f"    const val BOSLUK_YASLA_SN = {kt_sayi(a['bosluk_yasla_sn'])}")
     s.append(f"    const val BOSLUK_YASLA_KAYMA_SN = {kt_sayi(a['bosluk_yasla_kayma_sn'])}")
+    s.append(f"    const val TEKRAR_BOL_ESIK = {kt_sayi(a['tekrar_bol_esik'])}")
+    s.append(f"    const val TEKRAR_VSTD_CENT = {kt_sayi(a['tekrar_vstd_cent'])}")
+    s.append(f"    const val TEKRAR_DC_CENT = {kt_sayi(a['tekrar_dc_cent'])}")
     s.append("")
     s.append("    /** base64(ort, olcek, W1 satır öncelikli, b1, W2, b2), float64 küçük sonlu. */")
     s.append("    val PARCALAR: Array<String> = arrayOf(")

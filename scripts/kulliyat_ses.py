@@ -322,6 +322,10 @@ class Performans:
     etiket: dict
     ses: dict = field(default_factory=dict)
     sr: int = SR
+    # sure_siniri'nda kesilen kayıtta etiket.json'a giremeyen notalar (son > süre − 0,2 sn; sesin bir kısmı ya da tamamı
+    # kayıtta var). etiket.json'a YAZILMAZ (X2/X3/E2 ölçümleri değişmesin); X4 (A) etiket_kesik.json'u bundan üretir
+    # (scripts/x4_etiket_kesik.py, K-047 a).
+    kesik_notalar: list = field(default_factory=list)
 
 
 def calinan_sira(skor):
@@ -521,7 +525,10 @@ def performans(p, tohum, sure_siniri=75.0, sr=SR, ses_uret=True):
     toplam = max(n.son for n in temiz_n) + 1.0
     if sure_siniri:
         toplam = min(toplam, sure_siniri)
+        kesik_notalar = [e for e in etiket_notalar if e["son"] > toplam - 0.2]
         etiket_notalar = [e for e in etiket_notalar if e["son"] <= toplam - 0.2]
+    else:
+        kesik_notalar = []
     etiket = {
         "parca": p.kimlik, "parti": hedef["id"], "parti_ad": hedef["ad"], "tohum": tohum, "sr": sr, "sure": round(toplam, 3),
         "sarkici": sar.sozluk(), "ortam": ortam.sozluk(),
@@ -529,7 +536,7 @@ def performans(p, tohum, sure_siniri=75.0, sr=SR, ses_uret=True):
         "tempo_haritasi": [[round(float(a), 3), round(float(b), 4)] for a, b in zip(tau[::50], t[::50])],
         "notalar": etiket_notalar,
     }
-    pf = Performans(etiket, sr=sr)
+    pf = Performans(etiket, sr=sr, kesik_notalar=kesik_notalar)
     if not ses_uret:
         return pf
     np_rng = np.random.default_rng(tohum)
@@ -551,6 +558,37 @@ def performans(p, tohum, sure_siniri=75.0, sr=SR, ses_uret=True):
         pf.ses[ad] = ortama_koy(x, ortam, np.random.default_rng(tohum + 7), sr).astype(np.float32)
     del np_rng
     return pf
+
+
+KESIK_DUYULUR_MIN_SN = 0.1   # kesik bölümde başlayan notanın etikete girmesi için kayıtta duyulan en kısa süre
+
+
+def kesik_etiket(pf):
+    """K-047 a: sesi sure_siniri'nda kesilen kayıt için etiket.json'a giremeyen notaların düzeltmesi (ses/etiket_kesik.json).
+
+    performans() kesilen kayıtta etikete yalnız son ≤ süre − 0,2 sn notaları yazar; sonu bundan sonra olan notalar seste
+    (tamamı ya da bir kısmı) VAR, etikette YOK. Bu dosya onları ekler: başlangıcı süre − KESIK_DUYULUR_MIN_SN'den önce olan
+    her nota (kayıtta en az 100 ms duyulur; daha kısa parçada perde kurulamaz, SwiftF0 + 80 ms düzleştirme), sonu
+    süreye kırpılır (özgün sonu "son_ozgun"da). etiket.json'a dokunulmaz: X2/X3/E2 ölçümleri onu okur ve sayıları
+    değişmemeli; ek notalar yalnız X4 (A) ölçümünde (x4_ortak.etiket_oku) birleştirilir. Kesilmeyen kayıtta None."""
+    et = pf.etiket
+    if not pf.kesik_notalar and float(et["sure"]) < 75.0 - 1e-3:
+        return None
+    sure = float(et["sure"])
+    ek = []
+    for n in pf.kesik_notalar:
+        if n["bas"] > sure - KESIK_DUYULUR_MIN_SN:
+            continue
+        m = dict(n)
+        m["son_ozgun"] = n["son"]
+        m["son"] = round(min(n["son"], sure), 4)
+        m["kirpik"] = n["son"] > sure
+        m["kisa"] = (m["son"] - m["bas"]) < 0.12
+        ek.append(m)
+    return {"surum": 1, "parca": et["parca"], "parti": et["parti"], "sure": et["sure"],
+            "tanim": "etiket.json'a ek: son > süre − 0,2 sn olduğu için yazılmayan, başlangıcı süre − 0,1 sn'den önce "
+                     "olan notalar; son süreye kırpılır (K-047 a, kulliyat_ses.kesik_etiket)",
+            "duyulur_min_sn": KESIK_DUYULUR_MIN_SN, "ek_notalar": ek}
 
 
 def wav_yaz(yol, x, sr=SR):

@@ -215,8 +215,10 @@ def main(argv=None):
                     help="öğrenilmiş nota başı modeli (x4_nota_basi.py egit); yoksa '_yalin_nb' satırı üretilmez")
     ap.add_argument("--onbellek", default=None, help="model çıktılarının .npz önbelleği (ayar denemesinde modeller yeniden koşmaz)")
     ap.add_argument("--kesik-duzelt", action="store_true",
-                    help="BİLGİ: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri sayma "
-                         "(Ekrem onayı bekliyor; ölçüt satırı varsayılan, düzeltmesiz olandır)")
+                    help="BİLGİ (eski etiketle): 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri "
+                         "sayma. Ölçüt satırı varsayılandır: düzeltilmiş etiket (etiket_kesik.json, K-047 a), süzgeçsiz")
+    ap.add_argument("--eski-etiket", action="store_true",
+                    help="BİLGİ: etiket_kesik.json eklenmeden, yalnız etiket.json (K-047 a öncesi sayılar)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     ayar = json.loads(a.ayar)
@@ -235,7 +237,7 @@ def main(argv=None):
     satirlar = []
     for pd in parcalar:
         ad = os.path.basename(pd)
-        etiket = json.load(open(os.path.join(pd, "ses", "etiket.json"), encoding="utf-8"))
+        etiket = xo.etiket_oku(pd, duzelt=not (a.eski_etiket or a.kesik_duzelt))
         x, sr = xo.wav_oku(os.path.join(pd, "ses", "temiz.wav"))
         ses_suresi += len(x) / sr
         x22 = xo.yeniden_ornekle(x, sr, xo.BP_SR)
@@ -261,8 +263,8 @@ def main(argv=None):
         zarf = xo.zarf_db(x, sr)
         ref = xo.referans_notalar(etiket)
         ks = xo.etiket_kesik_sonu(etiket) if a.kesik_duzelt else None
-        rr = xo.referans_perde_izi(pd, a.ozel, 0.01)
-        satir = {"parca": ad, "parti": etiket["parti_ad"], "sure_sn": len(x) / sr}
+        rr = xo.referans_perde_izi(pd, a.ozel, 0.01, notalar=etiket["notalar"])
+        satir = {"parca": ad, "parti": etiket["parti_ad"], "sure_sn": len(x) / sr, "kesik_ek": etiket["kesik_ek"]}
         taban = xo.monofonik(xo.bp_notalar(note, onset, min_midi=xo.SES_MIN_MIDI, max_midi=xo.SES_MAX_MIDI))
         satir["nota:basicpitch"] = xo.nota_olcutu(ref, taban, kesik_sonu=ks)
         kf0, kg = xo.bp_kontur_f0(kontur)
@@ -280,7 +282,7 @@ def main(argv=None):
             if nb_model is not None:
                 O = xo.nb_ozellikler(x16, z, hz, g)
                 p = xo.nb_olasilik(nb_model, O)
-                nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, nb_model.get("uygula_ayar"))
+                nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, nb_model.get("uygula_ayar"), perde=(z, hz, g))
                 satir["nota:" + k + "_yalin_nb"] = xo.nota_olcutu(ref, nb, kesik_sonu=ks)
         satirlar.append(satir)
         print(ad, etiket["parti_ad"], " ".join(f"{k.split(':')[1]}={v['f1']:.3f}" for k, v in satir.items() if k.startswith("nota:")),
@@ -288,6 +290,8 @@ def main(argv=None):
     nota_anahtar = sorted({k for s in satirlar for k in s if k.startswith("nota:")})
     rpa_anahtar = sorted({k for s in satirlar for k in s if k.startswith("rpa:")})
     ozet = {"kume": a.kume, "yari": a.yari, "n_parca": len(satirlar), "ses_sn": ses_suresi, "ayar": ayar,
+            "etiket": "eski" if (a.eski_etiket or a.kesik_duzelt) else "duzeltilmis (K-047 a)",
+            "kesik_duzelt": a.kesik_duzelt, "kesik_ek": sum(s["kesik_ek"] for s in satirlar),
             "nb_model": os.path.relpath(a.nb_model, KOK) if nb_model is not None else None,
             "nb_uygula_ayar": nb_model.get("uygula_ayar") if nb_model is not None else None,
             "nota": {k[5:]: topla(satirlar, k) for k in nota_anahtar},

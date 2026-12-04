@@ -82,9 +82,12 @@ def onbellek_kur(parcalar, ob):
         print("önbellek", os.path.basename(pd), O.shape, flush=True)
 
 
+ESKI_ETIKET = False   # --eski-etiket / --kesik-duzelt: etiket_kesik.json eklenmez (K-047 a öncesi; yalnız bilgi)
+
+
 def yukle(pd, ob):
     k = dict(np.load(onbellek_yolu(ob, pd)))
-    k["etiket"] = json.load(open(os.path.join(pd, "ses", "etiket.json"), encoding="utf-8"))
+    k["etiket"] = xo.etiket_oku(pd, duzelt=not ESKI_ETIKET)
     return k
 
 
@@ -178,7 +181,7 @@ def notalar_onces_sonra(k, model, seg_ayar=None, nb_ayar=None):
     if p is None:
         p = xo.nb_olasilik(model, k["O"])
     zn = np.arange(len(p)) * xo.NB_HOP
-    return once, xo.nb_uygula(once, zn, p, nb_ayar)
+    return once, xo.nb_uygula(once, zn, p, nb_ayar, perde=(k["z"], k["hz"], k["g"]))
 
 
 def topla(sonuclar):
@@ -232,18 +235,23 @@ def main(argv=None):
     ap.add_argument("--adim", type=int, default=800)
     ap.add_argument("--baglam", type=int, default=xo.NB_BAGLAM)
     ap.add_argument("--l2", type=float, default=1e-4)
+    ap.add_argument("--tohum", type=int, default=0, help="egit: ağırlık ilklendirme tohumu (tohum farkını ölçmek için)")
     ap.add_argument("--n-oz", type=int, default=None, help="ilk kaç özellik (10 = sürüm 1; varsayılan hepsi)")
     ap.add_argument("--nb-ayar", default="{}")
     ap.add_argument("--izgara", default=json.dumps(IZGARA), help="ara: {ayar: [değerler]} (nb_uygula ayarları)")
     ap.add_argument("--kat", default=None, help="iç katlama 'i/k': sıradaki parçalardan indeks %% k == i olanlar (ara) "
                     "ya da olmayanlar (egit); EĞİTİM yarısı içinde model seçimi için")
     ap.add_argument("--kesik-duzelt", action="store_true",
-                    help="BİLGİ: 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri sayma "
-                         "(Ekrem onayı bekliyor; ölçüt satırı varsayılan, düzeltmesiz olandır)")
+                    help="BİLGİ (eski etiketle): 75 sn'de kesilen parçada etikete giremeyen son notalara düşen tahminleri "
+                         "sayma. Ölçüt satırı varsayılandır: düzeltilmiş etiket (etiket_kesik.json, K-047 a), süzgeçsiz")
+    ap.add_argument("--eski-etiket", action="store_true",
+                    help="BİLGİ: etiket_kesik.json eklenmeden, yalnız etiket.json (K-047 a öncesi sayılar)")
     ap.add_argument("--cikti", default=None)
     a = ap.parse_args(argv)
     if a.kume == "test":
         raise SystemExit("test kümesine dokunulmaz (ölçüm disiplini)")
+    global ESKI_ETIKET
+    ESKI_ETIKET = a.eski_etiket or a.kesik_duzelt
     parcalar = yari_sec(a.kok, a.yari, a.kume, a.n)
     if a.atla_duman:
         dm = duman_adlari(a.kok, a.kume)
@@ -259,8 +267,9 @@ def main(argv=None):
             raise SystemExit("eğitim yalnız EĞİTİM (çift) yarısında")
         X, Y = veri(parcalar, a.onbellek, a.baglam, n_oz=a.n_oz)
         print(f"eğitim: {len(parcalar)} parça, {len(Y)} kare, pozitif %{100*Y.mean():.2f}", flush=True)
-        model = egit(X, Y, gizli=a.gizli, l2=a.l2, adim=a.adim, baglam=a.baglam, n_oz=a.n_oz)
+        model = egit(X, Y, gizli=a.gizli, l2=a.l2, adim=a.adim, baglam=a.baglam, n_oz=a.n_oz, tohum=a.tohum)
         model["egitim"] = {"kume": a.kume, "yari": "cift", "kat": a.kat, "gizli": a.gizli, "adim": a.adim, "l2": a.l2,
+                           "tohum": a.tohum, "etiket": "eski" if ESKI_ETIKET else "duzeltilmis (K-047 a)",
                            "parcalar": [os.path.basename(p) for p in parcalar]}
         uygula = json.loads(a.nb_ayar)
         if not uygula and os.path.exists(VARSAYILAN_MODEL):  # bölme/yaslama eşikleri: depodaki modelinkiler

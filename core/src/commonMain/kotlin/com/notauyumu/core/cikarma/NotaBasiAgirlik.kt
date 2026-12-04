@@ -1,11 +1,11 @@
 // Üretildi: python3 -I scripts/x4_nota_basi_disa_aktar.py. Elle düzenleme.
-// Kaynak: scripts/x4_nota_basi_model.json (kendi modelimiz, EK3 X4 (A)), SHA-256 3bd766407e72cfa12f8ba3ceb9c61117b5703c761553759bde26d0e5d7efa65c.
+// Kaynak: scripts/x4_nota_basi_model.json (kendi modelimiz, EK3 X4 (A)), SHA-256 459483d6f046a4b6dcbccec61cd1d355e142f7a48b728d9130a195468fc1fafc.
 // 12183 float64 (97464 bayt, küçük sonlu), base64 129952 karakter.
 package com.notauyumu.core.cikarma
 
 /** Nota başı dedektörünün ağırlıkları ve uygulama ayarı ([NotaBasi] okur). Değerler JSON'dakiyle bit bit aynıdır. */
 internal object NotaBasiAgirlik {
-    const val MODEL_SHA256 = "3bd766407e72cfa12f8ba3ceb9c61117b5703c761553759bde26d0e5d7efa65c"
+    const val MODEL_SHA256 = "459483d6f046a4b6dcbccec61cd1d355e142f7a48b728d9130a195468fc1fafc"
     /** Kare özelliği sayısı (NotaBasi.OZELLIK_ADLARI'nın ilk N_OZ'u). */
     const val N_OZ = 27
     /** ±BAGLAM kare yan yana yığılır. */
@@ -24,14 +24,17 @@ internal object NotaBasiAgirlik {
     const val YASLA_SECIM = 2
     const val YASLA_CEZA = 0.75
     const val MIN_SN = 0.06
-    const val BIRLESTIR_ESIK = 0.8
-    const val BIRLESTIR_BOSLUK_SN = 0.05
+    const val BIRLESTIR_ESIK = 0.9
+    const val BIRLESTIR_BOSLUK_SN = 0.5
     const val KANIT_SN = 0.03
     const val KISA_SN = 0.2
     const val KISA_ESIK = 0.7
     const val KISA_ILERI_ESIK = 0.9
     const val BOSLUK_YASLA_SN = 0.25
     const val BOSLUK_YASLA_KAYMA_SN = 0.0
+    const val TEKRAR_BOL_ESIK = 0.5
+    const val TEKRAR_VSTD_CENT = 2.0
+    const val TEKRAR_DC_CENT = 8.0
 
     /** base64(ort, olcek, W1 satır öncelikli, b1, W2, b2), float64 küçük sonlu. */
     val PARCALAR: Array<String> = arrayOf(
