@@ -67,8 +67,8 @@ class SembolikKontrolMotoru(
         /** Fazladan nota: eşleşmeyen kayıt bölütü en az bu süre ve komşu yazılı notalardan en az bu uzak. */
         val fazlaEnAzSn: Double = 0.15,
         val fazlaUzakCent: Double = 150.0,
-        /** K-051: eşlik puanı ([EslikAlgisi]) ≥ bu → "eşlik nedeniyle güvenilmez", notalar gri (ESLIK), hata yok. Dev'de seçilir. */
-        val eslikEsik: Double = 0.14,
+        /** K-051: eşlik puanı ([EslikAlgisi], çok perdeli kare payı) ≥ bu → "eşlik nedeniyle güvenilmez", notalar gri (ESLIK), hata yok. Dev'de seçildi (tur 3: 0,08). */
+        val eslikEsik: Double = 0.08,
         /** "Mutlak değerlendirme": ton düzeltmesi yok (ton yine raporlanır). */
         val mutlak: Boolean = false,
         // ---- tur 2 (ön-kayıt docs/olcumler/v5-f2-tur2-onkayit.md; değerler dev'de seçildi)
@@ -112,7 +112,10 @@ class SembolikKontrolMotoru(
         /** Tanı (ölçüm/test): bölge eşleşme oranı "q", sahipsiz kayıt bölütü oranı "u". */
         tani: MutableMap<String, Double>? = null,
     ): KontrolSonucu {
-        val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null) }
+        // K-051: eşlik kaydın özelliği; yer bulunamasa da işaretlenir (tur 3, varsayım: kullanıcı başlangıç ölçüsünü seçse de uyarı gelir)
+        val eslikVar = !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik
+        tani?.put("eslikPuani", c.eslikPuani)
+        val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar) }
         val L = if (girdi.ornekleme > 0) girdi.ses.size.toDouble() / girdi.ornekleme else c.kareSn.lastOrNull() ?: 0.0
         val yazili = yaziliNotalar(girdi.eser, girdi.parti)
         if (yazili.size < 4) return bos("notada yeterli nota yok")
@@ -142,7 +145,7 @@ class SembolikKontrolMotoru(
             if (kayitSw.size < ayar.yerEnAzNota) return bos("kayıt yer bulmak için kısa")
             val s = SembolikHizalama.bul(kayitSw, swYazili(yazili))
             tani?.apply { put("mutlak", if (s.ikinciPuan == 0.0 && s.yer is YerSonucu.Bulundu) 1.0 else 0.0); put("z", s.z); put("kapsama", s.kapsama); put("puan", s.puan); put("ikinci", s.ikinciPuan) }
-            if (s.yer !is YerSonucu.Bulundu) return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, s.yer, emptyList(), emptyList(), null)
+            if (s.yer !is YerSonucu.Bulundu) return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, s.yer, emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar)
             // özdeş bölüm: ikinci eşleşme puanca yakın ve BAŞKA yazılı ölçülerde (tekrarla aynı ölçüler değil) → bulamadım
             if (s.puan > 0 && s.ikinciPuan >= ayar.ozdesOran * s.puan && s.ikinciYol.size >= 4) {
                 // aynı yer = başı ve sonu aynı yazılı ölçüde (±1; tekrarlı formda aynı müziğin öbür geçişi aynı yerdir)
@@ -368,12 +371,10 @@ class SembolikKontrolMotoru(
         }
 
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
-        val eslikVar = !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik
         if (eslikVar) {
             for (k in notalar.indices) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)
             hatalar.clear()
         }
-        tani?.put("eslikPuani", c.eslikPuani)
         val yerSon = when (yer) {
             // yer, SW'nin yerel eşleşme aralığı değil bölgenin tamamı (bükmeyle kayda düşen yazılı notalar)
             // ölçü aralığı yalnız kayda tamamı düşen notalardan (kenarda yarım kalan nota aralığı uzatmaz)

@@ -256,7 +256,9 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
   sapma (≥ 1350 c, oktav bandı dışı) gri; yerde kesik son nota aralığa girmez, ikinci geçişte bitiş çapalı bükme + DP,
   özdeş bölüm (ikinci aday ≥ 0,80 × puan, başka yazılı yer) → `Bulunamadi`. Kapalı kalanlar Y-43…Y-46.
 - `kontrol/TonKestirimi.kt`: Huber (δ 25 c) doğrusal ton, bir-dışarıda; eğim ancak ≥ 20 sn ve ≥ 8 notada.
-- `kontrol/EslikAlgisi.kt`: f0 harmonikleri dışı belirgin tonal tepe payı; ≥ 0,14 → `eslikNedeniyleGuvenilmez`, notalar gri.
+- `kontrol/EslikAlgisi.kt` (tur 3, `docs/olcumler/v5-f2-tur3-onkayit.md`): sesli karelerde kaydın şimdiki ve son 0,3 sn'deki
+  kendi perdelerinin harmoniklerine (±70 c) uymayan ≥ 2 belirgin tepeli ("çok perdeli") kare payı; ≥ 0,08 →
+  `eslikNedeniyleGuvenilmez` (yer bulunamasa da), notalar gri. Hedefe ve yazılı partiye bakmaz. Tur 1–2 enerji payı Y-47.
 - Varsayımlar: `KontrolNotasi.olcu` çalınma ölçüsü (tekrarlı formda açılmış); `GenelTon.kaymaCent` kayıt başında (t = 0);
   eşlik işaretinde yer ve ton bilgi olarak kalır. Ölçüm: `KontrolKulliyatTest` + `NotaDegerlendirme` (jvmTest; çıkarım
   önbelleği `core/build/kontrol-onbellek`, yalnız hız).

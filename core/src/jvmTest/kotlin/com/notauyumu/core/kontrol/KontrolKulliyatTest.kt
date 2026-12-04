@@ -162,6 +162,14 @@ class KontrolKulliyatTest {
 
         // ---------- nota düzeyi: hata yakalama, haksız ceza, ton, değerlendirilemedi (ön-kayıt docs/olcumler/v5-f2-onkayit.md §2)
         val nd = NotaDegerlendirme(sonuclar.map { it.second.dogruluk to it.second.kontrol }, gercek.ayar)
+        // K-051 eşlik işareti (tur 3): eşlikli kayıtta işaretlenen, eşliksiz kayıtta yanlış işaret (yer bulunamasa da sayılır)
+        val (eslikli, esliksiz) = sonuclar.map { it.second }.partition { it.dogruluk["kosul"] == "eslik" }
+        val eslikIsaret = mapOf(
+            "eslikli_n" to eslikli.size, "eslikli_isaretli" to eslikli.count { it.kontrol.eslikNedeniyleGuvenilmez },
+            "esliksiz_n" to esliksiz.size, "esliksiz_yanlis_isaret" to esliksiz.count { it.kontrol.eslikNedeniyleGuvenilmez },
+            "esliksiz_yanlis_isaret_orani" to if (esliksiz.isEmpty()) null else esliksiz.count { it.kontrol.eslikNedeniyleGuvenilmez }.toDouble() / esliksiz.size,
+            "hedef" to mapOf("esliksiz_yanlis_isaret_orani_en_cok" to 0.02),
+        )
         val sonucJson = mapOf(
             "surum" to 2, "kume" to kume, "ornek_sayisi" to sonuclar.size, "motor" to motor.javaClass.simpleName,
             "ayar" to mapOf("perde_esik_cent" to gercek.ayar.perdeEsikCent, "ritim_esik_ms" to gercek.ayar.ritimEsikMs, "tum" to gercek.ayar.toString()),
@@ -176,6 +184,7 @@ class KontrolKulliyatTest {
             "haksiz_ceza" to nd.haksizJson(),
             "ton" to nd.tonJson(),
             "sahte_fazla" to nd.sahteFazlaJson(),
+            "eslik_isareti" to eslikIsaret,
             "esik_taramasi" to nd.taramaJson(),
             "analiz_sn_ortalama" to if (sonuclar.isEmpty()) null else sonuclar.map { it.second.sn }.average(),
             "ayrinti" to ayrinti,
@@ -184,6 +193,7 @@ class KontrolKulliyatTest {
         File(d, "kontrol.json").writeText(Json.write(sonucJson))
         println("KONTROL_KULLIYAT $kume: n=${sonuclar.size} yer(genel)=${genel.json(false)} ilgisiz=${ilgisiz.json(true)}")
         nd.yazdir()
+        println("ESLIK_ISARETI: $eslikIsaret")
         for (a in ayrinti) println("  ${a["ornek"]} ${a["kosul"]}/${a["kapsam"]} ${a["sonuc"]} bulunan=${a["bulunan"]} gercek=${a["gercek"]}")
     }
 }

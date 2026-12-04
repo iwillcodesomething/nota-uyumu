@@ -58,3 +58,31 @@ bunlar F2 sonrasına kalır.
   eşliksiz yanlış işaret ≤ %2; temiz / gürültü haksız, yer, hata yakalama tur 2'ye göre gerilemez. Tutmazsa değişiklik geri
   alınır ve YASAKLI'ya (Y-47'den) yazılır.
 - Keşif beklentisi (doğrulanacak, ölçüm değil): 0,06'da eşliksizde 2 işaret, 0,08 / 0,10'da 0; üçünde 28/28 → 0,08.
+
+## Sonuç (dev, n = 150; her satırda değerlendirilemedi; faed227 → tur 3)
+
+Seçim (§3 kuralı, algı puanı tam dev koşusundan): 0,06 → eşliksizde 2 yanlış işaret (%1,6), 28/28; 0,08 → 0, 28/28;
+0,10 → 0, 28/28; 0,12 / 0,15 → 0, 27/28. En çok işaretleyen üç adayın ortadaki **0,08**. Eşlikli en küçük puan 0,102;
+eşliksiz üst üç 0,059 / 0,064 / 0,077 (Python ön çalışmasıyla aynı).
+
+| Satır (hedef) | Tur 2 | Tur 3 |
+|---|---|---|
+| Eşlik işareti: eşlikli işaretli / eşliksiz yanlış işaret (≤ %2) | 20/28 / 2/122 (%1,6) | 28/28 / 0/122 (%0) |
+| Haksız eşlik (≤ %5 ya da işaretli), değ. yok | %11,8, %83,7 | — (hepsi işaretli: puan yok, K-051 uyarısı), %100 |
+| Haksız temiz (≤ %2), değ. yok | %0,70, %11,5 | %1,28, %3,4 |
+| Haksız gürültü (≤ %5), değ. yok | %5,12, %6,1 | %5,12, %6,1 (aynı) |
+| Haksız HEPSI, değ. yok | %2,45, %25,7 | %2,06, %27,1 |
+| Yer doğru / yanlış / bulamadım; ilgisiz ret | %90,1 / %0,8 / %9,2; 19/19 | aynı |
+| Hata yakalama HEPSI, değ. yok | %65,5, %23,6 | %66,2, %23,0 |
+| Tür doğruluğu / doğru ölçü | %96,9 / %99,0 | %98,0 / %99,0 |
+| Ton ±10 c kayıt payı (değ. yok) | %89,3 (%9,2) | aynı |
+
+Değerlendirilemedi ile gelen (kural 3): eşlik satırındaki "kırmızı yok" tümüyle işaretten (değ. yok %83,7 → %100); bu
+ölçütün "işaretli" koludur, haksız ceza iyileşmesi sayılmaz. Temizde haksız %0,70 → %1,28 artışı tek kayıttan (kd-0089):
+tur 2'de yanlışlıkla eşlik işaretli olduğu için gri sayılıyordu (26 nota), şimdi değerlendiriliyor (24 doğru, 2 kırmızı);
+öbür temiz kayıtlarda nota durumları aynı. Değ. yok %11,5 → %3,4; ölçüt (≤ %2) tutuyor. Yakalama artışı da yanlış işaretin
+kalkmasından (kd-0052).
+
+Karar: kabul. Eşlikli kayıtta ölçüt "işaretli" koluyla tutuyor; eşliksizde yanlış işaret 0; öbür satırlar gerilemedi
+(temizdeki artış yanlış işaretin kalkmasıyla değ. yok düşüşünden). Eşlikte hedef partiyi yakalama (ayırma) yapılmadı: eşlikli
+kayıt bugün puanlanmıyor (K-051 uyarısı). Risk: eşik payı dar (0,077 ↔ 0,102); test yarısı F6'da bir kez.
