@@ -30,6 +30,7 @@ Burada ölçümle denenmiş ve iyileştirmediği için geri alınmış yöntemle
 | Y-23 | X3 (c) kayıttan alt partide eşlemeyi son çapada kesmek (çapa dışı pay 1,5 → 0,5 sn) | EK3 X3 (c) | 3 dev parça × 4 parti (seçim altkümesi): doğruluk %93,5 → %93,5, çıkarılamayan %4,6 → %4,9; fazla notaların nedeni çapa sınırı değil ifade kayması (Bas) | geri alındı (8443b15 öncesi denendi) |
 | Y-24 | X4 nota başı: lojistik model; 32 gizli birim; güçlü L2 (0,01) | EK3 X4 (A) | eğitim yarısı 20 parça iç doğrulama F1: lojistik %87,40 / 16 birim MLP %93,31; 32 birim %92,64; L2 0,01 %95,92 / 1e-4 %96,96 | 16 birimli MLP, L2 1e-4 tutuldu |
 | Y-25 | X4 (A) bölütleyiciye Basic Pitch onset'i eklemek | EK3 X4 (A) | dev 10 parça duman: F1 %86,23 → %84,48 (değ. yok nota %0,20 aynı) | geri alındı; zincirde Basic Pitch gereksiz |
+| Y-26 | X3 (c) çıkarmada SESLI eşiğini 0,18 → 0,22 (sus pasajında yanlış 'çıkarılamadı' için) | EK3 X3 (c) | 6+6 dev parça: seçim %95,9 → %96,2 (çık. %2,8 → %1,4), rapor %95,6 → %95,6 (656/686 → 654/684), Bas %93,7 → %93,0 | geri alındı; göreli gürültü tabanı denenmedi |
 
 Anahtar sözcükler (arama için): oktav, hedefli, YIN, tepe, arka plan, hoparlör (K-024: puanlama kapalı), AEC (K-017:
-yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek), ses imzası / konuşmacı gömmesi / enrollment (Y-21, K-040), başka şarkıcı / nota bilgili ayırma (Y-22, K-045), alt parti çapa (Y-23), nota başı / onset (Y-24, Y-25).
+yankı silici bağlanmadı), gürültü (bu tabloya EK2 E3'te eklenecek), ses imzası / konuşmacı gömmesi / enrollment (Y-21, K-040), başka şarkıcı / nota bilgili ayırma (Y-22, K-045), alt parti çapa (Y-23), alt parti sesli eşiği (Y-26), nota başı / onset (Y-24, Y-25).

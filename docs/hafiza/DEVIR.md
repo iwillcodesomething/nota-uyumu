@@ -83,6 +83,10 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   `testdata-ozel/x2kapi/kural-cift-sesli0.3.txt`). Karar yalnız #29/#30 (0,3) ile verilir. #31/#32 (eşik 0,2) yalnız
   bilgidir; tek yarıya bakılarak 0,2 seçilmez (o zaman tek yarı örneklem içi olur).
 
+- **X3 (c) tur 2 birleştirildi (x3c-tur2):** ritim eşlemesi porte atlama penceresi 4 → 8 + Bas alt harmonik düzeltmesi.
+  Dev 6+6 (ajanın worktree'sinde): rapor yarısı (örneklem dışı) %95,1 → %96,2, çıkarılamayan %2,8 → %2,7; 12 parça %94,5 →
+  %96,5. Tam ölçüm kuyruk #33 (aynı 12 parça; yarısı seçimde kullanıldı, ölçüt sayısı rapor yarısı).
+
 ## Açık hipotezler
 
 - mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
