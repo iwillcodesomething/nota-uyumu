@@ -1,24 +1,28 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 17:00 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 19:40 (İstanbul).
 
-## EKREM İÇİN ÖZET (04.12 17:00)
+## EKREM İÇİN ÖZET (04.12 19:40)
 
-- Son önizleme: v4.1.0-deneme.351. Yeni önizleme: X5 kazanan yöntemi ölçülünce.
-- Bitti: X2 ✓; X4 parti tanıma çok partili %97,2 ENGEL; A5 Bisiklet Bas ENGEL. Bas aralığı (A1, A2, X5 Bas) ve tutti
-  tempo (A3, A4) ENGEL'i kabul edilmedi (K-065, K-066): ikisi de yeniden açıldı.
-- Sürüyor: X5 hızlı notalar üç yöntem ailesi aynı anda (gerçek kayıtta şu an hızlı notada haksız ceza %4,9, Bas %10,4);
-  Kontrol çekirdek sözleşmesi sabit, Android Kontrol ekranı sahte veriyle yazılıyor; A2 (hata yakalama %98,72) son tur.
-- Takıldı: yok. Bekleyen kararınız: yok.
-- Telefonda denenecek: X3 alt parti onay ekranı ve E4 arka plan adımları (CIHAZ-KONTROL E1–E18).
+- Son önizleme: v4.1.0-deneme.355 (otomatik, iş dalı). Elle önizleme: Kontrol gerçek motoru takılınca.
+- Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
+  gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
+  hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
+- Sürüyor: A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
+  ve web (F4) sahte motorla hazır, v5-kontrol dalında.
+- Bekleyen kararınız: **FormDuzeltmeTest** (tam ölçüm bunun yüzünden kırmızı): `dogru/form/` bu kapta yok. Ya testin
+  "denetlenen eser yoksa bekleme" koşulunu değiştirmeme izin verin, ya `testdata-ozel/dogru/form/` dosyalarını yükleyin.
+- Telefonda denenecek: Kontrol sekmesi (sahte motor; akış, geçmiş, Bu bölümü çalış) — v5 önizlemesi çıkınca.
 
-## Hedeflere yetişiyor mu (04.12 17:45; K-065/K-066 sonrası)
+## Hedeflere yetişiyor mu (04.12 19:40)
 
-- X5 (5 Aralık): **evet, riskli** — üç aile bu akşam; Bas haksızlığı (%10,4) bas aralığı işine bağlı.
-- Bas aralığı A1/A2/X5 Bas (yeni): iyimser 5 Aralık 12:00, kötümser 5 Aralık 22:00 (gerçek kayıt denetimi ~85 dk/koşu).
-- A3/A4 tutti turu (yeni): kod bir ajan yeri boşalınca (~19:00); ölçüm ~1 sa; iyimser 4 Aralık 23:00, kötümser 5 Aralık 10:00.
-- v4.N: **6 Aralık** (5 Aralık yetişmez: bas aralığı + tutti turu + test kümesi + tam gerileme sırayla); kötümser 6 Aralık 22:00.
-- Kontrol Android ilk önizleme (6 Aralık): **evet**. Kontrol web (8 Aralık): henüz başlamadı.
+- X5 (5 Aralık): **hayır** — karar katmanında üç aile tükendi; sıradaki tur ölçüm katmanı (hızlı notada perde
+  kestirimi). İyimser 6 Aralık, kötümser ENGEL gerekçesiyle 6 Aralık akşamı.
+- Bas aralığı (A1/A2/X5 Bas): A2 kör oktav #65 sonucu bu gece; A1 ve X5 Bas için çalışan yöntem yok (Y-40).
+- A3 tutti / A4: ENGEL (K-067); kapandı.
+- v4.N: **6 Aralık** (X5 ve A1 kararına bağlı; tam gerileme denetimi FormDuzeltmeTest kararını bekliyor).
+- Kontrol Android ilk önizleme (6 Aralık): **evet** (arayüz hazır; gerçek motor F2 ajanda). Kontrol web (8 Aralık):
+  **evet, önde** (F4 sahte motorla bitti).
 
 ## Şu an ne yapılıyor (04.12 15:30)
 
