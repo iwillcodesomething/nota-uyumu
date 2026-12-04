@@ -19,8 +19,8 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
 | X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | gerekçeli ENGEL (04.12.2026; 3 yöntem, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 ✓; hata yakalama ≥ %99,34 ✓; A2 %100 ve temiz haksız ceza %0,06 korundu ✓; en iyi yöntemde (3) korist kalan konuşma %92,68 ✓ ama TV %89,91 ✗ (değ. yok nota %6,32), bağırmadan kırmızı %5,88 ✗ (değ. yok %8,82). Kapı ve SwiftF0 üründe hazır, varsayılan YIN ve kapı kapalı kalır | açık |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma X4'ü bekler (≥ %95 hedefi açık) | açık |
-| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | başlamadı | açık |
-| E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: birleşti (f501743) — Dinle kilit ekranı/bildirim, Söyle önplan servisi + parça parça kayıt, OMR WorkManager, web Media Session; Robolectric ArkaPlanTest ve cihaz senaryoları CI'da doğrulanacak; S25+ adımları CIHAZ-KONTROL E1–E11. Eksik (K-043): ağır işlerden yalnız OMR arka planda; referans/parti kaydı analizi, Söyle sonrası hizalama+puan, paket hazırlama ve X4 için genel altyapı yok → bunlar bitmeden ✓ olmaz | açık |
+| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → SwiftF0 + nota başı %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma SDR artışı eşit düzeyde 4,75 → 7,85 dB (hedef 8 ✗), tur 2 kuyrukta; (C) parti tanıma dev'de iyileşti, test kümesi kuyrukta | açık |
+| E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
 | A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
 | A3 | Tempo (yerel hizalama) | Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ |
@@ -352,11 +352,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 01:55._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 02:40._
 
 Bekleyen 3, çalışan 1.
 
-- #21 X3(c) önce/sonra dev: KulliyatX3cTest (5a8a5dd) (diger, ekleyen nota-uyumu): bitti, 1.0 dk
 - #22 X4 (A) nota başı önce/sonra, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (1caf895) (faktoriyel, ekleyen nota-uyumu): bitti, 7.3 dk; bütçe 40.0 dk
 - #23 X3(c) sonra dev: KulliyatX3cTest, kısa sahte nota eşiği (8443b15) (diger, ekleyen nota-uyumu): bitti, 29.2 sn
 - #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3) (faktoriyel, ekleyen nota-uyumu): bitti, 11.9 dk; bütçe 90.0 dk
@@ -366,14 +365,15 @@ Bekleyen 3, çalışan 1.
 - #28 X4 (A) nota başı 2. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (114161e) (faktoriyel, ekleyen nota-uyumu): bitti, 7.0 dk; bütçe 40.0 dk
 - #29 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 40.4 dk
 - #30 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 19.8 dk
-- #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #32 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bekliyor
+- #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 44.8 dk
+- #32 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 - #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bekliyor
 - #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 75.0 dk
+- #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 40.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #30 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865), 19.8 dk
+- diger: #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865), 44.8 dk
 - faktoriyel: #28 X4 (A) nota başı 2. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (114161e), 7.0 dk (bütçe 40.0 dk)
 
 Bütçe aşımları:

@@ -1,7 +1,7 @@
 {
   "E1": "✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da",
   "E2": "kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17)",
-  "E4": "kısmen: birleşti (f501743) — Dinle kilit ekranı/bildirim, Söyle önplan servisi + parça parça kayıt, OMR WorkManager, web Media Session; Robolectric ArkaPlanTest ve cihaz senaryoları CI'da doğrulanacak; S25+ adımları CIHAZ-KONTROL E1–E11. Eksik (K-043): ağır işlerden yalnız OMR arka planda; referans/parti kaydı analizi, Söyle sonrası hizalama+puan, paket hazırlama ve X4 için genel altyapı yok → bunlar bitmeden ✓ olmaz",
+  "E4": "kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor",
   "A1": "faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038)",
   "B": "✓ B1–B4 kapandı (uyum_kontrol yeşil)",
   "C": "✓ / gerekçeli ENGEL kabul (K-038): OMR 24 sayfa RSS artışı 2366 → 544 MB (hedef ≤ 300), yığın 1594 → 149 MB, doğruluk farkı 0 (8 eser); puan rengi tek kural, roller, ekran görüntüleri gerçek zincirden",
@@ -12,5 +12,5 @@
   "X1": "✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294",
   "X2": "gerekçeli ENGEL (04.12.2026; 3 yöntem, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 ✓; hata yakalama ≥ %99,34 ✓; A2 %100 ve temiz haksız ceza %0,06 korundu ✓; en iyi yöntemde (3) korist kalan konuşma %92,68 ✓ ama TV %89,91 ✗ (değ. yok nota %6,32), bağırmadan kırmızı %5,88 ✗ (değ. yok %8,82). Kapı ve SwiftF0 üründe hazır, varsayılan YIN ve kapı kapalı kalır",
   "X3": "kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma X4'ü bekler (≥ %95 hedefi açık)",
-  "X4": "başlamadı"
+  "X4": "sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → SwiftF0 + nota başı %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma SDR artışı eşit düzeyde 4,75 → 7,85 dB (hedef 8 ✗), tur 2 kuyrukta; (C) parti tanıma dev'de iyileşti, test kümesi kuyrukta"
 }
