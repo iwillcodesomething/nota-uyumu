@@ -190,4 +190,21 @@ class PartiVarligiTest {
         assertEquals(PartiVarligi.Karar.TEK_PARTI, s.karar)
         assertEquals(listOf("b"), s.partiler)
     }
+
+    /**
+     * EK3 X4 (C) tur 3: tepe göreli. Gerçek tek parti kaydında (Kızılcıklar Bas) söylenmeyen alto 10,3 dB tepe veriyordu,
+     * söylenen bas 26,3 dB; başvurudan [PartiVarligi.TEPE_BAGIL_DB]'den çok aşağıdaki ya da başvurusuz tepe kanıt değildir.
+     */
+    @Test
+    fun tepeKanitiBasvurudanUzaksaYaDaBasvuruYoksaVarSaymaz() {
+        val bas = PartiVarligi.Kanit("b", 20, 18, 15, 0, 0.5, 0.0, tepe = 26.3, tepeNota = 50)
+        fun alto(basvuru: Double?) = PartiVarligi.Kanit("a", 20, 0, 0, 0, 0.0, 0.0, tepe = 10.3, tepeNota = 5, tepeBasvuru = basvuru)
+        assertTrue(!alto(26.3).tepeVar)
+        assertTrue(!alto(null).tepeVar)
+        assertTrue(alto(26.3 - PartiVarligi.TEPE_BAGIL_DB + 5).tepeVar)
+        val s = PartiVarligi.karar(mapOf("a" to alto(26.3), "b" to bas.copy(tepeBasvuru = 26.3)))
+        assertEquals(PartiVarligi.Karar.TEK_PARTI, s.karar)
+        assertEquals(listOf("b"), s.partiler)
+        assertEquals(PartiVarligi.Karar.COK_PARTILI, PartiVarligi.karar(mapOf("a" to alto(19.0), "b" to bas)).karar)
+    }
 }
