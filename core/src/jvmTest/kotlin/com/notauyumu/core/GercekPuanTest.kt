@@ -32,6 +32,9 @@ class GercekPuanTest {
     private val sr = BasicPitch.SAMPLE_RATE
 
     companion object {
+        /** X5.1: Söyle sonrası ürün zinciriyle ölç (X5_URUN=1); çıktı adları "-x5urun" eki alır. */
+        val X5_URUN = System.getenv("X5_URUN") == "1"
+
         /** Eser → gözle doğrulanmış doğru nota dosyası (testdata-ozel/dogru/<ad>.txt). */
         val PDF_DOGRU = mapOf("k_z_lc_klar_oldu_mu_1" to "kizilciklar", "Bisiklet_SSATB" to "bisiklet", "jentends_le_moulin" to "jentends")
     }
@@ -44,6 +47,7 @@ class GercekPuanTest {
         val kayitlar = (Json.parse(File(ozel, "cikti/ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
         GercekSesTest.ortamAyarlari()
         val sonuc = ArrayList<Map<String, Any?>>()
+        val x5Kayitlar = ArrayList<Map<String, Any?>>() // X5.1: nota düzeyi döküm (scripts/x5_gercek_rapor.py okur)
         val tumHatalar = HashMap<String, IntArray>() // tür → [yakalanan, toplam]
         val tumBelirsizlik = ArrayList<Double>()
         val tumHataEklenen = IntArray(2)
@@ -74,7 +78,9 @@ class GercekPuanTest {
             val oburNotalar = if (System.getenv("E2_ARKA") == "eski") o.eser.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
                 else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
-                val s = HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
+                // X5.1: X5_URUN=1 → Söyle sonrası ürün zinciri (SwiftF0 + X2 kapısı, X2Ayar.URUN); yoksa eski hedefli YIN
+                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici)
+                    else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
                 if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> OktavKarari(line, oburNotalar, kl::kanit,
                     esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3, sinirDenetimi = System.getenv("SINIR") != "0",
@@ -85,7 +91,7 @@ class GercekPuanTest {
             } else null
             oktavSay.fill(0); bpSure = 0
             // Ölçer sürümü: hedefli + oktav kararı ayarları (değişince önbellek geçersiz)
-            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}"
+            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "")
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             Scorer.platoNedenleri.fill(0)
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit)
@@ -230,6 +236,11 @@ class GercekPuanTest {
             println("PUAN $ad hata ekleme adayı ${adaylar.size} nota (öbür partiyle aynı perde olduğu için çıkarılan ${adaylarTum.size - adaylar.size})")
             // Görev 7 Ek 1 §1.2 (E2): kısa birimlere ayrıca hata eklenir (yarım ses, ±200, diyatonik); kontur denetiminin
             // kısa birimlerde hata yakalaması böyle ölçülür. Ana yakalama ölçütüne katılmaz (karşılaştırılabilirlik).
+            val x5Hatalar = ArrayList<Map<String, Any?>>()
+            fun x5Hata(kaynak: String, n: Note, tad: String, nr: NoteResult) {
+                x5Hatalar += linkedMapOf("kaynak" to kaynak, "t" to n.startSec, "sure" to n.durationSec, "midi" to n.midi, "tur" to tad,
+                    "degerlendirildi" to nr.evaluated, "kirmizi" to (nr.evaluated && nr.accuracy < 0.5), "neden" to nr.neden?.name)
+            }
             run {
                 val kisaAday = rap.notes.filter { it.kisaBirim && it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) && !unison(it.note) }
                     .distinctBy { if (it.grup >= 0) -1 - it.grup else it.note.chordGroup }.map { it.note }
@@ -241,6 +252,7 @@ class GercekPuanTest {
                         for (n in g) {
                             val nr = r2.notes.firstOrNull { it.note == n } ?: continue
                             kisaSay[2]++
+                            x5Hata("kisa_birim", n, tad, nr)
                             if (nr.evaluated && nr.accuracy < 0.5) kisaSay[3]++
                         }
                     }
@@ -259,6 +271,7 @@ class GercekPuanTest {
                     for (n in g) {
                         val nr = r2.notes.firstOrNull { it.note == n } ?: continue
                         hataEklenen[0]++
+                        x5Hata("ana", n, tad, nr)
                         if (!nr.evaluated) { hataEklenen[1]++; continue } // Görev 7: hata eklenen ama değerlendirilemeyen birim
                         val a = yakalama.getOrPut(tad) { IntArray(4) }
                         a[1]++
@@ -309,6 +322,16 @@ class GercekPuanTest {
             sinifSay.forEach { (t, a) -> tumSiniflar.getOrPut(t) { IntArray(3) }.let { b -> for (i in 0..2) b[i] += a[i] } }
             println("PUAN $ad sınıfa göre: " + sinifSay.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]}, sarı/kırmızı ${a[2]}/${a[1]}" })
             println("PUAN $ad hata yakalama (kırmızı/toplam; sınırda sarı+kırmızı): " + yakalama.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]}" + if (t.endsWith("40") || t.endsWith("60")) " (sarı/kırmızı ${a[3]})" else "" })
+            // X5.1: hızlı nota (< 250 ms) tek başına hata ekleme (X5_GERCEK=1) ve nota düzeyi döküm (her zaman; gözlem)
+            if (System.getenv("X5_GERCEK") == "1") x5TekNotaHata(line, o.eser.measures, rap, ses, ayar, bas, bit, ::dogrulanmis, ::unison, x5Hatalar)
+            val x5Sirali = rap.notes.distinctBy { it.note.chordGroup }.sortedBy { it.note.startSec }
+            val x5Birim = rap.notes.filter { it.grup >= 0 }.groupBy { it.grup }.mapValues { (_, l) -> l.maxOf { it.note.endSec } - l.minOf { it.note.startSec } }
+            x5Kayitlar += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "olcer" to (if (X5_URUN) "urun" else System.getenv("OLCER") ?: "hedefli"),
+                "notalar" to x5Sirali.map { r -> linkedMapOf("t" to r.note.startSec, "sure" to r.note.durationSec, "midi" to r.note.midi,
+                    "olcu" to (o.eser.measures.getOrNull(r.note.measureIndex - 1)?.label ?: "${r.note.measureIndex}"), "grup" to r.grup,
+                    "birim_sure" to (x5Birim[r.grup] ?: r.note.durationSec), "dogrulanmis" to dogrulanmis(r.note), "hizalama_guvensiz" to r.hizalamaGuvensiz,
+                    "degerlendirildi" to r.evaluated, "dogruluk" to r.accuracy, "neden" to r.neden?.name, "kisa_birim" to r.kisaBirim) },
+                "hatalar" to x5Hatalar)
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "parti" to line.name, "puan" to rap.overall * 100, "puanDogrulanmis" to puanD,
                 "nota" to rap.notes.size, "dogrulanmisNota" to dRap.size, "arkaPlanOrani" to arkaPlan, "hakem" to sayilar, "tempolar" to tempolar,
                 "cezaNedenleri" to nedenler, "tolerans" to ayar.toleranceCents, "haksizCeza" to haksiz, "yesilDisi" to yesilDisi, "ayniPerdeArdisik" to ardisikAyni.size, "olcuAsanAyniPerde" to olcuAsan, "bolunmus" to bolunmus, "degerlendirilemeyen" to degerlendirilemeyen, "belirsizlikStd" to belirsizlikStd, "belirsizlikKucukStd" to belirsizlikKucukStd, "olcer" to (System.getenv("OLCER") ?: "hedefli"), "hataDegerlendirilemeyen" to (if (hataEklenen[0] > 0) hataEklenen[1].toDouble() / hataEklenen[0] else 0.0), "yakalama" to yakalama.mapValues { it.value.toList() })
@@ -319,7 +342,8 @@ class GercekPuanTest {
         println("PUAN TOPLU G7 kısa birim: ${kisaSay[0]} doğrulanmış nota, haksız ceza ${kisaSay[1]}; hata eklenen ${kisaSay[2]} kısa birimin ${kisaSay[3]} tanesi yakalandı (%%%.1f)".format(100.0 * kisaSay[3] / maxOf(1, kisaSay[2])))
         println("PUAN TOPLU G7 hata eklenen birimlerde değerlendirilemeyen: ${tumHataEklenen[1]}/${tumHataEklenen[0]} (%%%.1f)".format(100.0 * tumHataEklenen[1] / maxOf(1, tumHataEklenen[0])))
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
-        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
+        File(GercekSesTest.cikti(ozel), "x5-gercek-notalar" + (if (X5_URUN) "-x5urun" else "") + ".json").writeText(Json.write(mapOf("kayitlar" to x5Kayitlar)))
+        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + (if (X5_URUN) "-x5urun" else "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
             "faktorler" to mapOf("F_A" to (System.getenv("F_A") ?: "0"), "F_B" to (System.getenv("F_B") ?: "0"), "F_C" to (System.getenv("F_C") ?: "1")))))
     }
 
@@ -328,6 +352,41 @@ class GercekPuanTest {
     }
     private val oktavSay = IntArray(3) // şüpheli, Basic Pitch'e bakılan, düzeltilen
     private var bpSure = 0L
+
+    /**
+     * X5.1: hızlı notaya (< 250 ms, ≥ 50 ms: [kaydir] sınırı) TEK NOTA olarak hata ekleme (birime değil; Scorer'ın kısa birim
+     * kuralı notayı komşularıyla birleştirse de hata yalnız o notadadır). Adaylar: hatasız ölçümde doğru (yeşil) ve
+     * doğrulanmış, arka planla aynı perdede olmayan notalar. Türler ±100, ±200 c, oktav; tür başına en çok 24 nota, aynı
+     * denemedeki iki nota arasında en az 4 nota. Her hatalı notanın ±3 komşusunun (hatasız ölçümde değerlendirilmiş ve
+     * kırmızı olmayan, doğrulanmış) bu denemedeki sonucu da yazılır (zincirleme).
+     */
+    private fun x5TekNotaHata(line: VoiceLine, olculer: List<Measure>, rap: PerformanceReport, ses: FloatArray, ayar: ScoringSettings, bas: Double, bit: Double,
+                              dogrulanmis: (Note) -> Boolean, unison: (Note) -> Boolean, cikti: MutableList<Map<String, Any?>>) {
+        val sirali = rap.notes.distinctBy { it.note.chordGroup }.sortedBy { it.note.startSec }
+        val sira = sirali.withIndex().associate { (i, r) -> r.note to i }
+        val aday = sirali.filter { it.evaluated && it.accuracy >= 0.999 && dogrulanmis(it.note) && !unison(it.note) && it.note.durationSec < 0.25 && it.note.durationSec >= 0.05 }.map { it.note }
+        val rnd = Random(line.id.hashCode().toLong() * 31 + 5)
+        for ((tad, cent0) in listOf("+100" to 100.0, "-100" to -100.0, "+200" to 200.0, "-200" to -200.0, "oktav" to 0.0)) {
+            val kalan = aday.shuffled(rnd).take(24).toMutableList()
+            while (kalan.isNotEmpty()) {
+                val grup = ArrayList<Note>()
+                for (n in kalan.toList()) if (grup.size < 6 && grup.none { abs(sira.getValue(it) - sira.getValue(n)) < 4 }) { grup += n; kalan -= n }
+                val y = ses.copyOf()
+                for (n in grup) kaydir(y, n.startSec, n.endSec, if (tad == "oktav") (if (n.midi >= 60) -1200.0 else 1200.0) else cent0)
+                val r2 = Scorer.evaluate(line, olculer, olc(y), ayar.copy(forgiveOctave = false), bas, bit).notes.associateBy { it.note }
+                for (n in grup) {
+                    val nr = r2[n] ?: continue
+                    val k = sira.getValue(n)
+                    val komsu = (k - 3..k + 3).filter { it != k && it in sirali.indices }.map { sirali[it] }
+                        .filter { it.evaluated && it.accuracy >= 0.5 && dogrulanmis(it.note) }
+                    cikti += linkedMapOf("kaynak" to "x5_tek", "t" to n.startSec, "sure" to n.durationSec, "midi" to n.midi, "tur" to tad,
+                        "degerlendirildi" to nr.evaluated, "kirmizi" to (nr.evaluated && nr.accuracy < 0.5), "neden" to nr.neden?.name,
+                        "komsu_n" to komsu.size, "komsu_kirmizi" to komsu.count { r2[it.note]?.let { q -> q.evaluated && q.accuracy < 0.5 } == true },
+                        "komsu_deg_yok" to komsu.count { r2[it.note]?.evaluated != true })
+                }
+            }
+        }
+    }
 
     /** Uygulamanın yolu: ses [ZamanliSes]'e bloklar hâlinde yazılır (kayıt zamanı = eser zamanı), kanıt oradan çıkarılır. */
     private fun bpKanitlayici(x: FloatArray): OktavKanitlayici {
