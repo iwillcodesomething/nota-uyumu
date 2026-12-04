@@ -2,7 +2,7 @@
   "E1": "✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da",
   "E2": "ENGEL (gerekçeli, yalnız çok partili M-E2.3 %97,2 < %98, K-057); dev tek yarı #55: tek parti %100 ✓, Bas %100 ✓, ikili %96,5 ✓ (≥ %95), sahte %0,1 ✓; gerçek 4/4 tek parti, sahte 0/13 ✓; test kümesi (tur 1, bir kez) tek %98,7, ikili %96,9, çok partili %97,5",
   "E4": "kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor",
-  "A1": "ENGEL (gerekçeli, K-059): Kızılcık Bas haksız %7,3 (hedef ≤ %5), değ. yok en kötü %1,23; 9 yöntem (Y-1–4, Y-12–14, Y-19, E2 §6) + X5 3 tur",
+  "A1": "açık (K-065: bas aralığı perde güveni işi; ENGEL kabul edilmez): Kızılcık Bas haksız %7,3 (hedef ≤ %5), değ. yok en kötü %1,23",
   "B": "✓ B1–B4 kapandı (uyum_kontrol yeşil)",
   "C": "✓ / gerekçeli ENGEL kabul (K-038): OMR 24 sayfa RSS artışı 2366 → 544 MB (hedef ≤ 300), yığın 1594 → 149 MB, doğruluk farkı 0 (8 eser); puan rengi tek kural, roller, ekran görüntüleri gerçek zincirden",
   "K1": "✓ 8 kombinasyon + hakem satırı; kısa birim: haksız 11/14 → 4/13 ama yakalama F-c ile %53,6 (15/28; F-c kapalı 4/4) — ele alınacak",
@@ -15,7 +15,7 @@
   "X4": "ENGEL (gerekçeli, yalnız C çok partili M-E2.3, K-057); (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma: çok partili gerekçeli ENGEL (K-057; 3 tur, dev tek yarı tur 1 %97,2, tur 3 %97,8, test %97,5; hedef %98), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı",
   "X5": "açık (K-061: ENGEL kaldırıldı, üç aile paralel): tur 1–3 (kare düzeyi, Y-36/Y-37) dev çift yarıda en iyi yakalama %90,7, değ. yok %11,8, genel haksız %2,5–3,4; ürün bayrakları kapalı: hızlı haksız sentetik %0,2, gerçek %4,9 (Bas %10,4), zincirleme yok",
   "A2": "v4.1 yeniden ölçüm: hata yakalama %98,72 ✗ (hedef %99), oktav %96,85 ✗ (4 kaçan, hepsi Kızılcık Bas); değ. yok %0,13; eski arka plan kuralıyla %98,95 / %97,52",
-  "A3": "ENGEL (gerekçeli, K-059, yalnız tutti): tek parti %95 149,5 ms ✓, kaçırma %1,81 ✓; tutti 255,8 ms, %4,09 ✗ (Y-5, Y-6, Y-10, Y-11, NMF #51); değ. yok doğru başlangıç belirsiz %27–62",
-  "A4": "ENGEL (gerekçeli, K-059): 7 hizalama sıçraması (Bisiklet Bas 3, Kızılcık Bas 20→21, J'entends tutti 3); 12 müzikal, 3 notada yok ayrı (#56)",
+  "A3": "açık (K-066: tutti için X4 B ayırma sonrası hizalama bir tur): tek parti %95 149,5 ms ✓, kaçırma %1,81 ✓; tutti 255,8 ms, %4,09 ✗",
+  "A4": "açık (K-066): 7 hizalama sıçraması (Bisiklet Bas 3, Kızılcık Bas 20→21, J'entends tutti 3); 12 müzikal, 3 notada yok ayrı (#56)",
   "A5": "ENGEL (gerekçeli, K-055) yalnız Bisiklet Bas 76/150; Kızılcık Alto 154 ✓, Kızılcık Bas 155 ✓, Soprano 229 ✓ (#56)"
 }

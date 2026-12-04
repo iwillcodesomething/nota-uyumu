@@ -537,3 +537,18 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - Ara sonuç önbelleği (kilit: önbellekli = önbelleksiz bit bit; disk sınırı), tek geçişte eşik taraması, sentetik
   ölçümler GitHub Actions matrix'te (yerel ile birebir aynı değilse kullanılmaz; gerçek kayıt GitHub'a asla), yerelde
   doğruluk ölçümleri eşzamanlı (süre ölçümleri yalnız makine boşken). Veri güvencesi: VERI-ENVANTERI.md + scripts/veri_kur.sh.
+
+## K-065 — Bas aralığı perde güveni: ENGEL kabul edilmez, şimdi açılır (moderatör denetimi, Ekrem onaylı, 04.12.2026)
+
+- K-059'daki A1 ENGEL'i ve A2'nin bas kısmı geri alındı; v6/v9'a ertelenmez. Ortak kök: bas aralığında perde güveni
+  (A1 Kızılcık Bas haksız %7,3; A2 kaçan 4 oktav hatasının hepsi Kızılcık Bas; X5 gerçek kayıtta Bas hızlı haksız %10,4).
+- İş: bas aralığına özgü perde kestirimi (alt harmonik/temel doğrulaması, yalnız bas aralığında daha uzun pencere, bas
+  aralığında SwiftF0–YIN çelişkisinde gri). Ön-kayıt, eğitim/dışarıda tutulan yarı; A1, A2 ve X5 Bas için önce/sonra;
+  diğer partiler gerilemez. X5 ailelerinin yanında 4. iş (A2 teşhis ajanı bu işe genişletildi; alt ajan sınırı 5 korunur).
+
+## K-066 — A3/A4 tutti: ENGEL kabul edilmez; X4 (B) parti ayırma sonrası hizalama bir tur (moderatör, Ekrem onaylı, 04.12.2026)
+
+- K-059'un A3 tutti ve A4 ENGEL'i askıya alındı. K-059'da yazılan yeniden açma yöntemi (X4 B parti ayırma sonrası
+  hizalama) hazır (X4 B tutti SDR artışı 8,05 dB ✓). Bir tur denenir (ön-kayıt; NMF=1 #51 farkı yazılır: o eski ayırma
+  yoluydu); tutmazsa gerekçeli ENGEL geri gelir.
+- EKREM İÇİN ÖZET'te önizleme numarası her güncellemede gerçek son etiketten yazılır (şu an v4.1.0-deneme.351).

@@ -4,19 +4,21 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## EKREM İÇİN ÖZET (04.12 17:00)
 
-- Son önizleme: v4.1.0-deneme.334 (X2 süzgeci). Yeni önizleme: X5 kazanan yöntemi ölçülünce.
-- Bitti: X2 ✓; X4 parti tanıma çok partili %97,2 ENGEL; A1, A3 tutti, A4, A5 Bisiklet Bas ENGEL (gerekçeli).
+- Son önizleme: v4.1.0-deneme.351. Yeni önizleme: X5 kazanan yöntemi ölçülünce.
+- Bitti: X2 ✓; X4 parti tanıma çok partili %97,2 ENGEL; A5 Bisiklet Bas ENGEL. Bas aralığı (A1, A2, X5 Bas) ve tutti
+  tempo (A3, A4) ENGEL'i kabul edilmedi (K-065, K-066): ikisi de yeniden açıldı.
 - Sürüyor: X5 hızlı notalar üç yöntem ailesi aynı anda (gerçek kayıtta şu an hızlı notada haksız ceza %4,9, Bas %10,4);
   Kontrol çekirdek sözleşmesi sabit, Android Kontrol ekranı sahte veriyle yazılıyor; A2 (hata yakalama %98,72) son tur.
 - Takıldı: yok. Bekleyen kararınız: yok.
 - Telefonda denenecek: X3 alt parti onay ekranı ve E4 arka plan adımları (CIHAZ-KONTROL E1–E18).
 
-## Hedeflere yetişiyor mu (04.12 17:00)
+## Hedeflere yetişiyor mu (04.12 17:45; K-065/K-066 sonrası)
 
-- X5 (5 Aralık): **evet, riskli** — üç aile 18:00–22:00 arası sonuç verir; gerçek kayıt denetimi kuyrukta ~80 dk/koşu.
-- v4.N (5–6 Aralık): **evet** — kalan A2 son tur, K2 test kümesi, tam gerileme (#61), PR.
-- Kontrol Android ilk önizleme (6 Aralık): **evet** — sözleşme sabit, arayüz sahte veriyle bugün; çekirdek F2 yarın.
-- Kontrol web (8 Aralık): henüz başlamadı (ölçüm hızlandırmadan sonra alt ajan C).
+- X5 (5 Aralık): **evet, riskli** — üç aile bu akşam; Bas haksızlığı (%10,4) bas aralığı işine bağlı.
+- Bas aralığı A1/A2/X5 Bas (yeni): iyimser 5 Aralık 12:00, kötümser 5 Aralık 22:00 (gerçek kayıt denetimi ~85 dk/koşu).
+- A3/A4 tutti turu (yeni): kod bir ajan yeri boşalınca (~19:00); ölçüm ~1 sa; iyimser 4 Aralık 23:00, kötümser 5 Aralık 10:00.
+- v4.N: **6 Aralık** (5 Aralık yetişmez: bas aralığı + tutti turu + test kümesi + tam gerileme sırayla); kötümser 6 Aralık 22:00.
+- Kontrol Android ilk önizleme (6 Aralık): **evet**. Kontrol web (8 Aralık): henüz başlamadı.
 
 ## Şu an ne yapılıyor (04.12 15:30)
 
@@ -26,7 +28,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   sentetik %0,2 → sentetik ~25 kat iyimser. Kök neden tablosu PROGRESS X5 bölümünde.
 - **X5.2:** tur 1 (#58, a–h) en iyi a,b,c,d,f,h yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2 → tutmadı.
   Tur 2 (i bayrağı, kalıntı 90 ms) %4,8 → %4,0 → tutmadı (Y-36). Kök: SwiftF0 hızlı notada yanlış perde (ölçüm katmanı).
-  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 (j/k, ölçüm katmanı) de tutmadı → X5 yakalama/değ. yok gerekçeli ENGEL (K-058, Y-37). A1, A3 tutti, A4 gerekçeli ENGEL (K-059); A2 açık.
+  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 (j/k, ölçüm katmanı) de tutmadı → X5 yakalama/değ. yok gerekçeli ENGEL (K-058, Y-37). A1, A3 tutti, A4 ENGEL'i K-065/K-066 ile geri alındı: bas aralığı perde işi (ajan) ve tutti için X4 B ayırma sonrası hizalama turu.
 - **X4 C:** #55 → çok partili %97,2 (ürün) / %97,8 (tepe) → gerekçeli ENGEL (K-057). **A3–A5:** #56 → tek parti ✓, tutti ✗;
   A4 7 hizalama sıçraması ✗; A5 yalnız Bisiklet Bas ENGEL (K-055).
 
