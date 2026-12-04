@@ -7,7 +7,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 1. Ne bitti: arka plan sesi (X2) üç yöntemle denendi. Korist susarken konuşma/TV/bağırma artık hiç puanlanmıyor (%35 → %0),
    ama TV yanında koristin %89,9'u kalıyor (hedef %90) ve bağırma bazen koristin notasını kırmızı yapıyor (%5,9; hedef %1):
    gerekçeli ENGEL, uygulama eskisi gibi çalışıyor. Kayıttan nota çıkarma %84,7 → %97,2 (hedef %98), parti ayırma 4,8 → 7,9 dB
-   (hedef 8), notada olmayan alt partiyi kayıttan çıkarma %91,9 → %94,5 (hedef %95; tur 2 ölçümde).
+   (hedef 8), notada olmayan alt partiyi kayıttan çıkarma %91,9 → %96,5 (hedef %95 ✓, deneme verisinde; test verisi ölçümde).
 2. Önizleme: v4.1.0-deneme.317 (CI APK). S25+'ta: (a) bir eser sil → kitaplıktan kalktığını gör; (b) CIHAZ-KONTROL E1–E14
    (kilit ekranında Dinle, Söyle, parti kaydı ekleme); (c) tek partili bir kayıtla "Parti kaydı ekle": parti doğru tanınmalı.
 3. Takılan: X2'de bağırma koristle aynı anda olunca ayırt edilemiyor; nota çıkarmada aynı perdede tekrarlanan notalar.
@@ -22,7 +22,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   yabancı kare %0,00 (konuşma, TV, bağırma), korist kalan konuşma %92,68 ✓, TV %89,91 ✗, bağırmadan kırmızı %5,88 ✗.
   Ürün davranışı değişmedi (varsayılan YIN, kapı kapalı), bu yüzden X2 önizlemesi çıkmadı. Kök neden ve sıradaki yöntem
   önerisi: korist + bağırma üst üste binen pencereleri kapı eğitiminde "yabancı" etiketlemek (önceden kayıtlı değil).
-- **X3(c):** tur 2 birleşti; tam ölçüm kuyruk #33.
+- **X3(c):** tur 2 dev %94,5 → %96,5 (#33; her parti ≥ %95, çıkarılamayan %2,8). Test kümesi bir kez kuyruk #37.
 - **X4 (A) nota çıkarma:** tur 3 birleşti (27 özellik, bağlam ±12; çift yarı D+O F1 %97,56 → %97,95; tek yarı 20 parça bir
   kez %96,49 → %96,60, değ. yok %0,23 aynı). Aynı perdede tekrarlanan notalar (birleşik 19) çözülmedi. Tam ölçüm kuyruk #35
   (`/home/user/g7-olcum3`, 445b75c). **Varsayım:** ajanın "kesik parça sonu" ölçüt düzeltmesi (75 sn'de kesilen seste
