@@ -45,6 +45,7 @@ def piyano(notalar, sure):
 
 
 ESLIKLI = {"b": 10.976, "s": 7.915, "e": 9.094}  # eslik_tek = 1 ile SDR artışı (Kotlin testiyle aynı)
+BASKINLIK = {"esit_s": -0.508, "esit_b": 0.169, "baskin_s": 18.837, "baskin_b": 19.525}  # dB (Kotlin testiyle aynı)
 
 
 class StftTest(unittest.TestCase):
@@ -103,6 +104,26 @@ class AyirmaTest(unittest.TestCase):
         self.assertAlmostEqual(sonuc[(1, "b")], ESLIKLI["b"], delta=0.05)
         self.assertAlmostEqual(sonuc[(1, "s")], ESLIKLI["s"], delta=0.05)
         self.assertAlmostEqual(sonuc[(1, "e")], ESLIKLI["e"], delta=0.05)
+
+    def test_baskinlik_atlama(self):
+        # K-047 (b): eşit düzeyde baskınlık ≈ 0 dB (ayırma yapılır); öbür parti −20 dB iken eşiğin çok üstünde
+        # (atlanır). Kotlin NmfAyirmaAtlamaTest aynı düzen ve sayılar.
+        for ad, karisim, hedef in (("esit_s", self.b + self.s, "s"), ("esit_b", self.b + self.s, "b"),
+                                   ("baskin_s", self.s + 0.1 * self.b, "s"), ("baskin_b", self.b + 0.1 * self.s, "b")):
+            p = {"sr": SR, "karisim": karisim, "ref": karisim, "hedef": hedef, "notalar": self.notalar}
+            y, _ = xa.yeni_ayir(p)
+            d = xa.baskinlik(p, y)
+            self.assertAlmostEqual(d, BASKINLIK[ad], delta=0.05, msg=ad)
+            self.assertEqual(d >= xa.ATLA_ESIK_DB, ad.startswith("baskin"), ad)
+
+    def test_atlanan_parca_artis_sifir(self):
+        # olc: atlanan parçada ayrılmış ses yerine kayıt kullanılır, artış tam 0
+        r = {"artis": 0.0, "artis_ham": -3.0, "atlandi": True, "baskinlik_db": 5.0, "hata": None, "parti": "Bas",
+             "nota_bos": 0, "nota": 1, "si_artis": 0.0, "sdr_karisim": 10.0, "sdr": 10.0}
+        o = xa.ozet([r, dict(r, artis=-1.0, artis_ham=-1.0, atlandi=False, baskinlik_db=0.2)])["Tümü"]
+        self.assertEqual(o["atlanan"], 1)
+        self.assertAlmostEqual(o["bozulan_oran"], 0.5)
+        self.assertAlmostEqual(o["bozulan_ham_oran"], 1.0)
 
     def test_yari_bolme(self):
         ps = [f"p{i}" for i in range(7)]
