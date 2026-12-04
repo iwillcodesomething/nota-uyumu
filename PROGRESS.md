@@ -452,12 +452,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 08:45._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:12._
 
-Bekleyen 2, çalışan 1.
+Bekleyen 0, çalışan 1.
 
-- #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): bitti, 6.0 dk
-- #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026) (diger, ekleyen nota-uyumu): bitti, 1.8 dk
 - #38 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b) (faktoriyel, ekleyen nota-uyumu): iptal; bütçe 90.0 dk
 - #39 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatX2Test sesli 0.2 + kapı y4 dizi 2.237 (çift yarıda seçildi), dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 59.5 dk
 - #40 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 2.237, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 21.6 dk
@@ -466,13 +464,13 @@ Bekleyen 2, çalışan 1.
 - #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bitti, 20.7 dk; bütçe 90.0 dk
 - #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90) (diger, ekleyen nota-uyumu): bitti, 6.9 dk
 - #45 A1–A5 gerçek kayıtlar (yeniden yüklendi; doğru nota yeniden yazıldı): OMR + ses analizi + GercekPuanTest 001 (v4.1, X2 yöntem 4 dahil) (diger, ekleyen nota-uyumu): başarısız, 59.8 sn; bütçe 120.0 dk; çıkış 1
-- #46 A1–A5 gerçek kayıtlar, 2. deneme (#45 OMR modeli ölçüm kopyasında yoktu; bağlandı): OMR + ses analizi + GercekPuanTest 001 (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
-- #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra) (diger, ekleyen nota-uyumu): bekliyor
-- #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 120.0 dk
+- #46 A1–A5 gerçek kayıtlar, 2. deneme (#45 OMR modeli ölçüm kopyasında yoktu; bağlandı): OMR + ses analizi + GercekPuanTest 001 (diger, ekleyen nota-uyumu): bitti, 20.6 dk; bütçe 120.0 dk
+- #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra) (diger, ekleyen nota-uyumu): bitti, 5.7 dk
+- #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #45 A1–A5 gerçek kayıtlar (yeniden yüklendi; doğru nota yeniden yazıldı): OMR + ses analizi + GercekPuanTest 001 (v4.1, X2 yöntem 4 dahil), 59.8 sn (bütçe 120.0 dk)
+- diger: #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra), 5.7 dk
 - faktoriyel: #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra), 20.7 dk (bütçe 90.0 dk)
 
 Bütçe aşımları:
