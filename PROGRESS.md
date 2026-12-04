@@ -461,9 +461,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:21._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:42._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 2, çalışan 1.
 
 - #39 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatX2Test sesli 0.2 + kapı y4 dizi 2.237 (çift yarıda seçildi), dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 59.5 dk
 - #40 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 2.237, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 21.6 dk
@@ -475,6 +475,9 @@ Bekleyen 0, çalışan 0.
 - #46 A1–A5 gerçek kayıtlar, 2. deneme (#45 OMR modeli ölçüm kopyasında yoktu; bağlandı): OMR + ses analizi + GercekPuanTest 001 (diger, ekleyen nota-uyumu): bitti, 20.6 dk; bütçe 120.0 dk
 - #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra) (diger, ekleyen nota-uyumu): bitti, 5.7 dk
 - #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 120.0 dk
+- #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 40.0 dk
+- #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bekliyor; bütçe 45.0 dk
+- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 

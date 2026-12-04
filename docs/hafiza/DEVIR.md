@@ -28,6 +28,15 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %10,6). Tek yarı doğrulaması kuyruk #48.
 - **Web CI (326) kırmızı:** X2 varsayılan açılınca web Playwright 33 test düştü (sonuç ekranı gelmiyor); alt ajan
   (dal web-x2-varsayilan) düzeltiyor. Son yeşil önizleme v4.1.0-deneme.325 (X2 filtresi yok).
+- **A1–A5 yeniden ölçüm (#46; dosyalar yeniden yüklendi):** sayılar eskiyle KARŞILAŞTIRILAMAZ. Üç girdi değişti:
+  (1) `skor-g3j` önbelleği kayboldu, güncel OMR bağları birleştirerek yeniden yazdı (~2111 → ~1908 nota; Hakem'de sıra
+  kayması 6 sahte OMR_HATASI); (2) c04f768 (EK2 E2 §6) sonrası TEK_PARTI'de arka plan notaları boş → değ. yok %10,57 →
+  %1,11 (M-E2.6 "önce/sonra" hiç ölçülmemişti); (3) doğru nota yeniden yazıldı (OMR ile uyumu eskiyle aynı; Bisiklet MS 7
+  F4/E#4 şüpheli). Bugün: A1 haksız en kötü %7,30 (Kızılcık Bas), A2 %98,72, oktav %96,85 (4 kaçırma Kızılcık Bas; 2 nota
+  fark, anlamsız). X2 GercekPuanTest'i etkilemiyor (YIN, kapı yok). Ayrıştırma #49 (E2_ARKA=eski), A3/A5 #50, A3/A4 NMF #51.
+  **Geri gelmeyen (elle karar):** dogru/tempo-etiket/, hakem/tempo-sicrama.json (git'ten kısmen kurulabilir), dogru/yol/,
+  dogru/form/ ve 7 eserin PDF'i, dogru/bag/. A5 etiketleri bağ birleşmesiyle zaten geçersiz; yeniden görselle çıkarılmalı.
+  **Dikkat:** g7-olcum4'teki docs/GERCEK-TEST-SONUCLARI.md'yi commit etme (gercek_olcum.py elle bölümleri sildi).
 - **K-047 (a)** X4 (A) etiket kesik bölüme kadar düzeltilir (alt ajan, dal x4-a-tur4, tekrar eden notalarla birlikte).
   **(b)** X4 (B) hedef baskınsa ayırma atlanır, özgün koşul ≥ 0 dB (alt ajan, dal x4-b-ozgun). **(c)** Söyle puanı ağır iş
   kuyruğunun önünde: uygulandı (ayrı zincir, öbür işler yol verir; AgirIslerTest'e test; CI'da doğrulanacak).
