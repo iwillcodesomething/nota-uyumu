@@ -96,6 +96,7 @@ class X5TeshisTest {
         val ornekler = ArrayList<Map<String, Any?>>()
         val parcaSatir = ArrayList<Map<String, Any?>>()
         var parcaSay = 0
+        val dokum = System.getenv("X5_DOKUM")?.takeIf { it.isNotBlank() }?.let { ArrayList<String>() }
 
         KulliyatVeri.paralelSirali(parcalar, { p ->
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
@@ -169,6 +170,23 @@ class X5TeshisTest {
                         }
                     }
                 }
+                // X5.2 tur 2 teşhisi: X5_DOKUM=<dosya> verilirse hızlı notaların birim ve kare ayrıntısı (JSON satırı)
+                if (dokum != null) {
+                    val gr = line.notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
+                    val tabanBoy = HashMap<Note, Int>()
+                    Scorer.birimler(gr, line.notes.count { it.lyric != null } * 2 > line.notes.size).forEach { b -> b.flatten().forEach { tabanBoy[it] = b.size } }
+                    for (i in n.indices) for ((v, pp) in listOf("temiz" to tz, "hatali" to hl)) {
+                        if (v == "hatali" && i !in hataIdx) continue
+                        val r = pp.rapor[n[i]]; val bt = pp.birim[n[i]]
+                        val kr = bt?.kareler?.map { k -> listOf(k.t, k.midi?.let { (it - n[i].midi) * 100 }, k.guvenilir, k.rubato, k.secilen?.let { it == n[i] }, k.sapma) }
+                        dokum.add(Json.write(temizle(linkedMapOf("parca" to p.name, "surum" to v, "i" to i, "sure_ms" to n[i].durationSec * 1000, "plan_ms" to d(i, "plan_sure") * 1000,
+                            "pasaj" to et[i]["pasaj"], "hata" to et[i]["hata"], "deg" to (r?.evaluated == true), "acc" to r?.accuracy, "med" to r?.medyanSapma,
+                            "neden" to r?.neden?.name, "kisa" to r?.kisaBirim, "voiced" to r?.voicedRatio, "birim" to bt?.notalar?.size, "asama" to bt?.asama?.name,
+                            "bas" to bt?.bas, "bit" to bt?.bit, "pay" to bt?.pay, "t0" to n[i].startSec, "t1" to n[i].endSec,
+                            "sbas" to et[i]["bas"], "sson" to et[i]["son"], "taban_birim" to tabanBoy[n[i]],
+                            "onceki" to n.getOrNull(i - 1)?.midi?.minus(n[i].midi), "sonraki" to n.getOrNull(i + 1)?.midi?.minus(n[i].midi), "kareler" to kr))))
+                    }
+                }
                 satir["$z:haksiz_nota"] = haksizParca; satir["$z:deg_yok_nota"] = degParca
             }
             println("X5 ${p.name} ${hz.et["parti_ad"]} bpm=${hz.et["bpm"]} vib=${hz.et["vibrato"]}: " + satir.entries.drop(4).joinToString { "${it.key}=${it.value}" })
@@ -177,7 +195,7 @@ class X5TeshisTest {
 
         // Özet ve JSON
         val sonuc = linkedMapOf<String, Any?>("kume" to kume, "parca" to parcaSay, "zincirler" to zincirler, "olcut_degil" to "X5.1 teşhis (ölçüt değil)",
-            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "f" to x5.f, "g" to x5.g, "h" to x5.h, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
+            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "f" to x5.f, "g" to x5.g, "h" to x5.h, "i" to x5.i, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
             "yari" to (yari ?: "hepsi"),
             "x2_ayar" to mapOf("perde" to X2Ayar.PERDE_KAYNAGI.name, "kapi" to X2Ayar.KAPI_ACIK, "kural" to X2Ayar.KAPI_KURALI.name, "esik" to X2Ayar.KAPI_ESIK, "sesli" to X2Ayar.SESLI_ESIK))
         for (z in zincirler) {
@@ -218,6 +236,7 @@ class X5TeshisTest {
             (if (x5.konturDogru != Scorer.KONTUR_DOGRU_CENT || x5.konturHata != Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else ""))
         val cikti = File(kok, "sonuc-$kume$ek.json")
         cikti.writeText(Json.write(temizle(sonuc)))
+        if (dokum != null) File(System.getenv("X5_DOKUM")).writeText(dokum.joinToString("\n"))
         println("X5 yazıldı: $cikti (%.0f sn)".format((System.nanoTime() - t0) / 1e9))
     }
 

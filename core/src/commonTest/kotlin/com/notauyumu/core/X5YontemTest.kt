@@ -344,5 +344,46 @@ class X5YontemTest {
         assertEquals(eski, Scorer.evaluate(parti, olculer, soyle { i, _ -> if (i == 4) 200.0 else 0.0 }, taban.copy(x5 = X5Yontem.ayristir(""))))
     }
 
+    // ---------------------------------------------------------------- (i) önceki notanın perde kalıntısı
+
+    @Test fun iAyristirilirVeAdaGirer() {
+        val y = X5Yontem.ayristir("c,i")
+        assertTrue(y.c && y.i && !y.h)
+        assertEquals("c,i", y.ad)
+        assertFalse(X5Yontem().i)
+    }
+
+    @Test fun iOncekiPerdeKalintisiCezalandirilmaz() {
+        // Hızlı 4. nota (Fa4, 65) doğru söylendi ama ilk 85 ms'de ölçüm önceki notanın perdesinde (Mi4, 64; −100 c): SwiftF0
+        // ve yankı kalıntısı. (c) ile pay %25 (32 ms), kalıntı çoğunlukta: haksız kırmızı. (i) kalıntıyı dışarıda tutar.
+        val o = soyle { i, d -> if (i == 3 && d < 0.085) -100.0 else 0.0 }
+        val c = puanla(o, X5Yontem(c = true))
+        val ci = puanla(o, X5Yontem(c = true, i = true))
+        assertTrue(c.getValue(3).evaluated && c.getValue(3).accuracy < 0.5, "(c) yalnız: haksız kırmızı (teşhis): ${c.getValue(3)}")
+        assertTrue(ci.getValue(3).evaluated && ci.getValue(3).accuracy >= 0.5, "(i): değerlendirilir, kırmızı değil: ${ci.getValue(3)}")
+        // komşular etkilenmez
+        for (j in listOf(1, 2, 4, 5)) assertEquals(c.getValue(j), ci.getValue(j), "komşu $j")
+    }
+
+    @Test fun iButunNotaOncekiPerdedeyseHataYakalanir() {
+        // Nota baştan sona önceki notanın perdesinde: kalıntı değil, gerçek hata olabilir; (i) ölçümleri dışarıda tutmaz
+        val o = soyle { i, _ -> if (i == 5) -200.0 else 0.0 }
+        val ci = puanla(o, X5Yontem(c = true, i = true))
+        assertTrue(ci.getValue(5).evaluated && ci.getValue(5).accuracy < 0.5, "${ci.getValue(5)}")
+    }
+
+    @Test fun iSonrakiPerdedekiHatayaDokunmaz() {
+        // Hata sonraki notanın perdesinde (+200 c, Sol4): (i) yalnız önceki notanın perdesine ve nota başına bakar
+        val o = soyle { i, _ -> if (i == 3) 200.0 else 0.0 }
+        assertEquals(puanla(o, X5Yontem(c = true)), puanla(o, X5Yontem(c = true, i = true)))
+        assertTrue(puanla(o, X5Yontem(c = true, i = true)).getValue(3).accuracy < 0.5)
+    }
+
+    @Test fun iCKapaliykenSonucAyni() {
+        // (c) kapalıyken hızlı notalar birleşik ve pay ≥ 50 ms; (i) tek başına puanı değiştirmez bu dizide
+        val o = soyle { i, d -> if (i == 3 && d < 0.085) -100.0 else 0.0 }
+        assertEquals(puanla(o, X5Yontem()), puanla(o, X5Yontem(i = true)))
+    }
+
     private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000
 }

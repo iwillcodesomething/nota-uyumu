@@ -38,6 +38,14 @@ import kotlin.math.min
  *   hepsi bu birleşmeden (hatalı tekrar notası 2–9 notalık birimde; birim merkezi aykırı atma ve platoyla hatayı siliyor).
  *   Birim sınırı yalnız yazılı zamandan; ölçülen perde hedefle karşılaştırılarak hiçbir kare atılmaz ya da taşınmaz (Y-1).
  *   Hızlı notada etkisi için [c] gerekir ([c] kapalıyken kısa nota kuralı birleştirir).
+ * - [i] Önceki notanın perde kalıntısı dışarıda: notanın yazılı başından [KALINTI_SN] içinde, önceki birimin perdesinde
+ *   (± tolerans; birimin kendi üyelerinin hiçbirinde değil) ölçülen kareler rubato payındaki gibi değerlendirme dışı
+ *   (paydadan da çıkar). Yalnız notada başka sesli ölçüm kalıyorsa uygulanır: bütün nota önceki perdedeyse kareler sayılır
+ *   (şarkıcı gerçekten önceki perdede kalmış olabilir; hata yakalanır). X5.2 tur 2 teşhisi (dev çift yarı, a,b,c,d,f,h):
+ *   doğru söylenen hızlı notalardaki kırmızıların en büyük sınıfı önceki notanın perdesi (SwiftF0 + oda yankısı; nota
+ *   başından ~90 ms sonra %1'in altına iner). Ölçülen perde değişmez, hiçbir kare hedefe çekilmez (Y-1); karar yalnız
+ *   yazılı zamandan ve komşu notanın yazılı perdesinden (mevcut rubato payı kuralı gibi). Etkisi için [c] gerekir
+ *   ([c] kapalıyken rubato payı zaten ≥ 50 ms ve hızlı notalar birleşik).
  */
 data class X5Yontem(
     val a: Boolean = false,
@@ -48,11 +56,12 @@ data class X5Yontem(
     val f: Boolean = false,
     val g: Boolean = false,
     val h: Boolean = false,
+    val i: Boolean = false,
     val konturDogru: Double = Scorer.KONTUR_DOGRU_CENT,
     val konturHata: Double = Scorer.KONTUR_HATA_CENT,
 ) {
     /** Açık bayraklar ("a,b,c"; hiçbiri yoksa "yok") ve varsayılandan farklıysa kontur eşikleri. */
-    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h })
+    val ad: String get() = listOfNotNull("a".takeIf { a }, "b".takeIf { b }, "c".takeIf { c }, "d".takeIf { d }, "e".takeIf { e }, "f".takeIf { f }, "g".takeIf { g }, "h".takeIf { h }, "i".takeIf { i })
         .joinToString(",").ifEmpty { "yok" } +
         (if (konturDogru != Scorer.KONTUR_DOGRU_CENT || konturHata != Scorer.KONTUR_HATA_CENT) " kontur=${konturDogru.toInt()},${konturHata.toInt()}" else "")
 
@@ -60,6 +69,8 @@ data class X5Yontem(
         const val GECIS_EN_COK_SN = 0.06
         const val GECIS_ORANI = 0.25
         const val CEKIRDEK_EN_AZ = 3
+        /** (i): önceki notanın perde kalıntısının arandığı süre, notanın yazılı başından (sn; çift yarı ölçümü). */
+        const val KALINTI_SN = 0.09
 
         /** Notanın başındaki geçiş bölgesi (sn): min(60 ms, sürenin %25'i). */
         fun gecis(sureSn: Double): Double = min(GECIS_EN_COK_SN, GECIS_ORANI * sureSn)
@@ -70,11 +81,11 @@ data class X5Yontem(
          */
         fun ayristir(yontem: String?, kontur: String? = null): X5Yontem {
             val h = (yontem ?: "").split(',', ' ', '+').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "yok" }.toSet()
-            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h")
-            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h)" }
+            val bilinmeyen = h - setOf("a", "b", "c", "d", "e", "f", "g", "h", "i")
+            require(bilinmeyen.isEmpty()) { "X5_YONTEM bilinmiyor: $bilinmeyen (a, b, c, d, e, f, g, h, i)" }
             val k = kontur?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }
             if (kontur != null && !kontur.isBlank()) require(k != null && k.size == 2 && k[0] < k[1]) { "X5_KONTUR=dogru,hata (dogru < hata): $kontur" }
-            return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h,
+            return X5Yontem("a" in h, "b" in h, "c" in h, "d" in h, "e" in h, "f" in h, "g" in h, "h" in h, "i" in h,
                 k?.getOrNull(0) ?: Scorer.KONTUR_DOGRU_CENT, k?.getOrNull(1) ?: Scorer.KONTUR_HATA_CENT)
         }
     }

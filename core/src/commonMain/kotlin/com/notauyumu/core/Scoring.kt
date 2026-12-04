@@ -459,9 +459,24 @@ object Scorer {
             var voiced = 0; var signed = 0.0; var atlanan = 0; var hits = 0
             val sapmalar = ArrayList<Pair<Double, Double>>() // (zaman, akort düşülmüş sapma)
             val kt = if (tani != null) ArrayList<KareTani>() else null
-            for (p in window) {
+            // X5.2 (i): önceki notanın perde kalıntısı. Notanın yazılı başından [X5Yontem.KALINTI_SN] içinde önceki birimin
+            // perdesindeki (birimin hiçbir üyesinde olmayan) ölçümler rubato gibi dışarıda; yalnız notada başka sesli ölçüm
+            // kalıyorsa (bütün nota önceki perdedeyse bu gerçek hata olabilir: ölçümler sayılır).
+            val kalinti = if (!x5.i || prev == null || s.timingToleranceSec <= 0) null else {
+                val uyeler = birim.flatten()
+                fun yakin(m: Double, g: List<Note>) = g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
+                val k = BooleanArray(window.size) { j ->
+                    val m = window[j].midi
+                    m != null && window[j].timeSec < ilk.startSec + X5Yontem.KALINTI_SN && yakin(m, prev) && !yakin(m, uyeler)
+                }
+                val kalan = window.indices.count { j -> !k[j] && window[j].midi != null && !(next != null && window[j].timeSec > son.endSec - pay &&
+                    yakin(window[j].midi!!, next) && !yakin(window[j].midi!!, uyeler)) }
+                if (kalan > 0 && k.any { it }) k else null
+            }
+            for ((pj, p) in window.withIndex()) {
                 val m = p.midi
                 if (m == null) { kt?.add(KareTani(p.timeSec, null, true, false, null, null, false)); continue }
+                if (kalinti != null && kalinti[pj]) { atlanan++; kt?.add(KareTani(p.timeSec, m, true, false, null, null, true)); continue }
                 // O anda çalması gereken üye (birim içinde); iç sınırlarda payı içindeki ölçüm komşu üyeye de sayılabilir
                 val ui = birim.indexOfLast { it.first().startSec <= p.timeSec }.coerceAtLeast(0)
                 val adaylar = buildList {
