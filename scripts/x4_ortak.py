@@ -560,7 +560,14 @@ NB_OZ_ADLARI = ["zarf_db", "zarf_d1", "zarf_d3", "cukur", "tiz_oran", "aki", "gu
                 # sürüm 2 ekleri (ilk 10 sütun sürüm 1 ile aynı; model "n_oz" kadarını kullanır)
                 "zarf_taban", "aki_dusuk", "aki_orta", "aki_yuksek", "aki_tiz", "perde_sicrama1", "perde_sicrama6",
                 # sürüm 3: vibrato (gerçek nota başından sonra vibrato 150–350 ms gecikir; vibrato başlangıcı sahte baş verir)
-                "vib_once", "vib_sonra"]
+                "vib_once", "vib_sonra",
+                # sürüm 4 (tur 3): aynı perdeli tekrar için hece sınırı ipuçları: tayf şekli (ünlü/formant) değişimi,
+                # vibratonun kesilmesi (yeni notada vibrato 150–350 ms gecikir), perde izinde ani kırılma
+                "sekil_deg3", "sekil_deg6", "sekil_deg12", "vstd_once", "vstd_sonra", "vstd_oran", "perde_jerk",
+                "mfcc_deg6"]
+NB_SEKIL_BANT = 24     # 150–6000 Hz log aralıklı bant
+NB_MFCC = 8            # şeklin DCT katsayıları 1..8
+NB_VSTD_W = 20         # vstd penceresi (kare, 200 ms)
 
 
 def nb_ozellikler(x16, swift_z, swift_hz, swift_g, n_kare=None):
@@ -575,7 +582,9 @@ def nb_ozellikler(x16, swift_z, swift_hz, swift_g, n_kare=None):
     sesli: güven ≥ 0,5. Sürüm 2 ekleri: zarf_taban: zarf − parçanın 10. yüzdeliği (gürültü tabanına göre düzey);
     aki_dusuk/orta/yuksek/tiz: 0,1–0,6 / 0,6–2 / 2–5 / 2,5–8 kHz bantlarında ayrı spektral akı; perde_sicrama1/6:
     |m(k+1) − m(k−1)| ve |m(k+6) − m(k−6)|. Sürüm 3: vib_once/vib_sonra: perdenin kare farkının (sesli, |Δ| < 0,5 yarım
-    ses) önceki ve sonraki 150 ms'deki RMS'i ×10 (vibrato şiddeti)."""
+    ses) önceki ve sonraki 150 ms'deki RMS'i ×10 (vibrato şiddeti). Sürüm 4 (tur 3; aynı perdeli tekrar): sekil_deg3/6/12
+    ve mfcc_deg6 (_nb_sekil_degisim, /5 ölçekli; mfcc ölçeksiz), vstd_once/vstd_sonra (×5), vstd_oran, perde_jerk (×5)
+    (_nb_perde_kirilma)."""
     x = np.asarray(x16, dtype=np.float64)
     sr, h, w = 16000, 160, 512
     if n_kare is None:
@@ -643,10 +652,91 @@ def nb_ozellikler(x16, swift_z, swift_hz, swift_g, n_kare=None):
     b0, b1 = ii, np.clip(ii + W, 0, n_kare)
     vib_o = np.sqrt((cs2[a1] - cs2[a0]) / np.maximum(csn[a1] - csn[a0], 1.0))
     vib_s = np.sqrt((cs2[b1] - cs2[b0]) / np.maximum(csn[b1] - csn[b0], 1.0))
+    s3, s6, s12, mf6 = _nb_sekil_degisim(S, f, n_kare)
+    vo, vs, oran, jerk = _nb_perde_kirilma(sz, np.asarray(swift_hz, dtype=np.float64), np.asarray(swift_g, dtype=np.float64),
+                                           g, n_kare)
     O = np.stack([db / 10, d1 / 5, d3 / 10, cuk / 5, tiz_oran / 10, aki, g, g2, ps, ses.astype(float),
                   taban / 10, _aki((f >= 100) & (f < 600)), _aki((f >= 600) & (f < 2000)), _aki((f >= 2000) & (f < 5000)),
-                  _aki(tiz), _sicrama(1), _sicrama(6), 10 * vib_o, 10 * vib_s], axis=1)
+                  _aki(tiz), _sicrama(1), _sicrama(6), 10 * vib_o, 10 * vib_s,
+                  s3 / 5, s6 / 5, s12 / 5, 5 * vo, 5 * vs, oran, 5 * jerk, mf6], axis=1)
     return O.astype(np.float32)
+
+
+def _nb_perde_kirilma(sz, shz, sg, g, n_kare):
+    """Sürüm 4: vibrato kesilmesi ve perde kırılması. SwiftF0 örneklerinden sesli olanlar (güven ≥ 0,5, hz > 0) midi'ye
+    çevrilir ve kare ızgarasına doğrusal ara değerlenir (m); kare sesli: kare güveni ≥ 0,5 ve sağdaki ilk SwiftF0 örneği
+    sesli. vstd_once/vstd_sonra: önceki / sonraki 20 karede (200 ms; en az 14'ü sesli) doğrusal eğilimden arındırılmış
+    perdenin std'si (yarım ses; pencere parçadan taşarsa 0); vstd_oran = ln((önce + 0,02) / (sonra + 0,02)) (gerçek tekrarda
+    önceki notanın vibratosu var, yeni notada yok); perde_jerk: |m(k+1) − 2·m(k) + m(k−1)| (üçü sesli; ≤ 1)."""
+    t = np.arange(n_kare) * NB_HOP
+    ses_s = (sg >= 0.5) & (shz > 0)
+    if ses_s.sum() > 1:
+        ms = 69 + 12 * np.log2(np.maximum(shz[ses_s], 1e-9) / 440.0)
+        m = np.interp(t, sz[ses_s], ms)
+    else:
+        m = np.zeros(n_kare)
+    j = np.clip(np.searchsorted(sz, t), 0, len(sz) - 1)
+    ses = (g >= 0.5) & ses_s[j]
+    W = NB_VSTD_W
+    std = np.zeros(n_kare + 1)   # std[a]: [a, a + W) penceresi
+    if n_kare >= W:
+        from numpy.lib.stride_tricks import sliding_window_view
+        Mw = sliding_window_view(m, W)
+        Sw = sliding_window_view(ses, W).astype(np.float64)
+        x = np.arange(W, dtype=np.float64)
+        c = Sw.sum(1)
+        cs = np.maximum(c, 1.0)
+        xo_ = (Sw * x).sum(1) / cs
+        yo = (Sw * Mw).sum(1) / cs
+        dx = (x[None, :] - xo_[:, None]) * Sw
+        dy = (Mw - yo[:, None]) * Sw
+        sxx = (dx * dx).sum(1)
+        sxy = (dx * dy).sum(1)
+        syy = (dy * dy).sum(1)
+        v = np.where(sxx > 0, syy - sxy * sxy / np.where(sxx > 0, sxx, 1.0), syy) / cs
+        s_ = np.where(c >= W * 0.7, np.sqrt(np.maximum(v, 0.0)), 0.0)
+        std[:len(s_)] = s_
+    i = np.arange(n_kare)
+    vo = np.where(i - W >= 0, std[np.clip(i - W, 0, n_kare)], 0.0)
+    vs = np.where(i + W <= n_kare, std[np.clip(i, 0, n_kare)], 0.0)
+    oran = np.log((vo + 0.02) / (vs + 0.02))
+    jerk = np.zeros(n_kare)
+    if n_kare >= 3:
+        ok = ses[2:] & ses[1:-1] & ses[:-2]
+        jerk[1:-1] = np.where(ok, np.minimum(np.abs(m[2:] - 2 * m[1:-1] + m[:-2]), 1.0), 0.0)
+    return vo, vs, oran, jerk
+
+
+def _nb_sekil_degisim(S, f, n_kare):
+    """Sürüm 4: tayf şekli değişimi. Güç tayfı 24 log aralıklı banda (150–6000 Hz, kenarlar geomspace) toplanır, dB'ye
+    çevrilir ve karenin bant ortalaması çıkarılır (kazançtan bağımsız şekil: ünlü formantları). Sessiz kareler (0,1–5 kHz
+    enerjisi parçanın 95. yüzdeliğinin 45 dB altında) 0 sayılır. sekil_degW: sonraki W karenin ortalama şekli ile önceki W
+    karenin ortalama şekli arasındaki RMS farkı (dB; iki pencereden biri parçanın dışına taşıyorsa 0); mfcc_deg6: aynısı
+    şeklin DCT-II katsayılarında (1..8, /24), W = 6. Aynı perdeli tekrarda hece değişir (başka ünlü, ünsüz), vibrato
+    şekli az değiştirir."""
+    P = S.astype(np.float64) ** 2
+    kenar = np.geomspace(150.0, 6000.0, NB_SEKIL_BANT + 1)
+    B = np.stack([P[:, (f >= kenar[i]) & (f < kenar[i + 1])].sum(1) for i in range(NB_SEKIL_BANT)], axis=1)
+    L = 10 * np.log10(B + 1e-10)
+    L = L - L.mean(1, keepdims=True)
+    enerji = 10 * np.log10(P[:, (f >= 100) & (f < 5000)].sum(1) + 1e-10)
+    sessiz = enerji < np.percentile(enerji, 95) - 45
+    q = np.arange(NB_SEKIL_BANT)
+    C = np.stack([np.cos(np.pi * k * (q + 0.5) / NB_SEKIL_BANT) for k in range(1, NB_MFCC + 1)], axis=1)
+    L = np.where(sessiz[:, None], 0.0, L)
+    M = L @ C / NB_SEKIL_BANT
+
+    def degisim(F, W):
+        cs = np.concatenate([np.zeros((1, F.shape[1])), np.cumsum(F, 0)])
+        i = np.arange(n_kare)
+        a0, a1 = np.clip(i - W, 0, n_kare), i
+        b0, b1 = i + 1, np.clip(i + 1 + W, 0, n_kare)
+        on = (cs[a1] - cs[a0]) / np.maximum(a1 - a0, 1)[:, None]
+        so = (cs[b1] - cs[b0]) / np.maximum(b1 - b0, 1)[:, None]
+        d = np.sqrt(((so - on) ** 2).mean(1))
+        d[(a1 - a0 < W) | (b1 - b0 < W)] = 0
+        return d
+    return degisim(L, 3), degisim(L, 6), degisim(L, 12), degisim(M, 6)
 
 
 def nb_yigin(O, baglam=NB_BAGLAM):

@@ -31,7 +31,8 @@ PARCA = 60000  # JVM sabit havuzunda bir dizgi en çok 65535 bayt
 # Ürün kodu bu özellik sırasını hesaplar (NotaBasi.ozellikler); model başka sırayla eğitildiyse betik durur.
 OZELLIKLER = ["zarf_db", "zarf_d1", "zarf_d3", "cukur", "tiz_oran", "aki", "guven", "guven_d2", "perde_sicrama", "sesli",
               "zarf_taban", "aki_dusuk", "aki_orta", "aki_yuksek", "aki_tiz", "perde_sicrama1", "perde_sicrama6",
-              "vib_once", "vib_sonra"]
+              "vib_once", "vib_sonra", "sekil_deg3", "sekil_deg6", "sekil_deg12", "vstd_once", "vstd_sonra", "vstd_oran",
+              "perde_jerk", "mfcc_deg6"]
 UYGULA_VARSAYILAN = {"bol_esik": 0.5, "bol_kenar_sn": 0.08, "yasla_esik": 0.3, "yasla_once_sn": 0.06,
                      "yasla_sonra_sn": 0.08, "yasla_secim": "en_buyuk", "min_sn": 0.06, "yasla_ceza": 1.0,
                      "birlestir_esik": 0.0, "birlestir_bosluk_sn": 0.03, "kanit_sn": 0.03,

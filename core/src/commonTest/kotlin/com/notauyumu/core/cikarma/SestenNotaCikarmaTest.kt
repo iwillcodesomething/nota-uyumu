@@ -25,11 +25,11 @@ class SestenNotaCikarmaTest {
     @Test
     fun pythonBeklentisiyleAyni() {
         val tekrar = SestenNotaCikarma.cikar(X4Sentez.ses(X4Sentez.uret(16000, 3.0, X4Sentez.TEKRAR, -50.0, 30.0, 11)), 16000)
-        kontrol("tekrar", listOf(Triple(0.19, 0.61, 57), Triple(0.62, 1.01, 57), Triple(1.03, 1.368, 57), Triple(1.44, 2.072, 60),
-            Triple(2.14, 2.76, 55)), tekrar)
+        kontrol("tekrar", listOf(Triple(0.19, 0.61, 57), Triple(0.62, 1.01, 57), Triple(1.02, 1.368, 57), Triple(1.43, 2.072, 60),
+            Triple(2.13, 2.76, 55)), tekrar)
         val legato = SestenNotaCikarma.cikar(X4Sentez.ses(X4Sentez.uret(16000, 2.6, X4Sentez.LEGATO, -45.0, 35.0, 5)), 16000)
-        kontrol("legato", listOf(Triple(0.14, 0.53, 50), Triple(0.53, 0.93, 50), Triple(0.93, 1.304, 50), Triple(1.34, 1.99, 53),
-            Triple(1.99, 2.472, 53)), legato)
+        kontrol("legato", listOf(Triple(0.14, 0.55, 50), Triple(0.55, 0.95, 50), Triple(0.96, 1.304, 50), Triple(1.35, 2.0, 53),
+            Triple(2.0, 2.472, 53)), legato)
     }
 
     /** `test_x4_ortak.test_uygula_surum2_secenekleri` ile aynı durumlar (nb_uygula sürüm 2 seçenekleri). */
