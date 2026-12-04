@@ -234,6 +234,31 @@ class NotaBasiTest(unittest.TestCase):
         self.assertAlmostEqual(xo.nb_uygula([(0.5, 1.0, 60, 0.9), (1.4, 2.0, 62, 0.9)], zn, p,
                                             {**dar, "bosluk_yasla_sn": 0.25})[1][0], 1.4)
 
+    def test_uygula_surum3_vibrato_yeniden_baslayinca_boler(self):
+        # tur 4: 0,93'ün altındaki tepe (0,6) yalnız vibrato yeniden başlıyorsa (tepeden sonra perde düz) böler
+        zn = np.arange(0, 2.5, xo.NB_HOP)
+        p = np.zeros(len(zn))
+        p[int(round(0.2 / xo.NB_HOP))], p[int(round(1.2 / xo.NB_HOP))] = 1.0, 0.6
+        z = np.arange(0, 2.5, 0.016)
+        vib = 0.4 * np.sin(2 * np.pi * 5.5 * z)                                   # ±40 cent
+        orta = float(np.median(vib[(z >= 0.95) & (z < 1.17)]))                  # yeni nota öncekinin ortanca perdesinde
+        hz_tekrar = 440 * 2 ** ((np.where((z >= 1.2) & (z < 1.5), orta, vib)) / 12)  # 1,2'de yeni nota: vibrato 300 ms yok
+        hz_ayni = 440 * 2 ** (vib / 12)                                          # vibrato sürüyor: aynı nota
+        g = np.ones(len(z))
+        nota = [(0.2, 2.3, 69, 0.9)]
+        ay = {"bol_esik": 0.93, "yasla_esik": 0.7, "tekrar_bol_esik": 0.5, "tekrar_vstd_cent": 2.0, "tekrar_dc_cent": 8.0}
+        out = xo.nb_uygula(nota, zn, p, ay, perde=(z, hz_tekrar, g))
+        self.assertEqual([(round(o[0], 2), round(o[1], 2)) for o in out], [(0.2, 1.2), (1.2, 2.3)])
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, ay, perde=(z, hz_ayni, g))), 1)
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, ay)), 1)                  # perde izi yoksa sürüm 3 atlanır
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, {**ay, "tekrar_bol_esik": 0.7}, perde=(z, hz_tekrar, g))), 1)
+        hz_kayma = hz_tekrar * 2 ** (0.2 / 12)                                   # sonrası 20 cent yukarı: perde farkı
+        hz_kayma[z < 1.2] = hz_tekrar[z < 1.2]
+        self.assertEqual(len(xo.nb_uygula(nota, zn, p, ay, perde=(z, hz_kayma, g))), 1)
+        vs, dc = xo.nb_tekrar_ozellik(*xo.nb_perde_kare(z, hz_tekrar, g, len(zn)), 120)
+        self.assertLess(vs, 0.5)
+        self.assertLess(abs(dc), 8.0)
+
     def test_egitim_ayrilabilir_veride_ogrenir(self):
         spec2 = importlib.util.spec_from_file_location("x4_nota_basi", os.path.join(KOK, "scripts", "x4_nota_basi.py"))
         nb = importlib.util.module_from_spec(spec2)

@@ -1,5 +1,6 @@
 package com.notauyumu.core.cikarma
 
+import com.notauyumu.core.SwiftF0Sonuc
 import com.notauyumu.core.dsp.Fft
 import kotlin.math.PI
 import kotlin.math.abs
@@ -320,6 +321,9 @@ object NotaBasi {
         val kisaIleriEsik: Double = NotaBasiAgirlik.KISA_ILERI_ESIK,
         val boslukYaslaSn: Double = NotaBasiAgirlik.BOSLUK_YASLA_SN,
         val boslukYaslaKaymaSn: Double = NotaBasiAgirlik.BOSLUK_YASLA_KAYMA_SN,
+        val tekrarBolEsik: Double = NotaBasiAgirlik.TEKRAR_BOL_ESIK,
+        val tekrarVstdCent: Double = NotaBasiAgirlik.TEKRAR_VSTD_CENT,
+        val tekrarDcCent: Double = NotaBasiAgirlik.TEKRAR_DC_CENT,
     ) {
         companion object {
             val MODEL = UygulaAyar()
@@ -331,9 +335,10 @@ object NotaBasi {
      * birine ([UygulaAyar.yaslaSecim]) taşınır; tepe yoksa ve önceki (başka perdeli) bölütleyici notası en çok
      * boslukYaslaSn önce bitiyorsa baş onun sonuna alınır (legato perde değişimi). Notanın içinde (kenarlardan
      * ≥ bolKenar) ≥ bolEsik tepe varsa orada bölünür. Sonra [temizle]: desteksiz aynı perdeli sınır birleşir, kısa
-     * geçiş parçası komşusuna katılır.
+     * geçiş parçası komşusuna katılır. [perde] verilirse (sürüm 3) [tekrarBol]: bolEsik'in altındaki tepede de,
+     * vibrato yeniden başlıyorsa aynı perdeli tekrar bölünür.
      */
-    fun uygula(notalar: List<CikanNota>, p: DoubleArray, A: UygulaAyar = UygulaAyar.MODEL): List<CikanNota> {
+    fun uygula(notalar: List<CikanNota>, p: DoubleArray, A: UygulaAyar = UygulaAyar.MODEL, perde: SwiftF0Sonuc? = null): List<CikanNota> {
         if (notalar.isEmpty() || p.isEmpty()) return notalar.toList()
         val tep = tepeler(p, min(A.bolEsik, A.yaslaEsik))
         val tz = DoubleArray(tep.size) { tep[it] * HOP_SN }
@@ -368,7 +373,72 @@ object NotaBasi {
             for (u in 0 until kes.size - 1) if (kes[u + 1] - kes[u] >= A.minSn) out += nota.copy(basSn = kes[u], sonSn = kes[u + 1])
         }
         val sirali = PerdeBolutleyici.sirala(out, A.minSn)
-        return if (A.birlestirEsik > 0 || A.kisaSn > 0) temizle(sirali, p, A) else sirali
+        val temiz = if (A.birlestirEsik > 0 || A.kisaSn > 0) temizle(sirali, p, A) else sirali
+        return if (A.tekrarBolEsik > 0 && perde != null) tekrarBol(temiz, p, perde, A) else temiz
+    }
+
+    /**
+     * `x4_ortak.nb_perde_kare`: kare (HOP_SN) başına MIDI (güven ≥ 0,5 ve hz > 0 SwiftF0 karelerinin arasında doğrusal
+     * ara değer; < 2 sesli karede 0) ve sesli bayrağı (karenin zamanına searchsorted ile düşen SwiftF0 karesi).
+     */
+    internal fun perdeKare(perde: SwiftF0Sonuc, n: Int): Pair<DoubleArray, BooleanArray> {
+        val z = perde.zamanSn; val hz = perde.hz; val g = perde.guven
+        val ok = BooleanArray(z.size) { g[it] >= 0.5 && hz[it] > 0 }
+        val idx = ok.indices.filter { ok[it] }
+        val zs = DoubleArray(idx.size) { z[idx[it]] }
+        val ms = DoubleArray(idx.size) { 69.0 + 12.0 * log2(max(hz[idx[it]], 1e-9) / 440.0) }
+        val mm = DoubleArray(n) { if (idx.size > 1) Diziler.interp(it * HOP_SN, zs, ms) else 0.0 }
+        val ses = BooleanArray(n) { if (z.isEmpty()) false else ok[Diziler.ara(z, it * HOP_SN).coerceIn(0, z.size - 1)] }
+        return mm to ses
+    }
+
+    /** `x4_ortak._std_egilimsiz`: doğrusal eğilimden arındırılmış std (< 4 örnekte 0). */
+    private fun stdEgilimsiz(y: DoubleArray): Double {
+        val n = y.size
+        if (n < 4) return 0.0
+        val xo = (n - 1) / 2.0
+        val yo = y.average()
+        var sxy = 0.0; var sxx = 0.0
+        for (i in 0 until n) { sxy += (i - xo) * (y[i] - yo); sxx += (i - xo) * (i - xo) }
+        val eg = sxy / sxx
+        val r = DoubleArray(n) { y[it] - (yo + eg * (it - xo)) }
+        val ro = r.average()
+        var s = 0.0
+        for (v in r) s += (v - ro) * (v - ro)
+        return sqrt(s / n)
+    }
+
+    /**
+     * `x4_ortak.nb_tekrar_ozellik`: kare [j]'de (sonraki 30–180 ms'de eğilimsiz perde std'si, önceki 30–250 ms ile
+     * ortanca perde farkı), cent; yalnız sesli kareler, ortanca farkı iki pencerede de > 3 sesli kare yoksa 0.
+     */
+    internal fun tekrarOzellik(mm: DoubleArray, ses: BooleanArray, j: Int): Pair<Double, Double> {
+        val n = mm.size
+        val i0 = max(0, j - 25); val i1 = max(1, j - 3)
+        val k0 = min(n - 1, j + 3); val k1 = min(n, j + 18)
+        val once = (i0 until i1).filter { ses[it] }.map { mm[it] }.toDoubleArray()
+        val sonra = (k0 until k1).filter { ses[it] }.map { mm[it] }.toDoubleArray()
+        val dc = if (once.size > 3 && sonra.size > 3) 100.0 * (Diziler.ortanca(sonra) - Diziler.ortanca(once)) else 0.0
+        return 100.0 * stdEgilimsiz(sonra) to dc
+    }
+
+    /** `x4_ortak._nb_tekrar_bol` (nb_uygula sürüm 3, tur 4): vibratonun yeniden başladığı tepede aynı perdeli tekrar bölünür. */
+    private fun tekrarBol(girdi: List<CikanNota>, p: DoubleArray, perde: SwiftF0Sonuc, A: UygulaAyar): List<CikanNota> {
+        val (mm, ses) = perdeKare(perde, p.size)
+        val tep = tepeler(p, A.tekrarBolEsik)
+        val out = ArrayList<CikanNota>()
+        for (nota in girdi) {
+            val kes = arrayListOf(nota.basSn)
+            for (i in tep) {
+                val t = i * HOP_SN
+                if (t < nota.basSn + A.bolKenarSn || t > nota.sonSn - A.bolKenarSn || t - kes.last() < A.bolKenarSn) continue
+                val (vs, dc) = tekrarOzellik(mm, ses, i)
+                if (vs <= A.tekrarVstdCent && abs(dc) <= A.tekrarDcCent) kes += t
+            }
+            kes += nota.sonSn
+            for (u in 0 until kes.size - 1) if (kes[u + 1] - kes[u] >= A.minSn) out += nota.copy(basSn = kes[u], sonSn = kes[u + 1])
+        }
+        return out
     }
 
     /** `x4_ortak._nb_kanit`: t ± w içindeki karelerin (zaman k · HOP_SN) en büyük olasılığı. */

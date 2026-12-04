@@ -804,7 +804,7 @@ def nb_tepeler(p, esik, yaricap=5):
     return np.nonzero((p >= esik) & (p >= mx))[0]
 
 
-def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
+def nb_uygula(notalar, zaman_nb, p_nb, ayar=None, perde=None):
     """Bölütleyici çıktısına öğrenilmiş nota başını uygular → yeni nota listesi [(bas, son, midi, güven)].
 
     1) Yaslama: her notanın başı [bas − yasla_once, bas + yasla_sonra] içindeki en büyük p tepesine (≥ yasla_esik)
@@ -820,11 +820,18 @@ def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
       p < birlestir_esik ise birleşir (bölütleyicinin zarf çukurundan gelen vibrato/titreşim kaynaklı sahte bölmesi).
     - kisa_sn > 0: kısa geçiş parçaları (süre < kisa_sn, komşusuna ≤ birlestir_bosluk_sn): başında p < kisa_esik ise
       önceki notaya katılır (portamento/geçiş perdesi); başında p ≥ kisa_esik iken sonraki (başka perdeli) notanın
-      başında p < kisa_ileri_esik ise sonraki nota bu parçanın başından başlar (atakta yanlış perdeli kısa parça)."""
+      başında p < kisa_ileri_esik ise sonraki nota bu parçanın başından başlar (atakta yanlış perdeli kısa parça).
+    Sürüm 3 (tur 4, aynı perdeli tekrar; perde = (z, hz, g) SwiftF0 izi gerekir, yoksa atlanır):
+    - tekrar_bol_esik > 0: temizlikten sonra notanın içindeki (kenarlardan ≥ bol_kenar_sn) p tepesi ≥ tekrar_bol_esik,
+      bol_esik'in altında da olsa, VİBRATO YENİDEN BAŞLIYORSA bölünür: tepeden sonraki 30–180 ms'de doğrusal eğilimden
+      arındırılmış perde std'si ≤ tekrar_vstd_cent (yeni notada vibrato 150–350 ms gecikir; aynı notanın içinde
+      sürer) ve tepeden önceki 30–250 ms ile sonraki 30–180 ms'nin ortanca perde farkı ≤ tekrar_dc_cent (vibrato
+      ortasındaki sahte tepe ya da perde kayması değil). Özellikler `nb_tekrar_ozellik`."""
     a = {"bol_esik": 0.5, "bol_kenar_sn": 0.08, "yasla_esik": 0.3, "yasla_once_sn": 0.06, "yasla_sonra_sn": 0.08,
          "yasla_secim": "en_buyuk", "min_sn": 0.06, "yasla_ceza": 1.0,
          "birlestir_esik": 0.0, "birlestir_bosluk_sn": 0.03, "kanit_sn": 0.03,
-         "kisa_sn": 0.0, "kisa_esik": 0.5, "kisa_ileri_esik": 0.9, "bosluk_yasla_sn": 0.0, "bosluk_yasla_kayma_sn": 0.0}
+         "kisa_sn": 0.0, "kisa_esik": 0.5, "kisa_ileri_esik": 0.9, "bosluk_yasla_sn": 0.0, "bosluk_yasla_kayma_sn": 0.0,
+         "tekrar_bol_esik": 0.0, "tekrar_vstd_cent": 2.0, "tekrar_dc_cent": 8.0}
     a.update(ayar or {})
     zaman_nb = np.asarray(zaman_nb, dtype=np.float64)
     p_nb = np.asarray(p_nb, dtype=np.float64)
@@ -863,7 +870,69 @@ def nb_uygula(notalar, zaman_nb, p_nb, ayar=None):
     out = [o for o in out if o[1] - o[0] >= a["min_sn"]]
     if a["birlestir_esik"] > 0 or a["kisa_sn"] > 0:
         out = _nb_temizle(out, zaman_nb, p_nb, a)
+    if a["tekrar_bol_esik"] > 0 and perde is not None:
+        out = _nb_tekrar_bol(out, zaman_nb, p_nb, perde, a)
     return out
+
+
+def nb_perde_kare(z, hz, g, n_kare):
+    """Kare (NB_HOP) başına MIDI (güven ≥ 0,5 sesli SwiftF0 karelerinin arasında doğrusal ara değer) ve sesli bayrağı
+    (karenin zamanına searchsorted ile düşen SwiftF0 karesi sesli mi)."""
+    z, hz, g = np.asarray(z, np.float64), np.asarray(hz, np.float64), np.asarray(g, np.float64)
+    t = np.arange(n_kare) * NB_HOP
+    ok = (g >= 0.5) & (hz > 0)
+    m = 69.0 + 12.0 * np.log2(np.maximum(hz, 1e-9) / 440.0)
+    mm = np.interp(t, z[ok], m[ok]) if ok.sum() > 1 else np.zeros(n_kare)
+    j = np.clip(np.searchsorted(z, t), 0, len(z) - 1)
+    return mm, ok[j]
+
+
+def _std_egilimsiz(y):
+    """Doğrusal eğilimden arındırılmış std (np.polyfit 1. derece artıkları, np.std); < 4 örnekte 0."""
+    n = len(y)
+    if n < 4:
+        return 0.0
+    x = np.arange(n, dtype=np.float64)
+    xo_, yo = x.mean(), float(np.mean(y))
+    eg = float(np.sum((x - xo_) * (y - yo)) / np.sum((x - xo_) ** 2))
+    r = y - (yo + eg * (x - xo_))
+    return float(np.sqrt(np.mean((r - r.mean()) ** 2)))
+
+
+def nb_tekrar_ozellik(mm, ses, j):
+    """Kare j'de (aday tekrar başı): (sonraki 30–180 ms perde std'si cent, önceki 30–250 ms ile ortanca perde farkı cent).
+    Pencereler: önce [j − 25, j − 3), sonra [j + 3, j + 18); yalnız sesli kareler. Ortanca farkı iki pencerede de > 3
+    sesli kare yoksa 0."""
+    n = len(mm)
+    i0, i1 = max(0, j - 25), max(1, j - 3)
+    k0, k1 = min(n - 1, j + 3), min(n, j + 18)
+    once = mm[i0:i1][ses[i0:i1]] if i1 > i0 else np.zeros(0)
+    sonra = mm[k0:k1][ses[k0:k1]] if k1 > k0 else np.zeros(0)
+    dc = 100.0 * (float(np.median(sonra)) - float(np.median(once))) if len(once) > 3 and len(sonra) > 3 else 0.0
+    return 100.0 * _std_egilimsiz(sonra), dc
+
+
+def _nb_tekrar_bol(out, zaman_nb, p_nb, perde, a):
+    """nb_uygula sürüm 3 (tekrar_bol_esik; açıklama nb_uygula'da)."""
+    z, hz, g = perde
+    n = len(p_nb)
+    mm, ses = nb_perde_kare(z, hz, g, n)
+    tep = nb_tepeler(p_nb, a["tekrar_bol_esik"])
+    r = []
+    for (b, e, m, gv) in out:
+        kes = [b]
+        for i in tep:
+            t = float(zaman_nb[i])
+            if t < b + a["bol_kenar_sn"] or t > e - a["bol_kenar_sn"] or t - kes[-1] < a["bol_kenar_sn"]:
+                continue
+            vs, dc = nb_tekrar_ozellik(mm, ses, int(i))
+            if vs <= a["tekrar_vstd_cent"] and abs(dc) <= a["tekrar_dc_cent"]:
+                kes.append(t)
+        kes.append(e)
+        for u, v in zip(kes[:-1], kes[1:]):
+            if v - u >= a["min_sn"]:
+                r.append((u, v, m, gv))
+    return r
 
 
 def _nb_kanit(zaman_nb, p_nb, t, w):

@@ -36,6 +36,9 @@ DURUMLAR = [
      -40.0, 40.0, 23),
     ("legato", 16000, 2.6, [(0.15, 0.55, 50), (0.55, 0.95, 50), (0.95, 1.35, 50), (1.35, 2.00, 53), (2.00, 2.50, 53)],
      -45.0, 35.0, 5),
+    # tur 4: üst üste binen aynı perdeli tekrar (30 ms); bölme vibratonun yeniden başlamasıyla (nb_uygula sürüm 3)
+    ("tekrar_ust", 16000, 4.2, [(0.15, 0.98, 59), (0.95, 1.78, 59), (1.75, 2.58, 59), (2.6, 3.03, 62), (3.3, 3.93, 62)],
+     -45.0, 30.0, 7),
     ("sr22050", 22050, 2.6, [(0.30, 0.90, 64), (0.90, 1.30, 62), (1.32, 1.70, 62), (1.80, 2.40, 67)], -45.0, 25.0, 37),
 ]
 
@@ -92,7 +95,7 @@ def hesapla():
         yalin = xo.perdeden_notalar(z, hz, g, onset=None, zarf=zarf)
         O = xo.nb_ozellikler(x16, z, hz, g)
         p = xo.nb_olasilik(model, O)
-        nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, model.get("uygula_ayar"))
+        nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, model.get("uygula_ayar"), perde=(z, hz, g))
         d = {"ad": ad, "sr": sr, "sure": sure, "notalar": [list(n) for n in notalar], "gurultu_db": gdb, "vib_cent": vib,
              "tohum": tohum, "ornek_sayisi": len(q), "toplam": int(sum(q)), "kare_toplam": int(sum(v * v for v in q)),
              "yalin": notalar_json(yalin), "notalar_nb": notalar_json(nb)}

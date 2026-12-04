@@ -96,7 +96,7 @@ class SestenNotaCikarmaAltinTest {
             ayniNotalar("$ad yalın", d.notalar("yalin"), r.yalin, 1e-9, 1e-9)
             ayniNotalar("$ad nota başı", d.notalar("notalar_nb"), r.notalar, 1e-9, 1e-9)
             // uygulama, Python olasılığıyla da aynı
-            ayniNotalar("$ad uygula(py p)", d.notalar("notalar_nb"), NotaBasi.uygula(d.notalar("yalin"), p), 1e-9, 1e-9)
+            ayniNotalar("$ad uygula(py p)", d.notalar("notalar_nb"), NotaBasi.uygula(d.notalar("yalin"), p, perde = pythonPerde(d)), 1e-9, 1e-9)
             rapor.append("$ad: en büyük özellik farkı ${fark.max()} (${NotaBasi.OZELLIK_ADLARI[fark.indices.maxBy { fark[it] }]}), " +
                 "olasılık farkı $pFark, nota ${r.notalar.size}\n")
         }

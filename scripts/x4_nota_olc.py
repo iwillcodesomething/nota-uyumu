@@ -282,7 +282,7 @@ def main(argv=None):
             if nb_model is not None:
                 O = xo.nb_ozellikler(x16, z, hz, g)
                 p = xo.nb_olasilik(nb_model, O)
-                nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, nb_model.get("uygula_ayar"))
+                nb = xo.nb_uygula(yalin, np.arange(len(p)) * xo.NB_HOP, p, nb_model.get("uygula_ayar"), perde=(z, hz, g))
                 satir["nota:" + k + "_yalin_nb"] = xo.nota_olcutu(ref, nb, kesik_sonu=ks)
         satirlar.append(satir)
         print(ad, etiket["parti_ad"], " ".join(f"{k.split(':')[1]}={v['f1']:.3f}" for k, v in satir.items() if k.startswith("nota:")),

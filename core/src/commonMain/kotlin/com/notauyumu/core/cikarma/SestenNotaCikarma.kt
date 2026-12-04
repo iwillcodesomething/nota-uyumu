@@ -46,6 +46,6 @@ object SestenNotaCikarma {
         val yalin = PerdeBolutleyici.notalar(perde.zamanSn, perde.hz, perde.guven, zarf)
         val oz = NotaBasi.ozellikler(x16, perde.zamanSn, perde.hz, perde.guven)
         val p = NotaBasi.olasilik(oz)
-        return Ayrinti(x16, perde, yalin, oz, p, NotaBasi.uygula(yalin, p))
+        return Ayrinti(x16, perde, yalin, oz, p, NotaBasi.uygula(yalin, p, perde = perde))
     }
 }

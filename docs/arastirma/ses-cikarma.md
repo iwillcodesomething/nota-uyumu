@@ -239,6 +239,66 @@ Kalan: aynı perdeli tekrar, boşluksuz/üst üste binen ve ünlüsü değişmey
 çok zayıf; gerçek kayıtta ünsüz daha güçlü olabilir. Sıradaki aday: EĞİTİM yarısının 47 parçasıyla eğitim (tohum
 farkı veri azlığına işaret ediyor; kuyruk komutu aşağıda, ±12).
 
+### Nota başı 4. tur: kesik etiket düzeltmesi (K-047 a) ve aynı perdeli tekrar (X4, 04.12.2026)
+
+**Etiket düzeltmesi (ölçüt değişmedi).** `kulliyat_ses.performans` sesi 75 sn'de keser ve etiket.json'a yalnız son ≤
+süre − 0,2 sn notaları yazar. Kesik bölümde başlayan (ya da kesime 0,2 sn'den yakın biten) notalar seste var, etikette
+yoktu; bazıları uzun (pro-02033'te 60,56 sn'de başlayıp 76,15'e süren nota, 14,4 sn sesi etiketsiz). Tanım: başlangıcı
+süre − 0,1 sn'den önce olan her nota etikete girer (kayıtta ≥ 100 ms duyulur; daha kısa parçada SwiftF0 + 80 ms
+düzleştirmeyle perde kurulamaz), sonu süreye kırpılır (özgün son `son_ozgun`'da). Düzeltme **ayrı dosyada**
+(`ses/etiket_kesik.json`, `kulliyat_ses.kesik_etiket`; var olan külliyat için `scripts/x4_etiket_kesik.py`, ses
+üretmez, ~1 sn): etiket.json'u X2 (`x2_kulliyat`, `x2_kapi_*`), X3 (`x3c_kulliyat`), E2 (`e2_parti_uret`),
+`gercek_olcum`, `olcum_topla`, `tempo_sicrama_hakem`, X4 (B) (`x4_ayirma`, yalnız tempo haritası) ve Kotlin külliyat
+testleri (`KulliyatVeri`: KulliyatX2Test, KulliyatX3cTest, KulliyatPuanTest, KulliyatTempoTest, E2PartiTest) okur;
+yerinde düzeltme onların sayılarını sessizce değiştirirdi. Yalnız X4 (A) okur: `x4_ortak.etiket_oku` (kesilen kayıtta
+dosya yoksa hata), `x4_nota_olc`, `x4_nota_basi` (eğitim etiketi dahil), `SestenNotaCikarmaDumanTest`. Bilgi seçenekleri:
+`--eski-etiket` (yalnız etiket.json), `--kesik-duzelt` (eski etiket + 3. turdaki süzgeç). dev kümesi: 93 sesli parçanın
+19'u kesik, 17 ek nota (14'ü kırpık), 2 nota < 0,1 sn duyulduğu için alınmadı; çift yarıda 8, ÖLÇÜM 20'de 2 ek nota.
+Test kümesinin dosyası üretilmedi (dokunulmadı): `python3 scripts/x4_etiket_kesik.py --kume test`.
+
+Etiketin etkisi (3. turun kat dışı olasılıkları, değişiklik yok): D+O 40 %97,95 → %98,16 (tohum 1 %97,77 → %97,98),
+ÖLÇÜM 20 %96,60 → %96,72; eklenen notaların hepsi bulundu, kesik bölümdeki tahminler artık doğru sayılıyor; değ. yok aynı.
+
+**Düzen (seçim yalnız çift yarı).** Çift yarının 47 parçasının tamamı; 1. aşama olasılıkları 3. turun kat dışı
+olasılıkları (D ve kalan 7: O'da eğitilen model; O: 2 katlı kat dışı), iki tohum (0, 1). Kural eşikleri iki tohumun
+ortalama F1'iyle seçildi; öğrenilen 2. aşama denemeleri parça katlı (5 kat) iç doğrulamayla. Model ağırlıkları değişmedi.
+
+**Döküm (önce, 47 parça, tohum 0; F1 %98,14).** Kaçırma 43 (birleşik 20, perde 8, yok 8, geç 7), fazla 41: sahte bölme
+20 (çoğu p ≈ 0: bölütleyicinin güven düşüşünde 0,05–0,5 sn boşluk açıp aynı perdeyi bölmesi; birleştirme yalnız
+≤ 0,05 sn boşluğa bakıyordu), yanlış perde 8, kısa geçiş/geç 6, sessizde 7 (çoğu oktav). Kaçan 14 aynı perdeli tekrarın
+9'unda nota içinde p tepesi 0,5–0,93 var (bölme eşiği 0,93'ün altında); 12'sinde tekrar başından sonraki 150 ms'de perde
+düz (vibrato yeni notada 150–350 ms gecikir). Nota içi p ≥ 0,3 tepelerinde (iki tohum, ~120 aday, 11–12 doğru) tepeden
+sonraki eğilimsiz perde std'si ortanca: tekrar başı 1,4–1,6 cent, sahte tepe 7,7–9,0 cent (AUC 0,11–0,21).
+
+**Değişiklik (`nb_uygula` ayarı + sürüm 3; Kotlin `NotaBasi.uygula(…, perde)` aynı):**
+(1) `birlestir_bosluk_sn` 0,05 → 0,5, `birlestir_esik` 0,8 → 0,9: aynı perdeli iki nota arasında ≤ 0,5 sn boşluk ve
+ikincinin başında p < 0,9 ise birleşir. (2) `tekrar_bol_esik` 0,5: temizlikten sonra nota içindeki p ≥ 0,5 tepede,
+tepeden sonraki 30–180 ms'de eğilimsiz perde std'si ≤ 2 cent ve önceki 30–250 ms ile ortanca perde farkı ≤ 8 cent ise
+bölünür (`nb_tekrar_ozellik`; SwiftF0 izi gerekir).
+
+| Küme (çift yarı, düzeltilmiş etiket) | Tohum | F1 önce → sonra | Kesinlik | Duyarlık | Birleşik | Değ. yok |
+|---|---|---|---|---|---|---|
+| 47 parça | 0 | %98,14 → **%98,47** | %98,19 → %98,54 | %98,10 → %98,41 | 20 → 13 | %0,18 → %0,18 |
+| 47 parça | 1 | %97,97 → **%98,28** | %97,92 → %98,28 | %98,01 → %98,28 | 21 → 15 | %0,22 → %0,22 |
+| D+O 40 | 0 / 1 | %98,16 / %97,98 → %98,55 / %98,24 | | | 19 / 18 → 13 / 15 | %0,10 / %0,16 |
+| kalan 7 | 0 / 1 | %98,04 / %97,89 → %98,05 / %98,49 | | | 1 / 3 → 0 / 0 | %0,60 |
+
+Ablasyon (47, iki tohum ortalaması; önce %98,06): yalnız birleştirme %98,28; yalnız bölme %98,15; ikisi %98,38.
+tekrar_bol_esik 0,4 / 0,5 / 0,6: %98,36 / %98,38 / %98,39 (düz; ortadaki seçildi).
+
+**ÖLÇÜM (tek) yarısı, 20 parça (2. ve 3. turla aynı liste), bir kez, depodaki model:** eski etiket + 3. tur ayarı %96,60 →
+düzeltilmiş etiket %96,72 → **tur 4 %97,33** (kesinlik %96,07 → %97,06, duyarlık %97,38 → %97,61, birleşik 6 → 4, değ.
+yok %0,23 aynı). Sonuç `docs/olcumler/x4-a-nota-basi-tur4-tek20.json`. M-X4.1 (≥ %98) çift yarıda tuttu, ÖLÇÜM 20'de
+tutmadı; tam ÖLÇÜM yarısı ve 47 parçayla yeniden eğitim kuyrukta (aşağıda).
+
+YASAKLI adayları (47 parça, iki tohum ortalaması, önce %98,06): öğrenilen 2. aşama sınır sınıflandırıcısı (lojistik,
+15 elle + 27 kare özelliği, birleştirme ve bölme adayları; en iyi %98,37 — kural %98,38 ile aynı, daha karmaşık; elle
+özelliklerle %98,25); vibrato yeniden başlama tepelerinden ek bölme adayı (818 adayda 3 doğru; %98,36 → %98,37);
+1. aşamada iki tohumun olasılık ortalaması (%98,05; tepeler 0,93'ün altına iner, birleşik 20 → 24).
+
+Kalan (47, tohum 0, sonra): birleşik 13 (p < 0,1, vibratosu zayıf ya da önceki nota kısa), yanlış perde 8 (kısa notanın
+perdesi sonrakine katılıyor), oktav hatalı kısa "sessizde" notalar.
+
 ## Önerilen yollar (her iş için tek yol ya da birleşim)
 
 **(A) Tek parti → nota/perde.** Önerilen: **SwiftF0 (saf Kotlin, mevcut) + perde-izi bölütleyici + öğrenilmiş nota başı
@@ -456,6 +516,15 @@ parçasıyla yeniden eğitip aynı yarıda; eşikler depodaki modelden):
 ```
 python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-nota-basi-tek-tur3 --tur faktoriyel --butce-dk 40 \
   --komut "nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-nota-basi-tek-tur3.json && nice -n 10 python3 scripts/x4_nota_basi.py onbellek --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek && nice -n 10 python3 scripts/x4_nota_basi.py egit --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek --gizli 16 --baglam 12 --adim 800 --cikti /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47_tur3.json && nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --nb-model /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47_tur3.json --cikti docs/olcumler/x4-a-nota-basi-tek-cift47-tur3.json"
+```
+
+Tur 4 (düzeltilmiş etiket, tur 4 `uygula_ayar`; 1. adım depodaki 20 parçalık model, 2.–3. adım EĞİTİM yarısının 47
+parçasıyla iki tohumda yeniden eğitip aynı ÖLÇÜM yarısında; eğitim etiketi de düzeltilmiş, eşikler depodaki modelden.
+Kuyruk #35 (tur 3) eski etiketle ölçtü; karşılaştırma için onun JSON'u `--eski-etiket` satırı sayılır):
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-a-nota-basi-tek-tur4 --tur faktoriyel --butce-dk 90 \
+  --komut "nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --cikti docs/olcumler/x4-a-nota-basi-tek-tur4.json && nice -n 10 python3 scripts/x4_nota_basi.py onbellek --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek && for t in 0 1; do nice -n 10 python3 scripts/x4_nota_basi.py egit --yari cift --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --onbellek /home/user/nota-uyumu/testdata-ozel/x4_nb_onbellek --gizli 16 --baglam 12 --adim 800 --tohum \$t --cikti /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47_tur4_t\$t.json && nice -n 10 python3 scripts/x4_nota_olc.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --kume dev --yari tek --n 0 --atla-duman --kaynaklar swiftf0 --nb-model /home/user/nota-uyumu/testdata-ozel/x4_nb_model_cift47_tur4_t\$t.json --cikti docs/olcumler/x4-a-nota-basi-tek-cift47-tur4-t\$t.json || exit 1; done"
 ```
 
 Yalnız `onnxruntime`, `numpy`, `scipy` ister (sistem Python'unda var). `swift-f0` paketi yoksa depodaki aynı model
