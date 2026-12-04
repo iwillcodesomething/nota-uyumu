@@ -5,6 +5,7 @@ import com.notauyumu.core.Score
 import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
+import com.notauyumu.core.siniflandirici.ve
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -99,8 +100,17 @@ object KulliyatVeri {
         else -> error("X2_KAPI bilinmiyor: $k (mn04 ya da boş)")
     }
 
-    /** [ses] ([sr] Hz) kaydı için kare kapısı; X2_KAPI yoksa null (eski davranış). */
+    /** EK3 X2 yöntem 5: X2_SICRAMA=1 ise kapıya [com.notauyumu.core.siniflandirici.SicramaFiltresi] eklenir (sonuç adı "-sicrama"). */
+    fun sicrama(): Boolean = System.getenv("X2_SICRAMA") == "1"
+
+    /** [ses] ([sr] Hz) kaydı için kare kapısı (yöntem 5 açıksa sıçrama filtresiyle birlikte); ikisi de yoksa null. */
     fun kapi(ses: FloatArray, sr: Int): com.notauyumu.core.KareKapisi? {
+        val k = kapi0(ses, sr)
+        if (!sicrama()) return k
+        return k.ve(com.notauyumu.core.siniflandirici.SicramaFiltresi.olustur(com.notauyumu.core.SwiftF0.detect(ses, sr)))
+    }
+
+    private fun kapi0(ses: FloatArray, sr: Int): com.notauyumu.core.KareKapisi? {
         if (kapiAdi() == null) return null
         val kural = kapiKurali() ?: return SiniflandiriciKapi.olustur(ses, sr)
         val p = SiniflandiriciKapi.siniflandirici.pencerePuanlari(ses, sr, SiniflandiriciKapi.lojistik)
@@ -127,11 +137,12 @@ object KulliyatVeri {
             (System.getenv("KULLIYAT_YARI")?.takeIf { it == "tek" || it == "cift" }?.let { "-yari$it" } ?: "") +
             (System.getenv("X2_SESLI_ESIK")?.takeIf { it.isNotEmpty() }?.let { "-sesli$it" } ?: "") +
             // EK3 X2 yöntem 4: ağırlık dosyası adda yok; aynı ayarlı iki ağırlığın sonucu birbirini ezmesin (X2_ETIKET=y4 → "-y4")
-            (System.getenv("X2_ETIKET")?.takeIf { it.matches(Regex("[A-Za-z0-9_.]+")) }?.let { "-$it" } ?: "")
+            (System.getenv("X2_ETIKET")?.takeIf { it.matches(Regex("[A-Za-z0-9_.]+")) }?.let { "-$it" } ?: "") +
+            (if (sicrama()) "-sicrama" else "")
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
             ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) +
             ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi")) +
-            ("sesli_esik" to com.notauyumu.core.SwiftF0.SESLI_ESIK) + ("etiket" to System.getenv("X2_ETIKET"))))
+            ("sesli_esik" to com.notauyumu.core.SwiftF0.SESLI_ESIK) + ("etiket" to System.getenv("X2_ETIKET")) + ("sicrama" to sicrama())))
     }
 
     /** K-043: külliyat ölçümünün iş parçacığı sayısı (KULLIYAT_IS; varsayılan çekirdek sayısı). */

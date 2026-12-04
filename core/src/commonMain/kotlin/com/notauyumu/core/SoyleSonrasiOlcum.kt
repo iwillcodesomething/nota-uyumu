@@ -5,6 +5,8 @@ import com.notauyumu.core.siniflandirici.KapiKurali
 import com.notauyumu.core.siniflandirici.LojistikKapi
 import com.notauyumu.core.siniflandirici.PencerePuanlari
 import com.notauyumu.core.siniflandirici.SesTuruSiniflandirici
+import com.notauyumu.core.siniflandirici.SicramaFiltresi
+import com.notauyumu.core.siniflandirici.ve
 
 /**
  * EK3 X2 (K-045): Söyle sonrası ölçümün ayarları. Ürün değeri [X2Ayar.URUN]; testler başka değerle kurar.
@@ -16,12 +18,14 @@ data class X2Ayarlari(
     val kapiKurali: KapiKurali,
     val kapiEsik: Double,
     val lojistik: LojistikKapi? = null,
+    /** EK3 X2 yöntem 5 (ölçüm; varsayılan kapalı): kısa ani perde sıçraması bölütleri değerlendirilemedi ([SicramaFiltresi]). */
+    val sicramaFiltresi: Boolean = false,
 ) {
     /**
      * Kaydedilen sesten yeniden ölçmek gerekir mi? Varsayılan ayarda (YIN, kapı kapalı) gerekmez: canlı ölçümler aynen
      * kullanılır, davranış X2 öncesiyle aynıdır.
      */
-    val yenidenOlcer: Boolean get() = kapiAcik || perdeKaynagi != PerdeKaynagi.YIN
+    val yenidenOlcer: Boolean get() = kapiAcik || sicramaFiltresi || perdeKaynagi != PerdeKaynagi.YIN
 }
 
 /**
@@ -34,8 +38,9 @@ object X2Ayar {
     const val KAPI_ACIK: Boolean = false
     val KAPI_KURALI: KapiKurali = KapiKurali.DIZI
     const val KAPI_ESIK: Double = 4.009
+    const val SICRAMA_FILTRESI: Boolean = false
 
-    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK)
+    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK, sicramaFiltresi = SICRAMA_FILTRESI)
 }
 
 /**
@@ -87,12 +92,12 @@ object SoyleSonrasiOlcum {
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
-        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek) SwiftF0.detect(ses, sr) else null
+        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek || ayar.sicramaFiltresi) SwiftF0.detect(ses, sr) else null
         val kapi = when {
             !kapiGerek -> null
             puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw)
             else -> kapi(ses, sr, siniflandirici, ayar, sw)
-        }
+        }.ve(if (ayar.sicramaFiltresi && sw != null) SicramaFiltresi.olustur(sw) else null)
         return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani, sw).olc(ses, iz)
     }
 
