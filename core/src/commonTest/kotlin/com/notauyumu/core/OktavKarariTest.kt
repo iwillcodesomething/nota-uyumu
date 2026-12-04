@@ -48,6 +48,62 @@ class OktavKarariTest {
         assertEquals(0, cagri)
     }
 
+    // Görev 7 A2 tur 2: kör oktav kararı. Bas Si♭2 (46) bir oktav yukarıda (58) söylenmiş; ölçer karelerin %60'ını alt
+    // harmonikte (hedef perdede), %40'ını gerçek perdede ölçmüş (Kızılcık Bas ölçü 17'deki kaçan oktav hatası gibi).
+    private val bas = Note(46, 1.0, 1.0, 1, chordGroup = 0)
+    private val basParti = VoiceLine("b", "Bas", "Bas", listOf(bas))
+    private val bolunmus = (0 until 100).map { i -> PitchSample(1.0 + i * 0.01, if (i % 5 < 3) 46.2 else 58.1) }
+    private fun pencere(d: List<PitchSample>) = d.filter { it.timeSec >= 1.12 && it.timeSec < 1.96 }
+
+    @Test fun korOktavKapaliykenEskiDavranis() {
+        val k = OktavKarari(basParti, emptyList(), kanit(58))
+        assertEquals(bolunmus, k.duzelt(bolunmus))
+        assertEquals(0, k.korBakilan)
+    }
+
+    @Test fun korOktavBolunmusOlcumuBasicPitchinOktavinaTasir() {
+        val k = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true)
+        val d = k.duzelt(bolunmus)
+        assertEquals(1, k.korDuzeltilen)
+        assertTrue(pencere(d).all { abs(it.midi!! - 58) < 0.5 }, "bütün kareler gerçek oktavda olmalı")
+        // Puanlama artık oktav hatası görür (önceden ortanca hedefteydi: doğru)
+        val once = Scorer.evaluate(basParti, emptyList(), bolunmus, ScoringSettings()).notes.single()
+        val sonra = Scorer.evaluate(basParti, emptyList(), d, ScoringSettings()).notes.single()
+        assertTrue(once.accuracy >= 0.5)
+        assertEquals(NedenKodu.HATA_OKTAV, sonra.neden)
+    }
+
+    @Test fun korOktavYaziliPerdeyeBakmaz() {
+        // Aynı ölçüm ve aynı Basic Pitch kanıtı; yazılı perde 46 ya da 58 olsun, kör adımın çıktısı aynı
+        val yazili58 = VoiceLine("b", "Bas", "Bas", listOf(bas.copy(midi = 58)))
+        val a = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true).korDuzelt(bolunmus)
+        val b = OktavKarari(yazili58, emptyList(), kanit(58), korOktav = true).korDuzelt(bolunmus)
+        assertEquals(a, b)
+    }
+
+    @Test fun basicPitchOrtancaKumesiniDogrularsaHicbirSeyDegismez() {
+        // Doğru söylenmiş nota: ölçerin oktav sıçramaları var ama Basic Pitch ortanca kümesini (46) görüyor
+        val k = OktavKarari(basParti, emptyList(), kanit(46), korOktav = true)
+        assertEquals(bolunmus, k.korDuzelt(bolunmus))
+        assertEquals(1, k.korBakilan)
+        assertEquals(0, k.korDuzeltilen)
+    }
+
+    @Test fun tekOktavdaOlcumdeYalnizKareSiniriSifirsaSorulur() {
+        // Ölçer bütün kareleri alt harmonikte (46) ölçmüş; bölünme yok. Varsayılan (en az 2 kare) Basic Pitch'e sormaz,
+        // korEnAzKare = 0 sorar ve gerçek oktava taşır.
+        val tek = (0 until 100).map { i -> PitchSample(1.0 + i * 0.01, 46.3) }
+        val varsayilan = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true)
+        assertEquals(tek, varsayilan.korDuzelt(tek))
+        assertEquals(0, varsayilan.korBakilan)
+        val her = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true, korEnAzKare = 0)
+        assertTrue(pencere(her.korDuzelt(tek)).all { abs(it.midi!! - 58.3) < 0.01 })
+        // Basic Pitch kararsızsa (iki perde de zayıf) değişmez
+        val zayif = OktavKarari(basParti, emptyList(), { t0, t1 -> kanit(58)(t0, t1).let { kk -> OktavKarari.NotaKaniti(kk.zaman, Array(kk.olasilik.size) { FloatArray(88) { 0.05f } }) } },
+            korOktav = true, korEnAzKare = 0)
+        assertEquals(tek, zayif.korDuzelt(tek))
+    }
+
     @Test fun zamanliSesYavasCalmadaEserZamaniniIzler() {
         val sr = 1000
         val zs = ZamanliSes(sr)

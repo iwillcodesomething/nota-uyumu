@@ -94,6 +94,8 @@ object SoyleSonrasiOlcum {
         puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null,
         /** X5.2 yöntemleri ([X5Ayar.URUN]); burada (a) SwiftF0 16 ms ızgarası + nota başı bükümü ([X5Sinir]) ve (f) ifade düzeyinde kapı. */
         x5: X5Yontem = X5Ayar.URUN,
+        /** K-065 bas aralığı çapraz doğrulaması ([HedefliOlcer.basCaprazKare]; null: kapalı, ürün varsayılanı). */
+        basCapraz: Double? = null,
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
@@ -108,7 +110,8 @@ object SoyleSonrasiOlcum {
             val ez = X5Sinir.eserZamani(ses, sr, parti, sw, baslangicSn, eserZamani)
             return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, PerdeKaynagi.SWIFTF0, kapi, ez, sw, swiftIzgara = true).olc(ses, iz)
         }
-        return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani, sw).olc(ses, iz)
+        return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani,
+            sw ?: if (basCapraz != null) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz).olc(ses, iz)
     }
 
     /** [ZamanliSes] (canlı oturumun sesi, 16 bit, eser zamanı çapalı) için [olc]. */

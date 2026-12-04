@@ -43,6 +43,13 @@ class GercekPuanTest {
             X5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
             (if (X5.konturDogru != Scorer.KONTUR_DOGRU_CENT || X5.konturHata != Scorer.KONTUR_HATA_CENT) "-k${X5.konturDogru.toInt()}_${X5.konturHata.toInt()}" else ""))
 
+        /** Görev 7 A2 tur 2: oktav kararında kör adım ([OktavKarari.korOktav]); kapalıyken önbellek anahtarı ve sonuç aynı. */
+        val A2_KOR_OKTAV = System.getenv("A2_KOR_OKTAV") == "1"
+        val A2_KOR_KARE = System.getenv("A2_KOR_KARE")?.toIntOrNull() ?: OktavKarari.KOR_EN_AZ_KARE
+
+        /** K-065: bas aralığı çapraz doğrulaması (BAS_CAPRAZ=<cent>; boş: kapalı). */
+        val BAS_CAPRAZ = System.getenv("BAS_CAPRAZ")?.toDoubleOrNull()
+
         /** Eser → gözle doğrulanmış doğru nota dosyası (testdata-ozel/dogru/<ad>.txt). */
         val PDF_DOGRU = mapOf("k_z_lc_klar_oldu_mu_1" to "kizilciklar", "Bisiklet_SSATB" to "bisiklet", "jentends_le_moulin" to "jentends")
     }
@@ -87,19 +94,22 @@ class GercekPuanTest {
                 else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 // X5.1: X5_URUN=1 → Söyle sonrası ürün zinciri (SwiftF0 + X2 kapısı, X2Ayar.URUN); yoksa eski hedefli YIN
-                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5)
-                    else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6).olc(x)
+                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ)
+                    else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6, basCapraz = BAS_CAPRAZ).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
                 if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> OktavKarari(line, oburNotalar, kl::kanit,
                     esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3, sinirDenetimi = System.getenv("SINIR") != "0",
+                    // Görev 7 A2 tur 2: kör oktav kararı (A2_KOR_OKTAV=1; A2_KOR_KARE=0 her notada Basic Pitch'e sorar)
+                    korOktav = A2_KOR_OKTAV, korEnAzKare = A2_KOR_KARE,
                     sinirTani = if (System.getenv("OKTAV_TANI") == "1" && x === ses) { n, sp, h, k -> println("SINIRTANI t=%.2f ${Pitch.name(n.midi)} sapma=%+.0f hedef=%.2f komşu=%.2f".format(n.startSec, sp, h, k)) } else null,
                     tani = if (System.getenv("OKTAV_TANI") == "1") { n, o, h, k -> println("OKTAVTANI t=%.2f ${Pitch.name(n.midi)} o=$o hedef=%.2f oktav=%.2f".format(n.startSec, h, k)) } else null).let { ok ->
-                    ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen; bpSure += kl.sureNs }
+                    ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen; oktavSay[3] += ok.korBakilan; oktavSay[4] += ok.korDuzeltilen; bpSure += kl.sureNs }
                 } }
             } else null
             oktavSay.fill(0); bpSure = 0
             // Ölçer sürümü: hedefli + oktav kararı ayarları (değişince önbellek geçersiz)
-            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "")
+            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "") +
+                (if (A2_KOR_OKTAV) "|a2kor$A2_KOR_KARE" else "") + (BAS_CAPRAZ?.let { "|bc$it" } ?: "")
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             Scorer.platoNedenleri.fill(0)
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit)
@@ -323,7 +333,7 @@ class GercekPuanTest {
                 println("PUAN $ad G4 ölçer belirsizliği (±100 c kaydırma, ${belirsizlik.size} birim): std %.1f c, ortalama %+.1f c".format(sd, ort))
             println("PUAN $ad G7 hata eklenen ${hataEklenen[0]} birimin ${hataEklenen[1]} tanesi değerlendirilemedi (%%%.1f)".format(100.0 * hataEklenen[1] / maxOf(1, hataEklenen[0])))
             tumHataEklenen[0] += hataEklenen[0]; tumHataEklenen[1] += hataEklenen[1]
-            println("PUAN $ad G6 oktav kararı: şüpheli ${oktavSay[0]}, Basic Pitch'e bakılan ${oktavSay[1]}, düzeltilen ${oktavSay[2]} (tüm deneylerde toplam); Basic Pitch süresi %.1f sn".format(bpSure / 1e9))
+            println("PUAN $ad G6 oktav kararı: şüpheli ${oktavSay[0]}, Basic Pitch'e bakılan ${oktavSay[1]}, düzeltilen ${oktavSay[2]}" + (if (A2_KOR_OKTAV) "; A2 kör adım: bakılan ${oktavSay[3]}, taşınan ${oktavSay[4]}" else "") + " (tüm deneylerde toplam); Basic Pitch süresi %.1f sn".format(bpSure / 1e9))
                 tumBelirsizlik += belirsizlik
             }
             yakalama.forEach { (t, a) -> tumHatalar.getOrPut(t) { IntArray(4) }.let { b -> for (i in 0..3) b[i] += a[i] } }
@@ -358,7 +368,7 @@ class GercekPuanTest {
     private val bpModel by lazy {
         OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())
     }
-    private val oktavSay = IntArray(3) // şüpheli, Basic Pitch'e bakılan, düzeltilen
+    private val oktavSay = IntArray(5) // şüpheli, Basic Pitch'e bakılan, düzeltilen; A2 kör adım: bakılan, taşınan
     private var bpSure = 0L
 
     /**

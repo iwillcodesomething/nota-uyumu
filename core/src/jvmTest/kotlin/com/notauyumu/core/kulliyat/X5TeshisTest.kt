@@ -53,6 +53,8 @@ class X5TeshisTest {
     private val sr = BasicPitch.SAMPLE_RATE
     private val x5: X5Yontem = X5Yontem.ayristir(System.getenv("X5_YONTEM"), System.getenv("X5_KONTUR"))
     private val ayar = ScoringSettings(x5 = x5)
+    /** K-065: bas aralığı çapraz doğrulaması (BAS_CAPRAZ=<cent>; boş: kapalı); çıktı adı "-bc<cent>" eki alır. */
+    private val basCapraz = System.getenv("BAS_CAPRAZ")?.toDoubleOrNull()
 
     private class Sayac { var n = 0; var k = 0; fun ekle(b: Boolean) { n++; if (b) k++ }; fun oran(): Double? = if (n == 0) null else 100.0 * k / n }
 
@@ -233,7 +235,8 @@ class X5TeshisTest {
         sonuc["ornekler"] = ornekler
         sonuc["sure_sn"] = (System.nanoTime() - t0) / 1e9
         val ek = (yari?.let { "-$it" } ?: "") + (if (x5 == X5Yontem()) "" else "-x5" + x5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
-            (if (x5.konturDogru != Scorer.KONTUR_DOGRU_CENT || x5.konturHata != Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else ""))
+            (if (x5.konturDogru != Scorer.KONTUR_DOGRU_CENT || x5.konturHata != Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else "")) +
+            (basCapraz?.let { "-bc${it.toInt()}" } ?: "")
         val cikti = File(kok, "sonuc-$kume$ek.json")
         cikti.writeText(Json.write(temizle(sonuc)))
         if (dokum != null) File(System.getenv("X5_DOKUM")).writeText(dokum.joinToString("\n"))
@@ -409,12 +412,12 @@ class X5TeshisTest {
         val yol = ArrayList<HedefliYol>()
         return when (z) {
             "urun" -> {
-                val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN, x5 = x5) { _, y -> yol += y }
+                val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN, x5 = x5, basCapraz = basCapraz) { _, y -> yol += y }
                 val son = SoyleSonrasiOlcum.oktavla(once, line, emptyList(), kanitlayici(x)::kanit).kareler
                 Olcum(son, once, yol, null)
             }
             "yin" -> {
-                val once = HedefliOlcer(sr, line, emptyList(), calanHarmonik = SoyleSonrasiOlcum.CALAN_HARMONIK, kaynak = PerdeKaynagi.YIN).olc(x) { _, y -> yol += y }
+                val once = HedefliOlcer(sr, line, emptyList(), calanHarmonik = SoyleSonrasiOlcum.CALAN_HARMONIK, kaynak = PerdeKaynagi.YIN, basCapraz = basCapraz).olc(x) { _, y -> yol += y }
                 val son = SoyleSonrasiOlcum.oktavla(once, line, emptyList(), kanitlayici(x)::kanit).kareler
                 // Ham YIN (medyan süzgeçsiz; aynı pencere ve adım: kareler birebir hizalı)
                 val pt = PitchTracker(sr, suzgec = 1)

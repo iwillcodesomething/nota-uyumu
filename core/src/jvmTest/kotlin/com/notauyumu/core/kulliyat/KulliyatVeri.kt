@@ -86,6 +86,9 @@ object KulliyatVeri {
     }
 
     /** EK3 X2.3: PERDE_KAYNAGI=swiftf0 ise ölçer SwiftF0 ile çalışır ve sonuç adı "-swiftf0" ekiyle yazılır (önce/sonra). */
+    /** K-065: bas aralığı çapraz doğrulaması (BAS_CAPRAZ=<cent>; boş: kapalı); sonuç adı "-bc<cent>" eki alır. */
+    fun basCapraz(): Double? = System.getenv("BAS_CAPRAZ")?.toDoubleOrNull()
+
     fun perdeKaynagi(): com.notauyumu.core.PerdeKaynagi =
         if (System.getenv("PERDE_KAYNAGI") == "swiftf0") com.notauyumu.core.PerdeKaynagi.SWIFTF0 else com.notauyumu.core.PerdeKaynagi.YIN
 
@@ -129,7 +132,8 @@ object KulliyatVeri {
             // EK3 X2 yöntem 4: ağırlık dosyası adda yok; aynı ayarlı iki ağırlığın sonucu birbirini ezmesin (X2_ETIKET=y4 → "-y4")
             (System.getenv("X2_ETIKET")?.takeIf { it.matches(Regex("[A-Za-z0-9_.]+")) }?.let { "-$it" } ?: "") +
             (if (x5 == com.notauyumu.core.X5Yontem()) "" else "-x5" + x5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
-                (if (x5.konturDogru != com.notauyumu.core.Scorer.KONTUR_DOGRU_CENT || x5.konturHata != com.notauyumu.core.Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else ""))
+                (if (x5.konturDogru != com.notauyumu.core.Scorer.KONTUR_DOGRU_CENT || x5.konturHata != com.notauyumu.core.Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else "")) +
+            (basCapraz()?.let { "-bc${it.toInt()}" } ?: "")
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
             ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) +
             ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi")) +
@@ -148,7 +152,7 @@ object KulliyatVeri {
      */
     fun olcer(x: FloatArray, sr: Int, line: com.notauyumu.core.VoiceLine, obur: List<com.notauyumu.core.Note>): com.notauyumu.core.HedefliOlcer {
         val kapi = kapi(x, sr)
-        if (!x5.a) return com.notauyumu.core.HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = perdeKaynagi(), kapi = kapi)
+        if (!x5.a) return com.notauyumu.core.HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = perdeKaynagi(), kapi = kapi, basCapraz = basCapraz())
         val sw = com.notauyumu.core.SwiftF0.detect(x, sr)
         val ez = com.notauyumu.core.X5Sinir.eserZamani(x, sr, line, sw, 0.0, null)
         return com.notauyumu.core.HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = com.notauyumu.core.PerdeKaynagi.SWIFTF0, kapi = kapi,

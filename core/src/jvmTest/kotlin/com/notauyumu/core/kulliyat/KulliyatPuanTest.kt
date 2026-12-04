@@ -73,6 +73,7 @@ class KulliyatPuanTest {
                     // Temiz kayıt: hatasız notada kırmızı haksız cezadır
                     if (e["hata"] == null) {
                         s("${onek}degerlendirilemeyen").ekle(!t.evaluated); nP++
+                        if (onek.isEmpty()) s("parti:$tini:degerlendirilemeyen").ekle(!t.evaluated)
                         if (!t.evaluated) degP++
                         if (t.evaluated) {
                             s("${onek}haksiz_ceza").ekle(t.accuracy < 0.5)
@@ -91,6 +92,7 @@ class KulliyatPuanTest {
                         if (uyeler.any { etiketler.getOrNull(it)?.get("hata") != hata }) { s("${onek}birim_uyumsuz").ekle(true); continue }
                     }
                     s("${onek}degerlendirilemeyen_hatali").ekle(!h.evaluated)
+                    if (onek.isEmpty()) s("parti:$tini:degerlendirilemeyen_hatali").ekle(!h.evaluated)
                     if (!h.evaluated) continue
                     val tur = hata.substringBefore(':')
                     val kayma = (e["hata_cent"] as Number).toDouble()
@@ -107,6 +109,8 @@ class KulliyatPuanTest {
                         sonuc >= 80 -> s("${onek}hata_yakalama").ekle(kirmizi)
                         sonuc > 35 -> s("${onek}sinir_gosterim").ekle(h.accuracy < 0.999)
                     }
+                    // K-065: parti parti (bas aralığı yöntemi öbür partileri geriletmemeli); hata ≥ 80 c ve oktav birlikte
+                    if (onek.isEmpty() && (tur == "oktav" || (tur != "kisa_aralik" && sonuc >= 80))) s("parti:$tini:hata_yakalama").ekle(kirmizi)
                     if (tur != "oktav" && sonuc >= 80 && kisa) s("${onek}kisa_hata_yakalama").ekle(kirmizi)
                 }
                 satir["${onek}haksiz"] = if (nP - degP > 0) 100.0 * haksizP / (nP - degP) else null
