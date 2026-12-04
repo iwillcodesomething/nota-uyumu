@@ -604,4 +604,75 @@ class X5YontemTest {
             assertEquals(beklenen, kn.bp!!, 0.01, "BP $i"); assertTrue(kn.bpGuc > 0.7)
         }
     }
+
+    // ---------------------------------------------------------------- X5 aile 4 (s): tek spektral kestirim
+
+    /** Harmonikli ses (6 harmonik, 1/h genlik); [sapma] nota → cent. */
+    private fun harmonikSes(sr: Int, sapma: Map<Int, Double>, oktav: Int = 0): FloatArray {
+        val n = (notalar.last().endSec * sr).toInt()
+        var faz = 0.0
+        return FloatArray(n) { k ->
+            val t = k.toDouble() / sr; val i = notalar.indexOfLast { t >= it.startSec }
+            faz += 2 * PI * 440.0 * 2.0.pow((notalar[i].midi + oktav * 12 + (sapma[i] ?: 0.0) / 100 - 69) / 12.0) / sr
+            var v = 0.0; for (h in 1..6) v += sin(h * faz) / h
+            (0.2 * v).toFloat()
+        }
+    }
+
+    @Test fun sVarsayilanKapaliVeAyristirilir() {
+        assertFalse(X5Yontem().s); assertFalse(X5Ayar.URUN.s)
+        val y = X5Yontem.ayristir("a,f,s")
+        assertTrue(y.s && y.a && y.f && !y.q && !y.p && !y.r)
+        assertEquals("a,f,s", y.ad)
+        assertEquals(X5Spektral.VARSAYILAN, y.sAyar)
+    }
+
+    @Test fun sKestiricilerHedefsizPerdeyiBulur() {
+        // 130 ms'lik notaların kararlı kısmı; yazılı perde kestiriciye hiç verilmez
+        val sr = 22050
+        for (oktav in listOf(-1, 0)) {
+            val ses = harmonikSes(sr, mapOf(4 to 100.0), oktav)
+            for (k in X5Spektral.Kestirici.entries) for (i in 1..8) {
+                val n = notalar[i]
+                val m = X5Spektral.kestir(ses, sr, ((n.startSec + 0.25 * n.durationSec) * sr).toInt(), (n.endSec * sr).toInt(), k)!!
+                val beklenen = n.midi + oktav * 12 + (if (i == 4) 1.0 else 0.0)
+                assertEquals(beklenen, m, 0.15, "$k oktav=$oktav nota $i")
+            }
+        }
+        // sessiz parça: kestirim yok
+        assertEquals(null, X5Spektral.kestir(FloatArray(4000), sr, 0, 3000, X5Spektral.Kestirici.SHS))
+    }
+
+    @Test fun sYalnizHizliNotaninGuvenilirSesliKareleriniDegistirir() {
+        val sr = 22050
+        val ses = harmonikSes(sr, mapOf(3 to 200.0))
+        // ölçümler: hızlı 3. notada kare kare yanlış (−300 c); bazı kareler sessiz, güvenilmez ya da kapının kapattığı
+        val o = soyle { i, _ -> if (i == 3) -300.0 else 0.0 }.mapIndexed { k, p ->
+            val i = notalar.indexOfLast { p.timeSec >= it.startSec }
+            when {
+                i == 3 && k % 4 == 0 -> p.copy(midi = null)
+                i == 3 && k % 4 == 1 -> p.copy(guvenilir = false)
+                i == 3 && k % 4 == 2 -> PitchSample(p.timeSec, null, false, kapandi = true)
+                else -> p
+            }
+        }
+        val y = X5Spektral.uygula(o, ses, sr, notalar, { s -> s / sr })
+        var degisen = 0
+        for ((a, b) in o.zip(y)) {
+            val i = notalar.indexOfLast { a.timeSec >= it.startSec }
+            if (i == 3 && a.guvenilir && a.midi != null) { assertEquals(notalar[3].midi + 2.0, b.midi!!, 0.15); degisen++ }
+            else if (i == 3 || i == 0 || i == 9) assertEquals(a, b)  // sessiz/güvenilmez/kapandı ve yavaş notalar aynen
+        }
+        assertTrue(degisen >= 3)
+        // ses yoksa ölçümler aynen
+        assertEquals(o, X5Spektral.uygula(o, FloatArray(0), sr, notalar, { s -> s / sr }))
+    }
+
+    @Test fun sKisaPenceredeNotaDegismez() {
+        val sr = 22050
+        val kisa = listOf(Note(60, 0.0, 0.6, 1, chordGroup = 0), Note(64, 0.6, 0.035, 1, chordGroup = 1), Note(60, 0.635, 0.6, 1, chordGroup = 2))
+        val ses = FloatArray((1.3 * sr).toInt()) { (0.3 * sin(2 * PI * 300.0 * it / sr)).toFloat() }
+        val o = (0 until 120).map { PitchSample(it * 0.01, 61.0) }
+        assertEquals(o, X5Spektral.uygula(o, ses, sr, kisa, { s -> s / sr }))
+    }
 }

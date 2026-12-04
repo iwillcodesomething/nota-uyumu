@@ -117,10 +117,13 @@ object SoyleSonrasiOlcum {
         if (x5.a && sw != null) {
             // X5.2 (a): zaman yalnız sesten (nota başı) bükülür; perde SwiftF0 karelerinde, hedefe bakılmadan
             val ez = X5Sinir.eserZamani(ses, sr, parti, sw, baslangicSn, eserZamani)
-            return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, PerdeKaynagi.SWIFTF0, kapi, ez, sw, swiftIzgara = true).olc(ses, iz)
+            val o = HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, PerdeKaynagi.SWIFTF0, kapi, ez, sw, swiftIzgara = true).olc(ses, iz)
+            return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, ez, x5.sAyar) else o
         }
-        return HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani,
+        val o = HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani,
             sw ?: if (basCapraz != null) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz).olc(ses, iz)
+        // X5 aile 4 (s): hızlı notada tek spektral kestirim (hedefsiz; [X5Spektral])
+        return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, eserZamani ?: { s -> s / sr + baslangicSn }, x5.sAyar) else o
     }
 
     /** [ZamanliSes] (canlı oturumun sesi, 16 bit, eser zamanı çapalı) için [olc]. */
