@@ -15,7 +15,7 @@
   "X4": "sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma: çok partili gerekçeli ENGEL (K-057; 3 tur, dev tek yarı tur 1 %97,2, tur 3 %97,8, test %97,5; hedef %98), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı",
   "X5": "açık: X5.1 teşhis — sentetik dev 40: hızlı haksız %0,2, yakalama %15,0 ✗, değ. yok %14,0 ✗; gerçek 4 kayıt (#54): hızlı haksız %4,9 (Bas %10,4 ✗), değ. yok %8,3, yakalama %20,0 ✗, zincirleme yok ✓. Çelişki: sentetik ~25 kat iyimser; X5.2 her birleşimi gerçek kayıtta da ölçer",
   "A2": "v4.1 yeniden ölçüm: hata yakalama %98,72 ✗ (hedef %99), oktav %96,85 ✗ (4 kaçan, hepsi Kızılcık Bas); değ. yok %0,13; eski arka plan kuralıyla %98,95 / %97,52",
-  "A3": "v4.1 yeniden ölçüm (#50): tek parti %95 150,3 ms (GA 131–171, belirsiz), kaçırma %1,8 ✓; tutti %95 256 ms ✗, kaçırma %4,1 ✗; NMF=1 (#51) daha kötü (348 ms, %7,8)",
-  "A4": "hakem yeniden kuruldu: 22 sıçrama; Kızılcık Bas 17→18 müzikal (K-055) → 12 müzikal, 3 notada yok, 7 hizalama (beklenen; ölçüm #56) ✗",
-  "A5": "tempo-etiket yeniden kuruldu (bağımsız kanıt): Kızılcık Alto beklenen 154/150, Kızılcık Bas 155/150; Bisiklet Bas 76/99 → gerekçeli ENGEL (K-055: legato aynı perde tekrarı, test verisi sınırı). Ölçüm #56"
+  "A3": "kısmen (#56, tempo-etiket yeniden kuruldu): tek parti %95 149,5 ms ✓ [GA 131–170], kaçırma %1,81 ✓; tutti %95 255,8 ms ✗, kaçırma %4,09 ✗ (değ. yok: doğru başlangıç belirsiz %27–62). Tutti medyan 9,6 → 20,5 ms gerileme bayrağı: etiket kümesi değiştiği için karşılaştırma doğrulanmadı",
+  "A4": "✗ (#56): 22 sıçrama = 12 müzikal + 3 notada yok + 7 hizalama hatası (Bisiklet Bas 3, Kızılcık Bas 20→21, J'entends tutti 3); hedef 0",
+  "A5": "gerekçeli ENGEL (K-055) yalnız Bisiklet Bas 76/150; Kızılcık Alto 154 ✓, Kızılcık Bas 155 ✓, Soprano 229 ✓ (#56)"
 }
