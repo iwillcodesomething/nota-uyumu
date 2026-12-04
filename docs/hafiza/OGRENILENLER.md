@@ -38,3 +38,7 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (04.12.2026) Kuyruk çalıştırıcısı `--bekleme-yok` ile kuyruk boşalınca çıkar. Bir iş düşüp yerine yenisi eklenmeden
   önce kuyruk boş kalırsa çalıştırıcı kapanır ve sonradan eklenen işler boşta bekler (#46–#48, ~40 dk). İş ekledikten sonra
   `pgrep -af "olcum_kuyrugu.py calistir"` ile çalıştırıcıyı denetle, yoksa yeniden başlat.
+- (04.12.2026) Web testlerinin sahte mikrofonu yalın sinüs çalıyordu; X2 kapısı (mn04) bunu insan sesi saymıyor ve
+  %21–84 kapatıyor → puan yok, eser ekranına dönüş (CI 326, 33 kırmızı + 7 oynak). Sınama sesi kapıyla uyumlu olmalı:
+  `sahteMikrofon` artık sentetik ünlü (20 harmonik, biçimleyici zarfı) çalıyor; `'konusma'` ve `'sinus'` seçenekleri var.
+  Elle koşturulan `web/tests/ekranlar.mjs` ve `erisilebilirlik.mjs` hâlâ sinüs kullanıyor (CI dışı; güncellenecek).
