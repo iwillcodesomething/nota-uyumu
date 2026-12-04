@@ -15,6 +15,9 @@ import java.nio.ByteOrder
  * Sonuçlar <kök>/sonuc/<küme>/<ölçüt>.json dosyalarına yazılır; scripts/kulliyat_olc.py toplar.
  */
 object KulliyatVeri {
+    // EK3 X2 yöntem 3: SwiftF0 sesli eşiği yalnız ölçümde değiştirilir (X2_SESLI_ESIK); sonuç adı "-sesli<e>" eki alır
+    init { System.getenv("X2_SESLI_ESIK")?.toDoubleOrNull()?.let { com.notauyumu.core.SwiftF0.SESLI_ESIK = it } }
+
     fun kok(): File? = (System.getenv("KULLIYAT_DIZIN")?.let(::File)
         ?: listOf(File("../testdata-ozel/kulliyat"), File("testdata-ozel/kulliyat")).firstOrNull { it.isDirectory })?.takeIf { it.isDirectory }
 
@@ -121,10 +124,12 @@ object KulliyatVeri {
         val ek = (if (perdeKaynagi() == com.notauyumu.core.PerdeKaynagi.SWIFTF0) "-swiftf0" else "") + (if (kapiAdi() != null) "-kapi" else "") +
             (if (kapiAdi() != null && System.getenv("X2_KAPI_AGIRLIK") != null) "-yariegitim" else "") +
             (if (kapiAdi() != null) System.getenv("X2_KAPI_KURAL")?.takeIf { it.isNotEmpty() }?.let { "-$it" } ?: "" else "") +
-            (System.getenv("KULLIYAT_YARI")?.takeIf { it == "tek" || it == "cift" }?.let { "-yari$it" } ?: "")
+            (System.getenv("KULLIYAT_YARI")?.takeIf { it == "tek" || it == "cift" }?.let { "-yari$it" } ?: "") +
+            (System.getenv("X2_SESLI_ESIK")?.takeIf { it.isNotEmpty() }?.let { "-sesli$it" } ?: "")
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
             ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) +
-            ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi"))))
+            ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi")) +
+            ("sesli_esik" to com.notauyumu.core.SwiftF0.SESLI_ESIK)))
     }
 
     /** K-043: külliyat ölçümünün iş parçacığı sayısı (KULLIYAT_IS; varsayılan çekirdek sayısı). */

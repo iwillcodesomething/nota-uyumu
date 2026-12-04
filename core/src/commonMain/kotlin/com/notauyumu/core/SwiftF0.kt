@@ -53,7 +53,11 @@ object SwiftF0 {
     const val KARE_SN = HOP.toDouble() / ORNEKLEME
     const val FMIN = 46.875
     const val FMAX = 2093.75
-    const val SESLI_ESIK = 0.5
+    /**
+     * Sesli sayılma güveni. Ürün değeri 0,5 (SwiftF0'ın kendi önerisi). EK3 X2 yöntem 3 ölçümü için yalnız külliyat
+     * testleri değiştirir (X2_SESLI_ESIK); ürün kodu değiştirmez.
+     */
+    var SESLI_ESIK = 0.5
     /** Akışta bir kare, ardından bu kadar kare gelince kesinleşir. */
     const val ILERI_BAKIS_KARE = 10
     /** Toplu sonucu yeniden üretmek için gereken sol bağlam (kare). */

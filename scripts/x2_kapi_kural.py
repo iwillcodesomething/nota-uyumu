@@ -82,7 +82,7 @@ def main():
             s_w = L.astype(np.float64) @ w + b
             p, c = swift(sw, yol, ob, ad + '__' + sen)
             t = np.arange(len(c)) * 256 / 16000
-            m = np.where(c >= 0.5, 69 + 12 * np.log2(np.maximum(p, 1e-6) / 440), np.nan)
+            m = np.where(c >= float(os.environ.get('SESLI', '0.5')), 69 + 12 * np.log2(np.maximum(p, 1e-6) / 440), np.nan)
             ses = ~np.isnan(m)
             kp = kare_puanlari(s_w, bas, t, m, c, guven_pay)
             if sen in KORIST:
