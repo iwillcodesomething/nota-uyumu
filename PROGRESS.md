@@ -94,6 +94,9 @@ Sesli eşik ve kapı eşiği yalnız çift yarıda, "korist %99 kalır" kuralıy
 Sonuç: M-X2.1, M-X2.4, A2 ve temiz haksız ceza tuttu; korist kalan konuşma %89,60 → %92,68 ✓ ve değerlendirilemeyen nota
 %6,32'ye indi (TV), ama **M-X2.9 TV %89,91 (hedef ≥ %90) ve M-X2.3 %5,88 (hedef ≤ %1) tutmadı.** Üç yöntem de tutmadığı
 için X2 gerekçeli ENGEL (aşağıda); varsayılan YIN, kapı kapalı kalır. #31/#32 (eşik 0,2) yalnız bilgi.
+**Bilgi (#31/#32, eşik 0,2 + kapı 3,676; karar değil, `docs/olcumler/g7-x2-yontem3-sesli02-bilgi.json`):** korist kalan
+konuşma %93,32, TV %91,82 (değ. yok nota %6,26), yabancı kare %0,00; ama M-X2.3 %6,86 (değ. yok %7,84). Kalan tek engel
+bağırma + korist üst üste binmesi.
 
 ## EK3 X3 (c) kayıttan alt parti (dev, 12 parça × 4 parti, 96 kayıt; kuyruk #21 → #23)
 
@@ -109,6 +112,19 @@ Kaynak: `docs/olcumler/g7-x3c-dev.json`. Eşik 3+3 parçalık ayrı altkümede s
 
 Kazanç fazla (sahte) notaların atılmasından; doğru nota sayısı aynı (1398). Hedef tutmadı (%94,5). Eşlenemeyen kayıt 0/96;
 öneride yanlış 0.
+
+**Tur 2 (20e2069, kuyruk #33; kaynak `docs/olcumler/g7-x3c-dev-tur2.json`):** porte atlama penceresi 4 → 8 + Bas alt harmonik.
+
+| X3 (c) tur 2 ölçümü | Hedef | 8443b15 (#23) | 20e2069 (#33) | Çıkarılamayan önce / sonra |
+|---|---|---|---|---|
+| X3 (c) doğruluk, toplam | ≥ %95 | %94,5 (1398/1479) | %96,5 (1416/1468) | %2,9 / %2,8 |
+| X3 (c) Soprano | ≥ %95 | %93,8 | %97,2 | %1,1 / %1,1 |
+| X3 (c) Alto | ≥ %95 | %96,3 | %96,3 | %3,2 / %3,2 |
+| X3 (c) Tenor | ≥ %95 | %94,3 | %97,0 | %2,4 / %1,9 |
+| X3 (c) Bas | ≥ %95 | %93,7 | %95,6 | %4,4 / %4,5 |
+
+Dev'de hedef tuttu (her parti ≥ %95); çıkarılamayan oran artmadı. Tur 2 seçiminde 12 parçanın 6'sı kullanıldı; test kümesi
+(10 parça × 4 parti) bir kez kuyrukta.
 
 ## EK3 X4 (A) nota çıkarma (dev tek yarı, duman dışı 42 parça; kuyruk #22)
 
@@ -352,12 +368,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 02:40._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 02:51._
 
-Bekleyen 3, çalışan 1.
+Bekleyen 2, çalışan 1.
 
-- #22 X4 (A) nota başı önce/sonra, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (1caf895) (faktoriyel, ekleyen nota-uyumu): bitti, 7.3 dk; bütçe 40.0 dk
-- #23 X3(c) sonra dev: KulliyatX3cTest, kısa sahte nota eşiği (8443b15) (diger, ekleyen nota-uyumu): bitti, 29.2 sn
 - #24 X4 (B) parti ayırma SDR, dev tek yarı 46 parça, eşit ve özgün koşul (87a47a3) (faktoriyel, ekleyen nota-uyumu): bitti, 11.9 dk; bütçe 90.0 dk
 - #25 EK3 X2 yöntem 2 önce: KulliyatX2Test YIN kapısız, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): bitti, 4.9 dk
 - #26 EK3 X2 yöntem 2 sonra: KulliyatX2Test YIN + mn04 kapı dizi 4,009, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 17197), iş yarım kaldı; yeniden eklenmeli
@@ -366,14 +380,15 @@ Bekleyen 3, çalışan 1.
 - #29 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 40.4 dk
 - #30 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.3 + mn04 kapı dizi 3.795 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 19.8 dk
 - #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 44.8 dk
-- #32 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
-- #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bekliyor
-- #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 75.0 dk
+- #32 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 11.1 dk
+- #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bitti, 30.2 sn
+- #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 75.0 dk
 - #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 40.0 dk
+- #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): bekliyor
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #31 EK3 X2 yöntem 3: KulliyatX2Test SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865), 44.8 dk
+- diger: #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069), 30.2 sn
 - faktoriyel: #28 X4 (A) nota başı 2. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (114161e), 7.0 dk (bütçe 40.0 dk)
 
 Bütçe aşımları:
