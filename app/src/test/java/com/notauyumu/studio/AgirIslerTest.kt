@@ -390,7 +390,13 @@ class AgirIslerTest {
         return SoyleTuru.hazirlaParcali(app, k, o, line.notes, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line), obur)
     }
 
+    /** X2 öncesi davranış (YIN, kapı kapalı): yeniden ölçüm adımı yok. Ürün varsayılanı K-047 ile yöntem 4'e geçti. */
+    private val x2Kapali = com.notauyumu.core.X2Ayarlari(com.notauyumu.core.PerdeKaynagi.YIN, false,
+        com.notauyumu.core.X2Ayar.KAPI_KURALI, com.notauyumu.core.X2Ayar.KAPI_ESIK)
+
     @Test fun soyleAnaliziOlcumdenSonraKesilinceSonucAyni() {
+        // K-044 ölçüm adımı kontrol noktası; X2 adımı ayrı testte (aşağıda)
+        IsKancalari.x2Ayar = x2Kapali
         val kesik = soyleIsi(Library.DEMO_ID)
         val tam = soyleIsi(Library.DEMO_ID)
         kesAdimdan(kesik, "olcum")
@@ -405,13 +411,25 @@ class AgirIslerTest {
         assertTrue(kareler.count { it.midi != null } > 50)
     }
 
-    @Test fun soyleVarsayilanAyardaX2AdimiYok() {
-        // EK3 X2: ürün ayarı yeniden ölçüm istemiyorsa (YIN, kapı kapalı) iş X2 öncesiyle aynı adımları koşar
-        if (com.notauyumu.core.X2Ayar.URUN.yenidenOlcer) return
+    @Test fun soyleYenidenOlcumIstemeyenAyardaX2AdimiYok() {
+        // EK3 X2: ayar yeniden ölçüm istemiyorsa (YIN, kapı kapalı) iş X2 öncesiyle aynı adımları koşar
+        IsKancalari.x2Ayar = x2Kapali
         val id = soyleIsi(Library.DEMO_ID)
         AgirIsler.calistir(app, id)
         assertEquals(listOf("1 olcum", "1 oktav"), adimlar(id))
         assertFalse(File(AgirIsler.klasor(app, id), "kareler-x2.bin").exists())
+    }
+
+    @Test fun soyleUrunAyarindaX2AdimiSwiftF0VeKapiylaKosar() {
+        // K-047 yöntem 4: ürün varsayılanı SwiftF0 + kapı (DIZI); X2 adımı koşar, kaynak SWIFTF0
+        assertTrue(com.notauyumu.core.X2Ayar.URUN.yenidenOlcer)
+        val id = soyleIsi(Library.DEMO_ID)
+        val son = AgirIsler.calistir(app, id)
+        assertTrue("iş tamamlanmalı: $son", son is AgirIsler.Son.Tamam)
+        assertEquals(listOf("1 olcum", "1 x2", "1 oktav"), adimlar(id))
+        val ozet = JSONObject(File(AgirIsler.klasor(app, id), "x2.json").readText()).getString("ozet")
+        println("NU_TEST X2 soyle_urun $ozet")
+        assertTrue(ozet, ozet.contains("x2_kaynak=SWIFTF0") && ozet.contains("x2_kapi=dizi"))
     }
 
     @Test fun soyleX2AdimiKayittanOlcerKesilinceSonucAyni() {

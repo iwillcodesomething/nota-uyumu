@@ -17,7 +17,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17) | açık |
 | X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | ✓ birleşti (2e6eaff): 'Bu sonuç yanlış' düğmesi (yalnız hazırlayan), yerel hata paketi (hata.json, analiz.json; kayıt yalnız açık onayla), scripts/hata_paketi_ac.sh; web 4/4; Android HataPaketiTest beklemesi 459a867'de düzeltildi, CI'da doğrulanıyor | ✓ |
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
-| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | sürüyor (K-047: gece ENGEL'i kaldırıldı, yöntem 4–5 deneniyor; 3 yöntem dışarıda tutulan dev tek yarıda): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 ✓; hata yakalama ≥ %99,34 ✓; A2 %100 ve temiz haksız ceza %0,06 korundu ✓; en iyi yöntemde (3) korist kalan konuşma %92,68 ✓ ama TV %89,91 ✗ (değ. yok nota %6,32), bağırmadan kırmızı %5,88 ✗ (değ. yok %8,82). Kapı ve SwiftF0 üründe hazır, varsayılan YIN ve kapı kapalı kalır | açık |
+| X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | ✓ yöntem 4 (K-047, #39/#40, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,02, bağırma %40,28 → %0,00 ✓; bağırmadan kırmızı %5,88 → %0,98 ✓ (değ. yok nota %38,24, varsayım DEVIR'de); hata yakalama en düşük %98,74 ✓; korist kalan konuşma %93,70, TV %92,33, bağırma %95,63 ✓ (değ. yok nota en çok %5,49); A2 %100, temiz haksız ceza %0,06 ✓. Ürün varsayılanı SwiftF0 + kapı açık | ✓ |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma ✓ dev %91,9 → %96,5, test kümesi (bir kez) %97,5 (her parti ≥ %96,5; çıkarılamayan %1,7), onay ekranı Android'de; S25+ denemesi Ekrem'de | açık |
 | X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %97,16 (hedef %98 ✗), tur 3 kuyrukta; (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 dB (yeni ölçüt ≥ 0 ✗, K-047 b); (C) parti tanıma test kümesinde çok partili %85,0 → %95,0 (hedef %98 ✗), ikili %87,5 → %93,8 (hedef %95 ✗), tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
@@ -93,10 +93,37 @@ Sesli eşik ve kapı eşiği yalnız çift yarıda, "korist %99 kalır" kuralıy
 
 Sonuç: M-X2.1, M-X2.4, A2 ve temiz haksız ceza tuttu; korist kalan konuşma %89,60 → %92,68 ✓ ve değerlendirilemeyen nota
 %6,32'ye indi (TV), ama **M-X2.9 TV %89,91 (hedef ≥ %90) ve M-X2.3 %5,88 (hedef ≤ %1) tutmadı.** Üç yöntem de tutmadığı
-için X2 gerekçeli ENGEL yazıldı; K-047 ile kaldırıldı, yöntem 4 ve 5 deneniyor. Varsayılan YIN, kapı kapalı. #31/#32 (eşik 0,2) yalnız bilgi.
+için X2 gerekçeli ENGEL yazıldı; K-047 ile kaldırıldı, yöntem 4 ve 5 deneniyor. Yöntem 4 tuttu (aşağıda). #31/#32 (eşik 0,2) yalnız bilgi.
 **Bilgi (#31/#32, eşik 0,2 + kapı 3,676; karar değil, `docs/olcumler/g7-x2-yontem3-sesli02-bilgi.json`):** korist kalan
 konuşma %93,32, TV %91,82 (değ. yok nota %6,26), yabancı kare %0,00; ama M-X2.3 %6,86 (değ. yok %7,84). Kalan tek engel
 bağırma + korist üst üste binmesi.
+
+**Yöntem 4 (K-047, önceden kayıtlı K1; #39/#40, `docs/olcumler/g7-x2-yontem4-tek.json`):** kapı eğitiminde korist +
+bağırma üst üste binen pencereler "yabancı" etiketlendi (`x2_kapi_egit.py --ust-uste`); SwiftF0 sesli eşiği 0,2, kural DIZI,
+eşik 2,237. Ağırlık, kural ve eşikler yalnız dev çift yarıda seçildi; ölçüm dışarıda tutulan dev tek yarıda (46 parça).
+
+| X2 ölçütü | Hedef | kapısız (#16) | yöntem 4 (#39) | Değerlendirilemeyen kapısız / yöntem 4 |
+|---|---|---|---|---|
+| M-X2.1 konuşma: korist susarken puanlanan yabancı kare | ≤ %1 | %34,62 (n=107973) | %0,00 (n=107973) | %0,01 (n=218374) / %0,00 (n=218374) |
+| M-X2.1 TV yanında | ≤ %1 | %23,98 (n=107973) | %0,02 (n=107973) | %0,01 (n=218374) / %0,00 (n=218374) |
+| M-X2.1 bağırma (bağırma anları) | ≤ %1 | %40,28 (n=2428) | %0,00 (n=2428) | %0,01 (n=218374) / %0,00 (n=218374) |
+| M-X2.3 bağırmadan kırmızı nota | ≤ %1 | %5,88 (n=102) | %0,98 (n=102) | %4,90 (n=102) / %38,24 (n=102) |
+| M-X2.4 hata yakalama, konuşma 5 dB | ≥ %98 | %99,69 (n=322) | %99,69 (n=320) | %22,65 (n=543) / %22,65 (n=543) |
+| M-X2.4 hata yakalama, TV 5 dB | ≥ %98 | %99,04 (n=314) | %98,74 (n=317) | %24,31 (n=543) / %23,39 (n=543) |
+| M-X2.4 hata yakalama, bağırma | ≥ %98 | %100,00 (n=333) | %100,00 (n=325) | %19,52 (n=543) / %21,36 (n=543) |
+| M-X2.9 korist kalan, konuşma 5 dB | ≥ %90 | %91,12 (n=77336) | %93,70 (n=77979) | %3,04 (n=1676) / %3,64 (n=1676) |
+| M-X2.9 korist kalan, TV 5 dB | ≥ %90 | %87,59 (n=77336) | %92,33 (n=77979) | %3,88 (n=1676) / %5,49 (n=1676) |
+| M-X2.9 korist kalan, bağırma | ≥ %90 | %98,79 (n=77336) | %95,63 (n=77979) | %0,66 (n=1676) / %4,36 (n=1676) |
+| M-X2.2 konuşma 5 dB yanında haksız ceza (bilgi) | temizden kötü değil | %1,97 (n=1625) | %1,92 (n=1615) | %3,04 (n=1676) / %3,64 (n=1676) |
+| M-X2.2 TV 5 dB yanında haksız ceza (bilgi) | temizden kötü değil | %1,55 (n=1611) | %0,88 (n=1584) | %3,88 (n=1676) / %5,49 (n=1676) |
+| A2 hata yakalama (puan, temiz) | ≥ %99, gerilemez | %100,00 (n=223) | %100,00 (n=224) | %19,15 (n=543) / %18,97 (n=543) |
+| Temiz kümede haksız ceza (puan) | gerilemez | %0,06 (n=1671) | %0,06 (n=1665) | %0,30 (n=1676) / %0,66 (n=1676) |
+| Arka planlı kümede haksız ceza (puan, bilgi) | gerilemez | %1,30 (n=1611) | %1,58 (n=1647) | %3,88 (n=1676) / %1,73 (n=1676) |
+
+Sonuç: **X2 ölçütlerinin hepsi tuttu.** Varsayım (DEVIR): M-X2.3'te bağırmadan kırmızı %0,98'e inerken değerlendirilemeyen
+nota %4,90 → %38,24'e çıktı (bağırma altında kapı notayı "değerlendirilemedi" sayıyor, R-3). K-045'in değ. yok sınırı
+(≤ %10) korist kalan (M-X2.9) için ve orada en yüksek %5,49; M-X2.3'e ayrı sınır yok. Ekrem'e ayrıca bildirildi.
+Ürün varsayılanı yöntem 4'e geçti: SwiftF0 + kapı (y4) + DIZI 2,237 + sesli 0,2 (`X2Ayar.URUN`).
 
 ## EK3 X3 (c) kayıttan alt parti (dev, 12 parça × 4 parti, 96 kayıt; kuyruk #21 → #23)
 

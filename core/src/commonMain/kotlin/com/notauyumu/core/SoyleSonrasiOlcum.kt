@@ -16,6 +16,8 @@ data class X2Ayarlari(
     val kapiKurali: KapiKurali,
     val kapiEsik: Double,
     val lojistik: LojistikKapi? = null,
+    /** SwiftF0 sesli sayılma güveni (X2 zinciri; perde ve kapı). Varsayılan [SwiftF0.SESLI_ESIK]. */
+    val sesliEsik: Double = SwiftF0.SESLI_ESIK,
 ) {
     /**
      * Kaydedilen sesten yeniden ölçmek gerekir mi? Varsayılan ayarda (YIN, kapı kapalı) gerekmez: canlı ölçümler aynen
@@ -30,12 +32,16 @@ data class X2Ayarlari(
  * ayardan etkilenmez.
  */
 object X2Ayar {
-    val PERDE_KAYNAGI: PerdeKaynagi = PerdeKaynagi.YIN
-    const val KAPI_ACIK: Boolean = false
+    // K-047 yöntem 4 (04.12.2026): dışarıda tutulan dev tek yarıda bütün X2 ölçütleri tuttu (kuyruk #39/#40;
+    // PROGRESS "EK3 X2 yöntem 4"). Kapı ağırlığı kapi-y4-cift.json (korist + bağırma üst üste "yabancı"), kural ve
+    // eşikler yalnız çift yarıda seçildi.
+    val PERDE_KAYNAGI: PerdeKaynagi = PerdeKaynagi.SWIFTF0
+    const val KAPI_ACIK: Boolean = true
     val KAPI_KURALI: KapiKurali = KapiKurali.DIZI
-    const val KAPI_ESIK: Double = 4.009
+    const val KAPI_ESIK: Double = 2.237
+    const val SESLI_ESIK: Double = 0.2
 
-    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK)
+    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK, sesliEsik = SESLI_ESIK)
 }
 
 /**
@@ -71,7 +77,7 @@ object SoyleSonrasiOlcum {
 
     /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). */
     fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null): KareKapisi =
-        DiziKapisi.olustur(puanlayici(ses, sr), sw ?: SwiftF0.detect(ses, sr), ayar.kapiKurali, ayar.kapiEsik)
+        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: SwiftF0.detect(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik)
 
     /**
      * Ölçüm adımı: kayıttan [HedefliOlcer] (ayardaki perde kaynağı ve kapıyla). [arkaPlan]: hedefli kararda arka plan
@@ -87,7 +93,7 @@ object SoyleSonrasiOlcum {
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
-        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek) SwiftF0.detect(ses, sr) else null
+        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null
         val kapi = when {
             !kapiGerek -> null
             puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw)

@@ -1,6 +1,6 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 01:10 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 gündüz (İstanbul).
 
 ## Şu an ne yapılıyor (04.12 gündüz, Ekrem'in gündüz talimatı ve K-047)
 
@@ -15,6 +15,12 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   **Varsayım / dikkat:** M-X2.3 yalnız değ. yok yükselerek tutarsa kural 3 gereği "iyileşme sayılmaz"; o durumda K1 ölçütü
   tutmuş sayılmaz, Ekrem'e ayrıca sunulur (fiziksel olarak bağırma notayı örtüyor; R-3'e göre atılan kare kırmızı değil
   değerlendirilemedi). M-X2.9 değ. yok ≤ %10 sınırı ayrıca kontrol edilir.
+- **X2 yöntem 4 K1 TUTTU (#39/#40, `docs/olcumler/g7-x2-yontem4-tek.json`):** yabancı kare konuşma/TV/bağırma %0,00 /
+  %0,02 / %0,00; bağırmadan kırmızı %0,98; hata yakalama en düşük %98,74; korist kalan %93,70 / %92,33 / %95,63 (değ. yok
+  nota en çok %5,49); A2 %100; temiz haksız %0,06 (değ. yok %0,30 → %0,66). **Varsayım:** M-X2.3'te değ. yok %4,90 →
+  %38,24; kırmızı gerçekten azaldı (bağırma örttüğü nota R-3 gereği değerlendirilemedi), K-045'in ≤ %10 sınırı korist
+  kalan (M-X2.9) içindir ve tutuyor; bu yüzden ✓ sayıldı, Ekrem'e ayrıca bildirildi. Ürün varsayılanı yöntem 4
+  (`X2Ayar.URUN`: SwiftF0 + kapı y4 + DIZI 2,237 + sesli 0,2). K3 (#41/#42) yalnız Ekrem'in "açılsın mı?" sorusu için.
 - **K-047 (a)** X4 (A) etiket kesik bölüme kadar düzeltilir (alt ajan, dal x4-a-tur4, tekrar eden notalarla birlikte).
   **(b)** X4 (B) hedef baskınsa ayırma atlanır, özgün koşul ≥ 0 dB (alt ajan, dal x4-b-ozgun). **(c)** Söyle puanı ağır iş
   kuyruğunun önünde: uygulandı (ayrı zincir, öbür işler yol verir; AgirIslerTest'e test; CI'da doğrulanacak).

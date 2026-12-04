@@ -17,9 +17,15 @@ import kotlin.math.sqrt
  * SwiftF0 sonucu: kare başına zaman (sn, karenin merkezi), perde (Hz), güven (0–1; ≥ 0,5 sesli) ve düzey (dB, karenin
  * çevresindeki 32 ms). Diziler eşit uzunlukta.
  */
-class SwiftF0Sonuc(val zamanSn: DoubleArray, val hz: DoubleArray, val guven: DoubleArray, val duzeyDb: DoubleArray) {
+class SwiftF0Sonuc(
+    val zamanSn: DoubleArray, val hz: DoubleArray, val guven: DoubleArray, val duzeyDb: DoubleArray,
+    /** Sesli sayılma güveni; varsayılan [SwiftF0.SESLI_ESIK]. X2 zinciri kendi eşiğini verir ([X2Ayarlari.sesliEsik]). */
+    val sesliEsik: Double = SwiftF0.SESLI_ESIK,
+) {
     val size: Int get() = zamanSn.size
-    fun sesli(i: Int): Boolean = guven[i] >= SwiftF0.SESLI_ESIK
+    fun sesli(i: Int): Boolean = guven[i] >= sesliEsik
+    /** Aynı sonuç, başka sesli eşiğiyle (diziler paylaşılır, kopyalanmaz). */
+    fun sesliEsikle(e: Double): SwiftF0Sonuc = if (e == sesliEsik) this else SwiftF0Sonuc(zamanSn, hz, guven, duzeyDb, e)
 
     companion object {
         val BOS = SwiftF0Sonuc(DoubleArray(0), DoubleArray(0), DoubleArray(0), DoubleArray(0))
@@ -54,8 +60,8 @@ object SwiftF0 {
     const val FMIN = 46.875
     const val FMAX = 2093.75
     /**
-     * Sesli sayılma güveni. Ürün değeri 0,5 (SwiftF0'ın kendi önerisi). EK3 X2 yöntem 3 ölçümü için yalnız külliyat
-     * testleri değiştirir (X2_SESLI_ESIK); ürün kodu değiştirmez.
+     * Varsayılan sesli sayılma güveni: 0,5 (SwiftF0'ın kendi önerisi; X3 c, X4 ve öbür kullanımlar). X2 Söyle zinciri
+     * kendi eşiğini [X2Ayarlari.sesliEsik] ile verir (K-047 yöntem 4: 0,2). Külliyat testleri X2_SESLI_ESIK ile değiştirir.
      */
     var SESLI_ESIK = 0.5
     /** Akışta bir kare, ardından bu kadar kare gelince kesinleşir. */
