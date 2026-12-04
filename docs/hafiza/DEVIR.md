@@ -11,7 +11,10 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   Ürün davranışı değişmedi (varsayılan YIN, kapı kapalı), bu yüzden X2 önizlemesi çıkmadı. Kök neden ve sıradaki yöntem
   önerisi: korist + bağırma üst üste binen pencereleri kapı eğitiminde "yabancı" etiketlemek (önceden kayıtlı değil).
 - **X3(c):** tur 2 birleşti; tam ölçüm kuyruk #33.
-- **X4 (A) nota çıkarma:** tur 2 F1 %97,16 (hedef 98); tur 3 alt ajanı çalışıyor (dal x4-nota-basi-tur3).
+- **X4 (A) nota çıkarma:** tur 3 birleşti (27 özellik, bağlam ±12; çift yarı D+O F1 %97,56 → %97,95; tek yarı 20 parça bir
+  kez %96,49 → %96,60, değ. yok %0,23 aynı). Aynı perdede tekrarlanan notalar (birleşik 19) çözülmedi. Tam ölçüm kuyruk #35
+  (`/home/user/g7-olcum3`, 445b75c). **Varsayım:** ajanın "kesik parça sonu" ölçüt düzeltmesi (75 sn'de kesilen seste
+  etikete giremeyen son notalara düşen tahminleri saymamak) varsayılan yapılmadı; `--kesik-duzelt` ile yalnız bilgi.
 - **X4 (B) parti ayırma:** tur 2 birleşti (eşlik hattına tek şablon; çift yarı 8,29 → 8,54 dB); tam tek yarı kuyruk #34
   (`/home/user/g7-olcum`, 3bbb1f3). Kestirim ≈ 8,05 dB, sınırda.
 - **Kuyruk:** #31/#32 (X2 eşik 0,2, yalnız bilgi), #33 (X3c), #34 (X4 B).
@@ -129,6 +132,9 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   nota PDF'lerini yeniden yükle.
 - Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
+- **Karar bekliyor (X4 A, ölçüt):** sentetik seste 75. saniyede kesilen parçalarda son notalar etikete yazılmıyor; bu
+  bölgedeki tahminler "sahte" sayılıyor. Düzeltme F1'i ~%0,1–0,4 yükseltir. Öneri: külliyat etiketi düzeltilsin (kesik
+  bölüme kadar etiketlensin), ölçüt aynı kalsın. Onaysız varsayılan yapılmadı.
 - **Karar bekliyor (X4 B, özgün koşul):** hedef partinin öne çıktığı kayıtta ayırma kaydı bozuyor (tek yarı −0,60 dB, Bas
   −3,86 dB; kâhin tavanı 8,74). Öneri: M-X4.3 tutti tanımıyla ölçülsün, özgün koşulda "artış ≥ 0 dB" bozmama ölçütü
   eklensin ya da hedef zaten baskınsa ayırma atlansın. Varsayım (gece): ölçüt eşit (tutti) koşulda; özgün yalnız bilgi.
