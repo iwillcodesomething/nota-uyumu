@@ -124,6 +124,8 @@ Sonuç: **X2 ölçütlerinin hepsi tuttu.** Varsayım (DEVIR): M-X2.3'te bağır
 nota %4,90 → %38,24'e çıktı (bağırma altında kapı notayı "değerlendirilemedi" sayıyor, R-3). K-045'in değ. yok sınırı
 (≤ %10) korist kalan (M-X2.9) için ve orada en yüksek %5,49; M-X2.3'e ayrı sınır yok. Ekrem'e ayrıca bildirildi.
 Ürün varsayılanı yöntem 4'e geçti: SwiftF0 + kapı (y4) + DIZI 2,237 + sesli 0,2 (`X2Ayar.URUN`).
+**Bilgi (K3, #41/#42, `docs/olcumler/g7-x2-yontem4-k3-bilgi.json`):** M-X2.1'i %0'a indiren eşik 7,672'de korist kalan
+konuşma %78,99, TV %68,97, bağırma %64,38; temiz kayıtta değ. yok nota %25,66; bağırmadan kırmızı %1,19. Açılmaz (K1 kalır).
 
 ## EK3 X3 (c) kayıttan alt parti (dev, 12 parça × 4 parti, 96 kayıt; kuyruk #21 → #23)
 
@@ -443,12 +445,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 07:48._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 08:15._
 
-Bekleyen 1, çalışan 1.
+Bekleyen 0, çalışan 1.
 
-- #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bitti, 30.2 sn
-- #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 75.0 dk
 - #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): başarısız; bütçe 40.0 dk; çalıştırıcı durdu (pid 225), iş yarım kaldı; yeniden eklenmeli
 - #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): bitti, 6.0 dk
 - #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026) (diger, ekleyen nota-uyumu): bitti, 1.8 dk
@@ -457,13 +457,14 @@ Bekleyen 1, çalışan 1.
 - #40 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 2.237, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 21.6 dk
 - #41 EK3 X2 yöntem 4 (K3, M-X2.1 %0 eşiği, Ekrem sorusu): KulliyatX2Test sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 50.0 dk
 - #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 18.5 dk
-- #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
-- #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90) (diger, ekleyen nota-uyumu): bekliyor
+- #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bitti, 20.7 dk; bütçe 90.0 dk
+- #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90) (diger, ekleyen nota-uyumu): bitti, 6.9 dk
+- #45 A1–A5 gerçek kayıtlar (yeniden yüklendi; doğru nota yeniden yazıldı): OMR + ses analizi + GercekPuanTest 001 (v4.1, X2 yöntem 4 dahil) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83), 18.5 dk
-- faktoriyel: #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3), 10.0 dk (bütçe 75.0 dk)
+- diger: #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90), 6.9 dk
+- faktoriyel: #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra), 20.7 dk (bütçe 90.0 dk)
 
 Bütçe aşımları:
 
