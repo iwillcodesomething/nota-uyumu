@@ -129,6 +129,7 @@ V41 = [
     ("X2", "Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2)", "Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10", []),
     ("X3", "Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3)", "Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır", []),
     ("X4", "Sesten çıkarma (EK3 X4; M-X4)", "Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98", []),
+    ("X5", "Hızlı nota geçişleri (K-050; GOREV-v5-KONTROL §A)", "< 150 ms notada haksız ceza ≤ %5; hızlı notada hata yakalama ≥ %95; değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; A1, A2, X2–X4 gerilemez", []),
     ("E4", "Arka planda çalışma (M-E4, R-4)", "Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok", []),
     ("A1", "Arka planlı kayıt (T1)", "Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez",
      [("t1_haksiz_en_kotu", None), ("t1_degerlendirilemeyen_en_kotu", None), ("t1_bisiklet_haksiz", None)]),
@@ -144,6 +145,24 @@ V41 = [
     ("H", "Hafıza sistemi", "docs/hafiza/; DEVIR A.3 biçiminde; H7 testi geçti", []),
     ("—gerileme", "Gerileme", "tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi", []),
     ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise v4.N: imzalı APK + web + Türkçe sürüm notu", []),
+]
+
+# v5 — Kontrol (K-049; docs/gorevler/GOREV-v5-KONTROL.md §E). v4.3'ten sonra etkin görev olur; o zamana dek PROGRESS'te
+# docs/PROGRESS-v5.md'de elle durumlarla (dod-elle-v5.json) gösterilir.
+V5 = [
+    ("K1", "Hata yakalama (tür tür)", "Nota kaynağıyla ≥ %99; referans ses kaynağıyla ≥ %98", []),
+    ("K2", "Haksız ceza", "Temiz ≤ %2; ev gürültüsü ≤ %5; eşlikli prova ≤ %5 (tutmazsa puan yok, uyarı; K-051)", []),
+    ("K3", "Hatanın yeri ve türü", "Doğru ölçüde gösterme ≥ %98; hata türü doğruluğu ≥ %95", []),
+    ("K4", "Kısmi kayıtta yer bulma (15–60 sn)", "≥ %98; bulamazsa yanlış yer yerine \"bulamadım\"", []),
+    ("K5", "Genel ton", "±20–100 c sabit ve yavaş kaymada notalar topluca kırmızı olmaz; kayma ±10 c içinde bildirilir", []),
+    ("K6", "Referans ses → nota uyumu", "PDF'e göre raporlanır", []),
+    ("K7", "Değerlendirilemeyen", "≤ %10 (her koşul ayrı)", []),
+    ("K8", "Hızlı notalar", "X5 ölçütleri Kontrol'de de tutar", []),
+    ("K9", "Süre", "3 dk kayıt S25+ sınıfında raporlu (hedef ≤ 90 sn); web ayrı", []),
+    ("K10", "Kullanıcı hikâyeleri", "8 hikâyenin 8'i kabul testiyle geçer", []),
+    ("K11", "Testler", "commonTest, Robolectric, cihaz, Playwright; fuzz yeni giriş yolları; CIHAZ-KONTROL S25+ adımları", []),
+    ("—gerileme", "Gerileme", "v4'ün bütün ölçütleri (A1, A2, X2–X5, E1–E4) gerilemez", []),
+    ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise v5.0: imzalı APK + web + Türkçe sürüm notu", []),
 ]
 
 # Etkin görev: PROGRESS.md'nin başındaki tablo (<!-- DOD-BAS --> … <!-- DOD-SON -->) bunun DoD'udur. Kapanan görevler
@@ -239,6 +258,10 @@ def main():
     s = yerlestir(s, "<!-- DOD-BAS -->", "<!-- DOD-SON -->", aktif)
     s = yerlestir(s, "<!-- ESKI-BAS -->", "<!-- ESKI-SON -->", ozetler())
     open(p, "w", encoding="utf-8").write(s)
+    v5 = tablo_g5(son, {}, yukle("dod-elle-v5.json", {}), V5, "v4.1")
+    with open(os.path.join(KOK, "docs", "PROGRESS-v5.md"), "w", encoding="utf-8") as f:
+        f.write("# v5 — Kontrol: Definition of Done\n\nK-049; görev `docs/gorevler/GOREV-v5-KONTROL.md` §E. v4.3'ten sonra etkin görev "
+                "olur. Elle durumlar `docs/olcumler/dod-elle-v5.json`. Bu dosya `scripts/durum_tablosu.py` ile üretilir.\n\n" + v5)
     print(aktif)
 
 

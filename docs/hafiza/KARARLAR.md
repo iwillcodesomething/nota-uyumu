@@ -388,3 +388,29 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
   hâliyle web'e gelir; iki platform aynı sonucu gösterir.
 - **Koşul:** Web'e kayıt yükleme/hazırlama akışı eklenirse bu karar yeniden açılır ve tanıma ortak çekirdeğe (commonMain)
   taşınır.
+
+## K-049 — "Kontrol" yeni sürüm teması: v5; yol haritası bir kayar (Ekrem, 04.12.2026)
+
+- **Karar:** "Kontrol" (koristin herhangi bir kaydını nota/PDF'e ya da hocanın referans sesine göre değerlendirme)
+  yeni bir sürüm temasıdır: **v5**. v4.1'in parçası değildir. Görev belgesi `docs/gorevler/GOREV-v5-KONTROL.md`.
+- **Yol haritası bir kayar:** v6 nota okuma, v7 pedagoji, v8 koro katmanı, v9 ses, v10 platform, v11 sürüm adayı
+  (koroya gönderim v11). `docs/YOL-HARITASI.md` güncellendi.
+- **Adlandırma:** v5 önizlemeleri `v5.0.0-deneme.N`, sürümler `v5.N`. v5 ayrı dalda (`v5-kontrol`); v4 dalı bozulmaz.
+- **Sıra:** v4.1 (X4 C + X5 + kalanı) → v4.2 → v4.3 → v5. İstisna: v5 F0 (araştırma/tasarım) v4 sürerken bir alt
+  ajanda paralel yürüyebilir; v5 ürün kodu v4.3 sonrasına.
+
+## K-050 — Hızlı nota geçişleri (X5) bir hatadır, v4.1'de çözülür (Ekrem, 04.12.2026)
+
+- **Karar:** Hızlı geçişlerde (sekizlik/onaltılık dizi, melizma, legato kayma) doğru söylenenin hatalı sayılması ve
+  hatanın komşu notalara taşması bir hatadır; v4.1 DoD'una **X5** olarak eklenir (ölçütler GOREV-v5-KONTROL §A).
+  v5 bu düzeltmenin üzerine kurulur; X5 ölçütleri Kontrol'de de tutmalıdır.
+
+## K-051 — Kontrol'de eşlikli/prova kaydı ancak ölçüt tutarsa puanlanır; web'de kayıt analizi (Ekrem, 04.12.2026)
+
+- **Karar:** K-024 canlı Söyle içindir. Kontrol'de (v5) eşlikli ya da prova kaydı X2 kapısı + X4 (B) ayırmayla
+  işlenir ve **yalnız** eşlikli kümede haksız ceza ≤ %5 tutarsa puanlanır. Tutmazsa (ya da kayıt o koşulda
+  güvenilir sayılamazsa) puan yerine "Eşlik nedeniyle sonuç güvenilir değil" uyarısı gösterilir; R-3 gereği kırmızı
+  yoktur.
+- **K-048 ile ilişki:** v5 web'e kayıt yükleme akışı getirir; K-048'in koşulu (web'e kayıt yükleme gelirse karar
+  yeniden açılır) v5 F0'da yeniden değerlendirilecek. O zamana dek K-048 geçerli; web'de olmayan yetenek için gerekçe
+  KARAR'a ve arayüzde dürüst ileti olarak yazılır.

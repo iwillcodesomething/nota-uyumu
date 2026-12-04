@@ -10,6 +10,22 @@ Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 - **v4.2 (Görev 7 §5–6):** porte görünümü, piyano rulosu, ilerleme geçmişi, kayıt kalitesi uyarısı, cihaz kontrolü sihirbazı,
   tablet; Ek 1 §6 tanı paketi.
 - **v4.3 (Görev 7 §7):** tempo işaretleri, şarkı sözü.
+- **v4.1'e eklenen hata — X5 (K-050):** hızlı nota geçişleri (kısa nota, zincirleme haksız ceza); v4.1 DoD'unda.
+
+## Sonraki sürümler (K-049, 04.12.2026)
+
+| Sürüm | Tema | Görev belgesi |
+|---|---|---|
+| **v5** | **Kontrol:** koristin herhangi bir kaydı (dosya, WhatsApp sesli mesajı, prova kaydı) nota/PDF'e ya da hocanın referans sesine göre; hata listesi, A/B dinleme, "Bu bölümü çalış" | `docs/gorevler/GOREV-v5-KONTROL.md` |
+| v6 | Nota okuma | — |
+| v7 | Pedagoji | — |
+| v8 | Koro katmanı (koro geneli, şef paneli) | — |
+| v9 | Ses | — |
+| v10 | Platform | — |
+| v11 | Sürüm adayı; koroya gönderim | — |
+
+v5 önizlemeleri `v5.0.0-deneme.N`, sürümler `v5.N`, dal `v5-kontrol`. Sıra: v4.1 → v4.2 → v4.3 → v5 (v5 F0 araştırması
+paralel olabilir; ürün kodu v4.3 sonrasına).
 
 ## Bölüm D: bütçeler
 

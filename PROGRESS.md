@@ -20,6 +20,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | ✓ yöntem 4 (K-047, #39/#40, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,02, bağırma %40,28 → %0,00 ✓; bağırmadan kırmızı %5,88 → %0,98 ✓ (değ. yok nota %38,24, varsayım DEVIR'de); hata yakalama en düşük %98,74 ✓; korist kalan konuşma %93,70, TV %92,33, bağırma %95,63 ✓ (değ. yok nota en çok %5,49); A2 %100, temiz haksız ceza %0,06 ✓. Ürün varsayılanı SwiftF0 + kapı açık | ✓ |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma ✓ dev %91,9 → %96,5, test kümesi (bir kez) %97,5 (her parti ≥ %96,5; çıkarılamayan %1,7), onay ekranı Android'de; S25+ denemesi Ekrem'de | açık |
 | X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma test kümesinde çok partili %85,0 → %97,5 (hedef %98 ✗), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | açık |
+| X5 | Hızlı nota geçişleri (K-050; GOREV-v5-KONTROL §A) | < 150 ms notada haksız ceza ≤ %5; hızlı notada hata yakalama ≥ %95; değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; A1, A2, X2–X4 gerilemez | — | açık: X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden tablosu) başladı (04.12) | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
 | A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
@@ -36,6 +37,12 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 
 _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 <!-- DOD-SON -->
+
+## v5 — Kontrol DoD (K-049; GOREV-v5-KONTROL §E; v4.3'ten sonra etkin görev)
+
+Ayrı dal `v5-kontrol`; önizleme `v5.0.0-deneme.N`. F0 (araştırma/tasarım) v4 sürerken paralel. Elle durumlar `docs/olcumler/dod-elle-v5.json`.
+
+Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` üretir; PROGRESS'te tek DoD tablosu kuralı).
 
 ## EK3 X2 (K-045) dışarıda tutulan değerlendirme: yöntem 1 (SwiftF0 + mn04 kapı, kural DIZI, eşik 4,009)
 
@@ -461,12 +468,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:42._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:54._
 
-Bekleyen 2, çalışan 1.
+Bekleyen 0, çalışan 1.
 
-- #39 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatX2Test sesli 0.2 + kapı y4 dizi 2.237 (çift yarıda seçildi), dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 59.5 dk
-- #40 EK3 X2 yöntem 4 (K1, önceden kayıtlı): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 2.237, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 21.6 dk
 - #41 EK3 X2 yöntem 4 (K3, M-X2.1 %0 eşiği, Ekrem sorusu): KulliyatX2Test sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 50.0 dk
 - #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 18.5 dk
 - #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bitti, 20.7 dk; bütçe 90.0 dk
@@ -475,13 +480,13 @@ Bekleyen 2, çalışan 1.
 - #46 A1–A5 gerçek kayıtlar, 2. deneme (#45 OMR modeli ölçüm kopyasında yoktu; bağlandı): OMR + ses analizi + GercekPuanTest 001 (diger, ekleyen nota-uyumu): bitti, 20.6 dk; bütçe 120.0 dk
 - #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra) (diger, ekleyen nota-uyumu): bitti, 5.7 dk
 - #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 120.0 dk
-- #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 40.0 dk
-- #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bekliyor; bütçe 45.0 dk
-- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
+- #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): bitti, 11.7 dk; bütçe 40.0 dk
+- #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bitti, 1.0 dk; bütçe 45.0 dk
+- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra), 5.7 dk
+- diger: #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm, 1.0 dk (bütçe 45.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:

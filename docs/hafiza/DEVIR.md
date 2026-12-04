@@ -51,6 +51,19 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   başladı; kuyruk çalıştırıcısı yeniden başlatıldı, #35 yarım (ilk adımı: tek yarı tur 3 %97,21).
 - **Son önizleme:** v4.1.0-deneme.320 (CI, 06c488e). Sıradaki önizleme K-047 (c) ile; 6 satırlık özet o zaman.
 
+## v5 — Kontrol ve X5 (Ekrem, 04.12.2026 öğle; K-049, K-050, K-051)
+
+- Görev belgesi `docs/gorevler/GOREV-v5-KONTROL.md`. v5 = yeni tema (koristin herhangi bir kaydını nota/PDF'e ya da
+  referans sese göre kontrol). Yol haritası bir kaydı (v6 nota okuma … v11 sürüm adayı; `docs/YOL-HARITASI.md`).
+- **X5 (hızlı nota geçişleri) v4.1 DoD'una eklendi**; v4.1 X4 C + X5 + kalanı bitmeden kapanmaz. X5.1 teşhis alt ajanda
+  (külliyat üretici `scripts/x5_kulliyat.py`, `X5TeshisTest`); dev ölçümü kuyruğa ana oturum koyar.
+- **v5 F0** (araştırma/tasarım, ürün kodu yok) alt ajanda paralel: `docs/arastirma/v5-F0-KONTROL.md` + MIMARI taslağı.
+  Dal `v5-kontrol` (v4 dalından ayrılır; F0 belgeleri oraya birleştirilir). Önizleme `v5.0.0-deneme.N`.
+- v5 DoD tablosu PROGRESS'te ayrı blok (`V5-DOD-BAS`), `dod-elle-v5.json`; v4.3'ten sonra etkin görev olur.
+- **Varsayımlar:** (1) X5 DoD satırı v4.1 tablosuna eklendi, ölçüt metni GOREV §A'dan aynen. (2) K-051'e K-048'in v5'te
+  yeniden açılacağı notu eklendi; karar F0 sonucuyla verilecek. (3) Önizleme 334 (X2 filtreli ilk APK) X5'ten önceki
+  hâli; X5 düzeltmesi ayrı önizlemeyle gelir.
+
 ## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
 
 - Sıra: X2 bitir → X3(c) → X4. Soru sorulmaz; belirsizlikte makul yorum + burada "varsayım". Sabah raporu bu dosyanın
@@ -132,16 +145,25 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 3. CI yeşilse v4.1.0-deneme önizlemesi (X3c + X4 çekirdek değişiklikleri); X2 için yöntem 4 (üst üste binme etiketi) ancak
    X3/X4'ten sonra ve önceden kayıtla.
 
-## Takvim (İstanbul saati; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
+## Takvim (İstanbul saati; 04.12 13:00 güncel; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
+
+X5 (K-050) v4.1'e eklendiği için v4.N için verilen "Pazar gecesi (6 Aralık)" tarihi **8 Aralık'a** kayar.
 
 | İş | Ajan saati | Tahmini bitiş |
 |---|---|---|
-| X2 (K-045): yeni etiketler, karar kuralı, ölçüm, saf Kotlin kapı ürüne, önizleme | 10–14 | 5 Aralık |
-| X3 (c) kayıttan alt parti | 4–6 | 6 Aralık |
-| X4 (nota çıkarma ≥ %98, parti ayırma SDR ≥ 8 dB, çok partili tanıma ≥ %98; ağır iş, E4 altyapısıyla) | 12–18 | 8 Aralık |
-| v4.1'in kalanı (A1/A2 yeniden ölçüm, test kümesi bir kez, tam ölçüm, PR, v4.N) | 6–8 | 9 Aralık |
-| v4.2 (Görev 7 §5–6) | 16–20 | 11 Aralık |
-| v4.3 (Görev 7 §7) | 8–10 | 12 Aralık |
+| X4 (C) tur 3 (gerçek kayıtta sahte parti %69,2 → ≤ %1) | 4–6 | 5 Aralık |
+| X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden) | 5–7 | 5 Aralık |
+| X5.2 yöntemler a–e (önceden kayıt, eğitim/dışarıda tutulan yarı) + önizleme | 12–18 | 7 Aralık |
+| v4.1'in kalanı (A1–A5 karşılaştırılabilir ölçüm, test kümesi bir kez, tam ölçüm, PR, **v4.N**) | 6–8 | 8 Aralık |
+| v4.2 (Görev 7 §5–6) | 16–20 | 10 Aralık |
+| v4.3 (Görev 7 §7) | 8–10 | 11 Aralık |
+| v5 F0 araştırma/tasarım (paralel alt ajan) | 6–8 | 5 Aralık |
+| v5 F1 Kontrol külliyatı → `v5.0.0-deneme` | 10–14 | 12 Aralık |
+| v5 F2 çekirdek (giriş, alt dizi hizalama, genel ton, hata türleri) | 24–32 | 14 Aralık |
+| v5 F3 Android Kontrol + Paylaş ile açılış + sonuç ekranı | 14–18 | 16 Aralık |
+| v5 F4 web Kontrol (F3 ile kısmen paralel) | 8–12 | 16 Aralık |
+| v5 F5 Tekrar çalış + geçmiş + A/B | 12–16 | 18 Aralık |
+| v5 F6 tam ölçüm, test kümesi bir kez, CIHAZ-KONTROL, **v5.0** | 8–12 | 19–20 Aralık |
 
 ## Dikkat
 
