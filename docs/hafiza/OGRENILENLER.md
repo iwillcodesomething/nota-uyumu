@@ -35,3 +35,6 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - **JS IrLinkageError gönderimi durdurabilir (04.12.2026):** birleşmeden sonra eski Kotlin/JS ara çıktıları "No constructor
   found" verdi; `core/build/classes/kotlin/js`, `core/build/kotlin/compile*KotlinJs`, `build/js/packages/nota-uyumu-core-test`
   silinip `:core:jsTest` yeniden koşunca geçti. Kod hatası sanma; önce bu temizliği dene.
+- (04.12.2026) Kuyruk çalıştırıcısı `--bekleme-yok` ile kuyruk boşalınca çıkar. Bir iş düşüp yerine yenisi eklenmeden
+  önce kuyruk boş kalırsa çalıştırıcı kapanır ve sonradan eklenen işler boşta bekler (#46–#48, ~40 dk). İş ekledikten sonra
+  `pgrep -af "olcum_kuyrugu.py calistir"` ile çalıştırıcıyı denetle, yoksa yeniden başlat.
