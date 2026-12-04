@@ -292,5 +292,57 @@ class X5YontemTest {
         assertEquals(NedenKodu.DEG_YOK_ARKAPLAN, puanla(hepsi, X5Yontem(c = true, g = true)).getValue(9).neden)
     }
 
+    // ---------------------------------------------------------------- (h) aynı perdeli tekrar ayrı
+
+    /** Uzun Do4, 6 hızlı (130 ms) Mi4 tekrarı (yeniden atak), uzun Do4; 16 ms ölçüm. */
+    private val tekrar: List<Note> = buildList {
+        add(Note(60, 0.0, 0.6, 1, chordGroup = 0))
+        var t = 0.6
+        for (i in 0 until 6) { add(Note(64, t, 0.13, 1, chordGroup = i + 1)); t += 0.13 }
+        add(Note(60, t, 0.6, 2, chordGroup = 7))
+    }
+
+    private fun tekrarSoyle(sapma: (Int) -> Double): List<PitchSample> = (0 until 125).map { k ->
+        val t = k * 0.016
+        val i = tekrar.indexOfLast { t >= it.startSec }
+        PitchSample(t, tekrar[i].midi + sapma(i) / 100.0)
+    }
+
+    private fun tekrarPuanla(o: List<PitchSample>, x5: X5Yontem) = Scorer.evaluate(VoiceLine("s", "Soprano", "Soprano", tekrar),
+        listOf(Measure(1, "1", 0.0, 1.38, listOf(0.0), 4.0), Measure(2, "2", 1.38, 1.98, listOf(1.38), 4.0)), o, taban.copy(x5 = x5))
+        .notes.associateBy { tekrar.indexOf(it.note) }
+
+    @Test fun hAyniPerdeliTekrarBirlesmez() {
+        val ns = listOf(Note(60, 0.0, 0.13, 1, chordGroup = 0), Note(60, 0.13, 0.13, 1, chordGroup = 1), Note(62, 0.26, 0.5, 1, chordGroup = 2))
+        assertEquals(listOf(2, 1), Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = true).map { it.size })
+        assertEquals(listOf(1, 1, 1), Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = true, tekrarAyri = true).map { it.size })
+        // (c) kapalıyken kısa nota kuralı yine birleştirir (h yalnız aynı perde kuralını kapatır)
+        assertEquals(listOf(3), Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = false, tekrarAyri = true).map { it.size })
+        assertEquals("c,h", X5Yontem.ayristir("c,h").ad)
+    }
+
+    @Test fun hTekrardakiHataYakalanir() {
+        // Hızlı tekrarın 3. notası (Mi4) +200 c: (c) ile 6 tekrar tek birim, merkez hatayı siler (teşhis); (h) ile kırmızı
+        val o = tekrarSoyle { i -> if (i == 3) 200.0 else 0.0 }
+        val c = tekrarPuanla(o, X5Yontem(c = true))
+        assertTrue(c.getValue(3).grup >= 0 && c.getValue(3).accuracy >= 0.5, "(c): birleşik birimde hata kaçıyordu: ${c.getValue(3)}")
+        val h = tekrarPuanla(o, X5Yontem(c = true, h = true))
+        assertEquals(-1, h.getValue(3).grup)
+        assertTrue(h.getValue(3).evaluated && h.getValue(3).accuracy < 0.5, "(h): ${h.getValue(3)}")
+        for (j in listOf(1, 2, 4, 5, 6)) assertTrue(h.getValue(j).evaluated && h.getValue(j).accuracy >= 0.999, "komşu $j: ${h.getValue(j)}")
+    }
+
+    @Test fun hHatasizTekrardaHaksizCezaYok() {
+        val h = tekrarPuanla(tekrarSoyle { 0.0 }, X5Yontem(b = true, c = true, h = true))
+        for (j in tekrar.indices) assertTrue(h.getValue(j).evaluated && h.getValue(j).accuracy >= 0.999, "$j: ${h.getValue(j)}")
+    }
+
+    @Test fun hKapaliykenSonucAyni() {
+        val o = tekrarSoyle { i -> if (i == 3) 200.0 else 0.0 }
+        assertEquals(tekrarPuanla(o, X5Yontem(c = true)), tekrarPuanla(o, X5Yontem.ayristir("c")))
+        val eski = Scorer.evaluate(parti, olculer, soyle { i, _ -> if (i == 4) 200.0 else 0.0 }, taban)
+        assertEquals(eski, Scorer.evaluate(parti, olculer, soyle { i, _ -> if (i == 4) 200.0 else 0.0 }, taban.copy(x5 = X5Yontem.ayristir(""))))
+    }
+
     private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000
 }

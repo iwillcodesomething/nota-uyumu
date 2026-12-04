@@ -177,7 +177,7 @@ class X5TeshisTest {
 
         // Özet ve JSON
         val sonuc = linkedMapOf<String, Any?>("kume" to kume, "parca" to parcaSay, "zincirler" to zincirler, "olcut_degil" to "X5.1 teşhis (ölçüt değil)",
-            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
+            "x5_yontem" to linkedMapOf("a" to x5.a, "b" to x5.b, "c" to x5.c, "d" to x5.d, "e" to x5.e, "f" to x5.f, "g" to x5.g, "h" to x5.h, "kontur_dogru" to x5.konturDogru, "kontur_hata" to x5.konturHata, "ad" to x5.ad),
             "yari" to (yari ?: "hepsi"),
             "x2_ayar" to mapOf("perde" to X2Ayar.PERDE_KAYNAGI.name, "kapi" to X2Ayar.KAPI_ACIK, "kural" to X2Ayar.KAPI_KURALI.name, "esik" to X2Ayar.KAPI_ESIK, "sesli" to X2Ayar.SESLI_ESIK))
         for (z in zincirler) {
