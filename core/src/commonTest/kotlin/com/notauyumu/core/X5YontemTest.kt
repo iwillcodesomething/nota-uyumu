@@ -399,8 +399,9 @@ class X5YontemTest {
         val iz = X5Yontem.pIzgara(y, "0.15,0.25;0.02,0.04,0.06;2,3")
         assertEquals(12, iz.size)
         assertTrue(iz.all { it.p })
-        assertEquals("s150g20k2", iz.first().pAd)
-        assertEquals("p p=s150g20k2", iz.first().ad)
+        assertEquals("s150g20k2u", iz.first().pAd)
+        assertEquals("p p=s150g20k2u", iz.first().ad)
+        assertEquals(24, X5Yontem.pIzgara(y, "0.15,0.25;0.02,0.04,0.06;2,3;ayir,ustune").size)
         assertEquals(listOf(y), X5Yontem.pIzgara(y, null))
         assertFailsWith<IllegalArgumentException> { X5Yontem.pIzgara(y, "0.15;0.02") }
     }
@@ -452,6 +453,12 @@ class X5YontemTest {
         assertFalse(notalar[3] in k)
         assertTrue(notalar[2] in k && notalar[4] in k)
         assertFalse(notalar[0] in k || notalar[9] in k, "uzun notalar nota düzeyi kararın dışında")
+        // Üstüne yazma (varsayılan, pAyir=false): kararsız nota ve uzun notalar eski yolla bit bit aynı; ayırmada (A)
+        // kararsız nota yalnız kalır
+        val eski = puanla(o, X5Yontem())
+        val u = puanla(o, X5Yontem(p = true))
+        for (j in listOf(0, 3, 9)) assertEquals(eski.getValue(j), u.getValue(j), "nota $j")
+        assertEquals(-1, puanla(o, X5Yontem(p = true, pAyir = true)).getValue(3).grup)
     }
 
     private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000

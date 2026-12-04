@@ -86,11 +86,11 @@ data class X5Yontem(
         const val CEKIRDEK_EN_AZ = 3
         /** (i): önceki notanın perde kalıntısının arandığı süre, notanın yazılı başından (sn; çift yarı ölçümü). */
         const val KALINTI_SN = 0.09
-        /** (p) varsayılan parametreleri (çift yarı seçimi sonrası güncellenir). */
-        const val P_SURE = 0.25
+        /** (p) parametreleri: dev çift yarıda seçilen (ön-kayıt seçim kuralı 2; `docs/olcumler/x5-aile-1-onkayit.md`). */
+        const val P_SURE = 0.15
         const val P_GECIS = 0.04
         const val P_KARE = 3
-        const val P_AYIR = true
+        const val P_AYIR = false
 
         /** Notanın başındaki geçiş bölgesi (sn): min(60 ms, sürenin %25'i). */
         fun gecis(sureSn: Double): Double = min(GECIS_EN_COK_SN, GECIS_ORANI * sureSn)

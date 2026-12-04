@@ -95,3 +95,14 @@ verilen hızlı notanın sonucu o kararla değişir. Böylece kararsız notalar 
 gözlendikten sonra eklendi (sonradan eklendiği için açıkça yazılıyor). Izgara: `p`, `p,f` × SURE × G × K (24 + 24). Seçim
 kuralı ve tek yarı kuralı aynı (tek yarıda yine bir kez). Ayrıca teşhis sayacı (karar / nota başı yok / parça boş /
 güvenilir az / kare az / tutarsız) eklendi; puanı değiştirmez.
+
+## Ek 2: çift yarı seçimi (04.12, tek yarıdan ÖNCE)
+
+B (`u`) çift yarı: hiçbir yapılandırma tutmadı. Hızlı yakalama `p` %40,5–57,5, `p,f` %42,7–59,3 (A'dan düşük: kararsız
+notalar tabanın birim yolunda kalıyor); hızlı değ. yok `p` %12,3–13,1 (taban %14,0), `p,f` %6,0–6,3; genel haksız %0,5–1,0
+(taban %0,2, ölçüt 5 hepsinde ✗). Karar sayacı (temiz+hatalı, s250): hızlı grupların ~%37'sinde X4 (A) nota başı
+(≥ 0,7) pencerede yok, ~%7–14'ünde güvenilir oran az (kapı), ~%1 kare az, ~%1 tutarsız → karar ~%48–54.
+
+Haksız ölçütlerini (1, 4, 5) tutan yapılandırma yok (5 her birinde ✗) → seçim kuralı 2: hızlı haksız + genel haksız artışı
+en düşük olan: **`p`, SURE 0,15, G 0,04, K 3, B** (hızlı haksız %0,7, genel %0,5; G 0,06 bit bit aynı, küçük olan alındı).
+Bu değerler `X5Yontem` varsayılanı yapıldı (`X5_YONTEM=p`). Tek yarıda bir kez bu ve taban koşulur.
