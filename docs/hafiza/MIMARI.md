@@ -254,7 +254,7 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
   Belirsiz → `DEGERLENDIRILEMEDI` + `GriNeden` (R-3). `Ayar` eşikleri dev'de seçildi (ön-kayıt Ek 1).
   Tur 2 (`docs/olcumler/v5-f2-tur2-onkayit.md`): ritim eşiği max(120 ms, 2,5 × kaydın σ̂) ± 20 ms bandı gri; oktav ötesi
   sapma (≥ 1350 c, oktav bandı dışı) gri; yerde kesik son nota aralığa girmez, ikinci geçişte bitiş çapalı bükme + DP,
-  özdeş bölüm (ikinci aday ≥ 0,80 × puan, başka yazılı yer) → `Bulunamadi`. Kapalı kalanlar Y-40…Y-43.
+  özdeş bölüm (ikinci aday ≥ 0,80 × puan, başka yazılı yer) → `Bulunamadi`. Kapalı kalanlar Y-43…Y-46.
 - `kontrol/TonKestirimi.kt`: Huber (δ 25 c) doğrusal ton, bir-dışarıda; eğim ancak ≥ 20 sn ve ≥ 8 notada.
 - `kontrol/EslikAlgisi.kt`: f0 harmonikleri dışı belirgin tonal tepe payı; ≥ 0,14 → `eslikNedeniyleGuvenilmez`, notalar gri.
 - Varsayımlar: `KontrolNotasi.olcu` çalınma ölçüsü (tekrarlı formda açılmış); `GenelTon.kaymaCent` kayıt başında (t = 0);
