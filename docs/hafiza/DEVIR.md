@@ -70,8 +70,14 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - **Varsayımlar:** (1) Kızılcık Bas 17→18 geçmiş karar "hizalama" korundu, doğru girişler oran 0,64 (uygulama 0,63) ile
   gerçek tempo değişimine işaret ediyor; A4'ü gevşetmemek için hizalama sayıldı, Ekrem "müzikal" derse değişir.
   (2) Yeni 5 sıçrama doğru girişle doğrulanamadığı için hizalama sayıldı (temkinli seçenek).
-  (3) Bisiklet Bas: K-031'e göre bağ devamı yalnız PDF'te gözle doğrulanınca düşülür; doğrulama alt ajanda. Bağ çıkmazsa
-  A5 Bisiklet Bas için ✗ kalır (legato aynı perde tekrarı K-031 gereği başlangıçlı nota).
+  (3) Bisiklet Bas bağ doğrulaması (PDF vektör yayları): ölçü 1–75'te 20 bağ zinciri var ama skor-g3j bunları zaten tek
+  notaya birleştirmiş (OMR omr-4 130 nota = PDF bağlı 130, birebir); kayıttaki 104 notanın hiçbiri bağ devamı değil →
+  gereken 99, beklenen doğru 76 → **A5 Bisiklet Bas ✗ (23 eksik)**. Eksikler aynı hecede legato söylenmiş aynı perde
+  tekrarları (kayıtta akustik atak yok). K-031 gereği bunlar başlangıçlı nota; ölçüt gevşetilmez. Öneri (Ekrem'e):
+  bu kayıt için gerekçeli ENGEL ya da Bisiklet Bas'ın yeniden kaydı. K-031 ve docs/olcumler/g7-a.json'daki
+  "126 nota, 20 bağ devamı, gereken 101" eski OMR çıktısına ait; güncel: 104 / 0 / 99.
+  (4) Yan bulgu (kapsam dondurma → v6 nota okuma): ölçü 3→4, 34→35, 69→70'te bağ gibi yay + ikinci notada ayrı hece
+  ("Oo"); OMR tek nota yapmış, koro yeniden söylüyorsa başlangıç skorda eksik.
 
 ## v5 — Kontrol ve X5 (Ekrem, 04.12.2026 öğle; K-049, K-050, K-051)
 
@@ -205,6 +211,9 @@ aynı başarı ölçülmedi (F2'nin ilk işi).
 - testdata-ozel asla commit edilmez; test kümesi kilometre taşı başına bir kez (test kümesinde ses yok, X2 dev yarılarıyla).
 
 ## Ekrem'den beklenen
+
+- A5 Bisiklet Bas (76/99 doğru başlangıç, legato aynı perde tekrarları): gerekçeli ENGEL mi, yeniden kayıt mı?
+- A4 Kızılcık Bas 17→18 sıçraması: doğru girişler gerçek tempo değişimi gösteriyor; "müzikal" sayılsın mı (şu an hizalama)?
 
 - Gerçek kayıtlar ve 3 PDF 04.12 gündüz yeniden yüklendi (10 kayıt eski envanterle süre/örnekleme/kanalda birebir; ek:
   Kızılcık Tenor, Bisiklet demo, Bisiklet2.mscz → `testdata-ozel/ses-ek/`). Doğru nota (`testdata-ozel/dogru/`) alt ajanla
