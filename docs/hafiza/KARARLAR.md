@@ -491,3 +491,18 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   sınırda; gerçek kayıt denetimi #59/#60 sonucuyla ayrıca yazılır.
 - Yeniden açma koşulu: hızlı nota için ayrı eğitilmiş perde kestiricisi ya da nota başı modeliyle ortak kestirim (v6/v9
   ses katmanı), YASAKLI Y-36/Y-37 farkı yazılarak.
+
+## K-059 — v4.1 A1, A3 (tutti), A4 gerekçeli ENGEL; A2 açık kalır (ana oturum, 04.12.2026)
+
+- GOREV-7 §9: A1–A4 "yeni yöntemle denenmiş, önce → sonra ölçülmüş" ise ENGEL olabilir. Kural "3 yöntem → ENGEL".
+- **A1 (Kızılcık Bas haksız ≤ %5):** denenen yöntemler Y-1, Y-2, Y-3, Y-4 (G5/G6 T1), Y-12 (plato/vibrato merkezi),
+  Y-13 (belirsiz → değ. yok), Y-14 (A1 v1–v2), Y-19 (hakem güncellemesi ölçüte), E2 §6 arka plan kuralı (#46: %8,07 →
+  %7,3), X5 tur 1–3 (hızlı notada ölçüm katmanı). Bugün %7,3, değ. yok en kötü %1,23. Kök: kayıt mp3 + bas aralığında
+  SwiftF0/YIN perde güveni; Soprano %2,8, Alto %0,8, Bisiklet Bas %0.
+- **A3 tutti (%95 ≤ 150 ms, kaçırma ≤ %2):** Y-5, Y-6, Y-10, Y-11 (yerel hizalama 1–2), NMF=1 (#51, 256 → 348 ms);
+  #56: 255,8 ms, %4,09. Tek parti ✓ (149,5 ms, %1,81).
+- **A4 (hizalama hatası sıçraması 0):** aynı hizalayıcı yöntemleri (Y-5, Y-6, Y-10, Y-11); #56'da 7 (Bisiklet Bas 3,
+  Kızılcık Bas 1, J'entends tutti 3). Müzikal 12 ve notada yok 3 ayrı.
+- **A2 (hata yakalama ≥ %99, oktav ≥ %98) açık:** yalnız Y-3 ve Y-13 hedefe yönelikti; kaçan 4 oktav hatasının hepsi
+  Kızılcık Bas. Bir yöntem turu daha denenir; tutmazsa ENGEL.
+- Yeniden açma: v6/v9 ses katmanında bas aralığı için ayrı perde kestiricisi; tutti için parti ayırma (X4 B) sonrası hizalama.

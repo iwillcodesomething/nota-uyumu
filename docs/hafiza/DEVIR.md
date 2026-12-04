@@ -1,6 +1,6 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 15:30 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 16:30 (İstanbul).
 
 ## Şu an ne yapılıyor (04.12 15:30)
 
@@ -10,7 +10,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   sentetik %0,2 → sentetik ~25 kat iyimser. Kök neden tablosu PROGRESS X5 bölümünde.
 - **X5.2:** tur 1 (#58, a–h) en iyi a,b,c,d,f,h yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2 → tutmadı.
   Tur 2 (i bayrağı, kalıntı 90 ms) %4,8 → %4,0 → tutmadı (Y-36). Kök: SwiftF0 hızlı notada yanlış perde (ölçüm katmanı).
-  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 ölçüm katmanına; tutmazsa X5 gerekçeli ENGEL.
+  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 (j/k, ölçüm katmanı) de tutmadı → X5 yakalama/değ. yok gerekçeli ENGEL (K-058, Y-37). A1, A3 tutti, A4 gerekçeli ENGEL (K-059); A2 açık.
 - **X4 C:** #55 → çok partili %97,2 (ürün) / %97,8 (tepe) → gerekçeli ENGEL (K-057). **A3–A5:** #56 → tek parti ✓, tutti ✗;
   A4 7 hizalama sıçraması ✗; A5 yalnız Bisiklet Bas ENGEL (K-055).
 
@@ -179,11 +179,11 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. #59/#60 sonucunu (gerçek kayıt, `g7-olcum6/olcum-cikti/x5-gercek-rapor-*.txt`) PROGRESS X5'e yaz; sentetik tur 1 ile
-   karşılaştır (gerçek kazanır).
-2. X5.2 tur 3 (ölçüm katmanı): kısa notada SwiftF0 ile YIN/ikinci kestirici uyuşmazsa kırmızı yerine gri değil, kendi
-   çekirdek karelerinden yeniden kestirim; önceden kayıt yaz, çift yarıda seç, tek yarıda ölç. Tutmazsa X5 gerekçeli ENGEL.
-3. v4.1 kalan DoD (E2, E4 S25+, K2 test kümesi bir kez, tam gerileme), PR → v4.N; A3 tutti / A4 için yeni yöntem ya da ENGEL.
+1. A2 son yöntem turu (hata yakalama ≥ %99, oktav ≥ %98; kaçan 4 oktav hatası Kızılcık Bas): önceden kayıt + gerçek kayıt
+   ölçümü (kuyruk); tutmazsa ENGEL (K-059'a ek). #59/#60 (X5 gerçek kayıt denetimi) sonucunu PROGRESS X5'e yaz.
+2. K2 test kümesi (kilometre taşında bir kez) + `tam_olcum.sh` gerileme denetimi kuyruğa; sonra v4.1 PR (DoD: E4 ve X3
+   S25+ adımları Ekrem'de — sürüm notunda "cihazda doğrulanacak" diye ayrı satır).
+3. v4.N sürümü (imzalı APK + web + Türkçe not), ardından v4.2 (Görev 7 §5–6).
 
 ## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
 
