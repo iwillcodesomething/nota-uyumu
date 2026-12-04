@@ -14,19 +14,19 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | # | Ölçüt | Hedef | Başlangıç (v3.0.259) | Son | Durum |
 |---|---|---|---|---|---|
 | E1 | Alakasız dosyada çökme yok (M-E1) | Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0 | — | ✓ fuzz 10 000 girdi (kuyruk #15): çökme 0, asılı 0, yarım veri 0, en uzun 40 ms; önce 2 çökme + 1 yarım veri → 0; Türkçe eylem öneren iletiler (IceMesajlariTest, ice.spec); IceIntentTest yalnız CI'da | ✓ |
-| E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | kısmen (test kümesi, sentetik): tek parti %96,2 → %98,7 (Bas %90,0 → %96,7), doğru parti %100, sahte parti %0 ✓; çok partili %62,5 → %85,0 ve ikili %46,9 → %87,5 hedef altı (ENGEL adayı); gerçek 4 tek parti kaydının 4'ü tek parti; belirsizde soruyor, reddetmiyor; T1 etkisi kuyrukta (#16, #17) | açık |
+| E2 | Tek parti algılama (M-E2) | Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez | — | ENGEL (gerekçeli, yalnız çok partili M-E2.3 %97,2 < %98, K-057); dev tek yarı #55: tek parti %100 ✓, Bas %100 ✓, ikili %96,5 ✓ (≥ %95), sahte %0,1 ✓; gerçek 4/4 tek parti, sahte 0/13 ✓; test kümesi (tur 1, bir kez) tek %98,7, ikili %96,9, çok partili %97,5 | ENGEL |
 | X0 | Yanlış sonucu bildirme (EK3 X0) | Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh | — | ✓ birleşti (2e6eaff): 'Bu sonuç yanlış' düğmesi (yalnız hazırlayan), yerel hata paketi (hata.json, analiz.json; kayıt yalnız açık onayla), scripts/hata_paketi_ac.sh; web 4/4; Android HataPaketiTest beklemesi 459a867'de düzeltildi, CI'da doğrulanıyor | ✓ |
 | X1 | Tek kayıt silme (EK3 X1) | Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0 | — | ✓ birleşti (2e6eaff): kayıt başına silme, toplu silme ayrı, onay + 10 sn Geri al, çöp klasörü; web eser-silme 8/8; Android KayitSilmeTest CI'da geçti (47136540248). Android 'Eseri sil' en iyi sonuçları da siliyordu (veri kaybı): düzeltildi, eser çöpe taşınır, 10 sn Geri al, sonuçlar silinmez, aynı nota yeniden eklenince geri gelir; EserSilmeTest 5 test CI'da geçti (47177978443); önizleme v4.1.0-deneme.294 | ✓ |
 | X2 | Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2) | Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10 | — | ✓ yöntem 4 (K-047, #39/#40, dışarıda tutulan dev tek yarı): korist susarken puanlanan yabancı kare konuşma %34,62 → %0,00, TV %23,98 → %0,02, bağırma %40,28 → %0,00 ✓; bağırmadan kırmızı %5,88 → %0,98 ✓ (değ. yok nota %38,24, varsayım DEVIR'de); hata yakalama en düşük %98,74 ✓; korist kalan konuşma %93,70, TV %92,33, bağırma %95,63 ✓ (değ. yok nota en çok %5,49); A2 %100, temiz haksız ceza %0,06 ✓. Ürün varsayılanı SwiftF0 + kapı açık | ✓ |
 | X3 | Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3) | Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır | — | kısmen: (a) akordan alt parti ve (b) ortak nota birleşti (0228482): sentetik 4×70 eser, akordan çıkarma S/A/T/B %100 (17 132 nota, değ. yok %0), öneri 4×40/40 (%100), taşıma testi ✓, Android/web aynı kural; AltPartiAndroidTest CI'da; (c) kayıttan çıkarma ✓ dev %91,9 → %96,5, test kümesi (bir kez) %97,5 (her parti ≥ %96,5; çıkarılamayan %1,7), onay ekranı Android'de; S25+ denemesi Ekrem'de | açık |
-| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | sürüyor (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma test kümesinde çok partili %85,0 → %97,5 (hedef %98 ✗), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | açık |
-| X5 | Hızlı nota geçişleri (K-050; GOREV-v5-KONTROL §A) | < 150 ms notada haksız ceza ≤ %5; hızlı notada hata yakalama ≥ %95; değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; A1, A2, X2–X4 gerilemez | — | açık: X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden tablosu) başladı (04.12) | açık |
+| X4 | Sesten çıkarma (EK3 X4; M-X4) | Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98 | — | ENGEL (gerekçeli, yalnız C çok partili M-E2.3, K-057); (dışarıda tutulan dev tek yarı, sentetik): (A) nota çıkarma F1 Basic Pitch %84,72 → %98,41 ✓ (4. tur, çift 47 eğitim; değ. yok nota %1,24 → %0,33); (B) parti ayırma tutti SDR artışı 4,75 → 8,05 dB ✓ (ortanca 9,14), özgün koşulda −0,30 → +0,34 dB ✓ (tur 4, baskın yolda kısmi karışım; bozulan %26,1); (C) parti tanıma: çok partili gerekçeli ENGEL (K-057; 3 tur, dev tek yarı tur 1 %97,2, tur 3 %97,8, test %97,5; hedef %98), ikili %87,5 → %96,9 ✓; tur 2 gerçek kayıtta sahte %69,2, geri alınacak, tek parti %98,7 → %100 ✓, sahte %0; değerlendirilemedi azaldı | ENGEL |
+| X5 | Hızlı nota geçişleri (K-050; GOREV-v5-KONTROL §A) | < 150 ms notada haksız ceza ≤ %5; hızlı notada hata yakalama ≥ %95; değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; A1, A2, X2–X4 gerilemez | — | açık (K-061: ENGEL kaldırıldı, üç aile paralel): tur 1–3 (kare düzeyi, Y-36/Y-37) dev çift yarıda en iyi yakalama %90,7, değ. yok %11,8, genel haksız %2,5–3,4; ürün bayrakları kapalı: hızlı haksız sentetik %0,2, gerçek %4,9 (Bas %10,4), zincirleme yok | açık |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
-| A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ faktöriyel seçim 001 (kontur): Kızılcık Bas haksız %7,0, değ. yok %10,6; X2 ve X4'ten sonra yeniden ölçülecek (K-038) |
-| A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ |
-| A3 | Tempo (yerel hizalama) | Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ |
-| A4 | Tempo sıçraması | Hizalama hatası sınıfında 0 | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | ✗ |
-| A5 | Tempo doğru verisi | ≥ 150 başlangıç/kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | ✗ |
+| A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ ENGEL (gerekçeli, K-059): Kızılcık Bas haksız %7,3 (hedef ≤ %5), değ. yok en kötü %1,23; 9 yöntem (Y-1–4, Y-12–14, Y-19, E2 §6) + X5 3 tur |
+| A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ v4.1 yeniden ölçüm: hata yakalama %98,72 ✗ (hedef %99), oktav %96,85 ✗ (4 kaçan, hepsi Kızılcık Bas); değ. yok %0,13; eski arka plan kuralıyla %98,95 / %97,52 |
+| A3 | Tempo (yerel hizalama) | Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ ENGEL (gerekçeli, K-059, yalnız tutti): tek parti %95 149,5 ms ✓, kaçırma %1,81 ✓; tutti 255,8 ms, %4,09 ✗ (Y-5, Y-6, Y-10, Y-11, NMF #51); değ. yok doğru başlangıç belirsiz %27–62 |
+| A4 | Tempo sıçraması | Hizalama hatası sınıfında 0 | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | ✗ ENGEL (gerekçeli, K-059): 7 hizalama sıçraması (Bisiklet Bas 3, Kızılcık Bas 20→21, J'entends tutti 3); 12 müzikal, 3 notada yok ayrı (#56) |
+| A5 | Tempo doğru verisi | ≥ 150 başlangıç/kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | ✗ ENGEL (gerekçeli, K-055) yalnız Bisiklet Bas 76/150; Kızılcık Alto 154 ✓, Kızılcık Bas 155 ✓, Soprano 229 ✓ (#56) |
 | B | Uyum borcu (B1–B4) | UYUM açık madde yok; uyum_kontrol yeşil | — | ✓ B1–B4 kapandı (uyum_kontrol yeşil) | ✓ |
 | C | Doğruluk ve güvenilirlik (§4 1–5) | OMR belleği 24 sayfada ≤ 300 MB artış; doğruluk farkı 0 | — | ✓ / gerekçeli ENGEL kabul (K-038): OMR 24 sayfa RSS artışı 2366 → 544 MB (hedef ≤ 300), yığın 1594 → 149 MB, doğruluk farkı 0 (8 eser); puan rengi tek kural, roller, ekran görüntüleri gerçek zincirden | ✓ |
 | K1 | Faktöriyel deney (Ek 1 §1) | 8 kombinasyon + hakem satırı; kısa birim ve neden kodları raporlu | — | ✓ 8 kombinasyon + hakem satırı; kısa birim: haksız 11/14 → 4/13 ama yakalama F-c ile %53,6 (15/28; F-c kapalı 4/4) — ele alınacak | ✓ |
@@ -43,6 +43,123 @@ _Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
 Ayrı dal `v5-kontrol`; önizleme `v5.0.0-deneme.N`. F0 (araştırma/tasarım) v4 sürerken paralel. Elle durumlar `docs/olcumler/dod-elle-v5.json`.
 
 Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` üretir; PROGRESS'te tek DoD tablosu kuralı).
+
+## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
+
+- **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı
+  eğitim/eşik seçimi**, **tek yarı dışarıda tutulan değerlendirme**. Test kümesi kilometre taşında bir kez.
+- **Teşhis (X5.1, ölçüt değil):** kuyruk #53 (dev), #54 (gerçek kayıt). Duman gözlemi (3 parça): kaçan hızlı hataların
+  çoğu kısa birim kuralından (birim 3 sn / 18 notaya uzuyor, birim içi zamanlama payı 0,15 sn, birim merkezi hatayı
+  siliyor); ürün zincirinde değerlendirilemeyenin nedeni X2 kapısı; ölçüm ızgarası SwiftF0 16 ms yerine YIN 23 ms.
+- **Teşhis sonucu (#53, dev 40 parça, ürün zinciri; `docs/olcumler/x5-teshis-dev.json`):** hızlı notada haksız %0,2,
+  hata yakalama %15,0 (n = 346; < 100 ms %3,9, 100–150 ms %1,5, 150–250 ms %34,6; yavaş notada %68,6), değerlendirilemeyen
+  %14,0 (neredeyse tümü X2 kapısı); zincirleme: hatalı hızlı notanın komşusunda haksız %2,0 (hatasızda %0,2). Kaçan
+  hızlı hataların kökü: kısa birim komşu aday 96, birim merkezi 90, pencere komşu perde 34, kapı 17. YIN yolu: yakalama
+  %17,0, değ. yok %0,3.
+- **Gerçek kayıt teşhisi (#54, Ekrem'in 4 kaydı, Söyle sonrası ürün zinciri, X2 kapısı açık, cihaz ayarları;
+  `docs/olcumler/x5-gercek-teshis.json`):** hızlı (< 250 ms) doğrulanmış notada haksız ceza **%4,9** (n = 532,
+  değ. yok %8,3), yavaşta %3,4 (değ. yok %4,1). < 150 ms'de haksız %0 (n = 77), 150–250 ms'de %5,7 (n = 455, değ. yok
+  %9,5). Kayıt bazında hızlı notada: Kızılcık Bas **%10,4** (değ. yok %18,4; yavaşta %7,4), Soprano %2,8, Alto %0,8,
+  Bisiklet Bas %0. Haksız cezaların tamamı "perde hatası" (oktav ya da kısa birim kaynaklı değil); Kızılcık Bas'ta
+  19'un 8'i birleşik birimde. Zincirleme: tek nota hatasının komşusunda kırmızı %0,2 (n = 2144); hızlı notaların
+  komşusunda haksız %4,2 = genel %4,2 → **gerçek kayıtta zincirleme yok**. Hata yakalama: kayda eklenen tek hızlı nota
+  hatasında %20,0 (değ. yok %0) — sentetikteki %15 ile aynı düzey, sorun gerçek.
+- **Çelişkinin kök neden tablosu (sentetik %0,2 ↔ gerçek %4,9):**
+
+  | Etken | Sentetik | Gerçek | Durum |
+  |---|---|---|---|
+  | Hızlı notada haksız ceza | %0,2 | %4,9 (Bas %10,4) | ölçüldü; sentetik ~25 kat iyimser |
+  | Ses aralığı / kayıt | sentez 4 parti eşit | ceza Bas'ta yoğun, Bas yavaşta da %7,4 | ölçüldü: sorunun büyük kısmı bas aralığı + kayıt (mp3), hız +3 puan ekliyor |
+  | Ceza türü | çoğu kısa birim kuralı | tamamı perde hatası | ölçüldü |
+  | Zincirleme | +1,8 puan | yok (%0,2) | ölçüldü; sentetik kötümser |
+  | Perde merkezi | sentez notası tam perdede, düz | şarkıcı notaya kayarak girer, vibrato | varsayım; X5 (b) geçiş dışlama gerçek kayıtta ölçülecek |
+  | Legato / tempo | sentezde sert nota başı | legato geçiş kısa notanın büyük payını kaplar | varsayım; X5 (a)+(b) ile ölçülecek |
+
+  Sonuç: Ekrem'in şikâyeti doğru; gerçek kayıtta hızlı pasajda haksız ceza X5 hedefinin (%5) sınırında, Bas'ta iki
+  katı. Sentetik külliyat bu nedenle X5.2'de tek başına yeterli değil: her yöntem birleşimi gerçek kayıtta da ölçülür
+  (gerçek kayıt kazanır).
+- **X5.2 tur 1, dev ÇİFT yarı taraması (#58, a410020; seçim yarısı, ölçüt değil):** hızlı notada (< 250 ms)
+
+  | Yöntem birleşimi | haksız | değ. yok | yakalama (değ. yok) | genel haksız | hatalı hızlının komşusu hatalı / hatasız |
+  |---|---|---|---|---|---|
+  | taban (hepsi kapalı) | %0,2 | %14,0 | %18,1 (%19,4) | %0,2 | %2,6 / %0,4 |
+  | yalnız a / b / d / f / g | %0,2–0,5 | %4,7–14,0 | %15,7–19,1 | %0,2–0,4 | %1,5–2,8 / %0,4–0,6 |
+  | yalnız h | %0,5 | %12,4 | %29,4 (%17,5) | %0,4 | %2,1 / %0,4 |
+  | yalnız c | %4,0 | %19,7 | %47,5 (%22,3) | %2,6 | %6,8 / %3,0 |
+  | a,b,c,h | %4,6 | %21,5 | %91,0 (%24,3) | %3,1 | %8,0 / %2,4 |
+  | a,b,c,d,f,h | %4,8 | %11,8 | %90,7 (%16,5) | %3,2 | %3,8 / %3,0 |
+  | a,b,c,d,f,g,h | %5,1 | %11,5 | %90,7 (%16,5) | %3,4 | %4,0 / %3,2 |
+
+  Kontur eşiği (40/70, 60/90, 70/110) d açıkken etkisiz. **Tur 1 hiçbir birleşimde tutmuyor:** yakalama ≤ %91 (hedef
+  %95), değ. yok ≥ %11,5 (hedef %10) ve c açıldığında genel haksız ceza %0,2 → %2,6–3,4 (temiz kümede haksız ceza
+  gerilemez kuralı ✗). Yakalamanın kaynağı c (zincir kesme) + h (tekrar ayrı); haksızın kaynağı da c. Bayraklar kapalı
+  kalır; tek yarıya gidilmedi. Gerçek kayıt denetimi #59 (tam birleşim), #60 (yalnız b) kuyrukta.
+- **X5.2 tur 2 (alt ajan, dev çift yarı 10 parça teşhis + tam çift yarı koşusu; 84f8fea):** c açıkken doğru hızlı
+  notadaki 29 haksızın kökü: önceki notanın perdesi (yankı/kalıntı, nota başından ~90 ms) 12, kaba ölçüm (> 600 c) 9,
+  sesli kare az 5, diğer 3; tabanda 26'sı zincir birimi merkeziyle örtülüyordu. Yakalanan gerçek hataların kareleri de
+  aynı sınıflarda → kural ayırt edemiyor. Yeni bayrak **i** (90 ms kalıntı dışlama, kapalı): a,b,c,d,f,h hızlı haksız
+  %4,8 → %4,0, değ. yok %11,8 → %11,8, yakalama %90,7 → %90,7, genel haksız %3,2 → %2,7 → **tutmadı** (Y-36).
+  Sonuç: kalan haksız ölçüm katmanında (SwiftF0 hızlı notada yanlış perde); tur 3 ölçüm katmanına yönelir.
+- **X5.2 tur 3 önceden kayıt (04.12 15:45, ölçümden önce; ölçüm katmanı, hedefe bakmadan):**
+  j) kısa notada (< 250 ms) iki kestirici uyumu: notanın çekirdek karelerinde SwiftF0 ve hedefsiz YIN aynı kareyi ±50 c
+  içinde veriyorsa kare sayılır; uyuşmayan kare dışlanır; uyuşan kare < 3 ise eski davranış (hiçbir kare griye dönmez
+  sırf uyuşmazlıktan). k) bağlamla oktav/harmonik katlama: kısa notanın ölçülen perdesi iki komşu notanın ölçülen
+  perdelerinden ≥ 600 c uzak ve ±1200/±1902 c katlandığında komşu bölgesine ≤ 100 c yaklaşıyorsa katlanmış perde
+  kullanılır (yazılı hedef kullanılmaz; Y-3/Y-4 hedefliydi, fark bu).
+  Seçim dev çift yarıda (a,b,c,d,f,h,i + j / k / j,k), ölçüt tek yarıda; ölçütler aynen (hızlı haksız ≤ %5, yakalama
+  ≥ %95, değ. yok ≤ %10, zincirleme ≤ 1 puan, genel haksız gerilemez); ayrıca gerçek kayıtta hızlı haksız gerilemez.
+  Tur 3 tutmazsa X5 için gerekçeli ENGEL (3 tur kuralı).
+- **X5.2 tur 3 sonucu (alt ajan, dev çift yarı; kod alınmadı):** a,b,c,d,f,h,i tabanına göre +j: hızlı haksız %4,0 →
+  %3,8, değ. yok %11,8 → %11,8, yakalama %90,7 → %90,7, genel haksız %2,7 → %2,6; +k: yakalama %84,9 (gerçek oktav
+  hatasını da katlıyor); +j,k: haksız %3,6, yakalama %84,9. **Tutmadı (Y-37) → X5 yakalama ve değ. yok gerekçeli
+  ENGEL (K-058).** Ürün bayrakları kapalı.
+- **Yöntemler (her biri ayrı bayrak, varsayılan kapalı; sırayla eklenerek ölçülür):**
+  a) nota sınırları X4 (A) nota başı modelinden + SwiftF0 16 ms kareleri; b) geçiş bölgesi dışlama
+  min(60 ms, sürenin %25'i), çekirdek < 3 güvenilir kare ise gri; c) zincirleme kesme: her nota kendi penceresinde,
+  çapalar arası yerel hizalama, komşu kayması pencereyi kaydırmaz; kısa birim kuralı yalnız gerçekten ölçülemeyen
+  notaya uygulanır; d) F-c kısa birimde: yakalamayı düşürüyorsa kapatılır ya da eşik çift yarıda seçilir;
+  e) canlı göstergede kısa notada kırmızı yanıp sönme yok.
+- **Ölçütler (aynen GOREV-v5-KONTROL §A):** < 150 ms haksız ceza ≤ %5 (< 100 ms ayrıca); hızlı notada hata yakalama
+  ≥ %95; hızlı nota değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; gerilemez: A1, A2,
+  X2, X3, X4, temiz kümede haksız ceza. Değerlendirilemeyeni yükselterek gelen iyileşme sayılmaz.
+- **Karar kuralı:** tek yarıda ölçütlerin hepsi + gerileme denetimi tutarsa ürüne (K-052 önizleme şartı); tutmazsa
+  bayrak kapalı kalır, yöntem YASAKLI'ya. 3 yöntem turu tutmazsa gerekçeli ENGEL.
+
+## X4 (C) tur 3 resmî ölçüm (kuyruk #55, c75b20c, dışarıda tutulan dev tek yarı 540 kayıt + gerçek 13; 04.12.2026)
+
+| Parti tanıma ayarı | tek parti M-E2.1 | Bas | çok partili M-E2.3 (≥ %98) | ikili M-E2.4 (≥ %95) | sahte M-E2.5 | gerçek sahte | gerçek tek |
+|---|---|---|---|---|---|---|---|
+| Ürün (tepe kapalı, tur 1) | %100 (350/350) | %100 | %97,2 (175/180) ✗ | %96,5 ✓ | %0,1 | 0/13 | 4/4 |
+| Tepe açık (tur 3, 11 dB) | %99,4 (348/350) | %98,5 | %97,8 (176/180) ✗ | %97,2 ✓ | %0,2 | 0/13 | 4/4 |
+
+Değerlendirilemeyen ("sor"): tek %0, çok %0,6 (1/180) her iki ayarda. Kaçan 5 karışımın 5'i ikili (tutti 36/36):
+ikinci partinin 1–2 notası olan 2 parça, Bas'ı Tenor altında bulunamayan 2 parça, 1 "sor". Tepe yalnız birini kurtarıp
+tek parti Bas'ı geriletiyor → ürün tur 1'de kalır; M-E2.3 üç turda tutmadı → **gerekçeli ENGEL (K-057)**.
+
+## v4.1 gerçek kayıt yeniden ölçümü (A1–A5; kuyruk #46, #49–#51; 04.12.2026; `docs/olcumler/gercek-v41-yeniden.json`)
+
+Eski (v3.0.259 dönemi) değerlerle **karşılaştırılamaz**: skor-g3j bağlar birleşik yeniden üretildi (≈ 2111 → 1908 nota),
+doğru nota yeniden yazıldı, tempo-etiket/ ve tempo sıçrama hakemi kayboldu.
+
+| Koşu türü | Kızılcık Bas haksız | Değ. yok en kötü | Hata yakalama | Oktav | Hatalı notada değ. yok |
+|---|---|---|---|---|---|
+| Ürün (E2 §6 arka plan kuralı, #46) | %7,3 | %1,23 | %98,72 | %96,85 | %0,13 |
+| E2_ARKA=eski (#49, ayrıştırma) | %8,07 | %10,56 | %98,95 | %97,52 | %1,31 |
+
+M-E2.6 ayrıştırması: değerlendirilemeyen oranın %10,6 → %1,2 düşüşü E2 §6 (tek partide arka plan notası boş) kaynaklı;
+haksız ceza da 0,8 puan düştü, hata yakalama 0,2 / oktav 0,7 puan düştü (eklenen hata sayısı 118 → 127; fark gürültü
+düzeyinde). A1 ve A2 iki koşuda da hedef altı.
+
+A3 (#50): tek parti %95 = 150,3 ms (GA 131–171; belirsiz), kaçırma %1,8 ✓; tutti %95 = 256 ms ✗, kaçırma %4,1 ✗.
+NMF=1 (#51) tutti'yi kötüleştirdi (348 ms, %7,8) → açılmaz. A5: 10 kaydın 3'ünde doğru başlangıç < 150.
+
+**#56 (tempo-etiket ve sıçrama hakemi geri kuruldu, Kızılcık Bas 17→18 müzikal; K-055):**
+- A3: tek parti %95 = 149,5 ms (GA 131–170) ✓, kaçırma %1,81 ✓; tutti %95 = 255,8 ms ✗, kaçırma %4,09 ✗. Doğru başlangıç
+  belirsiz oranı kayıt başına %27–62 (değerlendirilemeyen). `olcum_topla` tutti medyanda 9,6 → 20,5 ms gerileme bayrağı
+  verdi; en iyi değer eski etiket kümesinden, karşılaştırılabilirlik doğrulanmadı.
+- A4: 22 sıçrama = 12 müzikal + 3 notada yok + **7 hizalama hatası** ✗ (Bisiklet Bas 18→19, 25→26, 26→27; Kızılcık Bas
+  20→21; J'entends tutti 3→4, 28→29, 29→30).
+- A5: doğru başlangıç < 150 yalnız Bisiklet Bas (76) → gerekçeli ENGEL (K-055); Kızılcık Alto 154 ✓, Bas 155 ✓.
 
 ## EK3 X2 (K-045) dışarıda tutulan değerlendirme: yöntem 1 (SwiftF0 + mn04 kapı, kural DIZI, eşik 4,009)
 
@@ -468,25 +585,26 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:54._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 11:55._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 1, çalışan 1.
 
-- #41 EK3 X2 yöntem 4 (K3, M-X2.1 %0 eşiği, Ekrem sorusu): KulliyatX2Test sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 50.0 dk
-- #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 18.5 dk
-- #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bitti, 20.7 dk; bütçe 90.0 dk
-- #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90) (diger, ekleyen nota-uyumu): bitti, 6.9 dk
-- #45 A1–A5 gerçek kayıtlar (yeniden yüklendi; doğru nota yeniden yazıldı): OMR + ses analizi + GercekPuanTest 001 (v4.1, X2 yöntem 4 dahil) (diger, ekleyen nota-uyumu): başarısız, 59.8 sn; bütçe 120.0 dk; çıkış 1
-- #46 A1–A5 gerçek kayıtlar, 2. deneme (#45 OMR modeli ölçüm kopyasında yoktu; bağlandı): OMR + ses analizi + GercekPuanTest 001 (diger, ekleyen nota-uyumu): bitti, 20.6 dk; bütçe 120.0 dk
-- #47 X4 (C) tur 2 test kümesi özeti yeniden (#44 aynı hesap; gerçek kayıt satırı skor-g3j yokken düştü, #46'dan sonra) (diger, ekleyen nota-uyumu): bitti, 5.7 dk
-- #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 120.0 dk
 - #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): bitti, 11.7 dk; bütçe 40.0 dk
 - #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bitti, 1.0 dk; bütçe 45.0 dk
-- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bitti, 1.4 dk; bütçe 60.0 dk
+- #52 X5.1 hızlı pasaj külliyatı üretimi (dev 40, test 30; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 38.4 sn; bütçe 15.0 dk
+- #53 X5.1 teşhis dev (ürün + YIN zinciri; süre dilimi, zincirleme, kök neden; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 3.1 dk; bütçe 30.0 dk
+- #54 X5.1 gerçek kayıt hızlı pasaj raporu (ürün zinciri, X5_GERCEK zincirleme; 2dd9e3d) (diger, ekleyen nota-uyumu): bitti, 83.0 dk; bütçe 120.0 dk
+- #55 X4 (C) tur 3 resmî ölçüm (c75b20c): dev tek yarı + gerçek, tepe açık (E2_TEPE_ACIK=1) ve ürün varsayılanı (kapalı) (diger, ekleyen nota-uyumu): bitti, 7.1 dk; bütçe 60.0 dk
+- #56 A3/A4/A5 v4.1 yeniden etiketle: TempoGercekTest + olcum_topla + tempo sıçrama hakemi (tempo-etiket ve hakem geri kuruldu) (diger, ekleyen nota-uyumu): bitti, 59.7 sn; bütçe 60.0 dk
+- #57 X5.2 dev ÇİFT yarı taraması: taban, a–g tek tek, birikimli 7 birleşim, kontur eşiği 3 (ee13e53; seçim yarısı) (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
+- #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
+- #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
+- #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bekliyor; bütçe 120.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm, 1.0 dk (bütçe 45.0 dk)
+- diger: #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı), 8.9 dk (bütçe 120.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:

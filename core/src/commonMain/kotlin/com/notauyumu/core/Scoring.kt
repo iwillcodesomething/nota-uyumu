@@ -64,6 +64,8 @@ data class ScoringSettings(
     val faktorGuvenlik: Boolean = false,
     /** F-c: kısa birim (< 3 ölçüm ya da < 120 ms) komşu birimlere göre melodik kontur denetimiyle (false: eski ortanca). */
     val faktorKontur: Boolean = true,
+    /** X5.2 (K-050) hızlı nota yöntemleri; varsayılan [X5Ayar.URUN] (hepsi kapalı). Söyle sonrası (a) ölçümdedir ([SoyleSonrasiOlcum.olc]). */
+    val x5: X5Yontem = X5Ayar.URUN,
 ) {
     companion object {
         /**
@@ -196,6 +198,35 @@ data class PerformanceReport(
     fun weakestMeasures(count: Int = 3): List<MeasureResult> = Sonuc.enZayifOlculer(measures, count)
 }
 
+/**
+ * X5.1 teşhisi (gözlem; puanı değiştirmez): bir puanlama biriminin ayrıntısı ([Scorer.evaluate] `tani`). [bas]–[bit]:
+ * puanlanan pencere (giriş payı ve çıkış payı düşülmüş); [pay]: birim içi zamanlama (rubato) payı; [kareler]: penceredeki
+ * her ölçüm. [asama]: birimin hangi dalda sonuçlandığı.
+ */
+class BirimTani(val notalar: List<Note>, val bas: Double, val bit: Double, val pay: Double, val kareler: List<KareTani>, val asama: Asama) {
+    enum class Asama {
+        /** Ölçü hizalaması güvensiz: değerlendirilemedi. */
+        HIZALAMA,
+        /** Pencerede ölçüm yok (birim giriş/çıkış payından kısa): sonuç yok. */
+        BOS,
+        /** Güvenilir ölçüm az (arka plan, kapı): değerlendirilemedi. */
+        ARKAPLAN,
+        /** Kısa birim: kontur denetimine (F-c) gitti. */
+        KISA,
+        /** X5.2 (b): geçiş bölgesi dışlandıktan sonra kararlı çekirdekte < 3 güvenilir kare: değerlendirilemedi. */
+        CEKIRDEK,
+        /** Merkez perdeyle puanlandı. */
+        OLCUM,
+    }
+}
+
+/**
+ * X5.1: bir ölçümün birimdeki işlenişi. [secilen]: sapmanın hesaplandığı aday nota (birim içinde o anki üye ya da pay
+ * içindeyse komşu üye); [sapma]: akort düşülmüş sapma (cent); [rubato]: komşu birimin perdesinde olduğu için değerlendirme
+ * dışı kalan ölçüm. [midi] null: ses yok.
+ */
+class KareTani(val t: Double, val midi: Double?, val guvenilir: Boolean, val kapandi: Boolean, val secilen: Note?, val sapma: Double?, val rubato: Boolean)
+
 object Scorer {
     /** Birim kuralları (Görev 4): aralıksız sayılan boşluk, tek başına puanlanmayan kısa nota. */
     const val BITISIK_SN = 0.03
@@ -229,17 +260,66 @@ object Scorer {
      * aynı perdeli ve aralıksız ardışık notalar (bağ ve legato zinciri; OMR bağı kaybetse de), 150 ms'den kısa
      * notalar (tek başına güvenilir ölçülemez, komşusuyla birleşir) ve söz varsa aynı heceye düşen notalar (melizma).
      */
-    fun birimler(groups: List<List<Note>>, sozVar: Boolean): List<List<List<Note>>> {
+    fun birimler(groups: List<List<Note>>, sozVar: Boolean, zincirKes: Boolean = false, tekrarAyri: Boolean = false): List<List<List<Note>>> {
         val out = ArrayList<MutableList<List<Note>>>()
         for (g in groups) {
             val son = out.lastOrNull()?.last()
             val bitisik = son != null && g.first().startSec - son.first().endSec < BITISIK_SN
-            val ayniPerde = son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
-            val kisa = son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
-            val melizma = sozVar && son != null && g.first().lyric == null
+            // X5.2 (h) [tekrarAyri]: aynı perdeli bitişik notalar (yeniden atak) birleşmez; her nota kendi penceresinde
+            val ayniPerde = !tekrarAyri && son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
+            // X5.2 (c) [zincirKes]: her nota kendi biriminde; yalnız aynı perdeli bitişik notalar (bağ, legato) birleşir.
+            // Gerçekten ölçülemeyen kısa nota sonra komşuya katılır ([evaluate]).
+            val kisa = !zincirKes && son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
+            val melizma = !zincirKes && sozVar && son != null && g.first().lyric == null
             if (bitisik && (ayniPerde || kisa || melizma)) out.last() += g else out += mutableListOf(g)
         }
         return out
+    }
+
+    /** Birimin puanlanan penceresi (giriş ve çıkış payı düşülmüş; sn). */
+    private fun birimPenceresi(birim: List<List<Note>>, s: ScoringSettings): Pair<Double, Double> {
+        val ilk = birim.first().first(); val son = birim.last().first()
+        val sure = son.endSec - ilk.startSec
+        val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
+        return (ilk.startSec + grace) to (son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay))
+    }
+
+    /**
+     * X5.2 (c): kısa birim kuralı yalnız gerçekten ölçülemeyen notaya. Penceresinde < [X5Yontem.CEKIRDEK_EN_AZ] güvenilir
+     * sesli ölçüm olan birim bitişik önceki birime (yoksa sonrakine) katılır; ölçülebilen nota kendi biriminde kalır.
+     */
+    private fun olculemeyeniKat(birimler: List<List<List<Note>>>, samples: List<PitchSample>, s: ScoringSettings): List<List<List<Note>>> {
+        fun olculebilir(b: List<List<Note>>): Boolean {
+            val (f, t) = birimPenceresi(b, s)
+            return samplesBetween(samples, f, t).count { it.guvenilir && it.midi != null } >= X5Yontem.CEKIRDEK_EN_AZ
+        }
+        fun bitisik(a: List<List<Note>>, b: List<List<Note>>) = b.first().first().startSec - a.last().first().endSec < BITISIK_SN
+        val out = ArrayList<MutableList<List<Note>>>()
+        var onEk: MutableList<List<Note>>? = null
+        for ((i, u) in birimler.withIndex()) {
+            val cur = (onEk ?: mutableListOf()).also { it.addAll(u) }
+            onEk = null
+            if (!olculebilir(u)) {
+                val prev = out.lastOrNull()
+                if (prev != null && bitisik(prev, cur)) { prev.addAll(cur); continue }
+                val next = birimler.getOrNull(i + 1)
+                if (next != null && bitisik(cur, next)) { onEk = cur; continue }
+            }
+            out += cur
+        }
+        onEk?.let { out += it }
+        return out
+    }
+
+    /**
+     * Canlı gösterge derecesi ([grade]); X5.2 (e) açıksa o an çalan notalardan biri kısaysa (< [KISA_NOTA_SN]) kırmızı
+     * gösterilmez ([Grade.SILENT], yargısız): kısa notada canlı ölçüm güvenilmez, kesin sonuç Söyle sonrası analizden.
+     * Android ve web bu fonksiyonu çağırır; (e) kapalıyken [grade] ile aynı.
+     */
+    fun canliDerece(sungMidi: Double?, targets: List<Note>, s: ScoringSettings, tuningCents: Double = 0.0): Grade {
+        val g = grade(sungMidi, targets.map { it.midi }, s, tuningCents)
+        if (g == Grade.MISS && s.x5.e && targets.any { it.durationSec < KISA_NOTA_SN }) return Grade.SILENT
+        return g
     }
 
     /** Bir anlık ölçümü hedefe göre derecelendirir (canlı renklendirme için). */
@@ -269,6 +349,8 @@ object Scorer {
         s: ScoringSettings,
         fromSec: Double = 0.0,
         untilSec: Double = Double.MAX_VALUE,
+        /** X5.1 teşhisi (yalnız gözlem; sonuç aynı kalır): her puanlama biriminin kare kare ayrıntısı. */
+        tani: ((BirimTani) -> Unit)? = null,
     ): PerformanceReport {
         val notes = line.notes.filter { it.startSec >= fromSec - 1e-6 && it.startSec < untilSec - 1e-6 }
         // Akorlarda: aynı grupta her an tek bir "en yakın" nota ile değerlendirilir; akor üyelerini tek nota sayıyoruz.
@@ -314,12 +396,17 @@ object Scorer {
 
         // Görev 4: puanlama birimleri (bağ, aynı perdeli legato, kısa nota, melizma); her birim tek bir merkez perdeyle
         val sozVar = notes.count { it.lyric != null } * 2 > notes.size
-        val birimler = birimler(groups, sozVar)
+        val x5 = s.x5
+        val konturAcik = s.faktorKontur && !x5.d
+        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h)
+        // X5.2 (c): ölçülemeyen nota komşuya katılır; (b) açıksa katılmaz, aşağıda gri olur
+        val birimler = if (x5.c && !x5.b) olculemeyeniKat(birimler0, samples, s) else birimler0
         for ((bi, birim) in birimler.withIndex()) {
             val ilk = birim.first().first(); val sonG = birim.last(); val son = sonG.first()
             val tumNotalar = birim.flatten()
             val grupNo = if (birim.size > 1) bi else -1
             if (birim.any { it.first().measureIndex in guvensiz }) {
+                tani?.invoke(BirimTani(tumNotalar, Double.NaN, Double.NaN, 0.0, emptyList(), BirimTani.Asama.HIZALAMA))
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, hizalamaGuvensiz = true, grup = grupNo, neden = NedenKodu.DEG_YOK_HIZALAMA) }
                 continue
             }
@@ -328,25 +415,68 @@ object Scorer {
             val prev = birimler.getOrNull(bi - 1)?.last()?.takeIf { ilk.startSec - it.first().endSec < 0.3 }
             val next = birimler.getOrNull(bi + 1)?.first()?.takeIf { it.first().startSec - son.endSec < 0.3 }
             // Zamanlama payı nota uzunluğuna oranlı; kısa notada da sıfıra inmez
-            val pay = if (s.timingToleranceSec <= 0) 0.0 else (sure * ZAMANLAMA_ORANI).coerceIn(minOf(ZAMANLAMA_EN_AZ_SN, s.timingToleranceSec), s.timingToleranceSec)
-            val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
-            val from = ilk.startSec + grace
-            val to = son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay)
-            val window0 = samplesBetween(samples, from, to)
-            if (window0.isEmpty()) continue // çok kısa birim: değerlendirme dışı
-            val window = window0.filter { it.guvenilir }
+            val pay = when {
+                s.timingToleranceSec <= 0 -> 0.0
+                // X5.2 (c): alt sınır (50 ms) yok; komşunun perdesi kısa notanın tamamını rubato sayıp yutamaz
+                x5.c -> minOf(s.timingToleranceSec, sure * ZAMANLAMA_ORANI)
+                else -> (sure * ZAMANLAMA_ORANI).coerceIn(minOf(ZAMANLAMA_EN_AZ_SN, s.timingToleranceSec), s.timingToleranceSec)
+            }
+            val (from, to) = birimPenceresi(birim, s)
+            val ham = samplesBetween(samples, from, to)
+            if (ham.isEmpty()) { tani?.invoke(BirimTani(tumNotalar, from, to, pay, emptyList(), BirimTani.Asama.BOS)); continue } // çok kısa birim: değerlendirme dışı
+            // X5.2 (b): her üye notanın başındaki geçiş bölgesi (min(60 ms, %25)) değerlendirme dışı (yalnız zaman bilgisi)
+            val window0 = if (!x5.b) ham else ham.filterNot { p ->
+                val u = birim.lastOrNull { it.first().startSec <= p.timeSec }?.first()
+                u != null && p.timeSec < u.startSec + X5Yontem.gecis(u.durationSec)
+            }
+            // X5.2 (g): kapının attığı kare yalnız kendisi dışlanır (birimi değerlendirilemedi yapmaz), yeterince kare kalırsa
+            val kapisiz = if (x5.g) window0.filterNot { it.kapandi } else window0
+            val gKullan = x5.g && kapisiz.size < window0.size && kapisiz.count { it.guvenilir } >= X5Yontem.CEKIRDEK_EN_AZ &&
+                kapisiz.count { it.guvenilir } >= s.minEvaluated * kapisiz.size
+            val window1 = if (gKullan) kapisiz else window0
+            val window = window1.filter { it.guvenilir }
             allWeight += sure
-            if (window.size < s.minEvaluated * window0.size || window.isEmpty()) {
+            if (x5.b && window0.isEmpty()) {
+                // X5.2 (b): bütün pencere geçiş bölgesinde: kararlı çekirdek yok, değerlendirilemedi (gri)
+                tani?.invoke(BirimTani(tumNotalar, from, to, pay, emptyList(), BirimTani.Asama.CEKIRDEK))
+                tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, kisaBirim = true, neden = NedenKodu.DEG_YOK_KISA) }
+                continue
+            }
+            if (window.size < s.minEvaluated * window1.size || window.isEmpty()) {
+                tani?.invoke(BirimTani(tumNotalar, from, to, pay, window0.map { KareTani(it.timeSec, it.midi, it.guvenilir, it.kapandi, null, null, false) }, BirimTani.Asama.ARKAPLAN))
                 // EK3 X2: güvenilmeyen ölçümlerin çoğunu kapı kapattıysa bu birim kapı yüzünden değerlendirilemedi
                 val kapali = window0.count { it.kapandi }
                 if (kapali > 0 && kapali * 2 > window0.count { !it.guvenilir }) kapiWeight += sure
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, neden = NedenKodu.DEG_YOK_ARKAPLAN) }
                 continue
             }
+            if (x5.b && window.size < X5Yontem.CEKIRDEK_EN_AZ) {
+                // X5.2 (b): kararlı çekirdekte < 3 güvenilir kare: değerlendirilemedi (gri)
+                tani?.invoke(BirimTani(tumNotalar, from, to, pay, window0.map { KareTani(it.timeSec, it.midi, it.guvenilir, it.kapandi, null, null, false) }, BirimTani.Asama.CEKIRDEK))
+                tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, kisaBirim = true, neden = NedenKodu.DEG_YOK_KISA) }
+                continue
+            }
             var voiced = 0; var signed = 0.0; var atlanan = 0; var hits = 0
             val sapmalar = ArrayList<Pair<Double, Double>>() // (zaman, akort düşülmüş sapma)
-            for (p in window) {
-                val m = p.midi ?: continue
+            val kt = if (tani != null) ArrayList<KareTani>() else null
+            // X5.2 (i): önceki notanın perde kalıntısı. Notanın yazılı başından [X5Yontem.KALINTI_SN] içinde önceki birimin
+            // perdesindeki (birimin hiçbir üyesinde olmayan) ölçümler rubato gibi dışarıda; yalnız notada başka sesli ölçüm
+            // kalıyorsa (bütün nota önceki perdedeyse bu gerçek hata olabilir: ölçümler sayılır).
+            val kalinti = if (!x5.i || prev == null || s.timingToleranceSec <= 0) null else {
+                val uyeler = birim.flatten()
+                fun yakin(m: Double, g: List<Note>) = g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
+                val k = BooleanArray(window.size) { j ->
+                    val m = window[j].midi
+                    m != null && window[j].timeSec < ilk.startSec + X5Yontem.KALINTI_SN && yakin(m, prev) && !yakin(m, uyeler)
+                }
+                val kalan = window.indices.count { j -> !k[j] && window[j].midi != null && !(next != null && window[j].timeSec > son.endSec - pay &&
+                    yakin(window[j].midi!!, next) && !yakin(window[j].midi!!, uyeler)) }
+                if (kalan > 0 && k.any { it }) k else null
+            }
+            for ((pj, p) in window.withIndex()) {
+                val m = p.midi
+                if (m == null) { kt?.add(KareTani(p.timeSec, null, true, false, null, null, false)); continue }
+                if (kalinti != null && kalinti[pj]) { atlanan++; kt?.add(KareTani(p.timeSec, m, true, false, null, null, true)); continue }
                 // O anda çalması gereken üye (birim içinde); iç sınırlarda payı içindeki ölçüm komşu üyeye de sayılabilir
                 val ui = birim.indexOfLast { it.first().startSec <= p.timeSec }.coerceAtLeast(0)
                 val adaylar = buildList {
@@ -358,13 +488,14 @@ object Scorer {
                     fun near(g: List<Note>?) = g != null && g.any { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents } &&
                         adaylar.none { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) <= s.toleranceCents }
                     // Rubato payındaki ölçüm değerlendirme dışıdır: ne sesli ne sessiz sayılır (paydadan da çıkar)
-                    if (p.timeSec < ilk.startSec + pay && near(prev)) { atlanan++; continue }
-                    if (p.timeSec > son.endSec - pay && near(next)) { atlanan++; continue }
+                    if (p.timeSec < ilk.startSec + pay && near(prev)) { atlanan++; kt?.add(KareTani(p.timeSec, m, true, false, null, null, true)); continue }
+                    if (p.timeSec > son.endSec - pay && near(next)) { atlanan++; kt?.add(KareTani(p.timeSec, m, true, false, null, null, true)); continue }
                 }
                 voiced++
                 val c = adaylar.map { Pitch.centsOff(m, it.midi, s.forgiveOctave) }.minBy { abs(it) }
                 signed += c
                 val d = c - offsetAt(p.timeSec)
+                if (kt != null) kt += KareTani(p.timeSec, m, true, false, adaylar.minBy { abs(Pitch.centsOff(m, it.midi, s.forgiveOctave)) }, d, false)
                 sapmalar += p.timeSec to d
                 if (abs(d) <= s.toleranceCents) hits++
             }
@@ -374,7 +505,13 @@ object Scorer {
             }
             // Görev 7 Ek 1 §1.2: kısa birim (< 3 ölçüm ya da < 120 ms)
             val kisa = s.notaDuzeyinde && (sapmalar.size < 3 || sure < KISA_SN)
-            if (kisa && s.faktorKontur) {
+            if (kt != null) {
+                // güvenilmeyen kareler pencere sırasıyla araya (puana girmez; teşhis için)
+                var j = 0
+                val tum = window0.map { p -> if (!p.guvenilir) KareTani(p.timeSec, p.midi, false, p.kapandi, null, null, false) else kt[j++] }
+                tani!!.invoke(BirimTani(tumNotalar, from, to, pay, tum, if (kisa && konturAcik) BirimTani.Asama.KISA else BirimTani.Asama.OLCUM))
+            }
+            if (kisa && konturAcik) {
                 // Kontur denetimi döngüden sonra, komşu birimler değerlendirilince yapılır
                 konturBekleyen += KonturAdayi(results.size, tumNotalar, sapmalar.map { it.second }, sure, grupNo, voiced.toDouble() / window.size,
                     if (voiced > 0) signed / voiced else null)
@@ -423,9 +560,9 @@ object Scorer {
                 enBuyuk = maxOf(enBuyuk, abs(sapma))
             }
             val (acc, kod) = when {
-                ters || enBuyuk >= KONTUR_HATA_CENT -> 0.0 to NedenKodu.KONTUR_HATA
-                enBuyuk <= KONTUR_DOGRU_CENT -> 1.0 to NedenKodu.KONTUR_DOGRU
-                else -> (1.0 - 0.5 * (enBuyuk - KONTUR_DOGRU_CENT) / (KONTUR_HATA_CENT - KONTUR_DOGRU_CENT)) to NedenKodu.KONTUR_SINIR
+                ters || enBuyuk >= x5.konturHata -> 0.0 to NedenKodu.KONTUR_HATA
+                enBuyuk <= x5.konturDogru -> 1.0 to NedenKodu.KONTUR_DOGRU
+                else -> (1.0 - 0.5 * (enBuyuk - x5.konturDogru) / (x5.konturHata - x5.konturDogru)) to NedenKodu.KONTUR_SINIR
             }
             for ((i, n) in k.notalar.withIndex())
                 results[k.sira + i] = NoteResult(n, acc, k.ortalama, k.sesli, medyanSapma = c, grup = k.grup, kisaBirim = true, neden = kod)

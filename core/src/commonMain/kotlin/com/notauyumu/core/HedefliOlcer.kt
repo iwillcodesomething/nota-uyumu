@@ -146,9 +146,15 @@ class HedefliOlcer(
     private val eserZamani: ((Double) -> Double)? = null,
     /** Önceden hesaplanmış SwiftF0 çıktısı (kapı da kullanıyorsa iki kez hesaplanmasın); null: gerekirse burada hesaplanır. */
     private val swiftF0: SwiftF0Sonuc? = null,
+    /**
+     * X5.2 (a): ölçüm ızgarası SwiftF0'ın kendi kareleri (16 ms; YIN'in 23 ms'si yerine). Perde SwiftF0'dan (kaynak ne olursa
+     * olsun); hedefli pencere karenin merkezine ortalanır. false: eski ızgara (bit bit aynı).
+     */
+    private val swiftIzgara: Boolean = false,
 ) {
     /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
     fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
+        if (swiftIzgara) return olcSwift(ses, iz)
         val pt = PitchTracker(sr)
         val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
         val sw = if (kaynak == PerdeKaynagi.SWIFTF0) swiftF0 ?: SwiftF0.detect(ses, sr) else null
@@ -172,6 +178,29 @@ class HedefliOlcer(
                 out += k
             }
             i += blok
+        }
+        return out
+    }
+
+    /** X5.2 (a): SwiftF0 karelerinde ölçüm. Hedefli pencere ([HedefliAkis.pencere]) karenin merkezine ortalanır. */
+    private fun olcSwift(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)?): List<PitchSample> {
+        val akis = HedefliAkis(sr, parti, obur, calanHarmonik)
+        val sw = swiftF0 ?: SwiftF0.detect(ses, sr)
+        val yarim = akis.pencere * (sr / akis.sr) / 2
+        val out = ArrayList<PitchSample>(sw.size)
+        var beslenen = 0
+        for (i in 0 until sw.size) {
+            val tk = sw.zamanSn[i]
+            val ornek = tk * sr
+            val hedef = minOf(ses.size, (ornek + yarim).toInt())
+            if (hedef > beslenen) { akis.ekle(ses.copyOfRange(beslenen, hedef)); beslenen = hedef }
+            val t = eserZamani?.invoke(ornek) ?: (tk + baslangicSn)
+            val kor = if (sw.sesli(i) && sw.hz[i] > 0) Pitch.freqToMidi(sw.hz[i]) else null
+            val k0 = akis.karar(t, kor)
+            val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
+            val k = if (kapandi) PitchSample(t, null, false, kapandi = true) else k0
+            iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
+            out += k
         }
         return out
     }

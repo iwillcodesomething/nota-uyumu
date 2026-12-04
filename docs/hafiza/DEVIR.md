@@ -1,8 +1,20 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 gündüz (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 04.12.2026 16:30 (İstanbul).
 
-## Şu an ne yapılıyor (04.12 gündüz, Ekrem'in gündüz talimatı ve K-047)
+## Şu an ne yapılıyor (04.12 15:30)
+
+- **Ekrem'in "sürekli geliştirme modu" talimatı iptal edildi** (Ekrem: "son verdiğim prompt iptal, devam et normalce");
+  belge ve K-056 yazılmadı. Normal düzen: K-052 hız talimatı + K-055.
+- **X5 çelişkisi çözüldü (K-055 şartı):** gerçek kayıt (#54) hızlı notada haksız %4,9 (Bas %10,4), zincirleme yok;
+  sentetik %0,2 → sentetik ~25 kat iyimser. Kök neden tablosu PROGRESS X5 bölümünde.
+- **X5.2:** tur 1 (#58, a–h) en iyi a,b,c,d,f,h yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2 → tutmadı.
+  Tur 2 (i bayrağı, kalıntı 90 ms) %4,8 → %4,0 → tutmadı (Y-36). Kök: SwiftF0 hızlı notada yanlış perde (ölçüm katmanı).
+  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 (j/k, ölçüm katmanı) de tutmadı → X5 yakalama/değ. yok gerekçeli ENGEL (K-058, Y-37). A1, A3 tutti, A4 gerekçeli ENGEL (K-059); A2 açık.
+- **X4 C:** #55 → çok partili %97,2 (ürün) / %97,8 (tepe) → gerekçeli ENGEL (K-057). **A3–A5:** #56 → tek parti ✓, tutti ✗;
+  A4 7 hizalama sıçraması ✗; A5 yalnız Bisiklet Bas ENGEL (K-055).
+
+## Önceki durum (04.12 gündüz, K-047)
 
 - **Gündüz talimatı:** X2 ENGEL'i kaldırıldı (K-047); yöntem 4 (korist + bağırma üst üste binen pencereler kapı
   eğitiminde "yabancı") ve yöntem 5 (nota içi kısa ani sıçramayı nota perdesinden dışla, hedef notaya bakmadan) alt ajanla
@@ -50,6 +62,34 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   yarı kuyruk #38. Test kümesi için `python3 scripts/x4_etiket_kesik.py --kume test` gerekecek. Kap 05:46'da yeniden
   başladı; kuyruk çalıştırıcısı yeniden başlatıldı, #35 yarım (ilk adımı: tek yarı tur 3 %97,21).
 - **Son önizleme:** v4.1.0-deneme.320 (CI, 06c488e). Sıradaki önizleme K-047 (c) ile; 6 satırlık özet o zaman.
+
+## Hız talimatı (Ekrem, 04.12.2026 öğleden sonra; K-052, `docs/gorevler/HIZ-TALIMATI.md`)
+
+- Kalite kuralları aynen; çelişki olursa kalite kuralı kazanır ve buraya yazılır. Şu an çelişki yok.
+- v4.1 kapsamı donduruldu: X4 (C), X5, DoD'daki kalan ölçümler (A1–A5, E2, E4, K2, X3, test kümesi). Yeni fikir → v5+.
+- Önizleme: CI yeşil + DoD ölçümü + gerileme yok → beklemeden. Ölçülmemiş değişiklik kapalı bayrakla.
+- CI ağ katmanı (2. madde) uygulandı: Robolectric jar'ları Gradle bağımlılığı + çevrimdışı Robolectric, Gradle indirme
+  yeniden denemesi, npm/Playwright indirmesine yeniden deneme, Playwright önbelleği. Önce sayıları (CI 334): çekirdek JVM
+  353 geçti (günlük), Playwright 255 geçti + 24 atlandı, Robolectric kaynakta 108 @Test. Sonra sayıları yeni CI'da
+  `TEST-SAYISI` satırlarında.
+- **v4.1 tahmini kalan: 27–39 ajan saati** (X4 C 4–6, X5 17–25, kalan ölçümler/PR 6–8).
+
+## A4/A5 tempo verisi geri kuruldu (04.12 öğleden sonra; alt ajan, `scripts/tempo_etiket_capa.py`)
+
+- Eski etiket içeriği git'te yoktu; biçim ve yöntem geri kazanıldı, etiketler bağımsız kanıtla (çapa aralığı, tayf, hece
+  çukuru; uygulama zamanı gösterilmeden) yeniden üretildi: Kızılcık Alto +11 (beklenen 154/150), Kızılcık Bas +32
+  (155/150), Bisiklet Bas +16 (76/99 ✗). Hakem: 22 sıçrama = 11 müzikal, 3 notada yok, 8 hizalama → A4 ✗. Ölçüm #56.
+- **Varsayımlar:** (1) Kızılcık Bas 17→18 geçmiş karar "hizalama" korundu, doğru girişler oran 0,64 (uygulama 0,63) ile
+  gerçek tempo değişimine işaret ediyor; A4'ü gevşetmemek için hizalama sayıldı, Ekrem "müzikal" derse değişir.
+  (2) Yeni 5 sıçrama doğru girişle doğrulanamadığı için hizalama sayıldı (temkinli seçenek).
+  (3) Bisiklet Bas bağ doğrulaması (PDF vektör yayları): ölçü 1–75'te 20 bağ zinciri var ama skor-g3j bunları zaten tek
+  notaya birleştirmiş (OMR omr-4 130 nota = PDF bağlı 130, birebir); kayıttaki 104 notanın hiçbiri bağ devamı değil →
+  gereken 99, beklenen doğru 76 → **A5 Bisiklet Bas ✗ (23 eksik)**. Eksikler aynı hecede legato söylenmiş aynı perde
+  tekrarları (kayıtta akustik atak yok). K-031 gereği bunlar başlangıçlı nota; ölçüt gevşetilmez. Öneri (Ekrem'e):
+  bu kayıt için gerekçeli ENGEL ya da Bisiklet Bas'ın yeniden kaydı. K-031 ve docs/olcumler/g7-a.json'daki
+  "126 nota, 20 bağ devamı, gereken 101" eski OMR çıktısına ait; güncel: 104 / 0 / 99.
+  (4) Yan bulgu (kapsam dondurma → v6 nota okuma): ölçü 3→4, 34→35, 69→70'te bağ gibi yay + ikinci notada ayrı hece
+  ("Oo"); OMR tek nota yapmış, koro yeniden söylüyorsa başlangıç skorda eksik.
 
 ## v5 — Kontrol ve X5 (Ekrem, 04.12.2026 öğle; K-049, K-050, K-051)
 
@@ -139,31 +179,31 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## Sıradaki 3 adım
 
-1. #33 (X3c) ve #34 (X4 B) sonuçlarını PROGRESS + docs/olcumler'e yaz; X4 (B) 8 dB'i geçerse DoD'a işle.
-2. X4 nota başı tur 3 alt ajanını birleştir, tek yarı ölçümünü kuyruğa koy (hedef F1 ≥ %98); sonra çok partili tanıma
-   (M-X4) ve E4 altyapısı.
-3. CI yeşilse v4.1.0-deneme önizlemesi (X3c + X4 çekirdek değişiklikleri); X2 için yöntem 4 (üst üste binme etiketi) ancak
-   X3/X4'ten sonra ve önceden kayıtla.
+1. A2 son yöntem turu (hata yakalama ≥ %99, oktav ≥ %98; kaçan 4 oktav hatası Kızılcık Bas): önceden kayıt + gerçek kayıt
+   ölçümü (kuyruk); tutmazsa ENGEL (K-059'a ek). #59/#60 (X5 gerçek kayıt denetimi) sonucunu PROGRESS X5'e yaz.
+2. K2 test kümesi (kilometre taşında bir kez) + `tam_olcum.sh` gerileme denetimi kuyruğa; sonra v4.1 PR (DoD: E4 ve X3
+   S25+ adımları Ekrem'de — sürüm notunda "cihazda doğrulanacak" diye ayrı satır).
+3. v4.N sürümü (imzalı APK + web + Türkçe not), ardından v4.2 (Görev 7 §5–6).
 
-## Takvim (İstanbul saati; 04.12 13:00 güncel; günde bir ~5 sa 15 dk limit duraklaması varsayıldı)
+## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
 
-X5 (K-050) v4.1'e eklendiği için v4.N için verilen "Pazar gecesi (6 Aralık)" tarihi **8 Aralık'a** kayar.
+**Düzeltme gerekçesi (ölçülen):** X2 tahmini 5 Aralık'tı, 04.12 06:54'te bitti (başlangıç 03.12 14:00, ~17 sa); X4 (A)(B)
+tahmini 8 Aralık'tı, 04.12 08:19–09:32'de bitti. Gerçekleşen süre eski tahminin ~%40–60'ı. Yeni tahmin: **iyimser =
+eski alt sınır × 0,5**, **kötümser = eski üst sınır × 0,75**; günde bir ~5 sa 15 dk limit duraklaması dahil.
 
-| İş | Ajan saati | Tahmini bitiş |
+| İş | İyimser | Kötümser |
 |---|---|---|
-| X4 (C) tur 3 (gerçek kayıtta sahte parti %69,2 → ≤ %1) | 4–6 | 5 Aralık |
-| X5.1 teşhis (hızlı pasaj külliyatı, süre dilimleri, zincirleme, kök neden) | 5–7 | 5 Aralık |
-| X5.2 yöntemler a–e (önceden kayıt, eğitim/dışarıda tutulan yarı) + önizleme | 12–18 | 7 Aralık |
-| v4.1'in kalanı (A1–A5 karşılaştırılabilir ölçüm, test kümesi bir kez, tam ölçüm, PR, **v4.N**) | 6–8 | 8 Aralık |
-| v4.2 (Görev 7 §5–6) | 16–20 | 10 Aralık |
-| v4.3 (Görev 7 §7) | 8–10 | 11 Aralık |
-| v5 F0 araştırma/tasarım (paralel alt ajan) | 6–8 | 5 Aralık |
-| v5 F1 Kontrol külliyatı → `v5.0.0-deneme` | 10–14 | 12 Aralık |
-| v5 F2 çekirdek (giriş, alt dizi hizalama, genel ton, hata türleri) | 24–32 | 14 Aralık |
-| v5 F3 Android Kontrol + Paylaş ile açılış + sonuç ekranı | 14–18 | 16 Aralık |
-| v5 F4 web Kontrol (F3 ile kısmen paralel) | 8–12 | 16 Aralık |
-| v5 F5 Tekrar çalış + geçmiş + A/B | 12–16 | 18 Aralık |
-| v5 F6 tam ölçüm, test kümesi bir kez, CIHAZ-KONTROL, **v5.0** | 8–12 | 19–20 Aralık |
+| Kuyruk #54–#56 (X5 gerçek kayıt, X4 C resmî, A3–A5) | bitti 04.12 15:00 | — |
+| X5 gerçek kayıt çelişkisi + kök neden (K-055) | bitti 04.12 15:00 | — |
+| X5.2 yöntemleri ölç, seç, tek yarı + gerileme, önizleme | 05.12 10:00 | 05.12 22:00 |
+| **v4.N** (test kümesi bir kez, tam ölçüm, PR) | **05.12 16:00** | **06.12 12:00** |
+| v4.2 (Görev 7 §5–6) | 06.12 06:00 | 07.12 12:00 |
+| v4.3 (Görev 7 §7) | 06.12 14:00 | 07.12 22:00 |
+| v5 F1 Kontrol külliyatı (ilk v5 önizlemesi) | 06.12 22:00 | 08.12 12:00 |
+| v5 F2 çekirdek | 08.12 10:00 | 10.12 12:00 |
+| v5 F3 + F4 Android ve web | 09.12 12:00 | 12.12 06:00 |
+| v5 F5 tekrar çalış, geçmiş, A/B | 10.12 06:00 | 13.12 06:00 |
+| **v5.0** (F6) | **10.12 18:00** | **14.12 06:00** |
 
 ## Dikkat
 
@@ -180,10 +220,6 @@ X5 (K-050) v4.1'e eklendiği için v4.N için verilen "Pazar gecesi (6 Aralık)"
 
 ## Ekrem'den beklenen
 
-- Gerçek kayıtlar ve 3 PDF 04.12 gündüz yeniden yüklendi (10 kayıt eski envanterle süre/örnekleme/kanalda birebir; ek:
-  Kızılcık Tenor, Bisiklet demo, Bisiklet2.mscz → `testdata-ozel/ses-ek/`). Doğru nota (`testdata-ozel/dogru/`) alt ajanla
-  yeniden yazıldı: Bisiklet ve J'entends vektör PDF'ten (`scripts/pdf_vektor_dogru.py`), Kızılcıklar gözle (B 19 son nota
-  basılı E#3, kuşkulu). **Varsayım:** J'entends'in adsız üst sesi "D" (eski tablodaki D 100). A1–A5 ölçümü kuyruk #45.
-- Yeni önizleme çıkınca telefonda deneme; yanlış sonuçlar için "Bu sonuç yanlış" paketleri.
+- Bekleyen karar yok (A5 ENGEL ve A4 müzikal K-055 ile verildi). Yeni önizleme çıkınca telefonda deneme ve "Bu sonuç yanlış"
+  paketleri.
 - Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).
-- Kararlar K-047 ile verildi (X2 devam, X4 A etiket, X4 B özgün atlama, Söyle puanı öncelik); şu an bekleyen karar yok.

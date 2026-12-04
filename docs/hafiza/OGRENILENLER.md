@@ -42,3 +42,11 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   %21–84 kapatıyor → puan yok, eser ekranına dönüş (CI 326, 33 kırmızı + 7 oynak). Sınama sesi kapıyla uyumlu olmalı:
   `sahteMikrofon` artık sentetik ünlü (20 harmonik, biçimleyici zarfı) çalıyor; `'konusma'` ve `'sinus'` seçenekleri var.
   Elle koşturulan `web/tests/ekranlar.mjs` ve `erisilebilirlik.mjs` hâlâ sinüs kullanıyor (CI dışı; güncellenecek).
+- (04.12) Alt ajan X4 (C) tur 3'te ~9 dk'lık dev ölçümlerini kuyruk dışında kendisi koşturdu (kural 6 ihlali). Sayılar
+  resmî kayıt için kuyrukta yeniden ölçülür (#55). Alt ajan görev metnine "ölçüm komutunu döndür, koşturma" açıkça
+  yazılmalı; ajan raporunda kuyruk dışı ölçüm varsa ana oturum o sayıları kuyruk sonucu gelene dek ölçüt saymaz.
+- (04.12) Robolectric SDK jar'ları Gradle bağımlılığı + `robolectric.offline` ile kapta da koşuyor (önce Maven 429).
+  Aynı modülün iki sürümü tek Gradle yapılandırmasında çakışır (yalnız yenisi iner): her SDK ayrı yapılandırma.
+- (04.12) Ortak bir fonksiyonun imzası değişince (ör. `Scorer.evaluate`'e parametre) yerel jsTest bayat derlemeyle
+  IrLinkageError verir ve pre-push düşer; ikinci kez görüldü. Çare: JS derleme klasörlerini sil (`core/build/classes/kotlin/js`,
+  `core/build/compileSync/js`, `build/js/packages/nota-uyumu-core-test`, `core/build/kotlin/compile*KotlinJs`). Kod hatası değil.

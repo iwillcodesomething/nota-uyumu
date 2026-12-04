@@ -171,8 +171,19 @@ class PartiVarligiTest {
         return y.act()
     }
 
+    /** K-054: tepe kanıtı ürün varsayılanında kapalı; bu testler tepe yolunun kendisini sınar (beklentiler aynı). */
+    private fun <T> tepeAcik(f: () -> T): T { val eski = PartiVarligi.TEPE_ACIK; PartiVarligi.TEPE_ACIK = true; try { return f() } finally { PartiVarligi.TEPE_ACIK = eski } }
+
     @Test
-    fun tepeBelirginligiHicBulunmayanPartiyiBulur() {
+    fun tepeKanitiUrunVarsayilanindaKapali() {
+        assertTrue(!PartiVarligi.TEPE_ACIK)
+        val b = sentez(basT, 0.0, 10.0); val t = sentez(tenorT, 1.3, 10.0)
+        val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = FloatArray(b.size) { b[it] + t[it] }, sr = sr)
+        assertEquals(null, s.kanitlar.getValue("t").tepe)
+    }
+
+    @Test
+    fun tepeBelirginligiHicBulunmayanPartiyiBulur() = tepeAcik {
         val b = sentez(basT, 0.0, 10.0); val t = sentez(tenorT, 1.3, 10.0)
         val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = FloatArray(b.size) { b[it] + t[it] }, sr = sr)
         val k = s.kanitlar.getValue("t")
@@ -183,11 +194,28 @@ class PartiVarligiTest {
     }
 
     @Test
-    fun tepeBelirginligiYalnizBasdaTenoruVarSaymaz() {
+    fun tepeBelirginligiYalnizBasdaTenoruVarSaymaz() = tepeAcik {
         val s = PartiVarligi.olc(eserT, yalnizBasEtkinligi(), zaman, ses = sentez(basT, 0.0, 10.0), sr = sr)
         val k = s.kanitlar.getValue("t")
         assertTrue("tenor tepe ${k.tepe} / ${k.tepeNota} nota", k.tepe != null && k.tepeNota >= PartiVarligi.TEPE_EN_AZ_NOTA && !k.tepeVar)
         assertEquals(PartiVarligi.Karar.TEK_PARTI, s.karar)
         assertEquals(listOf("b"), s.partiler)
+    }
+
+    /**
+     * EK3 X4 (C) tur 3: tepe göreli. Gerçek tek parti kaydında (Kızılcıklar Bas) söylenmeyen alto 10,3 dB tepe veriyordu,
+     * söylenen bas 26,3 dB; başvurudan [PartiVarligi.TEPE_BAGIL_DB]'den çok aşağıdaki ya da başvurusuz tepe kanıt değildir.
+     */
+    @Test
+    fun tepeKanitiBasvurudanUzaksaYaDaBasvuruYoksaVarSaymaz() {
+        val bas = PartiVarligi.Kanit("b", 20, 18, 15, 0, 0.5, 0.0, tepe = 26.3, tepeNota = 50)
+        fun alto(basvuru: Double?) = PartiVarligi.Kanit("a", 20, 0, 0, 0, 0.0, 0.0, tepe = 10.3, tepeNota = 5, tepeBasvuru = basvuru)
+        assertTrue(!alto(26.3).tepeVar)
+        assertTrue(!alto(null).tepeVar)
+        assertTrue(alto(26.3 - PartiVarligi.TEPE_BAGIL_DB + 5).tepeVar)
+        val s = PartiVarligi.karar(mapOf("a" to alto(26.3), "b" to bas.copy(tepeBasvuru = 26.3)))
+        assertEquals(PartiVarligi.Karar.TEK_PARTI, s.karar)
+        assertEquals(listOf("b"), s.partiler)
+        assertEquals(PartiVarligi.Karar.COK_PARTILI, PartiVarligi.karar(mapOf("a" to alto(19.0), "b" to bas)).karar)
     }
 }

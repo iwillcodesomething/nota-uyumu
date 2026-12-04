@@ -29,7 +29,23 @@ import java.io.File
 class E2PartiTest {
     private val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory }
 
-    class Satir(val kume: String, val parca: String, val senaryo: String, val tur: String, val dogru: List<String>, val adlar: Map<String, String>, val o: KayitAnalizi.Ozet?)
+    class Satir(val kume: String, val parca: String, val senaryo: String, val tur: String, val dogru: List<String>, val adlar: Map<String, String>, val o: KayitAnalizi.Ozet?) {
+        /** E2_TEPE_DOKUM=1: tepe belirginliğinin nota başına ölçüsü (kural denemeleri için, ses verildiyse ve eşleme ≤ maliyet sınırı). */
+        var tepe: Map<String, com.notauyumu.core.align.TepeBelirginligi.Olcu>? = null
+        /** Denetim: aynı ölçü notalar ±600 cent kaydırılmış (kimsenin söylemediği perdeler). */
+        var tepeUst: Map<String, com.notauyumu.core.align.TepeBelirginligi.Olcu>? = null
+        var tepeAlt: Map<String, com.notauyumu.core.align.TepeBelirginligi.Olcu>? = null
+    }
+
+    private fun tepeDokum(s: Satir, ses: FloatArray?): Satir {
+        val o = s.o
+        if (System.getenv("E2_TEPE_DOKUM") == "1" && ses != null && o != null && o.maliyet <= com.notauyumu.core.align.PartiVarligi.NMF_EN_FAZLA_MALIYET) {
+            s.tepe = com.notauyumu.core.align.TepeBelirginligi.olc(ses, 22050, o.eser)
+            s.tepeUst = com.notauyumu.core.align.TepeBelirginligi.olc(ses, 22050, o.eser, 600.0)
+            s.tepeAlt = com.notauyumu.core.align.TepeBelirginligi.olc(ses, 22050, o.eser, -600.0)
+        }
+        return s
+    }
 
     @Test
     fun e2PartiTablosu() {
@@ -44,7 +60,11 @@ class E2PartiTest {
         val yari = System.getenv("E2_YARI")
         // E2_TEPE="ESIK_C=220,..." tepe belirginliği ayarı; E2_TEPE_ESIK=dB (çok büyük: tepe kanıtı kapalı, tur 1 kararı)
         System.getenv("E2_TEPE")?.let { com.notauyumu.core.align.TepeBelirginligi.ayarla(it) }
+        // K-054: tepe kanıtı ürün varsayılanında kapalı; E2_TEPE_ACIK=1 ile açılır (tur 2/3 ölçümleri)
+        com.notauyumu.core.align.PartiVarligi.TEPE_ACIK = System.getenv("E2_TEPE_ACIK") == "1"
         System.getenv("E2_TEPE_ESIK")?.let { com.notauyumu.core.align.PartiVarligi.TEPE_ESIK = it.toDouble() }
+        // EK3 X4 (C) tur 3: E2_TEPE_BAGIL=dB (göreli tepe eşiği; başvurusuz kayıtta tepe kanıtı yine kullanılmaz)
+        System.getenv("E2_TEPE_BAGIL")?.let { com.notauyumu.core.align.PartiVarligi.TEPE_BAGIL_DB = it.toDouble() }
         // E2_PARALEL=n: kayıtlar n iş parçacığında (sıra korunur)
         val gorevler = ArrayList<() -> Satir>()
         for (k in kumeler) for ((i, p) in (File(kok, k).listFiles { f -> f.isDirectory }?.sortedBy { it.name } ?: emptyList()).withIndex()) {
@@ -60,7 +80,7 @@ class E2PartiTest {
                     // EK3 X4 (C): ses verilir (ayırma enerjisi); E2_NMF=0 ile EK2 E2 kararı (yalnız Basic Pitch)
                     val ses = if (System.getenv("E2_NMF") == "0") null else KulliyatVeri.wav(File(p, "ses/$sen.wav"))
                     @Suppress("UNCHECKED_CAST")
-                    Satir(k, p.name, sen, e["tur"] as String, e["partiler"] as List<String>, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050)).also { yaz(it) }
+                    Satir(k, p.name, sen, e["tur"] as String, e["partiler"] as List<String>, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050)).let { tepeDokum(it, ses) }.also { yaz(it) }
                 }
             }
         }
@@ -72,7 +92,7 @@ class E2PartiTest {
             val act = GercekSesTest.etkinlikler(oz, f)
             val d = dogru.map { ad -> score.lines.first { it.name.startsWith(ad) }.id }
             val ses = if (System.getenv("E2_NMF") == "0") null else GercekSesTest.coz(f, 22050)
-            val s = Satir("gercek", eser, kayit, tur, d, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050))
+            val s = Satir("gercek", eser, kayit, tur, d, score.lines.associate { it.id to it.name }, KayitAnalizi.analiz(score, act, ses = ses, sr = 22050)).let { tepeDokum(it, ses) }
             if (System.getenv("E2_TANI") == kayit) s.o?.let { o -> com.notauyumu.core.align.PartiVarligi.olc(o.eser, act, tani = { println("E2TANI $it") }) }
             satirlar += s; yaz(s)
         }
@@ -118,9 +138,11 @@ class E2PartiTest {
     /** Yeni karar (varsa). */
     private fun yeni(s: Satir): Map<String, Any?> {
         val v = s.o?.varlik ?: return emptyMap()
-        return mapOf("kanit" to v.kanitlar.values.map { k -> listOf(k.parti, k.ozgu, k.bulunan, k.onset, k.harmonik, k.gucOnsetli, k.gucOnsetsiz, k.nmf, k.tepe, k.tepeNota) },
+        fun dok(t: Map<String, com.notauyumu.core.align.TepeBelirginligi.Olcu>?) = t?.mapValues { (_, m) -> m.notalar.map { listOf(Math.round(it.sn * 100) / 100.0, it.midi, Math.round(it.db * 100) / 100.0) } }
+        val td = if (s.tepe == null) emptyMap() else mapOf("tepe_notalar" to dok(s.tepe), "tepe_ust" to dok(s.tepeUst), "tepe_alt" to dok(s.tepeAlt))
+        return td + mapOf("kanit" to v.kanitlar.values.map { k -> listOf(k.parti, k.ozgu, k.bulunan, k.onset, k.harmonik, k.gucOnsetli, k.gucOnsetsiz, k.nmf, k.tepe, k.tepeNota) },
             "yeni_karar" to v.karar.name, "yeni_partiler" to v.partiler, "yeni_pay" to "%.2f".format(v.baskinPay),
-            "yeni_kanit" to v.kanitlar.values.joinToString(",") { k -> "${(s.adlar[k.parti] ?: k.parti).take(3)}:${k.bulunan}/${k.ozgu}h${k.harmonik}o${k.onset}p%.2f".format(k.pay) + (k.nmf?.let { "n%.2f".format(it) } ?: "") + (k.tepe?.let { "t%.1f/${k.tepeNota}".format(it) } ?: "") })
+            "yeni_kanit" to v.kanitlar.values.joinToString(",") { k -> "${(s.adlar[k.parti] ?: k.parti).take(3)}:${k.bulunan}/${k.ozgu}h${k.harmonik}o${k.onset}p%.2f".format(k.pay) + (k.nmf?.let { "n%.2f".format(it) } ?: "") + (k.tepe?.let { "t%.1f/${k.tepeNota}".format(it) } ?: "") + (k.tepeBasvuru?.let { "r%.1f".format(it) } ?: "") })
     }
 
     /**

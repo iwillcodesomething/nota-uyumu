@@ -1,0 +1,427 @@
+{
+  "kaynak": "kuyruk #54 (2dd9e3d), GercekPuanTest X5_URUN=1 X5_GERCEK=1, scripts/x5_gercek_rapor.py",
+  "tarih": "2026-12-04",
+  "not": "Teşhis, ölçüt değil. Kayıt adları kısaltılmış; ses ve nota verisi repoda yok.",
+  "dilimler": {
+    "<100": {
+      "haksiz_ceza": {
+        "oran": 0.0,
+        "n": 22
+      },
+      "degerlendirilemeyen": {
+        "oran": 0.0,
+        "n": 22
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 83.33,
+            "n": 12
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 12
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": 100.0,
+            "n": 4
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 4
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": 27.27,
+            "n": 11
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 11
+          }
+        }
+      }
+    },
+    "100-150": {
+      "haksiz_ceza": {
+        "oran": 0.0,
+        "n": 55
+      },
+      "degerlendirilemeyen": {
+        "oran": 0.0,
+        "n": 55
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 74.19,
+            "n": 31
+          },
+          "degerlendirilemeyen": {
+            "oran": 3.12,
+            "n": 32
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": null,
+            "n": 0
+          },
+          "degerlendirilemeyen": {
+            "oran": null,
+            "n": 0
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": 0.0,
+            "n": 52
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 52
+          }
+        }
+      }
+    },
+    "150-250": {
+      "haksiz_ceza": {
+        "oran": 5.71,
+        "n": 455
+      },
+      "degerlendirilemeyen": {
+        "oran": 9.54,
+        "n": 503
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 75.97,
+            "n": 233
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.43,
+            "n": 234
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": null,
+            "n": 0
+          },
+          "degerlendirilemeyen": {
+            "oran": null,
+            "n": 0
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": 22.89,
+            "n": 332
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 332
+          }
+        }
+      }
+    },
+    ">250": {
+      "haksiz_ceza": {
+        "oran": 3.36,
+        "n": 447
+      },
+      "degerlendirilemeyen": {
+        "oran": 4.08,
+        "n": 466
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 78.17,
+            "n": 1223
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.89,
+            "n": 1234
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": null,
+            "n": 0
+          },
+          "degerlendirilemeyen": {
+            "oran": null,
+            "n": 0
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": null,
+            "n": 0
+          },
+          "degerlendirilemeyen": {
+            "oran": null,
+            "n": 0
+          }
+        }
+      }
+    },
+    "hizli": {
+      "haksiz_ceza": {
+        "oran": 4.89,
+        "n": 532
+      },
+      "degerlendirilemeyen": {
+        "oran": 8.28,
+        "n": 580
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 76.09,
+            "n": 276
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.72,
+            "n": 278
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": 100.0,
+            "n": 4
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 4
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": 20.0,
+            "n": 395
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 395
+          }
+        }
+      }
+    },
+    "yavas": {
+      "haksiz_ceza": {
+        "oran": 3.36,
+        "n": 447
+      },
+      "degerlendirilemeyen": {
+        "oran": 4.08,
+        "n": 466
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 78.17,
+            "n": 1223
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.89,
+            "n": 1234
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": null,
+            "n": 0
+          },
+          "degerlendirilemeyen": {
+            "oran": null,
+            "n": 0
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": null,
+            "n": 0
+          },
+          "degerlendirilemeyen": {
+            "oran": null,
+            "n": 0
+          }
+        }
+      }
+    },
+    "genel": {
+      "haksiz_ceza": {
+        "oran": 4.19,
+        "n": 979
+      },
+      "degerlendirilemeyen": {
+        "oran": 6.41,
+        "n": 1046
+      },
+      "yakalama": {
+        "ana": {
+          "yakalama": {
+            "oran": 77.79,
+            "n": 1499
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.86,
+            "n": 1512
+          }
+        },
+        "kisa_birim": {
+          "yakalama": {
+            "oran": 100.0,
+            "n": 4
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 4
+          }
+        },
+        "x5_tek": {
+          "yakalama": {
+            "oran": 20.0,
+            "n": 395
+          },
+          "degerlendirilemeyen": {
+            "oran": 0.0,
+            "n": 395
+          }
+        }
+      }
+    }
+  },
+  "zincirleme": {
+    "komsu_tum": {
+      "oran": 4.2,
+      "n": 882,
+      "genelden_fark_puan": 0.01
+    },
+    "komsu_yavas": {
+      "oran": 3.12,
+      "n": 352,
+      "genelden_fark_puan": -1.07
+    },
+    "uzak_yavas": {
+      "oran": 4.21,
+      "n": 95,
+      "genelden_fark_puan": 0.02
+    },
+    "x5_tek_komsu_kirmizi": {
+      "oran": 0.23,
+      "n": 2144
+    },
+    "genel_haksiz": 4.19
+  },
+  "kayit_dilimleri": {
+    "Bisiklet_Bass_yeni.wav": {
+      "hizli": {
+        "haksiz": {
+          "oran": 0.0,
+          "n": 10
+        },
+        "deg_yok": {
+          "oran": 0.0,
+          "n": 10
+        }
+      },
+      "yavas": {
+        "haksiz": {
+          "oran": 0.0,
+          "n": 91
+        },
+        "deg_yok": {
+          "oran": 0.0,
+          "n": 91
+        }
+      }
+    },
+    "K_z_lc_k_-_Alto.m4a": {
+      "hizli": {
+        "haksiz": {
+          "oran": 0.78,
+          "n": 129
+        },
+        "deg_yok": {
+          "oran": 0.77,
+          "n": 130
+        }
+      },
+      "yavas": {
+        "haksiz": {
+          "oran": 1.77,
+          "n": 113
+        },
+        "deg_yok": {
+          "oran": 0.88,
+          "n": 114
+        }
+      }
+    },
+    "K_z_lc_k_-_Soprano.m4a": {
+      "hizli": {
+        "haksiz": {
+          "oran": 2.84,
+          "n": 211
+        },
+        "deg_yok": {
+          "oran": 2.76,
+          "n": 217
+        }
+      },
+      "yavas": {
+        "haksiz": {
+          "oran": 3.28,
+          "n": 122
+        },
+        "deg_yok": {
+          "oran": 1.61,
+          "n": 124
+        }
+      }
+    },
+    "K_z_lc_klar_Bass_F_rat.mp3": {
+      "hizli": {
+        "haksiz": {
+          "oran": 10.44,
+          "n": 182
+        },
+        "deg_yok": {
+          "oran": 18.39,
+          "n": 223
+        }
+      },
+      "yavas": {
+        "haksiz": {
+          "oran": 7.44,
+          "n": 121
+        },
+        "deg_yok": {
+          "oran": 11.68,
+          "n": 137
+        }
+      }
+    }
+  },
+  "haksiz_neden_hizli": {
+    "Kızılcık Bas": {
+      "HATA_PERDE": 19,
+      "birlesik_birim": 8,
+      "tek": 11
+    },
+    "Kızılcık Soprano": {
+      "HATA_PERDE": 6
+    },
+    "Kızılcık Alto": {
+      "HATA_PERDE": 1
+    },
+    "Bisiklet Bas": {}
+  }
+}

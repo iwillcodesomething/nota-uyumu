@@ -414,3 +414,126 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
 - **K-048 ile ilişki:** v5 web'e kayıt yükleme akışı getirir; K-048'in koşulu (web'e kayıt yükleme gelirse karar
   yeniden açılır) v5 F0'da yeniden değerlendirilecek. O zamana dek K-048 geçerli; web'de olmayan yetenek için gerekçe
   KARAR'a ve arayüzde dürüst ileti olarak yazılır.
+
+## K-052 — Hız talimatı: boşta bekleme yok, CI ağ katmanı, önizleme şartları, v4.1 kapsamı donduruldu (Ekrem, 04.12.2026)
+
+- Belge `docs/gorevler/HIZ-TALIMATI.md`. Kalite kuralıyla çelişirse kalite kuralı kazanır; çelişki DEVIR'e yazılır.
+- **Önizleme şartı:** CI yeşil + özelliğin DoD ölçümü yapılmış + tam gerileme denetiminde gerileme yok. Ölçülmemiş ya da
+  ölçütü tutmamış değişiklik varsayılan olarak kapalı bayrakla kalır.
+- **v4.1 kapsamı donduruldu:** X4 (C), X5 ve DoD'daki kalan ölçümler; yeni fikir v5+'ya. DoD'dan madde çıkmaz.
+- **Süre ölçümleri** yalnız makine boşken (paralel iş varken alınan süre geçersiz).
+- **CI ağ katmanı (uygulama):** Robolectric SDK jar'ları Gradle bağımlılığı (Maven Central'ın Google Cloud yansısı, yalnız
+  `org.robolectric` grubu) ve `robolectric.offline`; Gradle indirme yeniden denemesi (`gradle.properties`); npm ci ve
+  Playwright tarayıcı indirmesi `scripts/ag_tekrar.sh` ile (yalnız indirme komutları); Playwright tarayıcı önbelleği.
+  Testler, şartları ve zaman aşımları değişmedi; koşan test sayısı `scripts/test_sayisi.py` ile CI günlüğünde.
+
+## K-053 — v5 F0 sonrası varsayımlar: yanlış yer, büyük ton kayması, Y-1 sınırı, ölçüt numaraları (ana oturum, 04.12.2026)
+
+Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0 belgesi `docs/arastirma/v5-F0-KONTROL.md`
+(dal `v5-kontrol`). İtiraz gelirse yeniden açılır.
+
+- **Kısmi kayıtta yanlış yer:** DoD "doğru yer ≥ %98; bulamazsa yanlış yer yerine bulamadım" aynen. Test kümesinde
+  yanlış yer hedefi **%0**; "bulamadım" eşikleri dev kümesinde yanlış yer ≤ %0,5 kısıtıyla seçilir (tasarım kısıtı,
+  ölçüt değil). Notada **birebir özdeş** iki yer (kıta tekrarı) varsa "ikisinden biri" doğru yer sayılır, çünkü
+  değerlendirme iki yerde aynıdır; notada en az bir nota farklıysa sayılmaz.
+- **Yarım ses ve daha büyük ton kayması:** kaydın tamamı sabit olarak ≥ 100 c kaymışsa notalar topluca kırmızı
+  yapılmaz; sonuç başında "Eseri yaklaşık N yarım ses pes/tiz söyledin" bildirilir ve notalar o tona göre (göreli)
+  değerlendirilir; "Mutlak değerlendirme" anahtarı açıksa hepsi hata sayılır. Göreli kip yalnız kayma kaydın ≥ %80'inde
+  sabitse (kesim ±30 c) devreye girer; değilse mutlak.
+- **Y-1 sınırı:** düşük serbestlikli genel ton/kayma kestirimi (eser ya da bölüm düzeyinde, Huber, parçalı doğrusal)
+  serbesttir; tek bir notanın ölçülen perdesini kendi hedefine bakarak değiştirmek Y-1 gereği yasaktır. Bir notaya
+  uygulanan düzeltme o nota dışarıda tutularak kestirilir.
+- **v5 DoD numaraları** K1–K11 (`docs/PROGRESS-v5.md`) GOREV §E sırasıyla aynen.
+
+## K-054 — X4 (C) tepe kanıtı ürün varsayılanında kapalı (ana oturum, 04.12.2026; K-052 önizleme şartı)
+
+- Tur 2 (mutlak tepe) gerçek kayıtta sahte parti %69,2 verdi; tur 3 (başvuruya göre göreli, 11 dB) gerçekte 0/13'e indirdi
+  ama dışarıda tutulan dev tek yarıda çok partili %97,8 (hedef %98) ve tek parti %100 → %99,4. Ölçütü tutmayan değişiklik
+  varsayılan olarak girmez: `PartiVarligi.TEPE_ACIK = false` (ürün tur 1 kararı), ölçüm `E2_TEPE_ACIK=1`.
+- Resmî kuyruk ölçümü #55 (tepe açık/kapalı, tek yarı + gerçek). Üç tur (tur 1, 2, 3) çok partili ≥ %98'i dışarıda tutulan
+  yarıda tutturamadıysa M-E2.3 için gerekçeli ENGEL yazılır (ikili ≥ %95 tur 1'de de tutuyor).
+
+## K-055 — A5 Bisiklet Bas gerekçeli ENGEL; A4 Kızılcık Bas 17→18 müzikal; X5 önce gerçek kayıt çelişkisi (Ekrem, 04.12.2026)
+
+- **A5 Bisiklet Bas: gerekçeli ENGEL.** Legato aynı perde tekrarında (aynı hecede yeni atak yok) doğru başlangıç verisi
+  kurulamıyor; test verisi sınırı. Bağ doğrulaması: skor-g3j bağları zaten birleştiriyor, bağ devamı 0, gereken 99,
+  doğru 76. Yeniden kayıt istenmez. Diğer kayıtlarda A5 ölçütü aynen geçerli.
+- **A4 Kızılcık Bas 17→18: müzikal tempo değişimi** (hizalama hatası değil). Doğru girişlerden oran 0,64, uygulama 0,63.
+  Hakem dosyası (`testdata-ozel/hakem/tempo-sicrama.json`) buna göre güncellendi.
+- **X5:** Sentetik teşhiste hızlı notada haksız ceza %0,2 iken Ekrem'in şikâyeti doğru söylenen hızlı notanın hatalı
+  sayılması ve komşuların bozulması. Bu çelişki çözülmeden X5.2'ye (yöntem taraması) geçilmez: önce gerçek kayıtlardaki
+  hızlı pasajlarda (Söyle sonrası zincir, X2 kapısı açık, cihaz ayarları) haksız ceza ve zincirleme ayrıca raporlanır;
+  sentetiğin bunu neden göstermediği kök neden tablosuna eklenir. Yakalama %15 de ayrıca çözülür. Kuyruk #57 (X5.2
+  çift yarı taraması) bu yüzden iptal edildi; çelişki çözülünce yeniden eklenir.
+
+## K-057 — X4 (C) çok partili tanıma (M-E2.3) gerekçeli ENGEL (ana oturum, 04.12.2026; kuyruk #55)
+
+- Üç tur dışarıda tutulan dev tek yarıda %98'e ulaşmadı: tur 1 (ürün) %97,2 (175/180), tur 2 mutlak tepe gerçek kayıtta
+  sahte %69,2 (Y-34), tur 3 göreli tepe (11 dB) %97,8 (176/180) ama tek parti %100 → %99,4, Bas %100 → %98,5 (gerileme).
+  Test kümesinde tur 1: %97,5. Kural "3 yöntem → gerekçeli ENGEL".
+- Gerekçe (#55 kaçanlar, ürün): 5 kaçağın 5'i de ikili karışım (tutti 36/36 doğru). 2'sinde ikinci partinin
+  parçada 1–2 notası var (Soprano 0/1, 0/2 bulundu); 2'sinde Bas notalarının çoğu Tenor altında bulunamıyor (6/26, 1/16);
+  1'i belirsiz → "sor". Tepe kanıtı bunlardan yalnız birini kurtarıyor; daha gevşek tepe söylenmeyen partide de 8–19 dB
+  tepe görüyor (Y-34, Y-35), ayrım sinyal düzeyinde çakışıyor.
+- Ürün: tur 1 (TEPE_ACIK = false) kalır. İkili M-E2.4 %96,5 ✓ (≥ %95), gerçek kayıt 4/4 doğru, sahte 0/13 ✓.
+- Yeniden açma koşulu: parti başına kaynak ayırma güveni ya da nota bilgili yeni kanıt (YASAKLI Y-22/Y-34 farkı yazılarak).
+
+## K-058 — X5 hızlı notada hata yakalama ve değerlendirilemeyen: gerekçeli ENGEL (ana oturum, 04.12.2026) — X5 kısmı K-061 ile kaldırıldı
+
+- Üç tur dev çift yarıda tutmadı: tur 1 a–h (#58) en iyi yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2;
+  tur 2 i (kalıntı dışlama) haksız %4,8 → %4,0, diğerleri aynı (Y-36); tur 3 j/k (ölçüm katmanı) yakalama ≤ %90,7,
+  değ. yok %11,8 (Y-37). Kural "3 yöntem → gerekçeli ENGEL"; tek yarıya gidilmedi (seçim yarısında bile tutmadı).
+- Gerekçe (ölçülen): yakalamayı açan c (zincir kesme) doğru notada haksız cezayı da açıyor; haksız ve gerçek hata
+  kareleri aynı sınıflarda (önceki perde, > 600 c kaba ölçüm, az sesli kare). 250 ms altındaki notada SwiftF0'ın tek
+  başına verdiği perde, hatayı haksızdan ayıracak kadar güvenilir değil.
+- Ürün: X5 bayrakları kapalı kalır (X5Ayar.URUN); bugünkü davranış hızlı notayı birime katıp merkezi puanlar → doğru
+  notada haksız sentetikte %0,2, gerçek kayıtta %4,9 (Bas %10,4), zincirleme yok. Haksız ceza ölçütü (≤ %5) gerçek kayıtta
+  sınırda; gerçek kayıt denetimi #59/#60 sonucuyla ayrıca yazılır.
+- Yeniden açma koşulu: hızlı nota için ayrı eğitilmiş perde kestiricisi ya da nota başı modeliyle ortak kestirim (v6/v9
+  ses katmanı), YASAKLI Y-36/Y-37 farkı yazılarak.
+
+## K-059 — v4.1 A1, A3 (tutti), A4 gerekçeli ENGEL; A2 açık kalır (ana oturum, 04.12.2026)
+
+- GOREV-7 §9: A1–A4 "yeni yöntemle denenmiş, önce → sonra ölçülmüş" ise ENGEL olabilir. Kural "3 yöntem → ENGEL".
+- **A1 (Kızılcık Bas haksız ≤ %5):** denenen yöntemler Y-1, Y-2, Y-3, Y-4 (G5/G6 T1), Y-12 (plato/vibrato merkezi),
+  Y-13 (belirsiz → değ. yok), Y-14 (A1 v1–v2), Y-19 (hakem güncellemesi ölçüte), E2 §6 arka plan kuralı (#46: %8,07 →
+  %7,3), X5 tur 1–3 (hızlı notada ölçüm katmanı). Bugün %7,3, değ. yok en kötü %1,23. Kök: kayıt mp3 + bas aralığında
+  SwiftF0/YIN perde güveni; Soprano %2,8, Alto %0,8, Bisiklet Bas %0.
+- **A3 tutti (%95 ≤ 150 ms, kaçırma ≤ %2):** Y-5, Y-6, Y-10, Y-11 (yerel hizalama 1–2), NMF=1 (#51, 256 → 348 ms);
+  #56: 255,8 ms, %4,09. Tek parti ✓ (149,5 ms, %1,81).
+- **A4 (hizalama hatası sıçraması 0):** aynı hizalayıcı yöntemleri (Y-5, Y-6, Y-10, Y-11); #56'da 7 (Bisiklet Bas 3,
+  Kızılcık Bas 1, J'entends tutti 3). Müzikal 12 ve notada yok 3 ayrı.
+- **A2 (hata yakalama ≥ %99, oktav ≥ %98) açık:** yalnız Y-3 ve Y-13 hedefe yönelikti; kaçan 4 oktav hatasının hepsi
+  Kızılcık Bas. Bir yöntem turu daha denenir; tutmazsa ENGEL.
+- Yeniden açma: v6/v9 ses katmanında bas aralığı için ayrı perde kestiricisi; tutti için parti ayırma (X4 B) sonrası hizalama.
+
+## K-060 — Ana talimat v4.1 + v5 (Ekrem, 04.12.2026)
+
+- `docs/gorevler/ANA-TALIMAT-v5.md`; önceki dağınık talimatların (hız K-052, sürekli geliştirme, sıra, takvim, ölçüm
+  hızlandırma) yerine geçer. Soru yok; belirsizlik → DEVIR "varsayım". Her 6 saatte DEVIR üstüne "Hedeflere yetişiyor mu".
+  DEVIR üstünde "EKREM İÇİN ÖZET" (≤ 10 satır). Durma yalnız geri alınamaz işlem / değişmez kural / kökten tasarım.
+
+## K-061 — X5 ENGEL'i kaldırıldı; üç yaklaşım ailesi paralel (Ekrem, 04.12.2026)
+
+- K-058'in X5 kısmı geri alındı. Gerekçe (Ekrem): hızlı notada haksız ceza asıl gerçek kullanım şikâyeti; önceki üç tur
+  (a–h, i, j/k) aynı aile (kare düzeyi düzeltmeler).
+- Aileler aynı anda üç alt ajanda (Opus, high): (1) nota düzeyi (X4 A nota başı + kararlı kısımdan tek perde, geçiş
+  dışlanır); (2) öğrenilmiş karar (nota + hedefsiz komşu bağlamıyla doğru/hatalı/değ. yok sınıflandırıcısı; Y-1 yasak);
+  (3) kanıt birleşimi (SwiftF0 + YIN + Basic Pitch; çelişkide gri). Her biri ön-kayıt + YASAKLI farkı + çift/tek yarı +
+  gerçek kayıt hızlı pasaj raporu. Kazanan Söyle ve Kontrol çekirdeğine; üçü de tutmazsa yeni gerekçeli ENGEL.
+
+## K-062 — Sıra v4.1 → v5 → v4.2 → v4.3 → v6 (Ekrem, 04.12.2026; K-049/K-050 sırasını değiştirir)
+
+- v5 v4.1'i beklemez, paralel başlar (dal v5-kontrol). Hedef: X5 5 Aralık; v4.N 5–6 Aralık; Kontrol Android ilk önizleme
+  6 Aralık, tamamı 6 akşamı–7 Aralık; Kontrol web 8 Aralık; sonra v4.2, v4.3.
+
+## K-063 — X5 süresince alt ajan sınırı 5 (Ekrem, 04.12.2026)
+
+- CLAUDE.md kuralı 7'nin (en fazla 3) geçici istisnası; X5 bitince yeniden 3. Mekanik işler Sonnet, tasarım/ölçüm yorumu
+  ve birleştirme öncesi inceleme Opus.
+
+## K-064 — Ölçüm hızlandırma (Ekrem, 04.12.2026)
+
+- Ara sonuç önbelleği (kilit: önbellekli = önbelleksiz bit bit; disk sınırı), tek geçişte eşik taraması, sentetik
+  ölçümler GitHub Actions matrix'te (yerel ile birebir aynı değilse kullanılmaz; gerçek kayıt GitHub'a asla), yerelde
+  doğruluk ölçümleri eşzamanlı (süre ölçümleri yalnız makine boşken). Veri güvencesi: VERI-ENVANTERI.md + scripts/veri_kur.sh.

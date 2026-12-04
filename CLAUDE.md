@@ -35,7 +35,7 @@ Koro çalışma uygulaması (Android Compose + web TS/Vite + ortak Kotlin çekir
 5. main'e doğrudan push yok; değişiklik PR ile (uyum + testler yeşilse kendin birleştir). Dal: `ccr-c625953d-t56843`.
 6. Ağır ölçümler yalnız kuyruktan: `python3 scripts/olcum_kuyrugu.py ekle ...` (çalıştırıcı ana oturumda, tek).
    `./gradlew --stop` asla; aynı worktree'de iki Gradle aynı anda koşmaz.
-7. Alt ajan en fazla 3; alt ajanlar yalnız kod ve hızlı test çalıştırır.
+7. Alt ajan en fazla 3 (X5 süresince 5, K-063); alt ajanlar yalnız kod ve hızlı test çalıştırır.
 8. Commit'te model kimliği yok; Co-Authored-By ve Claude-Session satırları eklenir.
 
 ## Oturum başlangıcı (protokol)

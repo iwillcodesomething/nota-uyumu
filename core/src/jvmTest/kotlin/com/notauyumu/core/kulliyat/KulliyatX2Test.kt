@@ -1,12 +1,10 @@
 package com.notauyumu.core.kulliyat
 
-import com.notauyumu.core.HedefliOlcer
 import com.notauyumu.core.HedefliYol
 import com.notauyumu.core.Note
 import com.notauyumu.core.OktavKarari
 import com.notauyumu.core.PitchSample
 import com.notauyumu.core.Scorer
-import com.notauyumu.core.ScoringSettings
 import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.ZamanliSes
 import com.notauyumu.core.transcribe.BasicPitch
@@ -87,7 +85,7 @@ class KulliyatX2Test {
             fun puanla(ad: String, iz: ((PitchSample, HedefliYol) -> Unit)? = null): com.notauyumu.core.PerformanceReport {
                 val k = hz.olculer.getValue(ad)
                 if (iz != null) k.forEach { (o, y) -> iz(o, y) }
-                return Scorer.evaluate(line, score.measures, k.map { it.first }, ScoringSettings(), bas, bit)
+                return Scorer.evaluate(line, score.measures, k.map { it.first }, KulliyatVeri.puanAyari(), bas, bit)
             }
             val temiz = puanla("temiz").notes.associateBy { it.note }
             // M-X2.9: korist koruma. Kare zaman ızgarası temiz ve yabancılı kayıtta aynı (aynı uzunluk, aynı ölçer).
@@ -234,7 +232,7 @@ class KulliyatX2Test {
     /** Uygulamanın ölçüm zinciri (KulliyatPuanTest ile aynı) + isteğe bağlı kare yolu izi. */
     private fun olc(x: FloatArray, line: VoiceLine, obur: List<Note>, iz: ((PitchSample, HedefliYol) -> Unit)?): List<PitchSample> {
         val yollar = ArrayList<HedefliYol>()
-        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = KulliyatVeri.perdeKaynagi(), kapi = KulliyatVeri.kapi(x, sr)).olc(x) { _, y -> yollar += y }
+        val s = KulliyatVeri.olcer(x, sr, line, obur).olc(x) { _, y -> yollar += y }
         val zs = ZamanliSes(sr)
         var i = 0
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }

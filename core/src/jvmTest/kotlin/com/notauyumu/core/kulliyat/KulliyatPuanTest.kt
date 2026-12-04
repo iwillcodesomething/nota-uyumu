@@ -1,11 +1,9 @@
 package com.notauyumu.core.kulliyat
 
-import com.notauyumu.core.HedefliOlcer
 import com.notauyumu.core.Note
 import com.notauyumu.core.OktavKarari
 import com.notauyumu.core.PitchSample
 import com.notauyumu.core.Scorer
-import com.notauyumu.core.ScoringSettings
 import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.ZamanliSes
 import com.notauyumu.core.transcribe.BasicPitch
@@ -63,8 +61,8 @@ class KulliyatPuanTest {
             val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to et["parti_ad"], "nota" to etiketler.size)
             for ((onek, ikili) in senaryolar) {
                 val (temizAd, hataliAd) = ikili
-                val temiz = Scorer.evaluate(line, score.measures, hz.olculer.getValue(temizAd), ScoringSettings(), bas, bit)
-                val hatali = Scorer.evaluate(line, score.measures, hz.olculer.getValue(hataliAd), ScoringSettings().copy(forgiveOctave = false), bas, bit)
+                val temiz = Scorer.evaluate(line, score.measures, hz.olculer.getValue(temizAd), KulliyatVeri.puanAyari(), bas, bit)
+                val hatali = Scorer.evaluate(line, score.measures, hz.olculer.getValue(hataliAd), KulliyatVeri.puanAyari().copy(forgiveOctave = false), bas, bit)
                 val rT = temiz.notes.associateBy { it.note }; val rH = hatali.notes.associateBy { it.note }
                 var haksizP = 0; var degP = 0; var nP = 0
                 for ((i, n) in line.notes.withIndex()) {
@@ -136,7 +134,7 @@ class KulliyatPuanTest {
 
     /** Uygulamanın ölçüm zinciri (GercekPuanTest ile aynı): hedefli ölçer + Basic Pitch oktav kararı. */
     private fun olc(x: FloatArray, line: VoiceLine, obur: List<Note>): List<PitchSample> {
-        val s = HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = KulliyatVeri.perdeKaynagi(), kapi = KulliyatVeri.kapi(x, sr)).olc(x)
+        val s = KulliyatVeri.olcer(x, sr, line, obur).olc(x)
         if (System.getenv("OKTAV") == "0") return s
         val zs = ZamanliSes(sr)
         var i = 0

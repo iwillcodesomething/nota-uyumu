@@ -1,0 +1,389 @@
+package com.notauyumu.core
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * X5.2 (K-050) yöntemleri: her bayrak yapay kısa nota dizisinde beklenen davranışı verir; bayraklar kapalıyken eski yol.
+ * Dizi: uzun Do4 (0,6 sn), 8 hızlı nota (130 ms: kısa birim kuralının 150 ms sınırının altında, kısa birim (120 ms) değil),
+ * uzun Do4 (0,6 sn). Ölçüm her 10 ms (ya da 16 ms).
+ */
+class X5YontemTest {
+    private val hizliPerde = listOf(62, 64, 65, 67, 69, 67, 65, 64)
+    private val notalar: List<Note> = buildList {
+        add(Note(60, 0.0, 0.6, 1, chordGroup = 0))
+        var t = 0.6
+        for ((i, m) in hizliPerde.withIndex()) { add(Note(m, t, 0.13, 1, chordGroup = i + 1)); t += 0.13 }
+        add(Note(60, t, 0.6, 2, chordGroup = 9))
+    }
+    private val parti = VoiceLine("s", "Soprano", "Soprano", notalar)
+    private val olculer = listOf(Measure(1, "1", 0.0, 1.64, listOf(0.0), 4.0), Measure(2, "2", 1.64, 2.24, listOf(1.64), 4.0))
+    private val taban = ScoringSettings(adaptTuning = false)
+
+    /** [adim] sn'de bir ölçüm; [sapma] (nota sırası, notanın başından geçen süre) → cent (null: ses yok). */
+    private fun soyle(adim: Double = 0.01, sapma: (Int, Double) -> Double? = { _, _ -> 0.0 }): List<PitchSample> {
+        val out = ArrayList<PitchSample>()
+        var k = 0
+        while (true) {
+            val t = k * adim; k++
+            if (t >= notalar.last().endSec) break
+            val i = notalar.indexOfLast { t >= it.startSec }
+            val c = sapma(i, t - notalar[i].startSec)
+            out += PitchSample(t, c?.let { notalar[i].midi + it / 100.0 })
+        }
+        return out
+    }
+
+    private fun puanla(o: List<PitchSample>, x5: X5Yontem, s: ScoringSettings = taban, tani: ((BirimTani) -> Unit)? = null) =
+        Scorer.evaluate(parti, olculer, o, s.copy(x5 = x5), tani = tani).notes.associateBy { notalar.indexOf(it.note) }
+
+    // ---------------------------------------------------------------- ayar
+
+    @Test fun varsayilanHepsiKapali() {
+        assertEquals(X5Yontem(), X5Ayar.URUN)
+        assertEquals(X5Yontem(), ScoringSettings().x5)
+        assertEquals("yok", X5Yontem().ad)
+        assertEquals(X5Yontem(), X5Yontem.ayristir(null))
+        assertEquals(X5Yontem(), X5Yontem.ayristir(""))
+    }
+
+    @Test fun ortamMetniAyristirilir() {
+        val y = X5Yontem.ayristir("a, c", "60,90")
+        assertTrue(y.a && y.c && !y.b && !y.d && !y.e)
+        assertEquals(60.0, y.konturDogru); assertEquals(90.0, y.konturHata)
+        assertEquals("a,c kontur=60,90", y.ad)
+        assertEquals(X5Yontem(a = true, b = true, c = true, d = true, e = true), X5Yontem.ayristir("a+b+c+d+e"))
+        assertFailsWith<IllegalArgumentException> { X5Yontem.ayristir("a,z") }
+        assertFailsWith<IllegalArgumentException> { X5Yontem.ayristir("a", "90,60") }
+    }
+
+    @Test fun bayraklarKapaliykenSonucAyni() {
+        val o = soyle { i, _ -> if (i == 4) 200.0 else 0.0 }
+        val eski = Scorer.evaluate(parti, olculer, o, taban)
+        assertEquals(eski, Scorer.evaluate(parti, olculer, o, taban.copy(x5 = X5Yontem.ayristir(""))))
+        // (a) ve (e) puanlamayı değiştirmez (a ölçümde, e canlı göstergede)
+        assertEquals(eski.notes, Scorer.evaluate(parti, olculer, o, taban.copy(x5 = X5Yontem(a = true, e = true))).notes)
+    }
+
+    // ---------------------------------------------------------------- (c) zincirleme kesme
+
+    @Test fun cKomsuPerdeyeDenkGelenHataYakalanir() {
+        // Hızlı 4. nota (Fa4, 65) +200 c söylendi: komşusunun (Sol4, 67) perdesi. Eski yolda hızlı notalar tek birimde,
+        // hata komşu aday ya da birim merkeziyle silinir; (c) ile nota kendi biriminde ve kırmızı.
+        val o = soyle { i, _ -> if (i == 3) 200.0 else 0.0 }
+        val eski = puanla(o, X5Yontem())
+        val c = puanla(o, X5Yontem(c = true))
+        assertTrue(eski.getValue(3).grup >= 0, "eski yolda hızlı nota birime katılır")
+        assertEquals(-1, c.getValue(3).grup, "(c): nota kendi biriminde")
+        assertTrue(c.getValue(3).evaluated && c.getValue(3).accuracy < 0.5, "(c): hata yakalanır: ${c.getValue(3)}")
+        assertTrue(eski.getValue(3).accuracy >= 0.5, "eski yolda bu hata kaçıyordu (teşhis): ${eski.getValue(3)}")
+    }
+
+    @Test fun cHataKomsuyaTasinmaz() {
+        // Hata komşu notaların puanını bozmaz (zincirleme): (c) ile hatalı notanın iki yanındaki notalar doğru
+        val o = soyle { i, _ -> if (i == 4) 150.0 else 0.0 }
+        val c = puanla(o, X5Yontem(c = true))
+        for (j in listOf(1, 2, 3, 5, 6, 7)) assertTrue(c.getValue(j).evaluated && c.getValue(j).accuracy >= 0.999, "komşu $j: ${c.getValue(j)}")
+        assertTrue(c.getValue(4).accuracy < 0.5)
+    }
+
+    @Test fun cRubatoPayiKisaNotayiYutmaz() {
+        // Hızlı 5. nota (La4, 69) baştan sona önceki notanın perdesinde (Sol4, 67; −200 c): eski 50 ms'lik alt sınırlı pay
+        // ve birim içi komşu aday bunu "rubato" sayabilir; (c) ile pay sürenin %25'i, nota kırmızı.
+        val o = soyle { i, _ -> if (i == 5) -200.0 else 0.0 }
+        val c = puanla(o, X5Yontem(c = true))
+        assertTrue(c.getValue(5).evaluated && c.getValue(5).accuracy < 0.5, "${c.getValue(5)}")
+    }
+
+    @Test fun cOlculemeyenNotaKomsuyaKatilir() {
+        // Hızlı 3. notada (Mi4) yalnız 2 sesli ölçüm: gerçekten ölçülemez, önceki birime katılır; ölçülebilen komşular ayrı
+        val o = soyle { i, d -> if (i == 2 && d > 0.05) null else 0.0 }
+        val c = puanla(o, X5Yontem(c = true))
+        assertTrue(c.getValue(2).grup >= 0 && c.getValue(2).grup == c.getValue(1).grup, "${c.getValue(1)} / ${c.getValue(2)}")
+        assertEquals(-1, c.getValue(4).grup)
+    }
+
+    @Test fun cAyniPerdeliBagBirlesirKalir() {
+        // Aynı perdeli bitişik notalar (bağ, legato) (c) ile de tek birim
+        val ns = listOf(Note(60, 0.0, 0.13, 1, chordGroup = 0), Note(60, 0.13, 0.13, 1, chordGroup = 1), Note(62, 0.26, 0.5, 1, chordGroup = 2))
+        val g = Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = true)
+        assertEquals(listOf(2, 1), g.map { it.size })
+    }
+
+    // ---------------------------------------------------------------- (b) geçiş bölgesi
+
+    @Test fun bGecisBolgesiDegerlendirmeDisi() {
+        val kareler = ArrayList<KareTani>()
+        val birimler = ArrayList<BirimTani>()
+        puanla(soyle(), X5Yontem(b = true, c = true)) { b -> birimler += b; kareler += b.kareler }
+        for (b in birimler) for (n in b.notalar) {
+            val g = X5Yontem.gecis(n.durationSec)
+            assertTrue(b.kareler.none { it.t >= n.startSec && it.t < n.startSec + g - 1e-9 }, "geçiş karesi puanlandı: ${n.startSec}")
+        }
+        assertEquals(0.0325, X5Yontem.gecis(0.13), 1e-12)
+        assertEquals(0.06, X5Yontem.gecis(0.6), 1e-12)
+    }
+
+    @Test fun bCekirdekYetersizseGri() {
+        // 16 ms ızgarada 60 ms'lik nota: geçiş (15 ms) ve uç paylarından sonra < 3 güvenilir kare → değerlendirilemedi
+        val ns = listOf(Note(60, 0.0, 0.6, 1, chordGroup = 0), Note(64, 0.6, 0.06, 1, chordGroup = 1), Note(60, 0.66, 0.6, 1, chordGroup = 2))
+        val p = VoiceLine("s", "Soprano", "Soprano", ns)
+        val o = (0 until 79).map { k -> val t = k * 0.016; PitchSample(t, ns.last { t >= it.startSec }.midi.toDouble()) }
+        val asamalar = HashMap<Note, BirimTani.Asama>()
+        val r = Scorer.evaluate(p, olculer, o, taban.copy(x5 = X5Yontem(b = true, c = true))) { b -> b.notalar.forEach { asamalar[it] = b.asama } }
+            .notes.associateBy { it.note }
+        val kisa = r.getValue(ns[1])
+        assertFalse(kisa.evaluated)
+        assertEquals(NedenKodu.DEG_YOK_KISA, kisa.neden)
+        assertEquals(BirimTani.Asama.CEKIRDEK, asamalar[ns[1]])
+        assertTrue(r.getValue(ns[0]).evaluated && r.getValue(ns[2]).evaluated)
+    }
+
+    @Test fun bYeterliCekirdekteNotaDegerlendirilir() {
+        val c = puanla(soyle { i, _ -> if (i == 6) -100.0 else 0.0 }, X5Yontem(b = true, c = true))
+        assertTrue(c.getValue(6).evaluated && c.getValue(6).accuracy < 0.5, "${c.getValue(6)}")
+        assertTrue(c.getValue(5).evaluated && c.getValue(5).accuracy >= 0.999)
+    }
+
+    // ---------------------------------------------------------------- (d) F-c kısa birimde
+
+    private val kParti = VoiceLine("s", "Soprano", "Soprano",
+        listOf(Note(60, 0.0, 0.6, 1, chordGroup = 1), Note(62, 0.6, 0.2, 1, chordGroup = 2), Note(64, 0.8, 0.6, 1, chordGroup = 3)))
+    private val kOlcu = listOf(Measure(1, "1", 0.0, 1.4, listOf(0.0), 4.0))
+
+    private fun kontur(sapma: Double, x5: X5Yontem): NoteResult {
+        val o = (0 until 140).map { i ->
+            val t = i * 0.01
+            val n = kParti.notes.last { t >= it.startSec }
+            if (n.midi == 62 && i != 70 && i != 71) PitchSample(t, null) else PitchSample(t, n.midi + (if (n.midi == 62) sapma else 0.0) / 100)
+        }
+        return Scorer.evaluate(kParti, kOlcu, o, ScoringSettings(adaptTuning = false, timingToleranceSec = 0.0, x5 = x5)).notes.first { it.note.midi == 62 }
+    }
+
+    @Test fun dKonturKapanir() {
+        assertEquals(NedenKodu.KONTUR_SINIR, kontur(65.0, X5Yontem()).neden)
+        val r = kontur(65.0, X5Yontem(d = true))
+        assertTrue(r.neden?.name?.startsWith("KONTUR") != true, "${r.neden}")
+    }
+
+    @Test fun dKonturEsikleriAyarlanir() {
+        assertEquals(NedenKodu.KONTUR_DOGRU, kontur(65.0, X5Yontem(konturDogru = 70.0, konturHata = 90.0)).neden)
+        assertEquals(NedenKodu.KONTUR_HATA, kontur(65.0, X5Yontem(konturDogru = 40.0, konturHata = 60.0)).neden)
+    }
+
+    // ---------------------------------------------------------------- (e) canlı gösterge
+
+    @Test fun eKisaNotadaKirmiziYok() {
+        val kisa = listOf(Note(64, 0.0, 0.1, 1, chordGroup = 0))
+        val uzun = listOf(Note(64, 0.0, 0.5, 1, chordGroup = 0))
+        val kapali = ScoringSettings()
+        val acik = ScoringSettings(x5 = X5Yontem(e = true))
+        assertEquals(Grade.MISS, Scorer.canliDerece(65.0, kisa, kapali))
+        assertEquals(Grade.SILENT, Scorer.canliDerece(65.0, kisa, acik))
+        assertEquals(Grade.MISS, Scorer.canliDerece(65.0, uzun, acik))
+        assertEquals(Grade.HIT, Scorer.canliDerece(64.0, kisa, acik))
+        assertEquals(Grade.NEAR, Scorer.canliDerece(64.4, kisa, acik))
+        // (e) kapalıyken canlı derece eski [Scorer.grade] ile aynı
+        for (m in listOf(null, 63.0, 64.0, 64.3, 64.6, 76.0)) assertEquals(Scorer.grade(m, listOf(64), kapali), Scorer.canliDerece(m, kisa, kapali))
+    }
+
+    // ---------------------------------------------------------------- (a) nota başı çapaları
+
+    @Test fun aCapalarNotaBaslarinaEslenir() {
+        // Tepeler notaların yazılı başından 30 ms sonra; biri (3. nota) zayıf (< eşik), biri iki notanın tam ortasında
+        val tz = doubleArrayOf(0.03, 0.63, 0.76, 0.89, 0.955, 1.15)
+        val tp = doubleArrayOf(0.95, 0.95, 0.95, 0.5, 0.95, 0.95)
+        val c = X5Sinir.capalar(tz, tp, notalar)
+        assertEquals(listOf(0.0 to 0.03, 0.6 to 0.63, 0.73 to 0.76), c.take(3).map { it.hedef to it.kaynak }.map { (h, k) -> r(h) to r(k) })
+        assertTrue(c.none { r(it.kaynak) == 0.89 }, "eşik altı tepe çapa olmaz")
+        // 0,955: 0,86 (65) ile 0,99 (67) arasında; pencere notanın yarı süresini (65 ms) aşmaz: yalnız birine eşlenebilir
+        assertEquals(1, c.count { r(it.kaynak) == 0.955 })
+        assertTrue(c.any { r(it.kaynak) == 1.15 && r(it.hedef) == 1.12 })
+        for (i in 1 until c.size) assertTrue(c[i].kaynak > c[i - 1].kaynak && c[i].hedef > c[i - 1].hedef)
+    }
+
+    @Test fun aBukumCapalarArasindaDogrusal() {
+        val b = X5Sinir.bukum(listOf(X5Sinir.Capa(1.03, 1.0), X5Sinir.Capa(2.0, 2.0)))
+        assertEquals(1.0, b(1.03), 1e-12)
+        assertEquals(2.0, b(2.0), 1e-12)
+        assertEquals(0.47, b(0.5), 1e-12)          // ilk çapadan önce sabit kayma
+        assertEquals(2.5, b(2.5), 1e-12)           // son çapadan sonra sabit kayma
+        assertEquals(1.0 + 0.485 / 0.97, b(1.515), 1e-12)
+        assertEquals(1.7, X5Sinir.bukum(emptyList())(1.7))
+    }
+
+    @Test fun aSoyleSonrasiSwiftIzgarasiVeBukum() {
+        // Sentetik: 4 nota (0,25 sn) yazılıdan 40 ms geç söyleniyor. (a): kareler SwiftF0 ızgarasında (16 ms), ölçüm hedefe
+        // bakmaz; büküm notaları yazılı başlara çeker (geç söyleyiş için daha az "önceki perde" karesi).
+        val sr = 16000
+        val ns = listOf(57, 60, 64, 67).mapIndexed { i, m -> Note(m, 0.3 + i * 0.25, 0.25, 1, chordGroup = i) }
+        val p = VoiceLine("s", "Soprano", "Soprano", ns)
+        val x = FloatArray((1.6 * sr).toInt())
+        var faz = 0.0
+        for (i in x.indices) {
+            val t = i.toDouble() / sr - 0.04
+            val n = ns.lastOrNull { t >= it.startSec } ?: continue
+            if (t >= ns.last().endSec) break
+            val f = 440.0 * 2.0.pow((n.midi - 69) / 12.0)
+            faz += 2 * PI * f / sr
+            val u = t - n.startSec
+            val zarf = minOf(1.0, u / 0.01, (n.durationSec - u) / 0.01).coerceAtLeast(0.0)
+            x[i] = (zarf * (0.3 * sin(faz) + 0.1 * sin(2 * faz))).toFloat()
+        }
+        val ayar = X2Ayarlari(PerdeKaynagi.SWIFTF0, false, com.notauyumu.core.siniflandirici.KapiKurali.DIZI, 0.0)
+        val eski = SoyleSonrasiOlcum.olc(x, sr, p, emptyList(), ayar = ayar)
+        val a = SoyleSonrasiOlcum.olc(x, sr, p, emptyList(), ayar = ayar, x5 = X5Yontem(a = true))
+        val adimA = (a.last().timeSec - a.first().timeSec) / (a.size - 1)
+        assertTrue(abs(adimA - SwiftF0.KARE_SN) < 0.002, "SwiftF0 ızgarası: $adimA")
+        assertTrue(a.size > eski.size, "16 ms ızgara 23 ms'den sık: ${a.size} / ${eski.size}")
+        for (i in 1 until a.size) assertTrue(a[i].timeSec >= a[i - 1].timeSec, "büküm monoton")
+        // Yazılı pencerede notanın kendi perdesindeki sesli kare oranı büküm ile artar (ya da aynı kalır)
+        fun isabet(o: List<PitchSample>) = ns.sumOf { n -> o.count { it.timeSec >= n.startSec && it.timeSec < n.endSec && it.midi != null && abs(it.midi!! - n.midi) < 0.5 } }.toDouble() /
+            ns.sumOf { n -> o.count { it.timeSec >= n.startSec && it.timeSec < n.endSec } }
+        assertTrue(isabet(a) >= isabet(eski) - 1e-9, "bükümle isabet ${isabet(a)} / eski ${isabet(eski)}")
+    }
+
+    // ---------------------------------------------------------------- (f) ifade düzeyinde kapı, (g) yalnız kapı karesi
+
+    @Test fun fHizliPasajTekKapiKarariAlir() {
+        // 0–3 sn kesintisiz ses; 1,0–2,0 sn arası her 130 ms'de 200 c adım (hızlı pasaj). Pencere puanı yalnız 1,5 sn
+        // çevresinde düşük. Eski DIZI: hızlı notanın kısa dizisi kendi çevresindeki (düşük) pencerelerle yabancı; (f): bütün
+        // ifade tek karar (ortalama yüksek). Oktav sıçraması (≥ 700 c) diziyi yine keser.
+        val merkez = DoubleArray(12) { 0.5 + 0.25 * it }
+        val p = com.notauyumu.core.siniflandirici.PencerePuanlari(merkez, DoubleArray(12) { if (abs(merkez[it] - 1.5) < 0.3) -3.0 else 2.0 }, 0.0)
+        val n = 188
+        val t = DoubleArray(n) { it * 0.016 }
+        fun hz(x: Double): Double { val adim = if (x in 1.0..2.0) ((x - 1.0) / 0.13).toInt() % 3 else 0; return 220.0 * 2.0.pow(2.0 * adim / 12) }
+        val sw = SwiftF0Sonuc(t, DoubleArray(n) { hz(t[it]) }, DoubleArray(n) { 0.95 }, DoubleArray(n))
+        val dizi = com.notauyumu.core.siniflandirici.KapiKurali.DIZI
+        val eski = com.notauyumu.core.siniflandirici.DiziKapisi.olustur(p, sw, dizi)
+        val f = com.notauyumu.core.siniflandirici.DiziKapisi.olustur(p, sw, dizi, ifade = true)
+        assertTrue(eski.yabanci(1.5), "eski: hızlı notanın kısa dizisi yabancı")
+        assertFalse(f.yabanci(1.5), "(f): ifade tek karar")
+        // Oktav sıçraması keser: 2,0 sn'den sonra bir oktav yukarı ve pencereler düşükse o kısım ayrı karar alır
+        val sw2 = SwiftF0Sonuc(t, DoubleArray(n) { if (t[it] >= 2.0) 880.0 else 220.0 }, DoubleArray(n) { 0.95 }, DoubleArray(n))
+        val p2 = com.notauyumu.core.siniflandirici.PencerePuanlari(merkez, DoubleArray(12) { if (merkez[it] >= 2.25) -3.0 else 2.0 }, 0.0)
+        assertTrue(com.notauyumu.core.siniflandirici.DiziKapisi.olustur(p2, sw2, dizi, ifade = true).yabanci(2.9))
+    }
+
+    @Test fun gKapiKaresiYalnizKendisiDislanir() {
+        // Son uzun notanın (0,6 sn) 0,15–0,40 sn'sini kapı attı (pencerenin yarısından çoğu): eski yol birimi değerlendirilemedi
+        // yapar; (g) kalan kapısız karelerle puanlar. Kapının attığı kare hiçbir zaman puanlanmaz.
+        val o = soyle().map { p ->
+            val i = notalar.indexOfLast { p.timeSec >= it.startSec }
+            val d = p.timeSec - notalar[i].startSec
+            if (i == 9 && d >= 0.15 && d < 0.40) PitchSample(p.timeSec, null, false, kapandi = true) else p
+        }
+        val eski = puanla(o, X5Yontem(c = true))
+        assertEquals(NedenKodu.DEG_YOK_ARKAPLAN, eski.getValue(9).neden)
+        val kareler = ArrayList<KareTani>()
+        val g = puanla(o, X5Yontem(c = true, g = true)) { b -> if (notalar[9] in b.notalar) kareler += b.kareler }
+        assertTrue(g.getValue(9).evaluated && g.getValue(9).accuracy >= 0.999, "${g.getValue(9)}")
+        assertTrue(kareler.none { it.kapandi && it.sapma != null })
+        // Kapı her şeyi attıysa (g) de değerlendirilemedi
+        val hepsi = soyle().map { p -> if (notalar.indexOfLast { p.timeSec >= it.startSec } == 9) PitchSample(p.timeSec, null, false, kapandi = true) else p }
+        assertEquals(NedenKodu.DEG_YOK_ARKAPLAN, puanla(hepsi, X5Yontem(c = true, g = true)).getValue(9).neden)
+    }
+
+    // ---------------------------------------------------------------- (h) aynı perdeli tekrar ayrı
+
+    /** Uzun Do4, 6 hızlı (130 ms) Mi4 tekrarı (yeniden atak), uzun Do4; 16 ms ölçüm. */
+    private val tekrar: List<Note> = buildList {
+        add(Note(60, 0.0, 0.6, 1, chordGroup = 0))
+        var t = 0.6
+        for (i in 0 until 6) { add(Note(64, t, 0.13, 1, chordGroup = i + 1)); t += 0.13 }
+        add(Note(60, t, 0.6, 2, chordGroup = 7))
+    }
+
+    private fun tekrarSoyle(sapma: (Int) -> Double): List<PitchSample> = (0 until 125).map { k ->
+        val t = k * 0.016
+        val i = tekrar.indexOfLast { t >= it.startSec }
+        PitchSample(t, tekrar[i].midi + sapma(i) / 100.0)
+    }
+
+    private fun tekrarPuanla(o: List<PitchSample>, x5: X5Yontem) = Scorer.evaluate(VoiceLine("s", "Soprano", "Soprano", tekrar),
+        listOf(Measure(1, "1", 0.0, 1.38, listOf(0.0), 4.0), Measure(2, "2", 1.38, 1.98, listOf(1.38), 4.0)), o, taban.copy(x5 = x5))
+        .notes.associateBy { tekrar.indexOf(it.note) }
+
+    @Test fun hAyniPerdeliTekrarBirlesmez() {
+        val ns = listOf(Note(60, 0.0, 0.13, 1, chordGroup = 0), Note(60, 0.13, 0.13, 1, chordGroup = 1), Note(62, 0.26, 0.5, 1, chordGroup = 2))
+        assertEquals(listOf(2, 1), Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = true).map { it.size })
+        assertEquals(listOf(1, 1, 1), Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = true, tekrarAyri = true).map { it.size })
+        // (c) kapalıyken kısa nota kuralı yine birleştirir (h yalnız aynı perde kuralını kapatır)
+        assertEquals(listOf(3), Scorer.birimler(ns.map { listOf(it) }, sozVar = false, zincirKes = false, tekrarAyri = true).map { it.size })
+        assertEquals("c,h", X5Yontem.ayristir("c,h").ad)
+    }
+
+    @Test fun hTekrardakiHataYakalanir() {
+        // Hızlı tekrarın 3. notası (Mi4) +200 c: (c) ile 6 tekrar tek birim, merkez hatayı siler (teşhis); (h) ile kırmızı
+        val o = tekrarSoyle { i -> if (i == 3) 200.0 else 0.0 }
+        val c = tekrarPuanla(o, X5Yontem(c = true))
+        assertTrue(c.getValue(3).grup >= 0 && c.getValue(3).accuracy >= 0.5, "(c): birleşik birimde hata kaçıyordu: ${c.getValue(3)}")
+        val h = tekrarPuanla(o, X5Yontem(c = true, h = true))
+        assertEquals(-1, h.getValue(3).grup)
+        assertTrue(h.getValue(3).evaluated && h.getValue(3).accuracy < 0.5, "(h): ${h.getValue(3)}")
+        for (j in listOf(1, 2, 4, 5, 6)) assertTrue(h.getValue(j).evaluated && h.getValue(j).accuracy >= 0.999, "komşu $j: ${h.getValue(j)}")
+    }
+
+    @Test fun hHatasizTekrardaHaksizCezaYok() {
+        val h = tekrarPuanla(tekrarSoyle { 0.0 }, X5Yontem(b = true, c = true, h = true))
+        for (j in tekrar.indices) assertTrue(h.getValue(j).evaluated && h.getValue(j).accuracy >= 0.999, "$j: ${h.getValue(j)}")
+    }
+
+    @Test fun hKapaliykenSonucAyni() {
+        val o = tekrarSoyle { i -> if (i == 3) 200.0 else 0.0 }
+        assertEquals(tekrarPuanla(o, X5Yontem(c = true)), tekrarPuanla(o, X5Yontem.ayristir("c")))
+        val eski = Scorer.evaluate(parti, olculer, soyle { i, _ -> if (i == 4) 200.0 else 0.0 }, taban)
+        assertEquals(eski, Scorer.evaluate(parti, olculer, soyle { i, _ -> if (i == 4) 200.0 else 0.0 }, taban.copy(x5 = X5Yontem.ayristir(""))))
+    }
+
+    // ---------------------------------------------------------------- (i) önceki notanın perde kalıntısı
+
+    @Test fun iAyristirilirVeAdaGirer() {
+        val y = X5Yontem.ayristir("c,i")
+        assertTrue(y.c && y.i && !y.h)
+        assertEquals("c,i", y.ad)
+        assertFalse(X5Yontem().i)
+    }
+
+    @Test fun iOncekiPerdeKalintisiCezalandirilmaz() {
+        // Hızlı 4. nota (Fa4, 65) doğru söylendi ama ilk 85 ms'de ölçüm önceki notanın perdesinde (Mi4, 64; −100 c): SwiftF0
+        // ve yankı kalıntısı. (c) ile pay %25 (32 ms), kalıntı çoğunlukta: haksız kırmızı. (i) kalıntıyı dışarıda tutar.
+        val o = soyle { i, d -> if (i == 3 && d < 0.085) -100.0 else 0.0 }
+        val c = puanla(o, X5Yontem(c = true))
+        val ci = puanla(o, X5Yontem(c = true, i = true))
+        assertTrue(c.getValue(3).evaluated && c.getValue(3).accuracy < 0.5, "(c) yalnız: haksız kırmızı (teşhis): ${c.getValue(3)}")
+        assertTrue(ci.getValue(3).evaluated && ci.getValue(3).accuracy >= 0.5, "(i): değerlendirilir, kırmızı değil: ${ci.getValue(3)}")
+        // komşular etkilenmez
+        for (j in listOf(1, 2, 4, 5)) assertEquals(c.getValue(j), ci.getValue(j), "komşu $j")
+    }
+
+    @Test fun iButunNotaOncekiPerdedeyseHataYakalanir() {
+        // Nota baştan sona önceki notanın perdesinde: kalıntı değil, gerçek hata olabilir; (i) ölçümleri dışarıda tutmaz
+        val o = soyle { i, _ -> if (i == 5) -200.0 else 0.0 }
+        val ci = puanla(o, X5Yontem(c = true, i = true))
+        assertTrue(ci.getValue(5).evaluated && ci.getValue(5).accuracy < 0.5, "${ci.getValue(5)}")
+    }
+
+    @Test fun iSonrakiPerdedekiHatayaDokunmaz() {
+        // Hata sonraki notanın perdesinde (+200 c, Sol4): (i) yalnız önceki notanın perdesine ve nota başına bakar
+        val o = soyle { i, _ -> if (i == 3) 200.0 else 0.0 }
+        assertEquals(puanla(o, X5Yontem(c = true)), puanla(o, X5Yontem(c = true, i = true)))
+        assertTrue(puanla(o, X5Yontem(c = true, i = true)).getValue(3).accuracy < 0.5)
+    }
+
+    @Test fun iCKapaliykenSonucAyni() {
+        // (c) kapalıyken hızlı notalar birleşik ve pay ≥ 50 ms; (i) tek başına puanı değiştirmez bu dizide
+        val o = soyle { i, d -> if (i == 3 && d < 0.085) -100.0 else 0.0 }
+        assertEquals(puanla(o, X5Yontem()), puanla(o, X5Yontem(i = true)))
+    }
+
+    private fun r(x: Double) = kotlin.math.round(x * 1000) / 1000
+}
