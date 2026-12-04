@@ -10,8 +10,14 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
 - Sürüyor: A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
   ve web (F4) sahte motorla hazır, v5-kontrol dalında.
-- Bekleyen kararınız: **FormDuzeltmeTest** (tam ölçüm bunun yüzünden kırmızı): `dogru/form/` bu kapta yok. Ya testin
-  "denetlenen eser yoksa bekleme" koşulunu değiştirmeme izin verin, ya `testdata-ozel/dogru/form/` dosyalarını yükleyin.
+- Bekleyen kararlarınız (2):
+  1. **FormDuzeltmeTest** (tam ölçüm bunun yüzünden kırmızı): `dogru/form/` bu kapta yok. Ya testin "denetlenen eser
+     yoksa bekleme" koşulunu değiştirmeme izin verin, ya `testdata-ozel/dogru/form/` dosyalarını yükleyin.
+  2. **Kontrol külliyatında ritim:** sentetik korist doğal zamanlama sapması ≤ 120 ms, eklenen hata 100 ms; kâhin bile
+     100 ms hatalarının %56'sını yakalıyor. Öneri: doğal sapmayı gerçek kayıtlardan ölçüp (ör. ±50 ms) külliyatı yeniden
+     üretmek; seçenek: ritim hatasını ≥ 150 ms tanımlamak. İkisi de ölçüt tanımını değiştirir → onayınız gerekir.
+- Kontrol motoru (F2, tur 2; dev 150): yanlış yer %0,8 (1 kayıt), haksız temiz %0,70 ✓, tür %96,9 ✓; yakalama %65,5 ✗,
+  eşlik haksız %11,8 ✗ (motor eşliğe kilitleniyor). v5-kontrol faed227.
 - Telefonda denenecek: Kontrol sekmesi (sahte motor; akış, geçmiş, Bu bölümü çalış) — v5 önizlemesi çıkınca.
 
 ## Hedeflere yetişiyor mu (04.12 19:40)
