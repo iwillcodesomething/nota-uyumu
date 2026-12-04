@@ -94,6 +94,12 @@ Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` 
   %95), değ. yok ≥ %11,5 (hedef %10) ve c açıldığında genel haksız ceza %0,2 → %2,6–3,4 (temiz kümede haksız ceza
   gerilemez kuralı ✗). Yakalamanın kaynağı c (zincir kesme) + h (tekrar ayrı); haksızın kaynağı da c. Bayraklar kapalı
   kalır; tek yarıya gidilmedi. Gerçek kayıt denetimi #59 (tam birleşim), #60 (yalnız b) kuyrukta.
+- **X5.2 tur 2 (alt ajan, dev çift yarı 10 parça teşhis + tam çift yarı koşusu; 84f8fea):** c açıkken doğru hızlı
+  notadaki 29 haksızın kökü: önceki notanın perdesi (yankı/kalıntı, nota başından ~90 ms) 12, kaba ölçüm (> 600 c) 9,
+  sesli kare az 5, diğer 3; tabanda 26'sı zincir birimi merkeziyle örtülüyordu. Yakalanan gerçek hataların kareleri de
+  aynı sınıflarda → kural ayırt edemiyor. Yeni bayrak **i** (90 ms kalıntı dışlama, kapalı): a,b,c,d,f,h hızlı haksız
+  %4,8 → %4,0, değ. yok %11,8 → %11,8, yakalama %90,7 → %90,7, genel haksız %3,2 → %2,7 → **tutmadı** (Y-36).
+  Sonuç: kalan haksız ölçüm katmanında (SwiftF0 hızlı notada yanlış perde); tur 3 ölçüm katmanına yönelir.
 - **Yöntemler (her biri ayrı bayrak, varsayılan kapalı; sırayla eklenerek ölçülür):**
   a) nota sınırları X4 (A) nota başı modelinden + SwiftF0 16 ms kareleri; b) geçiş bölgesi dışlama
   min(60 ms, sürenin %25'i), çekirdek < 3 güvenilir kare ise gri; c) zincirleme kesme: her nota kendi penceresinde,
