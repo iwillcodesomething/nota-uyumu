@@ -405,11 +405,11 @@ class GercekPuanTest {
     private fun x5r(rap: PerformanceReport, x: FloatArray, line: VoiceLine, olculer: List<Measure>, ornekler: List<PitchSample>, ayar: ScoringSettings): PerformanceReport {
         if (!(X5_URUN && X5.r)) return rap
         val rAyar = System.getenv("X5_R")?.takeIf { it.isNotBlank() }?.split(',')?.let { X5Kanit.VARSAYILAN.copy(esikCent = it[0].trim().toDouble(), bpEsik = it[1].trim().toDouble()) } ?: X5Kanit.VARSAYILAN
-        val sw = SwiftF0.detect(x, sr).sesliEsikle(X2Ayar.URUN.sesliEsik)
+        val sw = OlcumOnbellek.varsayilan.swiftF0(x, sr) { SwiftF0.detect(x, sr) }.sesliEsikle(X2Ayar.URUN.sesliEsik)  // OLCUM_ONBELLEK=1: bit-aynı önbellek
         val kapi = SoyleSonrasiOlcum.kapi(x, sr, com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, X2Ayar.URUN, sw, X5)
         val k = if (X5.a) {
             val ez = X5Sinir.eserZamani(x, sr, line, sw, 0.0, null)
-            val akt = BasicPitch.run(bpModel, x)
+            val akt = OlcumOnbellek.varsayilan.basicPitch(x) { BasicPitch.run(bpModel, x) }
             val bp = OktavKarari.NotaKaniti(DoubleArray(akt.nFrames) { ez(BasicPitch.frameToTime(it) * sr) }, akt.note)
             X5Kanit.kanitlar(x, sr, line, sw, kapi, ez, { _, _ -> bp }, rAyar)
         } else X5Kanit.kanitlar(x, sr, line, sw, kapi, { o -> o / sr }, bpKanitlayici(x)::kanit, rAyar)
@@ -439,6 +439,7 @@ class GercekPuanTest {
     }
 
     private fun onbellekli(x: FloatArray, f: (FloatArray) -> List<PitchSample>): List<PitchSample> {
+        if (OlcumOnbellek.varsayilan.acik) return OlcumOnbellek.varsayilan.perdeIzi(x, sr, onbellekAnahtari) { f(x) }  // kod sürümlü, kayıpsız (OLCUM_ONBELLEK=1)
         if (System.getenv("PERDE_ONBELLEK") == "0") return f(x)
         val md = java.security.MessageDigest.getInstance("SHA-1")
         val bb = java.nio.ByteBuffer.allocate(x.size * 4); bb.asFloatBuffer().put(x); md.update(bb.array())

@@ -1,8 +1,8 @@
 # Veri envanteri (`testdata-ozel/`, git dışı; ANA-TALIMAT-v5 §6)
 
-Son güncelleme: 04.12.2026 17:15. Toplam ≈ 7,8 GB; disk %68 dolu (izlenir; %85'te önbellek temizliği, gerçek kayıtlara
+Son güncelleme: 04.12.2026 (veri_kur.sh eklendi). Toplam ≈ 7,8 GB; disk %68 dolu (izlenir; %85'te önbellek temizliği, gerçek kayıtlara
 dokunulmaz). Kap kaybolursa Ekrem'den yalnız **A** listesi istenir; **B** `scripts/veri_kur.sh` ile yeniden üretilir
-(betik ve boş dizin doğrulaması: alt ajan C işi, yapılınca bu satır güncellenir); **C** ölçümle yeniden oluşur.
+(`--kucuk` ile boş dizinde doğrulandı, aşağıda); **C** ölçümle yeniden oluşur.
 
 ## A — Yalnız Ekrem'den gelir (yeniden üretilemez; telif/kişisel, asla commit/GitHub yok)
 
@@ -31,9 +31,20 @@ dokunulmaz). Kap kaybolursa Ekrem'den yalnız **A** listesi istenir; **B** `scri
 | `x4_nb_model_*.json` | X4 (A) nota başı eğitimi (çift 47) | ağırlıklar repoda (`NotaBasiAgirlik.kt`) |
 | `modeller/` (54 MB) | wespeaker ONNX (Y-21 araştırması; ürün kullanmıyor) | açık kaynak indirme |
 
+### `scripts/veri_kur.sh` (B listesi tek komut; doğrulandı 04.12.2026)
+
+`scripts/veri_kur.sh [HEDEF] [--kucuk] [--sadece a,kulliyat,x2,e2,x3c,x5] [--bach-dizin D]`. Adımlar idempotent (tam modda hedef
+sayıları, `--kucuk`'te `.veri_kur/*.tamam`); A listesi eksikse sonda "Ekrem'den yeniden yükle" listesi ve çıkış kodu 3.
+Kapsam dışı: `x2kapi/`, `x4_nb_model_*.json` (eğitim çıktıları; ağırlıklar repoda), `modeller/` (elle indirme), `dogru/`, `hakem/` (A').
+Doğrulama: boş scratchpad dizininde `--kucuk` (kulliyat 6 prosedürel + 3 Bach, x2 2 parça, e2 2+1, x3c 1, x5 2; 3 dk 6 sn, 165 MB):
+mevcut `testdata-ozel` ile ortak 160 dosyanın 152'si sha256 bit-aynı (bütün .wav, nota.json, parca.musicxml, etiket); 8 fark
+beklenen: `bilgi.json` (gravür/ses alt kümesi seçimi `--pro/--ses/--gravur` sayısına bağlı) ve 2 `x2.json` (mevcut dosyalar
+eski SURUM 1 kalıntısı, betik SURUM 2; K-045). Tam üretim (5 GB, 1–2 sa) koşulmadı. Duman dosya sayıları tam kümenin ön ekidir
+(x5, e2, x3c: ilk N parça aynı tohumdan).
+
 ## C — Ölçüm çıktısı / önbellek (silinebilir, yeniden oluşur)
 
-`onbellek/` (99 MB), `x4_nb_onbellek/` (34 MB), `cikti*/` (≈ 100 MB), `kuyruk/` (kuyruk durumu ve günlükleri; silinmez,
+`onbellek/` (99 MB; `OLCUM_ONBELLEK=1` ile `swiftf0`, `basicpitch`, `cekirdek` aşamaları da buraya yazılır, sınır `OLCUM_ONBELLEK_GB`, varsayılan 8), `x4_nb_onbellek/` (34 MB), `cikti*/` (≈ 100 MB), `kuyruk/` (kuyruk durumu ve günlükleri; silinmez,
 kuyruk geçmişi PROGRESS'e de yazılır).
 
 ## Kap kaybolursa Ekrem'e

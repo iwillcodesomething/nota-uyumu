@@ -1,0 +1,77 @@
+name: Sentetik ölçüm (matris)
+
+# ANA-TALIMAT-v5 §5c: yalnız SENTETİK ölçümler, küçük duman külliyatıyla, işler paralel. Gerçek kayıtlar (testdata-ozel/ses*,
+# PDF'ler) ASLA bu iş akışına girmez: GERCEK_SES hiçbir yerde ayarlanmaz ve külliyat bu işte scripts/veri_kur.sh --kucuk ile
+# sıfırdan üretilir (boş dizin). Çıktı resmî ölçüm değildir: küçük alt kümedir; resmî sayı yerelde kuyruktan gelir, yalnız
+# aynı ölçüm yerelde ve burada birebir aynıysa CI sonucu kullanılır. Diğer iş akışlarına dokunmaz (kendi tetikleyicisi var).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'core/src/**'
+      - 'scripts/*kulliyat*.py'
+      - 'scripts/e2_parti_uret.py'
+      - 'scripts/veri_kur.sh'
+      - '.github/workflows/sentetik-olcum.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sentetik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ad: x5
+            adim: x5
+            test: '*X5TeshisTest'
+            ortam: 'X5=1 X5_KUME=dev X5_ZINCIR=urun'
+          - ad: x3c
+            adim: x3c
+            test: '*KulliyatX3cTest'
+            ortam: 'X3C=1 X3C_KUME=dev'
+          - ad: e2
+            adim: e2
+            test: '*E2PartiTest'
+            ortam: 'E2=1 E2_KUME=dev'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gerçek kayıt yolu kapalı mı
+        run: |
+          test -z "${GERCEK_SES:-}" || { echo "GERCEK_SES CI'da ayarlanamaz"; exit 1; }
+          test ! -e testdata-ozel || { echo "testdata-ozel depoda olmamalı"; exit 1; }
+
+      - name: Duman külliyatını üret (${{ matrix.adim }}, sentetik)
+        run: |
+          pip install --quiet numpy
+          scripts/veri_kur.sh testdata-ozel --kucuk --sadece "${{ matrix.adim }}" --a-denetle-yok --is 2 --bach-dizin "$RUNNER_TEMP/yok"
+
+      - name: Ölçüm (${{ matrix.test }})
+        run: |
+          set -a; for kv in ${{ matrix.ortam }}; do export "$kv"; done; set +a
+          ./gradlew --no-daemon --max-workers=2 :core:jvmTest --tests '${{ matrix.test }}' -i 2>&1 | tee "$RUNNER_TEMP/olcum-${{ matrix.ad }}.log" | grep -E "^(X5|X3C|E2)|FAILED|BUILD" || true
+          grep -q "BUILD SUCCESSFUL" "$RUNNER_TEMP/olcum-${{ matrix.ad }}.log"
+
+      - name: Günlüğü sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentetik-${{ matrix.ad }}
+          path: ${{ runner.temp }}/olcum-${{ matrix.ad }}.log
+          retention-days: 7
