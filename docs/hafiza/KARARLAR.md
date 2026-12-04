@@ -477,3 +477,17 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   tepe görüyor (Y-34, Y-35), ayrım sinyal düzeyinde çakışıyor.
 - Ürün: tur 1 (TEPE_ACIK = false) kalır. İkili M-E2.4 %96,5 ✓ (≥ %95), gerçek kayıt 4/4 doğru, sahte 0/13 ✓.
 - Yeniden açma koşulu: parti başına kaynak ayırma güveni ya da nota bilgili yeni kanıt (YASAKLI Y-22/Y-34 farkı yazılarak).
+
+## K-058 — X5 hızlı notada hata yakalama ve değerlendirilemeyen: gerekçeli ENGEL (ana oturum, 04.12.2026)
+
+- Üç tur dev çift yarıda tutmadı: tur 1 a–h (#58) en iyi yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2;
+  tur 2 i (kalıntı dışlama) haksız %4,8 → %4,0, diğerleri aynı (Y-36); tur 3 j/k (ölçüm katmanı) yakalama ≤ %90,7,
+  değ. yok %11,8 (Y-37). Kural "3 yöntem → gerekçeli ENGEL"; tek yarıya gidilmedi (seçim yarısında bile tutmadı).
+- Gerekçe (ölçülen): yakalamayı açan c (zincir kesme) doğru notada haksız cezayı da açıyor; haksız ve gerçek hata
+  kareleri aynı sınıflarda (önceki perde, > 600 c kaba ölçüm, az sesli kare). 250 ms altındaki notada SwiftF0'ın tek
+  başına verdiği perde, hatayı haksızdan ayıracak kadar güvenilir değil.
+- Ürün: X5 bayrakları kapalı kalır (X5Ayar.URUN); bugünkü davranış hızlı notayı birime katıp merkezi puanlar → doğru
+  notada haksız sentetikte %0,2, gerçek kayıtta %4,9 (Bas %10,4), zincirleme yok. Haksız ceza ölçütü (≤ %5) gerçek kayıtta
+  sınırda; gerçek kayıt denetimi #59/#60 sonucuyla ayrıca yazılır.
+- Yeniden açma koşulu: hızlı nota için ayrı eğitilmiş perde kestiricisi ya da nota başı modeliyle ortak kestirim (v6/v9
+  ses katmanı), YASAKLI Y-36/Y-37 farkı yazılarak.
