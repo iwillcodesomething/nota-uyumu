@@ -100,6 +100,15 @@ Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` 
   aynı sınıflarda → kural ayırt edemiyor. Yeni bayrak **i** (90 ms kalıntı dışlama, kapalı): a,b,c,d,f,h hızlı haksız
   %4,8 → %4,0, değ. yok %11,8 → %11,8, yakalama %90,7 → %90,7, genel haksız %3,2 → %2,7 → **tutmadı** (Y-36).
   Sonuç: kalan haksız ölçüm katmanında (SwiftF0 hızlı notada yanlış perde); tur 3 ölçüm katmanına yönelir.
+- **X5.2 tur 3 önceden kayıt (04.12 15:45, ölçümden önce; ölçüm katmanı, hedefe bakmadan):**
+  j) kısa notada (< 250 ms) iki kestirici uyumu: notanın çekirdek karelerinde SwiftF0 ve hedefsiz YIN aynı kareyi ±50 c
+  içinde veriyorsa kare sayılır; uyuşmayan kare dışlanır; uyuşan kare < 3 ise eski davranış (hiçbir kare griye dönmez
+  sırf uyuşmazlıktan). k) bağlamla oktav/harmonik katlama: kısa notanın ölçülen perdesi iki komşu notanın ölçülen
+  perdelerinden ≥ 600 c uzak ve ±1200/±1902 c katlandığında komşu bölgesine ≤ 100 c yaklaşıyorsa katlanmış perde
+  kullanılır (yazılı hedef kullanılmaz; Y-3/Y-4 hedefliydi, fark bu).
+  Seçim dev çift yarıda (a,b,c,d,f,h,i + j / k / j,k), ölçüt tek yarıda; ölçütler aynen (hızlı haksız ≤ %5, yakalama
+  ≥ %95, değ. yok ≤ %10, zincirleme ≤ 1 puan, genel haksız gerilemez); ayrıca gerçek kayıtta hızlı haksız gerilemez.
+  Tur 3 tutmazsa X5 için gerekçeli ENGEL (3 tur kuralı).
 - **Yöntemler (her biri ayrı bayrak, varsayılan kapalı; sırayla eklenerek ölçülür):**
   a) nota sınırları X4 (A) nota başı modelinden + SwiftF0 16 ms kareleri; b) geçiş bölgesi dışlama
   min(60 ms, sürenin %25'i), çekirdek < 3 güvenilir kare ise gri; c) zincirleme kesme: her nota kendi penceresinde,
