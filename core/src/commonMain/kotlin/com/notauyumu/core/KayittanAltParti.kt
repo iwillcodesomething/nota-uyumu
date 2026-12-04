@@ -240,6 +240,13 @@ object KayittanAltParti {
     var RITIM_GENEL = 1.0
     var RITIM_PERDE = 1.5
     var RITIM_BITISIK_SN = 0.04
+    /**
+     * İki eşleşme arasında en çok kaç porte başlangıcı ([RITIM_PENCERE_PORTE] − 1) ve çıkan nota ([RITIM_PENCERE_CIKAN] − 1)
+     * atlanabilir. Aynı perdede yeniden söylenen notalar çıkarıcıda tek uzun nota olunca birkaç porte başlangıcı birden
+     * atlanır; pencere dar kalırsa eşleme bir nota kayar.
+     */
+    var RITIM_PENCERE_PORTE = 8
+    var RITIM_PENCERE_CIKAN = 12
 
     /** Ritim eşlemesi: [puan] ve eşleşen başlangıçlar (kayıt zamanı → porte zamanı), artan. */
     data class RitimEsleme(val puan: Double, val capalar: List<Pair<Double, Double>>)
@@ -263,7 +270,7 @@ object KayittanAltParti {
         }
         val n = pS.size; val m = e.size
         if (n == 0 || m == 0 || hiz0 <= 0) return RitimEsleme(Double.NEGATIVE_INFINITY, emptyList())
-        val GI = 4; val GJ = 12
+        val GI = RITIM_PENCERE_PORTE; val GJ = RITIM_PENCERE_CIKAN
         val skor = Array(n) { DoubleArray(m) { Double.NEGATIVE_INFINITY } }
         val oran = Array(n) { DoubleArray(m) }
         val geri = Array(n) { IntArray(m) { -1 } }

@@ -112,6 +112,7 @@ object KayittanAltPartiCikarma {
         val k = ritim.first
         val ritimli = ritim.second.capalar.size >= EN_AZ_CAPA
         tani?.invoke("ton=$k (kroma $k0) maliyet=%.3f hiz0=%.3f puan=%.1f capa=${ritim.second.capalar.size}/${acikPorte.size} cikan=${tek.size}".format(e.maliyet, hiz0, ritim.second.puan))
+        tani?.invoke("CAPA " + ritim.second.capalar.joinToString { "%.2f>%.2f".format(it.first, it.second) })
         // Çapa azsa kroma eşlemesinin ölçü sınırları (açılmış eserin zamanı)
         val capalar = if (ritimli) ritim.second.capalar
         else acik.measures.flatMap { m -> listOf(al.recTimeOf(m.startSec) to m.startSec, al.recTimeOf(m.endSec) to m.endSec) }
