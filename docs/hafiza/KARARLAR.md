@@ -444,3 +444,11 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   serbesttir; tek bir notanın ölçülen perdesini kendi hedefine bakarak değiştirmek Y-1 gereği yasaktır. Bir notaya
   uygulanan düzeltme o nota dışarıda tutularak kestirilir.
 - **v5 DoD numaraları** K1–K11 (`docs/PROGRESS-v5.md`) GOREV §E sırasıyla aynen.
+
+## K-054 — X4 (C) tepe kanıtı ürün varsayılanında kapalı (ana oturum, 04.12.2026; K-052 önizleme şartı)
+
+- Tur 2 (mutlak tepe) gerçek kayıtta sahte parti %69,2 verdi; tur 3 (başvuruya göre göreli, 11 dB) gerçekte 0/13'e indirdi
+  ama dışarıda tutulan dev tek yarıda çok partili %97,8 (hedef %98) ve tek parti %100 → %99,4. Ölçütü tutmayan değişiklik
+  varsayılan olarak girmez: `PartiVarligi.TEPE_ACIK = false` (ürün tur 1 kararı), ölçüm `E2_TEPE_ACIK=1`.
+- Resmî kuyruk ölçümü #55 (tepe açık/kapalı, tek yarı + gerçek). Üç tur (tur 1, 2, 3) çok partili ≥ %98'i dışarıda tutulan
+  yarıda tutturamadıysa M-E2.3 için gerekçeli ENGEL yazılır (ikili ≥ %95 tur 1'de de tutuyor).
