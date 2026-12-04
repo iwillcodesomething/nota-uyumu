@@ -180,6 +180,8 @@ object NmfAyirma {
         /** Perde başına alt-perde şablonları (vibrato ve kayma izlenir): sayı ve aralık (cent). */
         val altSayi: Int = 9,
         val altAdimC: Double = 15.0,
+        /** Eşlik hattı (piyano) akortludur: vibrato/kayma yok, yalnız yazılı perdenin şablonu (X4 B tur 2). */
+        val eslikTek: Boolean = true,
     )
 
     /** [ses]: partinin ayrılmış sesi (girdiyle aynı uzunluk). [bosNota]: zamanında etkinliği sıfır kalan nota sayısı. */
@@ -218,8 +220,9 @@ object NmfAyirma {
         val sapma = DoubleArray(ayar.altSayi) { ayar.altAdimC * (it - (ayar.altSayi - 1) / 2.0) }
         for ((pi, l) in eser.lines.withIndex()) for (nt in l.notes) {
             if (nt.midi !in 24..100 || (l.id to nt.midi) in perde) continue
-            perde[l.id to nt.midi] = IntArray(sapma.size) { j ->
-                val f0 = 440.0 * Math.pow(2.0, (nt.midi - 69 + sapma[j] / 100) / 12)
+            val sp = if (ayar.eslikTek && l.accompaniment) doubleArrayOf(0.0) else sapma
+            perde[l.id to nt.midi] = IntArray(sp.size) { j ->
+                val f0 = 440.0 * Math.pow(2.0, (nt.midi - 69 + sp[j] / 100) / 12)
                 val deger = FloatArray(kmax)
                 for (hh in 1..ayar.harmonik) {
                     val fh = f0 * hh; if (fh >= ayar.fmax) break

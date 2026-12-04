@@ -325,6 +325,68 @@ YASAKLI adayları (ölçüldü, seçilmedi; yalnız dev çift, n küçük):
   Yineleme 60: 9,97. fmax 5 kHz: 9,88.
 - Mevcut log-frekans NMF + yalın maske (önce satırı): özgün koşulda SDR'yi 5 dB düşürüyor. Ürüne girmemeli.
 
+## (B) tur 2: döküm ve eşlik düzeltmesi (04.12.2026)
+
+Çıkış noktası: dışarıda tutulan dev tek yarı (46 parça, `docs/olcumler/x4-b-dev-tek.json`) eşit düzeyde ortalama
+7,85 dB (ortanca 8,96), hedef M-X4.3 ≥ 8 dB. Bu turda seçim ve döküm yalnız **dev çift yarıda** (47 parça), eşit düzey.
+
+**Döküm (çift yarı, n = 47, değ. yok parça 0/47, nota 0/2262; artış 8,29 dB, ortanca 8,65; kâhin IRM 12,84):**
+
+| Tür | n | `ayir` | IRM | Parti | n | `ayir` | IRM |
+|---|---|---|---|---|---|---|---|
+| Bach | 31 | 9,59 | 12,81 | Soprano | 12 | 9,46 | 14,45 |
+| Prosedürel (eşliksiz) | 7 | 7,11 | 13,48 | Alto | 12 | 9,57 | 13,45 |
+| Eşlikli (piyano) | 9 | 4,74 | 12,47 | Tenor | 9 | 7,93 | 12,13 |
+| | | | | Bas | 14 | 6,43 | 11,40 |
+
+En düşük 12 parçanın (≤ 7,5 dB) 10'u eşlikli ya da prosedürel; en kötü 5'i Bas ya da Bas 1/2. Hata kaynakları:
+- **Hizalama değil.** Hedefin notalarına etiketteki gerçek başlangıç/bitiş (atak sapması dahil) verilince 8,29 → 8,27.
+- **Vibrato, kayma, ünsüz, yankı küçük.** Açık (IRM − `ayir`) ile korelasyon: vibrato −0,17, portamento −0,24,
+  ünsüz −0,02, RT60 +0,14, SNR +0,04. Hata enerjisinin (hedef enerjisine oranla) %17,1'i notanın sürüşünde, %1,1'i
+  atakta (−30…+80 ms), %0,05'i hedefin sustuğu yerde; bantta 300 Hz–1 kHz %10,7, 1–3 kHz %5,2.
+- **Asıl kaynak: aynı perde ya da oktav çakışması.** Hedef notasının süresinde başka bir partinin hedefle oktav ilişkisinde
+  olduğu pay ile açık arasında r = +0,60; eşlikle aynı perde (unison) payıyla r = +0,44. Eşlikli parçalarda piyano
+  partileri katlıyor (hedefle unison süre payı 9 parçada %0–97, ortanca %49,5).
+- **Mekanizma: öbür partilerin şablonları hedefin harmoniklerini "çalıyor".** 14 parçalık alt kümede karışım = yalnız
+  hedef iken: yalnız hedefin notaları verilince çıkış SDR'si 33–243 dB; bütün partilerin notaları (öbürleri sessiz)
+  verilince 3,3–20 dB. En kötü parçalarda (pro-02148, -02168, -02091) bu sayı eşit düzeydeki sonuçla aynı (≈ 3 dB):
+  kayıp karışımdan değil, çakışan şablonların serbest W ile hedef enerjisini almasından.
+
+**Seçilen düzeltme: eşliğe tek şablon (`eslik_tek`, Kotlin `AyirmaAyar.eslikTek`, varsayılan açık).** Piyano akortlu,
+vibratosu yok. Ona 9 alt-perde yerine yalnız yazılı perdenin şablonu verilince alt-perde şablonları yalnız sesi izler
+(katlanan seste vibratolu kısım sese kalır). Eşlik olmayan parçada hesap birebir aynı.
+
+| Yarı, koşul | n | Önce | Sonra | Soprano | Alto | Tenor | Bas | Değ. yok |
+|---|---|---|---|---|---|---|---|---|
+| çift, eşit (seçim) | 47 | 8,29 (8,65) | **8,54 (8,90)** | 9,46 → 9,71 | 9,57 → 9,70 | 7,93 → 8,07 | 6,43 → 6,83 | parça 0/47, nota 0/2262 |
+| çift, eşit, yalnız eşlikli | 9 | 4,74 | 6,02 | | | | | |
+| tek, eşit, eşlikli 10 parça (bir kez) | 10 | 3,73 (3,46) | **4,66 (4,22)** | 6,76 → 8,25 (2) | – | 3,28 → 4,00 (4) | 2,66 → 3,52 (4) | parça 0/10, nota 0/228 |
+| tek, özgün, aynı 10 parça | 10 | −7,57 | −6,19 | −2,51 → 0,99 | – | −6,72 → −5,86 | −10,95 → −10,10 | parça 0/10, nota 0/228 |
+
+Tek yarıda eşliksiz 36 parça değişmez (hesap aynı). Buna göre tam tek yarı için kestirim 7,85 + 0,93 · 10/46 ≈ 8,05 dB;
+**ölçülmedi**, tam ölçüm kuyrukta (aşağıda). Kestirim eşiğe çok yakın; tam ölçüm 8'in altında da çıkabilir.
+
+YASAKLI adayları (ölçüldü, iyileştirmedi, koddan çıkarıldı; çift yarının 14 parçalık alt kümesi: 8 en kötü + 6 karışık,
+taban `eslik_tek` ile 6,96 dB; değ. yok nota hepsinde 0/540):
+- **Parti başına ortak tayf zarfı** (W = tarak · E_parti(f), E partinin bütün perdelerinden; ilk 15 serbest yineleme,
+  sonra serbest W): 6,96 → 6,61 (Bach 8,84 → 9,25, prosedürel 4,77 → 4,30, eşlikli 6,02 → 4,85). Eşliksiz tabanla
+  15/30 yineleme: 6,14 → 6,09 / 6,03. 1/6 oktav bantlı zarf: 6,48; 1/3 oktav, 30 yineleme: 5,38. Bach'ta +0,4,
+  bölünmüş partili (SSA/TTBB) ve eşlikli parçada −0,5…−1,7.
+- **Harmonik zarf düzgünlüğü** (a_h ← a_h^(1−λ)·((a_{h−1}+2a_h+a_{h+1})/4)^λ, her W güncellemesinden sonra; testere dişi
+  zarfla çalmayı önlemek için): λ = 0,5: 6,53; λ = 1: 6,12. Formant tepelerini de düzleştiriyor.
+- **N_FFT 4096** (hop 256): 6,66 (Soprano 10,25 → 9,24).
+- **W sabit ilk 20 yineleme** (10 yerine): 6,99 (+0,03, gürültü düzeyinde; seçilmedi).
+- Denenmedi, gerekçeyle: nota sınırında yumuşak pencere (hata enerjisinin yalnız %1,1'i atakta; üst sınır ≈ 0,3 dB).
+  Parti başına maske üssü/tabanı (tur 1'de genel p = 1 ve τ = 0,3 kötüleştirdi; parti başına seçimin ürün karşılığı yok).
+
+**Özgün koşul üzerine görüş (karar Ekrem'in).** M-X4.3 görev belgesinde "Tutti'den parti ayırma" diye tanımlı
+(GOREV-v4-EK3 X4.3). Özgün koşul (`arkaplan_temiz`) bir tutti değil: hedef parti öne çıkmış, öbürleri −3…−20 dB kısık
+bir çalışma kaydı. Karışım SDR'si zaten ~10 dB, kâhin maske bile 8,74 dB artış veriyor (Bas 6,04), yani 8 dB artış bu
+koşulda STFT maskesiyle fiilen tavana dayalı. Belgeye dayanarak özgün koşulu M-X4.3 hedefinin dışında tutmak tanımla
+tutarlı görünüyor. Ama orada ayrı bir koruma ölçütü gerekir: `ayir` özgün koşulda kaydı bozuyor (çift yarıda ölçülmedi;
+tek yarıda −0,60 dB, Bas −3,86). Öneri: "öne çıkmış parti kaydında artış ≥ 0 dB" türünden bir bozmama ölçütü, ya da
+üründe hedef zaten baskınsa ayırmayı atlamak. Bu bir öneri, karar değil.
+
 ## Tam ölçüm için kuyruk komutları (ana oturum ekler)
 
 <WT> = bu dalın worktree'si (ana oturumda birleştirildiyse ana kopya). Duman parçaları `--atla-duman` ile dışarıda (83 parça).
@@ -355,6 +417,14 @@ Tahmini süre tek iş parçacığında ~40–60 dk:
 ```
 python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek --tur faktoriyel --butce-dk 90 \
   --komut "OMP_NUM_THREADS=1 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem karisim,irm,mevcut,yeni --kosul esit,ozgun --cikti docs/olcumler/x4-b-dev-tek.json"
+```
+
+(B) tur 2 (`eslik_tek` varsayılan), dev tek yarının tamamı, iki koşul; karışım ve IRM değişmediği için yalnız `yeni`
+(karşılaştırma `x4-b-dev-tek.json` ile). Tahmini süre tek iş parçacığında ~35–50 dk:
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek-tur2 --tur faktoriyel --butce-dk 75 \
+  --komut "OMP_NUM_THREADS=1 nice -n 10 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem karisim,yeni --kosul esit,ozgun --cikti docs/olcumler/x4-b-dev-tek-tur2.json"
 ```
 
 ## Açık kalanlar
