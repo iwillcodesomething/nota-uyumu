@@ -468,11 +468,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:54._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 09:56._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #41 EK3 X2 yöntem 4 (K3, M-X2.1 %0 eşiği, Ekrem sorusu): KulliyatX2Test sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 50.0 dk
 - #42 EK3 X2 yöntem 4 (K3, Ekrem sorusu): KulliyatPuanTest sesli 0.2 + kapı y4 dizi 7.672, dev tek yarı (031eb83) (diger, ekleyen nota-uyumu): bitti, 18.5 dk
 - #43 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b; #38 yerine, X2'den sonra) (faktoriyel, ekleyen nota-uyumu): bitti, 20.7 dk; bütçe 90.0 dk
 - #44 X4 (C) tur 2 parti tanıma E2 TEST kümesi (bir kez) önce/sonra (tepe belirginliği, 3c4df90) (diger, ekleyen nota-uyumu): bitti, 6.9 dk
@@ -482,11 +481,11 @@ Bekleyen 0, çalışan 1.
 - #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 120.0 dk
 - #49 M-E2.6 A1/A2 ayrıştırma: GercekPuanTest 001, E2_ARKA=eski, önbelleksiz (#46 ile aynı girdi) (diger, ekleyen nota-uyumu): bitti, 11.7 dk; bütçe 40.0 dk
 - #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm (diger, ekleyen nota-uyumu): bitti, 1.0 dk; bütçe 45.0 dk
-- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1 (diger, ekleyen nota-uyumu): bitti, 1.4 dk; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #50 G7 A3/A5 v4.1: TempoGercekTest (skor-g3j bağlı, tempo-etiket yok) + döküm, 1.0 dk (bütçe 45.0 dk)
+- diger: #51 G7 A3/A4 v4.1: TempoGercekTest NMF=1, 1.4 dk (bütçe 60.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 
 Bütçe aşımları:
