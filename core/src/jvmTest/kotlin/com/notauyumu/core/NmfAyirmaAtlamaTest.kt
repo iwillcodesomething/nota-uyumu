@@ -5,7 +5,6 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.sin
@@ -63,10 +62,26 @@ class NmfAyirmaAtlamaTest {
             assertEquals("$ad Python ile aynı", beklenen.getValue(ad), d!!, 0.1)
             val baskin = ad.startsWith("baskin")
             assertEquals(ad, baskin, h.atlandi)
-            if (baskin) assertArrayEquals("$ad atlanınca kayıt olduğu gibi", karisim, h.ses, 0f)
-            else assertTrue("$ad ayrılmış ses kayıttan farklı", !karisim.contentEquals(h.ses))
+            val y = NmfAyirma.ayir(karisim, sr, eser).getValue(hedef).ses
+            if (baskin) {
+                // Tur 4: baskın yol α·kayıt + (1 − α)·ayrılmış, α = BASKIN_KARISIM; α = 1 kaydın kendisi (tur 3)
+                val a = NmfAyirma.BASKIN_KARISIM
+                assertArrayEquals("$ad baskın yol karışımı", FloatArray(karisim.size) { (a * karisim[it] + (1 - a) * y[it]).toFloat() }, h.ses, 1e-6f)
+                val tam = NmfAyirma.ayirHedef(karisim, sr, eser, hedef, baskinKarisim = 1.0)
+                assertArrayEquals("$ad α = 1: kayıt olduğu gibi", karisim, tam.ses, 0f)
+                val ref = if (hedef == "s") s else b
+                assertEquals("$ad baskın yol SDR Python ile aynı", baskinSdr.getValue(ad), sdr(h.ses, ref), 0.05)
+            } else assertArrayEquals("$ad baskın değilse ayrılmış ses", y, h.ses, 0f)
             assertEquals(ad, if (hedef == "b") 4 else 5, h.nota)
         }
+    }
+
+    private val baskinSdr = mapOf("baskin_s" to 23.148, "baskin_b" to 21.097)
+
+    private fun sdr(x: FloatArray, r: FloatArray): Double {
+        var er = 0.0; var ee = 0.0
+        for (i in r.indices) { er += r[i].toDouble() * r[i]; val d = r[i].toDouble() - x[i]; ee += d * d }
+        return 10 * Math.log10(er / ee)
     }
 
     @Test

@@ -256,6 +256,9 @@ def _nota_degerlendirilemedi(p, bilesen, H, sr, kare_ofset):
 # --------------------------------------------------------------------------------------------------- yeni (sonra)
 
 ATLA_ESIK_DB = 1.5  # K-047 (b) eşiği; dev çift yarıda seçildi (docs/arastirma/ses-cikarma.md "(B) tur 3")
+# K-047 (b) tur 4: hedef baskınsa çıkış = α·kayıt + (1 − α)·ayrılmış (1,0: tam atlama, tur 3). Dev çift yarıda seçildi
+# (docs/arastirma/ses-cikarma.md "(B) tur 4"); özgün ortalaması α 0,4–0,7 arasında düz (0,78–0,93 dB), ortası.
+BASKIN_KARISIM = 0.6
 
 VARSAYILAN = {
     "fmax": 8000.0,       # NMF'nin modellediği üst frekans (üstü: karenin üst bandındaki hedef payı)
@@ -271,7 +274,8 @@ VARSAYILAN = {
     "alt_adim_c": 15.0,   # perde başına alt-perde şablonları arası (cent): vibrato/kayma izlenir
     "alt_sayi": 9,        # alt-perde şablon sayısı (1: yalnız yazılı perde)
     "eslik_tek": 1,       # 1: eşlik partisine (piyano) yalnız yazılı perdenin şablonu
-    "atla_esik_db": ATLA_ESIK_DB,  # K-047 (b): baskınlık ≥ bu (dB) ise ayırma atlanır; None: hiç atlanmaz
+    "atla_esik_db": ATLA_ESIK_DB,  # K-047 (b): baskınlık ≥ bu (dB) ise baskın yol; None: hiç
+    "baskin_karisim": BASKIN_KARISIM,  # baskın yolda çıkışa geri katılan kayıt payı α (1,0: ayırma tümüyle atlanır)
 }
 
 
@@ -419,6 +423,11 @@ def baskinlik(p, y, ayar=None):
     return _logit_db(pk) - _logit_db(ps)
 
 
+def baskin_cikis(x, y, alfa):
+    """Baskın yolun çıkışı: α·kayıt + (1 − α)·ayrılmış. α = 1 kaydın kendisi (tam atlama). Kotlin: NmfAyirma.ayirHedef."""
+    return x.copy() if alfa >= 1 else alfa * x + (1 - alfa) * y
+
+
 # --------------------------------------------------------------------------------------------------- koşturucu
 
 def olc(parcalar, yontem, ayar=None, kosul="ozgun", log=None):
@@ -441,13 +450,15 @@ def olc(parcalar, yontem, ayar=None, kosul="ozgun", log=None):
                 y, nd = yeni_ayir(p, ayar)
             ek = {}
             if yontem == "yeni":
-                # K-047 (b): hedef zaten baskınsa ayırma atlanır, kayıt olduğu gibi kullanılır (artış 0 dB)
-                esik = {**VARSAYILAN, **(ayar or {})}["atla_esik_db"]
+                # K-047 (b): hedef zaten baskınsa ayırma hafifletilir: çıkış = α·kayıt + (1 − α)·ayrılmış
+                # (α = 1: kayıt olduğu gibi, artış 0 dB; tur 3)
+                aa = {**VARSAYILAN, **(ayar or {})}
+                esik = aa["atla_esik_db"]
                 b = baskinlik(p, y, ayar) if esik is not None else None
                 ek = {"artis_ham": sdr(y, p["ref"]) - sdr(p["karisim"], p["ref"]), "baskinlik_db": b,
                       "atlandi": b is not None and b >= esik}
                 if ek["atlandi"]:
-                    y = p["karisim"]
+                    y = baskin_cikis(p["karisim"], y, aa["baskin_karisim"])
             s0, s1 = sdr(p["karisim"], p["ref"]), sdr(y, p["ref"])
             r = {"parca": p["kimlik"], "parti": p["parti_ad"], "arkaplan_db": p["arkaplan_db"], "rt60": p["rt60"],
                  "eslikli": "Piyano" in p["partiler"], "sdr_karisim": s0, "sdr": s1, "artis": s1 - s0,
@@ -490,7 +501,7 @@ def ozet(satirlar):
             "sdr_karisim_ort": float(np.mean([r["sdr_karisim"] for r in iyi])) if iyi else None,
             "sdr_ort": float(np.mean([r["sdr"] for r in iyi])) if iyi else None,
             "deg_yok_nota": (nb / nn) if nn else None, "nota": nn,
-            # Parça başına bozulan oran (artış < 0); atlanan (K-047 b) parçada artış 0 sayılır
+            # Parça başına bozulan oran (artış < 0); baskın yol (K-047 b) çıkışı α·kayıt + (1 − α)·ayrılmış
             "bozulan_oran": float(np.mean([r["artis"] < 0 for r in iyi])) if iyi else None,
         }
         if iyi and "atlandi" in iyi[0]:

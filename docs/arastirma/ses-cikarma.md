@@ -563,6 +563,61 @@ YASAKLI adayları (ölçüldü, seçilmedi; yalnız dev çift, eşit ve özgün;
   özgün −0,19 / −0,32. Seçilen sürüm (8 kHz'e kadar harmonik, piyanolu eşlik) gerçekçi ses gerekçesiyle; fark gürültü
   düzeyinde.
 
+## (B) tur 4: baskın yolda kayıt geri katılır (K-047 b, 04.12.2026)
+
+Tur 3'te tam atlama özgün ortalamasını −0,32 dB'de bıraktı. Kalan kayıp üç prosedürel Bas parçasında (baskınlıkları
+0,1–1,1 dB, eşiğin altı). Tur 4'te iki yol denendi. Seçim ölçütü aynı: özgün ortalaması ≥ 0 dB, eşit ≥ 8 dB payla.
+Seçim yalnız dev çift yarıda (47 parça) yapıldı, dev tek yarıya bakılmadı.
+
+**Seçilen: kısmi geri katma.** Baskınlık ≥ 1,5 dB ise (eşik tur 3'ten aynı) çıkış = α·kayıt + (1 − α)·ayrılmış,
+α = 0,6. α = 1 tur 3'ün tam atlamasıdır. Baskın kayıtta kaydın hatası (öbür partiler) ile ayırmanın hatası (hedeften
+kesilen enerji) büyük ölçüde ayrı yerlerde. Bu yüzden ikisinin karışımı çoğu parçada ikisinden de iyi; ör. bwv12.7
+Soprano: kayıt 0, ayırma −2,15, karışım (α = 0,5) +0,65 dB. Eşit koşulda baskın yola giren parça yok (en büyük
+baskınlık 0,90 dB), eşit sonuç aynen kalır. Kod: Python `VARSAYILAN["baskin_karisim"]`, `baskin_cikis`; Kotlin
+`NmfAyirma.ayirHedef(baskinKarisim)`, `BASKIN_KARISIM`. Ek maliyet yok. α seçimi (eşik 1,5 dB, özgün ortalaması /
+bozulan): 1,0 → −0,32 / %6,4; 0,9 → +0,18 / %10,6; 0,8 → +0,55 / %14,9; 0,7 → +0,78 / %19,1; **0,6 → +0,90 / %21,3**;
+0,5 → +0,93 / %27,7; 0,4 → +0,86 / %27,7. Ortalama 0,4–0,7 arasında düz. 0,6 ortaya yakın ve 0,5'ten daha az
+bozuyor. Eşiğe duyarlılık (α = 0,6): eşik 1,0 / 1,25 / 2 / 3 / 4 dB → +0,95 / +0,82 / +0,76 / +0,72 / +0,87.
+
+**Bu, K-047 (b)'nin harfiyen okunuşundan sapmadır.** Karar "baskınsa ayırma atlanır" diyor, tur 4 ise ayırmayı %40
+payla tutuyor. Tam atlama (α = 1) ≥ 0 dB'ye ulaşmadı. Ulaşan tek yol bu. Bedeli parça başına bozulmanın
+%6,4 → %21,3'e çıkması (10 parça; 7'si Bas). Ekrem'in seçimi: ortalama mı, parça başına bozmama mı? İkisi
+birlikte isteniyorsa α = 0,9 ara noktadır (+0,18 / %10,6).
+
+Dev çift yarı, n = 47, değ. yok parça 0/47, nota 0/2262 (iki koşulda da), baskınlığı hesaplanamayan 0
+(`docs/olcumler/x4-b-dev-cift-tur4.json`; satırlarda `artis_ham` önce, `artis_tur3` α = 1, `artis` α = 0,6):
+
+| Koşul | Parti (n) | Önce ort. (ortanca) / bozulan | Tur 3 (α = 1) | **Tur 4 (α = 0,6)** | Baskın yol |
+|---|---|---|---|---|---|
+| eşit | Tümü (47) | 8,54 (8,90) / %0 | 8,54 (8,90) / %0 | **8,54 (8,90) / %0** | 0/47 |
+| | Soprano / Alto / Tenor / Bas | 9,71 / 9,70 / 8,07 / 6,83 | aynı | aynı | 0 |
+| özgün | Tümü (47) | −0,41 (0,06) / %48,9 | −0,32 (0,00) / %6,4 | **+0,90 (1,73) / %21,3** | 42/47 |
+| | Soprano (12) | 1,10 / %58 | 0,00 / %0 | 2,09 / %0 | 12 |
+| | Alto (12) | 2,27 / %25 | 0,00 / %0 | 2,18 / %8 | 12 |
+| | Tenor (9) | −1,20 / %56 | 0,76 / %0 | 1,43 / %22 | 8 |
+| | Bas (14) | −3,49 / %57 | −1,56 / %21 | −1,55 / %50 | 10 |
+
+Özgünde tur 4'te bozulan 10 parça: pro-02168 Bas −9,66, pro-02148 Bas 2 −7,75, pro-02033 Bas 1 −6,30 (üçü
+baskın yola girmiyor, tur 3'teki gibi), pro-02091 Bas 2 −4,52, bwv180.7 Bas −3,84, pro-02137 Tenor 2 −3,57, bwv352
+Bas −2,55, bwv9.7 Bas −1,20, pro-02128 Alto −0,99, bwv360 Tenor −0,12 (yedisi atlamasızda −4,5…−11,6 idi).
+
+**Denenen, tutmayan (YASAKLI adayları; ayrıntı yalnız çalışma notunda):**
+- **Öngörülen kazanç (sentetik ızgara).** Partisyondan kurulan sentetik karışım −6…+15 dB'lik 8 düzeyde ayrıldı
+  (bilinen sentetik doğru cevapla). Kural: baskınlık ≥ 1,5 ya da G_sentez(baskınlık) < g. Sentetik kazanç
+  gerçeğinden çok iyimser: 0 dB'de 7,8–13,8 dB (gerçek eşit 2,7–11,8). Sorunlu üç Bas'ta öngörü özgünde +7,8 / +10,2 /
+  +10,4 dB, gerçek −7,75 / −6,30 / −9,66. Eşit atlanan 0 kaldıkça en iyi özgün −0,16 (g = 8–9, yalnız pro-02148
+  yakalanıyor). g = 11'de +0,18 ama eşit 8,54 → 6,47.
+- **Sentetik güvenilirlik (eşit sentetik ayırma SDR'si, hedef tek başınayken sentetik ayırma SDR'si).** Sorunlu
+  Bas'ları ayırmıyor: pro-02168 sentetik solo 39,5 dB, sentetik eşit 10,8 dB (Bach Bas'larıyla aynı aralıkta).
+  Tanı (yalnız inceleme, kural değil; 8 parça): gerçek temiz kayıt tek başına ayrıldığında bu üç Bas ve pro-02091
+  Bas 2 3,3–5,3 dB, pro-02212 Bas 1 6,8 dB, denetim için bakılan öbür üçü (bwv300 Bas, bwv338 Tenor, pro-02100 Tenor)
+  13,6–16,7 dB. Ayırma bu seslerin kendi tınısını bozuyor; partisyondan kurulan sentetik ses bunu taşımıyor. Kayıtta
+  oktav kayması yok (üç Bas'ta yazılı perdenin harmoniklerine oturan enerji %85–91).
+- **Yeniden ayırma tutarlılığı** C = SDR(ayır(y), y) (8 parça × 2 koşul): pro-02033 özgün 20,1 dB, Bach'lar
+  19,7–23,1. Ayırmıyor.
+- **Yumuşak geçiş** α = (b − b0)/(b1 − b0), 0…1 (b0 −1…1, b1 1,5…3). Eşit koşulda baskınlığı > 0 olan 13 parçayı
+  kısmen karıştırıyor: özgün ≥ 0'a en yakın −0,01 iken eşit 6,58. b0 ≥ 1,0'da eşit aynı, özgün −0,37…−0,44.
+
 ## Tam ölçüm için kuyruk komutları (ana oturum ekler)
 
 <WT> = bu dalın worktree'si (ana oturumda birleştirildiyse ana kopya). Duman parçaları `--atla-duman` ile dışarıda (83 parça).
@@ -619,6 +674,15 @@ atlamasız, `artis` atlamalı; özetlerde `atlanan`, `bozulan_oran`). Parça ba�
 ```
 python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek-tur3 --tur faktoriyel --butce-dk 120 \
   --komut "OMP_NUM_THREADS=1 nice -n 10 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem yeni --kosul esit,ozgun --paralel 3 --cikti docs/olcumler/x4-b-dev-tek-tur3.json"
+```
+
+(B) tur 4 (baskın yolda α = 0,6 geri katma; varsayılan ayar), dev tek yarının tamamı, iki koşul, yalnız `yeni`. Tur 3
+işinin yerine geçer: satırlardaki `artis_ham` (atlamasız) ve `atlandi` (baskın yol) ile tur 3 (α = 1) sonucu da aynı
+koşudan çıkar (baskın satırda artış 0). Süre tur 3 ile aynı (dev çift yarı `--paralel 3`, yük 7–8 iken ~45 dk):
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --dizin <WT> --ad x4-b-dev-tek-tur4 --tur faktoriyel --butce-dk 120 \
+  --komut "OMP_NUM_THREADS=1 nice -n 10 python3 scripts/x4_ayirma.py --kok /home/user/nota-uyumu/testdata-ozel/kulliyat --yari tek --yontem yeni --kosul esit,ozgun --paralel 3 --cikti docs/olcumler/x4-b-dev-tek-tur4.json"
 ```
 
 ## Açık kalanlar
