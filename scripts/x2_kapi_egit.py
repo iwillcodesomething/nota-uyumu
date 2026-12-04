@@ -17,8 +17,13 @@ Eşik: dev temiz korist pencerelerinin %95'i kalacak biçimde (örneklem içi). 
 Seçim (03.12.2026, K-045 öncesi kapsam, `--cv`, 93 dev parçası): `--birlikte` korist söylerken yabancı varken korist kalanını
 belirgin artırdı, yabancı geçeni az artırdı; L2 = 1. K-045 kapsamında seçim yeniden yapılır (PROGRESS).
 
+Yöntem 4 (EK3 X2, M-X2.3; `--ust-uste`): bagirma senaryosunda bağırma kaplaması ≥ %30 olan pencereler (korist + bağırma
+üst üste) yabancı etiketlenir. Seçim yalnız çift yarıda (X2_YARI=cift; kural/eşik `x2_kapi_kural.py`, vekil `x2_vekil.py`).
+Yeniden üretim (04.12.2026): X2_YARI=cift python3 -I scripts/x2_kapi_egit.py testdata-ozel/kulliyat/dev \
+  core/src/jvmTest/resources/siniflandirici/mn04.onnx <önbellek> testdata-ozel/x2kapi/kapi-y4-cift.json --birlikte --l2 1 --ust-uste
+
 Kullanım:
-  python3 -I scripts/x2_kapi_egit.py <külliyat/dev> <mn04.onnx> <önbellek dizini> <çıktı.json> [--birlikte] [--l2 X] [--is N]
+  python3 -I scripts/x2_kapi_egit.py <külliyat/dev> <mn04.onnx> <önbellek dizini> <çıktı.json> [--birlikte] [--l2 X] [--is N] [--ust-uste]
   python3 -I scripts/x2_kapi_egit.py --cv <külliyat/dev> <mn04.onnx> <önbellek dizini>   (yalnız çapraz doğrulama tablosu)
 Yeniden üretim (03.12.2026): python3 -I scripts/x2_kapi_egit.py testdata-ozel/kulliyat/dev \
   core/src/jvmTest/resources/siniflandirici/mn04.onnx <önbellek> core/src/jvmTest/resources/siniflandirici/kapi-lojistik.json --birlikte --l2 1
@@ -31,6 +36,9 @@ PEN, ADIM = 100, 25  # mel karesi (10 ms): 1 sn pencere, 0,25 sn adım
 YABANCI = ['sus_konusma', 'sus_tv', 'sus_bagirma']
 BIRLIKTE = ['konusma_5', 'tv_5', 'bagirma']
 YABANCI_KAPLAMA = {'sus_bagirma': 0.3}  # öbürleri 0,5
+# EK3 X2 yöntem 4 (`--ust-uste`): korist söylerken bağırma olan pencereler (bagirma senaryosu, bağırma kaplaması ≥ %30)
+# yabancı etiketlenir: kapı korist + bağırma karışımını geçirmesin (M-X2.3). Kapalıyken bu pencereler etiketsizdir.
+UST_USTE = 'bagirma_ust'
 
 
 # ------------------------------------------------------------------ sentetik sinyal (altın test ve uçtan uca örnek)
@@ -192,6 +200,8 @@ def _parca_isle(arg):
             if sen == 'bagirma':  # bağırmaya değen korist penceresi etiketsiz
                 sec &= kaplama(bas, xj[sen]['araliklar']) == 0
         sonuc[sen] = (L, sec)
+        if sen == 'bagirma':
+            sonuc[UST_USTE] = (L, kaplama(bas, xj[sen]['araliklar']) >= YABANCI_KAPLAMA['sus_bagirma'])
     return os.path.basename(os.path.dirname(d)), sonuc
 
 
@@ -235,12 +245,12 @@ def lojistik(X, y, l2):
     return r.x[:-1], r.x[-1]
 
 
-def egit(veri, birlikte, l2):
-    """→ (ağırlık [527] ham logit uzayında, sabit)."""
+def egit(veri, birlikte, l2, ust_uste=False):
+    """→ (ağırlık [527] ham logit uzayında, sabit). [ust_uste]: yöntem 4, korist + bağırma pencereleri yabancı."""
     K = [s['temiz'][0][s['temiz'][1]] for _, s in veri]
     if birlikte:
         K += [s[b][0][s[b][1]] for _, s in veri for b in BIRLIKTE if b in s]
-    Y = [s[y][0][s[y][1]] for _, s in veri for y in YABANCI if y in s]
+    Y = [s[y][0][s[y][1]] for _, s in veri for y in YABANCI + ([UST_USTE] if ust_uste else []) if y in s]
     Xk, Xy = np.concatenate(K), np.concatenate(Y)
     A = np.vstack([Xk, Xy]).astype(np.float64); mu, sd = A.mean(0), A.std(0) + 1e-6
     w, b = lojistik((A - mu) / sd, np.r_[np.ones(len(Xk)), np.zeros(len(Xy))], l2)
@@ -252,7 +262,7 @@ def puan(L, w, b):
 
 
 def oranlar(veri, w, b, esik):
-    r = {'temiz': [], **{s: [] for s in YABANCI + BIRLIKTE}}
+    r = {'temiz': [], **{s: [] for s in YABANCI + BIRLIKTE + [UST_USTE]}}
     for _, s in veri:
         for sen in r:
             if sen in s:
@@ -260,13 +270,13 @@ def oranlar(veri, w, b, esik):
     return {sen: (float(np.mean(np.concatenate(v))), int(sum(len(x) for x in v))) for sen, v in r.items()}
 
 
-def capraz(veri, birlikte, l2):
+def capraz(veri, birlikte, l2, ust_uste=False):
     """Parça grubu dışarıda bırakmalı 3 kat; eşik eğitim katının korist %5 diliminden."""
     kat = [i % 3 for i in range(len(veri))]
     toplam = {}
     for kk in range(3):
         eg = [v for v, k in zip(veri, kat) if k != kk]; ds = [v for v, k in zip(veri, kat) if k == kk]
-        w, b = egit(eg, birlikte, l2)
+        w, b = egit(eg, birlikte, l2, ust_uste)
         esik = np.percentile(np.concatenate([puan(s['temiz'][0][s['temiz'][1]], w, b) for _, s in eg]), 5)
         for sen, (o, n) in oranlar(ds, w, b, esik).items():
             a = toplam.setdefault(sen, [0.0, 0]); a[0] += o * n; a[1] += n
@@ -274,11 +284,11 @@ def capraz(veri, birlikte, l2):
 
 
 def tablo_satiri(ad, r):
-    return f'| {ad} | ' + ' | '.join(f'%{100 * r[s][0]:.1f} (n={r[s][1]})' for s in ['temiz'] + YABANCI + BIRLIKTE) + ' |'
+    return f'| {ad} | ' + ' | '.join(f'%{100 * r[s][0]:.1f} (n={r[s][1]})' for s in ['temiz'] + YABANCI + BIRLIKTE + [UST_USTE]) + ' |'
 
 
 BASLIK = ('| Kural | Korist kalan (temiz) | Konuşma geçen | TV geçen | Bağırma geçen | konusma_5 korist kalan | '
-          'tv_5 korist kalan | bagirma korist kalan |\n|---|---|---|---|---|---|---|---|')
+          'tv_5 korist kalan | bagirma korist kalan | korist + bağırma geçen |\n|---|---|---|---|---|---|---|---|---|')
 
 
 def main():
@@ -292,14 +302,15 @@ def main():
         return
     kok, model, ob, cikti = a[0], a[1], a[2], a[3]
     birlikte = '--birlikte' in a
+    ust_uste = '--ust-uste' in a
     l2 = float(a[a.index('--l2') + 1]) if '--l2' in a else 1.0
     is_sayisi = int(a[a.index('--is') + 1]) if '--is' in a else 1
     veri = veri_oku(kok, model, ob, is_sayisi)
-    w, b = egit(veri, birlikte, l2)
+    w, b = egit(veri, birlikte, l2, ust_uste)
     kor = np.concatenate([puan(s['temiz'][0][s['temiz'][1]], w, b) for _, s in veri])
     esik = float(np.percentile(kor, 5))
     ic = oranlar(veri, w, b, esik)
-    cv = capraz(veri, birlikte, l2)
+    cv = capraz(veri, birlikte, l2, ust_uste)
     print(BASLIK); print(tablo_satiri('örneklem içi (son model)', ic)); print(tablo_satiri('3 kat ÇD', cv))
     # Uçtan uca örnek: sentetik 22 050 Hz sinyal → (Kotlin ile aynı zincir) pencere başına doğrusal puan
     L, bas = Mn04(model).logit(sentetik(3 * 22050, 22050), 22050)
@@ -311,7 +322,9 @@ def main():
         'agirlik': [round(float(v), 8) for v in w], 'sabit': round(float(b), 8), 'esik': round(esik, 8),
         'egitim': {'kume': 'dev', 'yari': os.environ.get('X2_YARI', 'hepsi'), 'parca': len(veri), 'l2': l2, 'birlikte_korist': birlikte,
                    'etiket': 'korist: temiz' + (' + konusma_5/tv_5/bagirma (bağırmaya değmeyen)' if birlikte else '') + ' (≥ yarısı nota içinde); yabancı: '
-                             + ', '.join(YABANCI) + ' (≥ yarısı etkin aralıkta; sus_bagirma ≥ %30)',
+                             + ', '.join(YABANCI) + ' (≥ yarısı etkin aralıkta; sus_bagirma ≥ %30)'
+                             + ('; yöntem 4: bagirma senaryosunda bağırma kaplaması ≥ %30 olan pencereler (korist + bağırma) yabancı' if ust_uste else ''),
+                   'ust_uste': ust_uste,
                    'esik_kurali': 'dev temiz korist pencerelerinin %95i kalır (örneklem içi)',
                    'orneklem_ici': {s: {'oran': round(o, 4), 'n': n} for s, (o, n) in ic.items()},
                    'capraz_dogrulama_3kat': {s: {'oran': round(o, 4), 'n': n} for s, (o, n) in cv.items()}},
