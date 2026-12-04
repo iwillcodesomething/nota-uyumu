@@ -138,7 +138,9 @@ Kaynak: `docs/olcumler/x4-a-nota-basi-tek.json`, `x4-a-nota-basi-tek-cift47.json
 | X4 SwiftF0 + bölütleyici + nota başı (çift 47 parça eğitim) | %96,31 | %0,24 |
 | X4 nota başı 2. tur temizlik (20 parça eğitim; kuyruk #28) | %97,16 | %0,24 |
 | X4 nota başı 2. tur temizlik (çift 47 parça eğitim; kuyruk #28) | %97,16 | %0,24 |
+| X4 nota başı 3. tur (27 özellik, ±12; 20 parça eğitim; kuyruk #35 ilk adımı, eski etiket) | %97,21 | %0,29 |
 
+4. tur (K-047 a: kesik etiket ayrı dosyada düzeltildi, ölçüt aynı; tekrar eden notalar için geniş birleştirme ve vibrato gecikmeli bölme) kuyrukta #38; #35'in çift 47 adımı kap yeniden başlarken yarım kaldı.
 Hedef ≥ %98 tutmadı (2. turdan sonra kalan 0,84 puan; `x4-a-nota-basi-tek-tur2.json`, `-cift47-tur2.json`). RPA (M-X4.2) dev 83 parçada %71,38 → %97,04 (`docs/olcumler/x4-a-dev.json`).
 
 ## EK3 X4 (B) nota bilgili parti ayırma (dev tek yarı, 46 parça; kuyruk #24)
@@ -378,11 +380,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 03:01._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-04 05:10._
 
 Bekleyen 2, çalışan 1.
 
-- #25 EK3 X2 yöntem 2 önce: KulliyatX2Test YIN kapısız, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): bitti, 4.9 dk
 - #26 EK3 X2 yöntem 2 sonra: KulliyatX2Test YIN + mn04 kapı dizi 4,009, dev tek yarı (a365137) (diger, ekleyen nota-uyumu): başarısız; çalıştırıcı durdu (pid 17197), iş yarım kaldı; yeniden eklenmeli
 - #27 EK3 X2 tanı: M-X2.3 kırmızı nota ayrıntısı, SwiftF0 + mn04 kapı dizi 4,009, dev tek yarı (570183c) (diger, ekleyen nota-uyumu): bitti, 50.8 dk
 - #28 X4 (A) nota başı 2. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (114161e) (faktoriyel, ekleyen nota-uyumu): bitti, 7.0 dk; bütçe 40.0 dk
@@ -392,9 +393,10 @@ Bekleyen 2, çalışan 1.
 - #32 EK3 X2 yöntem 3: KulliyatPuanTest SwiftF0 sesli eşik 0.2 + mn04 kapı dizi 3.676 (çift yarıda seçildi), dev tek yarı (8a90865) (diger, ekleyen nota-uyumu): bitti, 11.1 dk
 - #33 X3(c) tur 2 dev: KulliyatX3cTest, porte atlama penceresi 8 + alt harmonik (20e2069) (diger, ekleyen nota-uyumu): bitti, 30.2 sn
 - #34 X4 (B) tur 2 tam: eşlik tek şablon, dev tek yarı 46 parça, eşit ve özgün (3bbb1f3) (faktoriyel, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 75.0 dk
-- #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 40.0 dk
-- #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): bekliyor
+- #35 X4 (A) nota başı 3. tur, dev tek yarı 42 parça; çift 47 ile yeniden eğitim (445b75c) (faktoriyel, ekleyen nota-uyumu): başarısız; bütçe 40.0 dk; çalıştırıcı durdu (pid 225), iş yarım kaldı; yeniden eklenmeli
+- #36 X4 (C) parti tanıma E2 test kümesi önce/sonra (Basic Pitch + ayırma payı, 5fc2026) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn
 - #37 X3(c) tur 2 TEST kümesi (bir kez): KulliyatX3cTest, 10 parça × 4 parti (5fc2026) (diger, ekleyen nota-uyumu): bekliyor
+- #38 X4 (A) nota başı 4. tur (düzeltilmiş kesik etiket, tekrar bölme), dev tek yarı 42 parça; çift 47 ile iki tohumda yeniden eğitim (7638f1b) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 

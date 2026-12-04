@@ -16,6 +16,10 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   Android birim testleri dahil). **Varsayım:** Ekrem'in gördüğü kırmızı 310–313 koşularıdır; yeni bir düzeltme gerekmedi.
 - **Ölçüm sonuçları:** X4 (B) tur 2 tam tek yarı (#34): tutti SDR artışı 8,05 dB ✓ (ortanca 9,14), özgün −0,30 dB.
   X3(c) tur 2 dev %96,5 ✓ (test kümesi #37 kuyrukta). X4 (C) test kümesi #36, X4 (A) tur 3 #35 çalışıyor.
+- **X4 (A) tur 4 birleşti (7638f1b):** kesik etiket `ses/etiket_kesik.json` (yalnız X4 A okur; öbür ölçümler değişmez),
+  tekrar eden notalar: çift 47 iki tohum %98,14 / %97,97 → %98,47 / %98,28 (değ. yok aynı); tek 20 bir kez %97,33. Tam tek
+  yarı kuyruk #38. Test kümesi için `python3 scripts/x4_etiket_kesik.py --kume test` gerekecek. Kap 05:46'da yeniden
+  başladı; kuyruk çalıştırıcısı yeniden başlatıldı, #35 yarım (ilk adımı: tek yarı tur 3 %97,21).
 - **Son önizleme:** v4.1.0-deneme.320 (CI, 06c488e). Sıradaki önizleme K-047 (c) ile; 6 satırlık özet o zaman.
 
 ## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
