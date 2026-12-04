@@ -49,7 +49,7 @@ internal fun HataBildirDugmesi(onHazirla: (String, Boolean) -> Unit) {
 }
 
 @Composable
-private fun HataBildirPenceresi(onKapat: () -> Unit, onHazirla: (String, Boolean) -> Unit) {
+internal fun HataBildirPenceresi(onKapat: () -> Unit, onHazirla: (String, Boolean) -> Unit) {
     var not by rememberSaveable { mutableStateOf("") }
     var kayit by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
