@@ -80,8 +80,8 @@ class KontrolMetniTest {
         assertEquals("Ölçü 9: 2. nota söylenmemiş", KontrolMetni.hataMetni(ctx, h(HataTuru.EKSIK_NOTA, 0), 2))
         assertEquals("Ölçü 9: fazladan bir nota söylenmiş", KontrolMetni.hataMetni(ctx, h(HataTuru.FAZLA_NOTA, 0), 1))
         // K-072 bölüm ritim uyarısı: tür verilmezse yönden (geç → sürükleme); aralık "9–11"
-        assertEquals("Ölçü 9: sürükledin, tempo yavaşladı (bölümde ortalama 0,3 sn geride)", KontrolMetni.hataMetni(ctx, h(HataTuru.GEC, 1).copy(miktarMs = 250.0), 1))
-        assertEquals("Ölçü 9–11: acele ettin, tempo hızlandı (bölümde ortalama 0,4 sn önde)",
+        assertEquals("Ölçü 9: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama 0,3 sn geride)", KontrolMetni.hataMetni(ctx, h(HataTuru.GEC, 1).copy(miktarMs = 250.0), 1))
+        assertEquals("Ölçü 9–11: acele ediyorsun, tempo hızlanıyor (bölümde ortalama 0,4 sn önde)",
             KontrolMetni.hataMetni(ctx, h(HataTuru.ERKEN, -1).copy(olcuSon = 11, miktarMs = -400.0), 1))
         assertEquals("Ölçü 9: bu girişe geç başladın (bölümde ortalama 0,3 sn geride)",
             KontrolMetni.hataMetni(ctx, h(HataTuru.GEC, 1).copy(miktarMs = 300.0), 1, com.notauyumu.core.kontrol.BolumRitim.Tur.GEC_GIRIS))

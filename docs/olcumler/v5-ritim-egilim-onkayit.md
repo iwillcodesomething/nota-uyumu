@@ -86,3 +86,36 @@ kapalı kalır, karar Ekrem'e. Haksız tutmazsa: kapalı, YASAKLI Y-57'den. Öl�
 sonraki (yavaş) bağlamla karşılaştırılınca ters yönlü "acele" uyarısı aldı. Tempo eğilimi önceki tempoya göre değişimdir;
 bölümün ilk parçası artık sınanmaz (değ. yok; sınanamayan parça payı raporlanır). Başka değişiklik yok; külliyat, gerçek
 kayıt ve dev ölçümü bu Ek'ten önce koşulmadı.
+
+## Sonuç (05.12.2026, ölçümden SONRA; dev yalnız, test yarısına dokunulmadı)
+
+Koşular: r2 dev 150 ve kr dev 96 (çıkarım önbelleği K-072 koşusuyla aynı), her c için ayrı; işaretler
+`kontrol_ritim_egilim.py isaret` (60 eserin 60'ında rit. ve/veya fermata ölçüsü); gerçek 5 kayıt `... gercek`. Sonuçlar
+`testdata-ozel/kontrol-egilim/sonuc/` (git dışı). Değ. yok parantezde; "sınanamayan" = §2.5'te bağlamı ya da ≥ 6 notası
+olmayan parça payı (kural 3).
+
+| Satır (hedef) | c = 2,5 | c = 3,0 | c = 3,5 | c = 4,0 |
+|---|---|---|---|---|
+| Haksız blok, r2 temiz küme (≤ %2) | 0/68 %0 (%20,6) | %0 | %0 | %0 |
+| — r2 HEPSI temiz küme / kayıt düzeyi | 0/238 (%32,8) / 0/72 | aynı | aynı | aynı |
+| — sınanamayan parça, r2 (temiz / bütün) | %91,7 / %90,2 | aynı | aynı | aynı |
+| Haksız blok, kr hatasız 15 kayıt | 0/39 (%25,6) | 0/39 | 0/39 | 0/39 |
+| Haksız blok, GERÇEK 5 kayıt (≤ %2), sıçrama işaretli (sıçramasız) | 3/70 %4,3 (%2,9) | 2/70 %2,9 (%2,9) | 1/70 %1,4 (%1,4) | 0/70 %0 (%0) |
+| — sınanamayan parça, gerçek | %64,7 | %64,7 | %64,7 | %64,7 |
+| ACELE+SURUKLEME α 0,20 yakalama (≥ %80) | 7/24 %29,2 (%16,7) | 5/24 %20,8 | 5/24 %20,8 | 5/24 %20,8 |
+| ACELE+SURUKLEME α 0,10 yakalama (≥ %40) | 2/19 %10,5 (%10,5) | 2/19 %10,5 | 0/19 %0 | 0/19 %0 |
+| Giriş hataları (hedefsiz), 65 | 3/65 | 1/65 | 1/65 | 1/65 |
+| — sınanamayan parça, kr | %85,8 | %85,8 | %85,8 | %85,8 |
+
+Tür doğruluğu (yakalananlarda, ACELE/SURUKLEME) %100. Öbür satırlar (yer %90,8 / %0,8 / %8,4; perde/oktav/eksik; haksız
+nota düzeyi; eşlik; ton; K-072 bölüm satırları) eğilim kapalı ile c = 3,5 arasında bit-aynı (r2 dev 150).
+
+**c seçimi (§2.8):** r2 temiz her c'de %0; gerçek ≤ %2 ilk c = 3,5 → **c = 3,5**. Gerçekteki tek uyarı (Kızılcık Alto,
+eserin sonu, d +8,4 %, z 3,8) büyük olasılıkla işaretsiz bitiş yavaşlaması (gerçek eserin rit./fermata işaretleri veri
+olarak yok; yalnız A3 sıçramaları işaretli — varsayım).
+**Kabul (§5): TUTMADI (kısmen).** (a)/(b) haksız tutuyor ama parçaların %65–92'si sınanamıyor: seyrek sentetik eserde 4
+ölçülük blokta ≥ 6 nota ve önünde aynı bölümde ≥ 5 nota (≥ 3 sn) nadiren var; işaretli ölçüler ve gözlenen boşluklar
+bölümleri daha da kısaltıyor. (c) yakalama α 0,20 %20,8 ≪ %80: külliyattaki acele/sürükleme 6 notalık geçici rampa (sonra
+eski tempo) — blok eğimine yarısı kadar yansıyor ve çoğu blok sınanmıyor. **Karar:** varsayılan KAPALI
+(`Ayar.ritimEgilim = null`, ayar alanı ve arayüz metni hazır); YASAKLI Y-57. Arayüzde ritim satırı metni "acele ediyorsun /
+sürüklüyorsun" (Android + web).

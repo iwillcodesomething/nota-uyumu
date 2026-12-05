@@ -88,8 +88,8 @@
     <!-- K-072 bölüm ritim uyarısı (tek nota değil, birkaç notalık bölüm; kırmızı değil, turuncu): %1$s ölçü ya da aralık -->
     <string name="kontrol_h_erken">Ölçü %1$s: bu girişe erken başladın (bölümde ortalama %2$s sn önde)</string>
     <string name="kontrol_h_gec">Ölçü %1$s: bu girişe geç başladın (bölümde ortalama %2$s sn geride)</string>
-    <string name="kontrol_h_acele">Ölçü %1$s: acele ettin, tempo hızlandı (bölümde ortalama %2$s sn önde)</string>
-    <string name="kontrol_h_surukleme">Ölçü %1$s: sürükledin, tempo yavaşladı (bölümde ortalama %2$s sn geride)</string>
+    <string name="kontrol_h_acele">Ölçü %1$s: acele ediyorsun, tempo hızlanıyor (bölümde ortalama %2$s sn önde)</string>
+    <string name="kontrol_h_surukleme">Ölçü %1$s: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama %2$s sn geride)</string>
     <string name="kontrol_h_eksik">Ölçü %1$d: %2$d. nota söylenmemiş</string>
     <string name="kontrol_h_fazla">Ölçü %1$d: fazladan bir nota söylenmiş</string>
     <string name="kontrol_h_gri">Ölçü %1$d: %2$d. nota değerlendirilemedi (%3$s)</string>

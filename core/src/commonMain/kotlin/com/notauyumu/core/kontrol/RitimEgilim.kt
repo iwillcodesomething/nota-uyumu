@@ -17,8 +17,8 @@ import kotlin.math.sqrt
  */
 object RitimEgilim {
     data class Ayar(
-        /** Uyarı eşiği |z|; ön-kayıt ızgarası {2,5; 3; 3,5; 4}, yalnız dev'de seçilir. */
-        val z: Double = 3.0,
+        /** Uyarı eşiği |z|; ön-kayıt ızgarası {2,5; 3; 3,5; 4}; dev seçimi 3,5 (r2 temiz ve gerçek haksız ≤ %2 olan en küçük). Y-57: yakalama tutmadı. */
+        val z: Double = 3.5,
         val sigmaTabanMs: Double = 40.0,
         val vif: Double = 1.1,
         val verimCarpani: Double = 1.1,

@@ -117,7 +117,8 @@ class SembolikKontrolMotoru(
         // ---- K-075 (b) (ön-kayıt docs/olcumler/v5-ritim-egilim-onkayit.md)
         /**
          * Bölüm boyunca tempo eğilimi uyarısı ([RitimEgilim]: acele / sürükleme); null kapalı. Uyarı ERKEN (acele) / GEC
-         * (sürükleme) türünde çok notalı [KontrolHatasi]'dır; nota rengi değişmez. Varsayılan KAPALI; açmak ana oturum kararı.
+         * (sürükleme) türünde çok notalı [KontrolHatasi]'dır; nota rengi değişmez. Dev ölçümü (c 3,5): haksız blok r2 temiz %0,
+         * gerçek %1,4 ama yakalama α 0,20 %20,8 (hedef ≥ %80; YASAKLI Y-57). Varsayılan KAPALI; açmak ana oturum kararı.
          */
         val ritimEgilim: RitimEgilim.Ayar? = null,
     )

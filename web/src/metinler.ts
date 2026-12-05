@@ -496,8 +496,8 @@ export const M = {
     // K-072 bölüm ritim uyarısı (birkaç notalık bölüm; kırmızı değil, turuncu); olcu "12" ya da "12–14"
     hErken: (olcu: string, sn: string) => `Ölçü ${olcu}: bu girişe erken başladın (bölümde ortalama ${sn} sn önde)`,
     hGec: (olcu: string, sn: string) => `Ölçü ${olcu}: bu girişe geç başladın (bölümde ortalama ${sn} sn geride)`,
-    hAcele: (olcu: string, sn: string) => `Ölçü ${olcu}: acele ettin, tempo hızlandı (bölümde ortalama ${sn} sn önde)`,
-    hSurukleme: (olcu: string, sn: string) => `Ölçü ${olcu}: sürükledin, tempo yavaşladı (bölümde ortalama ${sn} sn geride)`,
+    hAcele: (olcu: string, sn: string) => `Ölçü ${olcu}: acele ediyorsun, tempo hızlanıyor (bölümde ortalama ${sn} sn önde)`,
+    hSurukleme: (olcu: string, sn: string) => `Ölçü ${olcu}: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama ${sn} sn geride)`,
     hEksik: (olcu: number, sira: number) => `Ölçü ${olcu}: ${sira}. nota söylenmemiş`,
     hFazla: (olcu: number) => `Ölçü ${olcu}: fazladan bir nota söylenmiş`,
     hGri: (olcu: number, sira: number, neden: string) => `Ölçü ${olcu}: ${sira}. nota değerlendirilemedi (${neden})`,
