@@ -137,15 +137,23 @@ class ArkaPlanCihazTest {
             ana { vm.openPiece(vm.entries.first { it.id == Library.DEMO_ID }) }
             assertTrue(bekle(20) { ana { vm.screen == Screen.Piece } })
             ana { vm.updatePrefs(vm.prefs.copy(tempoPercent = 50)) }
-            // Enjekte ses: gerçek zamanda 440 Hz (emülatörde mikrofon yok)
+            // Enjekte ses: gerçek zamanda 440 Hz (emülatörde mikrofon yok). Gerçek mikrofon gibi örnek sayacına göre akar:
+            // n0'ıncı örnek, ilk okumadan n0 / IN_RATE sn sonra hazır olur (birikimli; tek tek uyumalar kaymaz, okuyan iş
+            // parçacığı geride kalırsa bekletmeden yetişir, AudioRecord tamponu gibi).
             var n0 = 0L
+            var bas0 = 0L
             ana { vm.testMikrofonu = MikrofonKaynagi { buf, off, n, _ ->
+                if (n0 == 0L) bas0 = System.nanoTime()
                 for (i in 0 until n) buf[off + i] = (8000 * sin(2 * PI * 440 * (n0 + i) / PracticeEngine.IN_RATE)).toInt().toShort()
-                n0 += n; Thread.sleep(n * 1000L / PracticeEngine.IN_RATE); n } }
+                n0 += n
+                val bekle = bas0 + n0 * 1_000_000_000L / PracticeEngine.IN_RATE - System.nanoTime()
+                if (bekle > 0) Thread.sleep(bekle / 1_000_000, (bekle % 1_000_000).toInt())
+                n } }
             ana { vm.startSession(Mode.SING, SoyleYolu.ESLIKSIZ) }
             assertTrue(bekle(20) { ana { vm.screen == Screen.Practice } })
             assertTrue("mikrofon servisi", bekle(10) { KayitServisi.calisiyor })
             Thread.sleep(3000)
+            val kilitAni = ana { vm.motor?.scoreTimeSec() }
             kabuk("input keyevent 26") // kilitle
             Thread.sleep(20_000)
             val serviskilitli = KayitServisi.calisiyor
@@ -156,8 +164,17 @@ class ArkaPlanCihazTest {
             // Okunan, o ana dek tamamlanmış parçalar (en çok son, yazılmakta olan ≤ 5 sn'lik parça eksik).
             val o = ParcaliKayit.oku(k)
             ana { vm.stopSession(abandon = true) }
-            val bosluk = o?.bloklar?.zipWithNext { a, b -> b.second - a.second }?.maxOrNull() ?: 0.0
+            val farklar = o?.bloklar?.zipWithNext { a, b -> b.second - a.second }.orEmpty()
+            val bosluk = farklar.maxOrNull() ?: 0.0
             val blokSn = PracticeEngine.HOP.toDouble() / PracticeEngine.ANALYSIS_RATE
+            // Teşhis: en büyük aralığın yeri (kilit anına göre), eşiği aşan aralık sayısı, en küçük aralık ve damga
+            // aralığı ile blok sayısının süresi (eşitse örnek kaybı yok, aralık damga oynaması; damga aralığı büyükse kayıp)
+            val enBuyukI = farklar.indices.maxByOrNull { farklar[it] } ?: -1
+            val enBuyukT = o?.bloklar?.getOrNull(enBuyukI + 1)?.second
+            val damgaSn = (o?.bloklar?.lastOrNull()?.second ?: 0.0) - (o?.bloklar?.firstOrNull()?.second ?: 0.0)
+            log("E4 soyle_kilitli_teshis kilit_ani=%s en_buyuk_blok=%d/%d en_buyuk_t=%s asan=%d en_kucuk_ms=%.1f damga_sn=%.2f blok_sn=%.2f".format(
+                kilitAni?.let { "%.2f".format(it) }, enBuyukI + 1, o?.bloklar?.size ?: 0, enBuyukT?.let { "%.2f".format(it) },
+                farklar.count { it >= 2.5 * blokSn }, (farklar.minOrNull() ?: 0.0) * 1000, damgaSn, (farklar.size) * blokSn))
             log("E4 soyle_kilitli parca_sn=%.1f en_buyuk_aralik_ms=%.1f blok_ms=%.1f servis_kilitliyken=%s".format(
                 o?.sureSn ?: 0.0, bosluk * 1000, blokSn * 1000, serviskilitli))
             assertTrue(serviskilitli)
