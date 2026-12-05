@@ -4,7 +4,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 
 ## EKREM İÇİN ÖZET (05.12 01:30)
 
-- Son önizleme: v4.1.0-deneme.355 (otomatik, iş dalı). Elle önizleme: Kontrol gerçek motoru takılınca.
+- Son önizlemeler: **v5.0.0-deneme.362** (Kontrol, gerçek motor, v5-kontrol d2ca522) ve v4.1.0-deneme.361 (iş dalı).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
   gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
@@ -14,7 +14,8 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - Kontrol F2 tur 3 (eşlik) kabul (v5-kontrol fb2486c): çok perdeli kare payı ≥ 0,08 → "Eşlik nedeniyle sonuç güvenilir
   değil"; dev eşlikli 28/28 işaretli, eşliksizde yanlış işaret 0/122; diğer satırlar gerilemedi (temiz haksız %0,70 →
   %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
-  Sıradaki: gerçek motoru Android/web'e bağlama (sahte motor yerine).
+  Gerçek motor Android/web'e bağlandı (3b2da30); tur 4: tekrarlı bölümün kısa kaydında "bulamadım" + ilerleme/iptal
+  (77087b8; dev satırları değişmedi).
 - Sürüyor: A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
   ve web (F4) sahte motorla hazır, v5-kontrol dalında.
 - Bekleyen kararlarınız (2):
@@ -25,7 +26,8 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
      üretmek; seçenek: ritim hatasını ≥ 150 ms tanımlamak. İkisi de ölçüt tanımını değiştirir → onayınız gerekir.
 - Kontrol motoru (F2, tur 2; dev 150): yanlış yer %0,8 (1 kayıt), haksız temiz %0,70 ✓, tür %96,9 ✓; yakalama %65,5 ✗,
   eşlik → tur 3'te işaretleniyor (yukarıda).
-- Telefonda denenecek: Kontrol sekmesi (sahte motor; akış, geçmiş, Bu bölümü çalış) — v5 önizlemesi çıkınca.
+- Telefonda denenecek (v5.0.0-deneme.362, gerçek motor): S25+'ta 3 dk kaydın analiz süresi (≤ 90 sn); WhatsApp sesli
+  mesajıyla sonuç ekranı; eşlikli kayıtta uyarı metni; iptal. Web iPhone/WebKit denenmedi.
 
 ## Hedeflere yetişiyor mu (05.12 01:30)
 
