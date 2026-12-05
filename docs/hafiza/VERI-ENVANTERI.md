@@ -16,7 +16,7 @@ dokunulmaz). Kap kaybolursa Ekrem'den yalnız **A** listesi istenir; **B** `scri
 
 | Yol | İçerik | Yeniden kurulum |
 |---|---|---|
-| `dogru/` (60 KB) | Gözle doğrulanmış doğru notalar; `tempo-etiket/` | Bisiklet ve J'entends: `scripts/pdf_vektor_dogru.py`; Kızılcıklar gözle (elle); tempo-etiket: `scripts/tempo_etiket_capa.py` |
+| `dogru/` (60 KB) | Gözle doğrulanmış doğru notalar; `tempo-etiket/` | Bisiklet ve J'entends: `scripts/pdf_vektor_dogru.py`; Kızılcıklar gözle (elle); tempo-etiket: `scripts/tempo_etiket_capa.py`; `form/` (3 JSON, 05.12.2026, K-070): üç PDF'ten yeniden üretildi — Bisiklet ve J'entends vektör PDF'te PyMuPDF glif/çizim/metin taraması (tekrar, volta, segno, coda, D.C./D.S./Fine yok; doğrusal) + sayfa PNG'leri gözle; Kızılcıklar (taranmış) sayfa ve ölçü kırpımlarıyla gözle iki tur (tekrar 1–4, 6–13, 14–18; dolap 4/5, 18/19; segno 6, Coda'ya git 16, Coda 20, D.S. 19 — D.S. yalnız segno glifiyle gösterilmiş); alt ajan, ana oturum denetimi |
 | `hakem/` (152 KB) | Tempo sıçrama hakemi (`tempo-sicrama.json`; Kızılcık Bas 17→18 müzikal, K-055), puan hakemi güncellemeleri | elle (ajan + Ekrem kararları); yedeklenmeli |
 
 ## B — Betikle yeniden üretilebilir (sentetik / açık kaynak)
