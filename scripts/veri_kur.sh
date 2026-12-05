@@ -7,7 +7,7 @@
 #   scripts/veri_kur.sh [HEDEF] [--kucuk] [--sadece ad,ad] [--is N] [--bach-dizin DIZIN] [--a-denetle-yok]
 #     HEDEF          varsayılan: testdata-ozel (depo kökünde)
 #     --kucuk        her adımda küçük alt küme (duman/doğrulama; üretilen dosyalar tam kümedekilerle bit-aynıdır)
-#     --sadece       adımlar: a,kulliyat,x2,e2,x3c,x5 (varsayılan hepsi)
+#     --sadece       adımlar: a,kulliyat,x2,e2,x3c,x5,form (varsayılan hepsi)
 #     --bach-dizin   hazır music21/corpus/bach klasörü (verilmezse sabit commit'ten GitHub'dan seyrek klonlanır;
 #                    ağ yalnız veri hazırlığında, uygulama ağ kullanmaz)
 # İdempotent: her adım tamamlık denetimini geçerse atlanır (tam mod: hedef sayıları; --kucuk: .veri_kur/*.tamam).
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HEDEF=""; KUCUK=0; SADECE="a,kulliyat,x2,e2,x3c,x5"; IS=2; BACH_DIZIN=""; A_DENETLE=1
+HEDEF=""; KUCUK=0; SADECE="a,kulliyat,x2,e2,x3c,x5,form"; IS=2; BACH_DIZIN=""; A_DENETLE=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --kucuk) KUCUK=1 ;;
@@ -103,6 +103,9 @@ fi
 adim e2 "$E2_TAMAM" "$PY" "$KOK/scripts/e2_parti_uret.py" --cikti "$HEDEF/e2" --bach-dizin "$BACH_YOL" ${E2_ARGS[@]+"${E2_ARGS[@]}"}
 adim x3c "$X3C_TAMAM" "$PY" "$KOK/scripts/x3c_kulliyat.py" --cikti "$HEDEF/x3c" ${X3C_ARGS[@]+"${X3C_ARGS[@]}"}
 adim x5 "$X5_TAMAM" "$PY" "$KOK/scripts/x5_kulliyat.py" --cikti "$HEDEF/x5" --is "$IS" ${X5_ARGS[@]+"${X5_ARGS[@]}"}
+# K-071: okunamayan form işaretli telifsiz sentetik eser (FormDuzeltmeTest); tek sayfa, deterministik (her iki modda aynı)
+FORM_TAMAM='[ -f "$HEDEF/cikti/sayfalar/sentetik_form_coda/sayfa-01.png" ] && [ -f "$HEDEF/dogru/form/sentetik_form_coda.json" ]'
+adim form "$FORM_TAMAM" "$PY" "$KOK/scripts/form_sentetik_uret.py" --ozel "$HEDEF"
 
 # --- sonuç -------------------------------------------------------------------------------------------------------
 if [ ${#EKSIK[@]} -gt 0 ]; then
