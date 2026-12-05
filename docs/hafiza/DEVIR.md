@@ -1,8 +1,8 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 12:20 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 12:20)
+## EKREM İÇİN ÖZET (05.12 16:00)
 
 - Son önizlemeler: **v5.0.0-deneme.362** (Kontrol, gerçek motor, v5-kontrol d2ca522) ve v4.1.0-deneme.361 (iş dalı).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
@@ -16,6 +16,12 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
   Gerçek motor Android/web'e bağlandı (3b2da30); tur 4: tekrarlı bölümün kısa kaydında "bulamadım" + ilerleme/iptal
   (77087b8; dev satırları değişmedi).
+- **K-070 uygulandı (05.12):** (1) dogru/form üç PDF'ten yeniden üretildi; FormDuzeltmeTest eser başına geçiyor, son satır
+  (≥ 1 okunamayan işaret, Viva La Vida için yazılmış) bugünkü üç eserde OMR eksiksiz okuduğu için kırmızı → karar: Viva La
+  Vida PDF'i ya da kırmızı kalır. (2) Kontrol ritim: gerçek doğal sapma |sapma| p95 128 ms (n=527); külliyat r2 gerçekçi;
+  kâhin bile 100 ms hatalarının %50'sini yakalıyor, temiz haksız %3,5 → karar: birikimli ritim yüzeyi (öneri) ya da
+  tutmadı. (3) Bas aralığı üç yöntem tutmadı (Y-51/52/53); A1 Kızılcık Bas %7,3, kırmızıların %58'i gerçek tiz söyleyiş
+  → karar gerekiyor (aşağıda). X5 hızlı Bas %10,4 değişmedi.
 - **A2 kapandı ✓ (K-069):** kör oktav ürün varsayılanı (68a3f81); K2 test kümesi (bir kez, #66) hata yakalama %100,
   oktav %98,6, haksız %0,8, değ. yok %5,8; aynı kodla dev (#68) oktav %94,5 → %99,1, değ. yok %3,8 değişmedi. Arka plan
   oktav testte %93,8 (hedef %98) açık satır. Süre riski: kör adım Basic Pitch'i her notada çağırıyor; S25+'ta ölçülmeli.
