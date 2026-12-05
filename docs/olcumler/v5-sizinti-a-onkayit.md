@@ -35,12 +35,20 @@ oranı (API'nin parçası, §3).
 | Gmin (Wiener tabanı) | 0,1 ; 0,2 |
 | nota kalıntı eşiği (korist / kalıntı, dB) | 0 ; 3 ; 6 |
 | Wiener | açık ; kapalı (yalnız süzgeç) |
+| ηtavan (η̂ üst sınırı; koristin partisi referanstayken şişmeye karşı) | 1,0 (sınırsız) ; 0,1 ; 0,03 |
+| kalıntı güvenlik payı (dB) | 0 ; 3 |
+| η̂ kestirimi | kovaryans ; bant grubu (16) oran yüzdeliği q = 0,1 ; 0,25 |
+
+Ek (05.12, ölçümden önce; birim sentetikte görüldü: kovaryans η̂ aynı parti korist varken şişiyor, tek tük notada yerel
+kalıntı η̂'nın 4 katı): ηtavan ve güvenlik payı ızgaraya eklendi; kalıntı oranı bant toplamında çıkarma + R' oldu.
 
 Sabit: D ≈ 20 ms, anlık görüntü aralığı ≈ 1 sn, analiz bandı 100–5000 Hz (kalıntı oranı için).
 
 ## 3. Kalıntı oranı ve gri kararı (API; K-076 §4 kritik risk)
 
-Kare başına `oran_dB(l) = 10·log10(Σ_k max(|E|² − R, 0) / Σ_k R)` (bant 100–5000 Hz; R ≈ 0 iken üst sınırlı). Nota için:
+Kare başına `oran_dB(l) = 10·log10(max(Σ_k |E|² / Σ_k R' − 1, 10⁻⁶))` ([−60, 60]; bant 100–5000 Hz; Σ R' ≈ 0 iken +60),
+`R'(k,l) = pay · max(R(k,l), ½R(k±1,l), ρ·R'(k,l−1))`: komşu bölme (çapraz bant + doğrusal olmayan sızıntı) ve sönen kuyruk;
+ρ geri süzgecin doğrudan yol sonrası musluk enerjisi eğiminden ([0,3; 0,9]). Wiener kazancı R ile (R' değil). Nota için:
 notanın kayıt aralığındaki karelerin ORTANCA oranı < eşik → nota DEGERLENDIRILEMEDI (`GriNeden.ESLIK`), asla DOGRU/HATALI
 (kalıntı baskın). Motor bayrağı `SembolikKontrolMotoru.Ayar.sizintiGiderici` (varsayılan null = KAPALI; bayraksızken motor
 bit bit aynı). Bayrak açıkken kayıt düzeyi "eşlik nedeniyle güvenilir değil" yalnız gri (ESLIK) > %10 iken (K-076).
