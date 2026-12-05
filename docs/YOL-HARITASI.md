@@ -10,6 +10,9 @@ Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 - **v4.2 (Görev 7 §5–6):** porte görünümü, piyano rulosu, ilerleme geçmişi, kayıt kalitesi uyarısı, cihaz kontrolü sihirbazı,
   tablet; Ek 1 §6 tanı paketi.
 - **v4.3 (Görev 7 §7):** tempo işaretleri, şarkı sözü.
+- **Hoparlör modu (K-024 kapalı; K-074 şartı):** açılmadan önce bb52834 (A3 yerel yeniden hizalama) kaynaklı gerileme
+  giderilir: kaçırma en kötü %13,3 (önce %12,0), kapsama en düşük %54,7 (önce %67,2); yerel hizalamanın tempo kazancı
+  korunarak.
 - **v4.1'e eklenen hata — X5 (K-050):** hızlı nota geçişleri (kısa nota, zincirleme haksız ceza); v4.1 DoD'unda.
 
 ## Sonraki sürümler (K-049; sıra K-062, 04.12.2026)

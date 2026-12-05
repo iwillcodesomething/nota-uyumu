@@ -623,3 +623,14 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   `olcum_topla.py` `form_isaret`/`form_fazla` toplamına `sentetik_` adlı eserler katılmaz; ölçüt tanımı (gerçek eserlerde
   form işareti okuma doğruluğu, hedef ≥ %95) ve eşiği değişmez. Gerçek eserlerde 13/13 (%100), fazla 0. Sentetik eserin
   sonucu (4/5, eksik yalnız bozulan codayaGit@8) form-okuma.json'da ayrıca görünür.
+
+## K-074 — v4.N gerileme kabulü (Ekrem onayı, 05.12.2026)
+
+- Tam ölçüm #70 (67f077b) üç satırda en iyiden geriledi; Ekrem `gerileme-kabul.json`'u onayladı:
+  - **Tutti medyan 20,6 → 20,5 ms:** iyileşmedir; bu satır için tam eşitlik şartı yerine yön denetimi doğru (kabul değeri
+    tavan; gerileme kabulü değil). `olcum_topla.py` `"yon": true` satırlarını böyle denetler.
+  - **Hoparlör kaçırma 12,0 → 13,3, kapsama 67,2 → 54,7:** hoparlörle puanlama ürün içinde kapalı (K-024). Kaynak bb52834
+    (A3 yerel yeniden hizalama; git bisect #72; A2 değil, #71). Yerel hizalamanın tempo kazancı kullanıcı yolunda net
+    (sıçrama 27 → 19, hizalama hatası sıçraması 11 → 4; #73 YEREL=0). **Şart:** hoparlör modu ileride açılacaksa bu
+    gerileme önce giderilir (YOL-HARITASI hoparlör maddesi).
+- Sonra v4.N: PR → testler yeşil → birleştir → imzalı APK + Türkçe sürüm notu.

@@ -2,9 +2,9 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 18:20)
+## EKREM İÇİN ÖZET (05.12 18:50)
 
-- Son önizlemeler: **v5.0.0-deneme.362** (Kontrol, gerçek motor, v5-kontrol d2ca522) ve v4.1.0-deneme.361 (iş dalı).
+- Son önizlemeler: **v4.1.0-deneme.376** (iş dalı) ve **v5.0.0-deneme.373** (v5-kontrol).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
   gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
@@ -21,7 +21,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   (A3 yerel yeniden hizalama; A2 değil, #71 bit bit aynı). YEREL=0 karşılaştırması (#73): kapalıyken tempo sıçraması
   19 → 27, hizalama hatası sıçraması 4 → 11, tek parti p95 149,5 → 144,7; hoparlör haksız 10,5 → 0 ama kaçırma 13,3 →
   56,2, kapsama 54,7 → 66,0. Yerel hizalama açık kalır (tempo kazancı net; hoparlör modu kapalı ve karışık). Gerileme
-  kabulü otomatik denetimce reddedildi → Ekrem `gerileme-kabul.json`'u onaylamalı; sonra PR + sürüm.
+  kabulü Ekrem onayladı (K-074); v4.N PR + sürüm sürüyor. Kontrol ritim iki yöntem (giriş, eğilim; K-075) ajanda.
 - **K-071 (05.12 16:30):** A1 gerekçeli ENGEL. **Açık iş (Ekrem):** Kızılcık Bas 90–120. saniyeyi dinle; TİZ ise
   dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden
   ölçülür, tutarsa ✓. v4.N bunu beklemez. Form testi: telifsiz sentetik eser + bilerek bozulmuş form işareti (ajan).
@@ -45,7 +45,7 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
      üretmek; seçenek: ritim hatasını ≥ 150 ms tanımlamak. İkisi de ölçüt tanımını değiştirir → onayınız gerekir.
 - Kontrol motoru (F2, tur 2; dev 150): yanlış yer %0,8 (1 kayıt), haksız temiz %0,70 ✓, tür %96,9 ✓; yakalama %65,5 ✗,
   eşlik → tur 3'te işaretleniyor (yukarıda).
-- Telefonda denenecek (v5.0.0-deneme.362, gerçek motor): S25+'ta 3 dk kaydın analiz süresi (≤ 90 sn); WhatsApp sesli
+- Telefonda denenecek (v5.0.0-deneme.373, gerçek motor): S25+'ta 3 dk kaydın analiz süresi (≤ 90 sn); WhatsApp sesli
   mesajıyla sonuç ekranı; eşlikli kayıtta uyarı metni; iptal. Web iPhone/WebKit denenmedi.
 
 ## Hedeflere yetişiyor mu (05.12 01:30)

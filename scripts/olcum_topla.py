@@ -258,6 +258,11 @@ def main():
         e = en_iyi["olcutler"].get(k)
         if e is None:
             continue
+        # K-074: "yon": true olan satırda kabul değeri tavandır; ölçülen değer ondan kötü değilse geçer (iyileşme gerileme
+        # sayılmaz). Diğer satırlarda tam eşitlik şartı sürer.
+        if k in kabul and kabul[k].get("yon") and not daha_kotu(m, dict(m, deger=kabul[k]["deger"], tolerans=0)):
+            print(f"KABUL (YÖN) {k}: {e['deger']} → {m['deger']} (tavan {kabul[k]['deger']}; {kabul[k].get('neden')})")
+            continue
         if k in kabul and kabul[k].get("deger") == m["deger"]:
             print(f"KABUL EDİLEN GERİLEME {k}: {e['deger']} → {m['deger']} ({kabul[k].get('neden')})")
             continue
