@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 15:15._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 16:12._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 0, çalışan 1.
 
 - #64 v5 F1 Kontrol külliyatı üretimi (dev 150, test 100; ca0550f) (diger, ekleyen nota-uyumu): bitti, 6.7 dk; bütçe 60.0 dk
 - #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi) (diger, ekleyen nota-uyumu): bitti, 46.3 dk; bütçe 150.0 dk
@@ -630,6 +630,7 @@ Bekleyen 0, çalışan 0.
 - #71 Hoparlör gerilemesi ikiye bölme: HoparlorGercekTest @ed554aa (A2 öncesi); sonuç kopyalanır, 67f077b çıktısı geri konur (diger, ekleyen nota-uyumu): bitti, 2.2 dk; bütçe 60.0 dk
 - #72 Hoparlör gerilemesi git bisect 999f3fc (iyi, kapsama 67,2) .. ed554aa (kötü, 54,7); A2 elendi (#71 bit bit aynı) (diger, ekleyen nota-uyumu): bitti, 5.2 dk; bütçe 120.0 dk
 - #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30) (tam_olcum, ekleyen nota-uyumu): başarısız, 57.4 dk; bütçe 45.0 dk, aşıldı; çıkış 1
+- #74 v5 referans-üstü teşhis: Kontrol dev 151 aşama dökümü (ae11511, eski motor) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 40.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
