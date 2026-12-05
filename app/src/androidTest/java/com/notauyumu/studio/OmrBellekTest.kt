@@ -23,7 +23,8 @@ import kotlin.concurrent.thread
  * G7 §4.4: nota okuma belleği. 24 sayfalık PDF (telifsiz tabi.png sayfası 24 kez) uygulamanın gerçek yoluyla okunur
  * (PdfRenderer → sayfa sayfa OMR → kayıt). CI'da 2 GB RAM'li emülatör profilinde ayrı adımda çalışır
  * (.github/workflows/cihaz-testi.yml, "emulator-2gb"). Sonuçlar NU_TEST satırlarında.
- * Hedef: tepe PSS ≤ 300 MB, çökme yok; düşük bellek uyarısında okuma durur, okunan sayfalar kaydedilir, kullanıcıya söylenir.
+ * Hedef: tepe PSS ≤ 300 MB (ölçülür ve NU_TEST'e yazılır; aşılırsa uyarı). Testin kalma sınırı K-038 ENGEL'de kabul edilen
+ * ≤ 544 MB (K-077). Çökme yok; düşük bellek uyarısında okuma durur, okunan sayfalar kaydedilir, kullanıcıya söylenir.
  */
 @RunWith(AndroidJUnit4::class)
 class OmrBellekTest {
@@ -75,7 +76,10 @@ class OmrBellekTest {
             mi.totalMem shr 20, bas, tepe, sn, s.measures.size, sonuc.okunanSayfa, sonuc.toplamSayfa))
         assertEquals(24, sonuc.okunanSayfa)
         assertTrue("ölçü yok", s.measures.isNotEmpty() && s.measures.size % 24 == 0)
-        assertTrue("tepe PSS $tepe MB (hedef ≤ 300)", tepe <= 300)
+        // K-038 ENGEL / K-077: 300 MB hedef olarak ölçülüp raporlanır; testin kalma sınırı K-038'de kabul edilen 544 MB
+        if (tepe > 300) log("G7 omr_24_sayfa UYARI tepe PSS $tepe MB hedefi aşıyor (hedef ≤ 300, K-038 kabul sınırı ≤ 544)")
+        else log("G7 omr_24_sayfa tepe PSS $tepe MB hedef ≤ 300 içinde")
+        assertTrue("tepe PSS $tepe MB (K-038 ENGEL kabul sınırı ≤ 544; hedef 300)", tepe <= 544)
     }
 
     @Test fun dusukBellekUyarisindaDururSayfalarKorunurKullaniciyaSoylenir() {
@@ -94,7 +98,12 @@ class OmrBellekTest {
         assertTrue(ileti!!, ileti.contains("belleği azaldığı için okuma durdu") && ileti.contains("24 sayfanın ilk 3 sayfası"))
         // Okunan sayfalar eser olarak kaydedildi ve açıldı
         assertEquals(once + 1, ana { vm.entries.size })
-        val s = ana { vm.piece!!.score }
+        // Eser ağır işin sonucunda açılır; openPiece notayı arka planda yükler, piece ilerleme kapandıktan biraz sonra gelir
+        val t1 = System.currentTimeMillis()
+        while (System.currentTimeMillis() - t1 < 30_000 && ana { vm.piece == null }) Thread.sleep(100)
+        val s = ana { vm.piece }?.score
+        assertNotNull("okunan eser açılmadı", s)
+        s!!
         assertTrue("ölçü ${s.measures.size}", s.measures.isNotEmpty() && s.measures.size % 3 == 0)
     }
 }

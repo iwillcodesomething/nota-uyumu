@@ -152,8 +152,10 @@ class ArkaPlanCihazTest {
             ekraniAc()
             Thread.sleep(3000)
             val k = ParcaliKayit.yarimKalanlar(ctx.filesDir).first()
-            ana { vm.stopSession(abandon = true) } // parçalar kapanır ve silinir; önce oku
+            // Vazgeçince parçalar kapanır ve klasör silinir (ürün davranışı, son denetim): kayıt ondan önce okunur.
+            // Okunan, o ana dek tamamlanmış parçalar (en çok son, yazılmakta olan ≤ 5 sn'lik parça eksik).
             val o = ParcaliKayit.oku(k)
+            ana { vm.stopSession(abandon = true) }
             val bosluk = o?.bloklar?.zipWithNext { a, b -> b.second - a.second }?.maxOrNull() ?: 0.0
             val blokSn = PracticeEngine.HOP.toDouble() / PracticeEngine.ANALYSIS_RATE
             log("E4 soyle_kilitli parca_sn=%.1f en_buyuk_aralik_ms=%.1f blok_ms=%.1f servis_kilitliyken=%s".format(
@@ -355,6 +357,9 @@ class ArkaPlanCihazTest {
         return SoyleTuru.hazirlaParcali(ctx, k, o, line.notes, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line), obur)
     }
 
+    private fun sureSiz(s: AgirIsler.Son?): AgirIsler.Son? =
+        if (s is AgirIsler.Son.Tamam) s.copy(ek = s.ek.mapValues { (_, v) -> v.replace(Regex("_ms=\\d+"), "_ms=*") }) else s
+
     @Test fun soyleAnaliziIsiKesilinceKaldigiYerdenSurer() {
         val ag = agBayt()
         val kesik = soyleIsi(); val tam = soyleIsi()
@@ -362,8 +367,10 @@ class ArkaPlanCihazTest {
         val son = AgirIsler.calistir(ctx, kesik)
         val tamSon = AgirIsler.calistir(ctx, tam)
         log("E4 soyle_kesinti adimlar=${adimlar(kesik)} sonuc=$son bellek=${bellek(kesik)}")
-        birKez(kesik, listOf("olcum"), listOf("oktav"))
-        assertEquals(tamSon, son)
+        // EK3 X2 (K-045, 31f6ac1): ses tutulan Söyle işinde "olcum" ile "oktav" arasında "x2" adımı var
+        birKez(kesik, listOf("olcum"), listOf("x2", "oktav"))
+        // Sonuçtaki özet ölçülen süreleri (basic_pitch_ms, toplam_ms, x2_ms) de taşır; süre her koşuda değişir, gerisi aynı olmalı
+        assertEquals(sureSiz(tamSon), sureSiz(son))
         assertTrue(File(AgirIsler.klasor(ctx, tam), "oktavli.bin").readBytes().contentEquals(File(AgirIsler.klasor(ctx, kesik), "oktavli.bin").readBytes()))
         agDenetle("soyle", ag)
         AgirIsler.temizle(ctx, kesik); AgirIsler.temizle(ctx, tam)
