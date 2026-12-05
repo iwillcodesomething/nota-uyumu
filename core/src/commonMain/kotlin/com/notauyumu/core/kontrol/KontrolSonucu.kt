@@ -105,6 +105,11 @@ class KontrolGirdisi(
     val calinanReferans: FloatArray? = null,
     val calinanReferansOrnekleme: Int = 0,
     val calinanReferansNotaZamaninda: Boolean = false,
+    /**
+     * K-076 3(c): çalınan referansın kayda hizası ve notadaki yeri (üründe `ReferansHizalama`; ölçümde bilinen). Yalnız
+     * [SembolikKontrolMotoru.Ayar.kalinti] açıkken kullanılır; null ise kalıntı temizleme yapılmaz.
+     */
+    val calinanHiza: KalintiTemizleyici.ReferansHizasi? = null,
 )
 
 /** Çekirdek giriş noktası. Uygulama E4 ağır işinin içinden çağırır; ilerleme adımı Türkçe kısa metin, oran 0..1. */
