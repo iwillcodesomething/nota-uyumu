@@ -86,6 +86,7 @@ class OmrBellekTest {
         val uri = Uri.fromFile(pdf(24))
         val vm = ana { AppViewModel(ctx.applicationContext as android.app.Application) }
         val once = ana { vm.entries.size }
+        val onceIdler = ana { vm.entries.map { it.id }.toSet() }
         ana { vm.korist.hazirlayanAyarla(true); vm.importScanned(listOf(uri), PageLoader.Kind.PDF) }
         // 3. sayfa okunurken sistem "bellek azalıyor" der
         val t0 = System.currentTimeMillis()
@@ -98,12 +99,18 @@ class OmrBellekTest {
         assertTrue(ileti!!, ileti.contains("belleği azaldığı için okuma durdu") && ileti.contains("24 sayfanın ilk 3 sayfası"))
         // Okunan sayfalar eser olarak kaydedildi ve açıldı
         assertEquals(once + 1, ana { vm.entries.size })
-        // Eser ağır işin sonucunda açılır; openPiece notayı arka planda yükler, piece ilerleme kapandıktan biraz sonra gelir
+        val yeniId = ana { vm.entries.map { it.id } }.single { it !in onceIdler }
+        // Eser ağır işin sonucunda açılır; openPiece notayı arka planda yükler, piece ilerleme kapandıktan biraz sonra gelir.
+        // Açılan eserin okunan eser olduğu kimlikle denetlenir.
         val t1 = System.currentTimeMillis()
-        while (System.currentTimeMillis() - t1 < 30_000 && ana { vm.piece == null }) Thread.sleep(100)
-        val s = ana { vm.piece }?.score
-        assertNotNull("okunan eser açılmadı", s)
-        s!!
+        while (System.currentTimeMillis() - t1 < 30_000 && ana { vm.piece?.entry?.id != yeniId }) Thread.sleep(100)
+        val p = ana { vm.piece }
+        assertEquals("okunan eser açılmadı", yeniId, p?.entry?.id)
+        p!!
+        // Sayfalardan okunan ölçüler yazılı notadadır (p.yazili). p.score çalınma sırasıdır (Görev 3 A, Library.calinacak:
+        // form açılmış, tekrarlar iki kez); sayfa başı ölçü denetimi yazılı nota üzerinden yapılır.
+        val s = p.yazili
+        log("G7 dusuk_bellek eser=$yeniId yazili_olcu=${s.measures.size} calinan_olcu=${p.score.measures.size} form=${s.form}")
         assertTrue("ölçü ${s.measures.size}", s.measures.isNotEmpty() && s.measures.size % 3 == 0)
     }
 }
