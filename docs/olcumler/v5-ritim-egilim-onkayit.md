@@ -39,7 +39,7 @@ ile aynı nokta listesi), yazılı zaman w (çalınma sırasına açılmış yaz
    ≥ 3 sn. Gerçek kayıtta blok = 16 dörtlük (K-072 ile aynı birim).
 5. **Bağlam:** aynı bölümde parçadan hemen önceki ≤ 12 nokta (≥ 5, açıklık ≥ 3 sn), daha önce uyarı almış parçaların
    noktaları atlanarak (uyarı bitince tempo dönerse ters yönlü "yankı" uyarısı çıkmaz); önde yetmezse parçadan hemen
-   sonraki ≤ 12 nokta. İkisi de yoksa parça sınanmaz (değ. yok sayılır, ayrıca raporlanır).
+   sonraki ≤ 12 nokta (**Ek 1 ile kalktı**). İkisi de yoksa parça sınanmaz (değ. yok sayılır, ayrıca raporlanır).
 6. **Eğim:** β = Theil–Sen (çift eğimlerinin ortancası) b ~ w; d = β_parça / β_bağlam − 1 (d < 0 acele, d > 0 sürükleme).
 7. **Güven aralığı:** Var(d) = E·VIF·σ²·(1/Sxx_parça + 1/Sxx_bağlam) / β_bağlam² + κ² (Sxx yazılı sn² cinsinden);
    z = d / √Var(d). **Uyarı: |z| ≥ c.** Uyarı = `KontrolHatasi(ERKEN (acele) | GEC (sürükleme), olcuBas..olcuSon = parça,
@@ -79,3 +79,10 @@ d) Öbür satırlar (yer, perde/oktav/eksik, haksız nota düzeyi, eşlik, ton) 
 Kabul: (a) ve (b) ≤ %2 (seçilen c'de) VE (c) α 0,20 ≥ %80. Tutarsa ayar varsayılan kapalı kalır, raporda "tuttu" denir
 (açmayı ana oturum yapar; (a)+(b) birleşimi ayrıca ölçülür). Haksız tutar, yakalama tutmazsa "kısmen" raporlanır, ayar
 kapalı kalır, karar Ekrem'e. Haksız tutmazsa: kapalı, YASAKLI Y-57'den. Ölçüt ve hedef gevşetilmez.
+
+## Ek 1 (05.12.2026, ÖLÇÜMDEN ÖNCE; yalnız birim test görüldü)
+
+§2.5'teki "önde yetmezse sonraki bağlam" kalktı: birim testte (ölçü 5'ten itibaren %15 sürükleme) bölümün ilk parçası
+sonraki (yavaş) bağlamla karşılaştırılınca ters yönlü "acele" uyarısı aldı. Tempo eğilimi önceki tempoya göre değişimdir;
+bölümün ilk parçası artık sınanmaz (değ. yok; sınanamayan parça payı raporlanır). Başka değişiklik yok; külliyat, gerçek
+kayıt ve dev ölçümü bu Ek'ten önce koşulmadı.

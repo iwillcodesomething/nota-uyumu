@@ -114,6 +114,12 @@ class SembolikKontrolMotoru(
          * yakalama %1,8 / c = 3,0 ile %15,8): varsayılan KAPALI; açmak Ekrem kararı.
          */
         val bolumRitim: BolumRitim.Ayar? = null,
+        // ---- K-075 (b) (ön-kayıt docs/olcumler/v5-ritim-egilim-onkayit.md)
+        /**
+         * Bölüm boyunca tempo eğilimi uyarısı ([RitimEgilim]: acele / sürükleme); null kapalı. Uyarı ERKEN (acele) / GEC
+         * (sürükleme) türünde çok notalı [KontrolHatasi]'dır; nota rengi değişmez. Varsayılan KAPALI; açmak ana oturum kararı.
+         */
+        val ritimEgilim: RitimEgilim.Ayar? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -387,6 +393,28 @@ class SembolikKontrolMotoru(
             tani?.put("bolum_ritim_uyari", uyarilar.size.toDouble())
             for (u in uyarilar) {
                 val jb = noktalar[u.bas].j; val je = noktalar[u.son].j
+                hatalar += KontrolHatasi(if (u.yon < 0) HataTuru.ERKEN else HataTuru.GEC, W[jb].olcu, W[je].olcu, (jb..je).map { W[it].indeks }, u.yon,
+                    null, u.ms, notalar[jb].kayitBasSn ?: 0.0, notalar[je].kayitSonSn ?: notalar[je].kayitBasSn ?: 0.0)
+            }
+        }
+        // K-075 (b): bölüm boyunca tempo eğilimi (acele / sürükleme)
+        ayar.ritimEgilim?.let { ea ->
+            val isaretli = RitimEgilim.isaretliOlculer(girdi.eser, ea.tempoFarki) + ea.isaretliOlculer
+            val noktalar = ArrayList<RitimEgilim.Nokta>()
+            var sinir = false
+            for (k in W.indices) {
+                if (W[k].yaziliOlcu in isaretli) { sinir = true; continue }
+                val b = baslar[k] ?: continue
+                if (notalar[k].durum == NotaDurumu.DEGERLENDIRILEMEDI || olcumler[k].eksik) continue
+                val sus = k > 0 && W[k].basSn - (W[k - 1].basSn + W[k - 1].sureSn) >= ea.susSn
+                noktalar += RitimEgilim.Nokta(W[k].basSn, b, k, (W[k].olcu - 1) / ea.blokOlcu, sus, sinir)
+                sinir = false
+            }
+            val sonuc = RitimEgilim.uyarilar(noktalar, sigmaMs / kotlin.math.sqrt(1.5), bukme.tempo, ea)
+            tani?.apply { put("egilim_uyari", sonuc.uyarilar.size.toDouble()); put("egilim_parca", sonuc.parca.toDouble()); put("egilim_sinanan", sonuc.sinanan.toDouble()) }
+            val sirali = noktalar.sortedBy { it.w }
+            for (u in sonuc.uyarilar) {
+                val jb = sirali[u.bas].j; val je = sirali[u.son].j
                 hatalar += KontrolHatasi(if (u.yon < 0) HataTuru.ERKEN else HataTuru.GEC, W[jb].olcu, W[je].olcu, (jb..je).map { W[it].indeks }, u.yon,
                     null, u.ms, notalar[jb].kayitBasSn ?: 0.0, notalar[je].kayitSonSn ?: notalar[je].kayitBasSn ?: 0.0)
             }
