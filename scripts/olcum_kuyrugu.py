@@ -200,7 +200,10 @@ class Kuyruk:
         bas = time.time(); t0 = time.monotonic()
         asamalar, olcumler = [], []
         with open(i["gunluk"], "w", encoding="utf-8") as g:
-            p = subprocess.Popen(["bash", "-c", i["komut"]], cwd=i["dizin"], env=ortam, stdout=subprocess.PIPE,
+            # K-077: iş ağır iş kilidinin (scripts/agir_is.sh, en fazla 2 eş zamanlı) içinde koşar; iç içe Gradle slot almaz
+            agir = os.path.join(KOK, "scripts", "agir_is.sh")
+            argv = [agir, "bash", "-c", i["komut"]] if os.access(agir, os.X_OK) else ["bash", "-c", i["komut"]]
+            p = subprocess.Popen(argv, cwd=i["dizin"], env=ortam, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
             dur = threading.Event()
             if perf:

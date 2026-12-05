@@ -592,3 +592,97 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır; çözüm ölçümle kanıtlanırsa Söyle'de hoparlör modunun
   yeniden açılması YOL-HARITASI'na öneri olarak yazılır.
 - Sıra: teşhis → hizalama → temizleme; her ölçülen iyileşme önizleme. Ritim alt ajanda, v4.N ve hızlandırma durmaz.
+- Ön-kayıtlı tek tur (PROGRESS "A3/A4 tutti tur (K-066)"; bayrak `AYIRMA_X4B=1`, kuyruk #62, 2d29865): tutti %95 nota
+  başı sapması 255,8 → 255,2 ms (hedef ≤ 150), kaçırma %4,09 → %3,75 (≤ 2), ortanca 20,5 → 14,5 ms; tempo sıçraması
+  toplam 22 → 19, hizalama kaynaklı 7 → 4 (hedef 0). Tek parti değişmedi (149,5 ms, %1,81).
+- Gözlem (doğrulanmadı, kök neden adayı): baskın olmayan partiler ayırmada yalnız −6…−14 dB; tutti kuyruğu ayırma
+  kalitesiyle sınırlı. K-066'nın koşulu gereği A3 tutti ve A4 gerekçeli ENGEL; bayrak kapalı kalır.
+- Yeniden açma koşulu: parti ayırmada baskın olmayan partilerde ≥ +6 dB ek SDR sağlayan bir yöntem (ön-kayıtla).
+
+## K-068 — X5 hızlı nota: beş aile tükendi, gerekçeli ENGEL (ana oturum, 04.12.2026)
+
+- K-061 ile açılan X5'te beş yöntem ailesi tutmadı: r kanıt birleşimi (Y-38), p nota düzeyi (Y-39), q öğrenilmiş karar
+  (Y-41, en iyi hızlı yakalama %79,9; hedef %95), s spektral tek kestirim (Y-42), t perde sınıfı spektral + oktav ürün/kör
+  kararından (Y-48; oktav payı %18–24 → %2,3–2,7 ile oktav çözüldü, ama oktav içi perde SwiftF0'dan kötü: doğru hızlı
+  notada |r| > 100 c %6,0 → en iyi %16,1, eşik ≤ %3,0).
+- Gerekçe (ölçülen): 250 ms altındaki notada bu cihazda kullanılabilen hiçbir hedefsiz kestirici (SwiftF0, YIN, Basic
+  Pitch, SHS, ACF) doğru notayı hatalı notadan ayıracak kadar isabetli perde vermiyor; karar katmanı da ölçüm katmanı da
+  denendi. Ölçüt gevşetilmedi.
+- Ürün: bütün X5 bayrakları kapalı (X5Ayar.URUN değişmez); hızlı notada bugünkü davranış sürer.
+- Yeniden açılma şartı: hızlı notada (< 250 ms) doğru notaların ≤ %3'ünü > 100 c saptıran yeni bir perde kestiricisi
+  (dev çift teşhisinde ölçülmüş) ya da Ekrem'in ölçüt kararı.
+
+## K-069 — A2 kör oktav ürün yoluna alındı; K2 test kümesinde bir kez doğrulanır (05.12.2026)
+
+- Ürün varsayılanı = kuyruk #65'te ölçülen yapılandırma: `OktavKarari` kurucusunun varsayılanı `korOktav = true`,
+  `korEnAzKare = 0` (`OktavKarari.URUN_KOR_OKTAV`, `URUN_KOR_EN_AZ_KARE`). Ürünün tek oktav adımı
+  `SoyleSonrasiOlcum.oktavla` bu varsayılanla kurar: Android `SoyleAnalizi.oktavKarari` (ağır iş "oktav" adımı) ve web
+  `soyleSonrasiZinciri` (web'de Basic Pitch kanıtı yok; oktav adımı bugün de ölçümleri değiştirmez) aynı işlevi çağırır.
+- Bit bit denklik: `A2UrunDenklikTest` — ürün `oktavla` çıktısı = GercekPuanTest yolunun `A2_KOR_OKTAV=1 A2_KOR_KARE=0`
+  çıktısı (sentetik kanıt ve gerçek Basic Pitch modeliyle); `A2_KOR_OKTAV=0` aynı girdide farklı (ayırt edici).
+- Ölçüm testleri (GercekPuanTest, KulliyatPuanTest, KulliyatX2Test) varsayılan olarak ürünü ölçer; `A2_KOR_OKTAV=0` eski
+  davranış (önce/sonra), `A2_KOR_KARE=<n>` kare eşiği (`A2Olcum`). GercekPuanTest önbellek anahtarı varsayılanda #65'inkiyle
+  aynı (`|a2kor0`), `A2_KOR_OKTAV=0`'da #46'nınkiyle aynı.
+- Gerekçe: #65 örneklem içinde A2'yi tutturdu (yakalama %99,1, oktav %100, değ. yok değişmedi, A1 değişmedi); parametreler
+  aynı kayıtların teşhisinden (örneklem içi) → v4.1 kilometre taşında K2 test kümesi (`scripts/kulliyat_olc.py --kume
+  test`) bir kez koşulur; A2 satırı ancak dev ve test birlikte tutarsa ✓. Tutmazsa ürün varsayılanı geri alınır
+  (`URUN_KOR_OKTAV = false`) ve YASAKLI-YONTEMLER'e yazılır.
+- Maliyet: kör adım her notada Basic Pitch'e sorar (JVM'de 3 notada 62 → 144 ms); telefonda analiz süresi ölçülmeli.
+
+## K-070 — Ekrem kararları: form doğrusu, Kontrol ritim, bas aralığı, limit düzeni (05.12.2026)
+
+1. FormDuzeltmeTest şartı değişmez, dosya yüklenmez: `testdata-ozel/dogru/form/` eldeki üç PDF'ten (vektör PDF + gözle
+   denetim) yeniden üretilir, kaynağı VERI-ENVANTERI'ne yazılır, tam ölçüm yeniden koşulur.
+2. Kontrol ritim ölçütü (100 ms) değişmez. Doğal zamanlama sapması Ekrem'in gerçek kayıtlarından ölçülür, külliyat buna
+   göre (gerçekçi, kötümser değil) yeniden üretilir; gerçekte de 100 ms ayırt edilemiyorsa kanıtıyla raporlanır.
+3. X5 ENGEL (K-068) kabul. Gerçek kayıtta hızlı notada sorun bas aralığında (genel haksız %4,9, Bas %10,4): bas aralığına
+   üç yöntem — alt harmonik/temel doğrulaması, yalnız bas aralığında uzun pencere, K-069 kör oktav yolunun bas perde
+   sınıfına genişletilmesi. Ön-kayıt; A1 ve X5 Bas önce/sonra. v4.N'nin önündeki tek açık iş.
+4. Haftalık limit: mekanik işler Sonnet alt ajanlarda; tekrarlanan ölçümler önbellekten; bağlama uzun çıktı dökülmez.
+
+## K-071 — A1 gerekçeli ENGEL; form testi için telifsiz sentetik girdi; Kontrol bölüm ritmi (Ekrem, 05.12.2026)
+
+1. **A1 gerekçeli ENGEL.** Kızılcık Bas haksız %7,30 (hedef ≤ %5; değ. yok %1,1). Gerekçe: kırmızıların %58'i ölçüme göre
+   gerçek tiz söyleyiş (SwiftF0, YIN ve çoğunda Basic Pitch aynı +50…+90 c); insan kulağıyla doğrulanmadı. Denenen beş
+   yöntem tutmadı (Y-40, Y-49, Y-51, Y-52, Y-53). Etiket ürünün kendi ölçümüne dayanarak değiştirilmez (döngüsel olur).
+   Açık iş: Ekrem Kızılcık Bas 90–120. saniyeyi dinler; TİZ ise dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir
+   (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden ölçülür, tutarsa ✓. v4.N bunu beklemez.
+2. **FormDuzeltmeTest:** test şartı değişmez; Viva La Vida beklenmez. Kendi üretilen telifsiz bir notaya bilerek okunamayan
+   form işareti konur, eser girdisi olarak eklenir; test o girdiyle geçmeli.
+3. **Kontrol ritim (K-072 olarak uygulanır):** tek nota 100 ms kırmızısı yerine bölüm düzeyinde birikimli ritim uyarısı
+   (acele, sürükleme, erken/geç giriş). Ölçüt tanımı ölçümden önce ön-kayda; temel gerçek doğal sapma (p95 128 ms);
+   temiz kayıtta haksız ritim uyarısı ≤ %2.
+4. Sonra hemen v4.N PR'ı ve sürümü.
+
+## K-073 — form_isaret yalnız gerçek eserlerden (ana oturum, 05.12.2026)
+
+- K-071 gereği FormDuzeltmeTest için eklenen `sentetik_form_coda` bilerek okunamaz kılınmış bir işaret taşır (test girdisi).
+  `olcum_topla.py` `form_isaret`/`form_fazla` toplamına `sentetik_` adlı eserler katılmaz; ölçüt tanımı (gerçek eserlerde
+  form işareti okuma doğruluğu, hedef ≥ %95) ve eşiği değişmez. Gerçek eserlerde 13/13 (%100), fazla 0. Sentetik eserin
+  sonucu (4/5, eksik yalnız bozulan codayaGit@8) form-okuma.json'da ayrıca görünür.
+
+## K-074 — v4.N gerileme kabulü (Ekrem onayı, 05.12.2026)
+
+- Tam ölçüm #70 (67f077b) üç satırda en iyiden geriledi; Ekrem `gerileme-kabul.json`'u onayladı:
+  - **Tutti medyan 20,6 → 20,5 ms:** iyileşmedir; bu satır için tam eşitlik şartı yerine yön denetimi doğru (kabul değeri
+    tavan; gerileme kabulü değil). `olcum_topla.py` `"yon": true` satırlarını böyle denetler.
+  - **Hoparlör kaçırma 12,0 → 13,3, kapsama 67,2 → 54,7:** hoparlörle puanlama ürün içinde kapalı (K-024). Kaynak bb52834
+    (A3 yerel yeniden hizalama; git bisect #72; A2 değil, #71). Yerel hizalamanın tempo kazancı kullanıcı yolunda net
+    (sıçrama 27 → 19, hizalama hatası sıçraması 11 → 4; #73 YEREL=0). **Şart:** hoparlör modu ileride açılacaksa bu
+    gerileme önce giderilir (YOL-HARITASI hoparlör maddesi).
+- Sonra v4.N: PR → testler yeşil → birleştir → imzalı APK + Türkçe sürüm notu.
+
+## K-077 — OMR bellek testi ENGEL ile uyumlu; ağır iş kilidi; Kontrol ritim ENGEL kabulü (Ekrem, 05.12.2026)
+
+- **OmrBellekTest:** test tepe PSS'i ölçüp 300 MB HEDEFİNİ raporlamaya devam eder (NU_TEST satırı); KALMA sınırı K-038'de
+  gerekçeli ENGEL olarak kabul edilen 544 MB'tır, aşılırsa test düşer. Gerekçe: yeni gevşetme değil, mevcut ENGEL (K-038) ile
+  testin uyumu; 3 Aralık'tan beri (K-035, 32 bit modeller) test 433–450 MB ile kırmızıydı ve PR #12'yi (v4.N) kilitliyordu.
+  Bellek 544'ü aşarsa gerileme olarak yakalanır.
+- **Ağır iş kilidi:** makine 4 çekirdekte yük 22–27 iken paralellik ters tepti (gönderimler 40 dk sınırında öldü). Gradle
+  testleri, gönderim öncesi kanca, ölçümler (kuyruk), tam ölçüm ve APK derlemesi `scripts/agir_is.sh` (flock semaforu)
+  içinde aynı anda EN FAZLA 2. Kod yazma, okuma ve belge işleri serbest. Gönderim öncesi kanca yalnız belge değişen
+  gönderimde (*.md, docs/, PROGRESS*) derleme/testleri atlar (uyum kontrolü koşar); kod değiştiyse testler aynen koşar; CI
+  aynen koşar.
+- **Kontrol ritim (K-075):** üç ayrı yöntemle (Y-54, Y-55, Y-57) gerekçeli ENGEL kabul. Kontrol şimdilik yalnız perde
+  değerlendirir; arayüzde ritimle ilgili yanıltıcı öğe kalmaz. Yeniden açma yolu K-076 referans tempo eğrisi.
+
