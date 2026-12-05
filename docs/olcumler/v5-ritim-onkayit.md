@@ -67,3 +67,42 @@ Eski külliyat `testdata-ozel/kontrol-r1/` altına taşınır (karşılaştırma
   (değ. yok) artar; haksız temiz %1,28 → %2'yi aşabilir. Perde/oktav/yer/ton/eşlik satırları ≈ aynı (±1 puan; zaman
   bükmesi küçük etkilenebilir).
 - Tutmazsa: motor bu işte değiştirilmez; tablo ve kök neden raporlanır (100 ms ilke olarak ayrılamıyor, §1).
+
+## Sonuç (05.12.2026, ölçümden SONRA; dev n = 150, motor d2ca522 varsayılan `Ayar`; test yarısı üretildi, koşulmadı)
+
+Üretim: `kontrol_kulliyat.py --kume hepsi --dev 150 --test 100 --tohum 6060` (151 sn); dev 150 / test 100, koşul sayıları
+ve eserler r1 ile aynı (`eserler/` bit-aynı). Dev'de hatasız notaların `zaman_sapma_ms` dağılımı: r1 |·| p50 14 / p90 55 /
+p95 73 / p99 102, ≥ 100 ms %1,2 → r2 25 / 74 / 97 / 207, %4,7 (n ≈ 2150; benzetimle uyumlu). Çıktı ayrı kökte
+(`testdata-ozel/kontrol-ritim-r2/sonuc/dev`); r1 külliyatı ve tur 4 sonucu `testdata-ozel/kontrol-r1/`.
+
+**Kâhin tavanı** (`kontrol_ritim_kahin.py`, yöntem p, plan_bas'a göre): E = 100 ms haksız %1,0 → %4,2, 100 ms yakalama
+15/27 (%56) → 13/26 (%50), 200 ms 23/23 → 22/23; E = 120: haksız %0,1 → %2,6, 100 ms 8/27 → 8/26. Tur 1 yöntemi (a,
+iki komşu): E = 100 haksız %1,1 → %4,4, 100 ms 10/27 → 4/26. Beklenenle aynı.
+
+| Satır (hedef) | Tur 4, külliyat r1 | Tur 4, külliyat r2 |
+|---|---|---|
+| Yer doğru (≥ %98) / yanlış (0) / bulamadım (= değ. yok) | %90,1 / %0,8 / %9,2 | %90,8 / %0,8 / %8,4 |
+| İlgisizde doğru ret | 19/19 | 19/19 |
+| Hata yakalama HEPSI (≥ %99), değ. yok | %66,2, %23,0 (n 148) | %63,0, %21,2 (n 146) |
+| PERDE / OKTAV yakalama (değ. yok) | %80,6 (19,4) / %76,9 (23,1) | %81,8 (18,2) / %76,9 (23,1) |
+| ERKEN / GEC yakalama (değ. yok) | %32,0 (36,0) / %44,0 (32,0) | %29,2 (25,0) / %32,0 (32,0) |
+| 100 ms ritim (ERKEN+GEC), değ. yok | 3/27 %11,1, %40,7 | 2/26 %7,7, %30,8 |
+| 200 ms ritim (ERKEN+GEC), değ. yok | 16/23 %69,6, %26,1 | 13/23 %56,5, %26,1 |
+| Tür doğruluğu (≥ %95) / doğru ölçü (≥ %98) | %98,0 / %99,0 | %97,8 / %98,9 |
+| Haksız temiz (≤ %2), değ. yok | %1,28, %3,4 | %3,50, %2,8 (ERKEN 3, GEC 2) |
+| Haksız gürültü (≤ %5), değ. yok | %5,12, %6,1 | %6,60, %8,3 |
+| Haksız eşlik, değ. yok | — (28/28 işaretli), %100 | — (28/28), %100 |
+| Haksız HEPSI, değ. yok | %2,06, %27,1 (ERKEN+GEC 9) | %3,66, %29,1 (ERKEN+GEC 25) |
+| Eşlik işareti (eşlikli / eşliksiz yanlış) | 28/28 / 0/122 | 28/28 / 0/122 |
+| Ton ±10 c kayıt payı (değ. yok) | %89,3 (%9,2) | %89,3 (%8,4) |
+
+Okuma: perde/oktav/yer/ton/eşlik satırları ±1 puan içinde (zaman modeli dışındaki çekilişler aynı). Ritim satırları
+gerçekçi sapmayla kötüleşti: 100 ms yakalama %11 → %8, 200 ms %70 → %57; haksız ceza artışının çoğu ritimden (HEPSI
+kırmızı ERKEN+GEC 9 → 25); haksız temiz hedefi (≤ %2) artık tutmuyor. Değerlendirilemedi oranları aynı düzeyde (kural 3:
+değ. yok artışıyla gelen iyileşme yok).
+
+**Madde 4 (kanıt):** gerçek kayıtlarda doğal |sapma| p95 128 ms (iki komşulu 136 ms), doğru notaların %7,6'sı ≥ 100 ms;
+kâhin (gerçek başlangıçları ve tempo eğrisini bilen) E = 100 ms'de bile 100 ms hatalarının yarısını yakalarken doğru
+notaların %4,2'sini cezalandırıyor. Tek bir notadaki 100 ms'lik kayma bu şarkıcıların doğal sapmasından nota düzeyinde
+ayırt edilemez. Ölçüt (100 ms) gevşetilmedi; motor bu işte değiştirilmedi. Ekrem'e soru: ürün yüzeyi (ör. ardışık /
+tekrarlayan sapma, bölüm düzeyi ritim özeti) mi, yoksa ölçütün bu kanıtla "tutmadı" kalması mı.
