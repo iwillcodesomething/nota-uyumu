@@ -89,7 +89,9 @@ export function cokEserliPaket(): Buffer {
 
 /**
  * Sahte mikrofonun sesi. 'ses' (varsayılan): sentetik insan sesi, kaynak-süzgeç modeli: her notada 20 harmonik, genlik
- * 1/k × ünlü biçimleyicileri (formant ≈500, 1100, 2500 Hz; "a"/"o" arası). Söyle sonrası kapı (EK3 X2, mn04) insan sesi
+ * 1/k × ünlü biçimleyicileri (formant ≈500, 1100, 2500 Hz; "a"/"o" arası), şarkı vibratosu ±25 cent 5,5 Hz (vibratosuz
+ * düz ses sessizlikten sonraki ilk notada kapıya takılabiliyordu: yerelde 17 koşunun 4'ünde ilk ölçü "arkaplan" sayıldı,
+ * vibratoyla 24 koşuda 0; CI iphone form testi). Söyle sonrası kapı (EK3 X2, mn04) insan sesi
  * olmayanı "yabancı" sayar; yalın sinüs insan sesi değildir ve kapı onu büyük ölçüde kapatır (ürün davranışı, K-047).
  * 'konusma': aynı ses, ama perdesi tonlama gibi kayan (±3 yarım ses, 3,7 Hz) ve hece ritmiyle (4 Hz) açılıp kapanan;
  * şarkı değil konuşmaya benzer, kapı onu yabancı sayar (kapının "arka planda konuşma" yolunu sınamak için). Yalın sinüs bu
@@ -142,7 +144,13 @@ export async function sahteMikrofon(page: Page, kaydirma = 0, tur: SahteSes = 's
           const bas = Math.max(c.currentTime, t), son = Math.max(c.currentTime, t + du)
           const o = c.createOscillator()
           o.setPeriodicWave(unlu(c, f)); o.frequency.value = f
-          if (sesTuru === 'ses') o.connect(g)
+          if (sesTuru === 'ses') {
+            // Şarkı vibratosu: ±25 cent, 5,5 Hz (insan sesinde 5–7 Hz); notanın ortalama perdesi değişmez
+            const l = c.createOscillator(), d = c.createGain()
+            l.frequency.value = 5.5; d.gain.value = 25
+            l.connect(d); d.connect(o.detune); l.start(bas); l.stop(son)
+            o.connect(g)
+          }
           else {
             // Konuşma: perde ±3 yarım ses 3,7 Hz'te kayar (tonlama), genlik 4 Hz'te açılıp kapanır (hece ritmi)
             const lfo = (hz: number, derinlik: number, hedef: AudioParam) => {
