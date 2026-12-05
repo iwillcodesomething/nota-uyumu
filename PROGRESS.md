@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 20:43._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 20:44._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 0, çalışan 1.
 
 - #70 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız, 17.6 dk; bütçe 30 dk; çıkış 1
 - #71 Hoparlör gerilemesi ikiye bölme: HoparlorGercekTest @ed554aa (A2 öncesi); sonuç kopyalanır, 67f077b çıktısı geri konur (diger, ekleyen nota-uyumu): bitti, 2.2 dk; bütçe 60.0 dk
@@ -630,6 +630,7 @@ Bekleyen 0, çalışan 0.
 - #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 90.0 dk
 - #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB) (faktoriyel, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 90.0 dk
 - #79 K-076 M-RU.1 dev hizalama a1 (62b4d40) (tam_olcum, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 90.0 dk
+- #80 K-076 sızıntı (c) dev q0.25 b1 g12 (4bf4ad0; eşik 3,5,7,9) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
