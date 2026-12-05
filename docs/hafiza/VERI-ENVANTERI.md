@@ -28,6 +28,7 @@ dokunulmaz). Kap kaybolursa Ekrem'den yalnız **A** listesi istenir; **B** `scri
 | `x3c/` (330 MB) | `scripts/x3c_kulliyat.py` | |
 | `x5/` (204 MB; dev 40 / test 30) | `scripts/x5_kulliyat.py` | parça kimliği özetiyle ayrık |
 | `kontrol/` (v5 F1; duman ≈ 5 örnek ≈ 5 MB, tam külliyat ≈ 250 örnek ≈ 1–2 GB; `eserler/`, `dev/`, `test/`, `duman/`, `sonuc/`) | `scripts/kontrol_kulliyat.py` (`--kume hepsi --dev 150 --test 100`; yerel music21 Bach'ı `kulliyat/kaynak` ister) | eser kimliği özetiyle dev/test ayrık; ölçüm: `KontrolKulliyatTest` (`KONTROL_KULLIYAT=1`) → `kontrol/sonuc/<küme>/kontrol.json` |
+| `kontrol-refustu/` (K-076; duman 10 örnek ≈ 16 MB, dev 200 / test 120; `eserler/`, `dev/`, `test/`, `duman/`, `sonuc/`) | `scripts/kontrol_refustu_kulliyat.py` (`--kume hepsi --dev 200 --test 120`; `kontrol_kulliyat` havuzu, ffmpeg yerel aac/libopus; düzey aralığı `--duzey-min/--duzey-max`, GEÇİCİ −6…+12 dB) | eser SHA-1 ile dev/test ayrık (`kontrol/` ile aynı kural); ölçüm: `KontrolRefustuTest` (`KONTROL_REFUSTU=1`) → `kontrol-refustu/sonuc/<küme>/refustu.{json,md}` |
 | `x2kapi/` (72 KB), kulliyat içi X2 parçaları | `scripts/x2_kulliyat.py` | kapı ağırlıkları ayrıca repoda |
 | `x4_nb_model_*.json` | X4 (A) nota başı eğitimi (çift 47) | ağırlıklar repoda (`NotaBasiAgirlik.kt`) |
 | `modeller/` (54 MB) | wespeaker ONNX (Y-21 araştırması; ürün kullanmıyor) | açık kaynak indirme |

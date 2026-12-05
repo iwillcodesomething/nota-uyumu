@@ -84,7 +84,12 @@ data class KontrolSonucu(
     }
 }
 
-/** Analiz girdisi. Ses tek kanal, örnekler [-1, 1]. Referans yalnız [KaynakTuru.REFERANS] için. */
+/**
+ * Analiz girdisi. Ses tek kanal, örnekler [-1, 1]. [referansSes] = "neye göre kontrol" (yalnız [KaynakTuru.REFERANS]).
+ * [calinanReferans] (K-076) = kayıt alınırken hoparlörden/kulaklıktan ÇALINAN dosyanın kendisi ("Kaydı alırken hangi kaydı
+ * çaldın?"); kaynak NOTA iken de dolu olabilir, "hiçbir şey" ise null. Motor bu alanı henüz kullanmaz (hizalama/sızıntı
+ * çıkarma ayrı aşama).
+ */
 class KontrolGirdisi(
     val ses: FloatArray,
     val ornekleme: Int,
@@ -96,6 +101,8 @@ class KontrolGirdisi(
     val referansOrnekleme: Int = 0,
     /** Kullanıcı "başlangıç ölçüsünü seç" sorusunu yanıtladıysa (YerSonucu.Bulunamadi sonrası). */
     val baslangicOlcusu: Int? = null,
+    val calinanReferans: FloatArray? = null,
+    val calinanReferansOrnekleme: Int = 0,
 )
 
 /** Çekirdek giriş noktası. Uygulama E4 ağır işinin içinden çağırır; ilerleme adımı Türkçe kısa metin, oran 0..1. */
