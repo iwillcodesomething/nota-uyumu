@@ -11,7 +11,7 @@ korallerinin yerel kopyası testdata-ozel/kulliyat/kaynak + prosedürel parçala
 
 Koşullar (`kosul`): temiz | hatali | gurultu | eslik | ton_sabit | ton_yavas | ilgisiz. Kapsam (`kapsam`): kismi (15–60 sn,
 eserin rastgele yerinden) | tam (eserin tümü, ≤ 150 sn). Hata ekleme (`hatali`): perde ±50/±100/±200 c, oktav, ritim
-±100/±200 ms (nota başı + sonu birlikte kayar), eksik nota, fazladan nota; iki hata arası ≥ 3 hatasız nota.
+±100/±200 ms (nota başı + sonu birlikte kayar; doğal zaman sapması modeli ZAMAN_MODELI r2), eksik nota, fazladan nota; iki hata arası ≥ 3 hatasız nota.
 Hata türü adları çekirdeğin `HataTuru` enum'uyla aynı (PERDE, OKTAV, ERKEN, GEC, EKSIK_NOTA, FAZLA_NOTA).
 
 dogruluk.json (surum 1) ana alanları:
@@ -115,10 +115,34 @@ class Eser:
 
 # ------------------------------------------------------------------ performans
 
+# Doğal nota başı zaman sapması, model r2 (v5 ritim; docs/olcumler/v5-ritim-onkayit.md). Ölçüm: Ekrem'in 5 tek parti
+# kaydı, yerel tempo eğilimi (±4 dörtlük Huber doğrusu) çıkarıldıktan sonra |sapma| p50 27 / p90 88 / p95 128 / p99 256 ms,
+# σ_MAD 40 ms, etiket hatası dahil (scripts/kontrol_ritim_gercek.py). Model: şarkıcı başına σ_s ∈ [25, 50] ms (eski
+# atak_sapma_sn ∈ [0, 120] ms'den doğrusal; yeni çekiliş yok), nota başına %7 olasılıkla 4σ_s geniş kuyruk, ±300 ms kırpma.
+# Ölçülenden biraz iyimser (kuyrukta etiket/uydurma hatası payı). Model r1 (eski): N(0, A/2), |·| ≤ A, A ∈ [0, 120] ms.
+ZAMAN_MODELI = "r2"
+ZAMAN_TOHUM = 0x5A3D
+ZAMAN_SIGMA_MS = (25.0, 50.0)
+ZAMAN_KUYRUK_OLASILIK, ZAMAN_KUYRUK_KAT, ZAMAN_TAVAN_MS = 0.07, 4.0, 300.0
+
+
+def _zaman_sigma_sn(sar):
+    lo, hi = ZAMAN_SIGMA_MS
+    return (lo + (hi - lo) * min(1.0, max(0.0, sar.atak_sapma_sn / 0.120))) / 1000.0
+
+
+def _zaman_sapmasi(rz, sar):
+    s = _zaman_sigma_sn(sar)
+    kuyruk = rz.random() < ZAMAN_KUYRUK_OLASILIK
+    x = rz.gauss(0, s * (ZAMAN_KUYRUK_KAT if kuyruk else 1.0))
+    return max(-ZAMAN_TAVAN_MS / 1000, min(ZAMAN_TAVAN_MS / 1000, x))
+
+
 def _notalar_uret(eser, lid, sar, rnd_tohum):
     """Bir partinin hatasız söyleyişi: [{...}] (kulliyat_ses.performans ile aynı zamanlama kuralı)."""
     ns = eser.notalar[lid]
     r = random.Random(rnd_tohum)
+    rz = random.Random(rnd_tohum ^ ZAMAN_TOHUM)   # doğal zaman sapması ayrı akıştan (model r2)
     out, sesli = [], "a"
     yazili_notalar = next(l for l in eser.skor["partiler"] if l["id"] == lid)["notalar"]
     for j, (midi, b, d, k, i, soz, lg) in enumerate(ns):
@@ -127,7 +151,10 @@ def _notalar_uret(eser, lid, sar, rnd_tohum):
         onceki_lg = j > 0 and ns[j - 1][6] and abs(ns[j - 1][1] + ns[j - 1][2] - b) < 1e-6
         bosluk = 0.0 if lg and j + 1 < len(ns) else (r.uniform(0.15, 0.5) if fermatali else r.uniform(0.03, 0.08))
         ps = eser.esle(b + d) - bosluk
-        sapma = 0.0 if onceki_lg else max(-sar.atak_sapma_sn, min(sar.atak_sapma_sn, r.gauss(0, sar.atak_sapma_sn / 2)))
+        sapma = 0.0
+        if not onceki_lg:
+            r.gauss(0, 1)                  # model r1'in çekilişi: r akışı (boşluk, perde, hata) aynı kalsın diye tüketilir
+            sapma = _zaman_sapmasi(rz, sar)
         gb = max(0.0, pb + sapma)
         gs = max(gb + 0.04, ps)
         dogal = max(-20.0, min(20.0, r.gauss(0, sar.dogal_sapma_cent)))
@@ -367,6 +394,7 @@ def ornek_uret(eser, eser2, ornek_id, kume, tarif, tohum, hata_kaydir):
         "kosul": kosul, "kapsam": "tam" if (kapsam == "tam" and L > 0.9 * (ses_eser.sure - 1.0)) else kapsam, "hatali": bool(hatali),
         "tohum": tohum, "sr": SR, "sure_sn": round(L, 3), "yer": yer, "ton": {k: round(v, 2) for k, v in ton.items()} if kosul != "ilgisiz" else None,
         "eslik": eslik_bilgi, "gurultu": gurultu_bilgi, "ortam": ortam.sozluk(), "sarkici": sar.sozluk(),
+        "zaman_modeli": {"ad": ZAMAN_MODELI, "sigma_ms": round(_zaman_sigma_sn(sar) * 1000, 1)},
         "notalar": notalar_d, "fazla_notalar": fazla,
         "ozet": {"nota": len(notalar_d), "hata_sayilari": tur_say, "kisa_nota": sum(1 for n in notalar_d if n["kisa"])},
     }
@@ -496,7 +524,7 @@ def main():
         for s in ss:
             sayi[s["kosul"]] = sayi.get(s["kosul"], 0) + 1
         _yaz_json(os.path.join(g.cikti, kume, "manifest.json"), {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "ornekler": ss,
-                  "kosul_sayilari": sayi, "eser_sayisi": len({s["eser"] for s in ss})})
+                  "kosul_sayilari": sayi, "zaman_modeli": ZAMAN_MODELI, "eser_sayisi": len({s["eser"] for s in ss})})
         print(f"kontrol {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}, " + ", ".join(f"{k} {v}" for k, v in sorted(sayi.items())))
     print(f"süre {time.time() - t0:.1f} sn")
 
