@@ -107,21 +107,46 @@ object ReferansHizalama {
 
     // ------------------------------------------------------------------ iç
 
+    /** Yalnız teşhis (jvmTest, tek iş parçacığı): ara adımların ham değerleri. Ürün yolunda null. */
+    internal class Teshis {
+        /** zincir, pencere merkezi (kayıt sn), d (ref − kayıt sn), z */
+        val kaba = ArrayList<DoubleArray>()
+        var hizKaba = 1.0; var ilkKaba = 0; var ilkBir = 0
+        val turHiz = ArrayList<Double>()
+        /** tur, zincir, pencere merkezi, referans merkezi (sn), z — eşikten önce, her pencere */
+        val ham = ArrayList<DoubleArray>()
+        /** tur sonunda (uyum süzgecinden sonra) zincir başına nokta sayısı */
+        val turNokta = ArrayList<IntArray>()
+        val deneme = ArrayList<Double>()
+        var kabulZincir = IntArray(0)
+    }
+    internal var teshis: Teshis? = null
+
     private class Aday(val d: Double, val z: Double)
     private class Pencere(val merkez: Double, val adaylar: List<Aday>) // d: referans − kayıt (sn)
     private class Nokta(val t: Double, val r: Double, val z: Double)
 
 
     internal fun hizalaIc(kf: FloatArray, rf: FloatArray, ayar: Ayar, ilerleme: ((Double) -> Unit)? = null): Sonuc {
-        val nk = yenilik(kf); val nr = yenilik(rf)
-        val pencereler = kabaPencereler(nk, nr, ayar)
+        // iki eğri türü: bant enerjisi (perde dağılımı; düzenli ritimde güçlü) ve bant başlangıcı (kodek, hoparlör süzgeci,
+        // üstteki korist sesine dayanıklı); pencere başına iki türün adayları birleşir (aynı gecikme ±40 ms tek aday)
+        val (ek, eb) = yenilik(kf); val (rk, rb) = yenilik(rf)
+        val pencereler = kabaPencereler(ek, rk, ayar).zip(kabaPencereler(eb, rb, ayar)) { a, b ->
+            val l = ArrayList<Aday>()
+            for (c in (a.adaylar + b.adaylar).sortedByDescending { it.z }) if (l.none { abs(it.d - c.d) < 0.04 }) l += c
+            Pencere(a.merkez, l.take(3))
+        }
         ilerleme?.invoke(0.3)
         val enIyiZ = pencereler.maxOfOrNull { w -> w.adaylar.maxOfOrNull { it.z } ?: 0.0 } ?: 0.0
         val zincirler = zincir(pencereler, ayar)
+        val tes = teshis
+        tes?.let { t -> zincirler.forEachIndexed { k, z -> z.forEach { (p, a) -> t.kaba += doubleArrayOf(k.toDouble(), p.merkez, a.d, a.z) } } }
         if (zincirler.isEmpty()) return Sonuc(emptyList(), 1.0, enIyiZ)
 
         // ---- ince: üç tur (saat oranı ve kesişimler)
         val ince = Ince(kf, rf, ayar)
+        var turNo = 0; var zincirNo = 0
+        if (tes != null) ince.ham = { t, r, z -> tes.ham += doubleArrayOf(turNo.toDouble(), zincirNo.toDouble(), t, r, z) }
         // ilk model: zincirin kaba gecikmelerine doğrusal uyum; saat oranı uzun zincirlerin ortak eğiminden
         val modeller = zincirler.map { z -> if (z.size >= 2) dogrusal(z.map { it.first.merkez }, z.map { it.second.d }) else (z[0].second.d to 0.0) }
         val kabaEgim = zincirler.zip(modeller).filter { it.first.size >= 4 }.map { it.second.second }
@@ -132,17 +157,23 @@ object ReferansHizalama {
         // ilk tur iki saat oranıyla denenir: kaba eğimden (20 ms çözünürlüklü, gürültülü olabilir) ve 1,0 (cihazların
         // kayması çoğunlukla < %0,1); daha çok ince nokta veren seçilir
         fun ilkTur(h0: Double, kabaModel: Boolean): List<List<Nokta>> = zincirler.mapIndexed { k, z ->
+            zincirNo = k; turNo = if (kabaModel) 0 else -1
             val t0 = z.first().first.merkez - ayar.kabaPencereSn / 2; val t1 = z.last().first.merkez + ayar.kabaPencereSn / 2
             val dOrt = ortanca(z.map { it.second.d })
             val map: (Double) -> Double = if (kabaModel) { t -> t + modeller[k].first + modeller[k].second * t } else { t -> t + dOrt }
             ince.noktalar(t0, t1, map, h0, aramalar[0])
         }
+        val hizKaba = hiz
         val ilk = ilkTur(hiz, true).let { a ->
-            if (hiz == 1.0) a else ilkTur(1.0, false).let { b -> if (b.sumOf { it.size } > a.sumOf { it.size }) { hiz = 1.0; b } else a }
+            tes?.ilkKaba = a.sumOf { it.size }
+            if (hiz == 1.0) a else ilkTur(1.0, false).let { b -> tes?.ilkBir = b.sumOf { it.size }; if (b.sumOf { it.size } > a.sumOf { it.size }) { hiz = 1.0; b } else a }
         }
+        tes?.hizKaba = hizKaba
         for ((tur, ara) in aramalar.withIndex()) {
             val h0 = hiz; val k0 = kesisim
+            turNo = tur
             noktalar = if (tur == 0) ilk else zincirler.mapIndexed { k, z ->
+                zincirNo = k
                 val t0 = z.first().first.merkez - ayar.kabaPencereSn / 2; val t1 = z.last().first.merkez + ayar.kabaPencereSn / 2
                 ince.noktalar(t0, t1, { t -> k0[k] + h0 * t }, h0, ara)
             }
@@ -162,6 +193,7 @@ object ReferansHizalama {
             val pay = if (tur == aramalar.size - 1) ayar.inceUyumSn else ara / 2
             noktalar = noktalar.mapIndexed { k, ns -> ns.filter { abs(it.r - hiz * it.t - kesisim[k]) <= pay } }
             kesisim = noktalar.mapIndexed { k, ns -> if (ns.isEmpty()) kesisim[k] else ortanca(ns.map { it.r - hiz * it.t }) }
+            tes?.turHiz?.add(hiz); tes?.turNokta?.add(IntArray(noktalar.size) { noktalar[it].size })
         }
         ilerleme?.invoke(0.7)
 
@@ -172,8 +204,9 @@ object ReferansHizalama {
         val ham = noktalar.indices.filter { k ->
             val z = zincirler[k]
             val deneme = (z.last().first.merkez - z.first().first.merkez + ayar.kabaPencereSn - ayar.incePencereSn) / ayar.inceAdimSn + 1
+            tes?.deneme?.add(deneme)
             noktalar[k].size >= max(ayar.enAzInceNokta.toDouble(), ayar.enAzInceOran * deneme)
-        }.map { k ->
+        }.also { tes?.kabulZincir = it.toIntArray() }.map { k ->
             val ns = noktalar[k]
             Ham(kesisim[k], ns.first().t, ns.last().t, min(1.0, ortanca(ns.map { it.z }) / (2 * ayar.inceZEsik)), ns)
         }.sortedBy { it.t0 }
@@ -220,10 +253,11 @@ object ReferansHizalama {
     // ---------------------------------------------------------------- kaba: başlangıç eğrisi ilintisi
 
     /**
-     * 20 ms adımlı bant enerjisi eğrileri: [BANT] log aralıklı bantta (150–3700 Hz) log enerji, bant başına 1 sn yerel
-     * ortalaması çıkarılmış. Perde bilgisi bantlar arası dağılımda kalır (düzenli ritimde de tek tepe).
+     * 20 ms adımlı bant eğrileri, [BANT] log aralıklı bantta (150–3700 Hz): (1) log enerji, 1 sn yerel ortalaması çıkarılmış;
+     * (2) log enerji artışı (yarım dalga), yerel ortalaması çıkarılıp yerel sapmasına bölünmüş. Perde bilgisi bantlar arası
+     * dağılımda kalır.
      */
-    private fun yenilik(x: FloatArray): Array<DoubleArray> {
+    private fun yenilik(x: FloatArray): Pair<Array<DoubleArray>, Array<DoubleArray>> {
         val n = NOV_CERCEVE
         val fft = Fft(n)
         val han = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / n) }
@@ -241,13 +275,24 @@ object ReferansHizalama {
                 e[b][i] = ln(1e-9 + s)
             }
         }
+        // başlangıç eğrisi: log enerji artışı (yarım dalga), ±0,5 sn yerel ortalaması çıkarılır ve yerel sapmasına bölünür
+        // (kodek, hoparlör süzgeci ve üstteki korist sesi bant düzeylerini değiştirse de çalgı başlangıçları kalır)
         val w = 25
-        return Array(BANT) { b ->
-            val a = e[b]
+        fun yerelOrt(a: DoubleArray): DoubleArray {
             val on = DoubleArray(say + 1)
             for (i in 0 until say) on[i + 1] = on[i] + a[i]
-            DoubleArray(say) { i -> val p = max(0, i - w); val q = min(say, i + w + 1); a[i] - (on[q] - on[p]) / (q - p) }
+            return DoubleArray(say) { i -> val p = max(0, i - w); val q = min(say, i + w + 1); (on[q] - on[p]) / (q - p) }
         }
+        val enerji = Array(BANT) { b -> val m = yerelOrt(e[b]); DoubleArray(say) { e[b][it] - m[it] } }
+        val baslangic = Array(BANT) { b ->
+            val a = e[b]
+            val d = DoubleArray(say) { i -> if (i == 0) 0.0 else max(0.0, a[i] - a[i - 1]) }
+            val m = yerelOrt(d)
+            val c = DoubleArray(say) { d[it] - m[it] }
+            val v = yerelOrt(DoubleArray(say) { c[it] * c[it] })
+            DoubleArray(say) { c[it] / sqrt(v[it] + 1e-6) }
+        }
+        return enerji to baslangic
     }
 
     /** Kaba pencereler: bantların ilintileri toplamında en iyi 3 tepe (z ≥ eşik). İki bant tek FFT'de (karmaşık paketleme). */
@@ -387,6 +432,8 @@ object ReferansHizalama {
         val fft = Fft(n)
         val kLo = (ayar.inceAltHz / fs * n).toInt(); val kHi = min(n / 2 - 1, (ayar.inceUstHz / fs * n).toInt())
         val xr = DoubleArray(n); val xi = DoubleArray(n); val yr = DoubleArray(n); val yi = DoubleArray(n)
+        /** Teşhis: her pencerenin (merkez, referans merkezi, z) değeri eşikten önce. */
+        var ham: ((Double, Double, Double) -> Unit)? = null
 
         /** [t0, t1] aralığında pencereler; [map] kayıt sn → referans sn (beklenen), arama ±[ara] sn. */
         fun noktalar(t0: Double, t1: Double, map: (Double) -> Double, hiz: Double, ara: Double): List<Nokta> {
@@ -411,6 +458,7 @@ object ReferansHizalama {
                         for (v in c) { s += v; ss += v * v }
                         val ort = s / n; val sd = sqrt(max(1e-30, ss / n - ort * ort))
                         val zz = (en - ort) / sd
+                        ham?.invoke(ts + w / (2 * fs), (rp + et * hiz) / fs + hiz * w / (2 * fs), zz)
                         if (zz >= ayar.inceZEsik && et in 1 until 2 * pay) {
                             val a = c[et - 1]; val b = c[et]; val cc = c[et + 1]
                             val den = a - 2 * b + cc
