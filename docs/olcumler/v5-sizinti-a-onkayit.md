@@ -10,7 +10,7 @@ Girdi: kayıt `y`, HİZALANMIŞ çalınan referans `x` (kayıt zaman çizgisinde
 başka ajanın `ReferansHizalama`'sı — bu iş onu varsayar), örnekleme hızı. Çıktı: temizlenmiş kayıt + kare başına kalıntı
 oranı (API'nin parçası, §3).
 
-- STFT alanı (pencere ≈ 46–64 ms, 2'nin kuvveti; atlama pencere/4; kök-Hann analiz/sentez). Her bölmede (bin) evrişimli
+- STFT alanı (pencere üst sınırı 64 ya da 128 ms, 2'nin kuvveti; atlama pencere/4; kök-Hann analiz/sentez). Her bölmede (bin) evrişimli
   aktarım işlevi (CTF): `Ŷ(k,l) = Σ_{m=0}^{K-1} H_k(m) X(k, l-m+D)`, K = süzgeç süresi / atlama (≥ 250 ms yankı kuyruğu),
   D = nedensel olmayan pay (hizalama hatası için, ≈ 20 ms). Bölmeler arası (çapraz bant) terim yok sayılır; hoparlör doğrusal
   olmayanlığı (hafif tanh doyma) yalnız kalıntı kestirimine (Wiener) bırakılır.
@@ -30,6 +30,7 @@ oranı (API'nin parçası, §3).
 | Parametre | Değerler |
 |---|---|
 | süzgeç süresi | 300, 500 ms |
+| STFT penceresi (üst sınır) | 64 ; 128 ms |
 | μmax / μmin | 0,3 / 0,02 ; 0,1 / 0,01 |
 | ηmin (Wiener) | 0,01 ; 0,03 |
 | Gmin (Wiener tabanı) | 0,1 ; 0,2 |
@@ -75,3 +76,14 @@ burada çıkarmasız motor eşlikli kaydın tamamını gri sayıyor (teşhis §4
 ileri yumuşatılmış süzgeç, nedensel olmayan pay; (3) hedef nota maskesi yerine kovaryansa dayalı değişken adım; (4) kalıntı
 oranıyla nota düzeyi gri koruması (asla yeşil). (b) ajanı hazır AEC'yi (Speex/AEC3), (c) nota bilgili NMF'yi bu çıktının
 üstünde ölçer.
+
+## 6. Duman sonucu (05.12; ön-kayıt sonrası, SEÇİM DEĞİL; kâhin hizalama, varsayılan ayar: pencere 128 ms, süzgeç 300 ms, q 0,25, eşik 6 dB)
+
+`KONTROL_REFUSTU=1 KONTROL_REFUSTU_KUME=duman KONTROL_REFUSTU_SIZINTI=a` (10 örnek; çıktı `sonuc/duman/refustu-sizinti-a.md`).
+Taban (çıkarmasız) → (a): ANA yer %50 → %100 (değ. yok %50 → %0); gri %100 → %75; yakalama %0 → %50 (n=8, değ. yok %50);
+haksız — → %9,1 (değ. yok %77); güvenilmez %100 → %83. Koristin partisi referansta yokken gri %39,5 / yakalama %100 (n=4);
+VARKEN gri %100 (kalıntı korunağı her notayı gri yaptı: güvenli yön, ayırt edemiyor). Susar (2): puanlanan 0, yeşil 0.
+Kulaklıklı (1): gri %100 (sızıntı yokken süzgeç koristin aynı partisini referanstan öğreniyor → kalıntı fazla kestirimi).
+Birim sentetik vekiller: ERLE 20–23 dB (rt60 0,2–0,9; aac 64 23,5 / opus 24 20,5), ΔSDR +3…+9 dB; saat kayması kalıntısı
+±%0,001 → ERLE 22 dB, düzeltilmemiş %0,01 → 11,7 dB, %0,1 → 4,5 dB (doğrusal düzeltme hizalamada şart); 3 dk 22,05 kHz JVM 3,0 sn.
+Dev ızgarası kuyruktan (ölçüm yapılmadı).
