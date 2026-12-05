@@ -546,3 +546,27 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   notalı `KontrolHatasi`, gösterilen tür `BolumRitim.tur` ile mevcut alanlardan; Android ve web'de turuncu Türkçe satır (R-3).
 - Ön-kayıt `docs/olcumler/v5-bolum-ritim-onkayit.md`: dev'de TUTMADI (gerçek kayıtta haksız blok %8,6, büyük boy yakalama
   %1,8). Uyarı motor varsayılanında kapalı (Y-54); açmak ya da ölçütü yeniden ele almak Ekrem kararı.
+
+## K-076 — Kontrol'ün ana kullanım durumu: referans üstüne kayıt (Ekrem, 05.12.2026; en yüksek öncelik)
+
+- Önceki "eşlikli kayıt" talimatının yerine geçer. Gerçek kullanım (S25+): korist, hocanın referans kaydı hoparlörden
+  çalarken üstüne söyler; referansta piyano, diğer partiler ve çoğu zaman koristin kendi partisi (hoca sesiyle) vardır.
+  Eski tasarım eşlikliyi istisna saydı (külliyat dev 122 eşliksiz / 28 eşlikli); motor "bulamadım" ya da "eşlik nedeniyle
+  güvenilir değil" diyor.
+- Referans sızıntısı gürültü değil, elde birebir bulunan bilinen sinyaldir: önce hizalama kanıtı (GCC-PHAT/çapraz ilinti,
+  saat kayması doğrusal düzeltme, duraklatma/atlama için parçalı hizalama + kroma DTW yedek), sonra kayıttan çıkarılır.
+  Kayıt sonradan işlendiği için nedensel olmayan, iki geçişli yöntemler serbest. Oda/hoparlör aktarımı kayıttan kestirilir.
+  APK içinde, ağ yok (R-1).
+- Girdi: "Kaydı alırken hangi kaydı çaldın?" (varsayılan: eserin kayıtlı referansı; dosya/WhatsApp; "hiçbir şey").
+  Referans seçilmemiş/yanlışsa kitaplıktaki referanslarla çapraz ilinti, eşleşen önerilir. Kulaklıklı kayıt aynı yol.
+- Çıkarma üç yöntem aynı anda, ön-kayıtlı: (a) FDAF/NLMS ya da Kalman yankı giderici + Wiener son süzgeci; (b) açık lisanslı
+  hazır AEC (WebRTC AEC3 / SpeexDSP, BSD) çevrimdışı, lisans/boyut/hız tablosu; (c) (a)/(b) + nota bilgili kalan temizleme.
+- Kritik risk: referansta koristin kendi partisi. Nota başına korist enerjisi / kestirilen kalıntı; kalıntı baskınsa gri,
+  asla yeşil. Zorunlu testler: korist susarken puanlanan nota ≤ %1 ve yeşil = 0; korist bilerek yanlışken hata yakalama ≥ %98.
+- "Eşlik nedeniyle güvenilir değil" kaydın tamamı için yalnız temizleme başarısızsa (gri > %10); varsayılan nota düzeyinde gri.
+- DoD (ana satır): yer ≥ %99 (duraklatmalı ≥ %98); susarken puanlanan ≤ %1, yeşil 0; haksız ≤ %5; yakalama ≥ %98 (aynı
+  parti referanstayken ayrıca); değ. yok ≤ %10; tümüyle güvenilmez kayıt ≤ %5; eşliksiz ve kulaklıklı v5 DoD gerilemez;
+  3 dk kayıtta S25+ süresi (temizleme dahil). Ölçütler gevşemez; gerçek kayıt sentetikle çelişirse gerçek kazanır.
+- K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır; çözüm ölçümle kanıtlanırsa Söyle'de hoparlör modunun
+  yeniden açılması YOL-HARITASI'na öneri olarak yazılır.
+- Sıra: teşhis → hizalama → temizleme; her ölçülen iyileşme önizleme. Ritim alt ajanda, v4.N ve hızlandırma durmaz.
