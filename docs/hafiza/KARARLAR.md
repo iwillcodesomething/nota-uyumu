@@ -574,3 +574,20 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - Ürün: bütün X5 bayrakları kapalı (X5Ayar.URUN değişmez); hızlı notada bugünkü davranış sürer.
 - Yeniden açılma şartı: hızlı notada (< 250 ms) doğru notaların ≤ %3'ünü > 100 c saptıran yeni bir perde kestiricisi
   (dev çift teşhisinde ölçülmüş) ya da Ekrem'in ölçüt kararı.
+
+## K-069 — A2 kör oktav ürün yoluna alındı; K2 test kümesinde bir kez doğrulanır (05.12.2026)
+
+- Ürün varsayılanı = kuyruk #65'te ölçülen yapılandırma: `OktavKarari` kurucusunun varsayılanı `korOktav = true`,
+  `korEnAzKare = 0` (`OktavKarari.URUN_KOR_OKTAV`, `URUN_KOR_EN_AZ_KARE`). Ürünün tek oktav adımı
+  `SoyleSonrasiOlcum.oktavla` bu varsayılanla kurar: Android `SoyleAnalizi.oktavKarari` (ağır iş "oktav" adımı) ve web
+  `soyleSonrasiZinciri` (web'de Basic Pitch kanıtı yok; oktav adımı bugün de ölçümleri değiştirmez) aynı işlevi çağırır.
+- Bit bit denklik: `A2UrunDenklikTest` — ürün `oktavla` çıktısı = GercekPuanTest yolunun `A2_KOR_OKTAV=1 A2_KOR_KARE=0`
+  çıktısı (sentetik kanıt ve gerçek Basic Pitch modeliyle); `A2_KOR_OKTAV=0` aynı girdide farklı (ayırt edici).
+- Ölçüm testleri (GercekPuanTest, KulliyatPuanTest, KulliyatX2Test) varsayılan olarak ürünü ölçer; `A2_KOR_OKTAV=0` eski
+  davranış (önce/sonra), `A2_KOR_KARE=<n>` kare eşiği (`A2Olcum`). GercekPuanTest önbellek anahtarı varsayılanda #65'inkiyle
+  aynı (`|a2kor0`), `A2_KOR_OKTAV=0`'da #46'nınkiyle aynı.
+- Gerekçe: #65 örneklem içinde A2'yi tutturdu (yakalama %99,1, oktav %100, değ. yok değişmedi, A1 değişmedi); parametreler
+  aynı kayıtların teşhisinden (örneklem içi) → v4.1 kilometre taşında K2 test kümesi (`scripts/kulliyat_olc.py --kume
+  test`) bir kez koşulur; A2 satırı ancak dev ve test birlikte tutarsa ✓. Tutmazsa ürün varsayılanı geri alınır
+  (`URUN_KOR_OKTAV = false`) ve YASAKLI-YONTEMLER'e yazılır.
+- Maliyet: kör adım her notada Basic Pitch'e sorar (JVM'de 3 notada 62 → 144 ms); telefonda analiz süresi ölçülmeli.

@@ -121,7 +121,7 @@ class A2TeshisTest {
                             "%.2f:%s%s[%s]".format(p.timeSec, p.midi?.let { m -> "%+.0f".format((m - n.midi) * 100) } ?: "-", if (p.guvenilir) "" else "?", yol.name.take(6)) })
                         val kl = bp(kirp, c0)
                         val tek = line.copy(notes = b)
-                        val ok = OktavKarari(tek, oburNotalar, kl::kanit, tani = { nn, oo, h, kk -> println("A2BP ${Pitch.name(nn.midi)} t=%.2f YIN oktavı=%+d hedef(±1)=%.2f oktav(±1)=%.2f".format(nn.startSec, oo, h, kk)) })
+                        val ok = OktavKarari(tek, oburNotalar, kl::kanit, korOktav = false, tani = { nn, oo, h, kk -> println("A2BP ${Pitch.name(nn.midi)} t=%.2f YIN oktavı=%+d hedef(±1)=%.2f oktav(±1)=%.2f".format(nn.startSec, oo, h, kk)) })
                         ok.duzelt(ham)
                         println("A2BP şüpheli=${ok.supheli} bakılan=${ok.bakilan} düzeltilen=${ok.duzeltilen}")
                         val kk = kl.kanit(t0, t1)

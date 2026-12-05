@@ -30,14 +30,15 @@ class OktavKarari(
     /** Tanı: sınır denetimindeki nota, merkez sapması (cent), hedef ve komşu yarım sesteki Basic Pitch kanıtı. */
     private val sinirTani: ((Note, Double, Double, Double) -> Unit)? = null,
     /**
-     * Görev 7 A2 (tur 2, varsayılan kapalı): kör oktav kararı ([korDuzelt]). Hedef notaya bakmaz: notanın penceresindeki
+     * Görev 7 A2 (tur 2): kör oktav kararı ([korDuzelt]). Hedef notaya bakmaz: notanın penceresindeki
      * ölçümler iki oktava bölünmüşse (ortanca kümesi ve en az [korEnAzKare] kare bir/iki oktav ötede) hangisinin
      * gerçek olduğunu Basic Pitch'in bu iki perdedeki kanıtı söyler; öbür oktav [korOran] kat güçlüyse bütün kareler o
      * oktava taşınır. [korEnAzKare] = 0: bölünme aranmaz, her notada ortancanın bir oktav altı ve üstü de sorulur.
+     * Varsayılan ürün ayarı (K-069): [URUN_KOR_OKTAV], [URUN_KOR_EN_AZ_KARE] (#65'te ölçülen yapılandırma).
      */
-    val korOktav: Boolean = false,
+    val korOktav: Boolean = URUN_KOR_OKTAV,
     val korOran: Double = 2.0,
-    val korEnAzKare: Int = KOR_EN_AZ_KARE,
+    val korEnAzKare: Int = URUN_KOR_EN_AZ_KARE,
 ) {
     /** [zaman] her karenin eser zamanı (sn); [olasilik] kare × 88 perde (MIDI 21–108). */
     class NotaKaniti(val zaman: DoubleArray, val olasilik: Array<FloatArray>)
@@ -192,7 +193,18 @@ class OktavKarari(
         private val OKTAVLAR = intArrayOf(-12, 12, -24, 24)
         private val KATLAMA = intArrayOf(0, -12, 12, -24, 24, -36, 36)
 
-        /** Kör oktav kararı için ortancadan bir/iki oktav ötede en az bu kadar kare olmalı (tek kare ölçer sıçramasıdır). */
+        /**
+         * Kör oktav kararı için ortancadan bir/iki oktav ötede en az bu kadar kare olmalı (tek kare ölçer sıçramasıdır).
+         * Teşhis ve X5 (t) varyantının değeri; ürün [URUN_KOR_EN_AZ_KARE] kullanır.
+         */
         const val KOR_EN_AZ_KARE = 2
+
+        /**
+         * K-069: ürünün kör oktav ayarı = kuyruk #65'te ölçülen yapılandırma (GercekPuanTest `A2_KOR_OKTAV=1 A2_KOR_KARE=0`;
+         * hata yakalama %98,72 → %99,1, oktav %96,85 → %100). Kurucunun varsayılanı; ölçüm testleri `A2_KOR_OKTAV=0` ile eski
+         * davranışa döner. Parametreler gerçek kayıt teşhisinden (örneklem içi): K2 test kümesinde bir kez doğrulanır.
+         */
+        const val URUN_KOR_OKTAV = true
+        const val URUN_KOR_EN_AZ_KARE = 0
     }
 }

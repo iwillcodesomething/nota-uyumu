@@ -43,7 +43,8 @@ class OktavKarariTest {
 
     @Test fun suphesizNotadaBasicPitchCagrilmaz() {
         var cagri = 0
-        val k = OktavKarari(parti, emptyList(), { _, _ -> cagri++; null })
+        // Hedefli adımın kuralı: kör adım (K-069 ürün varsayılanı, her notada sorar) burada kapalı tutulur
+        val k = OktavKarari(parti, emptyList(), { _, _ -> cagri++; null }, korOktav = false)
         k.duzelt(ornekler.map { it.copy(midi = 69.1) })
         assertEquals(0, cagri)
     }
@@ -56,7 +57,7 @@ class OktavKarariTest {
     private fun pencere(d: List<PitchSample>) = d.filter { it.timeSec >= 1.12 && it.timeSec < 1.96 }
 
     @Test fun korOktavKapaliykenEskiDavranis() {
-        val k = OktavKarari(basParti, emptyList(), kanit(58))
+        val k = OktavKarari(basParti, emptyList(), kanit(58), korOktav = false)
         assertEquals(bolunmus, k.duzelt(bolunmus))
         assertEquals(0, k.korBakilan)
     }
@@ -90,10 +91,10 @@ class OktavKarariTest {
     }
 
     @Test fun tekOktavdaOlcumdeYalnizKareSiniriSifirsaSorulur() {
-        // Ölçer bütün kareleri alt harmonikte (46) ölçmüş; bölünme yok. Varsayılan (en az 2 kare) Basic Pitch'e sormaz,
-        // korEnAzKare = 0 sorar ve gerçek oktava taşır.
+        // Ölçer bütün kareleri alt harmonikte (46) ölçmüş; bölünme yok. Kare eşiği 2 (KOR_EN_AZ_KARE) Basic Pitch'e sormaz,
+        // korEnAzKare = 0 (K-069'dan beri ürün varsayılanı) sorar ve gerçek oktava taşır.
         val tek = (0 until 100).map { i -> PitchSample(1.0 + i * 0.01, 46.3) }
-        val varsayilan = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true)
+        val varsayilan = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true, korEnAzKare = OktavKarari.KOR_EN_AZ_KARE)
         assertEquals(tek, varsayilan.korDuzelt(tek))
         assertEquals(0, varsayilan.korBakilan)
         val her = OktavKarari(basParti, emptyList(), kanit(58), korOktav = true, korEnAzKare = 0)
@@ -102,6 +103,16 @@ class OktavKarariTest {
         val zayif = OktavKarari(basParti, emptyList(), { t0, t1 -> kanit(58)(t0, t1).let { kk -> OktavKarari.NotaKaniti(kk.zaman, Array(kk.olasilik.size) { FloatArray(88) { 0.05f } }) } },
             korOktav = true, korEnAzKare = 0)
         assertEquals(tek, zayif.korDuzelt(tek))
+    }
+
+    @Test fun urunVarsayilaniKorOktavKareSifir() {
+        // K-069: kurucunun varsayılanı #65'te ölçülen yapılandırma (kör adım açık, kare eşiği 0)
+        val k = OktavKarari(basParti, emptyList(), kanit(58))
+        assertTrue(k.korOktav)
+        assertEquals(0, k.korEnAzKare)
+        val tek = (0 until 100).map { i -> PitchSample(1.0 + i * 0.01, 46.3) }
+        assertEquals(OktavKarari(basParti, emptyList(), kanit(58), korOktav = true, korEnAzKare = 0).duzelt(tek), k.duzelt(tek))
+        assertEquals(1, k.korDuzeltilen)
     }
 
     @Test fun zamanliSesYavasCalmadaEserZamaniniIzler() {

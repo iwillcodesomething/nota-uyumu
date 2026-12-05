@@ -136,6 +136,7 @@ object SoyleSonrasiOlcum {
 
     /**
      * Oktav adımı: [OktavKarari] ([kanit] yoksa ölçümler olduğu gibi). [obur]: hedef partinin dışındaki ses partileri.
+     * Kör oktav adımı ürün ayarıyla ([OktavKarari.URUN_KOR_OKTAV], [OktavKarari.URUN_KOR_EN_AZ_KARE]; K-069, #65).
      * X5 aile 5 ([X5Yontem.t]; [ses] verilirse): oktav kararından sonra hızlı notada perde sınıfı spektral kestirimden
      * ([X5SinifOktav]); [ez] örnek sırası → eser zamanı (ölçümle aynı eşleme).
      */

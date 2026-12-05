@@ -1,5 +1,6 @@
 package com.notauyumu.core.kulliyat
 
+import com.notauyumu.core.A2Olcum
 import com.notauyumu.core.Note
 import com.notauyumu.core.OktavKarari
 import com.notauyumu.core.PitchSample
@@ -144,6 +145,7 @@ class KulliyatPuanTest {
         var i = 0
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
         val kl = OktavKanitlayici(bpModel, zs)
-        return OktavKarari(line, obur, kl::kanit).duzelt(s)
+        // K-069: kör oktav ürün varsayılanı; A2_KOR_OKTAV=0 eski davranış
+        return OktavKarari(line, obur, kl::kanit, korOktav = A2Olcum.AYAR.korOktav, korEnAzKare = A2Olcum.AYAR.korEnAzKare).duzelt(s)
     }
 }

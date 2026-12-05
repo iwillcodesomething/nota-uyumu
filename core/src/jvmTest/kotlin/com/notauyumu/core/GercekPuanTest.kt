@@ -43,9 +43,12 @@ class GercekPuanTest {
             X5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
             (if (X5.konturDogru != Scorer.KONTUR_DOGRU_CENT || X5.konturHata != Scorer.KONTUR_HATA_CENT) "-k${X5.konturDogru.toInt()}_${X5.konturHata.toInt()}" else ""))
 
-        /** Görev 7 A2 tur 2: oktav kararında kör adım ([OktavKarari.korOktav]); kapalıyken önbellek anahtarı ve sonuç aynı. */
-        val A2_KOR_OKTAV = System.getenv("A2_KOR_OKTAV") == "1"
-        val A2_KOR_KARE = System.getenv("A2_KOR_KARE")?.toIntOrNull() ?: OktavKarari.KOR_EN_AZ_KARE
+        /**
+         * Görev 7 A2 tur 2: oktav kararında kör adım ([OktavKarari.korOktav]). K-069'dan beri ürün varsayılanı açık (KARE=0,
+         * #65 ile aynı önbellek anahtarı); `A2_KOR_OKTAV=0` eski davranış (#46 anahtarı ve sonucu). Ayar [A2Olcum].
+         */
+        val A2_KOR_OKTAV = A2Olcum.AYAR.korOktav
+        val A2_KOR_KARE = A2Olcum.AYAR.korEnAzKare
 
         /** K-065: bas aralığı çapraz doğrulaması (BAS_CAPRAZ=<cent>; boş: kapalı). */
         val BAS_CAPRAZ = System.getenv("BAS_CAPRAZ")?.toDoubleOrNull()
@@ -97,10 +100,8 @@ class GercekPuanTest {
                 val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ)
                     else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6, basCapraz = BAS_CAPRAZ).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
-                if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> OktavKarari(line, oburNotalar, kl::kanit,
-                    esik = System.getenv("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3, sinirDenetimi = System.getenv("SINIR") != "0",
-                    // Görev 7 A2 tur 2: kör oktav kararı (A2_KOR_OKTAV=1; A2_KOR_KARE=0 her notada Basic Pitch'e sorar)
-                    korOktav = A2_KOR_OKTAV, korEnAzKare = A2_KOR_KARE,
+                // OKTAV_ESIK, SINIR ve kör oktav (K-069: ürün varsayılanı; A2_KOR_OKTAV=0 eski) A2Olcum.gercekPuanOktavKarari'nda
+                if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> A2Olcum.gercekPuanOktavKarari(line, oburNotalar, kl::kanit,
                     sinirTani = if (System.getenv("OKTAV_TANI") == "1" && x === ses) { n, sp, h, k -> println("SINIRTANI t=%.2f ${Pitch.name(n.midi)} sapma=%+.0f hedef=%.2f komşu=%.2f".format(n.startSec, sp, h, k)) } else null,
                     tani = if (System.getenv("OKTAV_TANI") == "1") { n, o, h, k -> println("OKTAVTANI t=%.2f ${Pitch.name(n.midi)} o=$o hedef=%.2f oktav=%.2f".format(n.startSec, h, k)) } else null).let { ok ->
                     ok.duzelt(s).also { oktavSay[0] += ok.supheli; oktavSay[1] += ok.bakilan; oktavSay[2] += ok.duzeltilen; oktavSay[3] += ok.korBakilan; oktavSay[4] += ok.korDuzeltilen; bpSure += kl.sureNs }
