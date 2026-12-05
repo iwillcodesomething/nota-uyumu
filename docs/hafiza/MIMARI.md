@@ -266,6 +266,15 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
   Worker'ı). Perde izi iki platformda da çekirdeğin saf Kotlin SwiftF0'ı + X4 A (`Cikarim.sesten`); model APK/paket içinde,
   ağ yok. Sahte `OrnekKontrol` yalnız test/önizleme (`KontrolMotorlari.sahte`; Robolectric akış testleri sabit sesle).
   Parti uygulamalardan hat kimliğiyle (`VoiceLine.id`) gelir; `yaziliNotalar` ad → parti adı → kimlik sırasıyla arar.
+- **Referans üstüne kayıt (K-076 aşama 1, 05.12.2026):** `kontrol/ReferansHizalama.kt` (saf Kotlin, 8 kHz): 16 bantlı enerji
+  eğrileriyle kaba yer (6 sn pencere, DAG zinciri; parçalı: duraklatma/geri sarma/atlama) → GCC-PHAT ince (1,5 sn, Lanczos
+  ile saat oranına yeniden örnekleme, 3 tur, Theil–Sen saat oranı) → parça sınırı (bin başına aktarım kestirimli sızıntı
+  kazancı, yarı yol eşiği) → GCC parçası olmayan ≥ 4 sn aralıkta kroma yedeği. `tara()`: ilk 60 sn hızlı denetim (öneri).
+  `kontrol/ReferansNotaEslemesi.kt`: referans zamanı → nota zamanı (eserin kendi kaydı özdeş, başka dosya kroma alt dizi DTW).
+  Motor: `KontrolGirdisi.calinanReferans` doluysa ve kayıt referansı içeriyorsa yer ve büküm bu yoldan (`Ayar.referansHizalama`);
+  değilse eski yol bit bit aynı. Girdi: Android `KontrolDurumu` `Asama.CALINAN` + `KontrolScreen.CalinanSecimi`
+  ("Kaydı alırken hangi kaydı çaldın?"), `KontrolTuru` çözümü/önerisi (`calinan.json`); web `#kontrol-calinan`,
+  `kontrol-cagri.ts`, çekirdek `kontrolEtReferansla` / `calinanDuyuluyor`.
   Uçtan uca: commonTest `KontrolUctanUcaTest` (sentetik söylenmiş ses → ürün motoru), app `KontrolAkisTest.urunMotoru*`,
   web `kontrol.spec.ts` (sentetik WAV, `soylenmisKayit`).
 - Varsayımlar: `KontrolNotasi.olcu` çalınma ölçüsü (tekrarlı formda açılmış); `GenelTon.kaymaCent` kayıt başında (t = 0);

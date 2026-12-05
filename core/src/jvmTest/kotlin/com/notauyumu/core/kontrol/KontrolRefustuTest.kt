@@ -16,7 +16,7 @@ import kotlin.math.floor
  * K-076 "referans üstüne kayıt" ölçümü (ön-kayıt docs/olcumler/v5-refustu-onkayit.md §2, M-RU.1–M-RU.6).
  * Külliyat: `scripts/kontrol_refustu_kulliyat.py` → testdata-ozel/kontrol-refustu/<küme>/<örnek>/{kayit.<m4a|ogg|wav>,
  * referans.<wav|ogg>, dogruluk.json}. Kayıt ve çalınan referans okunur (wav doğrudan; m4a/ogg JVM testinde ffmpeg ile —
- * ürün yolu değil), çalınan referans [KontrolGirdisi.calinanReferans]'a verilir (motor henüz kullanmaz).
+ * ürün yolu değil), çalınan referans [KontrolGirdisi.calinanReferans]'a verilir (doluyken motor yeri referans hizalamasından bulur, K-076 aşama 1).
  *
  * Yalnız KONTROL_REFUSTU=1 ile koşar (ağır; ölçüm kuyruğundan). Ortam:
  *   KONTROL_REFUSTU_KUME   dev | test | duman (varsayılan dev; test yarısı yalnız kilometre taşında bir kez)

@@ -87,8 +87,9 @@ data class KontrolSonucu(
 /**
  * Analiz girdisi. Ses tek kanal, örnekler [-1, 1]. [referansSes] = "neye göre kontrol" (yalnız [KaynakTuru.REFERANS]).
  * [calinanReferans] (K-076) = kayıt alınırken hoparlörden/kulaklıktan ÇALINAN dosyanın kendisi ("Kaydı alırken hangi kaydı
- * çaldın?"); kaynak NOTA iken de dolu olabilir, "hiçbir şey" ise null. Motor bu alanı henüz kullanmaz (hizalama/sızıntı
- * çıkarma ayrı aşama).
+ * çaldın?"); kaynak NOTA iken de dolu olabilir, "hiçbir şey" ise null. Doluyken motor yeri kayıt ↔ referans hizalamasından
+ * bulur ([ReferansHizalama]); kayıt referansı içermiyorsa eski yol. [calinanReferansNotaZamaninda]: çalınan dosya eserin
+ * kitaplıktaki kendi kaydı (nota o kaydın zamanında); değilse referans notaya kroma DTW ile eşlenir ([ReferansNotaEslemesi]).
  */
 class KontrolGirdisi(
     val ses: FloatArray,
@@ -103,6 +104,7 @@ class KontrolGirdisi(
     val baslangicOlcusu: Int? = null,
     val calinanReferans: FloatArray? = null,
     val calinanReferansOrnekleme: Int = 0,
+    val calinanReferansNotaZamaninda: Boolean = false,
 )
 
 /** Çekirdek giriş noktası. Uygulama E4 ağır işinin içinden çağırır; ilerleme adımı Türkçe kısa metin, oran 0..1. */
