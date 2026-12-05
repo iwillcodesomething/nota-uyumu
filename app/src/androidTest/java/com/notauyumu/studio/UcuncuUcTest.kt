@@ -374,14 +374,32 @@ class UcuncuUcTest {
         val parti = ana { vm.piece!!.score.voices.last() }
         ana { vm.selectLine(parti.id); vm.selectRange(1..4); vm.updatePrefs(vm.prefs.copy(tempoPercent = 100, latencyMs = 0)) }
         var faz = 0.0
+        // Sentetik insan sesi (web sahte mikrofonuyla aynı kaynak-süzgeç modeli, web/tests/yardimci.ts `unlu`): 20 harmonik,
+        // genlik 1/k × ünlü biçimleyicileri (≈500, 1100, 2500 Hz). Söyle sonrası kapı (EK3 X2, K-047) yalın sinüsü insan
+        // sesi saymaz ve kapatır; bu test kapının değil uçtan uca akışın sınamasıdır, girdi gerçek söyleyişe benzemeli.
+        val unlu = HashMap<Int, Pair<DoubleArray, Double>>()
+        fun unluAgirlik(midi: Int) = unlu.getOrPut(midi) {
+            val f = com.notauyumu.core.Pitch.midiToFreq(midi.toDouble())
+            fun tepe(x: Double, m: Double, s: Double) = Math.exp(-(x - m) * (x - m) / (2 * s * s))
+            val a = DoubleArray(20) { i -> val h = i + 1; val fh = f * h
+                if (fh >= 20_000) 0.0 else (tepe(fh, 500.0, 200.0) + 0.7 * tepe(fh, 1100.0, 250.0) + 0.3 * tepe(fh, 2500.0, 400.0) + 0.05) / h }
+            // Tepe değere göre düzgele (PeriodicWave gibi)
+            val tepeDeger = (0 until 1024).maxOf { j -> val p = 2 * Math.PI * j / 1024; Math.abs(a.indices.sumOf { i -> a[i] * Math.sin((i + 1) * p) }) }
+            a to tepeDeger
+        }
         ana {
             vm.testMikrofonu = com.notauyumu.studio.audio.MikrofonKaynagi { buf, off, n, t ->
                 for (k in 0 until n) {
                     val te = t + k / 44100.0
                     val nota = parti.notes.firstOrNull { te >= it.startSec + 0.02 && te < it.endSec - 0.03 }
                     val v = if (nota == null) 0.0 else {
-                        faz += 2 * Math.PI * com.notauyumu.core.Pitch.midiToFreq(nota.midi.toDouble()) / 44100
-                        0.25 * (Math.sin(faz) + 0.5 * Math.sin(2 * faz))
+                        // Şarkı vibratosu ±25 cent, 5,5 Hz (web sahte mikrofonuyla aynı); ortalama perde değişmez
+                        val vib = Math.pow(2.0, 25.0 / 1200 * Math.sin(2 * Math.PI * 5.5 * te))
+                        faz += 2 * Math.PI * com.notauyumu.core.Pitch.midiToFreq(nota.midi.toDouble()) * vib / 44100
+                        val (a, tepeDeger) = unluAgirlik(nota.midi)
+                        var x = 0.0
+                        for (i in a.indices) if (a[i] != 0.0) x += a[i] * Math.sin((i + 1) * faz)
+                        0.3 * x / tepeDeger
                     }
                     buf[off + k] = (v * 32767).toInt().toShort()
                 }
