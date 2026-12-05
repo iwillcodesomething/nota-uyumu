@@ -591,3 +591,14 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   test`) bir kez koşulur; A2 satırı ancak dev ve test birlikte tutarsa ✓. Tutmazsa ürün varsayılanı geri alınır
   (`URUN_KOR_OKTAV = false`) ve YASAKLI-YONTEMLER'e yazılır.
 - Maliyet: kör adım her notada Basic Pitch'e sorar (JVM'de 3 notada 62 → 144 ms); telefonda analiz süresi ölçülmeli.
+
+## K-070 — Ekrem kararları: form doğrusu, Kontrol ritim, bas aralığı, limit düzeni (05.12.2026)
+
+1. FormDuzeltmeTest şartı değişmez, dosya yüklenmez: `testdata-ozel/dogru/form/` eldeki üç PDF'ten (vektör PDF + gözle
+   denetim) yeniden üretilir, kaynağı VERI-ENVANTERI'ne yazılır, tam ölçüm yeniden koşulur.
+2. Kontrol ritim ölçütü (100 ms) değişmez. Doğal zamanlama sapması Ekrem'in gerçek kayıtlarından ölçülür, külliyat buna
+   göre (gerçekçi, kötümser değil) yeniden üretilir; gerçekte de 100 ms ayırt edilemiyorsa kanıtıyla raporlanır.
+3. X5 ENGEL (K-068) kabul. Gerçek kayıtta hızlı notada sorun bas aralığında (genel haksız %4,9, Bas %10,4): bas aralığına
+   üç yöntem — alt harmonik/temel doğrulaması, yalnız bas aralığında uzun pencere, K-069 kör oktav yolunun bas perde
+   sınıfına genişletilmesi. Ön-kayıt; A1 ve X5 Bas önce/sonra. v4.N'nin önündeki tek açık iş.
+4. Haftalık limit: mekanik işler Sonnet alt ajanlarda; tekrarlanan ölçümler önbellekten; bağlama uzun çıktı dökülmez.
