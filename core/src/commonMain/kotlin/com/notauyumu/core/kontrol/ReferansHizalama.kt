@@ -129,12 +129,22 @@ object ReferansHizalama {
         var kesisim = modeller.map { it.first }
         var noktalar: List<List<Nokta>> = emptyList()
         val aramalar = doubleArrayOf(0.08, 0.012, 0.004)
+        // ilk tur iki saat oranıyla denenir: kaba eğimden (20 ms çözünürlüklü, gürültülü olabilir) ve 1,0 (cihazların
+        // kayması çoğunlukla < %0,1); daha çok ince nokta veren seçilir
+        fun ilkTur(h0: Double, kabaModel: Boolean): List<List<Nokta>> = zincirler.mapIndexed { k, z ->
+            val t0 = z.first().first.merkez - ayar.kabaPencereSn / 2; val t1 = z.last().first.merkez + ayar.kabaPencereSn / 2
+            val dOrt = ortanca(z.map { it.second.d })
+            val map: (Double) -> Double = if (kabaModel) { t -> t + modeller[k].first + modeller[k].second * t } else { t -> t + dOrt }
+            ince.noktalar(t0, t1, map, h0, aramalar[0])
+        }
+        val ilk = ilkTur(hiz, true).let { a ->
+            if (hiz == 1.0) a else ilkTur(1.0, false).let { b -> if (b.sumOf { it.size } > a.sumOf { it.size }) { hiz = 1.0; b } else a }
+        }
         for ((tur, ara) in aramalar.withIndex()) {
             val h0 = hiz; val k0 = kesisim
-            noktalar = zincirler.mapIndexed { k, z ->
+            noktalar = if (tur == 0) ilk else zincirler.mapIndexed { k, z ->
                 val t0 = z.first().first.merkez - ayar.kabaPencereSn / 2; val t1 = z.last().first.merkez + ayar.kabaPencereSn / 2
-                val map: (Double) -> Double = if (tur == 0) { t -> t + modeller[k].first + modeller[k].second * t } else { t -> k0[k] + h0 * t }
-                ince.noktalar(t0, t1, map, h0, ara)
+                ince.noktalar(t0, t1, { t -> k0[k] + h0 * t }, h0, ara)
             }
             // saat oranı: parça içi çiftler (Δt ≥ 1 sn), Theil–Sen
             val egimler = ArrayList<Double>()
