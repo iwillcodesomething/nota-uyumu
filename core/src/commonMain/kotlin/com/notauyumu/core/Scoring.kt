@@ -51,6 +51,11 @@ data class ScoringSettings(
     /** Akort kayması yalnız hedefe bu kadar (cent) yakın ölçümlerden hesaplanır (Karar #3: tolerans içi; eskiden 60). */
     val akortKabulCent: Double = 25.0,
     /**
+     * Görev 7 A1 (deney, varsayılan kapalı = 0): akort kayması hedefe bakmadan şarkıcının kendi akort ızgarasından
+     * ([AkortIzgarasi], ±bu kadar saniyelik pencere; en çok [maxTuningCents]). 0: Karar #3 kestirimi (yukarıda).
+     */
+    val akortIzgaraSn: Double = 0.0,
+    /**
      * Rubato toleransı (sn): şarkıcı notaya biraz geç girer ya da bir sonrakine biraz erken geçerse, notanın
      * başındaki bu süre içinde bir önceki notanın, sonundaki bu süre içinde bir sonraki notanın perdesinde
      * kalan ölçümler hata sayılmaz (değerlendirme dışı).
@@ -372,7 +377,9 @@ object Scorer {
         var kapiWeight = 0.0
 
         // Akort kayması: her ölçüm için çevresindeki ±6 sn'deki hedefe göre medyan sapma
-        val offsetAt: (Double) -> Double = if (!s.adaptTuning) { _ -> 0.0 } else {
+        val offsetAt: (Double) -> Double = if (!s.adaptTuning) { _ -> 0.0 } else if (s.akortIzgaraSn > 0) {
+            AkortIzgarasi.ofset(samples, s.akortIzgaraSn, s.maxTuningCents)
+        } else {
             val devs = ArrayList<Pair<Double, Double>>()
             for (p in samples) {
                 val m = p.midi ?: continue

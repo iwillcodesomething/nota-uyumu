@@ -133,7 +133,7 @@ object KulliyatVeri {
             (System.getenv("X2_ETIKET")?.takeIf { it.matches(Regex("[A-Za-z0-9_.]+")) }?.let { "-$it" } ?: "") +
             (if (x5 == com.notauyumu.core.X5Yontem()) "" else "-x5" + x5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
                 (if (x5.konturDogru != com.notauyumu.core.Scorer.KONTUR_DOGRU_CENT || x5.konturHata != com.notauyumu.core.Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else "")) +
-            (basCapraz()?.let { "-bc${it.toInt()}" } ?: "")
+            (basCapraz()?.let { "-bc${it.toInt()}" } ?: "") + (a1Izgara()?.let { "-izgara$it" } ?: "")
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
             ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) +
             ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi")) +
@@ -143,8 +143,11 @@ object KulliyatVeri {
     /** X5.2: yöntem bayrakları (X5_YONTEM=a,b,c,d,e; X5_KONTUR=dogru,hata); sonuç adı "-x5<harfler>" eki alır. */
     val x5: com.notauyumu.core.X5Yontem by lazy { com.notauyumu.core.X5Yontem.ayristir(System.getenv("X5_YONTEM"), System.getenv("X5_KONTUR")) }
 
-    /** Puanlama ayarı: varsayılan + X5.2 bayrakları (bayraksız [com.notauyumu.core.ScoringSettings] ile aynı). */
-    fun puanAyari(): com.notauyumu.core.ScoringSettings = com.notauyumu.core.ScoringSettings(x5 = x5)
+    /** Puanlama ayarı: varsayılan + X5.2 bayrakları + A1 akort ızgarası (A1_IZGARA=<sn>); bayraksız [com.notauyumu.core.ScoringSettings] ile aynı. */
+    fun puanAyari(): com.notauyumu.core.ScoringSettings = com.notauyumu.core.ScoringSettings(x5 = x5, akortIzgaraSn = a1Izgara() ?: 0.0)
+
+    /** Görev 7 A1 (ön-kayıt a1-bas-onkayit.md): akort ızgarası penceresi (sn); null: kapalı. */
+    fun a1Izgara(): Double? = System.getenv("A1_IZGARA")?.toDoubleOrNull()
 
     /**
      * Külliyat ölçeri (KulliyatPuanTest, KulliyatX2Test): [perdeKaynagi] ve [kapi] ile [com.notauyumu.core.HedefliOlcer]; X5.2 (a)
