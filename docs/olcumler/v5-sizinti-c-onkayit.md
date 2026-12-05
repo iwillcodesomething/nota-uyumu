@@ -41,7 +41,7 @@ kapısı (eşlik puanı ≥ 0,08) yerine K-076 kuralı: kalıntı nedeniyle gri 
 |---|---|
 | Girdi | ham kayıt; (a) çıktısı; (b) çıktısı (hazır oldukça; yoksa yalnız ham) |
 | Oran eşiği `oranEsikDb` | 3, **5**, 7, 9 dB (tek koşuda hepsi; temizleme ortak) |
-| ρ niceliği `quantil` | **0,25**, 0,4 |
+| ρ niceliği `quantil` | **0,25**, 0,3, 0,4 |
 | Kalıntı çarpanı `β` | **1**, 2 |
 | Aktarım gecikmesi `gecikmeSonra` | **12**, 20 kare |
 
@@ -75,3 +75,24 @@ puanlanan 0, yanlış notalar yakalanır (`KalintiMotorTest`).
 Duman (yalnız yol doğrulaması, seçim değil): `KONTROL_REFUSTU=1 KONTROL_REFUSTU_KUME=duman KONTROL_REFUSTU_KALINTI=1`.
 Dev (kuyruktan; ızgaranın her (q, β, gecikme) noktası bir iş, eşikler aynı işte):
 `python3 scripts/olcum_kuyrugu.py ekle ...` (komut DEVIR/rapor'da).
+
+## 6. Sonuçlar (05.12.2026; birim test + duman, seçim DEĞİL)
+
+Birim testler (sentetik, 16 kHz, nicelik 0,25, eşik 5 dB):
+- Korist susarken (referansta kendi partisi var / yok): eşik üstü nota 0/16 ve 0/16 (en büyük oran −4,7 / −60 dB). ✓
+- Aynı parti referanstayken yanlış söylenen notaların hepsi eşik üstü (+13…+25 dB); susan koristin bütün notaları eşik altı. ✓
+- **Ayırt edicilik ölçütü TUTMADI:** 0 dB düzeyde AUC 0,90 (hedef ≥ 0,98); doğru notaların 8–11/16'sı eşik üstü (hedef
+  ≥ %75). Hocanın kalıntısıyla aynı perdedeki doğru notaların bir kısmı gri kalıyor (ρ kestirimi korist söylerken şişiyor:
+  susarken ~−25 dB, söylerken ~−9 dB). M-RU.2 yönü güvenli, M-RU.5 (gri) riski. Nicelik 0,3'te motor testinde 0 dB'de
+  notaların tamamı gri (16/16) → 0,25 bırakıldı. Test (`ayniPartiReferanstayken_dogruVeYanlisKoristKalintidanAyrilir`)
+  gevşetilmedi, KIRMIZI.
+- SDR (0 dB): +6,7 / +7,4 / +13,3 dB (aynı parti doğru / aynı parti yanlış / parti yok). 3 dk 22,05 kHz: +18,6 dB. ✓
+- Motor (bayrak açık): susan koristte puanlanan 0 (yer bulunamadı), aynı parti + yanlış korist (0 dB): gri 0/16, 4 hatanın 4'ü
+  yakalandı, haksız 0; bayraksız eski yol aynı kayıtta "güvenilir değil", hata 0. Bayrak kapalıyken sonuç bit bit aynı. ✓
+- Hız (M-RU.8 girdisi): 183 sn kayıt, temizleme 6,05 sn (JVM, tek iş parçacığı).
+
+Duman (`duman`, 10 örnek, hiza bilinen, nicelik 0,25, β 1, gecikme 12; yalnız yol doğrulaması): ANA (6 kayıt) eşik 3 / 5 / 7 dB:
+yer %100 / %100 / %100 (bayraksız %50); yakalama %62,5 (değ. yok %37,5) / %62,5 / %12,5 (bayraksız %0, değ. yok %100);
+haksız %0 (değ. yok %29 / %38 / %60); gri %29,8 / %37,5 / %62,5 (bayraksız %100); güvenilmez %16,7 / %33,3 / %50 (bayraksız
+%100). Susar 2 kayıt: puanlanan 0, yeşil 0 (ikisi de yer bulunamadı). Kulaklık ve eşliksiz gerilemedi (eşik 3: aynı). Duman n
+küçük; seçim dev ızgarasında.

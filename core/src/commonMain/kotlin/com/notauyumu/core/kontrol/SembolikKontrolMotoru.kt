@@ -114,6 +114,13 @@ class SembolikKontrolMotoru(
          * yakalama %1,8 / c = 3,0 ile %15,8): varsayılan KAPALI; açmak Ekrem kararı.
          */
         val bolumRitim: BolumRitim.Ayar? = null,
+        // ---- K-076 3(c) (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md)
+        /**
+         * Nota bilgili kalıntı temizleme ([KalintiTemizleyici]); null KAPALI (varsayılan; davranış bit bit aynı). Açıkken ve
+         * girdide çalınan referans + hiza varsa: çıkarım temizlenmiş sesten; kalıntı oranı eşik altındaki nota gri (ESLIK);
+         * kayıt düzeyi eşlik kapısı yerine kalıntı gri oranı > [KalintiTemizleyici.Ayar.kayitGriEsik].
+         */
+        val kalinti: KalintiTemizleyici.Ayar? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -127,6 +134,15 @@ class SembolikKontrolMotoru(
     override fun kontrolEt(girdi: KontrolGirdisi, ilerleme: (adim: String, oran: Double) -> Unit): KontrolSonucu {
         ilerleme("notalar", 0.05)
         // çıkarım uzun adımdır (SwiftF0 + bölütleme + eşlik): 0,05 → 0,4 arası ara ilerleme; Android'de iptal de buradan işler
+        val ka = ayar.kalinti; val ref = girdi.calinanReferans; val hiza = girdi.calinanHiza
+        if (ka != null && ref != null && hiza != null && girdi.calinanReferansOrnekleme > 0) {
+            // K-076 3(c): temizleme 0,05 → 0,2; çıkarım temizlenmiş sesten 0,2 → 0,4
+            val t = KalintiTemizleyici.temizle(girdi.ses, girdi.ornekleme, ref, girdi.calinanReferansOrnekleme, hiza, girdi.eser, girdi.parti, ka) { o ->
+                ilerleme("notalar", 0.05 + 0.15 * o.coerceIn(0.0, 1.0))
+            }
+            val c = cikarici(t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
+            return degerlendir(girdi, c, ilerleme, kalinti = t)
+        }
         val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
         return degerlendir(girdi, c, ilerleme)
     }
@@ -136,9 +152,12 @@ class SembolikKontrolMotoru(
         girdi: KontrolGirdisi, c: Cikarim, ilerleme: (adim: String, oran: Double) -> Unit = { _, _ -> },
         /** Tanı (ölçüm/test): bölge eşleşme oranı "q", sahipsiz kayıt bölütü oranı "u". */
         tani: MutableMap<String, Double>? = null,
+        /** K-076 3(c): [c] bu temizlenmiş sesten çıkarıldıysa sonucu (nota başına kalıntı oranı); null → eski yol, bit bit aynı. */
+        kalinti: KalintiTemizleyici.Sonuc? = null,
     ): KontrolSonucu {
         // K-051: eşlik kaydın özelliği; yer bulunamasa da işaretlenir (tur 3, varsayım: kullanıcı başlangıç ölçüsünü seçse de uyarı gelir)
-        val eslikVar = !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik
+        // K-076 3(c): kalıntı temizlendiyse kayıt düzeyi karar eşlik puanından değil, kalıntı gri oranından (aşağıda)
+        var eslikVar = kalinti == null && !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik
         tani?.put("eslikPuani", c.eslikPuani)
         val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar) }
         val L = if (girdi.ornekleme > 0) girdi.ses.size.toDouble() / girdi.ornekleme else c.kareSn.lastOrNull() ?: 0.0
@@ -272,9 +291,16 @@ class SembolikKontrolMotoru(
                 }
             }
         }
+        // K-076 3(c): ölçülen perdede kalıntı baskınsa (ölçülen ses koristin değil sızıntının olabilir) gri, asla yeşil
+        if (kalinti != null) for (o in olcumler) {
+            if (o.eksik || o.midi.isNaN() || o.griNeden != null || o.bas == null || o.son == null) continue
+            if (kalinti.kalintiBaskin(o.bas, o.son, o.midi)) o.griNeden = GriNeden.ESLIK
+        }
         // eksik notada komşuların en az biri sesli olmalı (bölüm hiç söylenmediyse hata değil, gri)
         for (j in W.indices) if (olcumler[j].eksik) {
-            val komsuSesli = listOf(j - 1, j + 1).any { k -> k in W.indices && !olcumler[k].eksik && !olcumler[k].midi.isNaN() }
+            val komsuSesli = listOf(j - 1, j + 1).any { k ->
+                k in W.indices && !olcumler[k].eksik && !olcumler[k].midi.isNaN() && (kalinti == null || olcumler[k].griNeden != GriNeden.ESLIK)
+            }
             if (!komsuSesli) { olcumler[j].eksik = false; olcumler[j].griNeden = GriNeden.SESSIZ }
         }
 
@@ -395,6 +421,7 @@ class SembolikKontrolMotoru(
         val bolgeSon = notalar.lastOrNull()?.kayitSonSn ?: L
         for ((ri, r) in R.withIndex()) {
             if (ri in kullanilanR || r.midi.isNaN() || r.sure < ayar.fazlaEnAzSn || r.bas < bolgeBas || r.son > bolgeSon + 0.2) continue
+            if (kalinti != null && kalinti.kalintiBaskin(r.bas, r.son, r.midi)) continue
             // içinde bulunduğu ya da önceki yazılı nota ve sonraki nota
             val onceki = W.indices.lastOrNull { (notalar[it].kayitBasSn ?: Double.MAX_VALUE) <= r.bas } ?: continue
             val komsular = listOfNotNull(onceki, (onceki + 1).takeIf { it < W.size })
@@ -410,6 +437,11 @@ class SembolikKontrolMotoru(
             tani["u"] = if (bolgeR.isEmpty()) 0.0 else bolgeR.count { it !in kullanilanR && R[it].sure >= ayar.fazlaEnAzSn }.toDouble() / bolgeR.size
         }
 
+        if (kalinti != null) {
+            val kGri = notalar.count { it.griNeden == GriNeden.ESLIK }
+            tani?.put("kalinti_gri", if (notalar.isEmpty()) 0.0 else kGri.toDouble() / notalar.size)
+            eslikVar = notalar.isNotEmpty() && kGri > kalinti.ayar.kayitGriEsik * notalar.size
+        }
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
         if (eslikVar) {
             for (k in notalar.indices) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)

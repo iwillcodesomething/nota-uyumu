@@ -1,0 +1,340 @@
+package com.notauyumu.core.kontrol
+
+import com.notauyumu.core.Score
+import com.notauyumu.core.dsp.Fft
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * K-076 madde 3(c): referans üstüne kayıtta KALAN sızıntının temizlenmesi ve nota başına "korist / kalıntı" oranı
+ * (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md, §1 revizyonu). Girdi ham kayıt ya da (a)/(b) ile ön temizlenmiş kayıt;
+ * ikisi aynı yoldan geçer.
+ *
+ * 1. Doğrusal kalan: STFT alt bantlarında çok gecikmeli (−[Ayar.gecikmeOnce]..[Ayar.gecikmeSonra] kare) karmaşık aktarım
+ *    işlevi, kaydın TAMAMI üzerinden en küçük kareler (çevrimdışı, iki geçiş serbest: K-076): `Ŷ(k,t) = Σ_τ A(k,τ)·P(k,t−τ)`,
+ *    P hizalanmış çalınan referans. Korist referansla ilintisiz (ayrı perde izi/faz) olduğu için kestirim koristin aynı
+ *    partiyi söylemesinden sapmaz. `E = X − Ŷ`.
+ * 2. Doğrusal olmayan kalıntı (hoparlör doyması, kodek, uzun yankı): kalıntı gücü ≈ ρ(k)·|Ŷ|². ρ, frekansta ± [Ayar.bantYariYs]
+ *    yarım sesteki "güçlü sızıntı" hücrelerinde (|Ŷ|² > [Ayar.gucluKat] × gürültü tabanı) |E|²/|Ŷ|² oranının
+ *    [Ayar.quantil] niceliği: korist hücrelerin yalnız bir kısmını kaplar (öbür partiler, piyano, vibrato farkı), düşük nicelik
+ *    onu dışarıda bırakır.
+ * 3. Çıkış: `E · sqrt(max(taban, 1 − β·ρ|Ŷ|²/|E|²))`, ISTFT. [Ayar.fmax] üstü kutulara dokunulmaz.
+ * 4. Nota başına oran: pencere [bas, son], ölçülen perdenin ilk [Ayar.oranHarmonik] harmoniğinin yarım ses kutuları:
+ *    korist = max(Σ|E|² − Σβρ|Ŷ|² − Σ gürültü, 0), kalıntı = Σβρ|Ŷ|²; oran (dB) < [Ayar.oranEsikDb] → kalıntı baskın, nota gri
+ *    (asla yeşil, K-076 §4). Referansta koristin kendi partisi varken susan koristin ölçülen perdesi hocanınkidir: orada
+ *    kalıntı büyük, korist ≈ 0; yanlış söyleyen koristin perdesi başka kutularda: oran yüksek.
+ *
+ * Saf Kotlin (commonMain), ağ yok (R-1). Bellek (3 dk, 22,05 kHz, 8 kHz üst): kayıt ve referans karmaşık STFT'si ~2 × 45 MB.
+ */
+object KalintiTemizleyici {
+
+    /** Kayıt saniyesi [kayitBas, kayitSon] ↔ referans saniyesi referansBas + (t − kayitBas)·hiz (saat kayması dahil). */
+    data class HizaParcasi(val kayitBas: Double, val kayitSon: Double, val referansBas: Double, val hiz: Double = 1.0)
+
+    /**
+     * Çalınan referansın kayda hizası ve notadaki yeri: eser (çalınma sırasına açılmış) saniyesi = referans saniyesi −
+     * [basBoslukSn]. Üründe `ReferansHizalama` doldurur; ölçümde ve sentetik testte bilinen hiza.
+     */
+    data class ReferansHizasi(val parcalar: List<HizaParcasi>, val basBoslukSn: Double = 0.0) {
+        /** Eser saniyesi → kayıttaki bütün çalınışları (geri sarmada birden çok). */
+        fun kayitSn(eserSn: Double): List<Double> {
+            val r = eserSn + basBoslukSn
+            return parcalar.mapNotNull { p ->
+                val t = p.kayitBas + (r - p.referansBas) / p.hiz
+                if (t >= p.kayitBas - 1e-6 && t <= p.kayitSon + 1e-6) t else null
+            }
+        }
+    }
+
+    data class Ayar(
+        /** Aktarım işlevi gecikmeleri (kare; 22,05 kHz'de kare 23 ms): negatif taraf kalan hizalama hatası için. */
+        val gecikmeOnce: Int = 2,
+        val gecikmeSonra: Int = 12,
+        /** En küçük karelerde sırt (Gram izinin payı). */
+        val sirt: Double = 1e-3,
+        /** Kalıntı oranı ρ: güçlü sızıntı hücrelerinde |E|²/|Ŷ|² niceliği. */
+        val quantil: Double = 0.25,
+        val gucluKat: Double = 30.0,
+        val bantYariYs: Double = 2.0,
+        /** Kalıntı fazla kestirim çarpanı ve çıkış kazancı tabanı. */
+        val beta: Double = 1.0,
+        val taban: Double = 0.1,
+        /** Nota gri eşiği: kalıntı oranı (dB) bunun altındaysa nota DEGERLENDIRILEMEDI (ESLIK). Dev'de seçilir. */
+        val oranEsikDb: Double = 5.0,
+        /** Kayıt düzeyi: kalıntı nedeniyle gri nota oranı bunu aşarsa "eşlik nedeniyle güvenilir değil" (K-076). */
+        val kayitGriEsik: Double = 0.10,
+        /** İşlenen üst frekans (Hz). */
+        val fmax: Double = 8000.0,
+        /** Oranın bakıldığı harmonik sayısı. */
+        val oranHarmonik: Int = 6,
+    )
+
+    /** Bir yazılı notanın bir çalınışı: kayıt penceresi ve yazılı perdedeki kalıntı oranı (dB). */
+    data class NotaOrani(val notaIndeksi: Int, val olcu: Int, val yaziliMidi: Int, val kayitBas: Double, val kayitSon: Double, val yaziliOranDb: Double)
+
+    class Sonuc internal constructor(
+        /** Temizlenmiş kayıt (girdiyle aynı uzunluk ve örnekleme). */
+        val ses: FloatArray,
+        val ayar: Ayar,
+        private val kareSn: Double,
+        private val nf: Int,
+        /** Kare × yarım ses kutusu: Σ|E|², Σρ|Ŷ|² (β'sız), Σ gürültü tabanı. */
+        private val e2: FloatArray,
+        private val k2: FloatArray,
+        private val g2: FloatArray,
+        /** Koristin yazılı notalarının kayıttaki çalınışları (hiza ile) ve kalıntı oranları. */
+        val notalar: List<NotaOrani>,
+    ) {
+        /**
+         * Kayıt penceresi [bas, son] içinde, [midi] perdesinin ilk [Ayar.oranHarmonik] harmoniğinde korist / kalıntı (dB).
+         * Kalıntı yoksa +60 (korist varsa) ya da 0; perde bilinmiyorsa 0.
+         */
+        fun oranDb(bas: Double, son: Double, midi: Double): Double {
+            if (midi.isNaN()) return 0.0
+            val f0 = max(0, (bas / kareSn).roundToInt()); val f1 = min(nf - 1, (son / kareSn).roundToInt())
+            if (f1 < f0) return 0.0
+            val kutular = (1..ayar.oranHarmonik).mapNotNull { h ->
+                ((midi + 12 * ln(h.toDouble()) / ln(2.0)).roundToInt() - ALT).takeIf { it in 0 until NB }
+            }.distinct()
+            var e = 0.0; var k = 0.0; var g = 0.0
+            for (f in f0..f1) for (b in kutular) { val i = f * NB + b; e += e2[i]; k += k2[i]; g += g2[i] }
+            k *= ayar.beta
+            val kor = max(e - k - g, 0.0)
+            if (k <= 1e-30) return if (kor > 0) 60.0 else 0.0
+            return (10 * log10((kor + 1e-6 * k) / k)).coerceIn(-60.0, 60.0)
+        }
+
+        fun kalintiBaskin(bas: Double, son: Double, midi: Double): Boolean = oranDb(bas, son, midi) < ayar.oranEsikDb
+
+        /** Aynı hücrelerde Σ|E|² (tanı/test: pencerede hangi perdenin baskın olduğu). */
+        fun enerji(bas: Double, son: Double, midi: Double): Double {
+            val f0 = max(0, (bas / kareSn).roundToInt()); val f1 = min(nf - 1, (son / kareSn).roundToInt())
+            var e = 0.0
+            for (h in 1..ayar.oranHarmonik) {
+                val b = (midi + 12 * ln(h.toDouble()) / ln(2.0)).roundToInt() - ALT
+                if (b in 0 until NB) for (f in f0..f1) e += e2[f * NB + b]
+            }
+            return e
+        }
+
+        /** Aynı temizleme, başka karar ayarı (yalnız [Ayar.oranEsikDb], [Ayar.kayitGriEsik], oranın β'sı; ölçüm ızgarası için). */
+        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar)
+    }
+
+    /** Oran kutuları: yarım ses, MIDI [ALT, ALT + NB). */
+    private const val ALT = 24
+    private const val NB = 96
+    /** ρ histogramı: log10 oranı 0,05 adımla [−8, 4). */
+    private const val H_ALT = -8.0
+    private const val H_ADIM = 0.05
+    private const val H_N = 240
+
+    /**
+     * [kayit] (ham ya da ön temizlenmiş) ve [referans] (çalınan dosya; [referansSr] farklıysa doğrusal yeniden örneklenir),
+     * [hiza] ile. [eser]/[parti]: koristin partisi (nota başına oran listesi).
+     */
+    fun temizle(
+        kayit: FloatArray, sr: Int, referans: FloatArray, referansSr: Int, hiza: ReferansHizasi,
+        eser: Score, parti: String, ayar: Ayar = Ayar(), ilerleme: ((Double) -> Unit)? = null,
+    ): Sonuc {
+        val n = Fft.kuvvet2(max(512, (sr * 0.09).roundToInt()))
+        val hop = n / 4
+        val df = sr.toDouble() / n
+        val kmax = min(n / 2 + 1, (ayar.fmax / df).toInt() + 1)
+        val N = kayit.size
+        val nf = N / hop + 1
+        val fft = Fft(n)
+        val pen = DoubleArray(n) { 0.5 - 0.5 * cos(2 * PI * it / n) }
+        val re = DoubleArray(n); val im = DoubleArray(n)
+        fun kareAl(x: FloatArray, f: Int) {
+            val o = f * hop - n / 2
+            for (i in 0 until n) { val j = o + i; re[i] = if (j in x.indices) x[j] * pen[i] else 0.0; im[i] = 0.0 }
+            fft.transform(re, im)
+        }
+        /** Kutu başına karmaşık dizi: [k][2t] gerçek, [k][2t+1] sanal. */
+        fun stft(x: FloatArray): Array<FloatArray> {
+            val s = Array(kmax) { FloatArray(2 * nf) }
+            for (f in 0 until nf) { kareAl(x, f); for (k in 0 until kmax) { s[k][2 * f] = re[k].toFloat(); s[k][2 * f + 1] = im[k].toFloat() } }
+            return s
+        }
+        // ---- çalınan sinyal kayıt zaman çizgisinde (hiza; parça dışı sessiz)
+        val calan = FloatArray(N)
+        for (p in hiza.parcalar) {
+            val i0 = max(0, (p.kayitBas * sr).roundToInt()); val i1 = min(N, (p.kayitSon * sr).roundToInt())
+            for (i in i0 until i1) {
+                val rs = (p.referansBas + (i.toDouble() / sr - p.kayitBas) * p.hiz) * referansSr
+                val j = floor(rs).toInt(); val a = rs - j
+                if (j < 0 || j + 1 >= referans.size) continue
+                calan[i] = ((1 - a) * referans[j] + a * referans[j + 1]).toFloat()
+            }
+        }
+        val X = stft(kayit)
+        val Pm = stft(calan)
+        ilerleme?.invoke(0.15)
+
+        // ---- 1. kutu başına çok gecikmeli karmaşık en küçük kareler; X ← E, y2 = |Ŷ|²
+        val tOnce = ayar.gecikmeOnce; val nt = tOnce + ayar.gecikmeSonra + 1
+        val y2 = Array(kmax) { FloatArray(nf) }
+        val gr = DoubleArray(nt * nt); val gi = DoubleArray(nt * nt); val br = DoubleArray(nt); val bi = DoubleArray(nt)
+        val ar = DoubleArray(nt); val ai = DoubleArray(nt)
+        for (k in 0 until kmax) {
+            val p = Pm[k]; val x = X[k]
+            gr.fill(0.0); gi.fill(0.0); br.fill(0.0); bi.fill(0.0)
+            // Gram: G[a][b] = Σ_t conj(P(t−τa))·P(t−τb); b[a] = Σ_t conj(P(t−τa))·X(t)
+            for (a in 0 until nt) {
+                val ta = a - tOnce
+                for (b in a until nt) {
+                    val tb = b - tOnce
+                    var sr0 = 0.0; var si0 = 0.0
+                    val lo = max(0, max(ta, tb)); val hi = min(nf, min(nf + ta, nf + tb))
+                    for (t in lo until hi) {
+                        val ia = 2 * (t - ta); val ib = 2 * (t - tb)
+                        val pr = p[ia].toDouble(); val pi = -p[ia + 1].toDouble(); val qr = p[ib].toDouble(); val qi = p[ib + 1].toDouble()
+                        sr0 += pr * qr - pi * qi; si0 += pr * qi + pi * qr
+                    }
+                    gr[a * nt + b] = sr0; gi[a * nt + b] = si0; gr[b * nt + a] = sr0; gi[b * nt + a] = -si0
+                }
+                var sr0 = 0.0; var si0 = 0.0
+                for (t in max(0, ta) until min(nf, nf + ta)) {
+                    val ia = 2 * (t - ta)
+                    val pr = p[ia].toDouble(); val pi = -p[ia + 1].toDouble(); val xr = x[2 * t].toDouble(); val xi = x[2 * t + 1].toDouble()
+                    sr0 += pr * xr - pi * xi; si0 += pr * xi + pi * xr
+                }
+                br[a] = sr0; bi[a] = si0
+            }
+            var iz = 0.0; for (a in 0 until nt) iz += gr[a * nt + a]
+            if (iz <= 1e-24) continue
+            val s = ayar.sirt * iz / nt
+            for (a in 0 until nt) gr[a * nt + a] += s
+            karmasikCoz(gr, gi, br, bi, nt, ar, ai)
+            val yk = y2[k]
+            for (t in 0 until nf) {
+                var yr = 0.0; var yi = 0.0
+                for (a in 0 until nt) {
+                    val u = t - (a - tOnce); if (u < 0 || u >= nf) continue
+                    val pr = p[2 * u].toDouble(); val pi = p[2 * u + 1].toDouble()
+                    yr += ar[a] * pr - ai[a] * pi; yi += ar[a] * pi + ai[a] * pr
+                }
+                x[2 * t] = (x[2 * t] - yr).toFloat(); x[2 * t + 1] = (x[2 * t + 1] - yi).toFloat()
+                yk[t] = (yr * yr + yi * yi).toFloat()
+            }
+            Pm[k] = FloatArray(0)
+            if (k % 64 == 0) ilerleme?.invoke(0.15 + 0.6 * k / kmax)
+        }
+
+        // ---- 2. gürültü tabanı ve ρ(k)
+        val e2 = Array(kmax) { k -> FloatArray(nf) { t -> val a = X[k][2 * t]; val b = X[k][2 * t + 1]; a * a + b * b } }
+        val gur = DoubleArray(kmax) { k -> nicelik(e2[k].copyOf(), 0.10) }
+        val hist = Array(kmax) { IntArray(H_N) }
+        for (k in 0 until kmax) {
+            val esik = ayar.gucluKat * max(gur[k], 1e-30)
+            for (t in 0 until nf) {
+                val y = y2[k][t].toDouble(); if (y <= esik) continue
+                val h = ((log10(max(e2[k][t].toDouble(), 1e-30) / y) - H_ALT) / H_ADIM).toInt().coerceIn(0, H_N - 1)
+                hist[k][h]++
+            }
+        }
+        val midiK = DoubleArray(kmax) { k -> if (k == 0) -100.0 else 69 + 12 * ln(k * df / 440.0) / ln(2.0) }
+        val rho = DoubleArray(kmax) { Double.NaN }
+        val top = IntArray(H_N)
+        for (k in 1 until kmax) {
+            top.fill(0)
+            var say = 0
+            for (j in 1 until kmax) if (abs(midiK[j] - midiK[k]) <= ayar.bantYariYs) { val h = hist[j]; for (i in 0 until H_N) { top[i] += h[i]; say += h[i] } }
+            if (say < 20) continue
+            val hedef = ayar.quantil * say
+            var c = 0; var i = 0
+            while (i < H_N - 1 && c + top[i] < hedef) { c += top[i]; i++ }
+            rho[k] = 10.0.pow(H_ALT + (i + 0.5) * H_ADIM)
+        }
+        // boşlukları en yakın kestirimle doldur; hiç yoksa 1 (temkinli: kalıntı = sızıntının kendisi)
+        val dolu = rho.indices.filter { !rho[it].isNaN() }
+        for (k in 0 until kmax) if (rho[k].isNaN()) rho[k] = if (dolu.isEmpty()) 1.0 else rho[dolu.minBy { abs(it - k) }]
+        ilerleme?.invoke(0.8)
+
+        // ---- 3. çıkış ve oran kutuları
+        val kutuMidi = IntArray(kmax) { k -> if (k == 0) -1 else (midiK[k].roundToInt() - ALT).takeIf { it in 0 until NB } ?: -1 }
+        val oe = FloatArray(nf * NB); val ok = FloatArray(nf * NB); val og = FloatArray(nf * NB)
+        val cikis = DoubleArray(N + 2 * n); val ws = DoubleArray(N + 2 * n)
+        val mr = DoubleArray(n); val mi = DoubleArray(n)
+        for (f in 0 until nf) {
+            kareAl(kayit, f)
+            for (k in 0..n / 2) {
+                if (k < kmax) {
+                    val e = e2[k][f].toDouble(); val kal = rho[k] * y2[k][f]
+                    val g = if (e > 1e-30) max(ayar.taban, 1 - ayar.beta * kal / e) else ayar.taban
+                    val sg = sqrt(g)
+                    mr[k] = X[k][2 * f] * sg; mi[k] = X[k][2 * f + 1] * sg
+                    val b = kutuMidi[k]
+                    if (b >= 0) { val i = f * NB + b; oe[i] += e.toFloat(); ok[i] += kal.toFloat(); og[i] += gur[k].toFloat() }
+                } else { mr[k] = re[k]; mi[k] = im[k] }
+                if (k in 1 until n / 2) { mr[n - k] = mr[k]; mi[n - k] = -mi[k] }
+            }
+            fft.transform(mr, mi, ters = true)
+            val bas = f * hop
+            for (i in 0 until n) { val j = bas + i; cikis[j] += mr[i] * pen[i]; ws[j] += pen[i] * pen[i] }
+        }
+        val ses = FloatArray(N) { i -> val j = i + n / 2; if (ws[j] > 1e-8) (cikis[j] / ws[j]).toFloat() else 0f }
+        val kareSn = hop.toDouble() / sr
+        val tmp = Sonuc(ses, ayar, kareSn, nf, oe, ok, og, emptyList())
+        val yazili = SembolikKontrolMotoru.yaziliNotalar(eser, parti)
+        val oranlar = ArrayList<NotaOrani>()
+        for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
+            val s = t + y.sureSn / (hiza.parcalar.firstOrNull()?.hiz ?: 1.0)
+            oranlar += NotaOrani(y.indeks, y.olcu, y.midi, t, s, tmp.oranDb(t, s, y.midi.toDouble()))
+        }
+        ilerleme?.invoke(1.0)
+        return Sonuc(ses, ayar, kareSn, nf, oe, ok, og, oranlar.sortedBy { it.kayitBas })
+    }
+
+    /** [x] sıralanır (yerinde); [q] niceliği. */
+    private fun nicelik(x: FloatArray, q: Double): Double {
+        if (x.isEmpty()) return 0.0
+        x.sort()
+        return x[((x.size - 1) * q).roundToInt()].toDouble()
+    }
+
+    /** Karmaşık doğrusal sistem (Gauss, kısmi pivot): (gr + i·gi)·a = br + i·bi. Girdiler bozulur. */
+    private fun karmasikCoz(gr: DoubleArray, gi: DoubleArray, br: DoubleArray, bi: DoubleArray, n: Int, ar: DoubleArray, ai: DoubleArray) {
+        for (c in 0 until n) {
+            var p = c; var pm = -1.0
+            for (r in c until n) { val m = gr[r * n + c] * gr[r * n + c] + gi[r * n + c] * gi[r * n + c]; if (m > pm) { pm = m; p = r } }
+            if (pm <= 1e-300) continue
+            if (p != c) {
+                for (j in 0 until n) {
+                    var t = gr[c * n + j]; gr[c * n + j] = gr[p * n + j]; gr[p * n + j] = t
+                    t = gi[c * n + j]; gi[c * n + j] = gi[p * n + j]; gi[p * n + j] = t
+                }
+                var t = br[c]; br[c] = br[p]; br[p] = t; t = bi[c]; bi[c] = bi[p]; bi[p] = t
+            }
+            val dr = gr[c * n + c]; val di = gi[c * n + c]; val dd = dr * dr + di * di
+            for (r in c + 1 until n) {
+                val nr = gr[r * n + c]; val ni = gi[r * n + c]
+                val fr = (nr * dr + ni * di) / dd; val fi = (ni * dr - nr * di) / dd
+                if (fr == 0.0 && fi == 0.0) continue
+                for (j in c until n) {
+                    val cr = gr[c * n + j]; val ci = gi[c * n + j]
+                    gr[r * n + j] -= fr * cr - fi * ci; gi[r * n + j] -= fr * ci + fi * cr
+                }
+                val cr = br[c]; val ci = bi[c]
+                br[r] -= fr * cr - fi * ci; bi[r] -= fr * ci + fi * cr
+            }
+        }
+        for (c in n - 1 downTo 0) {
+            var sr0 = br[c]; var si0 = bi[c]
+            for (j in c + 1 until n) { val gR = gr[c * n + j]; val gI = gi[c * n + j]; sr0 -= gR * ar[j] - gI * ai[j]; si0 -= gR * ai[j] + gI * ar[j] }
+            val dr = gr[c * n + c]; val di = gi[c * n + c]; val dd = dr * dr + di * di
+            if (dd <= 1e-300) { ar[c] = 0.0; ai[c] = 0.0; continue }
+            ar[c] = (sr0 * dr + si0 * di) / dd; ai[c] = (si0 * dr - sr0 * di) / dd
+        }
+    }
+}

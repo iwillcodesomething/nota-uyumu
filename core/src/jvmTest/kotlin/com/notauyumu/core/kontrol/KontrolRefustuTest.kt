@@ -54,6 +54,10 @@ class KontrolRefustuTest {
             eserler.getOrPut(id) { ScoreCodec.decode(File(kok, "eserler/$id/nota.json").readText()) }
         }
 
+        // K-076 3(c) (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md): KONTROL_REFUSTU_KALINTI=1 → kalıntı temizleme, hiza
+        // dogruluk.json'dan (bilinen; üst sınır). Eşikler aynı koşuda (temizleme ve çıkarım ortak).
+        if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, dizinler, ::eser)
+
         val ornekler = ArrayList<Ornek>()
         KulliyatVeri.paralelSirali(dizinler, { dir ->
             @Suppress("UNCHECKED_CAST")
@@ -85,6 +89,66 @@ class KontrolRefustuTest {
         val md = olcum.markdown(kume)
         File(out, "refustu.md").writeText(md)
         println("KONTROL_REFUSTU $kume n=${ornekler.size}\n$md")
+    }
+
+    private fun kalintiKosusu(kok: File, kume: String, dizinler: List<File>, eser: (String) -> Score) {
+        fun env(ad: String) = System.getenv(ad)?.takeIf { it.isNotBlank() }
+        val ka0 = KalintiTemizleyici.Ayar().let { a ->
+            a.copy(quantil = env("KONTROL_KALINTI_Q")?.toDouble() ?: a.quantil, beta = env("KONTROL_KALINTI_BETA")?.toDouble() ?: a.beta,
+                gecikmeSonra = env("KONTROL_KALINTI_GECIKME")?.toInt() ?: a.gecikmeSonra)
+        }
+        val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
+        val etiket = "kalinti-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}"
+        val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
+        val sonuclar = esikler.map { ArrayList<Ornek>() }
+        val temizSn = ArrayList<Double>()
+        KulliyatVeri.paralelSirali(dizinler, { dir ->
+            @Suppress("UNCHECKED_CAST")
+            val d = Json.parse(File(dir, "dogruluk.json").readText()) as Map<String, Any?>
+            val sr = (d["sr"] as Number).toInt()
+            val kayitF = File(dir, d["kayit_dosyasi"] as String)
+            val ses = sesOku(kayitF, sr)
+            val ref = (d["referans_dosyasi"] as String?)?.let { sesOku(File(dir, it), sr) }
+            @Suppress("UNCHECKED_CAST")
+            val ry = (d["refustu"] as Map<String, Any?>?)?.get("referans_yeri") as Map<String, Any?>?
+            @Suppress("UNCHECKED_CAST")
+            val hiza = ry?.let { y ->
+                KalintiTemizleyici.ReferansHizasi((y["parcalar"] as List<Map<String, Any?>>).map {
+                    KalintiTemizleyici.HizaParcasi((it["kayit_bas"] as Number).toDouble(), (it["kayit_son"] as Number).toDouble(),
+                        (it["referans_bas"] as Number).toDouble(), (it["hiz"] as Number).toDouble())
+                }, (y["bas_bosluk_sn"] as Number).toDouble())
+            }
+            val e = eser(d["eser"] as String)
+            val girdi = KontrolGirdisi(ses, sr, e, d["eser"] as String, d["parti"] as String,
+                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0, calinanHiza = hiza)
+            val t0 = System.nanoTime()
+            val t = if (ref != null && hiza != null) KalintiTemizleyici.temizle(ses, sr, ref, sr, hiza, e, d["parti"] as String, ka0) else null
+            val tsn = (System.nanoTime() - t0) / 1e9
+            val sesC = t?.ses ?: ses
+            val c = CikarimOnbellek.al(kayitF, "refustu-$kume-$etiket", dir.name) { Cikarim.sesten(sesC, sr) }
+                .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(sesC, sr, it.kareSn, it.kareMidi)) }
+            val out = motorlar.map { m ->
+                val t1 = System.nanoTime()
+                val s = m.degerlendir(girdi, c, { _, _ -> }, null, t?.kararAyari(m.ayar.kalinti!!))
+                Ornek(dir.name, d, s, tsn + (System.nanoTime() - t1) / 1e9)
+            }
+            System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.$etiket.json").writeText(out.last().s.json()) }
+            out to tsn
+        }) { _, (out, tsn) -> out.forEachIndexed { i, o -> sonuclar[i] += o }; temizSn += tsn }
+        val ozet = StringBuilder("KONTROL_REFUSTU_KALINTI $kume n=${dizinler.size} $etiket temizleme ort ${"%.2f".format(temizSn.average())} sn\n")
+        for ((i, e) in esikler.withIndex()) {
+            val olcum = RefustuOlcum(sonuclar[i], !motor.ayar.notaRitim)
+            val out = File(kok, "sonuc/$kume/$etiket/e$e").apply { mkdirs() }
+            File(out, "refustu.json").writeText(Json.write(linkedMapOf<String, Any?>(
+                "surum" to 1, "kume" to kume, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
+                "ayar" to motorlar[i].ayar.toString(), "hiza" to "dogruluk.json (bilinen)", "olcutler" to olcum.json(),
+                "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM, "temizleme_sn_ortalama" to temizSn.average(),
+                "ayrinti" to olcum.ayrinti)))
+            val md = olcum.markdown(kume)
+            File(out, "refustu.md").writeText(md)
+            ozet.append("\n### eşik $e dB\n").append(md)
+        }
+        println(ozet)
     }
 
     companion object {
