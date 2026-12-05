@@ -617,6 +617,15 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
    temiz kayıtta haksız ritim uyarısı ≤ %2.
 4. Sonra hemen v4.N PR'ı ve sürümü.
 
+## K-072 — Kontrol ritmi bölüm düzeyinde (Ekrem, 05.12.2026)
+
+- Tek notalık 100 ms ritim kırmızısı kalkar (nota rengi yalnız perdeden; `SembolikKontrolMotoru.Ayar.notaRitim = false`).
+  Gerekçe: gerçek doğal sapma p95 128 ms, tek nota düzeyinde ayrılamıyor (v5-ritim-onkayit).
+- Yerine bölüm düzeyi birikimli ritim uyarısı (acele, sürükleme, erken/geç giriş); sözleşme değişmez: ERKEN/GEC türünde çok
+  notalı `KontrolHatasi`, gösterilen tür `BolumRitim.tur` ile mevcut alanlardan; Android ve web'de turuncu Türkçe satır (R-3).
+- Ön-kayıt `docs/olcumler/v5-bolum-ritim-onkayit.md`: dev'de TUTMADI (gerçek kayıtta haksız blok %8,6, büyük boy yakalama
+  %1,8). Uyarı motor varsayılanında kapalı (Y-54); açmak ya da ölçütü yeniden ele almak Ekrem kararı.
+
 ## K-073 — form_isaret yalnız gerçek eserlerden (ana oturum, 05.12.2026)
 
 - K-071 gereği FormDuzeltmeTest için eklenen `sentetik_form_coda` bilerek okunamaz kılınmış bir işaret taşır (test girdisi).
@@ -635,6 +644,52 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
     gerileme önce giderilir (YOL-HARITASI hoparlör maddesi).
 - Sonra v4.N: PR → testler yeşil → birleştir → imzalı APK + Türkçe sürüm notu.
 
+## K-075 — Kontrol ritmi: Y-54'ten farklı iki yöntem, iki ajanda (Ekrem, 05.12.2026)
+
+- Kontrol'de şu an ritim geri bildirimi yok (K-072, Y-54). Kural gereği Y-54'ten FARKLI iki yöntem, her biri ayrı
+  varsayılan-kapalı ayar: (a) GİRİŞ — yalnız sus / nefes sonrası girişlerde erken / geç (önce gerçek kayıtlarda girişlerin
+  doğal sapması ayrı ölçülür; yerel tempo referansı girişten önceki cümleden; eşik bu dağılımdan); (b) EĞİLİM — bölüm boyunca
+  tempo eğilimi (acele / sürükleme), yazılı ↔ gerçekleşen zaman regresyon eğimi, güven aralığı doğal sapma ve κ'dan;
+  fermata / rit. / tempo işaretli ölçüler hariç.
+- İki ajanlı düzen: (a) dal `v5-ritim-iki`, ön-kayıt `docs/olcumler/v5-ritim-iki-onkayit.md`; (b) dal `v5-ritim-egilim`,
+  `docs/olcumler/v5-ritim-egilim-onkayit.md`. Aynı külliyat ve aynı ölçüt: temiz kayıtta (r2 dev + gerçek 5 kayıt) haksız ritim
+  uyarısı ≤ %2; seçim yalnız dev; değ. yok her satırda. YASAKLI numaraları: (a) Y-55 / Y-56'dan.
+- Tutan yöntem ayarıyla açılır ve Android / web'de mevcut turuncu Türkçe ritim satırında gösterilir (R-3); tutmayan kapalı
+  kalır ve YASAKLI'ya yazılır. Sözleşme `KontrolSonucu.kt` değişmez.
+- **Sonuç (05.12 akşam): iki yöntem de TUTMADI → Kontrol ritim uyarısı gerekçeli ENGEL.** (a) giriş (Y-55): girişler gerçek
+  kayıtta iç notalardan keskin değil (σ_MAD 68 / 62 ms, |d| p95 215 / 222 ms); r2 temizde haksız %16,7 (1/6), yakalama
+  250 ms 0/46, 150 ms 0/54. (b) eğilim (Y-57): haksız tutuyor (r2 %0, gerçek %1,4) ama parçaların %65–92'si sınanamıyor,
+  acele/sürükleme yakalama %20,8 (hedef ≥ %80). Birleşim ölçülmedi (kural: yalnız ikisi de tutarsa). Ortak kök neden: doğal
+  tempo oynaması (κ %1,6, ~5 sn ufuk) ve seyrek notalı külliyatta kısa ufuk yok; dış zaman referansı yok.
+  **Koriste görünen etki:** Kontrol ritim uyarısı vermez; nota rengi yalnız perdeden (K-072). Üç yöntem de varsayılan kapalı
+  kodda kalır (`bolumRitim`, `girisRitim`, `ritimEgilim`). **Yeniden açma yolu:** K-076 referans üstüne kayıtta çalınan
+  referans hizalanınca dış zaman referansı (hoca kaydının tempo eğrisi) elde olur; ritim o referansa göre (kayıt ↔ referans
+  zaman farkı) yeniden ön-kayıtla denenir. Ayrıca yoğun notalı gerçek külliyat ya da ≥ 4 ölçü kalıcı eğilim hatası.
+
+## K-076 — Kontrol'ün ana kullanım durumu: referans üstüne kayıt (Ekrem, 05.12.2026; en yüksek öncelik)
+
+- Önceki "eşlikli kayıt" talimatının yerine geçer. Gerçek kullanım (S25+): korist, hocanın referans kaydı hoparlörden
+  çalarken üstüne söyler; referansta piyano, diğer partiler ve çoğu zaman koristin kendi partisi (hoca sesiyle) vardır.
+  Eski tasarım eşlikliyi istisna saydı (külliyat dev 122 eşliksiz / 28 eşlikli); motor "bulamadım" ya da "eşlik nedeniyle
+  güvenilir değil" diyor.
+- Referans sızıntısı gürültü değil, elde birebir bulunan bilinen sinyaldir: önce hizalama kanıtı (GCC-PHAT/çapraz ilinti,
+  saat kayması doğrusal düzeltme, duraklatma/atlama için parçalı hizalama + kroma DTW yedek), sonra kayıttan çıkarılır.
+  Kayıt sonradan işlendiği için nedensel olmayan, iki geçişli yöntemler serbest. Oda/hoparlör aktarımı kayıttan kestirilir.
+  APK içinde, ağ yok (R-1).
+- Girdi: "Kaydı alırken hangi kaydı çaldın?" (varsayılan: eserin kayıtlı referansı; dosya/WhatsApp; "hiçbir şey").
+  Referans seçilmemiş/yanlışsa kitaplıktaki referanslarla çapraz ilinti, eşleşen önerilir. Kulaklıklı kayıt aynı yol.
+- Çıkarma üç yöntem aynı anda, ön-kayıtlı: (a) FDAF/NLMS ya da Kalman yankı giderici + Wiener son süzgeci; (b) açık lisanslı
+  hazır AEC (WebRTC AEC3 / SpeexDSP, BSD) çevrimdışı, lisans/boyut/hız tablosu; (c) (a)/(b) + nota bilgili kalan temizleme.
+- Kritik risk: referansta koristin kendi partisi. Nota başına korist enerjisi / kestirilen kalıntı; kalıntı baskınsa gri,
+  asla yeşil. Zorunlu testler: korist susarken puanlanan nota ≤ %1 ve yeşil = 0; korist bilerek yanlışken hata yakalama ≥ %98.
+- "Eşlik nedeniyle güvenilir değil" kaydın tamamı için yalnız temizleme başarısızsa (gri > %10); varsayılan nota düzeyinde gri.
+- DoD (ana satır): yer ≥ %99 (duraklatmalı ≥ %98); susarken puanlanan ≤ %1, yeşil 0; haksız ≤ %5; yakalama ≥ %98 (aynı
+  parti referanstayken ayrıca); değ. yok ≤ %10; tümüyle güvenilmez kayıt ≤ %5; eşliksiz ve kulaklıklı v5 DoD gerilemez;
+  3 dk kayıtta S25+ süresi (temizleme dahil). Ölçütler gevşemez; gerçek kayıt sentetikle çelişirse gerçek kazanır.
+- K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır; çözüm ölçümle kanıtlanırsa Söyle'de hoparlör modunun
+  yeniden açılması YOL-HARITASI'na öneri olarak yazılır.
+- Sıra: teşhis → hizalama → temizleme; her ölçülen iyileşme önizleme. Ritim alt ajanda, v4.N ve hızlandırma durmaz.
+
 ## K-077 — OMR bellek testi ENGEL ile uyumlu; ağır iş kilidi; Kontrol ritim ENGEL kabulü (Ekrem, 05.12.2026)
 
 - **OmrBellekTest:** test tepe PSS'i ölçüp 300 MB HEDEFİNİ raporlamaya devam eder (NU_TEST satırı); KALMA sınırı K-038'de
@@ -648,4 +703,3 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   aynen koşar.
 - **Kontrol ritim (K-075):** üç ayrı yöntemle (Y-54, Y-55, Y-57) gerekçeli ENGEL kabul. Kontrol şimdilik yalnız perde
   değerlendirir; arayüzde ritimle ilgili yanıltıcı öğe kalmaz. Yeniden açma yolu K-076 referans tempo eğrisi.
-

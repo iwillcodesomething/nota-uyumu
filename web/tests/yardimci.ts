@@ -72,6 +72,51 @@ export function testPaketi(nota = testNotasi()): Buffer {
   return Buffer.from(zipSync({ 'paket.json': strToU8(JSON.stringify(manifest)), 'eserler/1/nota.json': strToU8(nota) }))
 }
 
+/**
+ * v5 Kontrol (gerçek motor) için eser: 4/4, ♩=120, 8 ölçü, ölçü başına dört dörtlük. Bas ezgisinde ölçü 1–3 = 5–7 (özdeş
+ * bölüm: o bölümü söyleyen kayıt eserde tek yere oturmaz). Soprano ayrı bir ezgi. Çekirdekteki
+ * `KontrolUctanUcaTest` (ozdesBolum…, basPartisi…) aynı bas ezgisini sınar.
+ */
+export const KONTROL_BAS = [48, 50, 52, 53, 55, 53, 52, 50, 52, 55, 57, 55, 53, 52, 50, 47, 48, 50, 52, 53, 55, 53, 52, 50, 52, 55, 57, 55, 53, 52, 50, 48]
+const KONTROL_SOP = [72, 71, 69, 67, 69, 71, 72, 74, 76, 74, 72, 71, 69, 67, 65, 64, 65, 67, 69, 71, 72, 71, 69, 67, 69, 71, 72, 74, 72, 71, 69, 72]
+
+export function kontrolPaketi(): Buffer {
+  const olculer = Array.from({ length: 8 }, (_, i) => ({ etiket: String(i + 1), bas: i * 2, son: (i + 1) * 2, vuruslar: [0, 0.5, 1, 1.5].map((b) => i * 2 + b), ceyrek: 4 }))
+  const notalar = (ezgi: number[], grup: number) => ezgi.map((m, i) => [m, i * 0.5, 0.5, Math.floor(i / 4) + 1, grup + i])
+  return testPaketi(JSON.stringify({
+    bicim: 'nota-uyumu-nota', surum: 1, baslik: 'Test Korali', besteci: 'Deneme', tempo: 120, kayittan: false, olculer,
+    partiler: [
+      { id: 'p0-v1', ad: 'Soprano', parti: 'Soprano', notalar: notalar(KONTROL_SOP, 100) },
+      { id: 'p1-v1', ad: 'Bas', parti: 'Bas', notalar: notalar(KONTROL_BAS, 1) },
+    ],
+  }))
+}
+
+/**
+ * Söylenmiş gibi sentetik kayıt (WAV): [midiler] 0,8 sn'den art arda, her biri 0,47 sn; 6 harmonik (1/k), 30 ms atak,
+ * 40 ms bırakma, gecikmeli ±30 c vibrato, −55 dB taban gürültüsü (çekirdek `X4Sentez` gibi). Gerçek kayıt değil (telif yok).
+ */
+export function soylenmisKayit(midiler: number[], hiz = 22050) {
+  const x = new Float32Array(Math.floor((0.8 + midiler.length * 0.5 + 0.8) * hiz))
+  midiler.forEach((m, k) => {
+    const i0 = Math.floor((0.8 + k * 0.5) * hiz), uzun = 0.47
+    let faz = 0
+    for (let i = i0; i < Math.min(x.length, i0 + Math.floor(uzun * hiz)); i++) {
+      const t = (i - i0) / hiz
+      const vib = 30 * Math.min(1, Math.max(0, (t - 0.15) / 0.15)) * Math.sin(2 * Math.PI * 5.5 * t)
+      faz += (2 * Math.PI * 440 * Math.pow(2, (m - 69 + vib / 100) / 12)) / hiz
+      const z = Math.min(1, t / 0.03) * Math.min(1, Math.max(0, (uzun - t) / 0.04))
+      let v = 0
+      for (let h = 1; h <= 6; h++) v += Math.sin(h * faz) / h
+      x[i] += 0.25 * z * v
+    }
+  })
+  let d = 5
+  const genlik = Math.pow(10, -55 / 20)
+  for (let i = 0; i < x.length; i++) { d = (Math.imul(1664525, d) + 1013904223) >>> 0; x[i] += genlik * (d / 4294967296 - 0.5) }
+  return { name: 'kayit.wav', mimeType: 'audio/wav', buffer: Buffer.from(wav(x, hiz)) }
+}
+
 /** Çok eserli paket (UYUM #132): iki eser, ikincisi tek partili (Alto). */
 export function cokEserliPaket(): Buffer {
   const ikinci = JSON.parse(testNotasi())

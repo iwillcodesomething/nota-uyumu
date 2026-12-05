@@ -71,6 +71,24 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - Kontrol Android ilk önizleme (6 Aralık): **evet** (arayüz hazır; gerçek motor F2 ajanda). Kontrol web (8 Aralık):
   **evet, önde** (F4 sahte motorla bitti).
 
+## v5 F4 + F5 (alt ajan, dal v5-f45; sahte motor `OrnekKontrol`, gerçek motor ayrı ajanda)
+
+- **F5 Android:** hatalı satırlar işaretlenir; "Bu bölümü çalış" (işaret yoksa en çok hata olan bölüm) `AppViewModel.eseriAc` ile eser
+  sayfasını parti + ölçü aralığıyla açar; eser sayfasında bölüm başlığı ve "Bu bölümü yeniden kontrol et"; eser sayfasında "Kaydımı
+  kontrol et" (eser/parti seçili, `KontrolDurumu.hedef`, mikrofon R-4 gereği kullanıcıyla). Sonuç ekranında "Önceki kontrole göre"
+  (önce/sonra) ve eser geçmişi (doğru oranı ve değerlendirilemeyen oranı AYRI çizgi; puan yoksa çizgi kopar). Kitaplıkta "Son kontrol"
+  rozeti. Hesaplar çekirdekte: `core/.../kontrol/KontrolGecmisi.kt` (sözleşme `KontrolSonucu` değişmedi).
+- **F4 web:** Kitaplık üstünde "Çalış / Kontrol" sekmeleri; `web/src/kontrol.ts` (ekranlar, worker, kayıt), `kontrol-tur.ts` (DOM'suz
+  hesap ve metinler; Kotlin KontrolGecmisi/KontrolMetni'nin birebir TS karşılığı), `kontrol-depo.ts` (geçmiş), `kontrol-isci.ts`
+  (Web Worker), çekirdek kapısı `core/src/jsMain/.../KontrolWeb.kt` (`kontrolEt`; motor seçimi tek yerde: `webKontrolMotoru`).
+- **Varsayımlar:** (1) Web geçmişi IndexedDB `kv` deposunda (`kontrol-dizin`, `kontrol|<id>`); MIMARI'deki ayrı `kontroller`
+  deposu açılmadı (şema sürümü artışı eski sekmeyi bekletir). (2) Web'de ses kaydı saklanmaz, yalnız sonuç (A/B dinleme web'de yok).
+  (3) "Bu bölümü çalış" öntanımı en çok hatalı bitişik ölçü öbeği; çoklu işaret tek aralık (en küçük–en büyük ölçü). (4) Web'de
+  referans ses kaynağı ve "Bu sonuç yanlış" (X0) henüz yok. (5) Web sahte motoru Android'dekiyle aynı: 4 sn'den kısa kayıtta
+  "başlangıç ölçüsünü seç" sorusu.
+- **Denenmeyenler:** gerçek cihaz/S25+ ve WebKit (iPhone) tarayıcısı; gerçek ses kodlaması (Opus/AAC) çözümü; mikrofonla
+  "Şimdi kaydet" akışı Playwright'ta yalnız "kendiliğinden açılmaz" yönüyle sınandı.
+
 ## Şu an ne yapılıyor (04.12 15:30)
 
 - **Ekrem'in "sürekli geliştirme modu" talimatı iptal edildi** (Ekrem: "son verdiğim prompt iptal, devam et normalce");

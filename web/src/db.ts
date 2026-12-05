@@ -103,6 +103,11 @@ export async function yaz(anahtar: string, deger: unknown): Promise<void> {
   try { await istek((await depo('kv', 'readwrite')).put(deger, anahtar)) } catch { /* özel pencere vb. */ }
 }
 
+/** v5 F4: kv deposundan bir anahtarı siler (Kontrol geçmişi). Şema sürümü değişmez. */
+export async function kvSil(anahtar: string): Promise<void> {
+  try { await istek((await depo('kv', 'readwrite')).delete(anahtar)) } catch { /* özel pencere vb. */ }
+}
+
 /**
  * GOREV-6 D5: kayıtlı veri biçiminin sürümü (kv deposunda 'veriSurumu'). IndexedDB şeması (sürüm 1) değişmedi; şemayı
  * yükseltmek, eski sürümün açık kalmış bir sekmesi varken yeni sekmeyi bekletirdi.

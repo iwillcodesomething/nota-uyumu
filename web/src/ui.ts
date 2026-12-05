@@ -13,6 +13,7 @@ import { kesintiIzle } from './kesinti'
 import { iosNotuGosterilsinMi, medyaOturumuKur } from './medya-oturumu'
 import { lisanslarGoster } from './lisanslar'
 import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
+import { kontrolRozetleri, sekmeler, sekmeleriBagla } from './kontrol'
 import { soyleSonrasiGerekir, soyleSonrasiOlc, sonYol, x2KayitGerekir, type X2Girdi } from './x2'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
@@ -83,7 +84,7 @@ window.addEventListener('appinstalled', () => { kurulumIstegi = null })
 
 // ------------------------------------------------------------------ yardımcılar
 
-function esc(s: string | null | undefined): string {
+export function esc(s: string | null | undefined): string {
   return (s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 
@@ -124,7 +125,7 @@ export const GERI_ALMA_MS = 10_000
  * EK3 X1: iletinin yanında [GERI_ALMA_MS] boyunca "Geri al" düğmesi. Süre dolunca ya da başka bir ileti gelince düğme
  * kalkar; geri alma bir kez çalışır.
  */
-function geriAlinabilirBildir(mesaj: string, geriAl: () => Promise<void>) {
+export function geriAlinabilirBildir(mesaj: string, geriAl: () => Promise<void>) {
   bildir(mesaj)
   const b = document.getElementById('bildirim')!
   const d = document.createElement('button')
@@ -171,7 +172,7 @@ function odakSecicisi(): string | null {
  * Ekranı çizer. Başka ekrana geçişte sayfa başa döner ve odak başlığa gider (ekran okuyucu yeni ekranı okur).
  * Aynı ekran yeniden çizilince (ayar değişti) kaydırma yeri ve odak korunur; klavyeyle ayar yapan yerini kaybetmez.
  */
-function ekran(ad: string, html: string) {
+export function ekran(ad: string, html: string) {
   const ayni = document.body.dataset.ekran === ad
   const odak = ayni ? odakSecicisi() : null
   const y = window.scrollY
@@ -386,15 +387,18 @@ export async function kitaplik() {
   const son = await sonCalismalar().catch(() => ({} as Record<string, number>))
   list.sort((a, b) => Math.max(son[b.id] ?? 0, b.eklenme) - Math.max(son[a.id] ?? 0, a.eklenme))
   const K = M.kitaplik
+  const rozetler = await kontrolRozetleri()
   ekran('kitaplik', `
     <div class="ust kitaplik-ust"><h1 class="kucuk">${M.uygulama.ad}</h1><span class="bosluk"></span>
       <button class="geri simge" id="ayarlar" aria-label="${K.ayarlar}">${AYAR_SIMGESI}</button></div>
+    ${sekmeler('calis')}
     ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ''}
     ${list.length > 0 ? `<div class="liste" id="eserler" role="list" aria-label="${K.eserlerin}">
       ${list.map((e) => `
         <div role="listitem"><button class="satir-btn eser" data-id="${esc(e.id)}">
           <span class="bilgi"><div class="ad">${esc(e.baslik)}</div>
-          <div class="alt">${esc([e.paketBaslik, e.besteci].filter(Boolean).join(', '))}</div></span>
+          <div class="alt">${esc([e.paketBaslik, e.besteci].filter(Boolean).join(', '))}</div>
+          ${rozetler[e.id] ? `<div class="alt kontrol-rozet">${esc(rozetler[e.id])}</div>` : ''}</span>
           <span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span>
         </button></div>`).join('')}
     </div>` : depoYok ? '' : `${rehber()}
@@ -427,6 +431,7 @@ export async function kitaplik() {
       await paketYukle(new File([await r.arrayBuffer()], 'ornek.nuk'))
     } catch { bildir(K.ornekYok) }
   })
+  sekmeleriBagla()
   app().querySelectorAll<HTMLButtonElement>('.eser').forEach((b) => b.addEventListener('click', () => eserAc(b.dataset.id!)))
   on('#kur', 'click', async () => {
     const istek = kurulumIstegi; kurulumIstegi = null
@@ -494,7 +499,7 @@ function metinPenceresi(baslik: string, metin: string, ek = '') {
 }
 
 /** KVKK onayı (onay.ts): paket açma, dinleme ve mikrofon bu kapıdan geçer. */
-const onayli = () => onayIste(gizlilikGoster, partiSorulmadi() ? partiEki() : undefined)
+export const onayli = () => onayIste(gizlilikGoster, partiSorulmadi() ? partiEki() : undefined)
 function gizlilikGoster() { metinPenceresi(M.onay.gizlilikBasligi, `${M.kitaplik.gizlilik}\n\n${M.onay.gizlilikEk}`) }
 
 function yenilikleriGoster() { metinPenceresi(M.kitaplik.yenilikler, yeniliklerMetni) }
@@ -590,6 +595,17 @@ export async function eserAc(id: string) {
   await eserEkrani()
   if (yeni && acilacak.sor) partiYokSor(secim!)
   else if (yeni && acilacak.otomatik) altPartiYonlendir(secim!)
+}
+
+/** v5 F4: Kontrol sonucundan "Bu bölümü çalış": eser sayfası parti ve ölçü aralığıyla açılır. */
+export async function eserBolumuAc(id: string, parti: string, ilk: number, son: number) {
+  await eserAc(id)
+  if (!secim || secim.eser.id !== id) return
+  const n = secim.ozet.olculer.length
+  if (secim.ozet.partiler.some((p) => p.id === parti && !p.eslik)) secim.parti = parti
+  secim.ilk = Math.min(Math.max(1, ilk), n)
+  secim.son = Math.min(Math.max(secim.ilk, son), n)
+  await eserEkrani()
 }
 
 /** Eserde kayıt var mı (kayda göre zamanlanmış, tutti kaydı ya da parti kayıtları). */

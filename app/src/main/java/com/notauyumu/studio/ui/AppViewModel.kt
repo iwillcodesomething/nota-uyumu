@@ -48,16 +48,23 @@ sealed interface Screen {
     data object Form : Screen
     /** Görev 6 D1–D2: parti, hazırlayan modu, yardım, gizlilik, hakkında. */
     data object Ayarlar : Screen
+    /** v5 F3: Kontrol sekmesi (alt gezinmenin ikinci hedefi) ve sonuç ekranı. */
+    data object Kontrol : Screen
+    data object KontrolSonuc : Screen
 }
 
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val library = Library(app)
+    internal val library = Library(app)
 
     /** Arayüz metni strings.xml'den (tek kaynak). */
     private fun m(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
     var screen by mutableStateOf<Screen>(Screen.Library); private set
+    /** v5 F3: alt gezinme ve Kontrol akışı ekranı değiştirir. */
+    internal fun ekranaGit(s: Screen) { screen = s }
+    /** Alt gezinme: Kontrol'den Çalış'a (açık A/B sesi susar). */
+    internal fun kontrolSekmesindenCik() { kontrol.sesiDurdur(); screen = Screen.Library }
     var entries by mutableStateOf(library.entries()); private set
     private var ileti by mutableStateOf<String?>(null)
     /** Kullanıcıya gösterilecek kısa ileti. Arayüz gösterdikten sonra null yapar; her ileti sorun raporu geçmişine de yazılır. */
@@ -100,6 +107,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Korist/hazırlayan modu, koristin partisi, son çalışılan sırası. */
     val korist = KoristDurumu(app)
+
+    /** v5 F3: Kontrol (kaydı esere göre denetleme): gelen ses, eser/parti seçimi, geçmiş, sonuç, A/B dinleme. */
+    val kontrol = KontrolDurumu(this)
 
     /** Eser ekranında açık parti sorusu (null: yok). */
     var partiSorusu by mutableStateOf<PartiSorusu?>(null); private set
@@ -278,12 +288,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** v5 F3: Kontrol ağır işini başlatır (ilerleme penceresi, kuyruk, sonuç; yeni tür, K-044). */
+    internal fun kontrolIsiBaslat(hazirla: (android.content.Context) -> String) {
+        if (importProgress != null) return
+        importTitle = m(R.string.baslik_kontrol_suruyor)
+        importProgress = 0f to m(R.string.asama_basliyor)
+        agirIsBaslat(null, R.string.is_kontrol_hata, hazirla = hazirla)
+    }
+
     /**
      * EK2 E4: ağır işi başlatır. Ses girdisi önce denetlenir (ret iletisi hemen gelir, iş kurulmaz), sonra iş hazırlanır
      * (girdi iş klasörüne kopyalanır) ve kuyruğa konur; ilerleme ve sonuç [agirIsiIzle] ile. [eskiIs]: parti kaydı
      * sorusundan gelindiyse çözümlemesi devralınan iş; yeni iş hazırlanınca silinir.
      */
-    private fun agirIsBaslat(uri: Uri?, @StringRes hata: Int, eskiIs: String? = null, hazirla: (android.content.Context) -> String) {
+    internal fun agirIsBaslat(uri: Uri?, @StringRes hata: Int, eskiIs: String? = null, hazirla: (android.content.Context) -> String) {
         viewModelScope.launch {
             val ctx = getApplication<Application>()
             val id = try {
@@ -525,8 +543,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- EK3 X1: parti kaydı silme ve geri alma
 
+    /** v5 F3: silinen kontrol kaydı çöpte; 10 sn "Geri al" (X1 düzeni). */
+    internal fun kontrolSilindi(islem: com.notauyumu.studio.data.KontrolDeposu.CopIslemi) {
+        silmeyiKesinlestir()
+        geriAlma = GeriAlma(m(R.string.kontrol_silindi), kontrol = islem)
+        geriAlmaZamanlayici = viewModelScope.launch { kotlinx.coroutines.delay(GeriAlma.SURE_MS); silmeyiKesinlestir() }
+    }
+
     /** Silinen kayıtlar çöpte bekliyor; [metin] Snackbar'da "Geri al" ile gösterilir. */
-    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi? = null, internal val eser: Library.EserCopIslemi? = null) {
+    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi? = null, internal val eser: Library.EserCopIslemi? = null,
+                   internal val kontrol: com.notauyumu.studio.data.KontrolDeposu.CopIslemi? = null) {
         companion object { const val SURE_MS = 10_000L }
     }
 
@@ -565,6 +591,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun silmeyiGeriAl() {
         val g = geriAlma ?: return
         geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
+        g.kontrol?.let { kontrol.silmeyiGeriAl(it); message = m(R.string.kontrol_geri_alindi) }
         g.islem?.let { islem ->
             library.geriAl(islem)
             if (piece?.entry?.id == islem.eserId) parcaKayitlariniYenile() else partiKayitSurumu++
@@ -583,6 +610,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
         g.islem?.let(library::kesinlestir)
         g.eser?.let(library::eseriKesinlestir)
+        g.kontrol?.let(kontrol.depo::kesinlestir)
     }
 
     private fun parcaKayitlariniYenile() {
@@ -672,8 +700,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun openPiece(entry: PieceEntry) {
-        viewModelScope.launch {
+    fun openPiece(entry: PieceEntry) { viewModelScope.launch { eseriAc(entry) } }
+
+    /** v5 F5: eser ekranını açar ve biten işi bekletir ("Bu bölümü çalış" açılıştan sonra aralık seçer). */
+    internal suspend fun eseriAc(entry: PieceEntry) {
+        run {
             busy = true
             try {
                 // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır (Görev 4 B: parti kaydı eksen
@@ -865,6 +896,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Screen.Form -> formDuzen?.let { if (it.dirty) it.cikisSor = true else formuKapat(kaydet = false) }
             Screen.Piece -> { screen = Screen.Library; prepareStep = null }
             Screen.Ayarlar -> screen = Screen.Library
+            Screen.Kontrol -> { kontrol.sesiDurdur(); screen = Screen.Library }
+            Screen.KontrolSonuc -> { kontrol.sesiDurdur(); screen = Screen.Kontrol }
             Screen.Library -> Unit
         }
     }
@@ -1650,6 +1683,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.notauyumu.studio.arkaplan.PartiTuru.ad -> R.string.baslik_parti_kaydi_ekleniyor
         com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> R.string.baslik_alt_kayit
         com.notauyumu.studio.arkaplan.PaketTuru.ad -> R.string.baslik_paket_hazirlaniyor
+        com.notauyumu.studio.arkaplan.KontrolTuru.ad -> R.string.baslik_kontrol_suruyor
         else -> R.string.baslik_nota_okunuyor
     }
 
@@ -1713,6 +1747,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "bellek_yetmedi" -> m(R.string.bellek_yetmedi)
                 else -> son.ileti ?: m(tur.olmadiMetni, baslik ?: "")
             }
+            kontrol.eserBekleniyor = false // v5 F3: eser hazırlanamadıysa Kontrol akışı da sonlanır
             com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, id)
             return
         }
@@ -1728,7 +1763,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.notauyumu.studio.arkaplan.PartiTuru.ad -> viewModelScope.launch { partiSonucu(id, son) }
             com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> viewModelScope.launch { altKayitSonucu(id, son) }
             com.notauyumu.studio.arkaplan.PaketTuru.ad -> viewModelScope.launch { paketSonucu(id, son) }
+            com.notauyumu.studio.arkaplan.KontrolTuru.ad -> viewModelScope.launch { kontrol.isSonucu(id, ac) }
             else -> {
+                // v5 F3: "PDF ya da fotoğraf ekle" / "Referans ses ekle" ile gelen eser Kontrol akışını sürdürür (eser açılmaz)
+                if (kontrol.eserBekleniyor && son.eserId != null) {
+                    entries = library.entries()
+                    com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, id)
+                    entries.firstOrNull { it.id == son.eserId }?.let(kontrol::eserHazir)
+                    return
+                }
                 // Nota okuma, kayıttan eser: eser kitaplıkta
                 islenenIsler[id] = son.eserId
                 entries = library.entries()

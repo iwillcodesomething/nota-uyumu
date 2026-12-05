@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v5 F3: Kontrol (kaydı esere göre denetleme). Kurallar strings.xml ile aynı (docs/TASARIM.md §3): teknik terim yok
+     (cent yerine "yarım ses", "biraz pes"), ünlem yok. -->
+<resources>
+    <!-- Alt gezinme -->
+    <string name="nav_calis">Çalış</string>
+    <string name="nav_kontrol">Kontrol</string>
+
+    <!-- Kontrol sekmesi -->
+    <string name="kontrol_baslik">Kaydını kontrol et</string>
+    <string name="kontrol_aciklama">Bir kaydı esere göre dinletip hangi ölçüde hangi notanın pes ya da tiz olduğunu gör. Şimdilik yalnız perde değerlendirilir, ritim değil. Kaydın telefonundan çıkmaz.</string>
+    <string name="kontrol_dosyadan_sec">Dosyadan seç</string>
+    <string name="kontrol_simdi_kaydet">Şimdi kaydet</string>
+    <string name="kontrol_kaydi_bitir">Kaydı bitir</string>
+    <string name="kontrol_kayit_suruyor">Kayıt sürüyor: %1$s</string>
+    <string name="kontrol_kayit_bildirim">Kontrol için kayıt</string>
+    <string name="kontrol_kayit_acilamadi">Kayıt başlatılamadı. Mikrofon başka bir uygulamada açık olabilir.</string>
+    <string name="kontrol_kayit_kisa">Kayıt çok kısa. En az iki saniye söyle.</string>
+    <string name="kontrol_gecmis">Geçmiş</string>
+    <string name="kontrol_gecmis_bos">Henüz kontrol yok. Bir kayıt seç ya da şimdi kaydet.</string>
+    <string name="kontrol_gecmis_baslik">%1$s, %2$s</string>
+    <string name="kontrol_gecmis_ozet">Ölçü %1$d–%2$d, notaların %%%3$d doğru</string>
+    <string name="kontrol_gecmis_ozet_yok">Ölçü %1$d–%2$d, doğru oranı hesaplanamadı</string>
+    <string name="kontrol_gecmis_ozet_eslik">Ölçü %1$d–%2$d, eşlik nedeniyle puan yok</string>
+    <string name="kontrol_gecmis_ac">%1$s kontrol sonucunu aç</string>
+    <string name="kontrol_kaydi_sil">Kaydı sil</string>
+    <string name="kontrol_sil_baslik">Bu kontrol silinsin mi?</string>
+    <string name="kontrol_sil_metni">Ses kaydı ve sonuç bu telefondan kaldırılır. 10 saniye içinde geri alabilirsin.</string>
+    <string name="kontrol_silindi">Kontrol silindi</string>
+    <string name="kontrol_geri_alindi">Kontrol geri geldi</string>
+
+    <!-- Ses onayı ve eser seçimi -->
+    <string name="kontrol_onay_baslik">Ses kaydı kullanılsın mı?</string>
+    <string name="kontrol_onay_metni">Seçtiğin ses yalnız bu telefonda incelenir, hiçbir yere gönderilmez. Kontrol bitince sonuçla birlikte bu telefonda saklanır. İstediğin zaman silebilirsin.</string>
+    <string name="kontrol_onay_tamam">Kabul ediyorum</string>
+    <string name="kontrol_eser_baslik">Hangi esere göre kontrol edilsin?</string>
+    <string name="kontrol_eser_kitaplik">Kitaplıktan seç</string>
+    <string name="kontrol_eser_pdf">PDF ya da fotoğraf ekle</string>
+    <string name="kontrol_eser_pdf_acik">Notayı telefonda okutup onunla karşılaştır</string>
+    <string name="kontrol_eser_referans">Referans ses ekle</string>
+    <string name="kontrol_eser_referans_acik">Hocanın ya da başka bir koristin kaydıyla karşılaştır</string>
+    <string name="kontrol_eser_bos">Kitaplıkta eser yok. PDF, fotoğraf ya da referans ses ekleyebilirsin.</string>
+    <string name="kontrol_eser_son">Son çalışılan</string>
+    <string name="kontrol_parti_baslik">Hangi partiyi söyledin?</string>
+    <string name="kontrol_parti_onerilen">Önerilen</string>
+    <string name="kontrol_parti_satir">%1$s</string>
+    <string name="kontrol_parti_yok">Bu eserde söylenecek parti bulunamadı.</string>
+    <string name="kontrol_pdf_foto_secici">Nota sayfası seç</string>
+
+    <!-- Yer sorusu -->
+    <string name="kontrol_soru_baslik">Başlangıç ölçüsünü seç</string>
+    <string name="kontrol_soru_metni">Kaydın eserde nerede başladığını bulamadım. Söylemeye başladığın ölçünün numarasını yaz.</string>
+    <string name="kontrol_soru_alan">Başlangıç ölçüsü</string>
+    <string name="kontrol_soru_tamam">Yeniden kontrol et</string>
+    <string name="kontrol_soru_gecersiz">1 ile %1$d arasında bir ölçü numarası yaz.</string>
+
+    <!-- İlerleme -->
+    <string name="baslik_kontrol_suruyor">Kayıt kontrol ediliyor</string>
+    <string name="is_kontrol_suruyor">Kayıt kontrol ediliyor: %1$s</string>
+    <string name="is_kontrol_bitti">Kontrol bitti: %1$s</string>
+    <string name="is_kontrol_olmadi">Kontrol yapılamadı: %1$s</string>
+    <string name="is_kontrol_hata">Kayıt kontrol edilemedi: %1$s</string>
+    <string name="kontrol_bitti_ileti">Kontrol bitti: ölçü %1$d–%2$d, %3$d hata</string>
+    <string name="kontrol_sonuc_acilamadi">Kontrol sonucu açılamadı.</string>
+
+    <!-- Sonuç ekranı -->
+    <string name="kontrol_sonuc_baslik">Kontrol sonucu</string>
+    <string name="kontrol_ozet_dogru">Notaların %%%1$d doğru</string>
+    <string name="kontrol_ozet_degerlendirilemeyen">%%%1$d değerlendirilemedi</string>
+    <string name="kontrol_ozet_yok">Değerlendirilecek yeterli nota yok.</string>
+    <string name="kontrol_ozet_bolum">%1$s partisi, ölçü %2$d–%3$d</string>
+    <string name="kontrol_ton_dogru">Genel olarak perden doğru söyledin.</string>
+    <string name="kontrol_ton_pes">Genel olarak %1$s pes söyledin. Notalar bu kayma düzeltilerek değerlendirildi.</string>
+    <string name="kontrol_ton_tiz">Genel olarak %1$s tiz söyledin. Notalar bu kayma düzeltilerek değerlendirildi.</string>
+    <string name="kontrol_eslik_guvenilmez">Eşlik nedeniyle sonuç güvenilir değil</string>
+    <string name="kontrol_eslik_aciklama">Kayıttaki eşlik notaları karıştırdığı için puan vermedim. Yalnız sen söylerken dene.</string>
+    <string name="kontrol_hatalar_baslik">Ölçü ölçü</string>
+    <string name="kontrol_hata_yok">Bu bölümde hata görünmüyor.</string>
+    <string name="kontrol_menu">Daha fazla</string>
+    <string name="kontrol_porte_baslik">Notalar</string>
+    <string name="kontrol_porte_aciklama">Notalar: %1$d doğru, %2$d hatalı, %3$d değerlendirilemedi</string>
+    <string name="kontrol_porte_renkler">Yeşil doğru, kırmızı hatalı, gri değerlendirilemedi.</string>
+    <string name="kontrol_porte_gri_aciklama">Eşlik nedeniyle bütün notalar gri</string>
+
+    <!-- Hata satırları (teknik terimsiz) -->
+    <string name="kontrol_h_perde">Ölçü %1$d: %2$d. nota %3$s %4$s</string>
+    <string name="kontrol_h_oktav">Ölçü %1$d: %2$d. nota bir oktav %3$s</string>
+    <!-- K-072 bölüm ritim uyarısı (tek nota değil, birkaç notalık bölüm; kırmızı değil, turuncu): %1$s ölçü ya da aralık -->
+    <string name="kontrol_h_erken">Ölçü %1$s: bu girişe erken başladın (bölümde ortalama %2$s sn önde)</string>
+    <string name="kontrol_h_gec">Ölçü %1$s: bu girişe geç başladın (bölümde ortalama %2$s sn geride)</string>
+    <string name="kontrol_h_acele">Ölçü %1$s: acele ediyorsun, tempo hızlanıyor (bölümde ortalama %2$s sn önde)</string>
+    <string name="kontrol_h_surukleme">Ölçü %1$s: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama %2$s sn geride)</string>
+    <string name="kontrol_h_eksik">Ölçü %1$d: %2$d. nota söylenmemiş</string>
+    <string name="kontrol_h_fazla">Ölçü %1$d: fazladan bir nota söylenmiş</string>
+    <string name="kontrol_h_gri">Ölçü %1$d: %2$d. nota değerlendirilemedi (%3$s)</string>
+    <string name="kontrol_miktar_biraz">biraz</string>
+    <string name="kontrol_miktar_yarim">yarım ses</string>
+    <string name="kontrol_miktar_tam">%1$d ses</string>
+    <string name="kontrol_miktar_bucuk">%1$d buçuk ses</string>
+    <string name="kontrol_yon_pes">pes</string>
+    <string name="kontrol_yon_tiz">tiz</string>
+    <string name="kontrol_gri_gurultu">ortam sesi</string>
+    <string name="kontrol_gri_eslik">eşlik</string>
+    <string name="kontrol_gri_sessiz">ses duyulmadı</string>
+    <string name="kontrol_gri_kisa">çok kısa nota</string>
+    <string name="kontrol_gri_olculemedi">ölçülemedi</string>
+    <string name="kontrol_gri_belirsiz">kaynak belirsiz</string>
+    <string name="kontrol_satir_dinle">%1$s. Dokun, doğrusunu ve senin kaydını dinle.</string>
+
+    <!-- A/B dinleme -->
+    <string name="kontrol_ab_baslik">Doğrusu ve senin kaydın</string>
+    <string name="kontrol_ab_dogrusu">Önce doğrusu çalıyor</string>
+    <string name="kontrol_ab_senin">Şimdi senin kaydın çalıyor</string>
+    <string name="kontrol_ab_tekrar">Tekrar dinle</string>
+    <string name="kontrol_ab_durdur">Durdur</string>
+    <string name="kontrol_ab_hazirlaniyor">Ses hazırlanıyor</string>
+    <string name="kontrol_ab_olmadi">Ses çalınamadı.</string>
+    <string name="kontrol_ab_kayit_yok">Bu notada senin kaydından dinlenecek bir yer yok. Yalnız doğrusu çalıyor.</string>
+    <!-- v5 F5: tekrar çalış, önce/sonra, geçmiş, rozet -->
+    <string name="kontrol_calis_bolum">Bu bölümü çalış</string>
+    <string name="kontrol_calis_aralik">Ölçü %1$d–%2$d</string>
+    <string name="kontrol_calis_tek">Ölçü %1$d</string>
+    <string name="kontrol_calis_ipucu">Çalışmak istediğin hatalı satırları işaretle; işaretlemezsen en çok hata olan bölüm açılır.</string>
+    <string name="kontrol_sec">Çalışmak için işaretle</string>
+    <string name="kontrol_bolum_banner">Kontrol sonucundan çalışıyorsun: %1$s partisi, %2$s</string>
+    <string name="kontrol_bolum_yeniden">Bu bölümü yeniden kontrol et</string>
+    <string name="kontrol_eser_kontrol">Kaydımı kontrol et</string>
+    <string name="kontrol_hedef_baslik">Hazır: %1$s, %2$s partisi</string>
+    <string name="kontrol_hedef_bolum">%1$s için bir kayıt seç ya da şimdi kaydet. Eser ve parti sorulmaz.</string>
+    <string name="kontrol_hedef_genel">Bir kayıt seç ya da şimdi kaydet. Eser ve parti sorulmaz.</string>
+    <string name="kontrol_once_sonra_baslik">Önceki kontrole göre</string>
+    <string name="kontrol_once_baslik">Önce (%1$s)</string>
+    <string name="kontrol_simdi_baslik">Şimdi</string>
+    <string name="kontrol_hucre_dogru">%%%1$d doğru</string>
+    <string name="kontrol_hucre_dogru_yok">doğru oranı hesaplanamadı</string>
+    <string name="kontrol_hucre_gri">%%%1$d değerlendirilemedi</string>
+    <string name="kontrol_hucre_hata">%1$d hata</string>
+    <string name="kontrol_zaman_baslik">Bu eserin kontrolleri</string>
+    <string name="kontrol_zaman_satir">%1$s, ölçü %2$d–%3$d: %%%4$d doğru, %%%5$d değerlendirilemedi</string>
+    <string name="kontrol_zaman_satir_yok">%1$s, ölçü %2$d–%3$d: doğru oranı hesaplanamadı, %%%4$d değerlendirilemedi</string>
+    <string name="kontrol_zaman_grafik">Zaman içinde doğru oranı (yeşil) ve değerlendirilemeyen oranı (gri)</string>
+    <string name="kontrol_rozet">Son kontrol: %%%1$d doğru, %2$s</string>
+    <string name="kontrol_rozet_yok">Son kontrol: %1$s</string>
+</resources>
