@@ -16,6 +16,10 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
   Gerçek motor Android/web'e bağlandı (3b2da30); tur 4: tekrarlı bölümün kısa kaydında "bulamadım" + ilerleme/iptal
   (77087b8; dev satırları değişmedi).
+- **K-071 (05.12 16:30):** A1 gerekçeli ENGEL. **Açık iş (Ekrem):** Kızılcık Bas 90–120. saniyeyi dinle; TİZ ise
+  dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden
+  ölçülür, tutarsa ✓. v4.N bunu beklemez. Form testi: telifsiz sentetik eser + bilerek bozulmuş form işareti (ajan).
+  Kontrol: bölüm düzeyi ritim uyarısı (K-072, ajan). Sonra v4.N PR + sürüm.
 - **K-070 uygulandı (05.12):** (1) dogru/form üç PDF'ten yeniden üretildi; FormDuzeltmeTest eser başına geçiyor, son satır
   (≥ 1 okunamayan işaret, Viva La Vida için yazılmış) bugünkü üç eserde OMR eksiksiz okuduğu için kırmızı → karar: Viva La
   Vida PDF'i ya da kırmızı kalır. (2) Kontrol ritim: gerçek doğal sapma |sapma| p95 128 ms (n=527); külliyat r2 gerçekçi;

@@ -602,3 +602,17 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
    üç yöntem — alt harmonik/temel doğrulaması, yalnız bas aralığında uzun pencere, K-069 kör oktav yolunun bas perde
    sınıfına genişletilmesi. Ön-kayıt; A1 ve X5 Bas önce/sonra. v4.N'nin önündeki tek açık iş.
 4. Haftalık limit: mekanik işler Sonnet alt ajanlarda; tekrarlanan ölçümler önbellekten; bağlama uzun çıktı dökülmez.
+
+## K-071 — A1 gerekçeli ENGEL; form testi için telifsiz sentetik girdi; Kontrol bölüm ritmi (Ekrem, 05.12.2026)
+
+1. **A1 gerekçeli ENGEL.** Kızılcık Bas haksız %7,30 (hedef ≤ %5; değ. yok %1,1). Gerekçe: kırmızıların %58'i ölçüme göre
+   gerçek tiz söyleyiş (SwiftF0, YIN ve çoğunda Basic Pitch aynı +50…+90 c); insan kulağıyla doğrulanmadı. Denenen beş
+   yöntem tutmadı (Y-40, Y-49, Y-51, Y-52, Y-53). Etiket ürünün kendi ölçümüne dayanarak değiştirilmez (döngüsel olur).
+   Açık iş: Ekrem Kızılcık Bas 90–120. saniyeyi dinler; TİZ ise dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir
+   (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden ölçülür, tutarsa ✓. v4.N bunu beklemez.
+2. **FormDuzeltmeTest:** test şartı değişmez; Viva La Vida beklenmez. Kendi üretilen telifsiz bir notaya bilerek okunamayan
+   form işareti konur, eser girdisi olarak eklenir; test o girdiyle geçmeli.
+3. **Kontrol ritim (K-072 olarak uygulanır):** tek nota 100 ms kırmızısı yerine bölüm düzeyinde birikimli ritim uyarısı
+   (acele, sürükleme, erken/geç giriş). Ölçüt tanımı ölçümden önce ön-kayda; temel gerçek doğal sapma (p95 128 ms);
+   temiz kayıtta haksız ritim uyarısı ≤ %2.
+4. Sonra hemen v4.N PR'ı ve sürümü.
