@@ -46,6 +46,15 @@ Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna a
 - Nieradzik, L. (2025). SwiftF0: Fast and Accurate Monophonic Pitch Detection. https://arxiv.org/abs/2508.18440
 - Lisans metni: `app/src/main/assets/lisans/MIT-swiftf0.txt`
 
+### SpeexDSP yankı giderici (mdf.c) (Jean-Marc Valin, Xiph.Org Foundation): BSD 3-Clause
+
+Referans üstüne kayıtta hoparlörden sızan referansı kayıttan çıkarır (K-076; varsayılan kapalı). C kaynağının Kotlin aktarımı.
+
+- Kaynak: https://gitlab.xiph.org/xiph/speexdsp
+- `core/src/commonMain/kotlin/com/notauyumu/core/kontrol/sizinti/SpeexMdf.kt`, SpeexDSP 1.2 `libspeexdsp/mdf.c` dosyasının (kayan nokta yolu, tek kanal) Kotlin aktarımıdır; kaynak crates.io `aec-rs-sys` 1.0.0 paketindeki speexdsp kopyasından alındı (geliştirme anında; uygulama ağ kullanmaz).
+- Valin, J.-M. (2007). On Adjusting the Learning Rate in Frequency Domain Echo Cancellation With Double-Talk. IEEE Trans. ASLP.
+- Lisans metni: `app/src/main/assets/lisans/BSD-3-speexdsp.txt`
+
 ### ONNX Runtime (Microsoft): MIT License
 
 homr ve Basic Pitch modellerini telefonda çalıştırır.
@@ -165,7 +174,7 @@ Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı ses
 
 ## Web oynatıcıda (yayımlanan sayfaya girer)
 
-Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next, EfficientAT (mn04_as) web oynatıcıya da girer.
+Android bölümündeki SwiftF0, SpeexDSP yankı giderici (mdf.c), Kotlin standart kitaplığı, Atkinson Hyperlegible Next, EfficientAT (mn04_as) web oynatıcıya da girer.
 
 ### fflate 0.8.3 (101arrowz): MIT License
 
@@ -227,6 +236,13 @@ Ekran görüntüsü testleri.
 Emülatör testleri ve Compose ekran testleri.
 
 - Kaynak: https://developer.android.com/training/testing
+
+### WebRTC Audio Processing (AEC3), PulseAudio paketi (The WebRTC project authors; abseil-cpp (Google)): BSD 3-Clause
+
+Yalnız ölçüm (K-076 m.3(b) karşılaştırması): PyPI `aec_audio_processing` 1.0.1 kaynak paketinden yerelde derlenip dosya üzerinde koşuldu. Depoya, uygulamaya ve web oynatıcıya girmez.
+
+- Kaynak: https://gitlab.freedesktop.org/pulseaudio/webrtc-audio-processing
+- Bağımlılığı abseil-cpp Apache License 2.0'dır; ürüne alınması ayrı karar ister (`docs/olcumler/v5-sizinti-b-onkayit.md`).
 
 ### @axe-core/playwright 4.10.2 (Deque Systems): Mozilla Public License 2.0
 

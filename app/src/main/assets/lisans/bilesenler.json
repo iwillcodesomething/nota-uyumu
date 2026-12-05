@@ -7,7 +7,8 @@
   "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
   "OFL-1.1": "lisans/OFL-atkinson.txt",
   "MIT-swiftf0": "lisans/MIT-swiftf0.txt",
-  "MIT-efficientat": "lisans/MIT-efficientat.txt"
+  "MIT-efficientat": "lisans/MIT-efficientat.txt",
+  "BSD-3-speexdsp": "lisans/BSD-3-speexdsp.txt"
  },
  "gruplar": [
   {
@@ -37,6 +38,14 @@
      "url": "https://github.com/lars76/swift-f0",
      "aciklama": "Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna aktarıldı; ONNX Runtime gerekmez.",
      "metin": "MIT-swiftf0"
+    },
+    {
+     "ad": "SpeexDSP yankı giderici (mdf.c)",
+     "sahip": "Jean-Marc Valin, Xiph.Org Foundation",
+     "lisans": "BSD-3-Clause",
+     "url": "https://gitlab.xiph.org/xiph/speexdsp",
+     "aciklama": "Referans üstüne kayıtta hoparlörden sızan referansı kayıttan çıkarır (K-076; varsayılan kapalı). C kaynağının Kotlin aktarımı.",
+     "metin": "BSD-3-speexdsp"
     },
     {
      "ad": "ONNX Runtime",
@@ -290,6 +299,14 @@
      "metin": "MIT-swiftf0"
     },
     {
+     "ad": "SpeexDSP yankı giderici (mdf.c)",
+     "sahip": "Jean-Marc Valin, Xiph.Org Foundation",
+     "lisans": "BSD-3-Clause",
+     "url": "https://gitlab.xiph.org/xiph/speexdsp",
+     "aciklama": "Referans üstüne kayıtta hoparlörden sızan referansı kayıttan çıkarır (K-076; varsayılan kapalı). C kaynağının Kotlin aktarımı.",
+     "metin": "BSD-3-speexdsp"
+    },
+    {
      "ad": "Kotlin standart kitaplığı",
      "sahip": "JetBrains",
      "lisans": "Apache-2.0",
@@ -388,6 +405,13 @@
      "lisans": "Apache-2.0",
      "url": "https://developer.android.com/training/testing",
      "aciklama": "Emülatör testleri ve Compose ekran testleri."
+    },
+    {
+     "ad": "WebRTC Audio Processing (AEC3), PulseAudio paketi",
+     "sahip": "The WebRTC project authors; abseil-cpp (Google)",
+     "lisans": "BSD-3-Clause",
+     "url": "https://gitlab.freedesktop.org/pulseaudio/webrtc-audio-processing",
+     "aciklama": "Yalnız ölçüm (K-076 m.3(b) karşılaştırması): PyPI `aec_audio_processing` 1.0.1 kaynak paketinden yerelde derlenip dosya üzerinde koşuldu. Depoya, uygulamaya ve web oynatıcıya girmez."
     },
     {
      "ad": "@axe-core/playwright",

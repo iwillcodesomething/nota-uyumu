@@ -1,5 +1,7 @@
 package com.notauyumu.core.kontrol
 
+import com.notauyumu.core.kontrol.sizinti.SizintiCikarma
+
 import com.notauyumu.core.Pitch
 import com.notauyumu.core.Score
 import com.notauyumu.core.cikarma.CikanNota
@@ -56,6 +58,11 @@ class SembolikKontrolMotoru(
     val ayar: Ayar = Ayar(),
     /** Ses → çıkarım; üçüncü argüman çıkarım içi ilerleme (0..1) ve iptal noktası. */
     private val cikarici: (FloatArray, Int, (Double) -> Unit) -> Cikarim = { ses, sr, ilerleme -> Cikarim.sesten(ses, sr, ilerleme) },
+    /**
+     * K-076: girdinin referansını kaydın zaman çizgisine hizalar (kayıtla aynı örnekleme ve uzunluk); hizalanamazsa null.
+     * Yalnız [Ayar.sizintiCikarma] açıkken çağrılır. Varsayılan null: hizalama modülü (`ReferansHizalama`) bağlanınca verilir.
+     */
+    private val referansHizalayici: ((KontrolGirdisi) -> FloatArray?)? = null,
 ) : KontrolMotoru {
 
     data class Ayar(
@@ -114,6 +121,13 @@ class SembolikKontrolMotoru(
          * yakalama %1,8 / c = 3,0 ile %15,8): varsayılan KAPALI; açmak Ekrem kararı.
          */
         val bolumRitim: BolumRitim.Ayar? = null,
+        // ---- K-076 m.3(b) (ön-kayıt docs/olcumler/v5-sizinti-b-onkayit.md)
+        /**
+         * Referans üstüne kayıtta hoparlörden sızan bilinen referansı çıkarma ([SizintiCikarma]: SpeexDSP MDF portu, iki
+         * geçiş). null kapalı (varsayılan): motor bit bit eski davranış. Açıkken yalnız [referansHizalayici] hizalanmış
+         * referans verirse uygulanır. Açmak M-RU.2/M-RU.4 dev ölçümüne bağlı.
+         */
+        val sizintiCikarma: SizintiCikarma.Ayar? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -127,8 +141,17 @@ class SembolikKontrolMotoru(
     override fun kontrolEt(girdi: KontrolGirdisi, ilerleme: (adim: String, oran: Double) -> Unit): KontrolSonucu {
         ilerleme("notalar", 0.05)
         // çıkarım uzun adımdır (SwiftF0 + bölütleme + eşlik): 0,05 → 0,4 arası ara ilerleme; Android'de iptal de buradan işler
-        val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
+        val ses = sizintisizSes(girdi)
+        val c = cikarici(ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
         return degerlendir(girdi, c, ilerleme)
+    }
+
+    /** K-076 m.3(b): bayrak açık ve hizalanmış referans varsa sızıntısı çıkarılmış kayıt; yoksa girdinin sesi (aynı dizi). */
+    fun sizintisizSes(girdi: KontrolGirdisi): FloatArray {
+        val s = ayar.sizintiCikarma ?: return girdi.ses
+        if (girdi.referansSes == null) return girdi.ses
+        val ref = referansHizalayici?.invoke(girdi) ?: return girdi.ses
+        return SizintiCikarma.temizle(girdi.ses, girdi.ornekleme, ref, s)
     }
 
     /** Çıkarım elde iken zincirin kalanı (test ve önbellek için). */
