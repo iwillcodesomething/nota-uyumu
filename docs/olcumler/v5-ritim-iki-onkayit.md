@@ -94,3 +94,31 @@ Kabul: (a) üç kümede ≤ %2 (seçilen c) VE (b) büyük ≥ %80. Kabulde ayar
 Türkçe ritim satırında (R-3). Tutmazsa: ölçüt ve hedef gevşetilmez; `girisRitim = null` kalır, YASAKLI Y-55.
 **Beklenti (ölçümden önce):** ~5 sn ufukta doğal sapma sd ≈ 90–100 ms → Δ 250 ms için z ≈ 2,5–3; c ≥ 3'te büyük boy yakalama
 ≈ %30–55, küçük ≈ %5–20 → (b) büyük olasılıkla TUTMAZ; haksız (a) muhtemelen tutar.
+
+## Sonuç (05.12.2026, ölçümden SONRA; dev yalnız, test yarısına dokunulmadı)
+
+Koşu: ölçüm kuyruğu #75 (ana kuyruk), `KONTROL_GIRIS_Z=3.0`, motor 5f4e3c2; r2 dev 150 (çıkarım önbelleği r2 tur 4'le aynı) ve
+kg dev 150 (100 giriş hatası: büyük 46, küçük 54; hata yerleşemeyen 21 hatalı tarifli kayıt tanım gereği temiz kümeye girdi: 71 temiz kayıt). Değerlendirme `kontrol_ritim_iki.py --degerlendir`. Değ. yok parantezde.
+
+| Satır (hedef) | c = 3,0 | 3,5 | 4,0 | 4,5 | 5,0 |
+|---|---|---|---|---|---|
+| Haksız, kg temiz (≤ %2), birim değerlendirilen giriş | 1/81 %1,2 (%66,1) | %1,2 | %1,2 | %1,2 | %1,2 |
+| Haksız, r2 dev temiz küme (≤ %2) | 1/6 %16,7 (aday yazılı giriş 0; yalnız nefes girişi) | %16,7 | %16,7 | %16,7 | %16,7 |
+| Haksız, gerçek 5 kayıt (≤ %2; §1) | 1/58 %1,7 (%12,1) | %1,7 | 0/58 %0 | %0 | %0 |
+| — kayıt düzeyi (hedefsiz): kg / r2 | 1/71 / 1/72 | aynı | aynı | aynı | aynı |
+| Yakalama büyük Δ 250 (≥ %80) | 0/46 %0 (%65,2) | %0 | %0 | %0 | %0 |
+| Yakalama küçük Δ 150 (≥ %40) | 0/54 %0 (%61,1) | %0 | %0 | %0 | %0 |
+
+Haksız uyarılar: kg-0084 +2589 ms (z 16; yer/bükme kayması), r2 kd-0051 +929 ms (z 6,3; nefes girişi). Değerlendirilen hata
+girişlerinde (büyük 16, küçük 21) yönlü kayma doğru yakalanıyor (medyan 209 / 167 ms) ama yönlü z medyan 1,3 / 1,2 (p90 2,3 /
+1,8): seyrek sentetik eserde ufuk uzun, doğal tempo oynaması (κ·h) ve bağlam uydurma belirsizliği sd'yi ≈ 150 ms'ye çıkarıyor.
+Temiz kg girişlerinde \|ms\| p50 52 / p95 215 ms, \|z\| p95 1,47. Değ. yok yüksek (%61–66): girişten önce ≥ 4 ölçülmüş nota
+olmayan ya da grubu 2 notaya ulaşmayan girişler. Gösterilen tür (c 3, yakalanan yok): hedefsiz, ölçülemedi. Nota düzeyi
+satırlar (r2 dev 150): yer %90,8 / %0,8 / %8,4, haksız temiz %1,89 (1,6), gürültü %3,27 (7,0), HEPSI %1,77 (27,5) — K-072 sonrasıyla
+bit bit aynı (giriş uyarısı yalnız hata listesine ekler; r2'de 1 uyarı).
+
+**c seçimi (§4 c):** r2 temiz kümede hiçbir c'de ≤ %2 değil (n 6; tek nefes girişi uyarısı) → kural gereği c = 5,0, "tutmadı".
+**Kabul (§5): TUTMADI** — (a) haksız r2'de tutmadı (kg ve gerçek kayıtta tuttu), (b) yakalama büyük %0 ≪ %80. Kök neden §1'de
+görülen: girişler iç notalardan keskin değil; giriş öncesi cümleden ~5 sn ileriye dış kestirimin doğal belirsizliği (gerçek
+\|d\| p95 215 ms) 150–250 ms'lik giriş hatasıyla aynı büyüklükte. **Karar:** `Ayar.girisRitim = null` (varsayılan kapalı),
+YASAKLI Y-55; arayüze ayar eklenmedi. Ölçüt ve hedef gevşetilmedi.

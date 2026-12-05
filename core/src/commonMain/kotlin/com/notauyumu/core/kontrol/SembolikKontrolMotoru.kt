@@ -116,7 +116,8 @@ class SembolikKontrolMotoru(
         val bolumRitim: BolumRitim.Ayar? = null,
         /**
          * K-075 (a) giriş uyarısı ([GirisRitim]): yalnız sus / nefes sonrası girişte erken / geç; null kapalı. Uyarı ERKEN/GEC
-         * türünde ≤ 3 notalık [KontrolHatasi] (giriş grubu). Ön-kayıt docs/olcumler/v5-ritim-iki-onkayit.md.
+         * türünde ≤ 3 notalık [KontrolHatasi] (giriş grubu). Ön-kayıt docs/olcumler/v5-ritim-iki-onkayit.md: dev'de TUTMADI
+         * (yakalama büyük boy %0, r2 temizde haksız 1/6; YASAKLI Y-55): varsayılan KAPALI.
          */
         val girisRitim: GirisRitim.Ayar? = null,
     )

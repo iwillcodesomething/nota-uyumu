@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  */
 object GirisRitim {
     data class Ayar(
-        /** Uyarı eşiği |z|; ön-kayıt ızgarası {3; 3,5; 4; 4,5; 5}, seçim yalnız dev (§4). */
+        /** Uyarı eşiği |z|; ön-kayıt ızgarası {3; 3,5; 4; 4,5; 5}. Dev'de hiçbir c üç temiz kümede ≤ %2 tutmadı → kural gereği 5 (Y-55). */
         val z: Double = 5.0,
         val enAzMs: Double = 100.0,
         val sigmaTabanMs: Double = 40.0,
