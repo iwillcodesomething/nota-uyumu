@@ -39,7 +39,14 @@ class OktavKarari(
     val korOktav: Boolean = URUN_KOR_OKTAV,
     val korOran: Double = 2.0,
     val korEnAzKare: Int = URUN_KOR_EN_AZ_KARE,
+    /**
+     * Bas üç yöntem, yöntem 3 (ön-kayıt bas-uc-yontem-onkayit.md; varsayılan kapalı): kör oktav adımı bas aralığındaki
+     * notada ([BasAraligi.kapsamda]; ortanca ölçüm < Sol3, yazılı < Sol3 ya da bas partisi) oktav değiştirmediyse ±1902 c
+     * ([BasAyar.KorSinif.BESLI]) ve ayrıca ±1 yarım ses ([BasAyar.KorSinif.HEPSI]) adaylarını da Basic Pitch'e sorar.
+     */
+    val korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI,
 ) {
+    private val partiBas = BasAraligi.basPartisi(parti)
     /** [zaman] her karenin eser zamanı (sn); [olasilik] kare × 88 perde (MIDI 21–108). */
     class NotaKaniti(val zaman: DoubleArray, val olasilik: Array<FloatArray>)
 
@@ -106,7 +113,7 @@ class OktavKarari(
      * şey değişmez (eski davranış: aykırı kareleri puanlama atar).
      */
     private fun kor(out: MutableList<PitchSample>, sirali: List<Int>) {
-        korBakilan = 0; korDuzeltilen = 0
+        korBakilan = 0; korDuzeltilen = 0; korSinifTasinan = 0
         for (n in parti.notes) {
             val bas = n.startSec + minOf(0.2 * n.durationSec, 0.12); val son = n.endSec - 0.04
             if (son <= bas) continue
@@ -130,7 +137,10 @@ class OktavKarari(
             val kA = yakin(k, a, bas, son) ?: 0.0
             var secilen = 0; var kB = -1.0
             for (o in adaylar) { val v = yakin(k, a + o, bas, son) ?: continue; if (v > kB) { kB = v; secilen = o } }
-            if (secilen == 0 || kB < esik || kB < korOran * kA) continue
+            if (secilen == 0 || kB < esik || kB < korOran * kA) {
+                if (korSinif != BasAyar.KorSinif.KAPALI && BasAraligi.kapsamda(ortanca, n, partiBas)) korSinifUygula(out, ic, k, ortanca, bas, son)
+                continue
+            }
             korDuzeltilen++
             val merkez = ortanca + secilen
             for (i in ic) {
@@ -138,6 +148,40 @@ class OktavKarari(
                 val o = KATLAMA.firstOrNull { abs((s.midi!! - merkez - it) * 100) <= YIN_KABUL_CENT } ?: continue
                 if (o != 0) out[i] = s.copy(midi = s.midi!! - o)
             }
+        }
+    }
+
+    /** Yöntem 3'te kareleri taşınan nota sayısı (son [duzelt]). */
+    var korSinifTasinan = 0; private set
+
+    /**
+     * Yöntem 3: kör oktav kararıyla aynı ölçüt (aday ≥ [esik] ve ortanca kümesinin [korOran] katı), adaylar ±19 yarım ses
+     * (1902 c; ölçer 3. harmoniğe ya da 1/3 alt harmoniğe kaymış) ve HEPSI'nde ±1 yarım ses. ±19 adayı oktav adımı gibi
+     * komşu ±1 yarım sesin en güçlüsüyle ([yakin]) sorulur; ±1 adayı kesin perdeyle ([ortalama]) ve ortanca da kesin
+     * perdeyle karşılaştırılır (yoksa iki aday aynı perdeleri paylaşır). Taşınan kareler: ±19'da ortancaya ±150 c,
+     * ±1'de ±50 c yakın olanlar.
+     */
+    private fun korSinifUygula(out: MutableList<PitchSample>, ic: List<Int>, k: NotaKaniti, ortanca: Double, t0: Double, t1: Double) {
+        val a = ortanca.roundToInt()
+        var secilen = 0; var enIyi = -1.0
+        val kYakin = yakin(k, a, t0, t1) ?: 0.0
+        for (o in intArrayOf(-19, 19)) {
+            val v = yakin(k, a + o, t0, t1) ?: continue
+            if (v >= esik && v >= korOran * kYakin && v > enIyi) { enIyi = v; secilen = o }
+        }
+        if (korSinif == BasAyar.KorSinif.HEPSI) {
+            val kKesin = ortalama(k, a, t0, t1) ?: 0.0
+            for (o in intArrayOf(-1, 1)) {
+                val v = ortalama(k, a + o, t0, t1) ?: continue
+                if (v >= esik && v >= korOran * kKesin && v > enIyi) { enIyi = v; secilen = o }
+            }
+        }
+        if (secilen == 0) return
+        korSinifTasinan++
+        val pay = if (abs(secilen) == 1) 0.5 else YIN_KABUL_CENT / 100
+        for (i in ic) {
+            val s = out[i]
+            if (abs(s.midi!! - ortanca) <= pay) out[i] = s.copy(midi = s.midi + secilen)
         }
     }
 

@@ -53,6 +53,9 @@ class GercekPuanTest {
         /** K-065: bas aralığı çapraz doğrulaması (BAS_CAPRAZ=<cent>; boş: kapalı). */
         val BAS_CAPRAZ = System.getenv("BAS_CAPRAZ")?.toDoubleOrNull()
 
+        /** Bas üç yöntem (bas-uc-yontem-onkayit.md): BAS_TEMEL, BAS_UZUN, BAS_SINIF (boş: kapalı; anahtar/ad eki yok). */
+        val BAS: BasAyar = BasAyar.ortamdan(System::getenv)
+
         /** Görev 7 A1 (ön-kayıt a1-bas-onkayit.md): akort ızgarası penceresi (A1_IZGARA=<sn>; boş: kapalı, Karar #3). */
         val A1_IZGARA = System.getenv("A1_IZGARA")?.toDoubleOrNull()
 
@@ -108,8 +111,8 @@ class GercekPuanTest {
                 else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 // X5.1: X5_URUN=1 → Söyle sonrası ürün zinciri (SwiftF0 + X2 kapısı, X2Ayar.URUN); yoksa eski hedefli YIN
-                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ)
-                    else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6, basCapraz = BAS_CAPRAZ).olc(x)
+                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ, bas = BAS)
+                    else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6, basCapraz = BAS_CAPRAZ, bas = BAS).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
                 // OKTAV_ESIK, SINIR ve kör oktav (K-069: ürün varsayılanı; A2_KOR_OKTAV=0 eski) A2Olcum.gercekPuanOktavKarari'nda
                 if (System.getenv("OKTAV") == "0") s else bpKanitlayici(x).let { kl -> A2Olcum.gercekPuanOktavKarari(line, oburNotalar, kl::kanit,
@@ -121,7 +124,7 @@ class GercekPuanTest {
             oktavSay.fill(0); bpSure = 0
             // Ölçer sürümü: hedefli + oktav kararı ayarları (değişince önbellek geçersiz)
             onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "") + (if (X5_URUN && X5.p) "|x5p" else "") +
-                (if (A2_KOR_OKTAV) "|a2kor$A2_KOR_KARE" else "") + (BAS_CAPRAZ?.let { "|bc$it" } ?: "")
+                (if (A2_KOR_OKTAV) "|a2kor$A2_KOR_KARE" else "") + (BAS_CAPRAZ?.let { "|bc$it" } ?: "") + BAS.ek.replace('-', '|')
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             Scorer.platoNedenleri.fill(0)
             val rap = Scorer.evaluate(line, o.eser.measures, olc(ses), ayar, bas, bit).let { x5r(it, ses, line, o.eser.measures, olc(ses), ayar) }
@@ -376,8 +379,8 @@ class GercekPuanTest {
         println("PUAN TOPLU G7 kısa birim: ${kisaSay[0]} doğrulanmış nota, haksız ceza ${kisaSay[1]}; hata eklenen ${kisaSay[2]} kısa birimin ${kisaSay[3]} tanesi yakalandı (%%%.1f)".format(100.0 * kisaSay[3] / maxOf(1, kisaSay[2])))
         println("PUAN TOPLU G7 hata eklenen birimlerde değerlendirilemeyen: ${tumHataEklenen[1]}/${tumHataEklenen[0]} (%%%.1f)".format(100.0 * tumHataEklenen[1] / maxOf(1, tumHataEklenen[0])))
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
-        File(GercekSesTest.cikti(ozel), "x5-gercek-notalar" + X5_EK + ".json").writeText(Json.write(mapOf("kayitlar" to x5Kayitlar)))
-        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + X5_EK + (A1_IZGARA?.let { "-izgara$it" } ?: "") + (A1_YARI?.let { "-$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
+        File(GercekSesTest.cikti(ozel), "x5-gercek-notalar" + X5_EK + BAS.ek + ".json").writeText(Json.write(mapOf("kayitlar" to x5Kayitlar)))
+        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + X5_EK + (A1_IZGARA?.let { "-izgara$it" } ?: "") + BAS.ek + (A1_YARI?.let { "-$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
             "faktorler" to mapOf("F_A" to (System.getenv("F_A") ?: "0"), "F_B" to (System.getenv("F_B") ?: "0"), "F_C" to (System.getenv("F_C") ?: "1")))))
     }
 

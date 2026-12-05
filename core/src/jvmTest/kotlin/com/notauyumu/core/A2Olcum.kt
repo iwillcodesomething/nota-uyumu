@@ -29,6 +29,7 @@ object A2Olcum {
     ): OktavKarari {
         val a = ayar(env)
         return OktavKarari(line, obur, kanit, esik = env("OKTAV_ESIK")?.toDoubleOrNull() ?: 0.3, sinirDenetimi = env("SINIR") != "0",
-            tani = tani, sinirTani = sinirTani, korOktav = a.korOktav, korEnAzKare = a.korEnAzKare)
+            tani = tani, sinirTani = sinirTani, korOktav = a.korOktav, korEnAzKare = a.korEnAzKare,
+            korSinif = BasAyar.ortamdan(env).korSinif) // bas üç yöntem 3 (BAS_SINIF; boş: kapalı)
     }
 }

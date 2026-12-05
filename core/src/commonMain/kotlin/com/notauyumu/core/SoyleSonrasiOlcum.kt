@@ -96,6 +96,8 @@ object SoyleSonrasiOlcum {
         x5: X5Yontem = X5Ayar.URUN,
         /** K-065 bas aralığı çapraz doğrulaması ([HedefliOlcer.basCaprazKare]; null: kapalı, ürün varsayılanı). */
         basCapraz: Double? = null,
+        /** Bas üç yöntem 1–2 ([BasAyar]; varsayılan kapalı, ürün değişmez). Yalnız eski ızgara yolunda. */
+        bas: BasAyar = BasAyar.KAPALI,
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
@@ -121,7 +123,7 @@ object SoyleSonrasiOlcum {
             return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, ez, x5.sAyar) else o
         }
         val o = HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani,
-            sw ?: if (basCapraz != null) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz).olc(ses, iz)
+            sw ?: if (basCapraz != null) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz, bas = bas).olc(ses, iz)
         // X5 aile 4 (s): hızlı notada tek spektral kestirim (hedefsiz; [X5Spektral])
         return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, eserZamani ?: { s -> s / sr + baslangicSn }, x5.sAyar) else o
     }
@@ -142,9 +144,11 @@ object SoyleSonrasiOlcum {
      */
     fun oktavla(olcumler: List<PitchSample>, parti: VoiceLine, obur: List<Note>, kanit: ((Double, Double) -> OktavKarari.NotaKaniti?)?,
                 x5: X5Yontem = X5Ayar.URUN, ses: FloatArray? = null, sr: Int = 0, ez: ((Double) -> Double)? = null,
-                tAyar: X5SinifOktav.Ayar = X5SinifOktav.VARSAYILAN): OktavSonucu {
+                tAyar: X5SinifOktav.Ayar = X5SinifOktav.VARSAYILAN,
+                /** Bas üç yöntem 3 ([OktavKarari.korSinif]; varsayılan kapalı, ürün değişmez). */
+                korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI): OktavSonucu {
         if (kanit == null) return OktavSonucu(olcumler, 0, 0)
-        val k = OktavKarari(parti, obur, kanit)
+        val k = OktavKarari(parti, obur, kanit, korSinif = korSinif)
         val d = k.duzelt(olcumler)
         if (x5.t && ses != null && ez != null) {
             // X5 aile 5 (t): oktav ürünün kararından (ya da kör oktavdan), perde sınıfı spektral kestirimden

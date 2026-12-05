@@ -239,7 +239,8 @@ class KulliyatX2Test {
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
         val kl = OktavKanitlayici(bpModel, zs)
         // K-069: kör oktav ürün varsayılanı; A2_KOR_OKTAV=0 eski davranış
-        val d = OktavKarari(line, obur, kl::kanit, korOktav = A2Olcum.AYAR.korOktav, korEnAzKare = A2Olcum.AYAR.korEnAzKare).duzelt(s)
+        val d = OktavKarari(line, obur, kl::kanit, korOktav = A2Olcum.AYAR.korOktav, korEnAzKare = A2Olcum.AYAR.korEnAzKare,
+            korSinif = com.notauyumu.core.BasAyar.ortamdan(System::getenv).korSinif).duzelt(s)
         if (iz != null) d.forEachIndexed { j, k -> iz(k, yollar[j]) }
         return d
     }
