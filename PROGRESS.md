@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 12:56._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 13:14._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 61.9 dk; bütçe 120.0 dk
 - #61 tam ölçüm (tam_olcum, ekleyen g7-olcum5): başarısız, 16.5 dk; bütçe 30 dk; çıkış 1
 - #62 K-066 A3/A4 tutti: TempoGercekTest AYIRMA_X4B=1 + olcum_topla + sıçrama hakemi (2d29865) (diger, ekleyen nota-uyumu): bitti, 28.1 dk; bütçe 120.0 dk
 - #63 tam ölçüm (yeniden; #61 homr modeli eksikti) (tam_olcum, ekleyen nota-uyumu): başarısız, 38.2 dk; bütçe 45.0 dk; çıkış 1
@@ -630,13 +629,13 @@ Bekleyen 0, çalışan 1.
 - #67 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı): genelleme raporunun dev sütunu aynı koddan (diger, ekleyen nota-uyumu): başarısız; bütçe 60.0 dk; çalıştırıcı durdu (pid 3199), iş yarım kaldı; yeniden eklenmeli
 - #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi) (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 60.0 dk
 - #69 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız; bütçe 30 dk; çalıştırıcı durdu (pid 9281), iş yarım kaldı; yeniden eklenmeli
-- #70 tam ölçüm (tam_olcum, ekleyen g7-olcum6): çalışıyor, 0.0 sn; bütçe 30 dk
+- #70 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız, 17.6 dk; bütçe 30 dk; çıkış 1
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi), 14.8 dk (bütçe 60.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
-- tam_olcum: #63 tam ölçüm (yeniden; #61 homr modeli eksikti), 38.2 dk (bütçe 45.0 dk)
+- tam_olcum: #70 tam ölçüm, 17.6 dk (bütçe 30 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
 
 Bütçe aşımları:
