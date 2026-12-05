@@ -2,7 +2,7 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 16:00)
+## EKREM İÇİN ÖZET (05.12 18:20)
 
 - Son önizlemeler: **v5.0.0-deneme.362** (Kontrol, gerçek motor, v5-kontrol d2ca522) ve v4.1.0-deneme.361 (iş dalı).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
@@ -16,6 +16,12 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
   Gerçek motor Android/web'e bağlandı (3b2da30); tur 4: tekrarlı bölümün kısa kaydında "bulamadım" + ilerleme/iptal
   (77087b8; dev satırları değişmedi).
+- **v4.N kapısı (05.12 18:20):** tam ölçüm #70 (67f077b) form ✓, A2 ✓; gerileme: tutti medyan 20,6 → 20,5 (aslında iyi;
+  kabul tam eşitlik ister), hoparlör kaçırma 12,0 → 13,3, kapsama 67,2 → 54,7. Hoparlör kaynağı git bisect ile bb52834
+  (A3 yerel yeniden hizalama; A2 değil, #71 bit bit aynı). YEREL=0 karşılaştırması (#73): kapalıyken tempo sıçraması
+  19 → 27, hizalama hatası sıçraması 4 → 11, tek parti p95 149,5 → 144,7; hoparlör haksız 10,5 → 0 ama kaçırma 13,3 →
+  56,2, kapsama 54,7 → 66,0. Yerel hizalama açık kalır (tempo kazancı net; hoparlör modu kapalı ve karışık). Gerileme
+  kabulü otomatik denetimce reddedildi → Ekrem `gerileme-kabul.json`'u onaylamalı; sonra PR + sürüm.
 - **K-071 (05.12 16:30):** A1 gerekçeli ENGEL. **Açık iş (Ekrem):** Kızılcık Bas 90–120. saniyeyi dinle; TİZ ise
   dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden
   ölçülür, tutarsa ✓. v4.N bunu beklemez. Form testi: telifsiz sentetik eser + bilerek bozulmuş form işareti (ajan).

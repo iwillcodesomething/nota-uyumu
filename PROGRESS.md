@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 14:12._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 15:15._
 
 Bekleyen 0, çalışan 0.
 
-- #63 tam ölçüm (yeniden; #61 homr modeli eksikti) (tam_olcum, ekleyen nota-uyumu): başarısız, 38.2 dk; bütçe 45.0 dk; çıkış 1
 - #64 v5 F1 Kontrol külliyatı üretimi (dev 150, test 100; ca0550f) (diger, ekleyen nota-uyumu): bitti, 6.7 dk; bütçe 60.0 dk
 - #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi) (diger, ekleyen nota-uyumu): bitti, 46.3 dk; bütçe 150.0 dk
 - #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81) (test_kumesi, ekleyen nota-uyumu): bitti, 25.2 dk; bütçe 90.0 dk
@@ -630,17 +629,18 @@ Bekleyen 0, çalışan 0.
 - #70 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız, 17.6 dk; bütçe 30 dk; çıkış 1
 - #71 Hoparlör gerilemesi ikiye bölme: HoparlorGercekTest @ed554aa (A2 öncesi); sonuç kopyalanır, 67f077b çıktısı geri konur (diger, ekleyen nota-uyumu): bitti, 2.2 dk; bütçe 60.0 dk
 - #72 Hoparlör gerilemesi git bisect 999f3fc (iyi, kapsama 67,2) .. ed554aa (kötü, 54,7); A2 elendi (#71 bit bit aynı) (diger, ekleyen nota-uyumu): bitti, 5.2 dk; bütçe 120.0 dk
+- #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30) (tam_olcum, ekleyen nota-uyumu): başarısız, 57.4 dk; bütçe 45.0 dk, aşıldı; çıkış 1
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #72 Hoparlör gerilemesi git bisect 999f3fc (iyi, kapsama 67,2) .. ed554aa (kötü, 54,7); A2 elendi (#71 bit bit aynı), 5.2 dk (bütçe 120.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
-- tam_olcum: #70 tam ölçüm, 17.6 dk (bütçe 30 dk)
+- tam_olcum: #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30), 57.4 dk (bütçe 45.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
 
 Bütçe aşımları:
 
-- yok
+- #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30) (tam_olcum): 57.4 dk, bütçe 45.0 dk. En uzun aşamalar: Sentetik testler (çekirdek JVM ve JS) 53.0 dk, TempoGercekTest 1.2 dk, GercekSesTest 1.2 dk
 <!-- KUYRUK-SON -->
 
 ## Oturum başlangıcı (her yeni oturumda)
