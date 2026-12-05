@@ -59,7 +59,7 @@ class SembolikKontrolMotoru(
     /** Ses → çıkarım; üçüncü argüman çıkarım içi ilerleme (0..1) ve iptal noktası. */
     private val cikarici: (FloatArray, Int, (Double) -> Unit) -> Cikarim = { ses, sr, ilerleme -> Cikarim.sesten(ses, sr, ilerleme) },
     /**
-     * K-076: girdinin referansını kaydın zaman çizgisine hizalar (kayıtla aynı örnekleme ve uzunluk); hizalanamazsa null.
+     * K-076: girdinin çalınan referansını ([KontrolGirdisi.calinanReferans]) kaydın zaman çizgisine hizalar (kayıtla aynı örnekleme ve uzunluk); hizalanamazsa null.
      * Yalnız [Ayar.sizintiCikarma] açıkken çağrılır. Varsayılan null: hizalama modülü (`ReferansHizalama`) bağlanınca verilir.
      */
     private val referansHizalayici: ((KontrolGirdisi) -> FloatArray?)? = null,
@@ -149,7 +149,7 @@ class SembolikKontrolMotoru(
     /** K-076 m.3(b): bayrak açık ve hizalanmış referans varsa sızıntısı çıkarılmış kayıt; yoksa girdinin sesi (aynı dizi). */
     fun sizintisizSes(girdi: KontrolGirdisi): FloatArray {
         val s = ayar.sizintiCikarma ?: return girdi.ses
-        if (girdi.referansSes == null) return girdi.ses
+        if (girdi.calinanReferans == null) return girdi.ses
         val ref = referansHizalayici?.invoke(girdi) ?: return girdi.ses
         return SizintiCikarma.temizle(girdi.ses, girdi.ornekleme, ref, s)
     }

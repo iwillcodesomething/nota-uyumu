@@ -33,7 +33,17 @@ import kotlin.math.floor
  * aynı (±1 ölçü, çalınma ya da yazılı ölçüde).
  */
 class KontrolRefustuTest {
-    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
+    /**
+     * K-076 m.3(b) (`docs/olcumler/v5-sizinti-b-onkayit.md`): KONTROL_SIZINTI=1 → sızıntı çıkarma açık, hizalama KÂHİN
+     * ([SizintiKahin], `ReferansHizalama` gelene kadar); SIZINTI_L / SIZINTI_GECIS / SIZINTI_ILERI ayarları;
+     * KONTROL_ESLIK_ESIK eşlik kapısı eşiği. Varsayılan: taban motor, değişmez.
+     */
+    private val sizinti = System.getenv("KONTROL_SIZINTI") == "1"
+    private val kahin = java.util.concurrent.ConcurrentHashMap<FloatArray, FloatArray>()
+    private val motor = SembolikKontrolMotoru(
+        SembolikKontrolMotoru.Ayar().let { a -> System.getenv("KONTROL_ESLIK_ESIK")?.toDoubleOrNull()?.let { a.copy(eslikEsik = it) } ?: a }
+            .let { a -> if (sizinti) a.copy(sizintiCikarma = SizintiKahin.ayarOrtamdan()) else a },
+        referansHizalayici = { g -> kahin[g.ses] })
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double)
 
@@ -66,8 +76,11 @@ class KontrolRefustuTest {
                 calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0)
             val t0 = System.nanoTime()
             val tani = HashMap<String, Double>()
-            val c = CikarimOnbellek.al(kayitF, "refustu-$kume", dir.name) { Cikarim.sesten(ses, sr) }
-                .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(ses, sr, it.kareSn, it.kareMidi)) }
+            if (sizinti && ref != null && (d["refustu"] as Map<*, *>?)?.get("kulaklik") != true) SizintiKahin.hizala(d, ref, ses.size, sr)?.let { kahin[ses] = it }
+            val ses2 = motor.sizintisizSes(girdi)
+            val onek = if (ses2 === ses) "refustu-$kume" else "refustu-$kume-sizinti-${SizintiKahin.ayarOrtamdan().hashCode()}"
+            val c = CikarimOnbellek.al(kayitF, onek, dir.name) { Cikarim.sesten(ses2, sr) }
+                .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(ses2, sr, it.kareSn, it.kareMidi)) }
             val s = motor.degerlendir(girdi, c, { _, _ -> }, tani)
             System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.json").writeText(s.json()); File(it, "${dir.name}.tani.json").writeText(Json.write(tani)) }
             Ornek(dir.name, d, s, (System.nanoTime() - t0) / 1e9)
@@ -80,7 +93,7 @@ class KontrolRefustuTest {
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, "sonuc/$kume").apply { mkdirs() }
+        val out = File(kok, "sonuc/$kume" + (if (sizinti) "-sizinti" else "")).apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
         val md = olcum.markdown(kume)
         File(out, "refustu.md").writeText(md)

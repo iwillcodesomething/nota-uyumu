@@ -260,6 +260,9 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 - `kontrol/EslikAlgisi.kt` (tur 3, `docs/olcumler/v5-f2-tur3-onkayit.md`): sesli karelerde kaydın şimdiki ve son 0,3 sn'deki
   kendi perdelerinin harmoniklerine (±70 c) uymayan ≥ 2 belirgin tepeli ("çok perdeli") kare payı; ≥ 0,08 →
   `eslikNedeniyleGuvenilmez` (yer bulunamasa da), notalar gri. Hedefe ve yazılı partiye bakmaz. Tur 1–2 enerji payı Y-47.
+- `kontrol/sizinti/` (K-076 m.3(b), `docs/olcumler/v5-sizinti-b-onkayit.md`): `SpeexMdf.kt` (SpeexDSP mdf.c Kotlin portu, BSD-3)
+  + `SizintiCikarma.temizle` (hizalanmış çalınan referansla iki geçiş). Motor bayrağı `Ayar.sizintiCikarma` (null, Y-58) +
+  `referansHizalayici` kancası; ölçüm `KontrolRefustuTest` `KONTROL_SIZINTI=1` (kâhin hizalama `SizintiKahin`), vekil `scripts/sizinti_b_olc.py`.
 - **Ürün yolu (04.12.2026):** `kontrol/UrunKontrol.kt` → `UrunKontrol.motor()` = `SembolikKontrolMotoru` (varsayılan `Ayar`)
   + adım anahtarlarının Türkçe metni. Android `arkaplan/KontrolTuru.kt` `KontrolMotorlari.varsayilan` (ağır iş: WorkManager,
   `Dispatchers.Default`; ses `AudioDecoder` → `ses.f32`), web `KontrolWeb.kt` `webKontrolMotoru()` (`kontrol-isci.ts`

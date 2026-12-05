@@ -62,3 +62,47 @@ Y-17: PBFDAF yankı silici CANLI hoparlör puanlamasında, sentez tınısı + he
 burada (1) sızıntı korist düzeyinde ya da üstünde (−6…+12 dB) ve içinde koristin partisi var — çıkarmadan motor kaydı
 tümüyle gri sayıyor (teşhis §4); (2) çevrimdışı iki geçiş (ısınmış süzgeç, nedensel olmayan pay); (3) hazır, ölçülmüş
 AEC'ler (Speex AUMDF + kalan yankı bastırma, AEC3), kendi yazımımız değil.
+
+## 7. Sonuç (05.12.2026; ölçümden sonra eklendi, yukarısı değişmedi)
+
+Vekil ölçüm: `python3 -I scripts/sizinti_b_olc.py --speex … --webrtc … --n 12 --is 3` (dev eserleri, telifsiz sentetik
+12 örnek: 5 referans türü × 3 hoparlör, kodek m4a/opus/wav, rt60 0,38–0,86, düzey −2…+10,6 dB; hizalama bilinir; 16 kHz).
+Izgara 24 n'den 12'ye indirildi (makine yükü; seçim kuralı değişmedi).
+
+| Aday (yapılandırma) | Lisans | Boyut | Hız (3 dk) | ERLE medyan / p10 | ΔSDR medyan / en kötü |
+|---|---|---|---|---|---|
+| Speex MDF, L 0,25 s, 2 geçiş, +10 ms (Kotlin portu) | BSD-3 (Valin/Xiph) | Kotlin .class 24 KB (gzip 12 KB); C .so 39 KB (x86-64 strip) | JVM 4,0 sn (16 kHz) / 5,3 sn (22,05); C 0,7 sn; S25+ ≈ 6–8 sn (tahmin) | 17,5 / 14,4 dB | +0,3 / −7,6 dB |
+| aynı, 1 geçiş (nedensel) | | | | 13,6 / 11,6 | 0,0 / −6,2 |
+| aynı, zaman ters (geri) | | | | 6,7 / 5,0 | +0,3 / −5,8 |
+| aynı, L 0,5 s | | | | 17,1 / 14,4 | −0,3 / −8,8 |
+| aynı, 22,05 kHz, L 0,5 s | | | | 17,3 / 14,4 | −1,0 / −6,6 |
+| Speex MDF + preprocess kalan yankı bastırma (C; port yok) | BSD-3 | C .so 64 KB | C 0,9 sn | 20,6 / 17,1 | +0,6 / −6,6 |
+| WebRTC AEC3, 2 geçiş, +10 ms (C++) | BSD-3 + abseil Apache-2.0 | 1,09 MB (x86-64 strip, APM + abseil) | C 3,0 sn | 31,7 / 25,5 | −7,9 / −14,7 |
+
+Korist korunum koşulu (§5: ΔSDR medyanı > 0 VE en kötü ≥ −1 dB) hiçbir yapılandırmada tutmadı. Kötüleşme korist baskınken
+(düzey +9…+11 dB) ve referansta koristin partisi varken (hoca sesi ya da piyano koristin partisini çalıyor): uyarlamalı
+süzgeç ilintili korist bileşenini de "yankı" sayıp siliyor (o002 partili_hoca −7,6; o004/o009 yalnız_piyano −4,1). Partisi
+olmayan referansta (diger_partiler_piyano) +5,2 / −0,5. AEC3 sızıntıyı en çok bastırıyor ama koristi de bastırıyor (ΔSDR
+−8 dB medyan): ses görüşmesi için tasarlanmış doğrusal olmayan bastırıcı. İleri+geri birleşimi fayda vermedi.
+
+Duman (`kontrol-refustu/duman`, 10 örnek; `KontrolRefustuTest`, `KONTROL_SIZINTI=1`, hizalama KÂHİN, Speex L 0,25 s):
+
+| Satır | M-RU.1 yer | M-RU.2 susarken puanlanan (yeşil) | M-RU.3 haksız | M-RU.4 yakalama | M-RU.5 gri | M-RU.6 güvenilmez |
+|---|---|---|---|---|---|---|
+| ANA, taban (sızıntı çıkarma yok) | %50,0 (değ. yok %50,0) | — | — (%100) | %0,0 (%100) n=8 | %100 | %100 |
+| ANA, sızıntı çıkarma | %83,3 (%16,7) | — | — (%100) | %0,0 (%100) n=8 | %100 | %100 |
+| susar, sızıntı çıkarma | — | %0,0, yeşil 0 (değ. yok %100: yer bulunamadı) | — | — | — | %50 |
+| ANA, sızıntı çıkarma + eşlik kapısı kapalı (yalnız tanı, ürün yapılandırması değil) | %83,3 (%16,7) | — | %0,0 (%24,0) | %50,0 (%25,0) n=8 | %24,0 | %0,0 |
+
+Bulgu: çıkarma yeri iyileştiriyor (%50 → %83) ama kalan sızıntı eşlik kapısını (EslikAlgisi 0,08) hâlâ tetikliyor; 7/10
+kayıt "güvenilir değil", referans üstü notaların hepsi gri. Kapı kapalıyken bile yakalama %50 (≥ %98 hedefinin çok altı).
+Zorunlu M-RU.4 duman'da tutmadı; vekil korunum koşulu dev sentetikte tutmadı → bayrak varsayılan KAPALI, YASAKLI Y-58.
+Dev ölçümü (kuyruk) yalnız kayıt için: §8.
+
+## 8. Dev ölçüm komutu (kuyruk; bu ajan koşmadı)
+
+```
+python3 scripts/olcum_kuyrugu.py ekle --ad v5-sizinti-b-dev --tur tam_olcum --butce-dk 90 \
+  --komut "KONTROL_REFUSTU=1 KONTROL_REFUSTU_KUME=dev KONTROL_SIZINTI=1 SIZINTI_L=0.25 ./gradlew --max-workers=1 -Dorg.gradle.jvmargs=-Xmx2g :core:jvmTest --tests '*KontrolRefustuTest*' --rerun"
+```
+Çıktı `testdata-ozel/kontrol-refustu/sonuc/dev-sizinti/refustu.{md,json}`; taban `sonuc/dev` ile karşılaştırılır.
