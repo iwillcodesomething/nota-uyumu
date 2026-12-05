@@ -165,16 +165,17 @@ def _notalar_uret(eser, lid, sar, rnd_tohum):
     return out
 
 
-def _hata_ekle(nl, rnd, tur_kaydir, t0, t1):
+def _hata_ekle(nl, rnd, tur_kaydir, t0, t1, turler=None):
     """Kayıt penceresi [t0, t1] içindeki notalara hata ekler (yerinde; hata pencereye girer). İki hata arası ≥ 3 hatasız
-    nota; ilk/son 2 nota ve bağlı (legato) notalar dışarıda."""
+    nota; ilk/son 2 nota ve bağlı (legato) notalar dışarıda. [turler]: PERDE_TURLERI yerine kullanılacak alt liste
+    (K-076 referans üstü külliyatı ritimsiz); None = eski davranış (bayt bayt aynı)."""
     n = len(nl)
     adaylar = [j for j in range(2, n - 2) if not nl[j]["legato"] and not nl[j]["bag"] and not nl[j - 1]["bag"]
                and nl[j]["son"] - nl[j]["bas"] >= 0.30 and nl[j - 1]["bas"] >= t0 + 0.4 and nl[j]["son"] <= t1 - 0.5]
     rnd.shuffle(adaylar)
     hedef = max(4, len([c for c in nl if t0 <= c["bas"] <= t1]) // 7)
     dolu, sayac, ti = set(), 0, 0
-    sira = list(PERDE_TURLERI)
+    sira = list(PERDE_TURLERI if turler is None else turler)
     random.Random(tur_kaydir).shuffle(sira)
     for j in adaylar:
         if sayac >= hedef:

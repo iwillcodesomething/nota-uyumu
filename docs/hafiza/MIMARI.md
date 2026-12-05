@@ -237,7 +237,8 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 `core/src/commonMain/kotlin/com/notauyumu/core/kontrol/KontrolSonucu.kt` — Android (F3) ve web (F4) yalnız bunu kullanır:
 - Giriş: `KontrolMotoru.kontrolEt(KontrolGirdisi, ilerleme: (adim, oran) -> Unit): KontrolSonucu`. `KontrolGirdisi`: tek
   kanal ses + örnekleme, `Score`, eserId, parti, `KaynakTuru` (NOTA/REFERANS), isteğe bağlı referans ses, kullanıcının
-  seçtiği başlangıç ölçüsü (yer bulunamadıysa).
+  seçtiği başlangıç ölçüsü (yer bulunamadıysa), isteğe bağlı çalınan referans (`calinanReferans`, K-076: kayıt sırasında
+  çalınan dosya; "neye göre kontrol"dan ayrı).
 - Çıkış: `KontrolSonucu` (sürüm alanlı JSON: `json()` / `KontrolSonucu.json(metin)`), `YerSonucu.Bulundu(olcuBas,
   olcuSon, kayitBasSn)` ya da `Bulunamadi(neden)`; `KontrolNotasi` (durum DOGRU/HATALI/DEGERLENDIRILEMEDI, ton sonrası
   sapma cent/ms, `GriNeden`), `KontrolHatasi` (`HataTuru` PERDE/OKTAV/ERKEN/GEC/EKSIK_NOTA/FAZLA_NOTA, ölçü aralığı, yön,

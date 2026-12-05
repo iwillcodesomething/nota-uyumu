@@ -1,0 +1,285 @@
+package com.notauyumu.core.kontrol
+
+import com.notauyumu.core.Score
+import com.notauyumu.core.kulliyat.KulliyatVeri
+import com.notauyumu.core.paket.Json
+import com.notauyumu.core.paket.ScoreCodec
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.abs
+import kotlin.math.floor
+
+/**
+ * K-076 "referans üstüne kayıt" ölçümü (ön-kayıt docs/olcumler/v5-refustu-onkayit.md §2, M-RU.1–M-RU.6).
+ * Külliyat: `scripts/kontrol_refustu_kulliyat.py` → testdata-ozel/kontrol-refustu/<küme>/<örnek>/{kayit.<m4a|ogg|wav>,
+ * referans.<wav|ogg>, dogruluk.json}. Kayıt ve çalınan referans okunur (wav doğrudan; m4a/ogg JVM testinde ffmpeg ile —
+ * ürün yolu değil), çalınan referans [KontrolGirdisi.calinanReferans]'a verilir (motor henüz kullanmaz).
+ *
+ * Yalnız KONTROL_REFUSTU=1 ile koşar (ağır; ölçüm kuyruğundan). Ortam:
+ *   KONTROL_REFUSTU_KUME   dev | test | duman (varsayılan dev; test yarısı yalnız kilometre taşında bir kez)
+ *   KONTROL_REFUSTU_DIZIN  külliyat kökü (varsayılan ../testdata-ozel/kontrol-refustu)
+ *   KONTROL_REFUSTU_SINIR  ilk N örnek
+ *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
+ *   KULLIYAT_IS            iş parçacığı
+ * Motor: varsayılan ayarlı [SembolikKontrolMotoru] (taban çizgisi = ae11511 motoru). Çıktı <kök>/sonuc/<küme>/refustu.json ve
+ * refustu.md. Her satırda ölçütün yanında "değerlendirilemedi" oranı (kural 3).
+ *
+ * Nota eşleme [NotaDegerlendirme] ile aynı: aynı nota_indeksi, kayıt zamanı (yoksa plan zamanı) ±1,5 sn içinde en yakın motor
+ * notası; motor notası yoksa ya da DEGERLENDIRILEMEDI ise gri. Hata yakalama: notayı kapsayan KontrolHatasi (FAZLA hariç;
+ * bölüm modunda ERKEN/GEC hariç); FAZLA_NOTA: fazla aralığına değen herhangi bir hata. Yer doğruluğu [KontrolKulliyatTest] ile
+ * aynı (±1 ölçü, çalınma ya da yazılı ölçüde).
+ */
+class KontrolRefustuTest {
+    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
+
+    class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double)
+
+    @Test
+    fun refustuKulliyati() {
+        assumeTrue("KONTROL_REFUSTU=1 değil (ağır ölçüm kuyruğundan koşar)", System.getenv("KONTROL_REFUSTU") == "1")
+        val kok = (System.getenv("KONTROL_REFUSTU_DIZIN")?.let(::File)
+            ?: listOf(File("../testdata-ozel/kontrol-refustu"), File("testdata-ozel/kontrol-refustu")).firstOrNull { it.isDirectory })
+            ?.takeIf { it.isDirectory }
+        assumeTrue("külliyat yok: python3 scripts/kontrol_refustu_kulliyat.py", kok != null)
+        kok!!
+        val kume = System.getenv("KONTROL_REFUSTU_KUME") ?: "dev"
+        var dizinler = File(kok, kume).listFiles { f -> f.isDirectory && File(f, "dogruluk.json").exists() }?.sortedBy { it.name } ?: emptyList()
+        System.getenv("KONTROL_REFUSTU_SINIR")?.toIntOrNull()?.let { dizinler = dizinler.take(it) }
+        assumeTrue("küme boş: $kume", dizinler.isNotEmpty())
+        val eserler = HashMap<String, Score>()
+        fun eser(id: String): Score = synchronized(eserler) {
+            eserler.getOrPut(id) { ScoreCodec.decode(File(kok, "eserler/$id/nota.json").readText()) }
+        }
+
+        val ornekler = ArrayList<Ornek>()
+        KulliyatVeri.paralelSirali(dizinler, { dir ->
+            @Suppress("UNCHECKED_CAST")
+            val d = Json.parse(File(dir, "dogruluk.json").readText()) as Map<String, Any?>
+            val sr = (d["sr"] as Number).toInt()
+            val kayitF = File(dir, d["kayit_dosyasi"] as String)
+            val ses = sesOku(kayitF, sr)
+            val ref = (d["referans_dosyasi"] as String?)?.let { sesOku(File(dir, it), sr) }
+            val girdi = KontrolGirdisi(ses, sr, eser(d["eser"] as String), d["eser"] as String, d["parti"] as String,
+                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0)
+            val t0 = System.nanoTime()
+            val tani = HashMap<String, Double>()
+            val c = CikarimOnbellek.al(kayitF, "refustu-$kume", dir.name) { Cikarim.sesten(ses, sr) }
+                .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(ses, sr, it.kareSn, it.kareMidi)) }
+            val s = motor.degerlendir(girdi, c, { _, _ -> }, tani)
+            System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.json").writeText(s.json()); File(it, "${dir.name}.tani.json").writeText(Json.write(tani)) }
+            Ornek(dir.name, d, s, (System.nanoTime() - t0) / 1e9)
+        }) { _, o -> ornekler += o }
+
+        val olcum = RefustuOlcum(ornekler, !motor.ayar.notaRitim)
+        val json = linkedMapOf<String, Any?>(
+            "surum" to 1, "kume" to kume, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
+            "ayar" to motor.ayar.toString(), "calinan_referans_motora_verildi" to true,
+            "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
+            "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
+        )
+        val out = File(kok, "sonuc/$kume").apply { mkdirs() }
+        File(out, "refustu.json").writeText(Json.write(json))
+        val md = olcum.markdown(kume)
+        File(out, "refustu.md").writeText(md)
+        println("KONTROL_REFUSTU $kume n=${ornekler.size}\n$md")
+    }
+
+    companion object {
+        /** wav (üreticinin 16 bit tek kanal yazdığı) doğrudan; öbürü ffmpeg ile [sr] Hz tek kanal float (yalnız JVM ölçümü). */
+        fun sesOku(f: File, sr: Int): FloatArray {
+            if (f.name.endsWith(".wav")) return KulliyatVeri.wav(f)
+            val p = ProcessBuilder("ffmpeg", "-v", "error", "-nostdin", "-i", f.path, "-ac", "1", "-ar", "$sr", "-f", "f32le", "-")
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+            val b = p.inputStream.readBytes()
+            check(p.waitFor() == 0) { "ffmpeg çözemedi: $f" }
+            val fb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+            return FloatArray(fb.remaining()).also { fb.get(it) }
+        }
+    }
+}
+
+/** M-RU.1–M-RU.6 sayaçları ve alt gruplar (ön-kayıt §2). */
+class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private val bolumModu: Boolean) {
+    @Suppress("UNCHECKED_CAST")
+    private fun Map<String, Any?>.m(k: String) = this[k] as Map<String, Any?>?
+    @Suppress("UNCHECKED_CAST")
+    private fun Map<String, Any?>.l(k: String) = (this[k] as List<Any?>?).orEmpty().map { it as Map<String, Any?> }
+    private fun Any?.d() = (this as Number?)?.toDouble()
+    private fun Any?.i() = (this as Number).toInt()
+
+    class Satir {
+        var kayit = 0; var guvenilmez = 0; var kayitBulamadi = 0
+        var yerN = 0; var yerDogru = 0; var yerYanlis = 0; var yerBulamadi = 0
+        var nota = 0; var notaGri = 0
+        var temiz = 0; var temizGri = 0; var temizDeg = 0; var temizKirmizi = 0
+        var hata = 0; var hataGri = 0; var hataYak = 0
+        var susarKayit = 0; var susarDegYok = 0; var susarBeklenen = 0; var susarMotorNota = 0; var susarDogru = 0; var susarHatali = 0
+
+        private fun o(a: Int, b: Int): Double? = if (b == 0) null else a.toDouble() / b
+        fun json(): Map<String, Any?> = linkedMapOf(
+            "kayit" to kayit,
+            "M-RU.1_yer" to linkedMapOf("n" to yerN, "dogru_yer_orani" to o(yerDogru, yerN), "yanlis_yer_orani" to o(yerYanlis, yerN),
+                "degerlendirilemedi_orani" to o(yerBulamadi, yerN)),
+            "M-RU.2_susar" to linkedMapOf("kayit" to susarKayit, "beklenen_nota" to susarBeklenen, "motor_nota" to susarMotorNota,
+                "puanlanan" to susarDogru + susarHatali, "puanlanan_orani" to o(susarDogru + susarHatali, susarBeklenen),
+                "dogru_yesil" to susarDogru, "hatali_kirmizi" to susarHatali,
+                "degerlendirilemedi_orani" to o(susarDegYok, susarKayit)),
+            "M-RU.3_haksiz" to linkedMapOf("n_nota" to temiz, "degerlendirilen" to temizDeg, "haksiz_ceza_orani" to o(temizKirmizi, temizDeg),
+                "degerlendirilemedi_orani" to o(temizGri, temiz)),
+            "M-RU.4_yakalama" to linkedMapOf("n" to hata, "yakalama_orani" to o(hataYak, hata), "degerlendirilemedi_orani" to o(hataGri, hata)),
+            "M-RU.5_gri" to linkedMapOf("n_nota" to nota, "gri_orani" to o(notaGri, nota)),
+            "M-RU.6_guvenilmez" to linkedMapOf("kayit" to kayit, "guvenilmez_orani" to o(guvenilmez, kayit),
+                "degerlendirilemedi_orani" to o(kayitBulamadi, kayit)),
+        )
+    }
+
+    private val satirlar = sortedMapOf<String, Satir>()
+    val ayrinti = ArrayList<Map<String, Any?>>()
+
+    init { for (o in ornekler) topla(o) }
+
+    /** Örneğin girdiği satırlar. ANA = referans üstüne (kosul refustu). */
+    private fun gruplar(d: Map<String, Any?>): List<String> {
+        val r = d.m("refustu")!!
+        val kosul = d["kosul"] as String
+        val out = mutableListOf("TUMU", "kosul:$kosul")
+        val partili = r["koristin_partisi_var"] == true
+        val duraklatmali = r.l("duraklatmalar").isNotEmpty() || r.l("geri_sarmalar").isNotEmpty()
+        when (kosul) {
+            "refustu" -> {
+                out += listOf("ANA", "ANA:tur:${r["tur"]}", if (partili) "ANA:korist_partisi_var" else "ANA:korist_partisi_yok",
+                    if (d["hatali"] == true) "ANA:hatali_korist" else "ANA:temiz_korist",
+                    "ANA:kayit_kodek:${r.m("kodek")!!.m("kayit")!!["bicim"]}", "ANA:hoparlor:${r.m("hoparlor")?.get("tur")}")
+                out += if (duraklatmali) "ANA:duraklatmali" else "ANA:duraklatmasiz"
+                if (r.l("geri_sarmalar").isNotEmpty()) out += "ANA:geri_sarmali"
+                r["duzey_db"].d()?.let { db -> val a = (floor(db / 6.0) * 6).toInt(); out += "ANA:duzey:[$a,${a + 6})" }
+            }
+            "susar" -> {
+                out += "susar:tur:${r["tur"]}"
+                if (partili) out += "susar:korist_partisi_var"
+            }
+            "kulaklik" -> if (duraklatmali) out += "kulaklik:duraklatmali"
+        }
+        return out
+    }
+
+    private fun yerDogruMu(d: Map<String, Any?>, y: YerSonucu.Bulundu): Boolean {
+        val yer = d.m("yer")!!
+        val tb = yer["olcu_bas"].i(); val ts = yer["olcu_son"].i()
+        if (abs(y.olcuBas - tb) <= 1 && abs(y.olcuSon - ts) <= 1) return true
+        val esl = (yer["olcu_eslemesi"] as List<*>).map { (it as Number).toInt() }
+        fun yz(o: Int) = esl.getOrNull(o - 1) ?: -1000
+        return abs(yz(y.olcuBas) - yz(tb)) <= 1 && abs(yz(y.olcuSon) - yz(ts)) <= 1
+    }
+
+    private fun topla(o: KontrolRefustuTest.Ornek) {
+        val d = o.d; val s = o.s
+        val ss = gruplar(d).map { satirlar.getOrPut(it) { Satir() } }
+        val susar = d["kosul"] == "susar"
+        val bulundu = s.yer is YerSonucu.Bulundu
+        ss.forEach { it.kayit++; if (s.eslikNedeniyleGuvenilmez) it.guvenilmez++; if (!bulundu) it.kayitBulamadi++ }
+        val benim = s.notalar.groupBy { it.notaIndeksi }
+        fun hataOf(n: KontrolNotasi): KontrolHatasi? = s.hatalar.firstOrNull { h ->
+            h.tur != HataTuru.FAZLA_NOTA && !(bolumModu && (h.tur == HataTuru.ERKEN || h.tur == HataTuru.GEC)) &&
+                n.notaIndeksi in h.notaIndeksleri && n.olcu in h.olcuBas..h.olcuSon
+        }
+        var yerSonuc: String? = null
+        var yakalanan = 0; var hataN = 0; var kirmizi = 0; var gri = 0
+        if (susar) {
+            val puanlanan = s.notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }
+            ss.forEach {
+                it.susarKayit++; if (!bulundu || s.eslikNedeniyleGuvenilmez) it.susarDegYok++
+                it.susarBeklenen += d.l("notalar").size; it.susarMotorNota += s.notalar.size
+                it.susarDogru += s.notalar.count { n -> n.durum == NotaDurumu.DOGRU }
+                it.susarHatali += s.notalar.count { n -> n.durum == NotaDurumu.HATALI }
+            }
+            yerSonuc = "susar"
+            gri = s.notalar.size - puanlanan
+        } else {
+            if (d.m("yer")!!["var"] == true) {
+                val y = s.yer
+                yerSonuc = when {
+                    y !is YerSonucu.Bulundu -> "bulamadim"
+                    yerDogruMu(d, y) -> "dogru"
+                    else -> "yanlis_yer"
+                }
+                ss.forEach {
+                    it.yerN++
+                    when (yerSonuc) { "dogru" -> it.yerDogru++; "yanlis_yer" -> it.yerYanlis++; else -> it.yerBulamadi++ }
+                }
+            }
+            val fazlalar = d.l("fazla_notalar")
+            for (n in d.l("notalar")) {
+                val tRef = n["kayit_bas"].d() ?: n["plan_bas"].d() ?: 0.0
+                val bn = benim[n["nota_indeksi"].i()]?.filter { it.kayitBasSn != null && abs(it.kayitBasSn - tRef) <= 1.5 }
+                    ?.minByOrNull { abs(it.kayitBasSn!! - tRef) }
+                val g = bn == null || bn.durum == NotaDurumu.DEGERLENDIRILEMEDI
+                ss.forEach { it.nota++; if (g) it.notaGri++ }
+                if (g) gri++
+                val h = n.m("hata")
+                if (h != null) {
+                    val yak = if (h["tur"] == "FAZLA_NOTA") {
+                        val f = fazlalar.firstOrNull { it["ardindan_nota"].i() == n["nota_indeksi"].i() &&
+                            it["kayit_bas"].d()!! >= (n["kayit_bas"].d() ?: 0.0) - 0.05 && it["kayit_bas"].d()!! <= (n["kayit_son"].d() ?: 0.0) + 0.3 }
+                        f != null && s.hatalar.any { it.kayitSonSn > f["kayit_bas"].d()!! && it.kayitBasSn < f["kayit_son"].d()!! }
+                    } else bn != null && hataOf(bn) != null
+                    hataN++; if (yak) yakalanan++
+                    ss.forEach { it.hata++; if (g) it.hataGri++; if (yak) it.hataYak++ }
+                } else if (n["etkilenen"] != true) {
+                    val k = !g && bn!!.durum == NotaDurumu.HATALI
+                    if (k) kirmizi++
+                    ss.forEach { it.temiz++; if (g) it.temizGri++ else { it.temizDeg++; if (k) it.temizKirmizi++ } }
+                }
+            }
+        }
+        val r = d.m("refustu")!!
+        ayrinti += linkedMapOf("ornek" to o.ad, "eser" to d["eser"], "kosul" to d["kosul"], "tur" to r["tur"], "hatali" to d["hatali"],
+            "duzey_db" to r["duzey_db"], "yer" to yerSonuc, "guvenilmez" to s.eslikNedeniyleGuvenilmez,
+            "bulunan" to (s.yer as? YerSonucu.Bulundu)?.let { mapOf("olcu_bas" to it.olcuBas, "olcu_son" to it.olcuSon) },
+            "nota" to d.l("notalar").size, "motor_nota" to s.notalar.size, "gri" to gri, "hata" to hataN, "yakalanan" to yakalanan,
+            "haksiz_kirmizi" to kirmizi, "dogru_yesil" to s.notalar.count { it.durum == NotaDurumu.DOGRU }, "analiz_sn" to o.sn)
+    }
+
+    fun json(): Map<String, Any?> = satirlar.mapValues { it.value.json() }
+
+    fun markdown(kume: String): String {
+        fun p(x: Any?) = (x as Double?)?.let { "%" + "%.1f".format(it * 100) } ?: "—"
+        val sb = StringBuilder()
+        sb.append("Referans üstüne kayıt ölçümü (K-076, M-RU.1–6), küme `$kume`, ${ornekler.size} örnek. Parantez: değ. yok.\n\n")
+        sb.append("| Grup | Kayıt | M-RU.1 yer | M-RU.2 susarken puanlanan (yeşil) | M-RU.3 haksız | M-RU.4 yakalama | M-RU.5 gri | M-RU.6 güvenilmez |\n")
+        sb.append("|---|---|---|---|---|---|---|---|\n")
+        for ((g, s) in satirlar) {
+            @Suppress("UNCHECKED_CAST") val j = s.json().mapValues { it.value as? Map<String, Any?> }
+            val y = j["M-RU.1_yer"]!!; val su = j["M-RU.2_susar"]!!; val h = j["M-RU.3_haksiz"]!!; val yk = j["M-RU.4_yakalama"]!!
+            val gr = j["M-RU.5_gri"]!!; val gv = j["M-RU.6_guvenilmez"]!!
+            sb.append("| $g | ${s.kayit} | ${if (s.yerN == 0) "—" else "${p(y["dogru_yer_orani"])} (${p(y["degerlendirilemedi_orani"])}) n=${s.yerN}"} | ")
+            sb.append(if (s.susarKayit == 0) "— | " else "${p(su["puanlanan_orani"])} (${su["dogru_yesil"]}) (${p(su["degerlendirilemedi_orani"])}) | ")
+            sb.append("${if (s.temiz == 0) "—" else "${p(h["haksiz_ceza_orani"])} (${p(h["degerlendirilemedi_orani"])})"} | ")
+            sb.append("${if (s.hata == 0) "—" else "${p(yk["yakalama_orani"])} (${p(yk["degerlendirilemedi_orani"])}) n=${s.hata}"} | ")
+            sb.append("${if (s.nota == 0) "—" else p(gr["gri_orani"])} | ${p(gv["guvenilmez_orani"])} (${p(gv["degerlendirilemedi_orani"])}) |\n")
+        }
+        sb.append("\nHedef (ana satır): yer ≥ %99 (duraklatmalı ≥ %98); susarken puanlanan ≤ %1, yeşil 0; haksız ≤ %5; yakalama ≥ %98; ")
+        sb.append("gri ≤ %10; güvenilmez ≤ %5.\n")
+        return sb.toString()
+    }
+
+    companion object {
+        val HEDEF: Map<String, Any?> = linkedMapOf(
+            "M-RU.1" to mapOf("dogru_yer_en_az" to 0.99, "duraklatmali_en_az" to 0.98),
+            "M-RU.2" to mapOf("puanlanan_en_cok" to 0.01, "yesil" to 0),
+            "M-RU.3" to mapOf("haksiz_en_cok" to 0.05), "M-RU.4" to mapOf("yakalama_en_az" to 0.98, "korist_partisi_var_en_az" to 0.98),
+            "M-RU.5" to mapOf("gri_en_cok" to 0.10), "M-RU.6" to mapOf("guvenilmez_en_cok" to 0.05),
+        )
+        val TANIM: Map<String, Any?> = linkedMapOf(
+            "M-RU.1" to "korist söyleyen kayıtta (susar hariç, yer var) bulunan yer ±1 ölçü; değ. yok = bulamadım",
+            "M-RU.2" to "susar kayıtlarında motorun DOGRU/HATALI dediği nota / referansta çalınan korist partisi notası; yeşil = DOGRU sayısı; değ. yok = yer bulunamayan ya da güvenilmez kayıt",
+            "M-RU.3" to "hatasız, etkilenmemiş korist notasından değerlendirilenlerde HATALI oranı; değ. yok = gri",
+            "M-RU.4" to "PERDE/OKTAV/EKSIK_NOTA: eşlenen notayı kapsayan hata; FAZLA_NOTA: fazla aralığına değen hata; değ. yok = gri",
+            "M-RU.5" to "korist notalarından eşleşmeyen ya da DEGERLENDIRILEMEDI oranı (susar hariç)",
+            "M-RU.6" to "eslikNedeniyleGuvenilmez kayıt oranı; değ. yok = yer bulunamayan kayıt",
+        )
+    }
+}
