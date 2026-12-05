@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 20:33._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 20:43._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #69 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız; bütçe 30 dk; çalıştırıcı durdu (pid 9281), iş yarım kaldı; yeniden eklenmeli
 - #70 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız, 17.6 dk; bütçe 30 dk; çıkış 1
 - #71 Hoparlör gerilemesi ikiye bölme: HoparlorGercekTest @ed554aa (A2 öncesi); sonuç kopyalanır, 67f077b çıktısı geri konur (diger, ekleyen nota-uyumu): bitti, 2.2 dk; bütçe 60.0 dk
 - #72 Hoparlör gerilemesi git bisect 999f3fc (iyi, kapsama 67,2) .. ed554aa (kötü, 54,7); A2 elendi (#71 bit bit aynı) (diger, ekleyen nota-uyumu): bitti, 5.2 dk; bütçe 120.0 dk
@@ -630,13 +629,13 @@ Bekleyen 0, çalışan 1.
 - #76 K-076 referans üstü külliyat üretimi (dev 200, test 120; a9ca819) (diger, ekleyen nota-uyumu): bitti, 22.0 dk; bütçe 90.0 dk
 - #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 90.0 dk
 - #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB) (faktoriyel, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 90.0 dk
-- #79 K-076 M-RU.1 dev hizalama a1 (62b4d40) (tam_olcum, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
+- #79 K-076 M-RU.1 dev hizalama a1 (62b4d40) (tam_olcum, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200, 14.8 dk (bütçe 90.0 dk)
 - faktoriyel: #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB), 9.6 dk (bütçe 90.0 dk)
-- tam_olcum: #75 K-075a giris dev (r2 150 + kg 150; v5-ritim-iki), 15.7 dk (bütçe 60.0 dk)
+- tam_olcum: #79 K-076 M-RU.1 dev hizalama a1 (62b4d40), 10.0 dk (bütçe 90.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
 
 Bütçe aşımları:
