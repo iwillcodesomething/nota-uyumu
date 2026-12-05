@@ -260,6 +260,11 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 - `kontrol/EslikAlgisi.kt` (tur 3, `docs/olcumler/v5-f2-tur3-onkayit.md`): sesli karelerde kaydın şimdiki ve son 0,3 sn'deki
   kendi perdelerinin harmoniklerine (±70 c) uymayan ≥ 2 belirgin tepeli ("çok perdeli") kare payı; ≥ 0,08 →
   `eslikNedeniyleGuvenilmez` (yer bulunamasa da), notalar gri. Hedefe ve yazılı partiye bakmaz. Tur 1–2 enerji payı Y-47.
+- `kontrol/SizintiGiderici.kt` (K-076 m.3(a), `docs/olcumler/v5-sizinti-a-onkayit.md`): hizalanmış çalınan referansın
+  sızıntısını çıkarır — STFT bölme başına CTF-NLMS (değişken adım, çift konuşma denetimi), geri + ileri iki geçiş, anlık görüntü
+  yumuşatması, Wiener. Çıktı temiz kayıt + `Kalinti` (kare başına korist / kalıntı dB). Motor bayrağı
+  `Ayar.sizintiGiderici` (varsayılan null = kapalı): açıkken çıkarım temiz kayıttan, `Cikarim.kalinti` dolu; nota ortanca
+  oranı < eşik → gri ESLIK; K-051 kayıt kapısı yerine kalıntı grisi > %10 → güvenilmez. Hizalama `hizalayici` parametresi.
 - **Ürün yolu (04.12.2026):** `kontrol/UrunKontrol.kt` → `UrunKontrol.motor()` = `SembolikKontrolMotoru` (varsayılan `Ayar`)
   + adım anahtarlarının Türkçe metni. Android `arkaplan/KontrolTuru.kt` `KontrolMotorlari.varsayilan` (ağır iş: WorkManager,
   `Dispatchers.Default`; ses `AudioDecoder` → `ses.f32`), web `KontrolWeb.kt` `webKontrolMotoru()` (`kontrol-isci.ts`

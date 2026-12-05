@@ -17,6 +17,7 @@ object UrunKontrol {
 
     /** Motor adım anahtarının ekranda görünen metni; bilinmeyen anahtar olduğu gibi döner. */
     fun adimMetni(anahtar: String): String = when (anahtar) {
+        "sizinti" -> "Çalınan kaydın sesi ayıklanıyor"
         "notalar" -> "Kayıttaki notalar çıkarılıyor"
         "yer" -> "Eserde yer aranıyor"
         "hizala" -> "Notalar eşleştiriliyor"

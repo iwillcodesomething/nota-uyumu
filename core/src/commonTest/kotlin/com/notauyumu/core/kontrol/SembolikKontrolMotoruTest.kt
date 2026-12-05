@@ -315,4 +315,47 @@ class SembolikKontrolMotoruTest {
         assertEquals(s.notalar.map { it.durum }, g.notalar.map { it.durum })
         assertEquals(s.hatalar.map { it.tur to it.notaIndeksleri }, g.hatalar.map { it.tur to it.notaIndeksleri })
     }
+
+    // ---------- K-076 (a) kalıntı korunağı (ön-kayıt docs/olcumler/v5-sizinti-a-onkayit.md §3)
+
+    /** Kare başına kalıntı oranı: [baskin] aralıklarında −10 dB (kalıntı baskın), başka yerde +30 dB. */
+    private fun kalinti(L: Double, baskin: List<ClosedFloatingPointRange<Double>>) =
+        SizintiGiderici.Kalinti(0.0, 0.016, FloatArray((L / 0.016).toInt()) { k -> if (baskin.any { k * 0.016 in it }) -10f else 30f })
+
+    private fun kontrolKalinti(e: Score, sn: List<Soylenen>, k: SizintiGiderici.Kalinti, ayar: SembolikKontrolMotoru.Ayar, eslik: Double = Double.NaN): KontrolSonucu {
+        val L = sn.maxOf { it.son } + 1.0
+        val g = KontrolGirdisi(FloatArray((L * 1000).toInt()), 1000, e, "e", "Soprano")
+        val c = cikarim(sn, eslik)
+        return SembolikKontrolMotoru(ayar).degerlendir(g, Cikarim(c.kareSn, c.kareMidi, c.notalar, c.eslikPuani, k))
+    }
+
+    private val SIZINTI = SembolikKontrolMotoru.Ayar(sizintiGiderici = SizintiGiderici.Ayar())
+
+    @Test fun kalintiBaskinNotaGriAsalaYesilYaDaKirmiziDegil() {
+        val e = eser()
+        val sn = soyle(e) { i, s -> if (i == 22) Soylenen(s.bas, s.son, s.midi + 1.0) else s }
+        val b22 = sn[22 - 16]; val b23 = sn[23 - 16]
+        val s = kontrolKalinti(e, sn, kalinti(sn.maxOf { it.son } + 1.0, listOf(b22.bas..b23.son)), SIZINTI)
+        for (i in listOf(22, 23)) s.notalar.single { it.notaIndeksi == i }.let { assertEquals(NotaDurumu.DEGERLENDIRILEMEDI, it.durum); assertEquals(GriNeden.ESLIK, it.griNeden) }
+        assertTrue(s.hatalar.none { 22 in it.notaIndeksleri }, s.hatalar.toString())
+        assertTrue(!s.eslikNedeniyleGuvenilmez)
+        assertEquals(30, s.notalar.count { it.durum == NotaDurumu.DOGRU })
+    }
+
+    @Test fun kalintiCokGriKayitGuvenilmez() {
+        val e = eser(); val sn = soyle(e)
+        val s = kontrolKalinti(e, sn, kalinti(sn.maxOf { it.son } + 1.0, listOf(0.0..1000.0)), SIZINTI)
+        assertTrue(s.eslikNedeniyleGuvenilmez)
+        assertTrue(s.notalar.all { it.durum == NotaDurumu.DEGERLENDIRILEMEDI } && s.hatalar.isEmpty())
+    }
+
+    /** Temizlenmiş kayıtta K-051 kayıt düzeyi eşlik kapısı yerine nota düzeyi kural işler; bayrak kapalıyken kalıntı yok sayılır. */
+    @Test fun kalintiBayragiVeEslikKapisi() {
+        val e = eser(); val sn = soyle(e) { i, s -> if (i == 22) Soylenen(s.bas, s.son, s.midi + 1.0) else s }
+        val acik = kontrolKalinti(e, sn, kalinti(sn.maxOf { it.son } + 1.0, emptyList()), SIZINTI, eslik = 0.3)
+        assertTrue(!acik.eslikNedeniyleGuvenilmez)
+        assertEquals(setOf(22), acik.notalar.filter { it.durum == NotaDurumu.HATALI }.map { it.notaIndeksi }.toSet())
+        val kapali = kontrolKalinti(e, sn, kalinti(sn.maxOf { it.son } + 1.0, listOf(0.0..1000.0)), SembolikKontrolMotoru.Ayar())
+        assertEquals(kontrol(e, sn), kapali)
+    }
 }

@@ -33,7 +33,26 @@ import kotlin.math.floor
  * aynı (±1 ölçü, çalınma ya da yazılı ölçüde).
  */
 class KontrolRefustuTest {
-    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
+    /**
+     * K-076 (a) (ön-kayıt docs/olcumler/v5-sizinti-a-onkayit.md): KONTROL_REFUSTU_SIZINTI=a ile çalınan referans KÂHİN
+     * hizalamayla (dogruluk.json refustu.referans_yeri.parcalar + saat kayması; hizalama ayrı ajan) kayıt zaman çizgisine konur,
+     * [SizintiGiderici] ile çıkarılır, çıkarım temiz kayıttan, motor kalıntı korunağıyla. Izgara: SIZINTI_SUZGEC_MS, SIZINTI_MU
+     * ("muMax/muMin"), SIZINTI_ETA_MIN, SIZINTI_GMIN, SIZINTI_ESIK_DB, SIZINTI_WIENER (0/1), SIZINTI_ETA_TAVAN, SIZINTI_PAY_DB, SIZINTI_ETA_Q, SIZINTI_PENCERE_MS.
+     */
+    private val sizinti: SizintiGiderici.Ayar? = if (System.getenv("KONTROL_REFUSTU_SIZINTI") != "a") null else {
+        fun e(k: String) = System.getenv(k)?.takeIf { it.isNotBlank() }
+        val v = SizintiGiderici.Ayar()
+        val mu = e("SIZINTI_MU")?.split("/")?.map { it.toDouble() }
+        v.copy(
+            suzgecMs = e("SIZINTI_SUZGEC_MS")?.toDouble() ?: v.suzgecMs,
+            muMax = mu?.get(0) ?: v.muMax, muMin = mu?.get(1) ?: v.muMin,
+            etaMin = e("SIZINTI_ETA_MIN")?.toDouble() ?: v.etaMin, etaTavan = e("SIZINTI_ETA_TAVAN")?.toDouble() ?: v.etaTavan,
+            kalintiPayDb = e("SIZINTI_PAY_DB")?.toDouble() ?: v.kalintiPayDb,
+            etaYuzdelik = e("SIZINTI_ETA_Q")?.toDouble() ?: v.etaYuzdelik, pencereMs = e("SIZINTI_PENCERE_MS")?.toDouble() ?: v.pencereMs, gMin = e("SIZINTI_GMIN")?.toDouble() ?: v.gMin,
+            notaEsikDb = e("SIZINTI_ESIK_DB")?.toDouble() ?: v.notaEsikDb, wiener = e("SIZINTI_WIENER")?.let { it == "1" } ?: v.wiener,
+        )
+    }
+    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar(sizintiGiderici = sizinti))
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double)
 
@@ -66,7 +85,12 @@ class KontrolRefustuTest {
                 calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0)
             val t0 = System.nanoTime()
             val tani = HashMap<String, Double>()
-            val c = CikarimOnbellek.al(kayitF, "refustu-$kume", dir.name) { Cikarim.sesten(ses, sr) }
+            val sa = sizinti
+            val c = if (sa != null && ref != null) {
+                val t = SizintiGiderici(sa).isle(ses, kahinHizali(d, ref, sr, ses.size), sr)
+                val ci = Cikarim.sesten(t.temiz, sr)
+                Cikarim(ci.kareSn, ci.kareMidi, ci.notalar, ci.eslikPuani, t.kalinti)
+            } else CikarimOnbellek.al(kayitF, "refustu-$kume", dir.name) { Cikarim.sesten(ses, sr) }
                 .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(ses, sr, it.kareSn, it.kareMidi)) }
             val s = motor.degerlendir(girdi, c, { _, _ -> }, tani)
             System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.json").writeText(s.json()); File(it, "${dir.name}.tani.json").writeText(Json.write(tani)) }
@@ -76,18 +100,47 @@ class KontrolRefustuTest {
         val olcum = RefustuOlcum(ornekler, !motor.ayar.notaRitim)
         val json = linkedMapOf<String, Any?>(
             "surum" to 1, "kume" to kume, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
-            "ayar" to motor.ayar.toString(), "calinan_referans_motora_verildi" to true,
+            "ayar" to motor.ayar.toString(), "sizinti" to sizinti?.toString(), "calinan_referans_motora_verildi" to true,
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
         val out = File(kok, "sonuc/$kume").apply { mkdirs() }
-        File(out, "refustu.json").writeText(Json.write(json))
+        File(out, "refustu${if (sizinti != null) "-sizinti-a" else ""}.json").writeText(Json.write(json))
         val md = olcum.markdown(kume)
-        File(out, "refustu.md").writeText(md)
+        File(out, "refustu${if (sizinti != null) "-sizinti-a" else ""}.md").writeText(md)
         println("KONTROL_REFUSTU $kume n=${ornekler.size}\n$md")
     }
 
     companion object {
+        /**
+         * Kâhin hizalama (yalnız ölçüm; ürün yolunda `ReferansHizalama`): üreticinin `calinan_sinyal`'i ile aynı — her çalma
+         * parçasında referans konumu hız ile ilerler, parça uçlarında 10 ms geçiş.
+         */
+        @Suppress("UNCHECKED_CAST")
+        fun kahinHizali(d: Map<String, Any?>, ref: FloatArray, sr: Int, N: Int): FloatArray {
+            val y = FloatArray(N)
+            val ru = d["refustu"] as Map<String, Any?>? ?: return y
+            val parcalar = ((ru["referans_yeri"] as Map<String, Any?>?)?.get("parcalar") as List<Map<String, Any?>>?).orEmpty()
+            for (p in parcalar) {
+                val n0 = Math.round((p["kayit_bas"] as Number).toDouble() * sr).toInt()
+                val n1 = minOf(N, Math.round((p["kayit_son"] as Number).toDouble() * sr).toInt())
+                if (n1 <= n0) continue
+                val hiz = (p["hiz"] as Number?)?.toDouble() ?: 1.0
+                val rb = (p["referans_bas"] as Number).toDouble() * sr
+                val k = minOf((0.01 * sr).toInt(), (n1 - n0) / 2)
+                for (n in n0 until n1) {
+                    if (n < 0) continue
+                    val poz = rb + (n - n0) * hiz; val a = floor(poz).toInt(); val f = poz - a
+                    var v = if (a >= 0 && a + 1 < ref.size) (1 - f) * ref[a] + f * ref[a + 1] else 0.0
+                    val i = n - n0; val j = n1 - 1 - n
+                    if (k > 1 && i < k) v *= 0.5 - 0.5 * Math.cos(Math.PI * i / (k - 1))
+                    if (k > 1 && j < k) v *= 0.5 - 0.5 * Math.cos(Math.PI * j / (k - 1))
+                    y[n] += v.toFloat()
+                }
+            }
+            return y
+        }
+
         /** wav (üreticinin 16 bit tek kanal yazdığı) doğrudan; öbürü ffmpeg ile [sr] Hz tek kanal float (yalnız JVM ölçümü). */
         fun sesOku(f: File, sr: Int): FloatArray {
             if (f.name.endsWith(".wav")) return KulliyatVeri.wav(f)
