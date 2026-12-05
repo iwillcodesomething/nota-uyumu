@@ -183,7 +183,13 @@ class ArkaPlanCihazTest {
             // sıfırlar), bu yüzden kayıp, damga aralığı ile okunan blok sayısının süresi karşılaştırılarak ölçülür.
             // Kilitliyken örnek düşseydi damga aralığı blok süresini aşardı. Sınır aynı: 2,5 blok.
             val kayipSn = damgaSn - farklar.size * blokSn
-            assertTrue("kayıp ${kayipSn * 1000} ms (en büyük blok arası ${bosluk * 1000} ms)", kotlin.math.abs(kayipSn) < 2.5 * blokSn)
+            // Kayıp yalnız artı yönde anlamlıdır (damga aralığı > ses). Eksi fark (ses > damga aralığı) oynatma kafasının
+            // başlangıçta durup sonra yürümesidir, eksik örnek değildir; sesin sahte kaynağın verdiğinden fazla olmadığı
+            // ayrıca denetlenir (yinelenen örnek yok).
+            val verilenSn = n0.toDouble() / PracticeEngine.IN_RATE
+            log("E4 soyle_kilitli_kayip kayip_ms=%.1f verilen_sn=%.2f".format(kayipSn * 1000, verilenSn))
+            assertTrue("kayıp ${kayipSn * 1000} ms (en büyük blok arası ${bosluk * 1000} ms)", kayipSn < 2.5 * blokSn)
+            assertTrue("kayıttaki ses ${farklar.size * blokSn} sn > verilen $verilenSn sn", farklar.size * blokSn <= verilenSn + blokSn)
             assertTrue("oturum bitince parçalar silinir", bekle(3) { !k.exists() })
         }
     }
