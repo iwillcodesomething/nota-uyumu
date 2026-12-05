@@ -71,3 +71,23 @@ Yarı: nota ölçü sırasına göre — eğitim = tek sıralı ölçüler, doğ
   gerileme denetimi: K2 külliyat dev (sentetik, akort kayması yok) `A1_IZGARA=<W>` ile haksız/değ. yok/yakalama
   gerilemez (her parti haksız ≤ +0,5 puan, değ. yok ≤ +1 puan, yakalama düşmez). Tutmazsa bayrak kapalı kalır, YASAKLI.
 - Tutarsa ürün varsayılanı ancak Ekrem onayıyla (Karar #3).
+
+## 5. Sonuç (eğitim yarısı, 05.12.2026; önbellekten, yeni ölçüm yok) — TUTMADI (Y-49)
+
+`A1_YARI=egitim`, `PERDE_ONBELLEK=salt`; haksız % / değ. yok % (doğrulanmış nota):
+
+| Kayıt | taban | W = 6 | W = 12 |
+|---|---|---|---|
+| Kızılcık Bas (179) | 8,38 / 1,10 | 4,47 / 1,10 | 4,47 / 1,10 |
+| Kızılcık Soprano (177) | 2,82 / 0,56 | 3,95 / 0,56 | 4,52 / 0,56 |
+| Kızılcık Alto (122) | 0,00 / 1,61 | **87,70** / 1,61 | 0,82 / 1,61 |
+| Bisiklet Bas (53) | 0,00 / 0,00 | 0,00 / 0,00 | 0,00 / 0,00 |
+| Hata yakalama (hata + oktav) | 435/440 %98,86 | 454/458 %99,13 | 434/438 %99,09 |
+| Oktav | 55/55 | 55/55 | 55/55 |
+
+Seçim şartı "her kayıtta haksız ≤ taban" iki adayda da bozuldu (Soprano, Alto) → yöntem tutmadı; doğrulama yarısı ve tam
+koşu yapılmadı, bayrak kapalı kalır. W = 6'da Alto'da ızgara ±50 c belirsizliğinde dal değiştirdi (çıkarım: +40 c hata yakalama
+3/18 → 18/18, −60 c 6/18 → 0/18, yani offset −45 c sınırına kaydı; kare düzeyinde doğrulanmadı). W = 12'de dal sağlam görünüyor (Python benzetimi, yalnız doğrulanmış nota kareleriyle: Bas +20 → +56, Alto/Soprano +15…+32 c) ama
+Soprano ve Alto'da notaların çoğu yazılı perdeye yakın, bir kısmı tiz: ortalama ızgara doğru söylenen notaları −25…−60 c'ye
+itiyor. Kök: Kızılcık kayıtlarındaki "kayma" kayıt düzeyinde tek bir akort referansı değil, notaya/perdeye bağlı
+entonasyon; tek bir yavaş offset (hedefsiz de olsa) bir partide düzeltirken öbüründe haksız üretiyor.
