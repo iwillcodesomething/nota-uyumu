@@ -18,4 +18,4 @@ K-049; görev `docs/gorevler/GOREV-v5-KONTROL.md` §E. v4.3'ten sonra etkin gör
 | — | Gerileme | v4'ün bütün ölçütleri (A1, A2, X2–X5, E1–E4) gerilemez | — | açık | açık |
 | — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise v5.0: imzalı APK + web + Türkçe sürüm notu | — | açık | açık |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 999f3fc (2026-12-03)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 8c054b8 (2026-12-05)._
