@@ -431,6 +431,8 @@ class SembolikKontrolMotoru(
                 if (!o.uyari) continue
                 hatalar += KontrolHatasi(if (o.yon < 0) HataTuru.ERKEN else HataTuru.GEC, W[jb].olcu, W[je].olcu, (jb..je).map { W[it].indeks }, o.yon,
                     null, o.ms, notalar[jb].kayitBasSn ?: 0.0, notalar[je].kayitSonSn ?: notalar[je].kayitBasSn ?: 0.0)
+            }
+        }
         // K-075 (b): bölüm boyunca tempo eğilimi (acele / sürükleme)
         ayar.ritimEgilim?.let { ea ->
             val isaretli = RitimEgilim.isaretliOlculer(girdi.eser, ea.tempoFarki) + ea.isaretliOlculer
