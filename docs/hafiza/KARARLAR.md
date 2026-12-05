@@ -634,3 +634,18 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
     (sıçrama 27 → 19, hizalama hatası sıçraması 11 → 4; #73 YEREL=0). **Şart:** hoparlör modu ileride açılacaksa bu
     gerileme önce giderilir (YOL-HARITASI hoparlör maddesi).
 - Sonra v4.N: PR → testler yeşil → birleştir → imzalı APK + Türkçe sürüm notu.
+
+## K-077 — OMR bellek testi ENGEL ile uyumlu; ağır iş kilidi; Kontrol ritim ENGEL kabulü (Ekrem, 05.12.2026)
+
+- **OmrBellekTest:** test tepe PSS'i ölçüp 300 MB HEDEFİNİ raporlamaya devam eder (NU_TEST satırı); KALMA sınırı K-038'de
+  gerekçeli ENGEL olarak kabul edilen 544 MB'tır, aşılırsa test düşer. Gerekçe: yeni gevşetme değil, mevcut ENGEL (K-038) ile
+  testin uyumu; 3 Aralık'tan beri (K-035, 32 bit modeller) test 433–450 MB ile kırmızıydı ve PR #12'yi (v4.N) kilitliyordu.
+  Bellek 544'ü aşarsa gerileme olarak yakalanır.
+- **Ağır iş kilidi:** makine 4 çekirdekte yük 22–27 iken paralellik ters tepti (gönderimler 40 dk sınırında öldü). Gradle
+  testleri, gönderim öncesi kanca, ölçümler (kuyruk), tam ölçüm ve APK derlemesi `scripts/agir_is.sh` (flock semaforu)
+  içinde aynı anda EN FAZLA 2. Kod yazma, okuma ve belge işleri serbest. Gönderim öncesi kanca yalnız belge değişen
+  gönderimde (*.md, docs/, PROGRESS*) derleme/testleri atlar (uyum kontrolü koşar); kod değiştiyse testler aynen koşar; CI
+  aynen koşar.
+- **Kontrol ritim (K-075):** üç ayrı yöntemle (Y-54, Y-55, Y-57) gerekçeli ENGEL kabul. Kontrol şimdilik yalnız perde
+  değerlendirir; arayüzde ritimle ilgili yanıltıcı öğe kalmaz. Yeniden açma yolu K-076 referans tempo eğrisi.
+
