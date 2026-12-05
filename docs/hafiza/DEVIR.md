@@ -2,16 +2,23 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 21:30)
+## EKREM İÇİN ÖZET (05.12 23:15)
 
-- **Durma nedeni (v4.N):** PR #12 kırmızı: OmrBellekTest PSS 450 > 300 MB (K-038 ENGEL ile çelişki, Ekrem kararı bekliyor;
-  öneri: hedef 300 raporlanır, kalma sınırı K-038 kabul değeri 544) + 3 test hatası (alt ajan `pr12-duzeltme`'de düzeltiyor).
-- **K-076 referans üstüne kayıt:** teşhis bitti (eşlikli kayıtların %100'ü eşlik kapısında düşüyor); külliyat, hizalama,
-  sızıntı (a) FDAF+Wiener ve (b) hazır AEC alt ajanlarda paralel; (c) NMF sırada. **Ritim (K-075):** iki yöntem de tutmadı
-  → gerekçeli ENGEL (Y-55, Y-57); yeniden açma yolu K-076 referans tempo eğrisi.
+- **v4.N YAYINDA: v4.416** (Releases "Latest", NotaUyumu.apk 138,7 MB, Türkçe notlar). PR #12 birleşti (caa1fa7); son
+  commit'te build, emulator ×2, emulator-2gb ×2, deneysel, uyum, sentetik yeşil. Test beklentisi değişen 4 test (commit
+  mesajlarında gerekçe): OmrBellekTest (K-077 544/300; düşük bellek testi yazılı notayı ve doğru eseri sayar),
+  ArkaPlanCihazTest kilitli kayıt (kayıp = damga aralığı − blok süresi, tek yönlü < 2,5 blok + ses ≤ verilen; teşhis:
+  örnek kaybı yok, oynatma kafası oynaması), Söyle işi x2 adımı, t18/web sahte sesi insan sesi. iPhone deneysel hoparlör
+  testi oynak (bir koşu kırmızı, yeniden koşu yeşil; web kodu değişmedi) → açık iş.
+- **K-076 referans üstüne kayıt (dev 200, ANA 140; parantez değ. yok):** taban yer %63,6, yakalama %0, gri %100.
+  Hizalama a1 yer %73,6; (a) FDAF yer %80,7, yakalama %10,4; (b) hazır AEC ENGEL (Y-58, koristi siliyor);
+  **(c) kalıntı (kâhin hiza, eşik 3 dB): yer %86,4 (%4,3), yakalama %71,0 (%27,3), haksız %1,5, gri %27,5, güvenilmez
+  %21,4** — DoD uzak. Birleşik dal `v5-refustu-birlesik` (hizalama tur 2 + (c) + R2-A ρ: koristin partisini ρ'dan dışla;
+  ön-kayıt birim ölçütü AUC 0,90 → 1,00 ✓; susar kayıtlar artık puanlama yolunda, puanlanan %0 yeşil 0). Dev #81–#83
+  hizalamadaki çökmeyle düştü (düzeltildi c5949b0/14b361c), yeniden kuyrukta #84–#86. **Ritim (K-075):** gerekçeli ENGEL.
 - **Hızlandırma:** 1, 2, 3–4, 5, 6, 7 kod olarak bitti (dallar hiz-onbellek, hiz-ci, hiz-gradle, iş dalı); önce/sonra süreleri
   makine yükü düşünce kuyruktan; 8 (tek dal) v4.N birleşince.
-- Son önizlemeler: **v4.1.0-deneme.376** (iş dalı) ve **v5.0.0-deneme.373** (v5-kontrol).
+- Son sürüm **v4.416**; son önizlemeler **v4.1.0-deneme.418** (iş dalı) ve **v5.0.0-deneme.387** (v5-kontrol).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
   gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
