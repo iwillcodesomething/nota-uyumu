@@ -35,6 +35,29 @@ oran eşiğinin altındaysa gri; eksik nota kararı için gri komşu "sesli" say
 kapısı (eşlik puanı ≥ 0,08) yerine K-076 kuralı: kalıntı nedeniyle gri nota oranı > %10 → "eşlik nedeniyle güvenilir değil"
 (mevcut davranış: notalar gri, hata yok).
 
+**Revizyon 2 (05.12.2026, ρ kestirimi; dev ölçümünden ÖNCE, yalnız birim test ve duman ile denenir).** Sorun: korist
+söylerken güçlü sızıntı hücrelerinin bir kısmına korist enerjisi girer, |E|²/|Ŷ|² niceliği şişer (susarken ~−25 dB, söylerken
+~−9 dB); hocayla aynı perdedeki doğru notalar griye düşer (kırmızı test: AUC 0,90, eşik üstü doğru 8–11/16). YASAKLI'da
+ρ / kalıntı oranı kestirimi için kayıt yok (Y-62 NMF modelidir; Y-36 puanlama kuralıdır). Denenecekler, sırayla; ilk
+tutan kalır, tutmayan geri alınır ve Y-63'ten itibaren yazılır:
+
+- **R2-A (nota bilgili dışlama):** ρ histogramına koristin YAZILI partisinin (hiza ile kayıt zamanına taşınmış) harmonik
+  bantları girmez: her yazılı notanın penceresinde (−0,1 sn / +0,3 sn: zamanlama payı + koristin yankı kuyruğu), f ≤ fmax
+  bütün harmoniklerin ±1 yarım ses kutuları. ρ öbür partilerin / piyanonun sızıntı hücrelerinden (aynı hoparlör + oda
+  zinciri: doğrusal olmayan kalıntı oranı kaynağa değil zincire bağlı varsayımı). Bantta < 20 hücre kalırsa en yakın kutu.
+  Notaya eşlenemeyen hizada (ürün: `ReferansNotaEslemesi` null) dışlama yok (eski kestirim). Bu kural susarken de aynıdır
+  (koristin söyleyip söylemediği bilinmez): susan korist testinde (`susarkenKalanSizinti…`) eşik üstü 0 korunmalı.
+- **R2-B (A tutmazsa):** ρ yalnız koristin yazılı notası OLMAYAN karelerden (nota pencereleri dışı: sus, giriş öncesi)
+  öğrenilir ve dondurulur; yetersizse A.
+- **R2-C (B de tutmazsa):** kare kümesi başına (1 sn) korist enerjisi kestirimi düşük olan kümelerden ρ.
+
+Ölçüt değişmez (§4 birim test: 0 dB'de AUC ≥ 0,98, doğru notaların ≥ %75'i eşik üstü; yanlış notalar hep eşik üstü; susan
+koristte eşik üstü 0; SDR ≥ +5 dB). Sonuç §6.R2'de.
+
+Ayrıca (K-076 birleşik dal): ürün yolunda hiza kâhinden değil `ReferansHizalama`'dan (ham kayıt; yer de aynı hizayı
+kullanır); kâhin yalnız ölçümde `KONTROL_KALINTI_KAHIN=1`. Kalıntı açıkken yer referans hizasından, koristin söyleyip
+söylemediğinden bağımsız (susar kayıtlar puanlama yoluna girer, notalar SESSIZ/ESLIK gri; M-RU.2 ölçülebilir).
+
 ## 2. Parametre ızgarası (yalnız dev'de seçilir)
 
 | Parametre | Değerler |
