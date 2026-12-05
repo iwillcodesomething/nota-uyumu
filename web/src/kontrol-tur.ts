@@ -143,25 +143,51 @@ export function siraOlcude(s: KSonuc, notaIndeksi: number, olcu: number): number
   return Math.max(1, s.notalar.filter((n) => n.olcu === olcu && n.i <= notaIndeksi).length)
 }
 
-export function hataMetni(h: KHata, sira: number): string {
+export type RitimTuru = 'ACELE' | 'SURUKLEME' | 'ERKEN_GIRIS' | 'GEC_GIRIS'
+/** Kotlin BolumRitim.GIRIS_BOSLUK_SN ile aynı. */
+const GIRIS_BOSLUK_SN = 0.25
+
+/**
+ * K-072: ERKEN/GEC bölüm ritim uyarısının gösterilen türü (Kotlin BolumRitim.tur birebir): bölgenin ilk notasından önce
+ * kayıtta ≥ 0,25 sn sessizlik → erken/geç giriş, yoksa acele/sürükleme. Sözleşmede tür alanı yok; mevcut alanlardan.
+ */
+export function ritimTuru(s: KSonuc, h: KHata): RitimTuru {
+  const ilk = h.notalar[0]
+  const k = s.notalar.findIndex((n) => n.i === ilk && n.olcu >= h.olcuBas && n.olcu <= h.olcuSon && n.bas !== null)
+  let onceki: KNota | undefined
+  if (k > 0) for (let j = k - 1; j >= 0; j--) if (s.notalar[j].son !== null) { onceki = s.notalar[j]; break }
+  const bas = k >= 0 ? s.notalar[k].bas : null
+  const giris = onceki !== undefined && bas !== null && bas - (onceki.son as number) >= GIRIS_BOSLUK_SN
+  return h.yon < 0 ? (giris ? 'ERKEN_GIRIS' : 'ACELE') : (giris ? 'GEC_GIRIS' : 'SURUKLEME')
+}
+
+const olcuMetni = (bas: number, son: number) => (son > bas ? `${bas}–${son}` : `${bas}`)
+
+export function hataMetni(h: KHata, sira: number, tur?: RitimTuru): string {
   switch (h.tur) {
     case 'PERDE': return K.hPerde(h.olcuBas, sira, miktar(h.cent ?? 0), yon(h.yon))
     case 'OKTAV': return K.hOktav(h.olcuBas, sira, yon(h.yon))
-    case 'ERKEN': return K.hErken(h.olcuBas, saniye(h.ms ?? 0))
-    case 'GEC': return K.hGec(h.olcuBas, saniye(h.ms ?? 0))
+    case 'ERKEN':
+    case 'GEC': {
+      const t = tur ?? (h.tur === 'ERKEN' ? 'ACELE' : 'SURUKLEME')
+      const f = t === 'ACELE' ? K.hAcele : t === 'SURUKLEME' ? K.hSurukleme : t === 'ERKEN_GIRIS' ? K.hErken : K.hGec
+      return f(olcuMetni(h.olcuBas, h.olcuSon), saniye(h.ms ?? 0))
+    }
     case 'EKSIK_NOTA': return K.hEksik(h.olcuBas, sira)
     default: return K.hFazla(h.olcuBas)
   }
 }
 
-export interface Satir { olcu: number; notaIndeksi: number; metin: string; gri: boolean; hata: KHata | null }
+/** [uyari]: K-072 bölüm ritim uyarısı (ERKEN/GEC): turuncu, kırmızı değil (R-3). */
+export interface Satir { olcu: number; notaIndeksi: number; metin: string; gri: boolean; hata: KHata | null; uyari?: boolean }
 
 /** Ölçü sırasına dizili hata ve gri satırlar. Eşlik nedeniyle güvenilmezse liste yoktur (puan da yok). */
 export function satirlar(s: KSonuc): Satir[] {
   if (s.eslikGuvenilmez) return []
   const hatalar: Satir[] = s.hatalar.map((h) => {
     const ilk = h.notalar[0] ?? -1
-    return { olcu: h.olcuBas, notaIndeksi: ilk, metin: hataMetni(h, siraOlcude(s, ilk, h.olcuBas)), gri: false, hata: h }
+    const ritim = h.tur === 'ERKEN' || h.tur === 'GEC'
+    return { olcu: h.olcuBas, notaIndeksi: ilk, metin: hataMetni(h, siraOlcude(s, ilk, h.olcuBas), ritim ? ritimTuru(s, h) : undefined), gri: false, hata: h, uyari: ritim }
   })
   const griler: Satir[] = s.notalar.filter((n) => n.durum === 'DEGERLENDIRILEMEDI').map((n) => ({
     olcu: n.olcu, notaIndeksi: n.i, metin: K.hGri(n.olcu, siraOlcude(s, n.i, n.olcu), griNeden(n.gri)), gri: true, hata: null,

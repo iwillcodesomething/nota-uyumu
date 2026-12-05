@@ -42,7 +42,10 @@ internal fun KontrolPorte(
 ) {
     val tm = rememberTextMeasurer()
     val notalar = sonuc.notalar.sortedWith(compareBy({ it.olcu }, { it.notaIndeksi }))
-    val hataTuru = remember(sonuc) { sonuc.hatalar.flatMap { h -> h.notaIndeksleri.map { it to h } }.toMap() }
+    // K-072: ERKEN/GEC bölüm uyarısıdır (notaya işaret konmaz; nota rengi perdeden)
+    val hataTuru = remember(sonuc) {
+        sonuc.hatalar.filter { it.tur != HataTuru.ERKEN && it.tur != HataTuru.GEC }.flatMap { h -> h.notaIndeksleri.map { it to h } }.toMap()
+    }
     val ortanca = remember(sonuc) { notalar.map { it.yaziliMidi }.sorted().let { if (it.isEmpty()) 64.0 else it[it.size / 2].toDouble() } }
     val kayma = 34f // dp: nota aralığı
     val olcuBosluk = 14f

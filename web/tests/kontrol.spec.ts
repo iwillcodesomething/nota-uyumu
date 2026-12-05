@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { bolum, dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hataliAraliklar, hucre, miktar, noktalar, oncekiyleKarsilastir, ozet, rozet, satirlar, secimAraligi, zamanSatiri, type KNota, type KSonuc, type KayitOzeti } from '../src/kontrol-tur'
+import { bolum, dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hataliAraliklar, hataMetni, hucre, miktar, noktalar, oncekiyleKarsilastir, ozet, ritimTuru, rozet, satirlar, secimAraligi, zamanSatiri, type KNota, type KSonuc, type KayitOzeti } from '../src/kontrol-tur'
 import { KONTROL_BAS, kontrolPaketi, soylenmisKayit } from './yardimci'
 
 // v5 F4 (web Kontrol sekmesi). İlk bölüm Node'da (DOM yok): Kotlin KontrolGecmisi/KontrolMetni ile aynı kurallar, aynı örnekler.
@@ -77,6 +77,20 @@ test.describe('Kontrol hesapları (Node)', () => {
     expect(gecmisOzeti(ORNEK)).toBe('Ölçü 1–8, notaların %50 doğru')
     const n = noktalar([{ id: 'x', tarih: 0, sonuc: sonuc({ notalar: [nota(0, 1, 'DEGERLENDIRILEMEDI')] }) }], 'e')[0]
     expect(zamanSatiri(n)).toContain('doğru oranı hesaplanamadı, %100 değerlendirilemedi')
+  })
+
+  test('K-072 bölüm ritim uyarısı: tür ve metin Android ile aynı, satır turuncu (kırmızı değil)', () => {
+    const n = (i: number, olcu: number, bas: number, son: number): KNota => ({ i, olcu, midi: 60, bas, son, durum: 'DOGRU', cent: 0, ms: 0, gri: null })
+    const notalar = [n(0, 3, 0, 0.45), n(1, 3, 0.5, 0.95), n(2, 4, 1.4, 1.9), n(3, 4, 1.9, 2.4), n(4, 5, 2.4, 2.9)]
+    const giris = { tur: 'GEC' as const, olcuBas: 4, olcuSon: 5, notalar: [2, 3, 4], yon: 1, cent: null, ms: 300, bas: 1.4, son: 2.9 }
+    const acele = { tur: 'ERKEN' as const, olcuBas: 4, olcuSon: 5, notalar: [3, 4], yon: -1, cent: null, ms: -400, bas: 1.9, son: 2.9 }
+    const s = sonuc({ notalar, hatalar: [giris, acele] })
+    expect(ritimTuru(s, giris)).toBe('GEC_GIRIS')   // öncesinde 0,45 sn sessizlik
+    expect(ritimTuru(s, acele)).toBe('ACELE')       // bitişik nota
+    expect(hataMetni(giris, 1, 'GEC_GIRIS')).toBe('Ölçü 4–5: bu girişe geç başladın (bölümde ortalama 0,3 sn geride)')
+    expect(hataMetni(acele, 1, 'ACELE')).toBe('Ölçü 4–5: acele ettin, tempo hızlandı (bölümde ortalama 0,4 sn önde)')
+    expect(hataMetni({ ...giris, olcuSon: 4 }, 1)).toBe('Ölçü 4: sürükledin, tempo yavaşladı (bölümde ortalama 0,3 sn geride)')
+    expect(satirlar(s).map((r) => r.uyari)).toEqual([true, true])
   })
 })
 

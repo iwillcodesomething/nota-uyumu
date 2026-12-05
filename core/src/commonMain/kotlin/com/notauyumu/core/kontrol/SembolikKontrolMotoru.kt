@@ -108,8 +108,12 @@ class SembolikKontrolMotoru(
          * rengine ve griye girmez; [bolumRitim] bölüm uyarısı verir. Perde kararı değişmez.
          */
         val notaRitim: Boolean = false,
-        /** Bölüm düzeyi ritim uyarısı ([BolumRitim]); null kapalı. Uyarı ERKEN/GEC türünde çok notalı [KontrolHatasi]'dır. */
-        val bolumRitim: BolumRitim.Ayar? = BolumRitim.Ayar(),
+        /**
+         * Bölüm düzeyi ritim uyarısı ([BolumRitim]); null kapalı. Uyarı ERKEN/GEC türünde çok notalı [KontrolHatasi]'dır.
+         * Dev ölçümünde ön-kayıt hedefleri tutmadı (YASAKLI Y-54: gerçek kayıtta haksız blok %8,6, sentetik büyük boy
+         * yakalama %1,8 / c = 3,0 ile %15,8): varsayılan KAPALI; açmak Ekrem kararı.
+         */
+        val bolumRitim: BolumRitim.Ayar? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */

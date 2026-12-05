@@ -69,6 +69,9 @@ class SembolikKontrolMotoruTest {
     /** K-072 öncesi davranış (tek nota ERKEN/GEC kırmızısı, bölüm uyarısı yok); yalnız karşılaştırma seçeneği. */
     private val ESKI_RITIM = SembolikKontrolMotoru.Ayar(notaRitim = true, bolumRitim = null)
 
+    /** K-072 bölüm uyarısı açık (ön-kayıt eşiği c = 4,5). Motor varsayılanında kapalı (Y-54: dev hedefleri tutmadı). */
+    private val BOLUM = SembolikKontrolMotoru.Ayar(bolumRitim = BolumRitim.Ayar())
+
     @Test fun hatasizKayittaYerDogruVeKirmiziYok() {
         val e = eser()
         val s = kontrol(e, soyle(e))
@@ -112,20 +115,23 @@ class SembolikKontrolMotoruTest {
         val e = eser()
         // nota 30'dan itibaren her nota bir öncekinden 120 ms erken (≈ %17 hızlanma), 36'dan sonra kayma −840 ms'de kalır
         val sn = soyle(e) { i, s -> val d = -0.12 * (i - 29).coerceIn(0, 7); Soylenen(s.bas + d, s.son + d, s.midi) }
-        val s = kontrol(e, sn)
+        val s = kontrol(e, sn, ayar = BOLUM)
         val u = s.hatalar.single { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
         assertEquals(HataTuru.ERKEN, u.tur); assertEquals(-1, u.yon)
         assertTrue(u.notaIndeksleri.size >= 4 && u.notaIndeksleri.any { it in 31..37 }, u.toString())
         assertTrue(u.miktarMs!! < -100.0, u.toString())
         assertEquals(BolumRitim.Tur.ACELE, BolumRitim.tur(s, u))
         assertTrue(s.notalar.none { it.durum == NotaDurumu.HATALI }, s.notalar.filter { it.durum == NotaDurumu.HATALI }.toString())
+        // varsayılan motorda bölüm uyarısı kapalı (Y-54): ne nota kırmızısı ne ritim hatası
+        val v = kontrol(e, sn)
+        assertTrue(v.hatalar.isEmpty() && v.notalar.none { it.durum == NotaDurumu.HATALI }, v.hatalar.toString())
     }
 
-    /** K-072: geç giriş (nefesten sonra bütün bölüm 300 ms geride; < 0,35 sn: serbest uzatma sayılmaz) bölüm uyarısı: GEC, tür GEC_GIRIS (öncesinde sessizlik). */
+    /** K-072: geç giriş (nefesten sonra bütün bölüm 340 ms geride; < 0,35 sn: serbest uzatma sayılmaz; c = 4,5'te ≈ alt sınır) bölüm uyarısı: GEC, tür GEC_GIRIS (öncesinde sessizlik). */
     @Test fun gecGirisBolumUyarisi() {
         val e = eser()
-        val sn = soyle(e) { i, s -> if (i >= 36) Soylenen(s.bas + 0.3, s.son + 0.3, s.midi) else s }
-        val s = kontrol(e, sn)
+        val sn = soyle(e) { i, s -> if (i >= 36) Soylenen(s.bas + 0.34, s.son + 0.34, s.midi) else s }
+        val s = kontrol(e, sn, ayar = BOLUM)
         val u = s.hatalar.single { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
         assertEquals(HataTuru.GEC, u.tur); assertEquals(1, u.yon)
         assertTrue(36 in u.notaIndeksleri, u.toString())
@@ -141,7 +147,7 @@ class SembolikKontrolMotoruTest {
             val d = (if (i % 9 == 4) 0.15 * (if (r.nextBoolean()) 1 else -1) else r.nextDouble(-0.06, 0.06))
             Soylenen(s.bas + d, s.son + d.coerceAtMost(0.0), s.midi)
         }
-        val s = kontrol(e, sn)
+        val s = kontrol(e, sn, ayar = BOLUM)
         assertTrue(s.hatalar.none { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }, s.hatalar.toString())
     }
 

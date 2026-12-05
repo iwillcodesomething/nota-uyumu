@@ -537,3 +537,12 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - Ara sonuç önbelleği (kilit: önbellekli = önbelleksiz bit bit; disk sınırı), tek geçişte eşik taraması, sentetik
   ölçümler GitHub Actions matrix'te (yerel ile birebir aynı değilse kullanılmaz; gerçek kayıt GitHub'a asla), yerelde
   doğruluk ölçümleri eşzamanlı (süre ölçümleri yalnız makine boşken). Veri güvencesi: VERI-ENVANTERI.md + scripts/veri_kur.sh.
+
+## K-072 — Kontrol ritmi bölüm düzeyinde (Ekrem, 05.12.2026)
+
+- Tek notalık 100 ms ritim kırmızısı kalkar (nota rengi yalnız perdeden; `SembolikKontrolMotoru.Ayar.notaRitim = false`).
+  Gerekçe: gerçek doğal sapma p95 128 ms, tek nota düzeyinde ayrılamıyor (v5-ritim-onkayit).
+- Yerine bölüm düzeyi birikimli ritim uyarısı (acele, sürükleme, erken/geç giriş); sözleşme değişmez: ERKEN/GEC türünde çok
+  notalı `KontrolHatasi`, gösterilen tür `BolumRitim.tur` ile mevcut alanlardan; Android ve web'de turuncu Türkçe satır (R-3).
+- Ön-kayıt `docs/olcumler/v5-bolum-ritim-onkayit.md`: dev'de TUTMADI (gerçek kayıtta haksız blok %8,6, büyük boy yakalama
+  %1,8). Uyarı motor varsayılanında kapalı (Y-54); açmak ya da ölçütü yeniden ele almak Ekrem kararı.

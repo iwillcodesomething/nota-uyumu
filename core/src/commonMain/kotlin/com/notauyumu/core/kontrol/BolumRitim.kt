@@ -20,8 +20,11 @@ import kotlin.math.sqrt
  */
 object BolumRitim {
     data class Ayar(
-        /** Uyarı eşiği (|z|); dev'de ön-kayıt ızgarasından ({3; 3,5; 4; 4,5}) seçilir. */
-        val z: Double = 4.0,
+        /**
+         * Uyarı eşiği (|z|); ön-kayıt ızgarası {3; 3,5; 4; 4,5}. Hiçbir c'de gerçek kayıt haksız blok ≤ %2 tutmadı → kural
+         * gereği 4,5 (ön-kayıt §2.4). Motor varsayılanında bölüm uyarısı kapalı (Y-54).
+         */
+        val z: Double = 4.5,
         val sigmaTabanMs: Double = 40.0,
         val vif: Double = 1.1,
         val kappa: Double = 0.016,

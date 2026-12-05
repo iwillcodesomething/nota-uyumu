@@ -54,12 +54,14 @@ class KontrolMetniTest {
             listOf(
                 "Ölçü 12: 3. nota yarım ses pes",
                 "Ölçü 12: 4. nota değerlendirilemedi (ortam sesi)",
-                "Ölçü 14: erken girdin (0,2 sn)",
+                "Ölçü 14: bu girişe erken başladın (bölümde ortalama 0,2 sn önde)",
                 "Ölçü 14: 2. nota değerlendirilemedi (çok kısa nota)",
             ),
             satirlar.map { it.metin },
         )
         assertEquals(listOf(false, true, false, true), satirlar.map { it.gri })
+        // K-072: ERKEN/GEC bölüm ritim uyarısıdır (turuncu satır), kırmızı hata değil
+        assertEquals(listOf(false, false, true, false), satirlar.map { it.uyari })
         assertTrue(satirlar.none { s -> listOf("cent", "Hz", "sapma").any { s.metin.contains(it, ignoreCase = true) } })
     }
 
@@ -77,7 +79,12 @@ class KontrolMetniTest {
         assertEquals("Ölçü 9: 1. nota bir oktav tiz", KontrolMetni.hataMetni(ctx, h(HataTuru.OKTAV, 1), 1))
         assertEquals("Ölçü 9: 2. nota söylenmemiş", KontrolMetni.hataMetni(ctx, h(HataTuru.EKSIK_NOTA, 0), 2))
         assertEquals("Ölçü 9: fazladan bir nota söylenmiş", KontrolMetni.hataMetni(ctx, h(HataTuru.FAZLA_NOTA, 0), 1))
-        assertEquals("Ölçü 9: geç girdin (0,3 sn)", KontrolMetni.hataMetni(ctx, h(HataTuru.GEC, 1).copy(miktarMs = 250.0), 1))
+        // K-072 bölüm ritim uyarısı: tür verilmezse yönden (geç → sürükleme); aralık "9–11"
+        assertEquals("Ölçü 9: sürükledin, tempo yavaşladı (bölümde ortalama 0,3 sn geride)", KontrolMetni.hataMetni(ctx, h(HataTuru.GEC, 1).copy(miktarMs = 250.0), 1))
+        assertEquals("Ölçü 9–11: acele ettin, tempo hızlandı (bölümde ortalama 0,4 sn önde)",
+            KontrolMetni.hataMetni(ctx, h(HataTuru.ERKEN, -1).copy(olcuSon = 11, miktarMs = -400.0), 1))
+        assertEquals("Ölçü 9: bu girişe geç başladın (bölümde ortalama 0,3 sn geride)",
+            KontrolMetni.hataMetni(ctx, h(HataTuru.GEC, 1).copy(miktarMs = 300.0), 1, com.notauyumu.core.kontrol.BolumRitim.Tur.GEC_GIRIS))
     }
 
     @Test fun ozetDegerlendirilemeyeniAyriGosterir() {

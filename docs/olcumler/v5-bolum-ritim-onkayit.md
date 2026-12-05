@@ -78,3 +78,37 @@ d) Öbür satırlar (yer, perde/oktav/eksik yakalama, tür, haksız temiz/gürü
 Kabul: (a) ≤ %2 (seçilen c'de) ve (b) büyük boy ≥ %80. Biri tutmazsa sonuç "tutmadı" olarak raporlanır; ölçüt ve hedef
 gevşetilmez. Haksız tutar ama yakalama tutmazsa uyarı yine de açık kalabilir (K-072 ürün kararı: tek nota kırmızısı
 kalkar), karar Ekrem'e sorulur; haksız tutmazsa bölüm uyarısı kapatılır (`bolumRitim = null`), YASAKLI Y-54'ten.
+
+## Sonuç (05.12.2026, ölçümden SONRA; dev yalnız, test yarısına dokunulmadı)
+
+Koşular: r2 dev 150 (çıkarım önbelleği r2 tur 4'le aynı; "önce" = `KONTROL_NOTA_RITIM=1`, tur 4 tablosunu birebir verdi) ve
+kr dev 96 (108 bölüm hatası; 15 kayıtta yer seçilemedi → hatasız). Gerçek denetim `kontrol_bolum_ritim.py`.
+Değ. yok parantezde.
+
+| Satır (hedef) | Önce (tek nota) | c = 3,0 | c = 3,5 | c = 4,0 | c = 4,5 |
+|---|---|---|---|---|---|
+| Haksız ritim, r2 temiz küme, blok (≤ %2) | 13/155 %8,4 (%34,9) | 1/160 %0,6 (%32,8) | %0,6 | %0,6 | 0/160 %0,0 |
+| — kayıt düzeyi (hedefsiz) | 12/58 %20,7 (%19,4) | 1/59 %1,7 (%18,1) | %1,7 | %1,7 | %0,0 |
+| Haksız ritim, GERÇEK 5 kayıt, 16 dörtlük blok (sıçrama sınırlı; sıçramasız) | — | 16/70 %22,9 (%25,7) | %20,0 (%21,4) | %10,0 (%12,9) | 6/70 %8,6 (%12,9) |
+| Bölüm yakalama büyük boy (≥ %80) | %19,3 (%12,3) | %15,8 (%10,5) | — | — | %1,8 (%10,5) |
+| Bölüm yakalama küçük boy (≥ %40) | %15,7 (%7,8) | %5,9 (%5,9) | — | — | %0,0 (%5,9) |
+| Tek nota ERKEN/GEC ±100/±200 (hedefsiz) | %30,6 (%28,6) | %0,0 (%20,4) | %0,0 | %0,0 | %0,0 |
+
+Tür ayrıntısı (c = 3,0): ACELE 20 %25, SURUKLEME 20 %42, ACELE/SURUKLEME 10 %0 / %13, ERKEN_GIRIS / GEC_GIRIS 150–250
+ms %0–7. Tür doğruluğu yakalananlarda %75. kr hatasız 15 kayıtta haksız blok her c'de 0/29.
+
+Nota düzeyi satırlar (r2 dev 150, önce → sonra; sonra = tek nota ritmi kapalı, bölüm uyarısı kapalı ya da açık fark etmez):
+yer %90,8 / %0,8 / %8,4 aynı; PERDE %81,8 (18,2), OKTAV %76,9 (23,1), EKSIK %66,7 (33,3) aynı; hata yakalama HEPSI %63,0
+(21,2) → %52,7 (18,5) (ERKEN/GEC artık nota düzeyinde yakalanmıyor); haksız temiz %3,51 (2,8) → %1,89 (1,6), gürültü %6,64
+(8,3) → %3,27 (7,0), HEPSI %3,69 (29,1) → %1,77 (27,5) (azalan değ. yok: ritim bandı grisi kalktı; iyileşme değ. yok
+artışıyla gelmedi); tür doğruluğu %97,8 → %97,4; eşlik 28/28, 0/122; ton ±10 c %89,3 aynı.
+
+**c seçimi (§2.4):** hiçbir c'de gerçek kayıt haksız blok ≤ %2 tutmadı (en iyi %8,6) → kural gereği c = 4,5, "tutmadı".
+**Kabul (§5): TUTMADI.** (a) Haksız: sentetik dev'de tutuyor (c = 4,5'te %0) ama gerçek kayıtta %8,6 (2/5 kayıtta uyarı:
+Kızılcıklar Bass 3 bölge +0,7…+1,3 sn z 10–13, Kızılcık Soprano −0,5 / +0,5 sn) — motorun bilmediği fermata/rit. ve doğal
+tempo oynaması uyarıya dönüşüyor. (b) Yakalama: büyük boy %1,8 (c = 3,0'da bile %15,8 ≪ %80). Kök neden ölçülebilir:
+doğal yerel tempo oynaması κ = %1,6, seyrek eserde bağlam–pencere ufku ≈ 8–12 sn → yalnız tempo oynamasından 130–190 ms
+belirsizlik; 250 ms giriş kayması z ≈ 1,5. Yoğun notalı yerde (ufuk ≈ 3 sn) ≈ 340 ms ve üstü kayma ayrılabiliyor (birim
+test). **Karar:** bölüm uyarısı motor varsayılanında KAPALI (`Ayar.bolumRitim = null`; YASAKLI Y-54); tek nota ERKEN/GEC
+kırmızısı K-072 gereği kalktı (`notaRitim = false`). Arayüz bölüm uyarısını gösterebilir (Android + web, turuncu, Türkçe
+metin); açmak Ekrem kararı.

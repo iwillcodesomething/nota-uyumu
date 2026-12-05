@@ -401,7 +401,8 @@ private fun PorteKarti(a: KontrolDurumu.Acik, secili: Int?, onNota: (Int) -> Uni
 
 @Composable
 private fun SatirKarti(s: HataSatiri, secili: Boolean, isaretli: Boolean, onClick: () -> Unit, onIsaret: () -> Unit) {
-    val renk = if (s.gri) Palette.Target else Palette.Miss
+    // K-072: bölüm ritim uyarısı kırmızı değil (turuncu); gri değerlendirilemedi
+    val renk = if (s.gri) Palette.Target else if (s.uyari) Palette.Near else Palette.Miss
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
             .background(Palette.Surface).then(if (secili) Modifier.border(BorderStroke(2.dp, Palette.Accent), MaterialTheme.shapes.medium) else Modifier)

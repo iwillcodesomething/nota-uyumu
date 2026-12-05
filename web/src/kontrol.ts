@@ -333,7 +333,8 @@ const GERI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 export function porteSvg(s: KSonuc, gri: boolean): string {
   const notalar = [...s.notalar].sort((a, b) => a.olcu - b.olcu || a.i - b.i)
   const hataTuru = new Map<number, { tur: string; yon: number }>()
-  for (const h of s.hatalar) for (const i of h.notalar) hataTuru.set(i, { tur: h.tur, yon: h.yon })
+  // K-072: ERKEN/GEC bölüm uyarısıdır; notaya işaret konmaz (nota rengi perdeden)
+  for (const h of s.hatalar) if (h.tur !== 'ERKEN' && h.tur !== 'GEC') for (const i of h.notalar) hataTuru.set(i, { tur: h.tur, yon: h.yon })
   const midiler = notalar.map((n) => n.midi).sort((a, b) => a - b)
   const ortanca = midiler.length ? midiler[Math.floor(midiler.length / 2)] : 64
   const adim = 34, bosluk = 14, yukseklik = 150, yarim = 5
@@ -455,8 +456,8 @@ export async function sonucEkrani(k: KontrolKaydi) {
 }
 
 function satirHtml(r: Satir): string {
-  const renk = r.gri ? 'var(--hedef)' : 'var(--uzak)'
-  return `<li class="kontrol-hata" data-durum="${r.gri ? 'gri' : 'hata'}"><span class="kontrol-nokta" aria-hidden="true" style="background:${renk}"></span>
+  const renk = r.gri ? 'var(--hedef)' : r.uyari ? 'var(--yakin)' : 'var(--uzak)'
+  return `<li class="kontrol-hata" data-durum="${r.gri ? 'gri' : r.uyari ? 'uyari' : 'hata'}"><span class="kontrol-nokta" aria-hidden="true" style="background:${renk}"></span>
     <span class="kontrol-metin"${r.gri ? ' style="color:var(--soluk)"' : ''}>${esc(r.metin)}</span>
     ${r.gri ? '' : `<input type="checkbox" class="kontrol-sec" data-sira="${r.notaIndeksi}" aria-label="${esc(r.metin + '. ' + K.sec)}">`}</li>`
 }

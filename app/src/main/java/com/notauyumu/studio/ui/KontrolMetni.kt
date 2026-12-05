@@ -3,6 +3,7 @@ package com.notauyumu.studio.ui
 import android.content.Context
 import com.notauyumu.core.Note
 import com.notauyumu.core.kontrol.BolumOlcusu
+import com.notauyumu.core.kontrol.BolumRitim
 import com.notauyumu.core.kontrol.GecmisNoktasi
 import com.notauyumu.core.kontrol.GenelTon
 import com.notauyumu.core.kontrol.GriNeden
@@ -17,7 +18,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Ölçü ölçü listesinin bir satırı. [hata] yalnız kırmızı satırda; gri satırda [nota] vardır. */
+/**
+ * Ölçü ölçü listesinin bir satırı. [hata] yalnız hata/uyarı satırında; gri satırda [nota] vardır. [uyari]: K-072 bölüm
+ * ritim uyarısı (ERKEN/GEC; birkaç notalık bölüm, nota kırmızısı değil): turuncu gösterilir (R-3).
+ */
 internal data class HataSatiri(
     val olcu: Int,
     val notaIndeksi: Int,
@@ -25,6 +29,7 @@ internal data class HataSatiri(
     val gri: Boolean,
     val hata: KontrolHatasi?,
     val nota: KontrolNotasi?,
+    val uyari: Boolean = false,
 ) {
     /** A/B dinlemede kayıttan alınacak dilim (sn); yoksa null. */
     val kayitAraligi: Pair<Double, Double>?
@@ -86,11 +91,25 @@ internal object KontrolMetni {
         return (0..notaIndeksi).count { n[it].measureIndex == hedefOlcu }.coerceAtLeast(1)
     }
 
-    fun hataMetni(ctx: Context, h: KontrolHatasi, sira: Int): String = when (h.tur) {
+    /** "12" ya da "12–14". */
+    fun olcuMetni(bas: Int, son: Int): String = if (son > bas) "$bas–$son" else "$bas"
+
+    /**
+     * ERKEN/GEC K-072'den beri bölüm ritim uyarısıdır; [tur] sonuçtan [BolumRitim.tur] ile (verilmezse yönden: acele /
+     * sürükleme).
+     */
+    fun hataMetni(ctx: Context, h: KontrolHatasi, sira: Int, tur: BolumRitim.Tur? = null): String = when (h.tur) {
         HataTuru.PERDE -> ctx.getString(R.string.kontrol_h_perde, h.olcuBas, sira, miktar(ctx, h.miktarCent ?: 0.0), yon(ctx, h.yon))
         HataTuru.OKTAV -> ctx.getString(R.string.kontrol_h_oktav, h.olcuBas, sira, yon(ctx, h.yon))
-        HataTuru.ERKEN -> ctx.getString(R.string.kontrol_h_erken, h.olcuBas, saniye(h.miktarMs ?: 0.0))
-        HataTuru.GEC -> ctx.getString(R.string.kontrol_h_gec, h.olcuBas, saniye(h.miktarMs ?: 0.0))
+        HataTuru.ERKEN, HataTuru.GEC -> {
+            val t = tur ?: if (h.tur == HataTuru.ERKEN) BolumRitim.Tur.ACELE else BolumRitim.Tur.SURUKLEME
+            ctx.getString(when (t) {
+                BolumRitim.Tur.ACELE -> R.string.kontrol_h_acele
+                BolumRitim.Tur.SURUKLEME -> R.string.kontrol_h_surukleme
+                BolumRitim.Tur.ERKEN_GIRIS -> R.string.kontrol_h_erken
+                BolumRitim.Tur.GEC_GIRIS -> R.string.kontrol_h_gec
+            }, olcuMetni(h.olcuBas, h.olcuSon), saniye(h.miktarMs ?: 0.0))
+        }
         HataTuru.EKSIK_NOTA -> ctx.getString(R.string.kontrol_h_eksik, h.olcuBas, sira)
         HataTuru.FAZLA_NOTA -> ctx.getString(R.string.kontrol_h_fazla, h.olcuBas)
     }
@@ -101,7 +120,9 @@ internal object KontrolMetni {
         val notaBilgi = s.notalar.associateBy { it.notaIndeksi }
         val hatalar = s.hatalar.map { h ->
             val ilk = h.notaIndeksleri.firstOrNull() ?: -1
-            HataSatiri(h.olcuBas, ilk, hataMetni(ctx, h, siraOlcude(hatNotalari, ilk, h.olcuBas)), false, h, notaBilgi[ilk])
+            val ritim = h.tur == HataTuru.ERKEN || h.tur == HataTuru.GEC
+            HataSatiri(h.olcuBas, ilk, hataMetni(ctx, h, siraOlcude(hatNotalari, ilk, h.olcuBas), if (ritim) BolumRitim.tur(s, h) else null),
+                false, h, notaBilgi[ilk], uyari = ritim)
         }
         val griler = s.notalar.filter { it.durum == NotaDurumu.DEGERLENDIRILEMEDI }.map { n ->
             HataSatiri(n.olcu, n.notaIndeksi, ctx.getString(R.string.kontrol_h_gri, n.olcu, siraOlcude(hatNotalari, n.notaIndeksi, n.olcu), griNeden(ctx, n.griNeden)), true, null, n)
