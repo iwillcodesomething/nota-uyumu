@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 04:17._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 08:48._
 
 Bekleyen 0, çalışan 1.
 
-- #57 X5.2 dev ÇİFT yarı taraması: taban, a–g tek tek, birikimli 7 birleşim, kontur eşiği 3 (ee13e53; seçim yarısı) (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
 - #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
 - #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 89.3 dk; bütçe 120.0 dk
 - #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 61.9 dk; bütçe 120.0 dk
@@ -630,7 +629,8 @@ Bekleyen 0, çalışan 1.
 - #64 v5 F1 Kontrol külliyatı üretimi (dev 150, test 100; ca0550f) (diger, ekleyen nota-uyumu): bitti, 6.7 dk; bütçe 60.0 dk
 - #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi) (diger, ekleyen nota-uyumu): bitti, 46.3 dk; bütçe 150.0 dk
 - #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81) (test_kumesi, ekleyen nota-uyumu): bitti, 25.2 dk; bütçe 90.0 dk
-- #67 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı): genelleme raporunun dev sütunu aynı koddan (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #67 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı): genelleme raporunun dev sütunu aynı koddan (diger, ekleyen nota-uyumu): başarısız; bütçe 60.0 dk; çalıştırıcı durdu (pid 3199), iş yarım kaldı; yeniden eklenmeli
+- #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi) (diger, ekleyen nota-uyumu): çalışıyor, 0.3 sn; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
