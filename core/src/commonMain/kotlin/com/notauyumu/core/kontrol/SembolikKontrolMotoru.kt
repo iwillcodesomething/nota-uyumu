@@ -45,8 +45,9 @@ class Cikarim(
  * v5 F2 gerçek Kontrol çekirdeği (F0 §7 S2 yolu; ön-kayıt docs/olcumler/v5-f2-onkayit.md):
  * çıkarım ([Cikarim]: X4 A notaları + SwiftF0 kareleri) → yer ([SembolikHizalama.bul]; kullanıcı başlangıç ölçüsü verdiyse
  * o ölçüden) → bulunan bölgede yazılı ↔ kayıt notaları DP hizalaması → nota başına kararlı çekirdek perdesi (hedefe bakmadan,
- * Y-1) → genel ton ([TonKestirimi], bir-dışarıda) → sınıflama (OKTAV > PERDE > EKSIK_NOTA > ERKEN/GEC; FAZLA_NOTA kayıt
- * bölütünden) → ardışık aynı tür/yön birleşimi. R-3: ölçülemeyen nota DEGERLENDIRILEMEDI, asla HATALI değil.
+ * Y-1) → genel ton ([TonKestirimi], bir-dışarıda) → sınıflama (OKTAV > PERDE > EKSIK_NOTA; FAZLA_NOTA kayıt
+ * bölütünden) → ardışık aynı tür/yön birleşimi → K-072 bölüm ritim uyarısı ([BolumRitim]; ERKEN/GEC çok notalı hata, notalar
+ * rengini perdeden alır; eski tek nota ERKEN/GEC yalnız [Ayar.notaRitim] ile). R-3: ölçülemeyen nota DEGERLENDIRILEMEDI, asla HATALI değil.
  *
  * Sözleşme ([KontrolSonucu]) değişmez. Ölçü numaraları çalınma sırasına açılmış ölçüdür ([formaGoreAc]; 1 tabanlı), nota
  * indeksi partinin yazılı nota sırasıdır (tekrarlı formda aynı indeks farklı ölçülerde yinelenir).
@@ -101,6 +102,14 @@ class SembolikKontrolMotoru(
         val kesikSonSn: Double = 0.08,
         /** Bükme ikinci geçişte iyi eşleşmelerin BİTİŞ çapalarını da kullanır (fermata/uzun nota sonrası notalar kaymasın). */
         val bitisCapasi: Boolean = true,
+        // ---- K-072 (ön-kayıt docs/olcumler/v5-bolum-ritim-onkayit.md)
+        /**
+         * Tek notanın ERKEN/GEC kararı nota rengine girer (eski davranış, yalnız karşılaştırma). false (K-072): ritim nota
+         * rengine ve griye girmez; [bolumRitim] bölüm uyarısı verir. Perde kararı değişmez.
+         */
+        val notaRitim: Boolean = false,
+        /** Bölüm düzeyi ritim uyarısı ([BolumRitim]); null kapalı. Uyarı ERKEN/GEC türünde çok notalı [KontrolHatasi]'dır. */
+        val bolumRitim: BolumRitim.Ayar? = BolumRitim.Ayar(),
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -329,7 +338,7 @@ class SembolikKontrolMotoru(
                 oktav -> false
                 ayar.oktavOtesiGri && abs(s) >= 1200 + ayar.oktavPayCent -> true
                 abs(s) >= ayar.perdeEsikCent -> false
-                zms == null -> false
+                zms == null || !ayar.notaRitim -> false
                 abs(zms) >= ayar.ritimTavanMs -> true
                 ayar.ritimBantMs > 0 && abs(zms) >= ritimEsik - ayar.ritimBantMs && abs(zms) < ritimEsik + ayar.ritimBantMs -> true
                 else -> false
@@ -341,7 +350,7 @@ class SembolikKontrolMotoru(
             val karar = when {
                 oktav -> Karar(HataTuru.OKTAV, sign(s).toInt(), s, null)
                 abs(s) >= ayar.perdeEsikCent -> Karar(HataTuru.PERDE, sign(s).toInt(), s, null)
-                zms != null && abs(zms) >= ritimEsik + ayar.ritimBantMs -> Karar(if (zms < 0) HataTuru.ERKEN else HataTuru.GEC, sign(zms).toInt(), null, zms)
+                ayar.notaRitim && zms != null && abs(zms) >= ritimEsik + ayar.ritimBantMs -> Karar(if (zms < 0) HataTuru.ERKEN else HataTuru.GEC, sign(zms).toInt(), null, zms)
                 else -> null
             }
             notalar += KontrolNotasi(y.indeks, y.olcu, y.midi, o.bas, o.son, if (karar == null) NotaDurumu.DOGRU else NotaDurumu.HATALI, s, zms)
@@ -362,6 +371,21 @@ class SembolikKontrolMotoru(
                 c1.takeIf { it.isNotEmpty() }?.average(), m1.takeIf { it.isNotEmpty() }?.average(),
                 notalar[j].kayitBasSn ?: 0.0, notalar[e].kayitSonSn ?: notalar[j].kayitBasSn ?: 0.0)
             j = e + 1
+        }
+        // K-072: bölüm düzeyi ritim uyarısı (tek notanın zamanlaması nota rengine girmez)
+        ayar.bolumRitim?.let { ba ->
+            val noktalar = W.indices.mapNotNull { k ->
+                val b = baslar[k] ?: return@mapNotNull null
+                if (notalar[k].durum == NotaDurumu.DEGERLENDIRILEMEDI || olcumler[k].eksik) null else BolumRitim.Nokta(W[k].basSn, b, k)
+            }
+            // σ̂ iki komşulu sapmadan: tek nota başı σ = σ_z / √1,5 (z = e_j − (e_{j−1} + e_{j+1}) / 2)
+            val uyarilar = BolumRitim.uyarilar(noktalar, sigmaMs / kotlin.math.sqrt(1.5), bukme.tempo, ba)
+            tani?.put("bolum_ritim_uyari", uyarilar.size.toDouble())
+            for (u in uyarilar) {
+                val jb = noktalar[u.bas].j; val je = noktalar[u.son].j
+                hatalar += KontrolHatasi(if (u.yon < 0) HataTuru.ERKEN else HataTuru.GEC, W[jb].olcu, W[je].olcu, (jb..je).map { W[it].indeks }, u.yon,
+                    null, u.ms, notalar[jb].kayitBasSn ?: 0.0, notalar[je].kayitSonSn ?: notalar[je].kayitBasSn ?: 0.0)
+            }
         }
         val bolgeBas = notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: 0.0
         val bolgeSon = notalar.lastOrNull()?.kayitSonSn ?: L

@@ -57,11 +57,17 @@ class SembolikKontrolMotoruTest {
         return Cikarim(t, m, sn.map { CikanNota(it.bas, it.son, it.midi.roundToInt(), 0.9) }, eslik)
     }
 
-    private fun kontrol(e: Score, sn: List<Soylenen>, baslangic: Int? = null, eslik: Double = Double.NaN): KontrolSonucu {
+    private fun kontrol(
+        e: Score, sn: List<Soylenen>, baslangic: Int? = null, eslik: Double = Double.NaN,
+        ayar: SembolikKontrolMotoru.Ayar = SembolikKontrolMotoru.Ayar(),
+    ): KontrolSonucu {
         val L = sn.maxOf { it.son } + 1.0
         val g = KontrolGirdisi(FloatArray((L * 1000).toInt()), 1000, e, "e", "Soprano", baslangicOlcusu = baslangic)
-        return SembolikKontrolMotoru().degerlendir(g, cikarim(sn, eslik))
+        return SembolikKontrolMotoru(ayar).degerlendir(g, cikarim(sn, eslik))
     }
+
+    /** K-072 öncesi davranış (tek nota ERKEN/GEC kırmızısı, bölüm uyarısı yok); yalnız karşılaştırma seçeneği. */
+    private val ESKI_RITIM = SembolikKontrolMotoru.Ayar(notaRitim = true, bolumRitim = null)
 
     @Test fun hatasizKayittaYerDogruVeKirmiziYok() {
         val e = eser()
@@ -74,6 +80,7 @@ class SembolikKontrolMotoruTest {
         assertEquals(0.0, s.ton!!.kaymaCent, 3.0)
     }
 
+    /** K-072: tek notanın 200 ms kayması nota rengine girmez (perde doğru → DOĞRU), bölüm uyarısı da çıkmaz; sapma raporlanır. */
     @Test fun bilinenHatalarTurYonMiktar() {
         val e = eser()
         val sn = soyle(e) { i, s ->
@@ -89,11 +96,53 @@ class SembolikKontrolMotoruTest {
         fun hata(i: Int) = s.hatalar.single { i in it.notaIndeksleri }
         hata(22).let { assertEquals(HataTuru.PERDE, it.tur); assertEquals(1, it.yon); assertEquals(100.0, it.miktarCent!!, 15.0); assertEquals(6, it.olcuBas) }
         hata(28).let { assertEquals(HataTuru.OKTAV, it.tur); assertEquals(-1, it.yon) }
-        hata(34).let { assertEquals(HataTuru.GEC, it.tur); assertEquals(1, it.yon); assertEquals(200.0, it.miktarMs!!, 40.0) }
         hata(40).let { assertEquals(HataTuru.EKSIK_NOTA, it.tur); assertEquals(11, it.olcuBas) }
-        assertEquals(4, s.hatalar.size, s.hatalar.toString())
+        assertEquals(3, s.hatalar.size, s.hatalar.toString())
         val kirmizi = s.notalar.filter { it.durum == NotaDurumu.HATALI }.map { it.notaIndeksi }.toSet()
-        assertEquals(setOf(22, 28, 34, 40), kirmizi)
+        assertEquals(setOf(22, 28, 40), kirmizi)
+        s.notalar.single { it.notaIndeksi == 34 }.let { assertEquals(NotaDurumu.DOGRU, it.durum); assertEquals(200.0, it.zamanSapmaMs!!, 40.0) }
+        // eski davranış (karşılaştırma seçeneği) aynı kayıtta tek nota GEC verir
+        val eski = kontrol(e, sn, ayar = ESKI_RITIM)
+        eski.hatalar.single { 34 in it.notaIndeksleri }.let { assertEquals(HataTuru.GEC, it.tur); assertEquals(1, it.yon); assertEquals(200.0, it.miktarMs!!, 40.0) }
+        assertEquals(setOf(22, 28, 34, 40), eski.notalar.filter { it.durum == NotaDurumu.HATALI }.map { it.notaIndeksi }.toSet())
+    }
+
+    /** K-072: acele (tempo hızlanması, biriken öne kayma) bölüm uyarısı: çok notalı ERKEN, notalar kırmızı değil, tür ACELE. */
+    @Test fun aceleBolumUyarisi() {
+        val e = eser()
+        // nota 30'dan itibaren her nota bir öncekinden 120 ms erken (≈ %17 hızlanma), 36'dan sonra kayma −840 ms'de kalır
+        val sn = soyle(e) { i, s -> val d = -0.12 * (i - 29).coerceIn(0, 7); Soylenen(s.bas + d, s.son + d, s.midi) }
+        val s = kontrol(e, sn)
+        val u = s.hatalar.single { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
+        assertEquals(HataTuru.ERKEN, u.tur); assertEquals(-1, u.yon)
+        assertTrue(u.notaIndeksleri.size >= 4 && u.notaIndeksleri.any { it in 31..37 }, u.toString())
+        assertTrue(u.miktarMs!! < -100.0, u.toString())
+        assertEquals(BolumRitim.Tur.ACELE, BolumRitim.tur(s, u))
+        assertTrue(s.notalar.none { it.durum == NotaDurumu.HATALI }, s.notalar.filter { it.durum == NotaDurumu.HATALI }.toString())
+    }
+
+    /** K-072: geç giriş (nefesten sonra bütün bölüm 300 ms geride; < 0,35 sn: serbest uzatma sayılmaz) bölüm uyarısı: GEC, tür GEC_GIRIS (öncesinde sessizlik). */
+    @Test fun gecGirisBolumUyarisi() {
+        val e = eser()
+        val sn = soyle(e) { i, s -> if (i >= 36) Soylenen(s.bas + 0.3, s.son + 0.3, s.midi) else s }
+        val s = kontrol(e, sn)
+        val u = s.hatalar.single { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
+        assertEquals(HataTuru.GEC, u.tur); assertEquals(1, u.yon)
+        assertTrue(36 in u.notaIndeksleri, u.toString())
+        assertEquals(BolumRitim.Tur.GEC_GIRIS, BolumRitim.tur(s, u))
+        assertTrue(s.notalar.none { it.durum == NotaDurumu.HATALI })
+    }
+
+    /** K-072: doğal zamanlama sapması (±60 ms, her 9 notada bir 150 ms) bölüm uyarısı vermez. */
+    @Test fun dogalSapmadaBolumUyarisiYok() {
+        val e = eser()
+        val r = Random(11)
+        val sn = soyle(e) { i, s ->
+            val d = (if (i % 9 == 4) 0.15 * (if (r.nextBoolean()) 1 else -1) else r.nextDouble(-0.06, 0.06))
+            Soylenen(s.bas + d, s.son + d.coerceAtMost(0.0), s.midi)
+        }
+        val s = kontrol(e, sn)
+        assertTrue(s.hatalar.none { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }, s.hatalar.toString())
     }
 
     @Test fun ardisikAyniHatalarBirlesir() {
@@ -162,7 +211,10 @@ class SembolikKontrolMotoruTest {
         assertEquals(null, s.dogruOrani)
     }
 
-    /** Tur 2 (R2): eşiğe yakın ritim sapması (120 ± 20 ms bandı) gri, kırmızı değil; bandın üstü GEC. */
+    /**
+     * Tur 2 (R2): eşiğe yakın ritim sapması (120 ± 20 ms bandı) gri, kırmızı değil; bandın üstü GEC. K-072'den sonra bu
+     * davranış yalnız [ESKI_RITIM] seçeneğindedir; varsayılanda iki nota da DOĞRU (ritim nota rengine/griye girmez).
+     */
     @Test fun ritimBelirsizlikBandindaGri() {
         val e = eser()
         val sn = soyle(e) { i, s ->
@@ -172,7 +224,10 @@ class SembolikKontrolMotoruTest {
                 else -> s
             }
         }
-        val s = kontrol(e, sn)
+        val yeni = kontrol(e, sn)
+        assertTrue(yeni.notalar.filter { it.notaIndeksi == 26 || it.notaIndeksi == 36 }.all { it.durum == NotaDurumu.DOGRU }, yeni.notalar.toString())
+        assertTrue(yeni.hatalar.isEmpty(), yeni.hatalar.toString())
+        val s = kontrol(e, sn, ayar = ESKI_RITIM)
         val n26 = s.notalar.single { it.notaIndeksi == 26 }
         assertEquals(NotaDurumu.DEGERLENDIRILEMEDI, n26.durum, n26.toString())
         assertEquals(GriNeden.OLCULEMEDI, n26.griNeden)

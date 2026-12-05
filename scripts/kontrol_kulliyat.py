@@ -62,7 +62,7 @@ SURUM = 1
 SR = ks.SR
 TAM_SINIR_SN = 150.0
 KISMI_MIN, KISMI_MAX = 15.0, 60.0
-KOSULLAR = ["temiz", "hatali", "gurultu", "eslik", "ton_sabit", "ton_yavas", "ilgisiz"]
+KOSULLAR = ["temiz", "hatali", "gurultu", "eslik", "ton_sabit", "ton_yavas", "ilgisiz", "ritim"]
 # Örnek tarifleri (döngüsel): (koşul, kapsam, hatalı). Tam ölçekte her koşul/kapsam/hata birleşimi dengeli dağılır.
 TARIFLER = [
     ("hatali", "kismi", True), ("temiz", "kismi", False), ("ilgisiz", "kismi", False), ("gurultu", "kismi", False),
@@ -228,6 +228,90 @@ def _hata_ekle(nl, rnd, tur_kaydir, t0, t1):
     return nl
 
 
+# Bölüm düzeyi ritim hataları (K-072; ön-kayıt docs/olcumler/v5-bolum-ritim-onkayit.md §3). Yalnız `ritim` koşulunda
+# (`--ritim N`, yalnız dev). Hepsi KALICI: hatadan sonra şarkıcı yeni konumdan aynı tempoyla sürer (tek başına söyleyiş).
+#  ACELE α:     6 nota boyunca ([T, T+D], D = 6 nota aralığı, 3–15 sn, içinde fermata yok) hız 1 → 1+α doğrusal artar;
+#               sonrası −Δ kaymış
+#  SURUKLEME α: aynı bölgede süre çarpanı 1 → 1+α doğrusal artar; sonrası +Δ kaymış
+#  ERKEN_GIRIS Δ / GEC_GIRIS Δ: bir ölçü başındaki notadan (önceki nota fermatalı değil) itibaren bütün notalar −Δ / +Δ
+#               (erken: önceki nota kısalır; geç: araya sessizlik girer). Sentetik eserlerde yazılı sus yok: giriş = ölçü başı.
+BOLUM_TURLERI = [("ACELE", 0.20), ("SURUKLEME", 0.20), ("ERKEN_GIRIS", 250.0), ("GEC_GIRIS", 250.0),
+                 ("ACELE", 0.10), ("SURUKLEME", 0.10), ("ERKEN_GIRIS", 150.0), ("GEC_GIRIS", 150.0)]
+BOLUM_TOHUM = 0xB01
+
+
+def _bolum_hata_ekle(eser, lid, nl, rnd, kaydir, t0, t1):
+    """Pencereye bir (uzun kayıtta iki) bölüm ritim hatası ekler; dönüş hata kayıtları (eser zamanı)."""
+    ns = eser.notalar[lid]
+    L = t1 - t0
+    sayi = 1 if L < 40.0 else 2
+    out, son_kullanilan = [], -1
+
+    def kaydir_notalar(j0, f):
+        for c in nl[j0:]:
+            c["bas"] = f(c["bas"])
+            c["son"] = max(c["bas"] + 0.04, f(c["son"]))
+
+    for m in range(sayi):
+        # yer: kaydın %20–%60'ı (tek hata) ya da %15–%45 ve %55–%80'i; bağlam için önce ≥ 8 nota
+        lo, hi = (0.2, 0.6) if sayi == 1 else ((0.15, 0.45) if m == 0 else (0.55, 0.8))
+        adaylar = [j for j in range(6, len(nl) - 7) if j > son_kullanilan + 6 and t0 + lo * L <= nl[j]["bas"] <= t0 + hi * L
+                   and nl[j - 6]["bas"] >= t0 + 0.3 and not nl[j]["legato"]]
+        rnd.shuffle(adaylar)
+        for deneme in range(len(BOLUM_TURLERI)):
+            tur, deger = BOLUM_TURLERI[(kaydir + m + deneme) % len(BOLUM_TURLERI)]
+            secilen = None
+            for j in adaylar:
+                if tur in ("ERKEN_GIRIS", "GEC_GIRIS"):
+                    if nl[j]["olcu"] == nl[j - 1]["olcu"] or round(ns[j - 1][1], 4) in eser.ferm:
+                        continue
+                    if tur == "ERKEN_GIRIS" and nl[j - 1]["son"] - nl[j - 1]["bas"] < deger / 1000.0 + 0.15:
+                        continue
+                    if nl[min(len(nl) - 1, j + 5)]["bas"] > t1 - 1.0:
+                        continue
+                    secilen = j
+                    break
+                T = nl[j]["bas"]
+                D = nl[j + 6]["bas"] - T
+                if not 3.0 <= D <= 15.0 or nl[j + 6]["bas"] > t1 - 1.0:
+                    continue
+                if any(round(ns[k][1], 4) in eser.ferm for k in range(j - 1, j + 6)):
+                    continue
+                secilen = (j, D)
+                break
+            if secilen is None:
+                continue
+            if tur in ("ERKEN_GIRIS", "GEC_GIRIS"):
+                j = secilen
+                d = (-1 if tur == "ERKEN_GIRIS" else 1) * deger / 1000.0
+                kaydir_notalar(j, lambda t, d=d: t + d)
+                if j > 0:
+                    nl[j - 1]["son"] = min(nl[j - 1]["son"], nl[j]["bas"] - 0.02)
+                bolge = list(range(j, min(len(nl), j + 6)))
+            else:
+                j, D = secilen
+                T = nl[j]["bas"]
+                a = deger
+                if tur == "ACELE":   # t' = T + D/α · ln(1 + α (t−T)/D)
+                    def f(t, T=T, D=D, a=a):
+                        if t <= T:
+                            return t
+                        u = min(t - T, D)
+                        return T + D / a * math.log(1 + a * u / D) + max(0.0, t - T - D)
+                else:                # t' = T + u + α u² / (2D)
+                    def f(t, T=T, D=D, a=a):
+                        if t <= T:
+                            return t
+                        u = min(t - T, D)
+                        return T + u + a * u * u / (2 * D) + max(0.0, t - T - D)
+                bolge = list(range(j, j + 6))
+                kaydir_notalar(j, f)
+            son_kullanilan = bolge[-1]
+            out.append({"tur": tur, "deger": deger, "yon": -1 if tur in ("ACELE", "ERKEN_GIRIS") else 1, "j": bolge})
+            break
+    return out
+
+
 def _pencere(eser, nl, rnd, kapsam):
     """Kayıt penceresi [t0, t1] (eser zamanı). Kısmi: 15–60 sn eserin rastgele yerinden (nota başına yakın bir noktadan)."""
     toplam = eser.sure - 1.0
@@ -286,13 +370,18 @@ def ornek_uret(eser, eser2, ornek_id, kume, tarif, tohum, hata_kaydir):
     ses_eser = eser2 if kosul == "ilgisiz" else eser
     pr = [l for l in ses_eser.partiler]
     hedef = rnd.choice(pr)
+    if kosul == "ritim":   # bölüm ritim örneği: en çok notalı parti (seyrek partide 6 notalık bölüm sığmaz)
+        hedef = max(pr, key=lambda l: len(ses_eser.notalar[l["id"]]))
     sar = ks.Sarkici.rastgele(rnd, ks.tini_ad(hedef["ad"]))
     sar.kayma_cent_dk = 0.0
     ortam = ks.Ortam.rastgele(rnd)
     ortam.snr_db = rnd.uniform(28, 40)
     nl = _notalar_uret(ses_eser, hedef["id"], sar, sar.tohum)
     t0, t1 = _pencere(ses_eser, nl, rnd, kapsam)
-    if hatali:
+    bolum_h = []
+    if kosul == "ritim":
+        bolum_h = _bolum_hata_ekle(ses_eser, hedef["id"], nl, random.Random(tohum ^ BOLUM_TOHUM), hata_kaydir, t0, t1)
+    elif hatali:
         _hata_ekle(nl, rnd, hata_kaydir, t0, t1)
     L = t1 - t0
     sentez_listesi, kapsanan = _kes(nl, t0, t1)
@@ -389,6 +478,9 @@ def ornek_uret(eser, eser2, ornek_id, kume, tarif, tohum, hata_kaydir):
     for n in notalar_d:
         if n["hata"]:
             tur_say[n["hata"]["tur"]] = tur_say.get(n["hata"]["tur"], 0) + 1
+    for h in bolum_h:
+        k = f'{h["tur"]}_{h["deger"]:g}'
+        tur_say[k] = tur_say.get(k, 0) + 1
     d = {
         "surum": SURUM, "ornek": ornek_id, "kume": kume, "eser": eser.p.kimlik, "parti": hedef["ad"], "parti_id": hedef["id"],
         "kosul": kosul, "kapsam": "tam" if (kapsam == "tam" and L > 0.9 * (ses_eser.sure - 1.0)) else kapsam, "hatali": bool(hatali),
@@ -396,6 +488,11 @@ def ornek_uret(eser, eser2, ornek_id, kume, tarif, tohum, hata_kaydir):
         "eslik": eslik_bilgi, "gurultu": gurultu_bilgi, "ortam": ortam.sozluk(), "sarkici": sar.sozluk(),
         "zaman_modeli": {"ad": ZAMAN_MODELI, "sigma_ms": round(_zaman_sigma_sn(sar) * 1000, 1)},
         "notalar": notalar_d, "fazla_notalar": fazla,
+        "bolum_hatalari": [{"tur": h["tur"], "deger": h["deger"], "yon": h["yon"],
+                            "nota_indeksleri": [nl[k]["yazili_nota"] for k in h["j"]],
+                            "olcu_bas": nl[h["j"][0]]["olcu"], "olcu_son": nl[h["j"][-1]]["olcu"],
+                            "kayit_bas": round(nl[h["j"][0]]["bas"] - t0, 4), "kayit_son": round(nl[h["j"][-1]]["son"] - t0, 4)}
+                           for h in bolum_h],
         "ozet": {"nota": len(notalar_d), "hata_sayilari": tur_say, "kisa_nota": sum(1 for n in notalar_d if n["kisa"])},
     }
     return d, kayit
@@ -484,6 +581,14 @@ def is_listesi(g, kaynaklar):
             aday = [k for k in havuz_d if k[0] != kay[0]] + [k for k in kaynaklar if k[0] != kay[0]][:40]
             isler.append((f"kd-{i:03d}", "duman", kay, aday, tarif, g.tohum + 90_000 + i, i * 3, g.tohum, g.cikti))
         return isler
+    if g.ritim:
+        # K-072: yalnız dev eserlerinden bölüm ritim örnekleri (kr-NNNN); test yarısına dokunulmaz
+        eserler = per["dev"]
+        for i in range(g.ritim):
+            kay = eserler[(i * 11 + 5) % len(eserler)]
+            tarif = ("ritim", "tam", True)
+            isler.append((f"kr-{i:04d}", "dev", kay, [], tarif, g.tohum + 50_000 + i, i, g.tohum, g.cikti))
+        return isler
     for kume, sayi in (("dev", g.dev if g.kume in ("dev", "hepsi") else 0), ("test", g.test if g.kume in ("test", "hepsi") else 0)):
         eserler = per[kume]
         if sayi and not eserler:
@@ -507,6 +612,7 @@ def main():
     a.add_argument("--duman", type=int, default=5)
     a.add_argument("--tohum", type=int, default=6060)
     a.add_argument("--is", dest="is_sayisi", type=int, default=2)
+    a.add_argument("--ritim", type=int, default=0, help="K-072: yalnız N bölüm ritim örneği (dev; kr-NNNN), başka örnek üretilmez")
     g = a.parse_args()
     kaynaklar = havuz(g.bach_dizin, g.tohum, g.pro)
     isler = is_listesi(g, kaynaklar)
@@ -523,7 +629,7 @@ def main():
         sayi = {}
         for s in ss:
             sayi[s["kosul"]] = sayi.get(s["kosul"], 0) + 1
-        _yaz_json(os.path.join(g.cikti, kume, "manifest.json"), {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "ornekler": ss,
+        _yaz_json(os.path.join(g.cikti, kume, "manifest-ritim.json" if g.ritim else "manifest.json"), {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "ornekler": ss,
                   "kosul_sayilari": sayi, "zaman_modeli": ZAMAN_MODELI, "eser_sayisi": len({s["eser"] for s in ss})})
         print(f"kontrol {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}, " + ", ".join(f"{k} {v}" for k, v in sorted(sayi.items())))
     print(f"süre {time.time() - t0:.1f} sn")

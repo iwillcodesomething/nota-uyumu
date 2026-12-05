@@ -69,6 +69,9 @@ class KontrolKulliyatTest {
         System.getenv("KONTROL_YER_EN_AZ")?.toIntOrNull()?.let { a = a.copy(yerEnAzNota = it) }
         System.getenv("KONTROL_KESIK")?.toDoubleOrNull()?.let { a = a.copy(kesikSonSn = it) }
         System.getenv("KONTROL_BITIS_CAPA")?.let { a = a.copy(bitisCapasi = it == "1") }
+        // K-072 (ön-kayıt docs/olcumler/v5-bolum-ritim-onkayit.md): KONTROL_NOTA_RITIM=1 eski tek nota ERKEN/GEC (bölüm uyarısı kapalı)
+        if (System.getenv("KONTROL_NOTA_RITIM") == "1") a = a.copy(notaRitim = true, bolumRitim = null)
+        System.getenv("KONTROL_BOLUM_Z")?.toDoubleOrNull()?.let { z -> a = a.copy(bolumRitim = (a.bolumRitim ?: BolumRitim.Ayar()).copy(z = z)) }
         return a
     }
 
@@ -186,6 +189,7 @@ class KontrolKulliyatTest {
             "ton" to nd.tonJson(),
             "sahte_fazla" to nd.sahteFazlaJson(),
             "eslik_isareti" to eslikIsaret,
+            "bolum_ritim" to nd.bolumJson(),
             "esik_taramasi" to nd.taramaJson(),
             "analiz_sn_ortalama" to if (sonuclar.isEmpty()) null else sonuclar.map { it.second.sn }.average(),
             "ayrinti" to ayrinti,

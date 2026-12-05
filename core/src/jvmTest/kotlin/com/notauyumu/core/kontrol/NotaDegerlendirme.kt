@@ -82,6 +82,31 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
     private class Ham(val kosul: String, val tur: String?, val cent: Double?, val ms: Double?, val gri: Boolean, val motorTur: HataTuru?, val hatasiz: Boolean)
     private val ham = ArrayList<Ham>()
 
+    /** K-072: ERKEN/GEC hatası bölüm uyarısıdır (nota düzeyi satırlara girmez); eski motorda tek nota kırmızısı. */
+    private val bolumModu = !ayar.notaRitim
+
+    // ---- K-072 bölüm ritim (ön-kayıt docs/olcumler/v5-bolum-ritim-onkayit.md §4)
+    class BolumHaksiz {
+        var kayit = 0; var kayitUyarili = 0; var kayitDegYok = 0; var blok = 0; var blokUyarili = 0; var blokDegYok = 0
+        fun json(): Map<String, Any?> {
+            fun o(a: Int, b: Int) = if (b == 0) null else a.toDouble() / b
+            return mapOf("kayit_n" to kayit, "kayit_uyarili" to kayitUyarili, "haksiz_kayit_orani" to o(kayitUyarili, kayit - kayitDegYok),
+                "kayit_degerlendirilemedi_orani" to o(kayitDegYok, kayit), "blok_n" to blok, "blok_uyarili" to blokUyarili,
+                "haksiz_blok_orani" to o(blokUyarili, blok - blokDegYok), "blok_degerlendirilemedi_orani" to o(blokDegYok, blok))
+        }
+    }
+    class BolumYakalama {
+        var n = 0; var yakalanan = 0; var gri = 0; var turDogru = 0
+        val karisiklik = HashMap<String, Int>()
+        fun json(): Map<String, Any?> {
+            fun o(a: Int, b: Int) = if (b == 0) null else a.toDouble() / b
+            return mapOf("n" to n, "yakalama_orani" to o(yakalanan, n), "degerlendirilemedi_orani" to o(gri, n),
+                "tur_dogrulugu" to o(turDogru, yakalanan), "karisiklik" to karisiklik.toSortedMap())
+        }
+    }
+    private val bolumHaksiz = sortedMapOf<String, BolumHaksiz>()
+    private val bolumYak = sortedMapOf<String, BolumYakalama>()
+
     init {
         for ((d, s) in ornekler) topla(d, s)
     }
@@ -97,8 +122,10 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
         val fazlalar = d.l("fazla_notalar")
         // motor notası → onu kapsayan hata
         fun hataOf(n: KontrolNotasi): KontrolHatasi? = s.hatalar.firstOrNull { h ->
-            h.tur != HataTuru.FAZLA_NOTA && n.notaIndeksi in h.notaIndeksleri && n.olcu in h.olcuBas..h.olcuSon
+            h.tur != HataTuru.FAZLA_NOTA && !(bolumModu && (h.tur == HataTuru.ERKEN || h.tur == HataTuru.GEC)) &&
+                n.notaIndeksi in h.notaIndeksleri && n.olcu in h.olcuBas..h.olcuSon
         }
+        bolumTopla(d, s, kosul)
         val gercekFazla = ArrayList<Pair<Double, Double>>()
         for (n in d.l("notalar")) {
             val tRef = n["kayit_bas"].d() ?: n["plan_bas"].d() ?: 0.0
@@ -167,6 +194,69 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
         tonHata.getOrPut(kosul) { ArrayList() } += e
     }
 
+    /** Bölüm ritim: haksız uyarı (ritim hatası eklenmemiş kayıtlar, 4 ölçülük blok ve kayıt birimi) ve yakalama. */
+    private fun bolumTopla(d: Map<String, Any?>, s: KontrolSonucu, kosul: String) {
+        val uyarilar = s.hatalar.filter { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
+        val notalarD = d.l("notalar")
+        val bolumH = d.l("bolum_hatalari")
+        val ritimHatasi = bolumH.isNotEmpty() || notalarD.any { (it.m("hata")?.get("tur") as String?) in setOf("ERKEN", "GEC") }
+        val bulundu = s.yer is YerSonucu.Bulundu && !s.eslikNedeniyleGuvenilmez
+        fun degerlendirilen(a: Double, b: Double) = s.notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI && it.kayitBasSn != null && it.kayitBasSn in a..b }
+        if (kosul != "eslik" && !ritimHatasi) {
+            val bloklar = notalarD.map { (it["olcu"].i() - 1) / 4 }.toSortedSet()
+            for (k in listOf(kosul, "HEPSI")) bolumHaksiz.getOrPut(k) { BolumHaksiz() }.apply {
+                kayit++
+                val kayitDeg = bulundu && s.notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI } >= 8
+                if (!kayitDeg) kayitDegYok++ else if (uyarilar.isNotEmpty()) kayitUyarili++
+                for (bk in bloklar) {
+                    blok++
+                    val ara = (bk * 4 + 1)..(bk * 4 + 4)
+                    val n = s.notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI && it.olcu in ara }
+                    if (!bulundu || n < 4) { blokDegYok++; continue }
+                    if (uyarilar.any { it.olcuBas <= ara.last && it.olcuSon >= ara.first }) blokUyarili++
+                }
+            }
+        }
+        // yakalama: bölüm hataları (yön eşleşmeli uyarı hata aralığına [bas − 0,5, son + 2] değerse)
+        for (h in bolumH) {
+            val tur = h["tur"] as String; val deger = h["deger"].d()!!
+            val yon = h["yon"].i(); val kb = h["kayit_bas"].d()!!; val ks = h["kayit_son"].d()!!
+            val yakalayan = uyarilar.filter { it.yon == yon && it.kayitSonSn >= kb - 0.5 && it.kayitBasSn <= ks + 2.0 }.minByOrNull { abs(it.kayitBasSn - kb) }
+            val gri = !bulundu || degerlendirilen(kb, ks) < 4
+            val ad = if (tur.startsWith("ACELE") || tur.startsWith("SURUKLEME")) "${tur}_${(deger * 100).roundToInt()}" else "${tur}_${deger.roundToInt()}"
+            val buyuk = deger >= 0.2 && deger < 1.0 || deger >= 250.0
+            for (k in listOf(ad, "BOLUM_HEPSI", if (buyuk) "BOLUM_BUYUK" else "BOLUM_KUCUK")) bolumYak.getOrPut(k) { BolumYakalama() }.apply {
+                n++
+                if (gri) this.gri++
+                if (yakalayan != null) {
+                    yakalanan++
+                    val t = BolumRitim.tur(s, yakalayan).name
+                    karisiklik.merge(t, 1, Int::plus)
+                    if (t == tur) turDogru++
+                }
+            }
+        }
+        // tek nota ERKEN/GEC (külliyat r2): aynı yönlü uyarı notaya değiyor mu (önce: tek nota kırmızısı)
+        for (n in notalarD) {
+            val hh = n.m("hata") ?: continue
+            val tur = hh["tur"] as String
+            if (tur != "ERKEN" && tur != "GEC") continue
+            val kb = n["kayit_bas"].d() ?: continue; val ks = n["kayit_son"].d() ?: kb
+            val yon = if (tur == "ERKEN") -1 else 1
+            val yak = uyarilar.any { it.yon == yon && it.kayitSonSn >= kb - 0.3 && it.kayitBasSn <= ks + 0.3 }
+            val gri = !bulundu || degerlendirilen(kb - 0.05, ks).let { it == 0 }
+            for (k in listOf("TEK_${tur}_${abs(hh["ms"].d() ?: 0.0).roundToInt()}", "TEK_HEPSI")) bolumYak.getOrPut(k) { BolumYakalama() }.apply {
+                this.n++; if (gri) this.gri++; if (yak) yakalanan++
+            }
+        }
+    }
+
+    fun bolumJson(): Map<String, Any?> = mapOf(
+        "haksiz" to bolumHaksiz.mapValues { it.value.json() },
+        "yakalama" to bolumYak.mapValues { it.value.json() },
+        "hedef" to mapOf("haksiz_blok_en_cok" to 0.02, "bolum_buyuk_yakalama_en_az" to 0.80, "bolum_kucuk_yakalama_en_az" to 0.40),
+    )
+
     fun hataJson(): Map<String, Any?> = hata.mapValues { it.value.json() } + mapOf("hedef" to mapOf("yakalama" to 0.99, "olcu" to 0.98, "tur" to 0.95))
 
     fun haksizJson(): Map<String, Any?> = haksiz.mapValues { it.value.json() } + mapOf("hedef" to mapOf("temiz" to 0.02, "gurultu" to 0.05, "eslik" to 0.05))
@@ -219,5 +309,7 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
         println("HAKSIZ: " + haksiz.map { (k, v) -> val j = v.json(); "$k n=${j["n_nota"]} haksiz=${j["haksiz_ceza_orani"]} gri=${j["degerlendirilemedi_orani"]} ${j["kirmizi_turleri"]}" }.joinToString("\n  "))
         println("TON: ${tonJson()}")
         println("SAHTE_FAZLA: ${sahteFazlaJson()}")
+        println("BOLUM_HAKSIZ: " + bolumHaksiz.map { (k, v) -> "$k ${v.json()}" }.joinToString("\n  "))
+        println("BOLUM_YAKALAMA: " + bolumYak.map { (k, v) -> "$k ${v.json()}" }.joinToString("\n  "))
     }
 }
