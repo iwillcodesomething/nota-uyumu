@@ -51,3 +51,22 @@ gri (`GriNeden` yeni değer ya da mevcut ESLIK), asla yeşil. Kayıt düzeyi "g�
    SpeexDSP çevrimdışı; (c) (a)/(b) + nota bilgili NMF kalan temizleme. Seçim: M-RU.2 ve M-RU.4 zorunlu, sonra M-RU.3/5.
    İkisi tutarsa birleşimi ayrıca ölçülür; hiçbiri tutmazsa gerekçeli ENGEL.
 3. Puanlama: temizlenmiş kayıt → mevcut zincir (X2 kapısı, A2 kör oktav, X5 bayrakları olduğu gibi).
+
+## 4. Teşhis sonucu (aşama 0; #74, eski motor ae11511, mevcut külliyat dev 150; telifsiz sentetik)
+
+| Grup | Kayıt | Eşlik puanı medyan (≥ eşik oranı) | Tümüyle güvenilmez | Bulamadım | Yanlış yer | Nota sonuçsuz | DEGERLENDIRILEMEDI | DOGRU | HATALI | Haksız | Yakalama |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| eksiz:gurultu | 19 | 0.002 (%0.0) | %0.0 | %5.3 | %0.0 | %2.3 | %3.1 | %85.5 | %9.0 | %4.0 | %92.9 |
+| eksiz:hatali | 29 | 0.017 (%0.0) | %0.0 | %10.3 | %0.0 | %6.4 | %1.1 | %82.6 | %9.9 | %4.1 | %77.1 |
+| eksiz:ilgisiz | 19 | 0.014 (%0.0) | %0.0 | %100.0 | %0.0 | %100.0 | %0.0 | %0.0 | %0.0 | — | — |
+| eksiz:temiz | 19 | 0.011 (%0.0) | %0.0 | %0.0 | %5.3 | %0.3 | %1.2 | %96.3 | %2.2 | %2.2 | — |
+| eksiz:ton_sabit | 18 | 0.020 (%0.0) | %0.0 | %5.6 | %0.0 | %7.2 | %1.6 | %82.7 | %8.4 | %3.9 | %86.7 |
+| eksiz:ton_yavas | 18 | 0.009 (%0.0) | %0.0 | %5.6 | %0.0 | %5.4 | %1.3 | %92.3 | %1.0 | %1.0 | — |
+| eslik:karisik | 11 | 0.790 (%100.0) | %100.0 | %18.2 | %0.0 | %19.4 | %80.6 | %0.0 | %0.0 | %0.0 | %0.0 |
+| eslik:partiler | 9 | 0.812 (%100.0) | %100.0 | %22.2 | %0.0 | %19.5 | %80.5 | %0.0 | %0.0 | %0.0 | %0.0 |
+| eslik:piyano | 8 | 0.670 (%100.0) | %100.0 | %12.5 | %0.0 | %2.2 | %97.8 | %0.0 | %0.0 | %0.0 | %0.0 |
+
+Bulgu: eşlikli 28 kaydın hepsi ilk kapıda (EslikAlgisi, eşik 0,08; medyan puan 0,67–0,81) "tümüyle güvenilir değil" olur;
+notaların %80–98'i gri, %12–22 bulamadım. Perde/yer aşamasına hiç geçilmiyor; eşliksiz yolda kapı hiç tetiklenmiyor (en yüksek
+medyan 0,020). Kök neden: tasarım referansı bilinen sinyal saymıyor; kapı kayıt düzeyinde. Gerçek kayıt teşhisi Ekrem'in
+S25+ kayıt/referans çiftleri gelince aynı tabloyla.
