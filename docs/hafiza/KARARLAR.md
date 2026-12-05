@@ -616,3 +616,10 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
    (acele, sürükleme, erken/geç giriş). Ölçüt tanımı ölçümden önce ön-kayda; temel gerçek doğal sapma (p95 128 ms);
    temiz kayıtta haksız ritim uyarısı ≤ %2.
 4. Sonra hemen v4.N PR'ı ve sürümü.
+
+## K-073 — form_isaret yalnız gerçek eserlerden (ana oturum, 05.12.2026)
+
+- K-071 gereği FormDuzeltmeTest için eklenen `sentetik_form_coda` bilerek okunamaz kılınmış bir işaret taşır (test girdisi).
+  `olcum_topla.py` `form_isaret`/`form_fazla` toplamına `sentetik_` adlı eserler katılmaz; ölçüt tanımı (gerçek eserlerde
+  form işareti okuma doğruluğu, hedef ≥ %95) ve eşiği değişmez. Gerçek eserlerde 13/13 (%100), fazla 0. Sentetik eserin
+  sonucu (4/5, eksik yalnız bozulan codayaGit@8) form-okuma.json'da ayrıca görünür.

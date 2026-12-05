@@ -34,6 +34,13 @@ def olcut(deger, hedef, yon, birim, tolerans, dod, **ek):
 def topla():
     o = {}
     f = oku("form-okuma.json")
+    # K-073: bilerek bozulmuş işaret taşıyan telifsiz sentetik eserler (FormDuzeltmeTest girdisi, K-071) gerçek eser okuma
+    # doğruluğuna katılmaz; ölçüt tanımı (gerçek eserlerde form işareti okuma) aynı kalır.
+    if f and f.get("eserler"):
+        gercek = [e for e in f["eserler"] if not str(e.get("eser", "")).startswith("sentetik_")]
+        if len(gercek) < len(f["eserler"]):
+            f = dict(f, dogru=sum(e["dogruOkunan"] for e in gercek), toplam=sum(e["isaret"] for e in gercek),
+                     fazla=sum(e["fazla"] for e in gercek))
     if f and f.get("toplam"):
         o["form_isaret"] = olcut(round(100.0 * f["dogru"] / f["toplam"], 1), 95, "en_az", "%", 0.0, "1",
                                  ayrinti=f"{f['dogru']}/{f['toplam']}, fazla {f['fazla']}")
