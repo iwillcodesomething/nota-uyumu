@@ -559,3 +559,12 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   uyarısı ≤ %2; seçim yalnız dev; değ. yok her satırda. YASAKLI numaraları: (a) Y-55 / Y-56'dan.
 - Tutan yöntem ayarıyla açılır ve Android / web'de mevcut turuncu Türkçe ritim satırında gösterilir (R-3); tutmayan kapalı
   kalır ve YASAKLI'ya yazılır. Sözleşme `KontrolSonucu.kt` değişmez.
+- **Sonuç (05.12 akşam): iki yöntem de TUTMADI → Kontrol ritim uyarısı gerekçeli ENGEL.** (a) giriş (Y-55): girişler gerçek
+  kayıtta iç notalardan keskin değil (σ_MAD 68 / 62 ms, |d| p95 215 / 222 ms); r2 temizde haksız %16,7 (1/6), yakalama
+  250 ms 0/46, 150 ms 0/54. (b) eğilim (Y-57): haksız tutuyor (r2 %0, gerçek %1,4) ama parçaların %65–92'si sınanamıyor,
+  acele/sürükleme yakalama %20,8 (hedef ≥ %80). Birleşim ölçülmedi (kural: yalnız ikisi de tutarsa). Ortak kök neden: doğal
+  tempo oynaması (κ %1,6, ~5 sn ufuk) ve seyrek notalı külliyatta kısa ufuk yok; dış zaman referansı yok.
+  **Koriste görünen etki:** Kontrol ritim uyarısı vermez; nota rengi yalnız perdeden (K-072). Üç yöntem de varsayılan kapalı
+  kodda kalır (`bolumRitim`, `girisRitim`, `ritimEgilim`). **Yeniden açma yolu:** K-076 referans üstüne kayıtta çalınan
+  referans hizalanınca dış zaman referansı (hoca kaydının tempo eğrisi) elde olur; ritim o referansa göre (kayıt ↔ referans
+  zaman farkı) yeniden ön-kayıtla denenir. Ayrıca yoğun notalı gerçek külliyat ya da ≥ 4 ölçü kalıcı eğilim hatası.
