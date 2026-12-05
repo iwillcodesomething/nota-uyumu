@@ -31,6 +31,17 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
         return nota[lo] + f * (nota[hi] - nota[lo])
     }
 
+    /** [notaSn]'in tersi (nota saniyesi → referans saniyesi); eşleme tekdüze, düz kesimde ilk referans anı. */
+    fun refSn(n: Double): Double {
+        if (ozdes || nota.isEmpty()) return n
+        if (n <= nota[0]) return ref[0] + (n - nota[0]) / egim
+        if (n >= nota[nota.size - 1]) return ref[ref.size - 1] + (n - nota[nota.size - 1]) / egim
+        var lo = 0; var hi = nota.size - 1
+        while (hi - lo > 1) { val m = (lo + hi) / 2; if (nota[m] < n) lo = m else hi = m }
+        val d = nota[hi] - nota[lo]
+        return if (d <= 1e-12) ref[lo] else ref[lo] + (n - nota[lo]) / d * (ref[hi] - ref[lo])
+    }
+
     companion object {
         const val HOP = 0.1
         /** Kabul: yol benzerliği ve rastgele hizalamaya göre üstünlük. */

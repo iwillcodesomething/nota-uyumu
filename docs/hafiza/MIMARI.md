@@ -261,11 +261,14 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
   kendi perdelerinin harmoniklerine (±70 c) uymayan ≥ 2 belirgin tepeli ("çok perdeli") kare payı; ≥ 0,08 →
   `eslikNedeniyleGuvenilmez` (yer bulunamasa da), notalar gri. Hedefe ve yazılı partiye bakmaz. Tur 1–2 enerji payı Y-47.
 - `kontrol/KalintiTemizleyici.kt` (K-076 3c, `docs/olcumler/v5-sizinti-c-onkayit.md`): referans üstüne kayıtta kalan
-  sızıntı. KL-NMF: hizalanmış referans spektrogramı × aktarım işlevi G(kutu, kısa gecikme) + koristin perde aralığında
-  harmonik taraklar + gürültü; Wiener maskesiyle temizlenmiş ses ve nota başına "korist / kalıntı" oranı (ölçülen perdenin
-  harmoniklerinde). Girdi ham ya da (a)/(b) çıktısı; hiza `KontrolGirdisi.calinanHiza` (`ReferansHizasi`). Motor bayrağı
-  `SembolikKontrolMotoru.Ayar.kalinti` (varsayılan null = kapalı, bit bit aynı): açıkken oran eşik altı nota gri (ESLIK),
-  kayıt düzeyi eşlik kapısı yerine kalıntı gri > %10. Ölçüm `KontrolRefustuTest` + `KONTROL_REFUSTU_KALINTI=1`.
+  sızıntı. Kutu başına çok gecikmeli karmaşık toplu en küçük kareler (Ŷ, E = X − Ŷ) + doğrusal olmayan kalıntı ρ(k)·|Ŷ|²
+  (ρ: güçlü sızıntı hücrelerinde |E|²/|Ŷ|² niceliği; R2: koristin yazılı partisinin harmonik bantları ρ'dan dışlanır) →
+  temizlenmiş ses ve nota başına "korist / kalıntı" oranı (ölçülen perdenin harmoniklerinde; KL-NMF Y-62). Girdi ham ya da
+  (a)/(b) çıktısı. Hiza (`ReferansHizasi`) üründe motorun `referansOnHizala` → `ReferansHizalama` (GCC parçaları) +
+  `ReferansNotaEslemesi`; yer de aynı hizayı kullanır. `KontrolGirdisi.calinanHiza` yalnız ölçüm kâhini
+  (`KONTROL_KALINTI_KAHIN=1`). Motor bayrağı `SembolikKontrolMotoru.Ayar.kalinti` (varsayılan null = kapalı, bit bit aynı):
+  açıkken oran eşik altı nota gri (ESLIK), yer referans hizasından (korist susarken de; notalar SESSIZ/ESLIK gri), kayıt
+  düzeyi eşlik kapısı yerine kalıntı gri > %10. Ölçüm `KontrolRefustuTest` + `KONTROL_REFUSTU_KALINTI=1`.
 - **Ürün yolu (04.12.2026):** `kontrol/UrunKontrol.kt` → `UrunKontrol.motor()` = `SembolikKontrolMotoru` (varsayılan `Ayar`)
   + adım anahtarlarının Türkçe metni. Android `arkaplan/KontrolTuru.kt` `KontrolMotorlari.varsayilan` (ağır iş: WorkManager,
   `Dispatchers.Default`; ses `AudioDecoder` → `ses.f32`), web `KontrolWeb.kt` `webKontrolMotoru()` (`kontrol-isci.ts`

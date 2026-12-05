@@ -24,6 +24,8 @@ import kotlin.math.floor
  *   KONTROL_REFUSTU_SINIR  ilk N örnek
  *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
  *   KULLIYAT_IS            iş parçacığı
+ *   KONTROL_REFUSTU_KALINTI=1  K-076 3(c) kalıntı temizleme (hiza ReferansHizalama'dan, ürün yolu); KONTROL_KALINTI_KAHIN=1
+ *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA}
  * Motor: varsayılan ayarlı [SembolikKontrolMotoru] (taban çizgisi = ae11511 motoru). Çıktı <kök>/sonuc/<küme>/refustu.json ve
  * refustu.md. Her satırda ölçütün yanında "değerlendirilemedi" oranı (kural 3).
  *
@@ -35,7 +37,7 @@ import kotlin.math.floor
 class KontrolRefustuTest {
     private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
 
-    class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double)
+    class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
 
     @Test
     fun refustuKulliyati() {
@@ -54,8 +56,9 @@ class KontrolRefustuTest {
             eserler.getOrPut(id) { ScoreCodec.decode(File(kok, "eserler/$id/nota.json").readText()) }
         }
 
-        // K-076 3(c) (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md): KONTROL_REFUSTU_KALINTI=1 → kalıntı temizleme, hiza
-        // dogruluk.json'dan (bilinen; üst sınır). Eşikler aynı koşuda (temizleme ve çıkarım ortak).
+        // K-076 3(c) (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md): KONTROL_REFUSTU_KALINTI=1 → kalıntı temizleme; hiza ürün
+        // yolundaki gibi ReferansHizalama'dan (KONTROL_KALINTI_KAHIN=1 ise dogruluk.json'dan, bilinen: üst sınır). Eşikler aynı
+        // koşuda (temizleme ve çıkarım ortak).
         if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, dizinler, ::eser)
 
         val ornekler = ArrayList<Ornek>()
@@ -95,10 +98,12 @@ class KontrolRefustuTest {
         fun env(ad: String) = System.getenv(ad)?.takeIf { it.isNotBlank() }
         val ka0 = KalintiTemizleyici.Ayar().let { a ->
             a.copy(quantil = env("KONTROL_KALINTI_Q")?.toDouble() ?: a.quantil, beta = env("KONTROL_KALINTI_BETA")?.toDouble() ?: a.beta,
-                gecikmeSonra = env("KONTROL_KALINTI_GECIKME")?.toInt() ?: a.gecikmeSonra)
+                gecikmeSonra = env("KONTROL_KALINTI_GECIKME")?.toInt() ?: a.gecikmeSonra,
+                koristDisla = env("KONTROL_KALINTI_DISLA")?.let { it == "1" } ?: a.koristDisla)
         }
         val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
-        val etiket = "kalinti-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}"
+        val kahin = env("KONTROL_KALINTI_KAHIN") == "1"
+        val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + (if (kahin) "-kahin" else "")
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()
@@ -112,7 +117,7 @@ class KontrolRefustuTest {
             @Suppress("UNCHECKED_CAST")
             val ry = (d["refustu"] as Map<String, Any?>?)?.get("referans_yeri") as Map<String, Any?>?
             @Suppress("UNCHECKED_CAST")
-            val hiza = ry?.let { y ->
+            val hizaK = if (!kahin) null else ry?.let { y ->
                 KalintiTemizleyici.ReferansHizasi((y["parcalar"] as List<Map<String, Any?>>).map {
                     KalintiTemizleyici.HizaParcasi((it["kayit_bas"] as Number).toDouble(), (it["kayit_son"] as Number).toDouble(),
                         (it["referans_bas"] as Number).toDouble(), (it["hiz"] as Number).toDouble())
@@ -120,8 +125,11 @@ class KontrolRefustuTest {
             }
             val e = eser(d["eser"] as String)
             val girdi = KontrolGirdisi(ses, sr, e, d["eser"] as String, d["parti"] as String,
-                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0, calinanHiza = hiza)
+                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0, calinanHiza = hizaK)
             val t0 = System.nanoTime()
+            // ürün yolu: SembolikKontrolMotoru.kontrolEt ile aynı (hiza ham kayıttan, yer de aynı hizayı kullanır)
+            val on = motor.referansOnHizala(girdi)
+            val hiza = hizaK ?: on?.kalintiHizasi
             val t = if (ref != null && hiza != null) KalintiTemizleyici.temizle(ses, sr, ref, sr, hiza, e, d["parti"] as String, ka0) else null
             val tsn = (System.nanoTime() - t0) / 1e9
             val sesC = t?.ses ?: ses
@@ -129,8 +137,9 @@ class KontrolRefustuTest {
                 .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(sesC, sr, it.kareSn, it.kareMidi)) }
             val out = motorlar.map { m ->
                 val t1 = System.nanoTime()
-                val s = m.degerlendir(girdi, c, { _, _ -> }, null, t?.kararAyari(m.ayar.kalinti!!))
-                Ornek(dir.name, d, s, tsn + (System.nanoTime() - t1) / 1e9)
+                val tani = HashMap<String, Double>()
+                val s = m.degerlendir(girdi, c, { _, _ -> }, tani, t?.kararAyari(m.ayar.kalinti!!), on)
+                Ornek(dir.name, d, s, tsn + (System.nanoTime() - t1) / 1e9, tani)
             }
             System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.$etiket.json").writeText(out.last().s.json()) }
             out to tsn
@@ -141,7 +150,7 @@ class KontrolRefustuTest {
             val out = File(kok, "sonuc/$kume/$etiket/e$e").apply { mkdirs() }
             File(out, "refustu.json").writeText(Json.write(linkedMapOf<String, Any?>(
                 "surum" to 1, "kume" to kume, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
-                "ayar" to motorlar[i].ayar.toString(), "hiza" to "dogruluk.json (bilinen)", "olcutler" to olcum.json(),
+                "ayar" to motorlar[i].ayar.toString(), "hiza" to if (kahin) "dogruluk.json (bilinen, kâhin)" else "ReferansHizalama (ürün)", "olcutler" to olcum.json(),
                 "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM, "temizleme_sn_ortalama" to temizSn.average(),
                 "ayrinti" to olcum.ayrinti)))
             val md = olcum.markdown(kume)
@@ -181,6 +190,8 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
         var temiz = 0; var temizGri = 0; var temizDeg = 0; var temizKirmizi = 0
         var hata = 0; var hataGri = 0; var hataYak = 0
         var susarKayit = 0; var susarDegYok = 0; var susarBeklenen = 0; var susarMotorNota = 0; var susarDogru = 0; var susarHatali = 0
+        /** Susar: yer bulunan kayıt; kayıt düzeyi "güvenilir değil" bayrağından ÖNCE puanlanan / yeşil nota (motor tanısı, kalıntı yolu). */
+        var susarYer = 0; var susarOnPuan = 0; var susarOnYesil = 0
 
         private fun o(a: Int, b: Int): Double? = if (b == 0) null else a.toDouble() / b
         fun json(): Map<String, Any?> = linkedMapOf(
@@ -190,6 +201,8 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
             "M-RU.2_susar" to linkedMapOf("kayit" to susarKayit, "beklenen_nota" to susarBeklenen, "motor_nota" to susarMotorNota,
                 "puanlanan" to susarDogru + susarHatali, "puanlanan_orani" to o(susarDogru + susarHatali, susarBeklenen),
                 "dogru_yesil" to susarDogru, "hatali_kirmizi" to susarHatali,
+                "yer_bulunan_kayit" to susarYer, "bayrak_oncesi_puanlanan" to susarOnPuan, "bayrak_oncesi_yesil" to susarOnYesil,
+                "bayrak_oncesi_puanlanan_orani" to o(susarOnPuan, susarBeklenen),
                 "degerlendirilemedi_orani" to o(susarDegYok, susarKayit)),
             "M-RU.3_haksiz" to linkedMapOf("n_nota" to temiz, "degerlendirilen" to temizDeg, "haksiz_ceza_orani" to o(temizKirmizi, temizDeg),
                 "degerlendirilemedi_orani" to o(temizGri, temiz)),
@@ -256,6 +269,8 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
             val puanlanan = s.notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }
             ss.forEach {
                 it.susarKayit++; if (!bulundu || s.eslikNedeniyleGuvenilmez) it.susarDegYok++
+                if (bulundu) it.susarYer++
+                it.susarOnPuan += (o.tani["puanlanan_bayrak_oncesi"] ?: 0.0).toInt(); it.susarOnYesil += (o.tani["yesil_bayrak_oncesi"] ?: 0.0).toInt()
                 it.susarBeklenen += d.l("notalar").size; it.susarMotorNota += s.notalar.size
                 it.susarDogru += s.notalar.count { n -> n.durum == NotaDurumu.DOGRU }
                 it.susarHatali += s.notalar.count { n -> n.durum == NotaDurumu.HATALI }
@@ -320,7 +335,8 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
             val y = j["M-RU.1_yer"]!!; val su = j["M-RU.2_susar"]!!; val h = j["M-RU.3_haksiz"]!!; val yk = j["M-RU.4_yakalama"]!!
             val gr = j["M-RU.5_gri"]!!; val gv = j["M-RU.6_guvenilmez"]!!
             sb.append("| $g | ${s.kayit} | ${if (s.yerN == 0) "—" else "${p(y["dogru_yer_orani"])} (${p(y["degerlendirilemedi_orani"])}) n=${s.yerN}"} | ")
-            sb.append(if (s.susarKayit == 0) "— | " else "${p(su["puanlanan_orani"])} (${su["dogru_yesil"]}) (${p(su["degerlendirilemedi_orani"])}) | ")
+            sb.append(if (s.susarKayit == 0) "— | " else "${p(su["puanlanan_orani"])} (${su["dogru_yesil"]}) (${p(su["degerlendirilemedi_orani"])}) " +
+                "[yer ${s.susarYer}/${s.susarKayit}; bayrak öncesi ${p(su["bayrak_oncesi_puanlanan_orani"])} (${s.susarOnYesil})] | ")
             sb.append("${if (s.temiz == 0) "—" else "${p(h["haksiz_ceza_orani"])} (${p(h["degerlendirilemedi_orani"])})"} | ")
             sb.append("${if (s.hata == 0) "—" else "${p(yk["yakalama_orani"])} (${p(yk["degerlendirilemedi_orani"])}) n=${s.hata}"} | ")
             sb.append("${if (s.nota == 0) "—" else p(gr["gri_orani"])} | ${p(gv["guvenilmez_orani"])} (${p(gv["degerlendirilemedi_orani"])}) |\n")

@@ -41,16 +41,33 @@ object KalintiTemizleyici {
     data class HizaParcasi(val kayitBas: Double, val kayitSon: Double, val referansBas: Double, val hiz: Double = 1.0)
 
     /**
-     * Çalınan referansın kayda hizası ve notadaki yeri: eser (çalınma sırasına açılmış) saniyesi = referans saniyesi −
-     * [basBoslukSn]. Üründe `ReferansHizalama` doldurur; ölçümde ve sentetik testte bilinen hiza.
+     * Çalınan referansın kayda hizası ve notadaki yeri: eser (çalınma sırasına açılmış) saniyesi = [eslem] varsa onun
+     * eşlemesi, yoksa referans saniyesi − [basBoslukSn]. Üründe motor [ReferansHizalama] (GCC parçaları) +
+     * [ReferansNotaEslemesi]'nden kurar ([kur]); ölçüm kâhini ve sentetik testte bilinen hiza.
      */
-    data class ReferansHizasi(val parcalar: List<HizaParcasi>, val basBoslukSn: Double = 0.0) {
+    data class ReferansHizasi(
+        val parcalar: List<HizaParcasi>, val basBoslukSn: Double = 0.0, val eslem: ReferansNotaEslemesi? = null,
+        /** Referansın notadaki yeri biliniyor mu (ürün: [ReferansNotaEslemesi] kuruldu). Değilse [kayitSn] anlamsız; R2 dışlaması yapılmaz. */
+        val notaYeriBilinir: Boolean = true,
+    ) {
         /** Eser saniyesi → kayıttaki bütün çalınışları (geri sarmada birden çok). */
         fun kayitSn(eserSn: Double): List<Double> {
-            val r = eserSn + basBoslukSn
+            val r = eslem?.refSn(eserSn) ?: (eserSn + basBoslukSn)
             return parcalar.mapNotNull { p ->
                 val t = p.kayitBas + (r - p.referansBas) / p.hiz
                 if (t >= p.kayitBas - 1e-6 && t <= p.kayitSon + 1e-6) t else null
+            }
+        }
+
+        companion object {
+            /**
+             * Ürün hizası: [ReferansHizalama]'nın dalga biçimi kanıtlı (GCC) parçaları; kroma yedek parçalar örnek düzeyinde
+             * hizalı olmadığından (aktarım işlevi kestirimi ±1 kare ister) temizlemeye girmez. Kanıt yoksa null.
+             */
+            fun kur(h: ReferansHizalama.Sonuc, eslem: ReferansNotaEslemesi?): ReferansHizasi? {
+                val p = h.parcalar.filter { !it.kromaYedek }
+                if (p.isEmpty()) return null
+                return ReferansHizasi(p.map { HizaParcasi(it.kayitBas, it.kayitSon, it.refBas, it.hiz) }, 0.0, eslem, notaYeriBilinir = eslem != null)
             }
         }
     }
@@ -65,6 +82,17 @@ object KalintiTemizleyici {
         val quantil: Double = 0.25,
         val gucluKat: Double = 30.0,
         val bantYariYs: Double = 2.0,
+        /**
+         * Revizyon 2 (ön-kayıt §1.R2): ρ kestiriminden koristin YAZILI partisinin harmonik bantları (± [dislaYs] yarım ses,
+         * nota penceresi −[dislaOnceSn] / +[dislaSonraSn]: zamanlama payı ve koristin yankı kuyruğu) dışlanır; korist
+         * söylerken |E|²'ye giren korist enerjisi ρ'yu şişirmez. Hiza notaya eşlenemiyorsa dışlama yapılamaz (eski kestirim).
+         */
+        val koristDisla: Boolean = true,
+        val dislaYs: Double = 1.0,
+        val dislaOnceSn: Double = 0.1,
+        val dislaSonraSn: Double = 0.3,
+        /** Dışlamadan sonra bantta en az bu kadar güçlü sızıntı hücresi yoksa o kutu en yakın kestirimden doldurulur. */
+        val enAzHucre: Int = 20,
         /** Kalıntı fazla kestirim çarpanı ve çıkış kazancı tabanı. */
         val beta: Double = 1.0,
         val taban: Double = 0.1,
@@ -234,23 +262,45 @@ object KalintiTemizleyici {
         // ---- 2. gürültü tabanı ve ρ(k)
         val e2 = Array(kmax) { k -> FloatArray(nf) { t -> val a = X[k][2 * t]; val b = X[k][2 * t + 1]; a * a + b * b } }
         val gur = DoubleArray(kmax) { k -> nicelik(e2[k].copyOf(), 0.10) }
+        val midiK = DoubleArray(kmax) { k -> if (k == 0) -100.0 else 69 + 12 * ln(k * df / 440.0) / ln(2.0) }
+        val kareSn = hop.toDouble() / sr
+        val yazili = SembolikKontrolMotoru.yaziliNotalar(eser, parti)
+        // R2: koristin yazılı partisinin harmonik hücreleri (kare × kutu) ρ kestiriminden dışlanır
+        val disla: BooleanArray? = if (!ayar.koristDisla || !hiza.notaYeriBilinir) null else BooleanArray(kmax * nf).also { m ->
+            val hiz0 = hiza.parcalar.firstOrNull()?.hiz ?: 1.0
+            for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
+                val f0 = max(0, floor((t - ayar.dislaOnceSn) / kareSn).toInt())
+                val f1 = min(nf - 1, ((t + y.sureSn / hiz0 + ayar.dislaSonraSn) / kareSn).toInt() + 1)
+                if (f1 < f0) continue
+                var h = 1
+                while (true) {
+                    val mh = y.midi + 12 * ln(h.toDouble()) / ln(2.0)
+                    val fh = 440.0 * 2.0.pow((mh - 69) / 12.0)
+                    if (fh > ayar.fmax) break
+                    val k0 = max(1, floor(440.0 * 2.0.pow((mh - ayar.dislaYs - 69) / 12.0) / df).toInt())
+                    val k1 = min(kmax - 1, (440.0 * 2.0.pow((mh + ayar.dislaYs - 69) / 12.0) / df).toInt() + 1)
+                    for (k in k0..k1) if (abs(midiK[k] - mh) <= ayar.dislaYs) for (f in f0..f1) m[k * nf + f] = true
+                    h++
+                }
+            }
+        }
         val hist = Array(kmax) { IntArray(H_N) }
         for (k in 0 until kmax) {
             val esik = ayar.gucluKat * max(gur[k], 1e-30)
             for (t in 0 until nf) {
                 val y = y2[k][t].toDouble(); if (y <= esik) continue
+                if (disla != null && disla[k * nf + t]) continue
                 val h = ((log10(max(e2[k][t].toDouble(), 1e-30) / y) - H_ALT) / H_ADIM).toInt().coerceIn(0, H_N - 1)
                 hist[k][h]++
             }
         }
-        val midiK = DoubleArray(kmax) { k -> if (k == 0) -100.0 else 69 + 12 * ln(k * df / 440.0) / ln(2.0) }
         val rho = DoubleArray(kmax) { Double.NaN }
         val top = IntArray(H_N)
         for (k in 1 until kmax) {
             top.fill(0)
             var say = 0
             for (j in 1 until kmax) if (abs(midiK[j] - midiK[k]) <= ayar.bantYariYs) { val h = hist[j]; for (i in 0 until H_N) { top[i] += h[i]; say += h[i] } }
-            if (say < 20) continue
+            if (say < ayar.enAzHucre) continue
             val hedef = ayar.quantil * say
             var c = 0; var i = 0
             while (i < H_N - 1 && c + top[i] < hedef) { c += top[i]; i++ }
@@ -284,11 +334,9 @@ object KalintiTemizleyici {
             for (i in 0 until n) { val j = bas + i; cikis[j] += mr[i] * pen[i]; ws[j] += pen[i] * pen[i] }
         }
         val ses = FloatArray(N) { i -> val j = i + n / 2; if (ws[j] > 1e-8) (cikis[j] / ws[j]).toFloat() else 0f }
-        val kareSn = hop.toDouble() / sr
         val tmp = Sonuc(ses, ayar, kareSn, nf, oe, ok, og, emptyList())
-        val yazili = SembolikKontrolMotoru.yaziliNotalar(eser, parti)
         val oranlar = ArrayList<NotaOrani>()
-        for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
+        if (hiza.notaYeriBilinir) for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
             val s = t + y.sureSn / (hiza.parcalar.firstOrNull()?.hiz ?: 1.0)
             oranlar += NotaOrani(y.indeks, y.olcu, y.midi, t, s, tmp.oranDb(t, s, y.midi.toDouble()))
         }

@@ -142,14 +142,21 @@ class SembolikKontrolMotoru(
     override fun kontrolEt(girdi: KontrolGirdisi, ilerleme: (adim: String, oran: Double) -> Unit): KontrolSonucu {
         ilerleme("notalar", 0.05)
         // çıkarım uzun adımdır (SwiftF0 + bölütleme + eşlik): 0,05 → 0,4 arası ara ilerleme; Android'de iptal de buradan işler
-        val ka = ayar.kalinti; val ref = girdi.calinanReferans; val hiza = girdi.calinanHiza
-        if (ka != null && ref != null && hiza != null && girdi.calinanReferansOrnekleme > 0) {
-            // K-076 3(c): temizleme 0,05 → 0,2; çıkarım temizlenmiş sesten 0,2 → 0,4
-            val t = KalintiTemizleyici.temizle(girdi.ses, girdi.ornekleme, ref, girdi.calinanReferansOrnekleme, hiza, girdi.eser, girdi.parti, ka) { o ->
-                ilerleme("notalar", 0.05 + 0.15 * o.coerceIn(0.0, 1.0))
+        val ka = ayar.kalinti; val ref = girdi.calinanReferans
+        if (ka != null && ref != null && girdi.calinanReferansOrnekleme > 0) {
+            // K-076 3(c): hiza tek kaynaktan — ham kayıt ↔ çalınan referans ([ReferansHizalama]); yer de aynı hizayı kullanır.
+            // girdi.calinanHiza yalnız ölçüm kâhini (KONTROL_KALINTI_KAHIN). Temizleme 0,05 → 0,2; çıkarım 0,2 → 0,4.
+            val on = referansOnHizala(girdi)
+            val hiza = girdi.calinanHiza ?: on?.kalintiHizasi
+            if (hiza != null) {
+                val t = KalintiTemizleyici.temizle(girdi.ses, girdi.ornekleme, ref, girdi.calinanReferansOrnekleme, hiza, girdi.eser, girdi.parti, ka) { o ->
+                    ilerleme("notalar", 0.05 + 0.15 * o.coerceIn(0.0, 1.0))
+                }
+                val c = cikarici(t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
+                return degerlendir(girdi, c, ilerleme, kalinti = t, onHiza = on)
             }
-            val c = cikarici(t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
-            return degerlendir(girdi, c, ilerleme, kalinti = t)
+            val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
+            return degerlendir(girdi, c, ilerleme, onHiza = on)
         }
         val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
         return degerlendir(girdi, c, ilerleme)
@@ -162,6 +169,8 @@ class SembolikKontrolMotoru(
         tani: MutableMap<String, Double>? = null,
         /** K-076 3(c): [c] bu temizlenmiş sesten çıkarıldıysa sonucu (nota başına kalıntı oranı); null → eski yol, bit bit aynı. */
         kalinti: KalintiTemizleyici.Sonuc? = null,
+        /** K-076: önceden hesaplanmış referans hizası ([referansOnHizala]; temizleme ile yer aynı hizayı kullansın diye). */
+        onHiza: ReferansOnHizasi? = null,
     ): KontrolSonucu {
         // K-051: eşlik kaydın özelliği; yer bulunamasa da işaretlenir (tur 3, varsayım: kullanıcı başlangıç ölçüsünü seçse de uyarı gelir)
         // K-076 3(c): kalıntı temizlendiyse kayıt düzeyi karar eşlik puanından değil, kalıntı gri oranından (aşağıda)
@@ -172,9 +181,13 @@ class SembolikKontrolMotoru(
         val yazili = yaziliNotalar(girdi.eser, girdi.parti)
         if (yazili.size < 4) return bos("notada yeterli nota yok")
         val R0 = c.notalar.sortedBy { it.basSn }.map { RNota(it.basSn, it.sonSn, kareOrtanca(c, it.basSn, it.sonSn, 0.0), it.midi) }
-        if (R0.size < 4) return bos("kayıtta yeterli nota yok")
+        // K-076 3(c): kalıntı temizlendiyse yer referans hizasından gelir, koristin söyleyip söylemediğinden bağımsızdır (korist
+        // susarken temizlenmiş seste bölüt az ya da yok; notalar puanlama yolunda SESSIZ/ESLIK gri olur). Temizleme yoksa eski kural.
+        val refBagimsiz = kalinti != null && ayar.referansHizalama && girdi.calinanReferans != null
+        if (R0.size < 4 && !refBagimsiz) return bos("kayıtta yeterli nota yok")
         // K-076: çalınan referans verildiyse yer hizalamadan (kayıt referansı içermiyorsa null: eski yol)
-        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, R0, yazili, L, tani) else null
+        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, onHiza ?: referansOnHizala(girdi), R0, yazili, L, tani, refBagimsiz) else null
+        if (R0.size < 4 && ry == null) return bos("kayıtta yeterli nota yok")
         val R = ry?.R ?: R0
 
         // ---------- 1. yer
@@ -245,8 +258,12 @@ class SembolikKontrolMotoru(
         }
         // bölge kenarı: baştaki ve sondaki eşleşmeyen yazılı notalar kayda düşmüyor (bükmenin dış kestirimi taşar);
         // bunlar eksik nota sayılmaz, bölgeden çıkar
-        val j0 = esle0.keys.minOrNull() ?: return bos("kayıt esere güvenle oturmadı")
-        val j1 = esle0.keys.max()
+        // K-076 3(c) (referans hizasından yer): kenar kırpması yalnız KORİSTİN bölütleriyle (kalıntı baskın olmayan eşleşmeler);
+        // hiç yoksa (korist susuyor) bölge referansın çaldığı yazılı aralık (bükme hizadan, dış kestirim yok)
+        val kirpE = if (refBagimsiz && ry != null) esle0.filter { (_, i) -> !R[i].midi.isNaN() && !kalinti!!.kalintiBaskin(R[i].bas, R[i].son, R[i].midi) } else esle0
+        val icR = if (refBagimsiz && ry != null) W0.indices.filter { W0[it].basSn >= ry.yaziliBas - 0.05 && W0[it].basSn <= ry.yaziliSon } else emptyList()
+        val j0 = kirpE.keys.minOrNull() ?: icR.firstOrNull() ?: return bos("kayıt esere güvenle oturmadı")
+        val j1 = kirpE.keys.maxOrNull() ?: icR.last()
         val W = W0.subList(j0, j1 + 1)
         val esle = esle0.mapKeys { it.key - j0 }
 
@@ -454,6 +471,9 @@ class SembolikKontrolMotoru(
         if (kalinti != null) {
             val kGri = notalar.count { it.griNeden == GriNeden.ESLIK }
             tani?.put("kalinti_gri", if (notalar.isEmpty()) 0.0 else kGri.toDouble() / notalar.size)
+            // M-RU.2 tanısı: kayıt düzeyi bayraktan önce nota düzeyi karar (susar kaydında da puanlama yolu ölçülsün)
+            tani?.put("puanlanan_bayrak_oncesi", notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }.toDouble())
+            tani?.put("yesil_bayrak_oncesi", notalar.count { it.durum == NotaDurumu.DOGRU }.toDouble())
             eslikVar = notalar.isNotEmpty() && kGri > kalinti.ayar.kayitGriEsik * notalar.size
         }
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
@@ -478,8 +498,32 @@ class SembolikKontrolMotoru(
             ton?.let { GenelTon(it.tam[0], it.tam[1] * 60) }, eslikNedeniyleGuvenilmez = eslikVar)
     }
 
+    /**
+     * K-076: ham kayıt ↔ çalınan referans hizası ([ReferansHizalama]) ve referansın notadaki yeri ([ReferansNotaEslemesi]; kayıt
+     * referansı içermiyorsa ya da referans notaya oturmazsa null). Yer ve kalıntı temizleme bu tek hizayı kullanır.
+     */
+    class ReferansOnHizasi(val hizalama: ReferansHizalama.Sonuc, val eslem: ReferansNotaEslemesi?) {
+        /** Temizleme hizası (GCC parçaları + nota eşlemesi); kayıt referansı içermiyorsa null. */
+        val kalintiHizasi: KalintiTemizleyici.ReferansHizasi? by lazy { if (hizalama.icerir) KalintiTemizleyici.ReferansHizasi.kur(hizalama, eslem) else null }
+    }
+
+    /** [KontrolGirdisi.calinanReferans]'ı ham kayda hizalar; referans yoksa, kısa ise ya da [Ayar.referansHizalama] kapalıysa null. */
+    fun referansOnHizala(girdi: KontrolGirdisi): ReferansOnHizasi? {
+        if (!ayar.referansHizalama) return null
+        val ref = girdi.calinanReferans ?: return null
+        val srR = girdi.calinanReferansOrnekleme.takeIf { it > 0 } ?: girdi.ornekleme
+        if (ref.size < srR) return null
+        val h = ReferansHizalama.hizala(girdi.ses, girdi.ornekleme, ref, srR, ayar.referansAyar)
+        val e = if (h.icerir) ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda) else null
+        return ReferansOnHizasi(h, e)
+    }
+
     /** K-076 referans yolu: hizalanmış kayıt bölütleri, bükme (yazılı sn → kayıt sn), ton çapaları ve yer. */
-    private class RefYol(val R: List<RNota>, val bukme: Bukme, val capalar: List<Pair<Int, Int>>, val yer: YerSonucu.Bulundu)
+    private class RefYol(
+        val R: List<RNota>, val bukme: Bukme, val capalar: List<Pair<Int, Int>>, val yer: YerSonucu.Bulundu,
+        /** Referansın kayıtta çaldığı yazılı aralık (sn). */
+        val yaziliBas: Double, val yaziliSon: Double,
+    )
 
     /**
      * Kayıt → referans parçaları ([ReferansHizalama]) ∘ referans → nota ([ReferansNotaEslemesi]). Geri sarmada aynı yazılı
@@ -487,14 +531,15 @@ class SembolikKontrolMotoru(
      * kontrol ettirmek ister), kalan noktalar kayıt zamanında tekdüze en uzun zincire indirgenir. Kullanılmayan kayıt
      * aralıklarının bölütleri (bırakılan geçiş, duraklatma, referans öncesi) yok sayılır.
      */
-    private fun referansYolu(girdi: KontrolGirdisi, R0: List<RNota>, yazili: List<YNota>, L: Double, tani: MutableMap<String, Double>?): RefYol? {
-        val ref = girdi.calinanReferans ?: return null
-        val srR = girdi.calinanReferansOrnekleme.takeIf { it > 0 } ?: girdi.ornekleme
-        if (ref.size < srR) return null
-        val h = ReferansHizalama.hizala(girdi.ses, girdi.ornekleme, ref, srR, ayar.referansAyar)
+    private fun referansYolu(
+        girdi: KontrolGirdisi, on: ReferansOnHizasi?, R0: List<RNota>, yazili: List<YNota>, L: Double, tani: MutableMap<String, Double>?,
+        /** K-076 3(c): korist bölütü az/yok olsa da (susar) yer hizadan; çapa gerekmez. Yalnız kalıntı temizlendiyse. */
+        bolutsuz: Boolean = false,
+    ): RefYol? {
+        val h = on?.hizalama ?: return null
         tani?.apply { put("ref_z", h.enIyiZ); put("ref_parca", h.parcalar.size.toDouble()); put("ref_hiz", h.hiz) }
         if (!h.icerir) return null
-        val e = ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda) ?: return null
+        val e = on.eslem ?: return null
         tani?.put("ref_nota_benzerlik", e.benzerlik)
         // örnek noktalar (kayıt sn, yazılı sn); son geçiş kazanır
         val adim = 0.1
@@ -528,7 +573,7 @@ class SembolikKontrolMotoru(
         val araliklar = ArrayList<DoubleArray>()
         for (t in rs) { val a = araliklar.lastOrNull(); if (a != null && t - a[1] <= 0.15 + 1e-9) a[1] = t else araliklar += doubleArrayOf(t, t) }
         val R = R0.filter { r -> val m = (r.bas + r.son) / 2; araliklar.any { m >= it[0] - 0.2 && m <= it[1] + 0.2 } }
-        if (R.size < 4) return null
+        if (R.size < 4 && !bolutsuz) return null
         val egim = TonKestirimi.ortanca((1 until ws.size).map { (rs[it] - rs[it - 1]) / (ws[it] - ws[it - 1]) }).coerceIn(0.2, 5.0)
         val bukme = Bukme(ws.toDoubleArray(), rs.toDoubleArray(), egim)
         val icerde = yazili.indices.filter { j -> yazili[j].basSn >= ws.first() - 0.05 && yazili[j].basSn <= ws.last() }
@@ -537,10 +582,10 @@ class SembolikKontrolMotoru(
             val pk = bukme.kayit(yazili[j].basSn)
             R.indices.minByOrNull { abs(R[it].bas - pk) }?.takeIf { abs(R[it].bas - pk) <= 0.25 }?.let { j to it }
         }
-        if (capalar.isEmpty()) return null
+        if (capalar.isEmpty() && !bolutsuz) return null
         tani?.put("ref_yol", 1.0)
         val ilk = yazili[icerde.first()]
-        return RefYol(R, bukme, capalar, YerSonucu.Bulundu(ilk.olcu, yazili[icerde.last()].olcu, max(0.0, min(L, bukme.kayit(ilk.basSn)))))
+        return RefYol(R, bukme, capalar, YerSonucu.Bulundu(ilk.olcu, yazili[icerde.last()].olcu, max(0.0, min(L, bukme.kayit(ilk.basSn)))), ws.first(), ws.last())
     }
 
     private fun cekirdekPay(sure: Double) = min(ayar.gecisEnCokSn, sure * ayar.gecisOrani)

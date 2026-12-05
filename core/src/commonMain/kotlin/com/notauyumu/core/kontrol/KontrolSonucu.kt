@@ -106,8 +106,11 @@ class KontrolGirdisi(
     val calinanReferansOrnekleme: Int = 0,
     val calinanReferansNotaZamaninda: Boolean = false,
     /**
-     * K-076 3(c): çalınan referansın kayda hizası ve notadaki yeri (üründe `ReferansHizalama`; ölçümde bilinen). Yalnız
-     * [SembolikKontrolMotoru.Ayar.kalinti] açıkken kullanılır; null ise kalıntı temizleme yapılmaz.
+     * K-076 3(c): YALNIZ ölçüm/test kâhini — kayda hizası bilinen çalınan referans (külliyatın `refustu.referans_yeri`;
+     * ölçümde `KONTROL_KALINTI_KAHIN=1`). Ürün null bırakır: motor hizayı [ReferansHizalama] + [ReferansNotaEslemesi]'nden
+     * kurar ve AYNI hizayı yer ve kalıntı temizleme için kullanır (tek kavram: kayıt sn ↔ referans sn parçaları + referans ↔
+     * nota; ayrı bir "hizalamanın hizası" alanı yoktur). Yalnız [SembolikKontrolMotoru.Ayar.kalinti] açıkken okunur ve
+     * yalnız temizlemeye girer (yer kararı motorun kendi hizalamasından).
      */
     val calinanHiza: KalintiTemizleyici.ReferansHizasi? = null,
 )
