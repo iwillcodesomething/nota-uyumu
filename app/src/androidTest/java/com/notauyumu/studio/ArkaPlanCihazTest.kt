@@ -179,8 +179,11 @@ class ArkaPlanCihazTest {
                 o?.sureSn ?: 0.0, bosluk * 1000, blokSn * 1000, serviskilitli))
             assertTrue(serviskilitli)
             assertTrue("kayıt ${o?.sureSn} sn", (o?.sureSn ?: 0.0) > 20)
-            // Kayıp örnek yok: art arda blokların eser zamanı farkı bir blok süresi (mikrofon okuması gerçek zamanlı)
-            assertTrue("blok arası ${bosluk * 1000} ms", bosluk < 2.5 * blokSn)
+            // Kayıp örnek yok: blok damgası okuma anındaki oynatma kafasıdır (okuma oynaması tek aralığı büyütüp sonrakini
+            // sıfırlar), bu yüzden kayıp, damga aralığı ile okunan blok sayısının süresi karşılaştırılarak ölçülür.
+            // Kilitliyken örnek düşseydi damga aralığı blok süresini aşardı. Sınır aynı: 2,5 blok.
+            val kayipSn = damgaSn - farklar.size * blokSn
+            assertTrue("kayıp ${kayipSn * 1000} ms (en büyük blok arası ${bosluk * 1000} ms)", kotlin.math.abs(kayipSn) < 2.5 * blokSn)
             assertTrue("oturum bitince parçalar silinir", bekle(3) { !k.exists() })
         }
     }
