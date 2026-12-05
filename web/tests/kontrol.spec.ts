@@ -186,6 +186,26 @@ test.describe('Kontrol sekmesi', () => {
     await expect(page.locator('.kontrol-ac')).toHaveCount(2)
   })
 
+  test('K-076 "hangi kaydı çaldın?": eserin kaydı yoksa yalnız dosya ve hiçbir şey; seçilen dosya kayıtta duyulmazsa söylenir', async ({ page }) => {
+    await kontrolAc(page)
+    await expect(page.locator('label[for="kontrol-calinan"]')).toHaveText('Kaydı alırken hangi kaydı çaldın?')
+    expect(await page.locator('#kontrol-calinan option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value))).toEqual(['dosya', 'yok'])
+    await expect(page.locator('#kontrol-calinan')).toHaveValue('yok')
+    await expect(page.locator('#kontrol-calinan-dosya-alani')).toBeHidden()
+    // K-077: girdi arayüzü ritimden söz etmez
+    expect((await page.locator('.kontrol-alanlar').innerText()).toLowerCase()).not.toMatch(/ritim|tempo/)
+    await page.locator('#kontrol-calinan').selectOption('dosya')
+    await expect(page.locator('#kontrol-calinan-dosya-alani')).toBeVisible()
+    // çalınan: başka bir ezgi (bu kayıtta duyulmaz)
+    await page.locator('#kontrol-calinan-dosya').setInputFiles({ ...soylenmisKayit(KONTROL_BAS.slice(0, 8).map((m) => m + 7)), name: 'whatsapp.wav' })
+    await expect(page.locator('#kontrol-calinan-dosya-sec')).toHaveText('whatsapp.wav')
+    await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(3, 6))
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 60_000 })
+    await expect(page.locator('#bildirim')).toContainText('Seçtiğin kayıt kayıtta duyulmadı')
+    await expect(page.locator('#kontrol-ozet')).toContainText('Bas partisi, ölçü 3–6')
+  })
+
   test('eserde iki yerde geçen bölümde yer bulunamaz: başlangıç ölçüsü sorulur, geçersiz değer reddedilir, yanıtla sonuç gelir', async ({ page }) => {
     await kontrolAc(page)
     await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })

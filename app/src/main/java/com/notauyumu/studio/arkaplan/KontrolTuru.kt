@@ -7,6 +7,7 @@ import com.notauyumu.core.kontrol.KontrolGirdisi
 import com.notauyumu.core.kontrol.KontrolMotoru
 import com.notauyumu.core.kontrol.KontrolSonucu
 import com.notauyumu.core.kontrol.OrnekKontrol
+import com.notauyumu.core.kontrol.ReferansHizalama
 import com.notauyumu.core.kontrol.UrunKontrol
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.R
@@ -58,10 +59,12 @@ object KontrolTuru : AgirIsler.Tur {
     fun hazirla(
         ctx: Context, ses: File, eserId: String, parti: String, kaynak: KaynakTuru, baslik: String,
         baslangicOlcusu: Int? = null, gelen: File? = null,
+        /** K-076 "Kaydı alırken hangi kaydı çaldın?": [CALINAN_ESER], [CALINAN_YOK] ya da çalınan ses dosyasının yolu. */
+        calinan: String = CALINAN_YOK,
     ): String = AgirIsler.hazirla(
         ctx, ad, baslik, listOf(Uri.fromFile(ses)),
         JSONObject().put("eser", eserId).put("parti", parti).put("kaynak", kaynak.name)
-            .put("baslangic", baslangicOlcusu ?: -1).put("gelen", gelen?.absolutePath ?: ""),
+            .put("baslangic", baslangicOlcusu ?: -1).put("gelen", gelen?.absolutePath ?: "").put("calinan", calinan),
     )
 
     override fun adim(b: AgirIsler.Baglam, adim: String) {
@@ -76,11 +79,15 @@ object KontrolTuru : AgirIsler.Tur {
                 val ses = IsKodlari.sesOku(b.dosya("ses.f32"))
                 val hiz = JSONObject(b.oku("ses.json")).getInt(SES_ORNEKLEME)
                 val eserId = b.bilgi.getString("eser")
-                val eser = Library(b.ctx).calinacak(eserId).first
+                val lib = Library(b.ctx)
+                val eser = lib.calinacak(eserId).first
+                val c = calinanReferans(b, lib, eserId, ses, hiz)
+                c.ileti?.let { b.yaz(CALINAN_DOSYASI, JSONObject().put("ileti", it).toString()) }
                 val girdi = KontrolGirdisi(
                     ses = ses, ornekleme = hiz, eser = eser, eserId = eserId, parti = b.bilgi.getString("parti"),
                     kaynak = KaynakTuru.valueOf(b.bilgi.optString("kaynak", KaynakTuru.NOTA.name)),
                     baslangicOlcusu = b.bilgi.optInt("baslangic", -1).takeIf { it > 0 },
+                    calinanReferans = c.ses, calinanReferansOrnekleme = c.ornekleme, calinanReferansNotaZamaninda = c.notaZamaninda,
                 )
                 val sonuc = (KontrolMotorlari.motor ?: KontrolMotorlari.varsayilan)
                     .kontrolEt(girdi) { adimMetni, oran -> b.ilerle(oran.toFloat(), adimMetni) }
@@ -88,6 +95,42 @@ object KontrolTuru : AgirIsler.Tur {
             }
         }
     }
+
+    const val CALINAN_ESER = "eser"
+    const val CALINAN_YOK = "yok"
+    private const val CALINAN_DOSYASI = "calinan.json"
+
+    private class Calinan(val ses: FloatArray? = null, val ornekleme: Int = 0, val notaZamaninda: Boolean = false, val ileti: String? = null)
+
+    /**
+     * K-076: çalınan referans. "Eserin kendi kaydı": kitaplıktaki kayıtlardan kayıtta duyulanı (hızlı hizalama denetimi,
+     * [ReferansHizalama.tara]); dosya: çözülür. Seçilen kayıt duyulmuyorsa ya da "hiçbir şey" seçildiyse eserin kayıtları
+     * denetlenir; eşleşen varsa öneri iletisi ("Bu kaydı çalmış olabilirsin: …"). Seçim kendiliğinden değiştirilmez.
+     */
+    private fun calinanReferans(b: AgirIsler.Baglam, lib: Library, eserId: String, ses: FloatArray, hiz: Int): Calinan {
+        val secim = b.bilgi.optString("calinan", CALINAN_YOK)
+        val adaylar by lazy { runCatching { lib.calinabilirKayitlar(eserId) }.getOrDefault(emptyList()) }
+        fun duyulur(r: FloatArray, sr: Int) = runCatching { ReferansHizalama.tara(ses, hiz, r, sr).icerir }.getOrDefault(false)
+        fun oneri(): String? = adaylar.firstOrNull { duyulur(it.second, AudioDecoder.TARGET_RATE) }?.let { b.ctx.getString(R.string.kontrol_calinan_oneri, it.first) }
+        return when (secim) {
+            CALINAN_YOK -> Calinan(ileti = oneri())
+            CALINAN_ESER -> {
+                val a = adaylar
+                val e = if (a.size <= 1) a.firstOrNull() else a.firstOrNull { duyulur(it.second, AudioDecoder.TARGET_RATE) } ?: a.first()
+                if (e == null) Calinan() else Calinan(e.second, AudioDecoder.TARGET_RATE, notaZamaninda = true)
+            }
+            else -> {
+                val f = File(secim)
+                val (r, sr) = runCatching { KontrolMotorlari.coz?.invoke(b.ctx, f) ?: (AudioDecoder.decode(b.ctx, Uri.fromFile(f)) {} to AudioDecoder.TARGET_RATE) }
+                    .getOrNull() ?: return Calinan(ileti = oneri())
+                if (duyulur(r, sr)) Calinan(r, sr) else Calinan(r, sr, ileti = oneri() ?: b.ctx.getString(R.string.kontrol_calinan_bulunamadi))
+            }
+        }
+    }
+
+    /** Bitmiş işin çalınan referans iletisi (öneri ya da "duyulmadı"); yoksa null. */
+    fun calinanIletisi(ctx: Context, id: String): String? =
+        runCatching { JSONObject(File(AgirIsler.klasor(ctx, id), CALINAN_DOSYASI).readText()).getString("ileti") }.getOrNull()
 
     override fun sonuc(b: AgirIsler.Baglam): AgirIsler.Son.Tamam {
         val s = KontrolSonucu.json(b.oku("kontrol.json"))

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.notauyumu.core.kontrol.KaynakTuru
 import com.notauyumu.studio.R
+import com.notauyumu.studio.arkaplan.KontrolTuru
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -115,6 +116,7 @@ fun KontrolScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val secici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) k.sesGeldi(uri) }
     val referansSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) k.referansEkle(uri) }
+    val calinanSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) k.calinanDosya(uri) }
     val notaSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) k.notaEkle(uris, pdf = context.contentResolver.getType(uris.first()) == "application/pdf")
     }
@@ -185,6 +187,11 @@ fun KontrolScreen(vm: AppViewModel) {
                 onNota = { notaSecici.launch(arrayOf("application/pdf", "image/*")) },
                 onReferans = { referansSecici.launch(arrayOf("audio/*", "application/ogg")) })
             else PartiSecimi(k)
+        }
+    }
+    if (k.asama == KontrolDurumu.Asama.CALINAN) k.bekleyen?.let { b ->
+        ModalBottomSheet(onDismissRequest = k::akisiIptal, containerColor = Palette.SurfaceHigh) {
+            CalinanSecimi(b.eserKaydiVar, onSec = k::calinanSecildi, onDosya = { calinanSecici.launch(arrayOf("audio/*", "application/ogg")) })
         }
     }
     k.soru?.let { q -> YerSorusu(q.olcuSayisi, onYanit = k::soruYanit, onVazgec = k::soruVazgec) }
@@ -274,6 +281,25 @@ private fun PartiSecimi(k: KontrolDurumu) {
                 SatirSecenegi(h.name, if (h.id == k.oneriParti) stringResource(R.string.kontrol_parti_onerilen) else null, { k.partiSecildi(h) }, Modifier.testTag("kontrol-parti-" + h.id))
             }
         }
+    }
+}
+
+/**
+ * K-076 "Kaydı alırken hangi kaydı çaldın?": eserin kendi kaydı (varsa en üstte, önerilen), başka bir ses dosyası
+ * (WhatsApp'tan, dosyalardan), hiçbir şey. Yanıt yalnız kaydın notadaki yerini bulmaya yardım eder.
+ */
+@Composable
+internal fun CalinanSecimi(eserKaydiVar: Boolean, onSec: (String) -> Unit, onDosya: () -> Unit) {
+    Column(Modifier.padding(bottom = 24.dp)) {
+        Text(stringResource(R.string.kontrol_calinan_baslik), style = MaterialTheme.typography.titleLarge, color = Palette.Text,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() })
+        Text(stringResource(R.string.kontrol_calinan_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+            modifier = Modifier.padding(horizontal = 24.dp))
+        if (eserKaydiVar) SatirSecenegi(stringResource(R.string.kontrol_calinan_eser), stringResource(R.string.kontrol_calinan_eser_acik),
+            { onSec(KontrolTuru.CALINAN_ESER) }, Modifier.testTag("kontrol-calinan-eser"))
+        SatirSecenegi(stringResource(R.string.kontrol_calinan_dosya), stringResource(R.string.kontrol_calinan_dosya_acik), onDosya, Modifier.testTag("kontrol-calinan-dosya"))
+        SatirSecenegi(stringResource(R.string.kontrol_calinan_yok), stringResource(R.string.kontrol_calinan_yok_acik),
+            { onSec(KontrolTuru.CALINAN_YOK) }, Modifier.testTag("kontrol-calinan-yok"))
     }
 }
 

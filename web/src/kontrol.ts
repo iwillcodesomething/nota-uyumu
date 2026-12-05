@@ -2,9 +2,10 @@
 // mikrofon yalnız kullanıcı "Şimdi kaydet"e basınca açılır (R-4). Analiz bir Web Worker'da (kontrol-isci.ts) koşar; worker
 // kurulamazsa aynı işlev ana iş parçacığında koşar. Motor, çekirdeğin `kontrolEt` kapısıdır: ürün motoru (gerçek analiz,
 // `UrunKontrol`; Android ile aynı Kotlin kodu, perde izi çekirdeğin SwiftF0'ı). R-3: gri = değerlendirilemedi, asla kırmızı değil.
-import { kontrolEt, notaOzeti } from './core'
+import { calinanDuyuluyor, kontrolEt, kontrolEtReferansla, notaOzeti } from './core'
 import * as db from './db'
 import type { EserKaydi } from './db'
+import { kontrolCagir } from './kontrol-cagri'
 import { M } from './metinler'
 import { sesHazirla } from './ses'
 import { onayVar } from './onay'
@@ -22,9 +23,12 @@ const K = M.kontrol
 export interface KontrolIstegi {
   id: number; notaJson: string; eserId: string; parti: string; kaynak: string
   ses: Float32Array; ornekleme: number; baslangicOlcusu: number
+  /** K-076: kayıt alınırken çalınan kayıt (yoksa yok; o zaman sonuç eskisiyle aynı). */
+  calinan?: Float32Array; calinanOrnekleme?: number; calinanNotaZamaninda?: boolean
 }
+
 export interface KontrolYaniti { id: number; adim?: string; oran?: number; sonuc?: string; hata?: string }
-type Ilerleme = (adim: string, oran: number) => void
+export type Ilerleme = (adim: string, oran: number) => void
 
 let isci: Worker | null | undefined // undefined: henüz denenmedi; null: kurulamadı ya da çöktü (bir daha denenmez)
 let sonId = 0
@@ -66,7 +70,7 @@ async function analizEt(istek: KontrolIstegi, ilerle: Ilerleme): Promise<string>
     return s
   } catch {
     await new Promise<void>((r) => setTimeout(r, 50)) // gösterge boyansın
-    const s = kontrolEt(istek.notaJson, istek.eserId, istek.parti, istek.kaynak, istek.ses, istek.ornekleme, istek.baslangicOlcusu, ilerle)
+    const s = kontrolCagir(istek, ilerle, kontrolEt, kontrolEtReferansla)
     sonYol = 'ana'
     document.body.dataset.kontrol = sonYol
     return s
@@ -135,6 +139,68 @@ export async function kontrolRozetleri(): Promise<Record<string, string>> {
 interface SecimDurumu { eserId: string; parti: string }
 let sonSecim: SecimDurumu | null = null
 
+// ------------------------------------------------------------------ K-076: "Kaydı alırken hangi kaydı çaldın?"
+
+type CalinanTur = 'eser' | 'dosya' | 'yok'
+/** Son seçim; "dosya" ise seçilen ses dosyası. */
+let calinanSecimi: { tur: CalinanTur; dosya: File | null } | null = null
+
+/** Eserin kitaplıktaki kayıtları (ana kayıt + parti kayıtları); nota bunların zamanındadır ("kayma": kayıt başı notada kaçıncı sn). */
+export function eserKayitlari(e: EserKaydi): Array<{ ad: string; veri: ArrayBuffer; kayma: number }> {
+  const out: Array<{ ad: string; veri: ArrayBuffer; kayma: number }> = []
+  if (e.ses) out.push({ ad: K.calinanEser, veri: e.ses.veri, kayma: e.ses.kayma })
+  const adlar = new Map(eserParti(e).map((p) => [p.id, p.ad]))
+  for (const p of e.partiSesleri ?? []) out.push({ ad: K.calinanParti(adlar.get(p.parti) ?? p.parti), veri: p.veri, kayma: p.kayma })
+  return out
+}
+
+/** Kaydı nota zamanına taşır: kayma > 0 ise başa sessizlik, < 0 ise baştan kesme. */
+export function notaZamaninaTasi(ses: Float32Array, ornekleme: number, kayma: number): Float32Array {
+  const n = Math.round(Math.abs(kayma) * ornekleme)
+  if (!n) return ses
+  if (kayma > 0) { const y = new Float32Array(ses.length + n); y.set(ses, n); return y }
+  return ses.subarray(Math.min(n, ses.length))
+}
+
+interface Calinan { ses?: Float32Array; ornekleme?: number; notaZamaninda?: boolean; ileti?: string }
+
+/**
+ * Çalınan kaydı hazırlar. "Eserin kendi kaydı": kitaplıktaki kayıtlardan kayıtta duyulanı (birden çoksa); dosya: çözülür.
+ * Seçilen kayıt duyulmuyorsa ya da "hiçbir şey" seçildiyse eserin kayıtları denetlenir; duyulan varsa öneri iletisi.
+ * Seçim kendiliğinden değiştirilmez.
+ */
+async function calinanHazirla(eser: EserKaydi, kayit: { ses: Float32Array; ornekleme: number }): Promise<Calinan> {
+  const secim = calinanSecimi ?? { tur: eser.ses || eser.partiSesleri?.length ? 'eser' : 'yok', dosya: null }
+  const adaylar = eserKayitlari(eser)
+  const cozulmus = new Map<number, { ses: Float32Array; ornekleme: number } | null>()
+  const coz = async (i: number) => {
+    if (!cozulmus.has(i)) {
+      const c = await sesCozTek(adaylar[i].veri)
+      cozulmus.set(i, c && { ses: notaZamaninaTasi(c.ses, c.ornekleme, adaylar[i].kayma), ornekleme: c.ornekleme })
+    }
+    return cozulmus.get(i) ?? null
+  }
+  const duyulur = (c: { ses: Float32Array; ornekleme: number }) => {
+    try { return calinanDuyuluyor(kayit.ses, kayit.ornekleme, c.ses, c.ornekleme) } catch { return false }
+  }
+  const oneri = async (): Promise<string | undefined> => {
+    for (let i = 0; i < adaylar.length; i++) { const c = await coz(i); if (c && duyulur(c)) return K.calinanOneri(adaylar[i].ad) }
+    return undefined
+  }
+  if (secim.tur === 'eser' && adaylar.length) {
+    let sec = 0
+    if (adaylar.length > 1) for (let i = 0; i < adaylar.length; i++) { const c = await coz(i); if (c && duyulur(c)) { sec = i; break } }
+    const c = await coz(sec)
+    return c ? { ses: c.ses, ornekleme: c.ornekleme, notaZamaninda: true } : {}
+  }
+  if (secim.tur === 'dosya' && secim.dosya) {
+    const c = await sesCozTek(await secim.dosya.arrayBuffer())
+    if (!c) return { ileti: await oneri() }
+    return duyulur(c) ? { ses: c.ses, ornekleme: c.ornekleme } : { ses: c.ses, ornekleme: c.ornekleme, ileti: (await oneri()) ?? K.calinanBulunamadi }
+  }
+  return { ileti: await oneri() }
+}
+
 function eserParti(e: EserKaydi): Array<{ id: string; ad: string }> {
   try {
     const o = JSON.parse(notaOzeti(e.nota)) as { partiler: Array<{ id: string; ad: string; eslik?: boolean }> }
@@ -177,6 +243,17 @@ export async function kontrolEkrani() {
       <select id="kontrol-eser" class="secici">${eserler.map((e) => `<option value="${esc(e.id)}"${e.id === secili.id ? ' selected' : ''}>${esc(e.baslik)}</option>`).join('')}</select>
       <label class="alan" for="kontrol-parti">${K.partiEtiketi}</label>
       <select id="kontrol-parti" class="secici">${partiler.map((p) => `<option value="${esc(p.id)}"${p.id === sParti ? ' selected' : ''}>${esc(p.ad)}</option>`).join('')}</select>
+      <label class="alan" for="kontrol-calinan">${K.calinanEtiketi}</label>
+      <p class="alt" id="kontrol-calinan-aciklama">${K.calinanAciklama}</p>
+      <select id="kontrol-calinan" class="secici" aria-describedby="kontrol-calinan-aciklama">${(() => {
+        const varsayilan: CalinanTur = calinanSecimi?.tur ?? (eserKayitlari(secili).length ? 'eser' : 'yok')
+        const s = (v: CalinanTur, m: string) => `<option value="${v}"${v === varsayilan ? ' selected' : ''}>${m}</option>`
+        return (eserKayitlari(secili).length ? s('eser', K.calinanEser) : '') + s('dosya', K.calinanDosya) + s('yok', K.calinanYok)
+      })()}</select>
+      <p id="kontrol-calinan-dosya-alani"${calinanSecimi?.tur === 'dosya' ? '' : ' hidden'}>
+        <label class="dugme ikincil" for="kontrol-calinan-dosya" id="kontrol-calinan-dosya-sec">${calinanSecimi?.dosya ? esc(calinanSecimi.dosya.name) : K.calinanDosyaSec}</label>
+      </p>
+      <input id="kontrol-calinan-dosya" class="gorunmez" type="file" accept="audio/*,application/ogg" aria-label="${K.calinanDosyaEtiketi}">
     </div>
     <div class="kontrol-dugmeler" id="kontrol-surukle">
       <label class="dugme birincil tam" id="kontrol-dosyadan" for="kontrol-dosya">${K.dosyadanSec}</label>
@@ -201,7 +278,21 @@ export async function kontrolEkrani() {
   const sel = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)
   sel('#kontrol-kitapliga')?.addEventListener('click', () => void kitaplik())
   const eserSelect = sel<HTMLSelectElement>('#kontrol-eser'), partiSelect = sel<HTMLSelectElement>('#kontrol-parti')
-  eserSelect?.addEventListener('change', () => { sonSecim = { eserId: eserSelect.value, parti: '' }; void kontrolEkrani() })
+  eserSelect?.addEventListener('change', () => { sonSecim = { eserId: eserSelect.value, parti: '' }; calinanSecimi = null; void kontrolEkrani() })
+  const calinanSelect = sel<HTMLSelectElement>('#kontrol-calinan')
+  if (calinanSelect && !calinanSecimi) calinanSecimi = { tur: calinanSelect.value as CalinanTur, dosya: null }
+  calinanSelect?.addEventListener('change', () => {
+    calinanSecimi = { tur: calinanSelect.value as CalinanTur, dosya: calinanSecimi?.dosya ?? null }
+    const a = sel('#kontrol-calinan-dosya-alani')
+    if (a) a.hidden = calinanSecimi.tur !== 'dosya'
+  })
+  sel<HTMLInputElement>('#kontrol-calinan-dosya')?.addEventListener('change', (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]
+    if (!f) return
+    calinanSecimi = { tur: 'dosya', dosya: f }
+    const l = sel('#kontrol-calinan-dosya-sec')
+    if (l) l.textContent = f.name
+  })
   partiSelect?.addEventListener('change', () => { if (eserSelect) sonSecim = { eserId: eserSelect.value, parti: partiSelect.value } })
   const hedef = (): { eser: EserKaydi; parti: string } | null => {
     const e = eserler.find((x) => x.id === eserSelect?.value)
@@ -294,10 +385,15 @@ async function analizBaslat(veri: ArrayBuffer, eser: EserKaydi, parti: string, b
   ilerlemeEkrani()
   const ses = cozulmus ?? await sesCozTek(veri)
   if (!ses) { bildir(K.sesAcilamadi); await kontrolEkrani(); return }
-  let json: string
+  let json: string, calinan: Calinan = {}
   try {
-    json = await analizEt({ id: ++sonId, notaJson: eser.nota, eserId: eser.id, parti, kaynak: 'NOTA', ses: ses.ses, ornekleme: ses.ornekleme, baslangicOlcusu: baslangic }, ilerle)
+    calinan = await calinanHazirla(eser, ses)
+    json = await analizEt({
+      id: ++sonId, notaJson: eser.nota, eserId: eser.id, parti, kaynak: 'NOTA', ses: ses.ses, ornekleme: ses.ornekleme, baslangicOlcusu: baslangic,
+      ...(calinan.ses ? { calinan: calinan.ses, calinanOrnekleme: calinan.ornekleme, calinanNotaZamaninda: !!calinan.notaZamaninda } : {}),
+    }, ilerle)
   } catch { bildir(K.analizHata); await kontrolEkrani(); return }
+  if (calinan.ileti) bildir(calinan.ileti)
   const sonuc = sonucOku(json)
   if (sonuc.yer.tur === 'bulunamadi') { yerSorusu(veri, eser, parti, ses); return }
   const partiAdi = eserParti(eser).find((p) => p.id === parti)?.ad ?? parti

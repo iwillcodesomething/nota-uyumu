@@ -4,10 +4,13 @@ import android.app.Application
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.notauyumu.core.kontrol.BolumOlcusu
@@ -21,12 +24,14 @@ import com.notauyumu.core.kontrol.NotaDurumu
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.arkaplan.AgirIsler
 import com.notauyumu.studio.arkaplan.KontrolMotorlari
+import com.notauyumu.studio.arkaplan.KontrolTuru
 import com.notauyumu.studio.data.KontrolDeposu
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.ui.AppViewModel
 import com.notauyumu.studio.ui.KONTROL_HEDEF
 import com.notauyumu.studio.ui.KONTROL_ONCE_SONRA
 import com.notauyumu.studio.ui.KONTROL_ZAMAN
+import com.notauyumu.studio.ui.CalinanSecimi
 import com.notauyumu.studio.ui.KontrolDurumu
 import com.notauyumu.studio.ui.KontrolMetni
 import com.notauyumu.studio.ui.NotaUyumuTheme
@@ -99,6 +104,13 @@ class KontrolTekrarTest {
 
     private fun ses(vm: AppViewModel): File = vm.kontrol.depo.gelenDosya("wav").apply { writeBytes(ByteArray(2048) { (it % 7).toByte() }) }
 
+    /** K-076: yalnız "Kaydı alırken hangi kaydı çaldın?" sorulur; "hiçbir şey" seçilir. */
+    private fun calinanYok(vm: AppViewModel) {
+        bekle("çalınan kayıt sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.CALINAN }
+        vm.kontrol.calinanSecildi(KontrolTuru.CALINAN_YOK)
+        assertEquals(KontrolDurumu.Asama.YOK, vm.kontrol.asama)
+    }
+
     /** Eser ve parti sorularıyla bir kontrol; sonuç ekranına kadar bekler. */
     private fun kontrolEt(vm: AppViewModel, eserId: String, onceki: Int): KontrolDurumu.Acik {
         vm.kontrol.gelenHazir(ses(vm))
@@ -106,6 +118,7 @@ class KontrolTekrarTest {
         vm.kontrol.eserSecildi(vm.entries.first { it.id == eserId })
         bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
         vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        calinanYok(vm)
         bekle("sonuç $onceki") { vm.kontrol.depo.liste().size == onceki + 1 && vm.kontrol.acik?.kayit?.id == vm.kontrol.depo.liste().first().id }
         return vm.kontrol.acik!!
     }
@@ -161,7 +174,8 @@ class KontrolTekrarTest {
         assertEquals(aralik, vm.kontrol.hedef!!.bolum)
         Thread.sleep(5)
         vm.kontrol.gelenHazir(ses(vm))
-        assertEquals("eser ve parti sorulmaz", KontrolDurumu.Asama.YOK, vm.kontrol.asama)
+        assertTrue("eser ve parti sorulmaz", vm.kontrol.asama != KontrolDurumu.Asama.ESER && vm.kontrol.asama != KontrolDurumu.Asama.PARTI)
+        calinanYok(vm)
         bekle("yeni sonuç") { vm.kontrol.depo.liste().size == 2 && vm.kontrol.acik?.kayit?.id == vm.kontrol.depo.liste().first().id }
         val yeni = vm.kontrol.acik!!
         assertNull("hedef iş bitince temizlenir", vm.kontrol.hedef)
@@ -181,7 +195,8 @@ class KontrolTekrarTest {
         vm.kontrol.gelenHazir(ses(vm))
         assertEquals("ilk kez yalnız ses onayı", KontrolDurumu.Asama.ONAY, vm.kontrol.asama)
         vm.kontrol.onayla()
-        assertEquals(KontrolDurumu.Asama.YOK, vm.kontrol.asama)
+        assertTrue("eser ve parti sorulmaz", vm.kontrol.asama != KontrolDurumu.Asama.ESER && vm.kontrol.asama != KontrolDurumu.Asama.PARTI)
+        calinanYok(vm)
         bekle("sonuç") { vm.kontrol.acik != null }
         assertEquals(id, vm.kontrol.acik!!.kayit.eserId)
         // vazgeç
@@ -240,5 +255,23 @@ class KontrolTekrarTest {
         rule.onNodeWithText("ölçü 1–4: doğru oranı hesaplanamadı, %100 değerlendirilemedi", substring = true).assertExists()
         rule.onNodeWithTag(KONTROL_HEDEF).assertIsDisplayed()
         rule.onNodeWithText("Hazır: Eser, Alto partisi").assertIsDisplayed()
+    }
+
+    /** K-076 seçim sayfası: eserin kaydı varsa en üstte; seçenekler doğru yanıtı verir; kayıt yoksa o seçenek yok. */
+    @Test fun calinanSecimiSecenekleri() {
+        var secilen: String? = null; var dosya = 0
+        var kayitVar by androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent { NotaUyumuTheme { CalinanSecimi(kayitVar, onSec = { secilen = it }, onDosya = { dosya++ }) } }
+        rule.onNodeWithText("Kaydı alırken hangi kaydı çaldın?").assertIsDisplayed()
+        rule.onNodeWithTag("kontrol-calinan-eser").performClick()
+        assertEquals(KontrolTuru.CALINAN_ESER, secilen)
+        rule.onNodeWithTag("kontrol-calinan-dosya").performClick()
+        assertEquals(1, dosya)
+        rule.onNodeWithTag("kontrol-calinan-yok").performClick()
+        assertEquals(KontrolTuru.CALINAN_YOK, secilen)
+        kayitVar = false
+        rule.waitForIdle()
+        rule.onNodeWithTag("kontrol-calinan-eser").assertDoesNotExist()
+        rule.onNodeWithTag("kontrol-calinan-dosya").assertIsDisplayed()
     }
 }
