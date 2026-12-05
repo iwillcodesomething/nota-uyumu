@@ -4,7 +4,7 @@
 # Kod yazma, okuma, belge işleri bu kilidi kullanmaz. İç içe çağrıda (AGIR_IS_SLOT dolu) yeni slot almaz.
 # Kullanım: scripts/agir_is.sh <komut> [argümanlar...]     Durum: scripts/agir_is.sh --durum
 set -u
-d="${AGIR_IS_DIZIN:-/home/user/.agir-is}"; n="${AGIR_IS_SINIR:-2}"
+d="${AGIR_IS_DIZIN:-/tmp/agir-is}"; n="${AGIR_IS_SINIR:-2}"
 mkdir -p "$d"
 if [ "${1:-}" = "--durum" ]; then
   for i in $(seq 0 $((n - 1))); do
