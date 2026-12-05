@@ -98,3 +98,32 @@ Her yöntem için tablo: A1 Kızılcık Bas haksız / değ. yok, öbür kayıtla
 haksız / değ. yok; eğitim yarısı (seçim), doğrulama yarısı (yalnız seçilen). Referans: #54 (K-069 öncesi, kör oktav
 yok) hızlı genel %4,9, Kızılcık Bas %10,4; taban bu koddan yeniden ölçülür (K-069 ürünü ve #65 hakemi), önce/sonra
 farkı aynı tabana göre.
+
+## 7. Sonuç (05.12.2026; `BasUcYontemTest`, temiz kayıt, 02a8dfd) — ÜÇ YÖNTEM DE TUTMADI (Y-51, Y-52, Y-53)
+
+Taban `a1` ölçümü dört kayıtta #65 önbelleğiyle bit bit aynı; taban iki yarı toplamı #65 ve #54 ile tutarlı (A1
+Kızılcık Bas 26/356 = %7,30; `x5` hızlı Bas 19/182 = %10,4, hızlı genel 26/532 = %4,9).
+
+Eğitim yarısı (seçim). A1 = `a1` zinciri haksız % (kırmızı/n) / değ. yok %; X5 = `x5` zinciri hızlı notada haksız
+(kırmızı/değerlendirilen) / değ. yok %:
+
+| Yapılandırma | A1 Kızılcık Bas | A1 Soprano | A1 Alto | A1 Bisiklet | X5 hızlı Bas | X5 hızlı genel | Şart |
+|---|---|---|---|---|---|---|---|
+| taban | 8,38 (15/179) / 1,10 | 2,82 / 0,56 | 0,00 / 1,61 | 0,00 / 0,00 | 9,09 (8/88) / 19,27 | 4,85 (13/268) | — |
+| bt25 (yöntem 1) | 7,82 (14/179) / 1,10 | aynı | aynı | aynı | aynı | aynı | (i)–(iv) ✓ |
+| bt50 (yöntem 1) | 7,82 (14/179) / 1,10 | aynı | aynı | aynı | aynı | aynı | (i)–(iv) ✓ → seçildi |
+| bu90 (yöntem 2) | 6,15 (11/179) / 1,10 | aynı | aynı | aynı | 10,23 (9/88) / 19,27 | 5,22 (14/268) | (iv) ✗ |
+| bu140 (yöntem 2) | 6,15 (11/179) / 1,10 | aynı | aynı | aynı | 10,23 (9/88) / 19,27 | 5,22 (14/268) | (iv) ✗ |
+| bsbesli (yöntem 3) | 8,38 / 1,10 (taşınan 0) | aynı | aynı | aynı | aynı (taşınan 0) | aynı | (i) ✗ |
+| bshepsi (yöntem 3) | 8,89 (16/180) / 0,55 (taşınan 12) | aynı | aynı | aynı | aynı (taşınan 4) | aynı | (i) ✗ |
+
+Doğrulama yarısı (bir kez, yalnız bt50): Kızılcık Bas A1 6,21 (11/177) → 6,21; öbür kayıtlar ve `x5` (hızlı Bas 11,70
+(11/94) / değ. yok 20,34; genel 13/264) değişmedi → şart (i) ✗ → yöntem 1 TUTMADI.
+
+- Yöntem 1: yalnız YIN zincirinde, eğitim yarısında tek nota (oktav/alt harmonik sınıfı); SwiftF0 zincirinde etkisiz.
+- Yöntem 2: YIN zincirinde Kızılcık Bas eğitim %8,38 → %6,15 (−4 nota; değ. yok aynı), ama SwiftF0 zincirinde (uzun
+  pencere = kare ortancası) hızlı Bas +1 kırmızı → ön-kayıtlı (iv) bozuldu; kural gereği doğrulama yarısı koşulmadı.
+- Yöntem 3: Basic Pitch ±19 adayı hiçbir notada eşiği geçmedi; ±1 adayı 12 notada kareleri taşıdı, Kızılcık Bas +1
+  kırmızı (Basic Pitch'in komşu yarım sesi ton kaymasında da güçlü; A1 teşhisindeki "tiz söyleyiş" sınıfı).
+- Hiçbiri A1 hedefine (≤ %5) yaklaşamadı (§1 beklentisi): kırmızıların çoğu ölçüm hatası değil.
+- Resmî kuyruk ölçümü (§5) gerekmedi; bayraklar kapalı, ürün değişmedi.
