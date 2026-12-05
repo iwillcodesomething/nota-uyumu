@@ -547,6 +547,28 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - Ön-kayıt `docs/olcumler/v5-bolum-ritim-onkayit.md`: dev'de TUTMADI (gerçek kayıtta haksız blok %8,6, büyük boy yakalama
   %1,8). Uyarı motor varsayılanında kapalı (Y-54); açmak ya da ölçütü yeniden ele almak Ekrem kararı.
 
+## K-075 — Kontrol ritmi: Y-54'ten farklı iki yöntem, iki ajanda (Ekrem, 05.12.2026)
+
+- Kontrol'de şu an ritim geri bildirimi yok (K-072, Y-54). Kural gereği Y-54'ten FARKLI iki yöntem, her biri ayrı
+  varsayılan-kapalı ayar: (a) GİRİŞ — yalnız sus / nefes sonrası girişlerde erken / geç (önce gerçek kayıtlarda girişlerin
+  doğal sapması ayrı ölçülür; yerel tempo referansı girişten önceki cümleden; eşik bu dağılımdan); (b) EĞİLİM — bölüm boyunca
+  tempo eğilimi (acele / sürükleme), yazılı ↔ gerçekleşen zaman regresyon eğimi, güven aralığı doğal sapma ve κ'dan;
+  fermata / rit. / tempo işaretli ölçüler hariç.
+- İki ajanlı düzen: (a) dal `v5-ritim-iki`, ön-kayıt `docs/olcumler/v5-ritim-iki-onkayit.md`; (b) dal `v5-ritim-egilim`,
+  `docs/olcumler/v5-ritim-egilim-onkayit.md`. Aynı külliyat ve aynı ölçüt: temiz kayıtta (r2 dev + gerçek 5 kayıt) haksız ritim
+  uyarısı ≤ %2; seçim yalnız dev; değ. yok her satırda. YASAKLI numaraları: (a) Y-55 / Y-56'dan.
+- Tutan yöntem ayarıyla açılır ve Android / web'de mevcut turuncu Türkçe ritim satırında gösterilir (R-3); tutmayan kapalı
+  kalır ve YASAKLI'ya yazılır. Sözleşme `KontrolSonucu.kt` değişmez.
+- **Sonuç (05.12 akşam): iki yöntem de TUTMADI → Kontrol ritim uyarısı gerekçeli ENGEL.** (a) giriş (Y-55): girişler gerçek
+  kayıtta iç notalardan keskin değil (σ_MAD 68 / 62 ms, |d| p95 215 / 222 ms); r2 temizde haksız %16,7 (1/6), yakalama
+  250 ms 0/46, 150 ms 0/54. (b) eğilim (Y-57): haksız tutuyor (r2 %0, gerçek %1,4) ama parçaların %65–92'si sınanamıyor,
+  acele/sürükleme yakalama %20,8 (hedef ≥ %80). Birleşim ölçülmedi (kural: yalnız ikisi de tutarsa). Ortak kök neden: doğal
+  tempo oynaması (κ %1,6, ~5 sn ufuk) ve seyrek notalı külliyatta kısa ufuk yok; dış zaman referansı yok.
+  **Koriste görünen etki:** Kontrol ritim uyarısı vermez; nota rengi yalnız perdeden (K-072). Üç yöntem de varsayılan kapalı
+  kodda kalır (`bolumRitim`, `girisRitim`, `ritimEgilim`). **Yeniden açma yolu:** K-076 referans üstüne kayıtta çalınan
+  referans hizalanınca dış zaman referansı (hoca kaydının tempo eğrisi) elde olur; ritim o referansa göre (kayıt ↔ referans
+  zaman farkı) yeniden ön-kayıtla denenir. Ayrıca yoğun notalı gerçek külliyat ya da ≥ 4 ölçü kalıcı eğilim hatası.
+
 ## K-076 — Kontrol'ün ana kullanım durumu: referans üstüne kayıt (Ekrem, 05.12.2026; en yüksek öncelik)
 
 - Önceki "eşlikli kayıt" talimatının yerine geçer. Gerçek kullanım (S25+): korist, hocanın referans kaydı hoparlörden

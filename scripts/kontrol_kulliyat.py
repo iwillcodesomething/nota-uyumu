@@ -30,7 +30,7 @@ Kullanım:
   python3 scripts/kontrol_kulliyat.py --kume duman                 # 5 örneklik duman (testdata-ozel/kontrol/duman)
   python3 scripts/kontrol_kulliyat.py --kume hepsi --dev 150 --test 100 --is 4   # tam külliyat (ağır; ölçüm kuyruğundan)
 """
-import argparse, hashlib, json, math, os, random, sys, time
+import argparse, copy, hashlib, json, math, os, random, sys, time
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -62,7 +62,7 @@ SURUM = 1
 SR = ks.SR
 TAM_SINIR_SN = 150.0
 KISMI_MIN, KISMI_MAX = 15.0, 60.0
-KOSULLAR = ["temiz", "hatali", "gurultu", "eslik", "ton_sabit", "ton_yavas", "ilgisiz", "ritim"]
+KOSULLAR = ["temiz", "hatali", "gurultu", "eslik", "ton_sabit", "ton_yavas", "ilgisiz", "ritim", "giris"]
 # Örnek tarifleri (döngüsel): (koşul, kapsam, hatalı). Tam ölçekte her koşul/kapsam/hata birleşimi dengeli dağılır.
 TARIFLER = [
     ("hatali", "kismi", True), ("temiz", "kismi", False), ("ilgisiz", "kismi", False), ("gurultu", "kismi", False),
@@ -312,6 +312,66 @@ def _bolum_hata_ekle(eser, lid, nl, rnd, kaydir, t0, t1):
     return out
 
 
+# K-075 (a) GİRİŞ (ön-kayıt docs/olcumler/v5-ritim-iki-onkayit.md §3). Sentetik eserlerde yazılı sus yok: `giris`
+# koşulunda hedef partide (en çok notalı) bir notadan önceki nota silinir (yazılı sus): giriş ölçü başındaysa sus ≥ 0,5
+# dörtlük, değilse ≥ 1 dörtlük; silinen nota fermatasız, bağsız; iki sus arası ≥ 4 nota, en çok 10. Eser kopyası `<kimlik>~sus` (aynı tempo eğrisi tohumu). Hatalı örnekte 1–2 giriş
+# ±Δ kayar (KALICI: şarkıcı yeni konumdan sürer); erken girişte araya giren sus kısalır.
+GIRIS_TURLERI = [("ERKEN_GIRIS", 250.0), ("GEC_GIRIS", 250.0), ("ERKEN_GIRIS", 150.0), ("GEC_GIRIS", 150.0)]
+GIRIS_TOHUM = 0x6125
+SUS_ARALIK, SUS_EN_COK = 4, 10
+
+
+def sus_ekle(p):
+    """Parça kopyası: en çok notalı (eşlik olmayan) partide giriş olacak notalardan öncekileri siler. Dönüş (kopya, parti id)."""
+    p2 = copy.deepcopy(p)
+    p2.kimlik = p.kimlik + "~sus"
+    hat = max([l for l in p2.partiler if not l.eslik and l.parti != kn.ESLIK], key=lambda l: len(l.notalar))
+    ns = sorted(hat.notalar, key=lambda n: (n.bas, -n.midi))
+    baslar = {round(q, 6) for q in p2.olcu_baslari()}
+    ferm = {round(x, 6) for x in p2.fermatalar}
+    sil, son = [], -SUS_ARALIK
+    for k in range(5, len(ns) - 2):
+        a, o, n = ns[k - 2], ns[k - 1], ns[k]
+        if k - son < SUS_ARALIK or len(sil) >= SUS_EN_COK:
+            continue
+        if (round(n.bas, 6) not in baslar and o.sure < 1.0) or o.sure < 0.5 or o.legato or round(o.bas, 6) in ferm or round(n.bas, 6) in ferm:
+            continue
+        if abs(a.bas + a.sure - o.bas) > 1e-6 or abs(o.bas + o.sure - n.bas) > 1e-6 or a.bas >= o.bas:
+            continue
+        sil.append(o)
+        a.legato = False
+        son = k
+    kimlikler = {id(x) for x in sil}
+    hat.notalar = [x for x in hat.notalar if id(x) not in kimlikler]
+    return p2, hat.id
+
+
+def _giris_hata_ekle(eser, lid, nl, rnd, kaydir, t0, t1):
+    """Pencerede yazılı sustan sonraki 1 (uzun kayıtta 2) girişi ±Δ kaydırır (KALICI). Dönüş hata kayıtları."""
+    ns = eser.notalar[lid]
+    girisler = [j for j in range(9, len(nl) - 3) if ns[j][1] - (ns[j - 1][1] + ns[j - 1][2]) > 1e-3
+                and nl[j - 8]["bas"] >= t0 + 0.3 and nl[j + 2]["son"] <= t1 - 1.0]
+    sayi = 1 if (t1 - t0) < 40.0 or len(girisler) < 3 else 2
+    rnd.shuffle(girisler)
+    out, kullanilan = [], []
+    for m in range(sayi):
+        tur, deger = GIRIS_TURLERI[(kaydir + m) % len(GIRIS_TURLERI)]
+        d = (-1 if tur == "ERKEN_GIRIS" else 1) * deger / 1000.0
+        for j in girisler:
+            if any(abs(j - u) < 9 for u in kullanilan):
+                continue
+            if d < 0 and nl[j]["bas"] + d < nl[j - 1]["bas"] + 0.2:
+                continue
+            for c in nl[j:]:
+                c["bas"] += d
+                c["son"] += d
+            nl[j - 1]["son"] = min(nl[j - 1]["son"], nl[j]["bas"] - 0.02)
+            kullanilan.append(j)
+            out.append({"tur": tur, "deger": deger, "yon": -1 if d < 0 else 1, "j": list(range(j, min(len(nl), j + 3)))})
+            break
+    return out
+
+
 def _pencere(eser, nl, rnd, kapsam):
     """Kayıt penceresi [t0, t1] (eser zamanı). Kısmi: 15–60 sn eserin rastgele yerinden (nota başına yakın bir noktadan)."""
     toplam = eser.sure - 1.0
@@ -372,6 +432,8 @@ def ornek_uret(eser, eser2, ornek_id, kume, tarif, tohum, hata_kaydir):
     hedef = rnd.choice(pr)
     if kosul == "ritim":   # bölüm ritim örneği: en çok notalı parti (seyrek partide 6 notalık bölüm sığmaz)
         hedef = max(pr, key=lambda l: len(ses_eser.notalar[l["id"]]))
+    elif kosul == "giris":  # giriş örneği: sus eklenen parti
+        hedef = next(l for l in pr if l["id"] == ses_eser.sus_parti)
     sar = ks.Sarkici.rastgele(rnd, ks.tini_ad(hedef["ad"]))
     sar.kayma_cent_dk = 0.0
     ortam = ks.Ortam.rastgele(rnd)
@@ -381,6 +443,9 @@ def ornek_uret(eser, eser2, ornek_id, kume, tarif, tohum, hata_kaydir):
     bolum_h = []
     if kosul == "ritim":
         bolum_h = _bolum_hata_ekle(ses_eser, hedef["id"], nl, random.Random(tohum ^ BOLUM_TOHUM), hata_kaydir, t0, t1)
+    elif kosul == "giris":
+        if hatali:
+            bolum_h = _giris_hata_ekle(ses_eser, hedef["id"], nl, random.Random(tohum ^ GIRIS_TOHUM), hata_kaydir, t0, t1)
     elif hatali:
         _hata_ekle(nl, rnd, hata_kaydir, t0, t1)
     L = t1 - t0
@@ -536,10 +601,26 @@ def _yukle(taban, kaynak):
     return _ONBELLEK[kimlik]
 
 
+def _yukle_sus(taban, kaynak):
+    kimlik, tur, kay = kaynak
+    k2 = kimlik + "~sus"
+    if k2 not in _ONBELLEK:
+        p = eser_yukle(kimlik, tur, kay, taban)
+        if p is None:
+            _ONBELLEK[k2] = None
+        else:
+            p2, lid = sus_ekle(p)
+            _ONBELLEK[k2] = Eser(p2, _tohum(taban, kimlik))
+            _ONBELLEK[k2].sus_parti = lid
+        if len(_ONBELLEK) > 24:
+            _ONBELLEK.pop(next(iter(_ONBELLEK)))
+    return _ONBELLEK[k2]
+
+
 def _is(is_):
     (ornek_id, kume, kaynak, ilgisiz_adaylar, tarif, tohum, hata_kaydir, taban, cikti) = is_
     t0 = time.time()
-    eser = _yukle(taban, kaynak)
+    eser = _yukle_sus(taban, kaynak) if tarif[0] == "giris" else _yukle(taban, kaynak)
     if eser is None:
         return None
     eser2 = None
@@ -581,6 +662,13 @@ def is_listesi(g, kaynaklar):
             aday = [k for k in havuz_d if k[0] != kay[0]] + [k for k in kaynaklar if k[0] != kay[0]][:40]
             isler.append((f"kd-{i:03d}", "duman", kay, aday, tarif, g.tohum + 90_000 + i, i * 3, g.tohum, g.cikti))
         return isler
+    if g.giris:
+        # K-075 (a): yalnız dev eserlerinden giriş örnekleri (kg-NNNN); i mod 3 = 0 temiz (sus var, hata yok), diğerleri hatalı
+        eserler = per["dev"]
+        for i in range(g.giris):
+            kay = eserler[(i * 13 + 3) % len(eserler)]
+            isler.append((f"kg-{i:04d}", "dev", kay, [], ("giris", "tam", i % 3 != 0), g.tohum + 70_000 + i, i, g.tohum, g.cikti))
+        return isler
     if g.ritim:
         # K-072: yalnız dev eserlerinden bölüm ritim örnekleri (kr-NNNN); test yarısına dokunulmaz
         eserler = per["dev"]
@@ -613,6 +701,7 @@ def main():
     a.add_argument("--tohum", type=int, default=6060)
     a.add_argument("--is", dest="is_sayisi", type=int, default=2)
     a.add_argument("--ritim", type=int, default=0, help="K-072: yalnız N bölüm ritim örneği (dev; kr-NNNN), başka örnek üretilmez")
+    a.add_argument("--giris", type=int, default=0, help="K-075 (a): yalnız N giriş örneği (dev; kg-NNNN; yazılı suslu eser kopyası)")
     g = a.parse_args()
     kaynaklar = havuz(g.bach_dizin, g.tohum, g.pro)
     isler = is_listesi(g, kaynaklar)
@@ -629,7 +718,7 @@ def main():
         sayi = {}
         for s in ss:
             sayi[s["kosul"]] = sayi.get(s["kosul"], 0) + 1
-        _yaz_json(os.path.join(g.cikti, kume, "manifest-ritim.json" if g.ritim else "manifest.json"), {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "ornekler": ss,
+        _yaz_json(os.path.join(g.cikti, kume, "manifest-giris.json" if g.giris else ("manifest-ritim.json" if g.ritim else "manifest.json")), {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "ornekler": ss,
                   "kosul_sayilari": sayi, "zaman_modeli": ZAMAN_MODELI, "eser_sayisi": len({s["eser"] for s in ss})})
         print(f"kontrol {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}, " + ", ".join(f"{k} {v}" for k, v in sorted(sayi.items())))
     print(f"süre {time.time() - t0:.1f} sn")

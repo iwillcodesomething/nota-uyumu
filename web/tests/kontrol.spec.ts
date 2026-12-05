@@ -88,8 +88,8 @@ test.describe('Kontrol hesapları (Node)', () => {
     expect(ritimTuru(s, giris)).toBe('GEC_GIRIS')   // öncesinde 0,45 sn sessizlik
     expect(ritimTuru(s, acele)).toBe('ACELE')       // bitişik nota
     expect(hataMetni(giris, 1, 'GEC_GIRIS')).toBe('Ölçü 4–5: bu girişe geç başladın (bölümde ortalama 0,3 sn geride)')
-    expect(hataMetni(acele, 1, 'ACELE')).toBe('Ölçü 4–5: acele ettin, tempo hızlandı (bölümde ortalama 0,4 sn önde)')
-    expect(hataMetni({ ...giris, olcuSon: 4 }, 1)).toBe('Ölçü 4: sürükledin, tempo yavaşladı (bölümde ortalama 0,3 sn geride)')
+    expect(hataMetni(acele, 1, 'ACELE')).toBe('Ölçü 4–5: acele ediyorsun, tempo hızlanıyor (bölümde ortalama 0,4 sn önde)')
+    expect(hataMetni({ ...giris, olcuSon: 4 }, 1)).toBe('Ölçü 4: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama 0,3 sn geride)')
     expect(satirlar(s).map((r) => r.uyari)).toEqual([true, true])
   })
 })

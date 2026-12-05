@@ -71,11 +71,31 @@ class KontrolKulliyatTest {
         System.getenv("KONTROL_BITIS_CAPA")?.let { a = a.copy(bitisCapasi = it == "1") }
         // K-072 (ön-kayıt docs/olcumler/v5-bolum-ritim-onkayit.md): KONTROL_NOTA_RITIM=1 eski tek nota ERKEN/GEC (bölüm uyarısı kapalı)
         if (System.getenv("KONTROL_NOTA_RITIM") == "1") a = a.copy(notaRitim = true, bolumRitim = null)
+        // K-075 (a) (ön-kayıt docs/olcumler/v5-ritim-iki-onkayit.md): KONTROL_GIRIS_Z=c giriş uyarısını açar
+        System.getenv("KONTROL_GIRIS_Z")?.toDoubleOrNull()?.let { z -> a = a.copy(girisRitim = GirisRitim.Ayar(z = z)) }
         System.getenv("KONTROL_BOLUM_Z")?.toDoubleOrNull()?.let { z -> a = a.copy(bolumRitim = (a.bolumRitim ?: BolumRitim.Ayar()).copy(z = z)) }
+        // K-075 (b) (ön-kayıt docs/olcumler/v5-ritim-egilim-onkayit.md): KONTROL_EGILIM_Z=c eğilim uyarısını açar
+        System.getenv("KONTROL_EGILIM_Z")?.toDoubleOrNull()?.let { z -> a = a.copy(ritimEgilim = (a.ritimEgilim ?: RitimEgilim.Ayar()).copy(z = z)) }
         return a
     }
 
-    private class Sonuc(val dogruluk: Map<String, Any?>, val yer: YerSonucu, val sn: Double, val cikanNota: Int, val kontrol: KontrolSonucu)
+    private class Sonuc(val dogruluk: Map<String, Any?>, val yer: YerSonucu, val sn: Double, val cikanNota: Int, val kontrol: KontrolSonucu,
+        val tani: Map<String, Double> = emptyMap())
+
+    /**
+     * K-075 (b): sentetik eserlerin rit./fermata işaretli YAZILI ölçüleri (nota.json bu işaretleri taşımaz; üreteçten,
+     * scripts/kontrol_ritim_egilim.py isaret). KONTROL_EGILIM_ISARET = {eser: [ölçü, …]} JSON yolu. Yalnız eğilim açıkken.
+     */
+    private val egilimIsaret: Map<String, Set<Int>> = System.getenv("KONTROL_EGILIM_ISARET")?.let { yol ->
+        @Suppress("UNCHECKED_CAST")
+        (Json.parse(File(yol).readText()) as Map<String, Any?>).mapValues { (_, v) -> (v as List<Any?>).map { (it as Number).toInt() }.toSet() }
+    } ?: emptyMap()
+
+    private fun motorFor(eserId: String): SembolikKontrolMotoru {
+        val ea = gercek.ayar.ritimEgilim ?: return gercek
+        val m = egilimIsaret[eserId] ?: return gercek
+        return SembolikKontrolMotoru(gercek.ayar.copy(ritimEgilim = ea.copy(isaretliOlculer = m)))
+    }
 
     @Suppress("UNCHECKED_CAST")
     private fun Map<String, Any?>.m(k: String) = this[k] as Map<String, Any?>?
@@ -131,11 +151,11 @@ class KontrolKulliyatTest {
             val ilerleme: (String, Double) -> Unit = { _, _ -> }
             val girdi = KontrolGirdisi(ses, (d["sr"] as Number).toInt(), eser(d["eser"] as String), d["eser"] as String, d["parti"] as String)
             val tani = HashMap<String, Double>()
-            val s = if (motor === gercek) gercek.degerlendir(girdi, CikarimOnbellek.al(File(dir, "kayit.wav"), kume, dir.name) { Cikarim.sesten(ses, girdi.ornekleme) }
+            val s = if (motor === gercek) motorFor(d["eser"] as String).degerlendir(girdi, CikarimOnbellek.al(File(dir, "kayit.wav"), kume, dir.name) { Cikarim.sesten(ses, girdi.ornekleme) }
                 .let { c -> Cikarim(c.kareSn, c.kareMidi, c.notalar, EslikAlgisi.puan(ses, girdi.ornekleme, c.kareSn, c.kareMidi)) }, ilerleme, tani)
             else motor.kontrolEt(girdi, ilerleme)
             System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.json").writeText(s.json()); File(it, "${dir.name}.tani.json").writeText(Json.write(tani)) }
-            Sonuc(d, s.yer, (System.nanoTime() - t0) / 1e9, s.notalar.size, s)
+            Sonuc(d, s.yer, (System.nanoTime() - t0) / 1e9, s.notalar.size, s, tani)
         }) { dir, s -> sonuclar += dir to s }
 
         // ---------- yer bulma
@@ -190,11 +210,17 @@ class KontrolKulliyatTest {
             "sahte_fazla" to nd.sahteFazlaJson(),
             "eslik_isareti" to eslikIsaret,
             "bolum_ritim" to nd.bolumJson(),
+            // K-075 (b): eğilim parçaları (kural 3: sınanamayan parça payı); koşula göre
+            "ritim_egilim" to sonuclar.groupBy { it.second.dogruluk["kosul"] as String }.toSortedMap().mapValues { (_, l) ->
+                val parca = l.sumOf { it.second.tani["egilim_parca"] ?: 0.0 }; val sin = l.sumOf { it.second.tani["egilim_sinanan"] ?: 0.0 }
+                mapOf("parca" to parca, "sinanan" to sin, "uyari" to l.sumOf { it.second.tani["egilim_uyari"] ?: 0.0 },
+                    "sinanamayan_orani" to if (parca > 0) 1 - sin / parca else null)
+            },
             "esik_taramasi" to nd.taramaJson(),
             "analiz_sn_ortalama" to if (sonuclar.isEmpty()) null else sonuclar.map { it.second.sn }.average(),
             "ayrinti" to ayrinti,
         )
-        val d = File(kok, "sonuc/$kume").apply { mkdirs() }
+        val d = (System.getenv("KONTROL_SONUC")?.let(::File) ?: File(kok, "sonuc/$kume")).apply { mkdirs() }
         File(d, "kontrol.json").writeText(Json.write(sonucJson))
         println("KONTROL_KULLIYAT $kume: n=${sonuclar.size} yer(genel)=${genel.json(false)} ilgisiz=${ilgisiz.json(true)}")
         nd.yazdir()
