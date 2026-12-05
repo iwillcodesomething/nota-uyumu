@@ -114,6 +114,11 @@ class SembolikKontrolMotoru(
          * yakalama %1,8 / c = 3,0 ile %15,8): varsayılan KAPALI; açmak Ekrem kararı.
          */
         val bolumRitim: BolumRitim.Ayar? = null,
+        /**
+         * K-075 (a) giriş uyarısı ([GirisRitim]): yalnız sus / nefes sonrası girişte erken / geç; null kapalı. Uyarı ERKEN/GEC
+         * türünde ≤ 3 notalık [KontrolHatasi] (giriş grubu). Ön-kayıt docs/olcumler/v5-ritim-iki-onkayit.md.
+         */
+        val girisRitim: GirisRitim.Ayar? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -389,6 +394,35 @@ class SembolikKontrolMotoru(
                 val jb = noktalar[u.bas].j; val je = noktalar[u.son].j
                 hatalar += KontrolHatasi(if (u.yon < 0) HataTuru.ERKEN else HataTuru.GEC, W[jb].olcu, W[je].olcu, (jb..je).map { W[it].indeks }, u.yon,
                     null, u.ms, notalar[jb].kayitBasSn ?: 0.0, notalar[je].kayitSonSn ?: notalar[je].kayitBasSn ?: 0.0)
+            }
+        }
+        // K-075 (a): sus / nefes sonrası giriş uyarısı
+        ayar.girisRitim?.let { ga ->
+            val idx = W.indices.filter { k -> baslar[k] != null && notalar[k].durum != NotaDurumu.DEGERLENDIRILEMEDI && !olcumler[k].eksik }
+            val olculer = girdi.eser.measures
+            fun spq(k: Int): Double = olculer.getOrNull(W[k].yaziliOlcu - 1)?.let { m -> if (m.quarters > 0) (m.endSec - m.startSec) / m.quarters else Double.NaN } ?: Double.NaN
+            val onceSon = DoubleArray(W.size); var en = Double.NEGATIVE_INFINITY
+            for (k in W.indices) { onceSon[k] = en; en = max(en, W[k].basSn + W[k].sureSn) }
+            val noktalar = idx.mapIndexed { n, k ->
+                val q = spq(k)
+                val yaziliSus = k > 0 && !q.isNaN() && W[k].basSn - onceSon[k] >= ga.susEnAzDortluk * q - 1e-6
+                val onceki = if (n > 0 && idx[n - 1] == k - 1) k - 1 else null
+                val nefes = onceki != null && olcumler[onceki].son != null && baslar[k]!! - olcumler[onceki].son!! >= ga.nefesSn
+                val serbest = k > 0 && olcumler[k - 1].bas != null && olcumler[k - 1].son != null &&
+                    (olcumler[k - 1].son!! - olcumler[k - 1].bas!!) - W[k - 1].sureSn * bukme.tempo >= ga.serbestSn
+                val sinir = n > 0 && !q.isNaN() && !spq(idx[n - 1]).isNaN() && abs(q / spq(idx[n - 1]) - 1) > 0.02
+                GirisRitim.Nokta(W[k].basSn, baslar[k]!!, k, yaziliSus || nefes, serbest, sinir)
+            }
+            val olcumlerG = GirisRitim.olc(noktalar, sigmaMs / kotlin.math.sqrt(1.5), bukme.tempo, ga)
+            tani?.put("giris_degerlendirilen", olcumlerG.size.toDouble())
+            for (o in olcumlerG) {
+                val jb = noktalar[o.bas].j; val je = noktalar[o.son].j
+                // tanı (ölçüm): her değerlendirilen giriş, eşik ızgarası çevrimdışı taranır (yazılı nota sırası : kayıt sn)
+                tani?.put("giris_z:${W[jb].indeks}:${notalar[jb].kayitBasSn}", o.z)
+                tani?.put("giris_ms:${W[jb].indeks}:${notalar[jb].kayitBasSn}", o.ms)
+                if (!o.uyari) continue
+                hatalar += KontrolHatasi(if (o.yon < 0) HataTuru.ERKEN else HataTuru.GEC, W[jb].olcu, W[je].olcu, (jb..je).map { W[it].indeks }, o.yon,
+                    null, o.ms, notalar[jb].kayitBasSn ?: 0.0, notalar[je].kayitSonSn ?: notalar[je].kayitBasSn ?: 0.0)
             }
         }
         val bolgeBas = notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: 0.0

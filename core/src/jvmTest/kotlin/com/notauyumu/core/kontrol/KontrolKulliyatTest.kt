@@ -71,6 +71,8 @@ class KontrolKulliyatTest {
         System.getenv("KONTROL_BITIS_CAPA")?.let { a = a.copy(bitisCapasi = it == "1") }
         // K-072 (ön-kayıt docs/olcumler/v5-bolum-ritim-onkayit.md): KONTROL_NOTA_RITIM=1 eski tek nota ERKEN/GEC (bölüm uyarısı kapalı)
         if (System.getenv("KONTROL_NOTA_RITIM") == "1") a = a.copy(notaRitim = true, bolumRitim = null)
+        // K-075 (a) (ön-kayıt docs/olcumler/v5-ritim-iki-onkayit.md): KONTROL_GIRIS_Z=c giriş uyarısını açar
+        System.getenv("KONTROL_GIRIS_Z")?.toDoubleOrNull()?.let { z -> a = a.copy(girisRitim = GirisRitim.Ayar(z = z)) }
         System.getenv("KONTROL_BOLUM_Z")?.toDoubleOrNull()?.let { z -> a = a.copy(bolumRitim = (a.bolumRitim ?: BolumRitim.Ayar()).copy(z = z)) }
         return a
     }

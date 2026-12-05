@@ -546,3 +546,16 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   notalı `KontrolHatasi`, gösterilen tür `BolumRitim.tur` ile mevcut alanlardan; Android ve web'de turuncu Türkçe satır (R-3).
 - Ön-kayıt `docs/olcumler/v5-bolum-ritim-onkayit.md`: dev'de TUTMADI (gerçek kayıtta haksız blok %8,6, büyük boy yakalama
   %1,8). Uyarı motor varsayılanında kapalı (Y-54); açmak ya da ölçütü yeniden ele almak Ekrem kararı.
+
+## K-075 — Kontrol ritmi: Y-54'ten farklı iki yöntem, iki ajanda (Ekrem, 05.12.2026)
+
+- Kontrol'de şu an ritim geri bildirimi yok (K-072, Y-54). Kural gereği Y-54'ten FARKLI iki yöntem, her biri ayrı
+  varsayılan-kapalı ayar: (a) GİRİŞ — yalnız sus / nefes sonrası girişlerde erken / geç (önce gerçek kayıtlarda girişlerin
+  doğal sapması ayrı ölçülür; yerel tempo referansı girişten önceki cümleden; eşik bu dağılımdan); (b) EĞİLİM — bölüm boyunca
+  tempo eğilimi (acele / sürükleme), yazılı ↔ gerçekleşen zaman regresyon eğimi, güven aralığı doğal sapma ve κ'dan;
+  fermata / rit. / tempo işaretli ölçüler hariç.
+- İki ajanlı düzen: (a) dal `v5-ritim-iki`, ön-kayıt `docs/olcumler/v5-ritim-iki-onkayit.md`; (b) dal `v5-ritim-egilim`,
+  `docs/olcumler/v5-ritim-egilim-onkayit.md`. Aynı külliyat ve aynı ölçüt: temiz kayıtta (r2 dev + gerçek 5 kayıt) haksız ritim
+  uyarısı ≤ %2; seçim yalnız dev; değ. yok her satırda. YASAKLI numaraları: (a) Y-55 / Y-56'dan.
+- Tutan yöntem ayarıyla açılır ve Android / web'de mevcut turuncu Türkçe ritim satırında gösterilir (R-3); tutmayan kapalı
+  kalır ve YASAKLI'ya yazılır. Sözleşme `KontrolSonucu.kt` değişmez.
