@@ -229,6 +229,8 @@ object ReferansHizalama {
             val gecerli1 = min(L, (R - h.a) / hiz)
             val alt = max(gecerli0, if (k > 0) bir[k - 1].t1 else 0.0)
             val ust = min(gecerli1, if (k + 1 < bir.size) bir[k + 1].t0 else L)
+            // Komşu ham parçalar üst üste binerse ya da geçerli bölge boşsa bu parçaya yer kalmaz (dev #81'de çöküyordu)
+            if (ust - alt < ayar.enAzParcaSn) continue
             val duzey = sinir.duzey(map, h.noktalar.map { it.t })
             val yarim = ayar.incePencereSn / 2
             val bas = if (duzey == null) max(alt, h.t0 - yarim) else sinir.kenar(map, h.t0.coerceIn(alt, ust), alt, ust, -1, duzey)
