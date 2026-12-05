@@ -118,9 +118,32 @@ def _parca(is_):
             "form": bool(p.form), "ses": bool(ses), "gravur": bool(gravur), "sure_sn": round(time.time() - t0, 2)}
 
 
-def uret(cikti, bach_dizin, bach_sayi, pro_sayi, ses_sayi, gravur_sayi, taban=2026, is_sayisi=2, sure_siniri=75.0, bach_kaynak=None):
+def dilim_ayristir(metin):
+    """"i/n" → (i, n); None → None. 0 ≤ i < n."""
+    if not metin:
+        return None
+    i, n = (int(x) for x in metin.split("/"))
+    if not (n >= 1 and 0 <= i < n):
+        raise ValueError(f"--dilim i/n (0 ≤ i < n): {metin}")
+    return i, n
+
+
+def suz(gorevler, kume=None, yalniz=None, dilim=None):
+    """CI dilimi: tam listenin (ses/gravür bayrakları tam listedeki sıraya göre zaten verilmiş) alt kümesi. Seçilen
+    parçaların dosyaları tam üretimdekiyle bayt bayt aynıdır; yalnız hangi parçaların yazıldığı değişir.
+    kume: dev|test; yalniz: ses|gravur (o bayrağı taşıyanlar); dilim: (i, n) süzülmüş listede i, i+n, i+2n, ..."""
+    g = [x for x in gorevler if (kume is None or kn.kume(x[2]) == kume)
+         and (yalniz is None or (x[5] if yalniz == "ses" else x[6]))]
+    if dilim:
+        g = g[dilim[0]::dilim[1]]
+    return g
+
+
+def uret(cikti, bach_dizin, bach_sayi, pro_sayi, ses_sayi, gravur_sayi, taban=2026, is_sayisi=2, sure_siniri=75.0, bach_kaynak=None,
+         kume=None, yalniz=None, dilim=None):
     """Külliyatı üretir. ses_sayi/gravur_sayi: kaç parçaya ses ve gravür üretileceği (sıra deterministik; dev ve
-    test kümesinden orantılı düşer, çünkü ayrım kimlik özetine bağlı)."""
+    test kümesinden orantılı düşer, çünkü ayrım kimlik özetine bağlı). kume/yalniz/dilim verilirse yalnız o alt küme
+    yazılır ([suz]); manifest.json o zaman yazılmaz (alt küme sayıları tam külliyatı anlatmaz), manifest-dilim.json yazılır."""
     t0 = time.time()
     os.makedirs(cikti, exist_ok=True)
     isler = []
@@ -143,6 +166,9 @@ def uret(cikti, bach_dizin, bach_sayi, pro_sayi, ses_sayi, gravur_sayi, taban=20
             bach_say += 1
         secili.append(x)
     gorevler = [(*x, cikti, k < ses_sayi, k < gravur_sayi, sure_siniri) for k, x in enumerate(secili)]
+    suzuldu = kume is not None or yalniz is not None or dilim is not None
+    if suzuldu:
+        gorevler = suz(gorevler, kume, yalniz, dilim)
     if is_sayisi > 1:
         with ProcessPoolExecutor(is_sayisi) as h:
             sonuc = list(h.map(_parca, gorevler))
@@ -161,7 +187,9 @@ def uret(cikti, bach_dizin, bach_sayi, pro_sayi, ses_sayi, gravur_sayi, taban=20
     # manifest'in belirlenimci kısmı (süreler hariç) ayrı özetlenir
     ozet = json.dumps([{k: v for k, v in p.items() if k != "sure_sn"} for p in parcalar], sort_keys=True)
     manifest["icerik_ozeti"] = hashlib.sha1(ozet.encode()).hexdigest()
-    _yaz_json(os.path.join(cikti, "manifest.json"), manifest)
+    if suzuldu:
+        manifest["dilim"] = {"kume": kume, "yalniz": yalniz, "dilim": f"{dilim[0]}/{dilim[1]}" if dilim else None}
+    _yaz_json(os.path.join(cikti, "manifest-dilim.json" if suzuldu else "manifest.json"), manifest)
     return manifest
 
 
@@ -192,6 +220,10 @@ def main():
     a.add_argument("--is", dest="is_sayisi", type=int, default=2, help="paralel süreç sayısı")
     a.add_argument("--sure", type=float, default=75.0, help="kayıt süresi sınırı (sn)")
     a.add_argument("--duman", action="store_true", help="yalnız duman alt kümesini yaz (core/src/jvmTest/resources)")
+    # CI dilimleri (sentetik-olcum.yml): tam listeden alt küme; seçilen parçalar tam üretimdekiyle bayt bayt aynı
+    a.add_argument("--kume", choices=["dev", "test"], help="yalnız bu kümenin parçaları")
+    a.add_argument("--yalniz", choices=["ses", "gravur"], help="yalnız sesi (ya da gravürü) üretilecek parçalar")
+    a.add_argument("--dilim", help="i/n: süzülmüş listede her n parçadan i. sıradaki (0 tabanlı)")
     g = a.parse_args()
     if g.duman:
         duman()
@@ -200,7 +232,8 @@ def main():
     bach = None
     if g.bach > 0:
         bach = g.bach_dizin or bach_indir(os.path.join(g.cikti, "kaynak"))
-    m = uret(g.cikti, bach, g.bach, g.pro, g.ses, g.gravur, g.tohum, g.is_sayisi, g.sure, bach_kaynak=bach and os.path.relpath(bach, KOK))
+    m = uret(g.cikti, bach, g.bach, g.pro, g.ses, g.gravur, g.tohum, g.is_sayisi, g.sure, bach_kaynak=bach and os.path.relpath(bach, KOK),
+             kume=g.kume, yalniz=g.yalniz, dilim=dilim_ayristir(g.dilim))
     print(json.dumps(m["sayilar"], ensure_ascii=False), f"{m['uretim_sn']} sn", m["icerik_ozeti"])
 
 

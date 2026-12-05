@@ -63,3 +63,8 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   yalnız `veri_kur.sh --kucuk` ile sıfırdan üretilen duman külliyatını koşar; resmî ölçüm değildir.
 - (04.12) `veri_kur.sh --kucuk` ile üretilen alt küme tam kümeyle dosya dosya kıyaslanabilir ama `bilgi.json` ve külliyat
   `manifest.json` alt küme sayılarına bağlıdır (ses/gravür seçimi karışık sıradaki indekse bakar); kıyasta bunları ayır.
+- (05.12) CI tam sentetik ölçüm (`sentetik-olcum.yml`, `scripts/sentetik_tam.sh`): külliyat `veri_kur.sh --kume/--yalniz/--dilim`
+  ile dilim dilim üretilir; seçim tam listeden yapıldığı için dilimdeki parçaların bütün dosyaları (bilgi.json dahil) tam
+  kurulumdakiyle bayt bayt aynı (yerelde 79 dosya denendi). X2/Puan dilimleri ağır sonucu kayıpsız ham dosyaya yazar
+  (`OLCUM_HAM=yaz`), birleştirme aynı kodla okur (`oku`). Dikkat: X3C/E2/KulliyatTempo'nun `.act/.onset` önbelleği 8 bit
+  nicemli (ActivationStore); önbellekli koşunun soğuk koşuyla bit-aynılığı ölçülmedi. Kıyas koşuları hep soğuk başlar (betik siler).

@@ -53,7 +53,8 @@ class E2PartiTest {
         val oz = ozel ?: return
         val kume = System.getenv("E2_KUME") ?: "dev"
         val satirlar = ArrayList<Satir>()
-        val kok = File(oz, "e2")
+        // E2_DIZIN: taze üretilmiş külliyat (CI kıyası, scripts/ci_yerel_kiyas.py); verilmezse testdata-ozel/e2
+        val kok = System.getenv("E2_DIZIN")?.let(::File) ?: File(oz, "e2")
         val model by lazy { OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes()) }
         val kumeler = if (kume == "hepsi") listOf("dev", "test") else listOf(kume)
         // EK3 X4 (C) tur 2: E2_YARI=cift|tek: adına göre sıralı parçaların 0'dan sayılan çift / tek sıralıları (seçim / rapor)

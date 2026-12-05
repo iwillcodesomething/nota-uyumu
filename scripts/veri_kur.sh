@@ -10,6 +10,9 @@
 #     --sadece       adımlar: a,kulliyat,x2,e2,x3c,x5,form (varsayılan hepsi)
 #     --bach-dizin   hazır music21/corpus/bach klasörü (verilmezse sabit commit'ten GitHub'dan seyrek klonlanır;
 #                    ağ yalnız veri hazırlığında, uygulama ağ kullanmaz)
+#     --kume K, --yalniz ses|gravur, --dilim i/n
+#                    CI dilimi (sentetik-olcum.yml): külliyatın (ve x2'nin) yalnız bu alt kümesi; seçilen parçaların
+#                    dosyaları tam kurulumdakiyle bayt bayt aynı (kulliyat_uret.py suz). Verilmezse davranış aynı.
 # İdempotent: her adım tamamlık denetimini geçerse atlanır (tam mod: hedef sayıları; --kucuk: .veri_kur/*.tamam).
 # Ağır (tam mod ≈ 1–2 sa, 5 GB): ölçüm kuyruğundan koşturulur; --kucuk dakikalar sürer.
 # Kapsam dışı (betikle değil, repodan ya da elle): x2kapi/ (kapı eğitim günlükleri; ağırlıklar repoda), x4_nb_model_*.json
@@ -18,7 +21,7 @@
 set -euo pipefail
 
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HEDEF=""; KUCUK=0; SADECE="a,kulliyat,x2,e2,x3c,x5,form"; IS=2; BACH_DIZIN=""; A_DENETLE=1
+HEDEF=""; KUCUK=0; SADECE="a,kulliyat,x2,e2,x3c,x5,form"; IS=2; BACH_DIZIN=""; A_DENETLE=1; DILIM_ARGS=(); X2_KUME=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --kucuk) KUCUK=1 ;;
@@ -26,7 +29,9 @@ while [ $# -gt 0 ]; do
     --is) IS="$2"; shift ;;
     --bach-dizin) BACH_DIZIN="$2"; shift ;;
     --a-denetle-yok) A_DENETLE=0 ;;
-    -h|--help) sed -n 2,20p "${BASH_SOURCE[0]}"; exit 0 ;;
+    --kume) DILIM_ARGS+=(--kume "$2"); X2_KUME=(--kume "$2"); shift ;;
+    --yalniz|--dilim) DILIM_ARGS+=("$1" "$2"); shift ;;
+    -h|--help) sed -n 2,23p "${BASH_SOURCE[0]}"; exit 0 ;;
     -*) echo "bilinmeyen seçenek: $1" >&2; exit 2 ;;
     *) HEDEF="$1" ;;
   esac
@@ -89,14 +94,16 @@ else
   X5_TAMAM='[ "$(say "$HEDEF/x5/dev")" -ge 40 ] && [ "$(say "$HEDEF/x5/test")" -ge 30 ]'
 fi
 
-adim kulliyat "$KUL_TAMAM" "$PY" "$KOK/scripts/kulliyat_uret.py" --cikti "$HEDEF/kulliyat" --is "$IS" ${KUL_ARGS[@]+"${KUL_ARGS[@]}"}
+# CI dilimi: tamamlık denetimi tam külliyatı anlatır; dilimde her zaman üretilir (hedef boş dizin)
+[ ${#DILIM_ARGS[@]} -gt 0 ] && KUL_TAMAM=false && X2_TAMAM=false
+adim kulliyat "$KUL_TAMAM" "$PY" "$KOK/scripts/kulliyat_uret.py" --cikti "$HEDEF/kulliyat" --is "$IS" ${KUL_ARGS[@]+"${KUL_ARGS[@]}"} ${DILIM_ARGS[@]+"${DILIM_ARGS[@]}"}
 
 # e2 ve eski yollar külliyat/kucuk/kaynak'ı arar: kaynağa bağ (yoksa yaratılır)
 if [ -d "$HEDEF/kulliyat/kaynak" ] && [ ! -e "$HEDEF/kulliyat/kucuk/kaynak" ]; then
   mkdir -p "$HEDEF/kulliyat/kucuk"; ln -s ../kaynak "$HEDEF/kulliyat/kucuk/kaynak"
 fi
 
-adim x2 "$X2_TAMAM" "$PY" "$KOK/scripts/x2_kulliyat.py" --kulliyat "$HEDEF/kulliyat" --is "$IS" ${X2_ARGS[@]+"${X2_ARGS[@]}"}
+adim x2 "$X2_TAMAM" "$PY" "$KOK/scripts/x2_kulliyat.py" --kulliyat "$HEDEF/kulliyat" --is "$IS" ${X2_ARGS[@]+"${X2_ARGS[@]}"} ${X2_KUME[@]+"${X2_KUME[@]}"}
 if istendi e2 && [ ! -d "$BACH_YOL" ]; then
   echo "[e2] UYARI: Bach kaynağı yok ($BACH_YOL); e2 yalnız prosedürel parçalarla kurulursa mevcut kümeyle aynı olmaz. Önce kulliyat adımını (bach ile) koştur." >&2
 fi

@@ -188,6 +188,67 @@ object KulliyatVeri {
         } finally { havuz.shutdownNow() }
     }
 
+    /**
+     * CI dilimleri (sentetik-olcum.yml): ağır ölçümün (parça başına perde zinciri) sonucu "ham" dosyaya yazılıp sonra
+     * okunabilir. Varsayılan kapalı; kapalıyken [dilimli] tam olarak [paralelSirali]'dir.
+     * - `OLCUM_HAM=yaz`: yalnız ağır iş ([ham] bloğu) koşar ve `OLCUM_HAM_DIZIN/<ölçüt>/<küme>/<parça>.bin`'e yazılır;
+     *   sayım ve sonuç dosyası yazılmaz ([dilimli] false döner). Dilim = o işin külliyatındaki parçalar.
+     * - `OLCUM_HAM=oku`: ağır iş yapılmaz, sonucu ham dosyadan (kayıpsız: double ham bitleri) okunur; sayım ve sonuç
+     *   tam koşudakiyle aynı kodla, aynı sırayla üretilir. Ham dosya eksikse ölçüm durur (eksik parça sayılmaz).
+     */
+    fun hamMod(): String? = System.getenv("OLCUM_HAM")?.takeIf { it.isNotBlank() }?.also { require(it == "yaz" || it == "oku") { "OLCUM_HAM=yaz|oku: $it" } }
+
+    /** [paralelSirali]; `OLCUM_HAM=yaz` ise yalnız [f] koşar ve false döner (çağıran sonuç yazmaz). */
+    fun <A, B> dilimli(liste: List<A>, f: (A) -> B, tuket: (A, B) -> Unit): Boolean {
+        if (hamMod() != "yaz") { paralelSirali(liste, f, tuket); return true }
+        paralelSirali(liste, f) { _, _ -> }
+        return false
+    }
+
+    /** Parçanın ağır sonucu: ham mod kapalıyken doğrudan [hesapla]; `yaz` ise hesaplayıp yazar; `oku` ise dosyadan okur. */
+    fun <T> ham(olcut: String, kume: String, parca: File, kodla: (T, java.io.DataOutputStream) -> Unit, coz: (java.io.DataInputStream) -> T, hesapla: () -> T): T {
+        val mod = hamMod() ?: return hesapla()
+        val f = File(File(System.getenv("OLCUM_HAM_DIZIN") ?: error("OLCUM_HAM_DIZIN gerekli"), "$olcut/$kume"), parca.name + ".bin")
+        if (mod == "oku") {
+            require(f.isFile) { "ham dosya yok: $f" }
+            return java.io.DataInputStream(java.io.BufferedInputStream(f.inputStream())).use(coz)
+        }
+        val v = hesapla()
+        f.parentFile.mkdirs()
+        val gecici = File(f.parentFile, f.name + ".yaziliyor")
+        java.io.DataOutputStream(java.io.BufferedOutputStream(gecici.outputStream())).use { kodla(v, it) }
+        check(gecici.renameTo(f)) { "yazılamadı: $f" }
+        return v
+    }
+
+    /** Kayıpsız [com.notauyumu.core.PitchSample] kodlayıcısı (bütün alanlar; double ham bitleri). */
+    fun ornekKodla(p: com.notauyumu.core.PitchSample, o: java.io.DataOutputStream) {
+        o.writeLong(java.lang.Double.doubleToRawLongBits(p.timeSec))
+        o.writeBoolean(p.midi != null); o.writeLong(java.lang.Double.doubleToRawLongBits(p.midi ?: 0.0))
+        o.writeBoolean(p.guvenilir); o.writeBoolean(p.kapandi)
+        o.writeBoolean(p.notaBasiSn != null); o.writeLong(java.lang.Double.doubleToRawLongBits(p.notaBasiSn ?: 0.0))
+    }
+
+    fun ornekCoz(i: java.io.DataInputStream): com.notauyumu.core.PitchSample {
+        val t = java.lang.Double.longBitsToDouble(i.readLong())
+        val mVar = i.readBoolean(); val m = java.lang.Double.longBitsToDouble(i.readLong())
+        val g = i.readBoolean(); val k = i.readBoolean()
+        val nVar = i.readBoolean(); val n = java.lang.Double.longBitsToDouble(i.readLong())
+        return com.notauyumu.core.PitchSample(t, if (mVar) m else null, g, k, if (nVar) n else null)
+    }
+
+    /** Sıralı harita (ad → liste) kodlayıcısı; anahtar sırası korunur. */
+    fun <E> haritaKodla(h: Map<String, List<E>>, o: java.io.DataOutputStream, e: (E, java.io.DataOutputStream) -> Unit) {
+        o.writeInt(h.size)
+        for ((k, l) in h) { o.writeUTF(k); o.writeInt(l.size); for (x in l) e(x, o) }
+    }
+
+    fun <E> haritaCoz(i: java.io.DataInputStream, e: (java.io.DataInputStream) -> E): LinkedHashMap<String, List<E>> {
+        val h = LinkedHashMap<String, List<E>>()
+        repeat(i.readInt()) { val k = i.readUTF(); val n = i.readInt(); h[k] = ArrayList<E>(n).apply { repeat(n) { add(e(i)) } } }
+        return h
+    }
+
     fun yuzde(liste: List<Double>, p: Double): Double {
         if (liste.isEmpty()) return Double.NaN
         val s = liste.sorted()

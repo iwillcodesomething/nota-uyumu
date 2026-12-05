@@ -1,9 +1,19 @@
-name: Sentetik ölçüm (matris)
+name: Sentetik ölçüm (tam, matris)
 
-# ANA-TALIMAT-v5 §5c: yalnız SENTETİK ölçümler, küçük duman külliyatıyla, işler paralel. Gerçek kayıtlar (testdata-ozel/ses*,
-# PDF'ler) ASLA bu iş akışına girmez: GERCEK_SES hiçbir yerde ayarlanmaz ve külliyat bu işte scripts/veri_kur.sh --kucuk ile
-# sıfırdan üretilir (boş dizin). Çıktı resmî ölçüm değildir: küçük alt kümedir; resmî sayı yerelde kuyruktan gelir, yalnız
-# aynı ölçüm yerelde ve burada birebir aynıysa CI sonucu kullanılır. Diğer iş akışlarına dokunmaz (kendi tetikleyicisi var).
+# Tam sentetik külliyat ölçümü, paralel parçalar (Ekrem onaylı hızlandırma). Yalnız SENTETİK veri: külliyat her işte
+# scripts/veri_kur.sh ile sıfırdan, sabit tohumla üretilir (scripts/sentetik_tam.sh). Kaynaklar: prosedürel parçalar,
+# music21'in açık kaynak Bach koralleri (sabit commit, GitHub) ve homr'un açık kaynak modelleri (OMR aşaması). Gerçek
+# kayıtlar ve PDF'ler (testdata-ozel/ses*, *.pdf) ASLA bu iş akışına girmez: GERCEK_SES hiçbir yerde ayarlanmaz,
+# testdata-ozel depoda yoktur ve dışarıdan hiçbir şey yüklenmez.
+#
+# Parçalar: kulliyat-ses (KulliyatX2Test + KulliyatPuanTest, en ağırı) parça dilimlerine bölünür; her dilim ağır sonucu
+# kayıpsız "ham" dosyaya yazar (OLCUM_HAM=yaz), birlestir işi bütün dilimlerin hamından tam koşudaki kodla, aynı sırayla
+# x2.json ve puan.json'u üretir (OLCUM_HAM=oku). Öbür aşamalar (tempo, omr, x5, x3c, e2) küme başına tek parçadır.
+# Birlestir işi bütün ölçüm JSON'larını tek artifact'ta (sentetik-tam) toplar ve SHA256SUMS üretir.
+#
+# RESMÎ ÖLÇÜM SAYILMASI: bu çıktı ancak aynı commit'te yerel tam koşuyla (scripts/sentetik_tam.sh hepsi hepsi, ölçüm
+# kuyruğundan) scripts/ci_yerel_kiyas.py kıyası "AYNI" çıktıktan sonra resmî sayılır. O kıyas bir kez aynı çıkana dek
+# CI sayıları yalnız ön bilgidir; kıyas fark verirse resmî sayı yerelden gelir ve fark OGRENILENLER'e yazılır.
 
 on:
   workflow_dispatch:
@@ -13,65 +23,148 @@ on:
       - 'scripts/*kulliyat*.py'
       - 'scripts/e2_parti_uret.py'
       - 'scripts/veri_kur.sh'
+      - 'scripts/sentetik_tam.sh'
       - '.github/workflows/sentetik-olcum.yml'
 
 permissions:
   contents: read
 
+concurrency:
+  group: sentetik-olcum-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Yerel ortamla aynı sürümler (belirlenimci üretim; kıyas için şart)
+  PIP_PAKETLER: numpy==2.5.3 verovio==6.4.1 pillow==13.0.0 cairosvg==2.9.1
+  GRADLE_IS: '2'
+
 jobs:
-  sentetik:
+  # Gradle bağımlılık + derleme önbelleğini bir kez ısıtır; matris işleri yalnız okur (21 işin aynı anda Maven'a gitmesi
+  # 429'un kök nedeni).
+  hazirla:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '17', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Çekirdek testlerini derle
+        run: ./gradlew --no-daemon --max-workers=2 :core:jvmTestClasses
+
+  parca:
+    needs: hazirla
+    name: ${{ matrix.ad }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - ad: x5
-            adim: x5
-            test: '*X5TeshisTest'
-            ortam: 'X5=1 X5_KUME=dev X5_ZINCIR=urun'
-          - ad: x3c
-            adim: x3c
-            test: '*KulliyatX3cTest'
-            ortam: 'X3C=1 X3C_KUME=dev'
-          - ad: e2
-            adim: e2
-            test: '*E2PartiTest'
-            ortam: 'E2=1 E2_KUME=dev'
+          # kulliyat-ses dilimleri: dev 93 parça / 6, test 66 parça / 4 (yerelde tek koşu: dev ≈ 30 dk)
+          - { ad: ses-dev-0, asama: kulliyat-ses, kume: dev, dilim: 0/6 }
+          - { ad: ses-dev-1, asama: kulliyat-ses, kume: dev, dilim: 1/6 }
+          - { ad: ses-dev-2, asama: kulliyat-ses, kume: dev, dilim: 2/6 }
+          - { ad: ses-dev-3, asama: kulliyat-ses, kume: dev, dilim: 3/6 }
+          - { ad: ses-dev-4, asama: kulliyat-ses, kume: dev, dilim: 4/6 }
+          - { ad: ses-dev-5, asama: kulliyat-ses, kume: dev, dilim: 5/6 }
+          - { ad: ses-test-0, asama: kulliyat-ses, kume: test, dilim: 0/4 }
+          - { ad: ses-test-1, asama: kulliyat-ses, kume: test, dilim: 1/4 }
+          - { ad: ses-test-2, asama: kulliyat-ses, kume: test, dilim: 2/4 }
+          - { ad: ses-test-3, asama: kulliyat-ses, kume: test, dilim: 3/4 }
+          - { ad: tempo-dev, asama: kulliyat-tempo, kume: dev, dilim: '' }
+          - { ad: tempo-test, asama: kulliyat-tempo, kume: test, dilim: '' }
+          - { ad: omr-dev, asama: kulliyat-omr, kume: dev, dilim: '' }
+          - { ad: omr-test, asama: kulliyat-omr, kume: test, dilim: '' }
+          - { ad: x5-dev, asama: x5, kume: dev, dilim: '' }
+          - { ad: x5-test, asama: x5, kume: test, dilim: '' }
+          - { ad: x3c-dev, asama: x3c, kume: dev, dilim: '' }
+          - { ad: x3c-test, asama: x3c, kume: test, dilim: '' }
+          - { ad: e2-dev, asama: e2, kume: dev, dilim: '' }
+          - { ad: e2-test, asama: e2, kume: test, dilim: '' }
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+        with: { java-version: '17', distribution: 'temurin' }
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Gerçek kayıt yolu kapalı mı
         run: |
           test -z "${GERCEK_SES:-}" || { echo "GERCEK_SES CI'da ayarlanamaz"; exit 1; }
           test ! -e testdata-ozel || { echo "testdata-ozel depoda olmamalı"; exit 1; }
 
-      - name: Duman külliyatını üret (${{ matrix.adim }}, sentetik)
-        run: |
-          pip install --quiet numpy
-          scripts/veri_kur.sh testdata-ozel --kucuk --sadece "${{ matrix.adim }}" --a-denetle-yok --is 2 --bach-dizin "$RUNNER_TEMP/yok"
+      - name: Python paketleri
+        run: pip install --quiet $PIP_PAKETLER
 
-      - name: Ölçüm (${{ matrix.test }})
+      - name: Ölçüm (${{ matrix.asama }} ${{ matrix.kume }} ${{ matrix.dilim }})
         run: |
-          set -a; for kv in ${{ matrix.ortam }}; do export "$kv"; done; set +a
-          ./gradlew --no-daemon --max-workers=2 :core:jvmTest --tests '${{ matrix.test }}' -i 2>&1 | tee "$RUNNER_TEMP/olcum-${{ matrix.ad }}.log" | grep -E "^(X5|X3C|E2)|FAILED|BUILD" || true
-          grep -q "BUILD SUCCESSFUL" "$RUNNER_TEMP/olcum-${{ matrix.ad }}.log"
+          scripts/sentetik_tam.sh "${{ matrix.asama }}" "${{ matrix.kume }}" ${{ matrix.dilim && format('--dilim {0}', matrix.dilim) || '' }} \
+            --hedef testdata-ozel --cikti "$RUNNER_TEMP/cikti" --is 4
 
-      - name: Günlüğü sakla
+      - name: Gerçek veri sızmadı mı
+        run: |
+          # testdata-ozel yalnız betikle üretilen sentetik klasörleri içerebilir
+          extra=$(find testdata-ozel -mindepth 1 -maxdepth 1 ! -name kulliyat ! -name x5 ! -name x3c ! -name e2 ! -name .veri_kur ! -name .kaynak)
+          test -z "$extra" || { echo "beklenmeyen: $extra"; exit 1; }
+          if find testdata-ozel "$RUNNER_TEMP/cikti" \( -iname '*.pdf' -o -iname '*.m4a' -o -iname '*.mp3' -o -iname '*.mscz' \) | grep .; then
+            echo "gerçek kayıt/PDF biçiminde dosya var"; exit 1
+          fi
+
+      - name: Parça çıktısını yükle
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sentetik-${{ matrix.ad }}
-          path: ${{ runner.temp }}/olcum-${{ matrix.ad }}.log
-          retention-days: 7
+          path: ${{ runner.temp }}/cikti
+          retention-days: 14
+          if-no-files-found: error
+
+  birlestir:
+    needs: parca
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '17', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Gerçek kayıt yolu kapalı mı
+        run: |
+          test -z "${GERCEK_SES:-}" || { echo "GERCEK_SES CI'da ayarlanamaz"; exit 1; }
+          test ! -e testdata-ozel || { echo "testdata-ozel depoda olmamalı"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sentetik-*
+          path: ${{ runner.temp }}/cikti
+          merge-multiple: true
+      - name: Dilimleri birleştir (x2, puan; OLCUM_HAM=oku)
+        run: |
+          for k in dev test; do
+            scripts/sentetik_tam.sh ham-birlestir "$k" --hedef "$RUNNER_TEMP/cikti/hafif" --cikti "$RUNNER_TEMP/cikti"
+          done
+      - name: SHA256 listesi
+        run: |
+          cd "$RUNNER_TEMP/cikti/sonuc"
+          find . -name '*.json' | sort | xargs sha256sum > SHA256SUMS
+          n=$(wc -l < SHA256SUMS)
+          test "$n" = 14 || { echo "14 ölçüm dosyası bekleniyordu, $n var"; cat SHA256SUMS; exit 1; }
+          { echo '### Sentetik tam ölçüm (sha256)'; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentetik-tam
+          path: ${{ runner.temp }}/cikti/sonuc
+          retention-days: 30
+          if-no-files-found: error

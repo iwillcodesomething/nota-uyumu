@@ -61,18 +61,22 @@ class KulliyatX2Test {
         var parcaSay = 0
         // K-043: ağır ölçüm (perde zinciri, kare yolu iziyle) parça başına paralel; sayım sıralı ve tek iş parçacığında
         val parcalar = KulliyatVeri.parcalar(kok, kume).filter { File(it, "ses/x2/x2.json").exists() }.take(enCok)
-        KulliyatVeri.paralelSirali(parcalar, { p ->
+        // CI dilimleri: OLCUM_HAM=yaz|oku (KulliyatVeri.ham); kapalıyken davranış aynı
+        val tamamlandi = KulliyatVeri.dilimli(parcalar, { p ->
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
             val x2 = KulliyatVeri.json(File(p, "ses/x2/x2.json"))
             val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
             val line = score.lines.first { it.id == et["parti"] }
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
-            @Suppress("UNCHECKED_CAST") val adlar = listOf("temiz") + (x2["senaryolar"] as Map<String, Map<String, Any?>>)
-                .filter { (ad, sen) -> sen["yabanci"] !in KAPSAM_DISI && File(p, "ses/x2/$ad.wav").exists() }.keys.map { "x2/$it" }
-            val olculer = adlar.associateWith { ad ->
-                val yollar = ArrayList<Pair<PitchSample, HedefliYol>>()
-                olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) { k, y -> yollar += k to y }
-                yollar
+            // Senaryo adları (wav varlığı dahil) ağır bloğun içinde: OLCUM_HAM=oku'da wav gerekmez, adlar ham dosyadan gelir
+            val olculer = KulliyatVeri.ham("x2", kume, p, { h, o -> KulliyatVeri.haritaKodla(h, o, ::kareKodla) }, { KulliyatVeri.haritaCoz(it, ::kareCoz) }) {
+                @Suppress("UNCHECKED_CAST") val adlar = listOf("temiz") + (x2["senaryolar"] as Map<String, Map<String, Any?>>)
+                    .filter { (ad, sen) -> sen["yabanci"] !in KAPSAM_DISI && File(p, "ses/x2/$ad.wav").exists() }.keys.map { "x2/$it" }
+                adlar.associateWith { ad ->
+                    val yollar = ArrayList<Pair<PitchSample, HedefliYol>>()
+                    olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) { k, y -> yollar += k to y }
+                    yollar
+                }
             }
             Hazir(et, x2, score, line, obur, olculer)
         }) { p, hz ->
@@ -111,8 +115,8 @@ class KulliyatX2Test {
             val satir = linkedMapOf<String, Any?>("parca" to p.name, "parti" to et["parti_ad"])
             @Suppress("UNCHECKED_CAST") val senaryolar = x2["senaryolar"] as Map<String, Map<String, Any?>>
             for ((ad, sen) in senaryolar) {
-                val wav = File(p, "ses/x2/$ad.wav")
-                if (!wav.exists()) continue
+                // wav yoksa ya da kapsam dışıysa ölçülmedi (olculer'de yok); OLCUM_HAM=oku'da wav'a bakılmaz, sonuç aynı
+                if ("x2/$ad" !in hz.olculer) continue
                 @Suppress("UNCHECKED_CAST") val araliklar = (sen["araliklar"] as List<List<Number>>).map { it[0].toDouble() to it[1].toDouble() }
                 val tur = sen["yabanci"] as String
                 // K-040: "yanımda aynı partiyi söyleyen" kapsam dışı (korist o durumda kayıt almaz); eski külliyatta durabilir
@@ -209,6 +213,7 @@ class KulliyatX2Test {
             println("X2 ${p.name} ${et["parti_ad"]}: " + satir.entries.drop(2).joinToString { (k, v) -> "$k=${(v as? Double)?.let { "%.1f".format(it) } ?: v}" })
             satirlar += satir
         }
+        if (!tamamlandi) { println("X2 ham yazıldı ($kume, ${parcalar.size} parça)"); return }
         val olcutler = linkedMapOf<String, Any?>()
         say.forEach { (ad, c) -> olcutler[ad] = linkedMapOf("deger" to c.oran(), "birim" to "%", "n" to c.n) }
         println("X2 TOPLU ($kume, $parcaSay parça, %.0f sn): ".format((System.nanoTime() - t0) / 1e9) +
@@ -222,6 +227,9 @@ class KulliyatX2Test {
         /** K-040 (aynı parti) ve K-045 (başka şarkıcı): kapsam dışı yabancı ses türleri. */
         val KAPSAM_DISI = setOf("ayni", "sarkici")
     }
+
+    private fun kareKodla(k: Pair<PitchSample, HedefliYol>, o: java.io.DataOutputStream) { KulliyatVeri.ornekKodla(k.first, o); o.writeUTF(k.second.name) }
+    private fun kareCoz(i: java.io.DataInputStream): Pair<PitchSample, HedefliYol> = KulliyatVeri.ornekCoz(i) to HedefliYol.valueOf(i.readUTF())
 
     private data class Hazir(val et: Map<String, Any?>, val x2: Map<String, Any?>, val score: com.notauyumu.core.Score, val line: VoiceLine,
                              val obur: List<Note>, val olculer: Map<String, List<Pair<PitchSample, HedefliYol>>>)

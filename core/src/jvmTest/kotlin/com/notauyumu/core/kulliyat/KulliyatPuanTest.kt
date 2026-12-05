@@ -45,12 +45,15 @@ class KulliyatPuanTest {
         val t0 = System.nanoTime()
         // K-043: ağır ölçüm (perde zinciri) parça başına paralel; sayım sıralı ve tek iş parçacığında (sonuç aynı)
         val parcalar = KulliyatVeri.parcalar(kok, kume).filter { File(it, "ses/etiket.json").exists() }
-        KulliyatVeri.paralelSirali(parcalar, { p ->
+        // CI dilimleri: OLCUM_HAM=yaz|oku (KulliyatVeri.ham); kapalıyken davranış aynı
+        val tamamlandi = KulliyatVeri.dilimli(parcalar, { p ->
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
             val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
             val line = score.lines.first { it.id == et["parti"] }
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
-            val olculer = senaryolar.flatMap { it.second.toList() }.associateWith { ad -> olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) }
+            val olculer = KulliyatVeri.ham("puan", kume, p, { h, o -> KulliyatVeri.haritaKodla(h, o, KulliyatVeri::ornekKodla) }, { KulliyatVeri.haritaCoz(it, KulliyatVeri::ornekCoz) }) {
+                senaryolar.flatMap { it.second.toList() }.associateWith { ad -> olc(KulliyatVeri.wav(File(p, "ses/$ad.wav")), line, obur) }
+            }
             Hazir(et, score, line, obur, olculer)
         }) { p, hz ->
             val (et, score, line, obur) = hz
@@ -120,6 +123,7 @@ class KulliyatPuanTest {
             println("KULLIYAT-PUAN ${p.name} ${et["parti_ad"]}: haksız %${satir["haksiz"]?.let { "%.1f".format(it) }} değ.yok %${satir["degerlendirilemeyen"]?.let { "%.1f".format(it) }} arka plan haksız %${satir["arkaplan_haksiz"]?.let { "%.1f".format(it) }}")
             satirlar += satir
         }
+        if (!tamamlandi) { println("KULLIYAT-PUAN ham yazıldı ($kume, ${parcalar.size} parça)"); return }
         val olcutler = linkedMapOf<String, Any?>()
         fun yaz(ad: String, c: Sayac, birim: String = "%") { olcutler[ad] = linkedMapOf("deger" to c.oran(), "birim" to birim, "n" to c.n) }
         say.forEach { (ad, c) -> yaz(ad, c) }
