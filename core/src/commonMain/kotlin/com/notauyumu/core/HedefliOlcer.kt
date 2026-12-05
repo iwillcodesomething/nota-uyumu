@@ -157,7 +157,40 @@ class HedefliOlcer(
      * bakılmaz. Yalnız eski ızgarada ([swiftIzgara] = false).
      */
     private val basCapraz: Double? = null,
+    /**
+     * Bas üç yöntem (ön-kayıt bas-uc-yontem-onkayit.md; varsayılan kapalı: [BasAyar.KAPALI] bit bit eski davranış): bas
+     * aralığındaki karede [HedefliAkis.karar]'a giden kör kestirim uzun pencereden (yöntem 2) ve/veya spektrumun harmonik
+     * yapısıyla doğrulanmış temelden (yöntem 1). Yalnız eski ızgarada ([swiftIzgara] = false).
+     */
+    private val bas: BasAyar = BasAyar.KAPALI,
 ) {
+    private val partiBas = BasAraligi.basPartisi(parti)
+    private val partiSirali = parti.notes.sortedBy { it.startSec }
+
+    /**
+     * Bas üç yöntem: [kor0] kör kestirim, [ornek] karenin merkez örneği (kayıt), [t] eser zamanı, [tk] kayıt zamanı.
+     * Yazılı nota yalnız kapsam ve pencerenin nota sınırı için; değeri karara girmez.
+     */
+    private fun basKor(ses: FloatArray, kor0: Double?, ornek: Double, t: Double, tk: Double, sw: SwiftF0Sonuc?): Double? {
+        if (kor0 == null) return null
+        val yazili = partiSirali.firstOrNull { it.startSec <= t && it.endSec > t }
+        if (!BasAraligi.kapsamda(kor0, yazili, partiBas)) return kor0
+        val d = t - tk // eser − kayıt (yerel olarak doğrusal)
+        val na = yazili?.let { (it.startSec - d) * sr } ?: Double.NEGATIVE_INFINITY
+        val nb = yazili?.let { (it.endSec - d) * sr } ?: Double.POSITIVE_INFINITY
+        var k: Double = kor0
+        bas.uzunPencere?.let { ms ->
+            k = (if (kaynak == PerdeKaynagi.SWIFTF0 && sw != null) BasAraligi.uzunSwift(sw, tk, ms / 1000, na / sr, nb / sr)
+                else BasAraligi.uzunYin(ses, sr, ornek, ms, na, nb)) ?: k
+        }
+        bas.temelOran?.let { oran ->
+            val yarim = TEMEL_PENCERE_SN * sr / 2
+            val a = maxOf(0.0, ornek - yarim, na).toInt(); val b = minOf(ses.size.toDouble(), ornek + yarim, nb).toInt()
+            k = BasAraligi.temelDogrula(ses, a, b, sr, k, oran)
+        }
+        return k
+    }
+
     /** [iz]: her kare için (ölçüm, karar dalı) — EK3 X2.1 teşhisi; null ise yalnız ölçüm. */
     fun olc(ses: FloatArray, iz: ((PitchSample, HedefliYol) -> Unit)? = null): List<PitchSample> {
         if (swiftIzgara) return olcSwift(ses, iz)
@@ -178,7 +211,8 @@ class HedefliOlcer(
                 val tk = if (eserZamani == null) t - baslangicSn else ornek / sr
                 val yinM = y[2 * j + 1].takeIf { !it.isNaN() }
                 val swM = if (sw != null) swiftPerde(sw, tk) else null
-                val kor = if (kaynak == PerdeKaynagi.SWIFTF0) swM else yinM
+                val kor0 = if (kaynak == PerdeKaynagi.SWIFTF0) swM else yinM
+                val kor = if (bas.olcumAcik) basKor(ses, kor0, ornek, t, tk, sw) else kor0
                 val karar = akis.karar(t, kor)
                 val k0 = if (basCapraz == null) karar else basCaprazKare(karar, yinM, swM, basCapraz)
                 val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
@@ -217,6 +251,9 @@ class HedefliOlcer(
     companion object {
         /** Bas aralığının üst sınırı (MIDI, ölçülen perde): Sol3. */
         const val BAS_UST_MIDI = 55.0
+
+        /** Bas yöntem 1: harmonik yapısına bakılan pencere (sn; nota sınırına kırpılır). */
+        const val TEMEL_PENCERE_SN = 0.186
 
         /**
          * K-065 BAS_CAPRAZ: [k] karesinin YIN ([yin]) ve SwiftF0 ([swift]) ölçümlerinden biri bas aralığındaysa ve ikisi

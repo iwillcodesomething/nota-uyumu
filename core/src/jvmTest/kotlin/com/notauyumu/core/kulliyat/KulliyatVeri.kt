@@ -133,7 +133,8 @@ object KulliyatVeri {
             (System.getenv("X2_ETIKET")?.takeIf { it.matches(Regex("[A-Za-z0-9_.]+")) }?.let { "-$it" } ?: "") +
             (if (x5 == com.notauyumu.core.X5Yontem()) "" else "-x5" + x5.ad.substringBefore(' ').replace(",", "").replace("yok", "") +
                 (if (x5.konturDogru != com.notauyumu.core.Scorer.KONTUR_DOGRU_CENT || x5.konturHata != com.notauyumu.core.Scorer.KONTUR_HATA_CENT) "-k${x5.konturDogru.toInt()}_${x5.konturHata.toInt()}" else "")) +
-            (basCapraz()?.let { "-bc${it.toInt()}" } ?: "") + (a1Izgara()?.let { "-izgara$it" } ?: "")
+            (basCapraz()?.let { "-bc${it.toInt()}" } ?: "") + (a1Izgara()?.let { "-izgara$it" } ?: "") +
+            com.notauyumu.core.BasAyar.ortamdan(System::getenv).ek
         File(d, "$ad$ek.json").writeText(Json.write(veri + ("perde_kaynagi" to perdeKaynagi().name) + ("kapi" to (kapiAdi() ?: "yok")) +
             ("kapi_agirlik" to (System.getenv("X2_KAPI_AGIRLIK") ?: "kaynak")) +
             ("kapi_kural" to (System.getenv("X2_KAPI_KURAL") ?: "pencere")) + ("kapi_esik" to System.getenv("X2_KAPI_ESIK")) + ("yari" to (System.getenv("KULLIYAT_YARI") ?: "hepsi")) +
@@ -155,7 +156,8 @@ object KulliyatVeri {
      */
     fun olcer(x: FloatArray, sr: Int, line: com.notauyumu.core.VoiceLine, obur: List<com.notauyumu.core.Note>): com.notauyumu.core.HedefliOlcer {
         val kapi = kapi(x, sr)
-        if (!x5.a) return com.notauyumu.core.HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = perdeKaynagi(), kapi = kapi, basCapraz = basCapraz())
+        if (!x5.a) return com.notauyumu.core.HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = perdeKaynagi(), kapi = kapi, basCapraz = basCapraz(),
+            bas = com.notauyumu.core.BasAyar.ortamdan(System::getenv))
         val sw = com.notauyumu.core.SwiftF0.detect(x, sr)
         val ez = com.notauyumu.core.X5Sinir.eserZamani(x, sr, line, sw, 0.0, null)
         return com.notauyumu.core.HedefliOlcer(sr, line, obur, calanHarmonik = 6, kaynak = com.notauyumu.core.PerdeKaynagi.SWIFTF0, kapi = kapi,
