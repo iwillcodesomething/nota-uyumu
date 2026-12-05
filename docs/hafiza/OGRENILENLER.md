@@ -58,8 +58,14 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   Eski `PERDE_ONBELLEK` önbelleği kod sürümü anahtarı taşımaz (kod değişince bayatlar); `OLCUM_ONBELLEK=1` açıkken o yol atlanır.
   Hız kazancı ölçülmedi; ilk koşu (soğuk) aynı süredir, kazanç eşik/kural taramasının tekrar koşularında gelir.
   (b) X5TeshisTest (r) ızgarası zaten tek geçişli: kanıtlar (SwiftF0, YIN, Basic Pitch) kayıt başına bir kez, ızgara yalnız
-  `X5Kanit.uygula`; ürün zincirinin içindeki SwiftF0 ve oktav kanıtlayıcı (OktavKanitlayici) üretim koduna gömülü olduğu için
-  önbelleğe alınmadı (gerekirse üretim koduna kanca gerekir; ürün davranışı değişmeden yapılamadı). (c) `sentetik-olcum.yml`
+  `X5Kanit.uygula`. Ürün zincirinin içine kanca eklendi (05.12, Ekrem onaylı madde 1): SwiftF0 `PerdeKestirici`
+  (`SoyleSonrasiOlcum.olc/zincir/kapi`'da `swiftF0 =`, varsayılan `PerdeKestirici.SWIFTF0`) ve oktav kanıtlayıcının Basic
+  Pitch'i `BasicPitchCalistirici` (`OktavKanitlayici(..., calistirici =)`, varsayılan `BasicPitch.run`) enjeksiyon noktası;
+  ürün değişmedi (`UrunKestiriciDenklikTest`: arayüz öncesi altın özet + eski kanıt gövdesiyle bit-aynı). Ölçüm testleri
+  (GercekPuanTest, X5TeshisTest, Kulliyat{Puan,X2}Test) `OlcumOnbellek.varsayilan.perdeKestirici` / `basicPitchCalistirici`
+  verir; yeni aşama `oktavkanit` (dilim sha256), SwiftF0 mevcut `swiftf0` aşamasını paylaşır. Kazanç çekirdek değişince
+  gelir (`cekirdek` perde izi bayatlar, SwiftF0 ve dilim etkinlikleri kalır) ve GercekPuanTest'in hakem güncellemesinde.
+  Hız kazancı henüz ölçülmedi: `scripts/onbellek_hiz_olcumu.sh` kuyruktan koşunca buraya yazılacak. (c) `sentetik-olcum.yml`
   yalnız `veri_kur.sh --kucuk` ile sıfırdan üretilen duman külliyatını koşar; resmî ölçüm değildir.
 - (04.12) `veri_kur.sh --kucuk` ile üretilen alt küme tam kümeyle dosya dosya kıyaslanabilir ama `bilgi.json` ve külliyat
   `manifest.json` alt küme sayılarına bağlıdır (ses/gravür seçimi karışık sıradaki indekse bakar); kıyasta bunları ayır.

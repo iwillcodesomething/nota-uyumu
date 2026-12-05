@@ -451,7 +451,7 @@ class X5TeshisTest {
         val zs = ZamanliSes(sr)
         var i = 0
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
-        return OktavKanitlayici(bpModel, zs)
+        return OktavKanitlayici(bpModel, zs, calistirici = OlcumOnbellek.varsayilan.basicPitchCalistirici(bpModel))  // OLCUM_ONBELLEK=1: bit-aynı
     }
 
     /** Zincirin ölçümü (tek parti; arka plan notası yok). */
@@ -459,7 +459,8 @@ class X5TeshisTest {
         val yol = ArrayList<HedefliYol>()
         return when (z) {
             "urun" -> {
-                val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN, x5 = x5, basCapraz = basCapraz, bas = bas) { _, y -> yol += y }
+                val once = SoyleSonrasiOlcum.olc(x, sr, line, emptyList(), siniflandirici = SiniflandiriciKapi.siniflandirici, ayar = X2Ayar.URUN, x5 = x5, basCapraz = basCapraz, bas = bas,
+                    swiftF0 = OlcumOnbellek.varsayilan.perdeKestirici) { _, y -> yol += y }
                 val son = SoyleSonrasiOlcum.oktavla(once, line, emptyList(), kanitlayici(x)::kanit, korSinif = bas.korSinif).kareler
                 Olcum(son, once, yol, null, if (x5.r) rKanit(x, line) else null)
             }

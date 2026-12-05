@@ -56,6 +56,8 @@ class Onbellek(val kok: File, val asama: String, val kodSurumu: String) {
             "hizalama" to listOf("$J/align", "$C/Model.kt"),
             // SwiftF0 (ses → perde/güven/düzey kareleri): yalnız bu dosyalar ve yeniden örnekleyici
             "swiftf0" to listOf("$C/SwiftF0.kt", "$C/SwiftF0Agirliklar.kt", "$C/dsp"),
+            // Oktav kanıtlayıcının Basic Pitch'i (ses dilimi → etkinlikler; ürün zincirinin içi, OlcumOnbellek.basicPitchCalistirici)
+            "oktavkanit" to listOf("$J/transcribe/OktavKanitlayici.kt", "$J/transcribe/BasicPitch.kt", "$J/transcribe/OrtBasicPitchModel.kt", "app/src/main/assets/basic-pitch/nmp.onnx"),
             // Bütün çekirdek: ürün zincirini bütünüyle koşan ara sonuçlar (perde izi) için; çekirdekte her değişiklik geçersiz kılar
             "cekirdek" to listOf(C, J, "app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/siniflandirici"),
         )

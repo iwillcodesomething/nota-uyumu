@@ -36,6 +36,8 @@ ASAMA_YOLLARI = {
     "hizalama": [f"{_J}/align", f"{_C}/Model.kt"],
     # SwiftF0 (ses → perde/güven/düzey kareleri): yalnız bu dosyalar ve yeniden örnekleyici
     "swiftf0": [f"{_C}/SwiftF0.kt", f"{_C}/SwiftF0Agirliklar.kt", f"{_C}/dsp"],
+    # Oktav kanıtlayıcının Basic Pitch'i (ses dilimi → etkinlikler; ürün zincirinin içi, OlcumOnbellek.basicPitchCalistirici)
+    "oktavkanit": [f"{_J}/transcribe/OktavKanitlayici.kt", f"{_J}/transcribe/BasicPitch.kt", f"{_J}/transcribe/OrtBasicPitchModel.kt", "app/src/main/assets/basic-pitch/nmp.onnx"],
     # Bütün çekirdek: ürün zincirini bütünüyle koşan ara sonuçlar (perde izi) için; çekirdekte her değişiklik geçersiz kılar
     "cekirdek": [f"{_C}", f"{_J}", "app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/siniflandirici"],
 }
