@@ -6,6 +6,7 @@ import com.notauyumu.core.dsp.Fft
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
+import org.junit.After
 import org.junit.Test
 import java.awt.Color
 import java.awt.image.BufferedImage
@@ -31,6 +32,7 @@ import kotlin.math.sqrt
  * Sonuç: testdata-ozel/cikti/tempo-gercek.json; görsel inceleme için bölüm başına spektrogram + işaretler (PNG).
  */
 class TempoGercekTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     private val sr = BasicPitch.SAMPLE_RATE
     private val adim = 128
     private val CAPRAZ_TOL = 0.05

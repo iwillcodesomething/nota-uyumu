@@ -6,6 +6,7 @@ import com.notauyumu.core.dsp.Fft
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
+import org.junit.After
 import org.junit.Test
 import java.io.File
 import java.util.Random
@@ -24,11 +25,13 @@ import kotlin.math.sqrt
  * kaynaklı), kapsama, puan farkı. Hata türleri: doğru (kaydın kendisi), +100, −100, +300 cent.
  */
 class HoparlorGercekTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     private val sr = HoparlorDeneyi.SR
 
     @Test
     fun gercekKayitlarlaHoparlorDeneyi() {
         if (System.getenv("GERCEK_SES") != "1") return
+        System.getenv("YEREL")?.let { com.notauyumu.core.align.ScoreAligner.yerelHizalama = it != "0" }
         System.getenv("HP_TABAN")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.tabanDb = it }
         System.getenv("HP_BUTUNLUK")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.butunluk = it }
         System.getenv("HP_KANIT")?.toDoubleOrNull()?.let { com.notauyumu.core.hoparlor.HedefliPerdeSebep.kanitDb = it }

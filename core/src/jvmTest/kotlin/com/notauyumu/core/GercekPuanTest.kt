@@ -8,6 +8,7 @@ import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
 import com.notauyumu.core.transcribe.OktavKanitlayici
 import com.notauyumu.core.transcribe.OrtBasicPitchModel
+import org.junit.After
 import org.junit.Test
 import java.io.File
 import java.util.Random
@@ -29,6 +30,7 @@ import kotlin.math.pow
  *    notaların ≥ %99'u yanlış sayılsın. Oktav, ürünün kuralı gereği (Scoring.forgiveOctave) ayrıca raporlanır.
  */
 class GercekPuanTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     private val sr = BasicPitch.SAMPLE_RATE
 
     companion object {
@@ -123,7 +125,7 @@ class GercekPuanTest {
             } else null
             oktavSay.fill(0); bpSure = 0
             // Ölçer sürümü: hedefli + oktav kararı ayarları (değişince önbellek geçersiz)
-            onbellekAnahtari = "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "") + (if (X5_URUN && X5.p) "|x5p" else "") +
+            onbellekAnahtari = (if (System.getenv("YEREL") == "0") "yerel0|" else "") + "g7-olcer-1|${line.id}|${System.getenv("OLCER")}|${System.getenv("OKTAV")}|${System.getenv("OKTAV_ESIK")}|${System.getenv("SINIR")}|${System.getenv("OLCER_HARMONIK")}" + (if (X5_URUN) "|x5urun" else "") + (if (X5_URUN && X5.a) "|x5a" else "") + (if (X5_URUN && X5.p) "|x5p" else "") +
                 (if (A2_KOR_OKTAV) "|a2kor$A2_KOR_KARE" else "") + (BAS_CAPRAZ?.let { "|bc$it" } ?: "") + BAS.ek.replace('-', '|')
             val bas = o.eser.measures.first().startSec; val bit = o.eser.measures.last().endSec
             Scorer.platoNedenleri.fill(0)
