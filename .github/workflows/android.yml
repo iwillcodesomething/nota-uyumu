@@ -4,6 +4,17 @@ on:
   push:
     branches: [main, pdf-okuma, 'ccr-*', koro-v1]
     tags: ['v*']
+    # Yalnız belge değişikliği (docs/, *.md, PROGRESS*.md; DEVIR docs altında) APK/önizleme/sürüm üretmez; kod, model ya da
+    # kaynak değişince koşar. THIRD_PARTY_NOTICES.md web/APK'ya girer (vite.config.ts, Lisanslar): o koşturur.
+    # Etiket (v*) gönderimlerinde GitHub yol süzgecini uygulamaz: sürüm adımları etkilenmez.
+    # pull_request'te süzgeç YOK: "uyum" ve "build" main'in gerekli denetimleri (ruleset "main koruması"); süzgeçle
+    # koşmayan iş PR'ı "bekleniyor"da kilitlerdi.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!PROGRESS*.md'
+      - 'THIRD_PARTY_NOTICES.md'
   pull_request:
   workflow_dispatch:
 
@@ -48,7 +59,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      # Önbellek (bağımlılık + derleme) main ve ccr-* gönderimlerinde yazılır, PR'da yalnız okunur: varsayılan
+      # (yalnız varsayılan dalda yazma) ccr-* dallarında her koşuyu Maven'a gönderiyordu (429).
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ccr-')) }}
 
       # GOREV-7 B1: APK'ya giren bütün Maven paketleri (Gradle ağacı) lisans bildiriminde mi; yeni paket varsa kırmızı
       - name: Lisans bildirimi Gradle bağımlılıklarıyla tutarlı mı

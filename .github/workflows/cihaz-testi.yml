@@ -22,7 +22,11 @@ jobs:
           fetch-depth: 0  # GOREV-6 D4: güncelleme testi eski sürümü (v2.6.246) etiketten derler
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
+      # Önbellek (bağımlılık + derleme) main ve ccr-* gönderimlerinde yazılır, PR'da yalnız okunur: varsayılan
+      # (yalnız varsayılan dalda yazma) ccr-* dallarında her koşuyu Maven'a gönderiyordu (429).
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ccr-')) }}
       - name: homr modellerini önbellekten al
         id: homr-cache
         uses: actions/cache@v4
@@ -68,7 +72,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
+      # Önbellek (bağımlılık + derleme) main ve ccr-* gönderimlerinde yazılır, PR'da yalnız okunur: varsayılan
+      # (yalnız varsayılan dalda yazma) ccr-* dallarında her koşuyu Maven'a gönderiyordu (429).
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ccr-')) }}
       - name: homr modellerini önbellekten al
         id: homr-cache
         uses: actions/cache@v4

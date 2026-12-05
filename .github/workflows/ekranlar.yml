@@ -27,7 +27,11 @@ jobs:
         run: git checkout 98d5ae410c0dcbd41fdcad758d62a07e73332792 -- app/src/main app/build.gradle.kts
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
+      # Önbellek (bağımlılık + derleme) main ve ccr-* gönderimlerinde yazılır, PR'da yalnız okunur: varsayılan
+      # (yalnız varsayılan dalda yazma) ccr-* dallarında her koşuyu Maven'a gönderiyordu (429).
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ccr-')) }}
       - name: homr modelleri (derleme için)
         run: ./scripts/homr_modelleri.sh
       - name: Ekran görüntüleri
