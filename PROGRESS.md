@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 19:16._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 20:19._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 0, çalışan 1.
 
 - #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi) (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 60.0 dk
 - #69 tam ölçüm (tam_olcum, ekleyen g7-olcum6): başarısız; bütçe 30 dk; çalıştırıcı durdu (pid 9281), iş yarım kaldı; yeniden eklenmeli
@@ -630,6 +630,7 @@ Bekleyen 0, çalışan 0.
 - #75 K-075a giris dev (r2 150 + kg 150; v5-ritim-iki) (tam_olcum, ekleyen agent-ae3471396c2b4c422): bitti, 15.7 dk; bütçe 60.0 dk
 - #76 K-076 referans üstü külliyat üretimi (dev 200, test 120; a9ca819) (diger, ekleyen nota-uyumu): bitti, 22.0 dk; bütçe 90.0 dk
 - #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 90.0 dk
+- #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
