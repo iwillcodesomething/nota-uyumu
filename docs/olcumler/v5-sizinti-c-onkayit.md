@@ -119,3 +119,35 @@ yer %100 / %100 / %100 (bayraksız %50); yakalama %62,5 (değ. yok %37,5) / %62,
 haksız %0 (değ. yok %29 / %38 / %60); gri %29,8 / %37,5 / %62,5 (bayraksız %100); güvenilmez %16,7 / %33,3 / %50 (bayraksız
 %100). Susar 2 kayıt: puanlanan 0, yeşil 0 (ikisi de yer bulunamadı). Kulaklık ve eşliksiz gerilemedi (eşik 3: aynı). Duman n
 küçük; seçim dev ızgarasında.
+
+### 6.R2 Revizyon 2 sonuçları (05.12.2026; birim test + duman, seçim DEĞİL; dal `v5-refustu-birlesik`)
+
+**R2-A tuttu; B ve C denenmedi.** Birim testler (aynı sentez, nicelik 0,25, eşik 5 dB, ölçüt değişmedi):
+- `ayniPartiReferanstayken_dogruVeYanlisKoristKalintidanAyrilir` YEŞİL: 0 dB AUC 0,90 → **1,00**; eşik üstü doğru
+  8–11/16 → **16/16** (en küçük +5,9 dB); −6 dB AUC 1,00, 13/16 (ölçüt yalnız 0 dB'de); yanlış notalar +18,6…+30,4 dB.
+- Susan korist (parti var / yok): eşik üstü 0/16 ve 0/16 (en büyük −7,6 / −7,9 dB; önce −4,7 / −60). SDR +7,0 / +7,6 / +13,1.
+- Motor, ürün hizası (kâhin yok, `ReferansHizalama`): susar (parti var/yok) yer bulundu, 16 nota, puanlanan 0 (SESSIZ 16 /
+  ESLIK 16); aynı parti + yanlış korist: 4 hatanın 4'ü yakalandı, gri 0/16, haksız 0.
+
+Susar yolu (duman ilk koşusu, eşik 3): yer 2/2 bulundu ama puanlanan %12 (yeşil 0): oktav ötesi sapan kalıntı ölçümü
+komşuyu "sesli" yaptı → EKSIK_NOTA kırmızı; tek kısa kalıntı bölütü bölgeyi 1 notaya kırptı. Düzeltme (yalnız kalıntı yolu):
+eksik kararında oktav ötesi sapan komşu sesli sayılmaz; kenar kırpma çapası kalıntı baskın olmayan, ≥ 0,15 sn bölüt.
+Sonra susar puanlanan %0 (eşik 3 ve 5), bayrak öncesi de %0.
+
+Duman (10 örnek, ürün hizası, q 0,25, β 1, gecikme 12; parantez değ. yok):
+
+| Satır | Yer | Susar puanlanan (yeşil) | Haksız | Yakalama | Gri | Güvenilmez |
+|---|---|---|---|---|---|---|
+| ANA bayraksız (6) | %83,3 (%0) | — | — (%100) | %0 (%100) | %100 | %100 |
+| ANA R2-A e3 | %83,3 (%0) | — | %1,9 (%45,8) | %62,5 (%37,5) | %45,2 | %16,7 |
+| ANA R2-A e5 | %83,3 (%0) | — | %0 (%54,2) | %50,0 (%50,0) | %53,8 | %33,3 |
+| ANA ρ eski (d0) e3 | %83,3 (%0) | — | %1,7 (%39,6) | %62,5 (%37,5) | %39,4 | %0 |
+| ANA ρ eski (d0) e5 | %83,3 (%0) | — | %0 (%66,7) | %12,5 (%87,5) | %68,3 | %50,0 |
+| ANA R2-A e3 kâhin hiza | %83,3 (%0) | — | %2,0 (%46,9) | %62,5 (%37,5) | %46,2 | %16,7 |
+| susar (2) R2-A e3 / e5 | yer 2/2 | %0 (0) (%50) / %0 (0) (%50) | — | — | — | %50 / %50 |
+| kulaklık (1) R2-A e3 | %100 | — | %0 (%10) | %50 (%0) | %8,3 | %0 |
+| eşliksiz (1) R2-A e3 | %0 | — | %20 (%0) | %0 (%100) | %16,7 | %0 |
+
+Eşliksiz bayraksızla aynı. Kulaklıkta yakalama ve haksız aynı, gri %0 → %8,3 (12 notadan 1'i kalıntı gri; kâhin hizada %0): M-RU.7 riski, dev'de izlenir. Duman n küçük ve karışık
+(e3'te R2-A gri %39,4 → %45,2, e5'te %68,3 → %53,8 ve yakalama %12,5 → %50); seçim dev ızgarasında (§2 + `koristDisla`).
+

@@ -260,7 +260,9 @@ class SembolikKontrolMotoru(
         // bunlar eksik nota sayılmaz, bölgeden çıkar
         // K-076 3(c) (referans hizasından yer): kenar kırpması yalnız KORİSTİN bölütleriyle (kalıntı baskın olmayan eşleşmeler);
         // hiç yoksa (korist susuyor) bölge referansın çaldığı yazılı aralık (bükme hizadan, dış kestirim yok)
-        val kirpE = if (refBagimsiz && ry != null) esle0.filter { (_, i) -> !R[i].midi.isNaN() && !kalinti!!.kalintiBaskin(R[i].bas, R[i].son, R[i].midi) } else esle0
+        val kirpE = if (refBagimsiz && ry != null) esle0.filter { (_, i) ->
+            !R[i].midi.isNaN() && R[i].sure >= KISA_SN && !kalinti!!.kalintiBaskin(R[i].bas, R[i].son, R[i].midi)
+        } else esle0
         val icR = if (refBagimsiz && ry != null) W0.indices.filter { W0[it].basSn >= ry.yaziliBas - 0.05 && W0[it].basSn <= ry.yaziliSon } else emptyList()
         val j0 = kirpE.keys.minOrNull() ?: icR.firstOrNull() ?: return bos("kayıt esere güvenle oturmadı")
         val j1 = kirpE.keys.maxOrNull() ?: icR.last()
@@ -330,7 +332,9 @@ class SembolikKontrolMotoru(
         // eksik notada komşuların en az biri sesli olmalı (bölüm hiç söylenmediyse hata değil, gri)
         for (j in W.indices) if (olcumler[j].eksik) {
             val komsuSesli = listOf(j - 1, j + 1).any { k ->
-                k in W.indices && !olcumler[k].eksik && !olcumler[k].midi.isNaN() && (kalinti == null || olcumler[k].griNeden != GriNeden.ESLIK)
+                k in W.indices && !olcumler[k].eksik && !olcumler[k].midi.isNaN() && (kalinti == null || olcumler[k].griNeden != GriNeden.ESLIK &&
+                    // K-076 3(c): oktav ötesi sapan ölçüm (sonra gri olur; sızıntı kalıntısının harmoniği olabilir) komşuyu sesli yapmaz
+                    !(ayar.oktavOtesiGri && abs((olcumler[k].midi - W[k].midi) * 100 - ton0) >= 1200 + ayar.oktavPayCent))
             }
             if (!komsuSesli) { olcumler[j].eksik = false; olcumler[j].griNeden = GriNeden.SESSIZ }
         }
