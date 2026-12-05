@@ -436,7 +436,7 @@ export const M = {
     sekmeKontrol: 'Kontrol',
     sekmeler: 'Bölümler',
     baslik: 'Kaydını kontrol et',
-    aciklama: 'Bir kaydı esere göre dinletip hangi ölçüde hangi notanın pes, tiz, erken ya da geç olduğunu gör. Kaydın cihazından çıkmaz.',
+    aciklama: 'Bir kaydı esere göre dinletip hangi ölçüde hangi notanın pes ya da tiz olduğunu gör. Şimdilik yalnız perde değerlendirilir, ritim değil. Kaydın cihazından çıkmaz.',
     dosyadanSec: 'Dosyadan seç',
     dosyaEtiketi: 'Kontrol edilecek ses dosyası',
     simdiKaydet: 'Şimdi kaydet',
@@ -488,7 +488,7 @@ export const M = {
     hataYok: 'Bu bölümde hata görünmüyor.',
     porteBaslik: 'Notalar',
     porteAciklama: (dogru: number, hatali: number, gri: number) => `Notalar: ${dogru} doğru, ${hatali} hatalı, ${gri} değerlendirilemedi`,
-    porteRenkler: 'Yeşil doğru, kırmızı hatalı, gri değerlendirilemedi. Ritim uyarıları listede turuncu.',
+    porteRenkler: 'Yeşil doğru, kırmızı hatalı, gri değerlendirilemedi.',
     porteGriAciklama: 'Eşlik nedeniyle bütün notalar gri',
     // hata satırları (teknik terimsiz)
     hPerde: (olcu: number, sira: number, miktar: string, yon: string) => `Ölçü ${olcu}: ${sira}. nota ${miktar} ${yon}`,
