@@ -1,0 +1,106 @@
+{
+  "tarih": "2026-12-04",
+  "commit": "ab416af",
+  "kuyruk": [
+    46,
+    49,
+    50,
+    51
+  ],
+  "not": "v4.1 yeniden yükleme; skor-g3j bağlar birleşik yeniden üretildi, doğru nota yeniden yazıldı; eski (v3.0.259 dönemi) değerlerle karşılaştırılamaz",
+  "A1_A2": {
+    "urun_E2_ARKA_yeni": {
+      "haksiz_en_kotu": 7.3,
+      "degyok_en_kotu": 1.23,
+      "hata_yakalama": 98.72,
+      "oktav_yakalama": 96.85,
+      "hata_eklenen_degyok": 0.13,
+      "kayitlar": {
+        "Bisiklet_Bass": [
+          0,
+          0
+        ],
+        "Kizilcik_Alto": [
+          0,
+          1.23
+        ],
+        "Kizilcik_Soprano": [
+          2.36,
+          0.59
+        ],
+        "Kizilcik_Bass": [
+          7.3,
+          1.11
+        ]
+      }
+    },
+    "E2_ARKA_eski": {
+      "haksiz_en_kotu": 8.07,
+      "degyok_en_kotu": 10.56,
+      "hata_yakalama": 98.95,
+      "oktav_yakalama": 97.52,
+      "hata_eklenen_degyok": 1.31,
+      "kayitlar": {
+        "Bisiklet_Bass": [
+          0,
+          0
+        ],
+        "Kizilcik_Alto": [
+          1.24,
+          0.82
+        ],
+        "Kizilcik_Soprano": [
+          2.74,
+          3.52
+        ],
+        "Kizilcik_Bass": [
+          8.07,
+          10.56
+        ]
+      }
+    }
+  },
+  "A3": {
+    "tek_parti": {
+      "n": 988,
+      "medyan_ms": 26.2,
+      "p95_ms": 150.3,
+      "p95_GA": [
+        131.2,
+        170.8
+      ],
+      "kacirma": 1.82,
+      "karar": "p95 belirsiz, kaçırma tuttu"
+    },
+    "tutti": {
+      "n": 1395,
+      "medyan_ms": 20.5,
+      "p95_ms": 255.8,
+      "p95_GA": [
+        213.2,
+        318.1
+      ],
+      "kacirma": 4.09,
+      "karar": "tutmadı"
+    },
+    "tutti_NMF1": {
+      "n": 1338,
+      "p95_ms": 347.6,
+      "kacirma": 7.77,
+      "karar": "daha kötü; NMF açılmaz"
+    }
+  },
+  "A5_dogru_baslangic": {
+    "Bisiklet_Alto": 289,
+    "Bisiklet_Bass": "60/104",
+    "Bisiklet_Mezzo": 289,
+    "Bisiklet_Soprano": 289,
+    "Jentends_AltoBas": 235,
+    "Jentends_SopTen": 198,
+    "Kizilcik_Alto": 143,
+    "Kizilcik_Soprano": 229,
+    "Kizilcik_Bass": 123,
+    "jentends_tutti": 528,
+    "eksik_kayit": 3
+  }
+}

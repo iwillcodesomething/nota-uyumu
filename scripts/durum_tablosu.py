@@ -35,6 +35,7 @@ ADLAR = {
     "tempo_tek_medyan": "Tek parti, ortanca hata", "tempo_tek_p95": "Tek parti, %95 hata", "tempo_tek_kacirma": "Tek parti, kaçırma",
     "tempo_tutti_medyan": "Tutti, ortanca hata", "tempo_tutti_p95": "Tutti, %95 hata", "tempo_tutti_kacirma": "Tutti, kaçırma",
     "tempo_az_dogru_veri": "150'den az doğru başlangıcı olan kayıt",
+    "tempo_dogru_veri_eksik": "Doğru başlangıcı 150'den (kısa kayıtta notalarının %95'inden) az olan kayıt",
     "hoparlor_haksiz_en_kotu": "En kötü haksız ceza", "hoparlor_kacirma_en_kotu": "En kötü hata kaçırma",
     "hoparlor_kapsama_en_dusuk": "En düşük kapsama", "hoparlor_puan_farki_en_kotu": "En büyük puan farkı",
     "hizalama_guveni_yanlis_guvenilir": "Yanlış hizalanıp güvenilir sayılan ölçü", "hizalama_guveni_kapsama": "Güvenilir sayılan ölçü",
@@ -119,9 +120,54 @@ G6 = [
     ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise 3.0.0: imzalı APK + web + Türkçe sürüm notu", []),
 ]
 
+# v4.1 (Görev 7 + Ek 1 + EK2; K-036) DoD: docs/gorevler/GOREV-v4-EK2.md, docs/GOREV-7.md §2–4, docs/GOREV-7-EK1.md.
+V41 = [
+    ("E1", "Alakasız dosyada çökme yok (M-E1)", "Fuzz 10 000 girdi: çökme 0, asılı 0, yarım veri 0", []),
+    ("E2", "Tek parti algılama (M-E2)", "Tek parti ≥ %99 (her parti ≥ %98); harmonikten sahte parti ≤ %1; T1 kötüleşmez", []),
+    ("X0", "Yanlış sonucu bildirme (EK3 X0)", "Bu sonuç yanlış düğmesi + yerel hata paketi + hata_paketi_ac.sh", []),
+    ("X1", "Tek kayıt silme (EK3 X1)", "Diğer kayıtlar etkilenmez; Geri al çalışır; veri kaybı 0", []),
+    ("X2", "Dış ve alakasız sesler (EK3 X2, E3 dahil; M-X2)", "Konuşma, TV, bağırma (K-045): korist susarken puanlanan yabancı kare ≤ %1; bağırmadan kırmızı ≤ %1; gürültüde hata yakalama ≥ %98; korist kalan ≥ %90 ve değerlendirilemeyen nota ≤ %10", []),
+    ("X3", "Alt partiler S1/S2, A1/A2, T1/T2, B1/B2 (EK3 X3)", "Akordan alt parti ≥ %98; kayıttan ≥ %95; öneri ≥ %95; eski paket açılır", []),
+    ("X4", "Sesten çıkarma (EK3 X4; M-X4)", "Nota çıkarma ≥ %98; parti ayırma SDR ≥ 8 dB; çok partili tanıma ≥ %98", []),
+    ("X5", "Hızlı nota geçişleri (K-050; GOREV-v5-KONTROL §A)", "< 150 ms notada haksız ceza ≤ %5; hızlı notada hata yakalama ≥ %95; değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; A1, A2, X2–X4 gerilemez", []),
+    ("E4", "Arka planda çalışma (M-E4, R-4)", "Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok", []),
+    ("A1", "Arka planlı kayıt (T1)", "Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez",
+     [("t1_haksiz_en_kotu", None), ("t1_degerlendirilemeyen_en_kotu", None), ("t1_bisiklet_haksiz", None)]),
+    ("A2", "Hata yakalama (T2)", "≥ %99; oktav ≥ %98", [("hata_yakalama", None), ("oktav_yakalama", None)]),
+    ("A3", "Tempo (yerel hizalama)", "Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2",
+     [(k, None) for k in ("tempo_tek_p95", "tempo_tek_kacirma", "tempo_tutti_p95", "tempo_tutti_kacirma")]),
+    ("A4", "Tempo sıçraması", "Hizalama hatası sınıfında 0", [("tempo_sicrama_hizalama_hatasi", None)]),
+    ("A5", "Tempo doğru verisi", "≥ 150 başlangıç/kayıt", [("tempo_az_dogru_veri", None)]),
+    ("B", "Uyum borcu (B1–B4)", "UYUM açık madde yok; uyum_kontrol yeşil", []),
+    ("C", "Doğruluk ve güvenilirlik (§4 1–5)", "OMR belleği 24 sayfada ≤ 300 MB artış; doğruluk farkı 0", []),
+    ("K1", "Faktöriyel deney (Ek 1 §1)", "8 kombinasyon + hakem satırı; kısa birim ve neden kodları raporlu", []),
+    ("K2", "Test külliyatı (Ek 1 §2)", "Dev/test ayrımı; test kümesi kilometre taşı başına bir kez", []),
+    ("H", "Hafıza sistemi", "docs/hafiza/; DEVIR A.3 biçiminde; H7 testi geçti", []),
+    ("—gerileme", "Gerileme", "tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi", []),
+    ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise v4.N: imzalı APK + web + Türkçe sürüm notu", []),
+]
+
+# v5 — Kontrol (K-049; docs/gorevler/GOREV-v5-KONTROL.md §E). v4.3'ten sonra etkin görev olur; o zamana dek PROGRESS'te
+# docs/PROGRESS-v5.md'de elle durumlarla (dod-elle-v5.json) gösterilir.
+V5 = [
+    ("K1", "Hata yakalama (tür tür)", "Nota kaynağıyla ≥ %99; referans ses kaynağıyla ≥ %98", []),
+    ("K2", "Haksız ceza", "Temiz ≤ %2; ev gürültüsü ≤ %5; eşlikli prova ≤ %5 (tutmazsa puan yok, uyarı; K-051)", []),
+    ("K3", "Hatanın yeri ve türü", "Doğru ölçüde gösterme ≥ %98; hata türü doğruluğu ≥ %95", []),
+    ("K4", "Kısmi kayıtta yer bulma (15–60 sn)", "≥ %98; bulamazsa yanlış yer yerine \"bulamadım\"", []),
+    ("K5", "Genel ton", "±20–100 c sabit ve yavaş kaymada notalar topluca kırmızı olmaz; kayma ±10 c içinde bildirilir", []),
+    ("K6", "Referans ses → nota uyumu", "PDF'e göre raporlanır", []),
+    ("K7", "Değerlendirilemeyen", "≤ %10 (her koşul ayrı)", []),
+    ("K8", "Hızlı notalar", "X5 ölçütleri Kontrol'de de tutar", []),
+    ("K9", "Süre", "3 dk kayıt S25+ sınıfında raporlu (hedef ≤ 90 sn); web ayrı", []),
+    ("K10", "Kullanıcı hikâyeleri", "8 hikâyenin 8'i kabul testiyle geçer", []),
+    ("K11", "Testler", "commonTest, Robolectric, cihaz, Playwright; fuzz yeni giriş yolları; CIHAZ-KONTROL S25+ adımları", []),
+    ("—gerileme", "Gerileme", "v4'ün bütün ölçütleri (A1, A2, X2–X5, E1–E4) gerilemez", []),
+    ("—surum", "Sürüm", "Hepsi ✓ ya da gerekçeli ENGEL ise v5.0: imzalı APK + web + Türkçe sürüm notu", []),
+]
+
 # Etkin görev: PROGRESS.md'nin başındaki tablo (<!-- DOD-BAS --> … <!-- DOD-SON -->) bunun DoD'udur. Kapanan görevler
 # docs/olcumler/gorev-ozetleri.json'a tek satır özet olarak yazılır ve "Tamamlandı" bölümüne iner (<!-- ESKI-BAS -->).
-AKTIF = {"ad": "Görev 6 (v3.0)", "liste": G6, "baslangic": "g6-baslangic.json", "baslangic_adi": "v2.6.246", "elle": "dod-elle-g6.json"}
+AKTIF = {"ad": "v4.1 (Görev 7 + Ek 1 + EK2)", "liste": V41, "baslangic": "g7-baslangic.json", "baslangic_adi": "v3.0.259", "elle": "dod-elle-v41.json"}
 
 ADLAR.update({
     "t1_std_en_kotu": "Ölçer titremesi, arka planlı kayıtta en kötü", "t1_haksiz_en_kotu": "Haksız ceza ±25, arka planlı kayıtta en kötü",
@@ -171,6 +217,10 @@ def ozetler():
 def yerlestir(s, bas, son_, icerik):
     if bas not in s:
         return s
+    # Görev 7 §0.3: blok birden çok kez basılmışsa yalnız ilki kalır (fazlası işaretleriyle silinir)
+    while s.count(bas) > 1:
+        i = s.index(bas, s.index(bas) + len(bas)); j = s.index(son_, i) + len(son_)
+        s = s[:i].rstrip("\n") + "\n" + s[j:].lstrip("\n")
     a = s.index(bas) + len(bas); b = s.index(son_)
     return s[:a] + "\n" + icerik.strip() + "\n" + s[b:]
 
@@ -208,6 +258,10 @@ def main():
     s = yerlestir(s, "<!-- DOD-BAS -->", "<!-- DOD-SON -->", aktif)
     s = yerlestir(s, "<!-- ESKI-BAS -->", "<!-- ESKI-SON -->", ozetler())
     open(p, "w", encoding="utf-8").write(s)
+    v5 = tablo_g5(son, {}, yukle("dod-elle-v5.json", {}), V5, "v4.1")
+    with open(os.path.join(KOK, "docs", "PROGRESS-v5.md"), "w", encoding="utf-8") as f:
+        f.write("# v5 — Kontrol: Definition of Done\n\nK-049; görev `docs/gorevler/GOREV-v5-KONTROL.md` §E. v4.3'ten sonra etkin görev "
+                "olur. Elle durumlar `docs/olcumler/dod-elle-v5.json`. Bu dosya `scripts/durum_tablosu.py` ile üretilir.\n\n" + v5)
     print(aktif)
 
 

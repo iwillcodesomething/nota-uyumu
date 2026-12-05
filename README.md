@@ -33,6 +33,10 @@ Sürüm notları: [`app/src/main/assets/yenilikler.txt`](app/src/main/assets/yen
 
 GNU AGPL-3.0 (bkz. `LICENSE`, `THIRD_PARTY_NOTICES.md`). Nota okuma modelleri depoya eklenmez; derlemeden önce `./scripts/homr_modelleri.sh` çalıştırılmalıdır (CI bunu otomatik yapar).
 
+`THIRD_PARTY_NOTICES.md` ve uygulamadaki Lisanslar ekranının verisi `scripts/lisans_uret.py` ile üretilir (Gradle
+bağımlılık ağacı ve `web/package-lock.json`). Yeni bir bağımlılık ekleyince `python3 scripts/lisans_uret.py --gradle`
+çalıştır; bildirim güncel değilse uyum kontrolü kırmızı olur.
+
 ## Yapı
 
 | Modül | İçerik |

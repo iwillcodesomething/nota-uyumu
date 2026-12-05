@@ -9,6 +9,7 @@ import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
 import com.notauyumu.core.transcribe.OrtBasicPitchModel
+import org.junit.After
 import org.junit.Test
 import java.io.File
 import java.nio.ByteBuffer
@@ -26,6 +27,7 @@ import java.nio.ByteOrder
  *   Çıktı: testdata-ozel/cikti/ses-analiz.json (yalnız sayılar ve dosya adları).
  */
 class GercekSesTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     private val kok = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory }
 
     @Test
@@ -212,6 +214,7 @@ class GercekSesTest {
             System.getenv("CAPA_CEZA")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaCeza = it }
             System.getenv("CAPA_ORAN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaOran = it }
             System.getenv("CAPA_PAY")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaPay = it }
+            System.getenv("YEREL")?.let { com.notauyumu.core.align.ScoreAligner.yerelHizalama = it != "0" }
         }
 
         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {

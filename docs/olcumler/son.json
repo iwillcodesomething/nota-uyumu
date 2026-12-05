@@ -1,16 +1,16 @@
 {
- "tarih": "2026-12-02",
- "commit": "d6b976a",
- "etiket": "G6 son (tepe sahibi kapalı)",
+ "tarih": "2026-12-05",
+ "commit": "8c054b8",
+ "etiket": "v4.N: 67f077b ölçümü (#70), K-074 kabulü",
  "olcutler": {
   "form_isaret": {
-   "deger": 97.8,
+   "deger": 100.0,
    "hedef": 95,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.0,
    "dod": "1",
-   "ayrinti": "44/45, fazla 0"
+   "ayrinti": "13/13, fazla 0"
   },
   "form_fazla": {
    "deger": 0,
@@ -20,37 +20,15 @@
    "tolerans": 0,
    "dod": "1"
   },
-  "yol_ortusme_en_dusuk": {
-   "deger": 98.5,
-   "hedef": 98,
-   "yon": "en_az",
-   "birim": "%",
-   "tolerans": 0.5,
-   "dod": "2",
-   "kayitlar": {
-    "Bisiklet_Alto_C_al_s_ma.wav": 100,
-    "Bisiklet_Bass_yeni.wav": 100,
-    "Bisiklet_Mezzo_C_al_s_ma.wav": 100,
-    "Bisiklet_Soprano_C_al_s_ma.wav": 100,
-    "J_etends_le_moulin_-_Alto_Bas.m4a": 100,
-    "Jentends_le_moulin_soprano-tenor.m4a": 100,
-    "K_z_lc_k_-_Alto.m4a": 100,
-    "K_z_lc_k_-_Soprano.m4a": 100,
-    "K_z_lc_klar_Bass_F_rat.mp3": 98.5,
-    "jentends_le_moulin.mp3": 100
-   },
-   "kayit_sayisi": 10,
-   "karar": null
-  },
   "jentends_tempo_sicrama": {
-   "deger": 8,
+   "deger": 7,
    "hedef": 0,
    "yon": "en_cok",
    "birim": "sıçrama",
    "tolerans": 0,
    "dod": "6",
    "kayitlar": {
-    "J_etends_le_moulin_-_Alto_Bas.m4a": 3,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 2,
     "Jentends_le_moulin_soprano-tenor.m4a": 1,
     "jentends_le_moulin.mp3": 4
    }
@@ -65,7 +43,7 @@
    "karar": "soprano-tenor kaydında bir oktav aşağıda ses bulunamadı (PROGRESS Aktif iş)"
   },
   "tempo_sicrama_tum": {
-   "deger": 20,
+   "deger": 19,
    "hedef": 0,
    "yon": "en_cok",
    "birim": "sıçrama",
@@ -76,7 +54,7 @@
     "Bisiklet_Bass_yeni.wav": 4,
     "Bisiklet_Mezzo_C_al_s_ma.wav": 1,
     "Bisiklet_Soprano_C_al_s_ma.wav": 1,
-    "J_etends_le_moulin_-_Alto_Bas.m4a": 3,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 2,
     "Jentends_le_moulin_soprano-tenor.m4a": 1,
     "K_z_lc_k_-_Alto.m4a": 1,
     "K_z_lc_k_-_Soprano.m4a": 2,
@@ -86,7 +64,7 @@
    "rapor": true
   },
   "tempo_sicrama_isaretsiz": {
-   "deger": 16,
+   "deger": 15,
    "hedef": 0,
    "yon": "en_cok",
    "birim": "sıçrama",
@@ -102,9 +80,8 @@
      "30→31 ×1.43"
     ],
     "J_etends_le_moulin_-_Alto_Bas.m4a": [
-     "4→5 ×1.51",
-     "27→28 ×0.61",
-     "85→86 ×1.52"
+     "4→5 ×1.78",
+     "30→31 ×1.43"
     ],
     "Jentends_le_moulin_soprano-tenor.m4a": [
      "94→95 ×0.47"
@@ -116,35 +93,32 @@
      "20→21 ×0.71"
     ],
     "K_z_lc_klar_Bass_F_rat.mp3": [
-     "17→18 ×0.64",
-     "20→21 ×0.59"
+     "17→18 ×0.63",
+     "20→21 ×0.61"
     ],
     "jentends_le_moulin.mp3": [
      "3→4 ×0.60",
-     "39→40 ×1.43",
-     "73→74 ×1.40",
-     "74→75 ×0.69"
+     "28→29 ×1.51",
+     "29→30 ×0.70",
+     "39→40 ×1.43"
     ]
    }
   },
   "tempo_sicrama_hizalama_hatasi": {
-   "deger": 5,
+   "deger": 4,
    "hedef": 0,
    "yon": "en_cok",
    "birim": "sıçrama",
    "tolerans": 0,
    "dod": "G6-T7",
    "kayitlar": {
-    "J_etends_le_moulin_-_Alto_Bas.m4a": [
-     "27→28 ×0.61"
-    ],
     "K_z_lc_klar_Bass_F_rat.mp3": [
-     "17→18 ×0.64",
-     "20→21 ×0.59"
+     "20→21 ×0.61"
     ],
     "jentends_le_moulin.mp3": [
      "3→4 ×0.60",
-     "73→74 ×1.40"
+     "28→29 ×1.51",
+     "29→30 ×0.70"
     ]
    },
    "siniflanmamis": 0
@@ -177,11 +151,11 @@
      "23→24 ×2.15"
     ],
     "K_z_lc_klar_Bass_F_rat.mp3": [
+     "17→18 ×0.63",
      "23→24 ×0.62"
     ],
     "jentends_le_moulin.mp3": [
-     "39→40 ×1.43",
-     "74→75 ×0.69"
+     "39→40 ×1.43"
     ]
    },
    "rapor": true
@@ -195,8 +169,8 @@
    "dod": "G6-T7",
    "kayitlar": {
     "J_etends_le_moulin_-_Alto_Bas.m4a": [
-     "4→5 ×1.51",
-     "85→86 ×1.52"
+     "4→5 ×1.78",
+     "30→31 ×1.43"
     ],
     "K_z_lc_k_-_Alto.m4a": [
      "5→6 ×1.54"
@@ -212,84 +186,107 @@
    "tolerans": 1.0,
    "dod": "3",
    "dogrulanmis": true,
-   "nota": 126
+   "nota": 104
   },
   "puan:K_z_lc_k_-_Alto.m4a": {
-   "deger": 95.7,
+   "deger": 96.7,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
    "tolerans": 1.0,
    "dod": "3",
    "dogrulanmis": true,
-   "nota": 300
+   "nota": 270
   },
   "puan:K_z_lc_k_-_Soprano.m4a": {
-   "deger": 93.0,
+   "deger": 93.7,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
    "tolerans": 1.0,
    "dod": "3",
    "dogrulanmis": true,
-   "nota": 398
+   "nota": 368
   },
   "puan:K_z_lc_klar_Bass_F_rat.mp3": {
-   "deger": 81.3,
+   "deger": 82.1,
    "hedef": 95,
    "yon": "en_az",
    "birim": "puan",
    "tolerans": 1.0,
    "dod": "3",
    "dogrulanmis": true,
-   "nota": 409
+   "nota": 396
   },
   "t1_std_en_kotu": {
-   "deger": 279.4,
+   "deger": 262.4,
    "hedef": 15,
    "yon": "en_cok",
    "birim": "c",
    "tolerans": 1.0,
    "dod": "G5-T1",
    "kayitlar": {
-    "K_z_lc_k_-_Alto.m4a": 4.054627,
-    "K_z_lc_k_-_Soprano.m4a": 279.36337,
-    "K_z_lc_klar_Bass_F_rat.mp3": 37.504005
+    "K_z_lc_k_-_Alto.m4a": 8.558425,
+    "K_z_lc_k_-_Soprano.m4a": 262.409122,
+    "K_z_lc_klar_Bass_F_rat.mp3": 26.018449
    }
   },
   "t1_std_kucuk_en_kotu": {
-   "deger": 10.6,
+   "deger": 19.5,
    "hedef": 15,
    "yon": "en_cok",
    "birim": "c",
    "tolerans": 1.0,
    "dod": "G6-T1",
    "kayitlar": {
-    "K_z_lc_k_-_Alto.m4a": 5.24909,
-    "K_z_lc_k_-_Soprano.m4a": 10.391923,
-    "K_z_lc_klar_Bass_F_rat.mp3": 10.590502
+    "K_z_lc_k_-_Alto.m4a": 5.249296,
+    "K_z_lc_k_-_Soprano.m4a": 18.27201,
+    "K_z_lc_klar_Bass_F_rat.mp3": 19.490254
    }
   },
   "t1_haksiz_en_kotu": {
-   "deger": 7.8,
+   "deger": 7.3,
    "hedef": 5,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "G5-T1",
    "kayitlar": {
-    "K_z_lc_k_-_Alto.m4a": 1.5,
-    "K_z_lc_k_-_Soprano.m4a": 3.9,
-    "K_z_lc_klar_Bass_F_rat.mp3": 7.8
+    "K_z_lc_k_-_Alto.m4a": 0,
+    "K_z_lc_k_-_Soprano.m4a": 2.4,
+    "K_z_lc_klar_Bass_F_rat.mp3": 7.3
    }
   },
   "t1_degerlendirilemeyen_en_kotu": {
-   "deger": 10.5,
+   "deger": 1.2,
    "hedef": 20,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "G5-T1"
+  },
+  "degerlendirilemeyen_en_kotu": {
+   "deger": 1.2,
+   "hedef": 10,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "G7-A1",
+   "kayitlar": {
+    "Bisiklet_Bass_yeni.wav": 0,
+    "K_z_lc_k_-_Alto.m4a": 1.2,
+    "K_z_lc_k_-_Soprano.m4a": 0.6,
+    "K_z_lc_klar_Bass_F_rat.mp3": 1.1
+   }
+  },
+  "hata_degerlendirilemeyen": {
+   "deger": 0.1,
+   "hedef": 10,
+   "yon": "en_cok",
+   "birim": "%",
+   "tolerans": 1.0,
+   "dod": "G7-A2",
+   "n": 1524
   },
   "t1_bisiklet_haksiz": {
    "deger": 0,
@@ -300,143 +297,202 @@
    "dod": "G5-T1"
   },
   "hata_yakalama": {
-   "deger": 98.8,
+   "deger": 99.1,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
    "siniflar": {
-    "hata": "807/816",
-    "oktav": "117/119"
+    "hata": "880/889",
+    "oktav": "127/127"
    }
   },
   "oktav_yakalama": {
-   "deger": 98.3,
+   "deger": 100.0,
    "hedef": 98,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "G6-T2",
-   "n": 119
+   "n": 127
   },
   "hata_yakalama_payli": {
-   "deger": 99.1,
+   "deger": 99.2,
    "hedef": 99,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "4",
-   "n": 764
+   "n": 837
   },
   "sinir_gosterim_payli": {
-   "deger": 99.1,
+   "deger": 99.2,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "4a",
-   "n": 231
+   "n": 253
   },
   "sinir_gosterim": {
-   "deger": 94.8,
+   "deger": 94.3,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
    "tolerans": 1.0,
    "dod": "4a",
-   "n": 442
+   "n": 473
   },
   "tempo_tek_medyan": {
-   "deger": 24.2,
+   "deger": 26.9,
    "hedef": 60,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 5.0,
    "dod": "5",
    "ga": [
-    22.120963,
-    26.579987
+    24.07248,
+    29.566551
    ],
-   "n": 1098,
+   "n": 1047,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tek_p95": {
-   "deger": 150.3,
+   "deger": 149.5,
    "hedef": 150,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 10.0,
    "dod": "5",
    "ga": [
-    124.928519,
-    172.198743
+    130.933113,
+    170.365908
    ],
-   "n": 1098,
+   "n": 1047,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tek_kacirma": {
-   "deger": 1.27,
+   "deger": 1.81,
    "hedef": 2,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "5",
-   "n": 1098,
+   "n": 1047,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tutti_medyan": {
-   "deger": 20.6,
+   "deger": 20.5,
    "hedef": 60,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 5.0,
    "dod": "5",
    "ga": [
-    17.53061,
-    22.416826
+    17.703363,
+    22.461872
    ],
-   "n": 1407,
+   "n": 1395,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tutti_p95": {
-   "deger": 226.9,
+   "deger": 255.8,
    "hedef": 150,
    "yon": "en_cok",
    "birim": "ms",
    "tolerans": 10.0,
    "dod": "5",
    "ga": [
-    196.139384,
-    258.611578
+    213.236669,
+    318.067382
    ],
-   "n": 1407,
+   "n": 1395,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_tutti_kacirma": {
-   "deger": 3.48,
+   "deger": 4.09,
    "hedef": 2,
    "yon": "en_cok",
    "birim": "%",
    "tolerans": 0.5,
    "dod": "5",
-   "n": 1407,
+   "n": 1395,
    "karar": "belirsiz: doğru veri yöntemi henüz güvenilir değil"
   },
   "tempo_az_dogru_veri": {
-   "deger": 2,
+   "deger": 1,
    "hedef": 0,
    "yon": "en_cok",
    "birim": "kayıt",
    "tolerans": 0,
    "dod": "5",
    "kayitlar": [
-    "Bisiklet_Bass_yeni.wav",
-    "K_z_lc_klar_Bass_F_rat.mp3"
-   ]
+    "Bisiklet_Bass_yeni.wav"
+   ],
+   "rapor": true
+  },
+  "tempo_dogru_veri_eksik": {
+   "deger": 1,
+   "hedef": 0,
+   "yon": "en_cok",
+   "birim": "kayıt",
+   "tolerans": 0,
+   "dod": "G7-A5",
+   "kayitlar": [
+    "Bisiklet_Bass_yeni.wav"
+   ],
+   "gereken": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 150,
+    "Bisiklet_Bass_yeni.wav": 99,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 150,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 150,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 150,
+    "Jentends_le_moulin_soprano-tenor.m4a": 150,
+    "K_z_lc_k_-_Alto.m4a": 150,
+    "K_z_lc_k_-_Soprano.m4a": 150,
+    "K_z_lc_klar_Bass_F_rat.mp3": 150,
+    "jentends_le_moulin.mp3": 150
+   },
+   "dogru": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 289,
+    "Bisiklet_Bass_yeni.wav": 76,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 289,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 289,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 235,
+    "Jentends_le_moulin_soprano-tenor.m4a": 198,
+    "K_z_lc_k_-_Alto.m4a": 154,
+    "K_z_lc_k_-_Soprano.m4a": 229,
+    "K_z_lc_klar_Bass_F_rat.mp3": 155,
+    "jentends_le_moulin.mp3": 528
+   },
+   "nota": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 596,
+    "Bisiklet_Bass_yeni.wav": 104,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 596,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 596,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 614,
+    "Jentends_le_moulin_soprano-tenor.m4a": 295,
+    "K_z_lc_k_-_Alto.m4a": 270,
+    "K_z_lc_k_-_Soprano.m4a": 368,
+    "K_z_lc_klar_Bass_F_rat.mp3": 397,
+    "jentends_le_moulin.mp3": 1269
+   },
+   "bag_devami": {
+    "Bisiklet_Alto_C_al_s_ma.wav": 0,
+    "Bisiklet_Bass_yeni.wav": 0,
+    "Bisiklet_Mezzo_C_al_s_ma.wav": 0,
+    "Bisiklet_Soprano_C_al_s_ma.wav": 0,
+    "J_etends_le_moulin_-_Alto_Bas.m4a": 0,
+    "Jentends_le_moulin_soprano-tenor.m4a": 0,
+    "K_z_lc_k_-_Alto.m4a": 0,
+    "K_z_lc_k_-_Soprano.m4a": 0,
+    "K_z_lc_klar_Bass_F_rat.mp3": 0,
+    "jentends_le_moulin.mp3": 0
+   }
   },
   "hoparlor_haksiz_en_kotu": {
-   "deger": 0,
+   "deger": 10.5,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
@@ -444,7 +500,7 @@
    "dod": "7"
   },
   "hoparlor_kacirma_en_kotu": {
-   "deger": 12.0,
+   "deger": 13.3,
    "hedef": 1,
    "yon": "en_cok",
    "birim": "%",
@@ -452,7 +508,7 @@
    "dod": "7"
   },
   "hoparlor_kapsama_en_dusuk": {
-   "deger": 67.2,
+   "deger": 54.7,
    "hedef": 90,
    "yon": "en_az",
    "birim": "%",
@@ -460,7 +516,7 @@
    "dod": "7"
   },
   "hoparlor_puan_farki_en_kotu": {
-   "deger": 0.2,
+   "deger": 6.3,
    "hedef": 5,
    "yon": "en_cok",
    "birim": "puan",

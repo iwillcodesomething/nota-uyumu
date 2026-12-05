@@ -123,7 +123,26 @@ object KayitAnalizi {
         val donusteTekrar: Boolean = false,
         /** G5 T7: kaydın notada olmayan bölümleri (sn; [ScoreAligner.Alignment.notadaYok]); hiçbir ölçüye bağlı değil. */
         val notadaYok: List<ClosedFloatingPointRange<Double>> = emptyList(),
+        /** EK2 E2: nota bilgili parti varlığı (harmonik farkındalıklı; [PartiVarligi]). Elle seçimde null. */
+        val varlik: PartiVarligi.Sonuc? = null,
+        /**
+         * Kayıtta var sayılan bütün partiler (ses + eşlik). [partiler]'den farkı: öne çıkarılmış partili çalışma kaydında
+         * [partiler] yalnız öne çıkan partidir, bu ise hepsi. Kayıt özeti iletişim kutusunun varsayılan seçimi budur.
+         */
+        val duyulan: List<String> = partiler,
     ) {
+        /**
+         * EK2 E2 §4: kayıt büyük olasılıkla tek parti ama kesin değil (öbür partilerin zayıf izi var ya da baskın partinin
+         * kanıtı zayıf). Uygulama reddetmez, sorar ("Bu kayıt büyük ölçüde bas (%97) ... kullanılsın mı?").
+         */
+        val sorulacak: Boolean get() = varlik?.karar == PartiVarligi.Karar.SOR && partiler.size == 1
+
+        /** Kesin tek parti (harmonik farkındalıklı karar ya da kullanıcının elle seçimi). */
+        val kesinTekParti: Boolean get() = tur == Tur.TEK_PARTI && partiler.size == 1 && !sorulacak
+
+        /** Baskın partinin enerji payı (yüzde; varlık ölçüsü yoksa null). */
+        val baskinYuzde: Int? get() = varlik?.takeIf { it.baskin != null }?.let { (it.baskinPay * 100).roundToInt() }
+
         /** Kullanıcıya gösterilecek tek satır, ör. "Bas partisi, ölçü 1–64, notadan 1 yarım ses yüksek". */
         fun metin(adlar: Map<String, String>): String {
             val p = when (tur) {
@@ -131,7 +150,10 @@ object KayitAnalizi {
                 Tur.TUTTI -> "Bütün partiler (tutti)"
                 Tur.TUTTI_PIYANO -> "Bütün partiler ve piyano"
                 Tur.TUTTI_VURGULU -> "Bütün partiler, ${partiler.mapNotNull { adlar[it] }.joinToString()} öne çıkarılmış"
-                else -> partiler.mapNotNull { adlar[it] }.joinToString(" + ") + if (tur == Tur.TEK_PARTI) " partisi" else ""
+                // EK2 E2 §5: emin olunmayan tek parti güven düzeyiyle söylenir
+                else -> if (sorulacak) "Büyük olasılıkla ${partiler.mapNotNull { adlar[it] }.joinToString()} partisi" +
+                    (baskinYuzde?.let { " (%$it)" } ?: "")
+                else partiler.mapNotNull { adlar[it] }.joinToString(" + ") + if (tur == Tur.TEK_PARTI) " partisi" else ""
             }
             val bolum = if (tamami) "eserin tamamı" else "ölçü $ilkOlcu–$sonOlcu"
             val ton = when {
@@ -235,16 +257,33 @@ object KayitAnalizi {
     fun analiz(
         score: Score, act: BasicPitch.Activations, time: (Int) -> Double = BasicPitch::frameToTime, es: Eslesme? = null,
         zorlaPartiler: List<String>? = null, zorlaYarimSes: Int? = null,
+        /** EK3 X4 (C): kaydın sesi (mono, [sr] Hz); verilirse parti varlığına nota bilgili ayırma enerjisi katılır. */
+        ses: FloatArray? = null, sr: Int = 22050,
     ): Ozet? {
         val e = es ?: eslesme(score, act, time, zorlaPartiler, zorlaYarimSes) ?: return null
         val match = e.match
         // Eşleme formuna göre açılmış esere yapıldı; zamanlama da onun üstüne kurulur
         val acik = score.formaGoreAc(e.donusteTekrar)
         val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time,
-            capaPartileri = e.altKume.toSet())
+            capaPartileri = e.altKume.toSet(), serbestEtiket = ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() })
         val uyum = ScoreAligner.agreement(eser, act, time)
         val guc = ScoreAligner.meanSupport(eser, act, time)
-        val varolan = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else varolanPartiler(score, uyum, guc)
+        val varlik = if (zorlaPartiler == null) PartiVarligi.olc(eser, act, time,
+            // Ayırma notadaki zamana dayanır: eşleme güvenilmezse (uygulamanın reddettiği maliyet) kullanılmaz
+            ses = ses?.takeIf { match.alignment.cost <= PartiVarligi.NMF_EN_FAZLA_MALIYET }, sr = sr) else null
+        val eskiVar = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else varolanPartiler(score, uyum, guc)
+        // EK2 E2: ses partileri harmonik farkındalıklı varlık kararıyla. Tek parti (kesin ya da sorulacak): yalnız baskın
+        // parti (öbür partilerin "uyumu" alçak sesin harmoniklerinden gelebilir). Çok partili: eski kural (öne çıkarılmış
+        // parti ve tutti ayrımı onunla ölçüldü); eski kural tek ses partisi bulduysa yeni kararın partileri eklenir.
+        // Eşlik (piyano) eski kuralla.
+        val varolan = when {
+            varlik == null -> eskiVar
+            varlik.karar != PartiVarligi.Karar.COK_PARTILI && varlik.baskin != null ->
+                eskiVar.filter { it.accompaniment } + score.lines.filter { it.id == varlik.baskin }
+            varlik.karar == PartiVarligi.Karar.COK_PARTILI && eskiVar.count { !it.accompaniment } < 2 ->
+                score.lines.filter { l -> l in eskiVar || l.id in varlik.partiler }
+            else -> eskiVar
+        }
         val sesler = score.lines.filter { !it.accompaniment }
         val sesVar = varolan.filter { !it.accompaniment }
         val piyanoVar = varolan.any { it.accompaniment }
@@ -277,7 +316,7 @@ object KayitAnalizi {
         val ikizler = if (tur == Tur.YALNIZ_PIYANO) emptyList() else oktavIkizleri(eser, act, sesVar.map { it.id }, time)
         return Ozet(tur, partiler, uyum, guc, match.semitones, match.alignment.cost,
             kapsam.first, kapsam.second, tamami, tekrar, tempo, degisim, aciklanmayan, eser, ikizler,
-            tempoSicramalari(eser, acik), e.donusteTekrar, match.alignment.notadaYok)
+            tempoSicramalari(eser, acik), e.donusteTekrar, match.alignment.notadaYok, varlik, varolan.map { it.id })
     }
 
     /**
@@ -291,6 +330,15 @@ object KayitAnalizi {
         val enGuclu = aday.maxOfOrNull { guc[it.id] ?: 0.0 } ?: 0.0
         return aday.filter { (guc[it.id] ?: 0.0) >= GUC_ORANI * enGuclu }
     }
+
+    /**
+     * EK2 E2 §6: kayıtta parti [parti] söylenirken arka planda duyulan öbür ses partilerinin notaları (hedefli perde
+     * ölçümünün bastırdığı harmonik bantları için). Tek parti kaydında boştur: orada öbür partilerin yazılı perdelerinde
+     * duyulan ses, söyleyenin kendi harmoniğidir; onu "öbür partinin sesi" saymak söyleyenin kanıtını atar.
+     */
+    fun arkaPlanNotalari(ozet: Ozet, eser: Score, parti: String): List<Note> =
+        if (ozet.tur == Tur.TEK_PARTI || ozet.tur == Tur.PARTI_PIYANO && ozet.duyulan.count { id -> eser.lines.any { it.id == id && !it.accompaniment } } <= 1) emptyList()
+        else eser.lines.filter { it.id != parti && !it.accompaniment && it.id in ozet.duyulan }.flatMap { it.notes }
 
     /** [varolanPartiler]: var sayılan partinin gücünün en güçlü partininkine en küçük oranı. */
     var GUC_ORANI = 0.45

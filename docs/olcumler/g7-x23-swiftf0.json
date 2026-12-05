@@ -1,0 +1,24 @@
+{
+  "_aciklama": "EK3 X2.3: saf Kotlin SwiftF0 (K-041). Altın test SwiftF0AltinTest (ONNX Runtime ile), süre SwiftF0AltinTest.sure ve SwiftF0Test.sure10sn (:core:jsTest -PyerelNode). Makine: 4 çekirdekli geliştirme kabı, 03.12.2026.",
+  "altin": {
+    "giris_sayisi": 16,
+    "kare": 4313,
+    "sesli_kare": 3790,
+    "en_buyuk_cent_farki": 0.244,
+    "en_buyuk_guven_farki_sesli": 0.0049,
+    "en_buyuk_guven_farki_hepsi": 0.005,
+    "sesli_karari_farkli_kare": 0,
+    "olcut": {"cent": 1, "guven": 0.01},
+    "float64_fft_ile_once": {"en_buyuk_cent_farki": 1.83, "en_buyuk_guven_farki_sesli": 0.048}
+  },
+  "sure_10sn_ms": {
+    "jvm_kotlin_16k": 583,
+    "jvm_kotlin_44k": 611,
+    "jvm_akis_256ms_blok": 1327,
+    "jvm_onnx_runtime": 44,
+    "node_js_kotlin_16k": 2016
+  },
+  "gercek_zaman_katsayisi": {"jvm": 0.058, "jvm_akis": 0.133, "node_js": 0.2},
+  "akis_gecikmesi_ms": 176,
+  "boyut_kb": {"agirlik_ikili": 118, "jvm_sinif_sikistirilmis": 145, "web_base64_ham": 158}
+}

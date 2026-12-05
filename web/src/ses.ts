@@ -8,6 +8,8 @@ import workletUrl from './mic-worklet.js?url'
 import { M } from './metinler'
 
 const SENTEZ_HIZI = 22050
+/** EK3 X0: hata paketine giren ham kaydın hızı. */
+const KAYIT_HIZI = 22050
 /** GOREV-6 D6: Dinle'ye basınca sesin başlaması için ses bağlamı saatinde bırakılan pay ve ilk parçanın uzunluğu. */
 const BASLAMA_PAYI_SN = 0.05
 const ILK_PARCA_SN = 0.5
@@ -35,6 +37,11 @@ export interface OturumSecenekleri {
    * kaydı ve parti kayıtları verilmez; mikrofon yalnız koristi duyar ve normal puanlanır.
    */
   esliksiz?: { akor: boolean }
+  /**
+   * EK3 X0: mikrofon sesi oturum boyunca bellekte tutulur (22,05 kHz mono; yalnız bu sekmede, hata paketine kullanıcı
+   * açıkça eklerse girer). Yalnız Ayarlar → "Geliştirici yardımı" açıkken.
+   */
+  kayitTut?: boolean
   /** Kalibrasyon bitince: arayüz durumu ve puan verilip verilmeyeceği. */
   hoparlorDurumu?: (durum: string, puanYok: boolean, kulaklik: boolean) => void
 }
@@ -270,6 +277,7 @@ export class Oturum {
       const { kare, veri } = ev.data
       this.mikrofonAkiyor = true
       this.mikrofonGeldi?.()
+      if (this.s.kayitTut) this.kayitEkle(c, kare, veri)
       if (this.hoparlorBlok(c, kare, veri)) return
       if (ilkKare < 0) ilkKare = kare - girisSirasi
       const olc = bulucu.isle(veri)
@@ -285,6 +293,41 @@ export class Oturum {
       }
     }
     this.kaynakMik.connect(this.dugum)
+  }
+
+  // EK3 X0: hata paketi için oturum sesi (doğrusal ara değerle 22,05 kHz'e indirilir; en çok 15 dakika)
+  private kayitParcalari: Float32Array[] = []
+  private kayitUzunluk = 0
+  private kayitBas = NaN
+  private kayitKonum = 0
+  private kayitGirdi = 0
+  private kayitOnceki = 0
+
+  private kayitEkle(c: AudioContext, kare: number, veri: Float32Array) {
+    // İlk bloğun ses bağlamı zamanı; eser zamanına kayit()'ta çevrilir (mikrofon t0 belirlenmeden açılır)
+    if (isNaN(this.kayitBas)) this.kayitBas = kare / c.sampleRate
+    if (this.kayitUzunluk > KAYIT_HIZI * 900 || veri.length === 0) return
+    const oran = c.sampleRate / KAYIT_HIZI
+    const out: number[] = []
+    while (this.kayitKonum < this.kayitGirdi + veri.length - 1) {
+      const i = Math.floor(this.kayitKonum) - this.kayitGirdi
+      const a = i < 0 ? this.kayitOnceki : veri[i], b = veri[i + 1]
+      out.push(a + (b - a) * (this.kayitKonum - Math.floor(this.kayitKonum)))
+      this.kayitKonum += oran
+    }
+    this.kayitOnceki = veri[veri.length - 1]
+    this.kayitGirdi += veri.length
+    this.kayitParcalari.push(Float32Array.from(out))
+    this.kayitUzunluk += out.length
+  }
+
+  /** Oturumun mikrofon sesi (kayitTut açıksa): örnekler, hız ve ilk örneğin eser zamanı. */
+  kayit(): { veri: Float32Array; hiz: number; baslangicSn: number } | null {
+    if (!this.kayitUzunluk) return null
+    const veri = new Float32Array(this.kayitUzunluk)
+    let o = 0
+    for (const p of this.kayitParcalari) { veri.set(p, o); o += p.length }
+    return { veri, hiz: KAYIT_HIZI, baslangicSn: this.kayitBas - this.t0 + this.kayma - this.s.gecikmeSn }
   }
 
   /** Şu an duyulan sesin eser zamanı (saniye). */

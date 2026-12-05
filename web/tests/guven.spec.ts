@@ -13,6 +13,9 @@ function guvenliNota(guven: Array<number | null>): string {
 }
 
 test('kayda oturmayan ölçüler gri, puana katılmaz, oran ve kontrol önerisi yazar', async ({ page }) => {
+  // Güven şeridi ve ölçü oranı sınanır, X2 değil: yalnız 1 ölçü değerlendirildiği için WebKit'in sentetik bas sesinde
+  // Söyle sonrası kapının birkaç kareyi kapatması puanı eşiğin altına itiyor (CI 333). Kapı yolu x2.spec'te sınanır.
+  await page.addInitScript(() => { (window as unknown as Record<string, unknown>).__NU_X2_TEST_AYARI__ = { kapiAcik: false, perdeKaynagi: 'YIN' } })
   await sahteMikrofon(page, 0)
   await page.goto('./')
   await page.locator('#paket-sec').setInputFiles({ name: 'G.notauyumu', mimeType: '', buffer: testPaketi(guvenliNota([0.97, 0.2, 0.1, 0.3])) })

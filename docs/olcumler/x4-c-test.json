@@ -1,0 +1,137 @@
+{
+ "aciklama": "EK3 X4 (C) parti tanıma, E2 test kümesi (8 parça, 118 kayıt; bir kez), kuyruk #36 (5fc2026). Önce: yalnız Basic Pitch (E2_NMF=0). Sonra: + X4 (B) ayırma payı (bulunan ≥ 1 özgü nota ve pay ≥ 0,12). M-E2.3 = M-X4.5 çok partili, M-E2.4 = M-X4.6 ikili, M-E2.1 = M-X4.7 tek parti, M-E2.5 sahte parti; sor = değerlendirilemedi.",
+ "once": {
+  "M-E2.1": {
+   "deger": 98.7,
+   "pay": 77,
+   "payda": 78
+  },
+  "M-E2.1 Soprano": {
+   "deger": 100.0,
+   "pay": 16,
+   "payda": 16
+  },
+  "M-E2.1 Alto": {
+   "deger": 100.0,
+   "pay": 16,
+   "payda": 16
+  },
+  "M-E2.1 Tenor": {
+   "deger": 100.0,
+   "pay": 16,
+   "payda": 16
+  },
+  "M-E2.1 Bas": {
+   "deger": 96.7,
+   "pay": 29,
+   "payda": 30
+  },
+  "M-E2.1 Bas alçak": {
+   "deger": 92.9,
+   "pay": 13,
+   "payda": 14
+  },
+  "M-E2.2": {
+   "deger": 100.0,
+   "pay": 78,
+   "payda": 78
+  },
+  "sor (tek)": {
+   "deger": 1.3,
+   "pay": 1,
+   "payda": 78
+  },
+  "sor (çok)": {
+   "deger": 7.5,
+   "pay": 3,
+   "payda": 40
+  },
+  "M-E2.3": {
+   "deger": 85.0,
+   "pay": 34,
+   "payda": 40
+  },
+  "M-E2.4": {
+   "deger": 87.5,
+   "pay": 28,
+   "payda": 32
+  },
+  "M-E2.5": {
+   "deger": 0.0,
+   "pay": 0,
+   "payda": 298
+  },
+  "M-E2.5 eski iletişim": {
+   "deger": 0.0,
+   "pay": 0,
+   "payda": 298
+  }
+ },
+ "sonra": {
+  "M-E2.1": {
+   "deger": 100.0,
+   "pay": 78,
+   "payda": 78
+  },
+  "M-E2.1 Soprano": {
+   "deger": 100.0,
+   "pay": 16,
+   "payda": 16
+  },
+  "M-E2.1 Alto": {
+   "deger": 100.0,
+   "pay": 16,
+   "payda": 16
+  },
+  "M-E2.1 Tenor": {
+   "deger": 100.0,
+   "pay": 16,
+   "payda": 16
+  },
+  "M-E2.1 Bas": {
+   "deger": 100.0,
+   "pay": 30,
+   "payda": 30
+  },
+  "M-E2.1 Bas alçak": {
+   "deger": 100.0,
+   "pay": 14,
+   "payda": 14
+  },
+  "M-E2.2": {
+   "deger": 100.0,
+   "pay": 78,
+   "payda": 78
+  },
+  "sor (tek)": {
+   "deger": 0.0,
+   "pay": 0,
+   "payda": 78
+  },
+  "sor (çok)": {
+   "deger": 0.0,
+   "pay": 0,
+   "payda": 40
+  },
+  "M-E2.3": {
+   "deger": 95.0,
+   "pay": 38,
+   "payda": 40
+  },
+  "M-E2.4": {
+   "deger": 93.8,
+   "pay": 30,
+   "payda": 32
+  },
+  "M-E2.5": {
+   "deger": 0.0,
+   "pay": 0,
+   "payda": 298
+  },
+  "M-E2.5 eski iletişim": {
+   "deger": 0.0,
+   "pay": 0,
+   "payda": 298
+  }
+ }
+}

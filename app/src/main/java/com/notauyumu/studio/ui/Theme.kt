@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.notauyumu.core.Grade
+import com.notauyumu.core.PuanRengi
 import com.notauyumu.studio.R
 
 /**
@@ -37,7 +38,10 @@ object Palette {
     /** Vurgu renginin üstündeki yazı. */
     val OnAccent get() = r.vurguUstu
     val Hit get() = r.dogru
+    /** Sarı yazı (biraz pes/tiz metni): beyaz zeminde 4,5:1. Grafikte [Sari]. */
     val Near get() = r.yakin
+    /** Sarı grafik (gösterge, ölçü kutusu, canlı perde): kahverengiye kaçmayan altın sarısı, zeminde 3:1 (G7 §4.2). */
+    val Sari get() = r.sari
     val Miss get() = r.uzak
     val Target get() = r.hedef
     /** Kayan portedeki perde referans çizgileri. */
@@ -45,16 +49,18 @@ object Palette {
 
     fun grade(g: Grade): Color = when (g) {
         Grade.HIT -> Hit
-        Grade.NEAR -> Near
+        Grade.NEAR -> Sari
         Grade.MISS -> Miss
         Grade.SILENT -> Muted
     }
 
-    /** 0..1 doğruluğu renge çevirir. */
-    fun accuracy(a: Double): Color = when {
-        a >= 0.8 -> Hit
-        a >= 0.55 -> Near
-        else -> Miss
+    /** 0..1 doğruluğu renge çevirir: tek kural çekirdekte ([PuanRengi], web ile aynı; PUANLAMA.md "Renk kuralı"). */
+    fun accuracy(a: Double): Color = puan(PuanRengi.of(a))
+
+    fun puan(p: PuanRengi): Color = when (p) {
+        PuanRengi.YESIL -> Hit
+        PuanRengi.SARI -> Sari
+        PuanRengi.KIRMIZI -> Miss
     }
 }
 

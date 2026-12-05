@@ -44,7 +44,14 @@ fun notaOzeti(notaJson: String): String {
         "sure" to s.durationSec,
         "olcuSayisi" to yazili.measures.size,
         "olculer" to s.measures.map { it.label },
-        "partiler" to s.lines.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size, "eslik" to l.accompaniment) },
+        "partiler" to s.lines.map { l ->
+            linkedMapOf("id" to l.id, "ad" to l.name, "aralik" to l.rangeLabel, "notaSayisi" to l.notes.size, "eslik" to l.accompaniment,
+                // EK3 X3: alt parti (grup, 1/2) ve "Partin ne?" kodu (S1…B2; adı numaralı tek aileli partilerde)
+                "altParti" to l.altParti?.let { b -> linkedMapOf("grup" to b.grup, "no" to b.no, "yol" to b.yol.kod) },
+                "kod" to com.notauyumu.core.AltParti.kod(l.name))
+        },
+        // EK3 X3: alt parti grupları; "farkli": iki alt partinin notaları farklı (korist bir kez seçime yönlendirilir)
+        "altPartiler" to com.notauyumu.core.AltParti.gruplar(s).map { g -> linkedMapOf("grup" to g.grup, "ad" to g.partName, "yol" to g.yol.kod, "hatlar" to g.hatlar, "farkli" to g.farkli) },
     ))
 }
 
@@ -75,6 +82,17 @@ fun formOzeti(notaJson: String, sablonJson: String): String {
     ))
 }
 
+/**
+ * EK3 X3 (korist): kayıtlı partinin eşlendiği [lineId] bir alt partiyse ve iki alt parti farklıysa seçilecek alt partiler
+ * (JSON: [{id, ad, kod}], 1 ve 2 sırasıyla); değilse boş dizi. Android ile aynı karar ([com.notauyumu.core.AltParti.secimGerekli]).
+ */
+@JsExport
+fun altPartiSecimi(notaJson: String, lineId: String): String {
+    val s = ScoreCodec.decode(notaJson)
+    val ls = com.notauyumu.core.AltParti.secimGerekli(s.voices, lineId).orEmpty()
+    return Json.write(ls.map { linkedMapOf("id" to it.id, "ad" to it.name, "kod" to com.notauyumu.core.AltParti.kod(it.name)) })
+}
+
 @JsExport
 fun perdeAdi(midi: Int): String = Pitch.name(midi)
 
@@ -101,7 +119,7 @@ class Calisma(
     oktavAffet: Boolean,
 ) {
     // Görev 3 A: çalma ve puanlama formu açılmış sırayla (ölçü aralığı da bu sıradadır, bkz. notaOzeti)
-    private val score: Score = ScoreCodec.decode(notaJson).formaGoreAc().let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
+    private val score: Score = calismaNotasi(notaJson, tempoYuzde)
     private val line = score.lines.firstOrNull { it.id == lineId } ?: throw IllegalArgumentException("Parti bulunamadı: $lineId")
     private val first = ilkOlcu.coerceIn(1, score.measures.size)
     private val last = sonOlcu.coerceIn(first, score.measures.size)
@@ -155,7 +173,8 @@ class Calisma(
      * akışı başlarken [girisHizi] ile kurulur; her blok [hedefliBlok] ile verilir, her YIN ölçümü [hedefliKarar]'dan geçer.
      */
     fun hedefliBaslat(girisHizi: Int) {
-        hedefli = com.notauyumu.core.HedefliAkis(girisHizi, line, score.lines.filter { it.id != lineId && !it.accompaniment }.flatMap { it.notes })
+        // EK3 X3: kardeş alt partinin ortak notaları arka plan değil (Android ile aynı: AltParti.arkaPlanNotalari)
+        hedefli = com.notauyumu.core.HedefliAkis(girisHizi, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line))
     }
 
     fun hedefliBlok(blok: FloatArray) { hedefli?.ekle(blok) }
@@ -165,6 +184,36 @@ class Calisma(
         val h = hedefli ?: return doubleArrayOf(midi, 1.0)
         val k = h.karar(t, midi.takeIf { !it.isNaN() })
         return doubleArrayOf(k.midi ?: Double.NaN, if (k.guvenilir) 1.0 else 0.0)
+    }
+
+    /**
+     * EK3 X2 (K-045): Söyle sonrası ölçüm (Android'deki ağır işin "x2" adımıyla aynı ortak kod, [SoyleSonrasiOlcum]).
+     * [kayit]: oturumun mikrofon sesi ([hiz] Hz; ilk örneğin eser zamanı [baslangicSn]); [agirlik]: sınıflandırıcı
+     * ağırlığı (mn04.bin; yalnız kapı açıkken verilir, null: kapısız). Canlı ölçümlerin yerine kayıttan ölçülenler
+     * geçer; puan sonra [degerlendir] ile. Ayar yeniden ölçüm istemiyorsa ([x2Ayari]) ya da hedefli söyleme
+     * değilse hiçbir şey yapmaz. Dönen: yeniden ölçüldüyse kare sayısı, değilse -1. Web'de oktav kanıtı (Basic Pitch) yok:
+     * oktav adımı ölçümleri değiştirmez (bugünkü web davranışı).
+     */
+    fun soyleSonrasiOlc(kayit: FloatArray, hiz: Int, baslangicSn: Double, agirlik: ByteArray?): Int {
+        if (!com.notauyumu.core.X2Ayar.URUN.yenidenOlcer || hedefli == null || kayit.isEmpty()) return -1
+        return soyleSonrasiKareleriKoy(soyleSonrasiZinciri(score, line, kayit, hiz, baslangicSn, agirlik, com.notauyumu.core.X2Ayar.URUN))
+    }
+
+    /**
+     * EK3 X2: hedefli söyleme mi (Söyle sonrası ölçüm yalnız onda; ayar [x2Ayari] yeniden ölçüm isterse). Web ölçümü ana
+     * iş parçacığını dondurmamak için Web Worker'da [soyleSonrasiKareler] ile yapar, sonucu [soyleSonrasiKareleriKoy] ile
+     * verir; [soyleSonrasiOlc] aynı işin tek parça (worker'sız) hâlidir.
+     */
+    fun hedefliMi(): Boolean = hedefli != null
+
+    /**
+     * Canlı ölçümlerin yerine [soyleSonrasiKareler]'in çıktısı geçer (üçlüler: zaman, midi ya da NaN, durum 1 güvenilir /
+     * 0 güvenilmez / 2 kapı kapattı). Dönen: kare sayısı.
+     */
+    fun soyleSonrasiKareleriKoy(kareler: DoubleArray): Int {
+        samples.clear()
+        samples += karelerCoz(kareler)
+        return samples.size
     }
 
     /** Oynatma t=0 anının eser zamanı (ön sayım dâhil): eser zamanı = oynatma zamanı + bu değer. */
@@ -303,7 +352,7 @@ class Calisma(
         if (m != null && targets.isNotEmpty()) {
             tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val g = Scorer.grade(m, targets.map { it.midi }, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val g = Scorer.canliDerece(m, targets, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
         if (m != null && targets.isNotEmpty()) {
             val nearest = targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) }
             val c = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
@@ -334,6 +383,32 @@ class Calisma(
     val ornekSayisi: Int get() = samples.size
 
     /**
+     * EK3 X0: "Bu sonuç yanlış" hata paketi (ZIP baytları; Android ile aynı şema, docs/HATA-PAKETI.md). [bilgiJson]:
+     * {uygulamaSurumu, platform, cihaz, tarih, eserBaslik, eserId, partiAdi, ayarlar: {..}, not, onay, ek: {..}}.
+     * Parti, ölçü aralığı ve analiz bu oturumdan gelir. [kayit] (22,05 kHz gibi [kayitHizi]; ilk örneğin eser zamanı
+     * [kayitBaslangicSn]) yalnız onay varsa pakete girer.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun hataPaketi(bilgiJson: String, bitisAni: Double, kayit: FloatArray?, kayitHizi: Int, kayitBaslangicSn: Double): ByteArray {
+        val b = Json.parse(bilgiJson) as? Map<String, Any?> ?: throw IllegalArgumentException("bilgi nesne değil")
+        val until = minOf(bitis, bitisAni)
+        val sorted = samples.sortedBy { it.timeSec }
+        val r = Scorer.evaluate(line, score.measures, sorted, settings, baslangic, until)
+        val bilgi = com.notauyumu.core.hata.HataBilgisi(
+            uygulamaSurumu = b["uygulamaSurumu"] as? String ?: "", uygulamaKodu = null,
+            platform = b["platform"] as? String ?: "web", cihaz = b["cihaz"] as? String ?: "", tarih = b["tarih"] as? String ?: "",
+            eserBaslik = b["eserBaslik"] as? String ?: score.title, eserId = b["eserId"] as? String ?: "",
+            lineId = lineId, partiAdi = b["partiAdi"] as? String ?: line.name,
+            ilkOlcu = first, sonOlcu = last, ilkOlcuEtiketi = score.measures[first - 1].label, sonOlcuEtiketi = score.measures[last - 1].label,
+            ayarlar = (b["ayarlar"] as? Map<String, Any?>).orEmpty() + linkedMapOf("toleransCent" to settings.toleranceCents, "oktavAffet" to settings.forgiveOctave),
+            not = (b["not"] as? String)?.takeIf { it.isNotBlank() }, onay = b["onay"] == true,
+        )
+        val ek = (b["ek"] as? Map<String, Any?>).orEmpty() + linkedMapOf("bitisAni" to until)
+        val ses = kayit?.let { com.notauyumu.core.hata.KayitSesi(com.notauyumu.core.hata.HataPaketi.pcm16(it), kayitHizi, kayitBaslangicSn) }
+        return com.notauyumu.core.hata.HataPaketi.paketle(bilgi, com.notauyumu.core.hata.HataAnalizi.kur(sorted, r, ek), ses)
+    }
+
+    /**
      * Raporu JSON olarak üretir: genel (0..1), ölçüler [{sira, etiket, dogruluk}], en zor 3 ölçü, eğilim, sesli oran.
      * [bitisAni]: değerlendirilecek son eser saniyesi (erken bitirildiyse).
      */
@@ -354,12 +429,85 @@ class Calisma(
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,
+            // Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (açıklama anahtarı, sayı)
+            "nedenler" to com.notauyumu.core.NedenKodu.degerlendirilemeyenOzeti(r.notes).map { listOf(it.first, it.second) },
             "puanGosterilir" to r.puanGosterilir,
+            // EK3 X2: puan yoksa nedeni ("hoparlor" | "kapi"); metin web/src/metinler.ts'te
+            "puanYokNedeni" to r.puanYokNedeni?.anahtar,
             "degerlendirilenOlcuOrani" to r.degerlendirilenOlcuOrani,
             "kayitKontrolOnerilir" to r.kayitKontrolOnerilir,
         ))
     }
 }
+
+/** Çalışma notası: form açılmış, tempoya göre ölçeklenmiş ([Calisma] ve Söyle sonrası işçi aynı notayı kurar). */
+private fun calismaNotasi(notaJson: String, tempoYuzde: Int): Score =
+    ScoreCodec.decode(notaJson).formaGoreAc().let { if (tempoYuzde != 100) it.scaled(tempoYuzde / 100.0) else it }
+
+/** Söyle sonrası zincir (ölçüm + oktav; web'de oktav kanıtı yok), üçlü dizi olarak. */
+private fun soyleSonrasiZinciri(score: Score, line: com.notauyumu.core.VoiceLine, kayit: FloatArray, hiz: Int, baslangicSn: Double,
+                                agirlik: ByteArray?, ayar: com.notauyumu.core.X2Ayarlari): DoubleArray {
+    val sinif = if (ayar.kapiAcik && agirlik != null) com.notauyumu.core.siniflandirici.SesTuruSiniflandirici(agirlik) else null
+    val z = com.notauyumu.core.SoyleSonrasiOlcum.zincir(kayit, hiz, line, com.notauyumu.core.AltParti.arkaPlanNotalari(score, line),
+        emptyList(), baslangicSn, sinif, ayar)
+    return karelerKodla(z.kareler)
+}
+
+private fun karelerKodla(k: List<PitchSample>): DoubleArray {
+    val out = DoubleArray(k.size * 3)
+    for ((i, p) in k.withIndex()) {
+        out[3 * i] = p.timeSec; out[3 * i + 1] = p.midi ?: Double.NaN
+        out[3 * i + 2] = if (p.guvenilir) 1.0 else if (p.kapandi) 2.0 else 0.0
+    }
+    return out
+}
+
+private fun karelerCoz(a: DoubleArray): List<PitchSample> = List(a.size / 3) { i ->
+    val d = a[3 * i + 2]
+    PitchSample(a[3 * i], a[3 * i + 1].takeIf { !it.isNaN() }, guvenilir = d == 1.0, kapandi = d == 2.0)
+}
+
+/** [ayarJson] boşsa ürün ayarı ([X2Ayar.URUN]); değilse {kapiAcik, perdeKaynagi} (yalnız test kancası). */
+private fun x2AyariCoz(ayarJson: String): com.notauyumu.core.X2Ayarlari {
+    if (ayarJson.isEmpty()) return com.notauyumu.core.X2Ayar.URUN
+    @Suppress("UNCHECKED_CAST") val m = Json.parse(ayarJson) as Map<String, Any?>
+    val urun = com.notauyumu.core.X2Ayar.URUN
+    return urun.copy(
+        kapiAcik = m["kapiAcik"] as? Boolean ?: urun.kapiAcik,
+        perdeKaynagi = (m["perdeKaynagi"] as? String)?.let { com.notauyumu.core.PerdeKaynagi.valueOf(it) } ?: urun.perdeKaynagi,
+    )
+}
+
+/**
+ * EK3 X2 (K-045): Söyle sonrası ölçüm, durumsuz (Web Worker'da koşar; [Calisma.soyleSonrasiOlc] ile aynı zincir ve
+ * aynı nota). [notaJson], [lineId], [tempoYuzde]: oturumun [Calisma] kurucusuna verilenler. [agirlik]: mn04.bin (yalnız kapı
+ * açıkken; null: kapısız). [ayarJson]: boş = ürün ayarı. Dönen üçlüler [Calisma.soyleSonrasiKareleriKoy]'a verilir.
+ */
+@JsExport
+fun soyleSonrasiKareler(notaJson: String, lineId: String, tempoYuzde: Int, kayit: FloatArray, hiz: Int, baslangicSn: Double,
+                        agirlik: ByteArray?, ayarJson: String): DoubleArray {
+    val score = calismaNotasi(notaJson, tempoYuzde)
+    val line = score.lines.firstOrNull { it.id == lineId } ?: throw IllegalArgumentException("Parti bulunamadı: $lineId")
+    if (kayit.isEmpty()) return DoubleArray(0)
+    return soyleSonrasiZinciri(score, line, kayit, hiz, baslangicSn, agirlik, x2AyariCoz(ayarJson))
+}
+
+/** EK3 X0: hata paketinin dosya adı ("2026-12-03T14:05:09" → "nota-uyumu-hata-20261203-140509.zip"). */
+/**
+ * EK3 X2 (K-045): Söyle sonrası ölçüm ayarı (tek yer: çekirdekteki `X2Ayar`). JSON {yenidenOlcer, kapiAcik, perdeKaynagi}.
+ * Web kaydı yalnız yenidenOlcer iken (ya da geliştirici kipinde) tutar, ağırlığı yalnız kapiAcik iken yükler.
+ */
+@JsExport
+fun x2Ayari(): String = com.notauyumu.core.X2Ayar.URUN.let {
+    Json.write(linkedMapOf("yenidenOlcer" to it.yenidenOlcer, "kapiAcik" to it.kapiAcik, "perdeKaynagi" to it.perdeKaynagi.name))
+}
+
+@JsExport
+fun hataDosyaAdi(tarihIso: String): String = com.notauyumu.core.hata.HataPaketi.dosyaAdi(tarihIso)
+
+/** G7 §4.2: puan rengi ("yesil" | "sari" | "kirmizi"), Android ile aynı kural (PuanRengi, PUANLAMA.md "Renk kuralı"). */
+@JsExport
+fun puanRengi(oran: Double): String = com.notauyumu.core.PuanRengi.of(oran).name.lowercase()
 
 /** Otomatik gecikme ölçümünde biplerin başlangıçları (sn) ve perdesi (Android ile aynı: GecikmeOlcumu). */
 @JsExport

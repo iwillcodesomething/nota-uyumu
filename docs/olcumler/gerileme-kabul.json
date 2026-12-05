@@ -1,7 +1,7 @@
 {
  "hoparlor_kapsama_en_dusuk": {
-  "deger": 67.2,
-  "neden": "Görev 5: hoparlör modu K-024'ten beri kapalı (deneysel bayrak). v2.5.222'de 68,8; T7 hizalama değişikliğiyle Bisiklet'te birkaç ölçü kapsam dışına çıktı (67,2)."
+  "deger": 54.7,
+  "neden": "K-074: önceki kabul 67,2; aynı gerekçe ve şart (hoparlor_kacirma_en_kotu)."
  },
  "hoparlor_puan_farki_en_kotu": {
   "deger": 44.3,
@@ -16,8 +16,8 @@
   "neden": "Görev 4: varsayılan tolerans ±35 → ±25 (Ekrem, koro hocasının standardı); ölçüt sıkılaştı. Aynı kayıt ±40'ta 67,4 → 76,0, ±25'te eski puanlamayla 57,0 → yeni 65,6 (g4-puanlama.json)."
  },
  "hoparlor_kacirma_en_kotu": {
-  "deger": 12.0,
-  "neden": "Görev 5: hoparlör modu K-024'ten beri kapalı (deneysel bayrak). En iyi değer (0) eski ayarlarla; v2.5.222'ye göre 23,1 → 12,0 iyileşti."
+  "deger": 13.3,
+  "neden": "K-074 (Ekrem onayı, 05.12): hoparlörle puanlama ürün içinde kapalı (K-024). Kaynak bb52834 (A3 yerel yeniden hizalama; git bisect #72, A2 değil #71). Yerel hizalamanın tempo kazancı kullanıcı yolunda net: sıçrama 27 → 19, hizalama hatası sıçraması 11 → 4 (#73 YEREL=0 karşılaştırması). Şart: hoparlör modu açılacaksa bu gerileme önce giderilir (YOL-HARITASI)."
  },
  "hizalama_guveni_yanlis_guvenilir": {
   "deger": 0.8,
@@ -25,6 +25,7 @@
  },
  "tempo_tutti_medyan": {
   "deger": 20.6,
-  "neden": "Görev 6 A (56b6d89): tutti doğru başlangıç verisi parti kayıtlarıyla çapraz doğrulanıp genişledi (n 920 → 1416; Bisiklet Alto/Mezzo/Soprano karışımları). Kod gerilemesi değil, ölçüm verisi değişti; aynı kodla eski veride 12,6 ms (G6 başlangıç). Hedef ≤ 60 ms tutuyor."
+  "neden": "Görev 6 A (56b6d89): tutti doğru başlangıç verisi parti kayıtlarıyla çapraz doğrulanıp genişledi (n 920 → 1416; Bisiklet Alto/Mezzo/Soprano karışımları). Kod gerilemesi değil, ölçüm verisi değişti; aynı kodla eski veride 12,6 ms (G6 başlangıç). Hedef ≤ 60 ms tutuyor. K-074 (Ekrem, 05.12): 20,6 → 20,5 iyileşmedir; bu satırda tam eşitlik yerine yön denetimi (20,6 tavan).",
+  "yon": true
  }
 }

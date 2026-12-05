@@ -41,7 +41,7 @@ import com.notauyumu.studio.R
 fun AyarlarScreen(vm: AppViewModel) {
     val context = LocalContext.current
     var showCredits by rememberSaveable { mutableStateOf(false) }
-    if (showCredits) CreditsDialog(vm) { showCredits = false }
+    if (showCredits) LisanslarEkrani(vm.surum, vm::yenilikleriAc, vm::sorunBildir) { showCredits = false }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
@@ -71,10 +71,23 @@ fun AyarlarScreen(vm: AppViewModel) {
                 }
                 Switch(vm.korist.hazirlayan, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
             }
+            // EK3 X0: "Bu sonuç yanlış" düğmesi (hazırlayan modunda zaten görünür)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .toggleable(vm.korist.gelistiriciYardimi, role = Role.Switch) { vm.korist.gelistiriciYardimiAyarla(it) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.gelistirici_yardimi), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.gelistirici_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                }
+                Switch(vm.korist.gelistiriciYardimi, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
+            }
             SectionLabel(stringResource(R.string.ayar_yardim))
             GruptanAcmaYardimi()
             YardimBaglantisi(vm) // GOREV-6 D4: kurulum ve güncelleme rehberi
             if (vm.korist.hazirlayan) HelpCard()
+            ArkaPlanYardimi() // EK2 E4: Samsung pil yardımı
             SectionLabel(stringResource(R.string.ayar_gizlilik))
             PrivacyNote()
             SectionLabel(stringResource(R.string.ayar_hakkinda))

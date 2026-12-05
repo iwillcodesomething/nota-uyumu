@@ -74,12 +74,19 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 .geri-sayim { font: var(--sayi); color: var(--vurgu); text-align: center; height: 52px; }
 .ilerleme { height: 4px; background: var(--cizgi); border-radius: 2px; overflow: hidden; }
 .ilerleme > div { height: 100%; width: 0; background: var(--vurgu); }
+/* EK3 X2: Söyle sonrası ölçüm sürerken bekleme göstergesi (role=status; boşken yer kaplamaz) */
+.x2-bekle { display: flex; align-items: center; gap: var(--b2); margin: var(--b2) 0; color: var(--metin); }
+.x2-bekle:empty { display: none; }
+.x2-bekle progress { flex: 0 0 auto; width: 96px; height: 8px; accent-color: var(--vurgu); }
 
 /* Sonuç */
 .yuzde { font: var(--sayi); font-size: 64px; line-height: 1; margin: var(--b4) 0 var(--b1); font-variant-numeric: tabular-nums; }
 .olcu-seridi { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--b0); margin: var(--b2) 0; }
 .olcu { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0; text-align: center; }
 .olcu .karo { height: 44px; border-radius: 6px; display: grid; place-items: center; font: var(--etiket); font-variant-numeric: tabular-nums; }
+/* G7 §4.2: renk zeminde ve alt çizgide (yeşil/sarı/kırmızı, çekirdekteki kural); sayı her renkte metin renginde */
+.olcu .karo[data-renk] { background: color-mix(in srgb, var(--puan-renk) 22%, var(--yuzey)); color: var(--metin); box-shadow: inset 0 -4px 0 var(--puan-renk); }
+.yuzde[data-renk]::after { content: ''; display: block; width: 96px; height: 8px; border-radius: 4px; margin-top: var(--b2); background: var(--puan-renk); }
 .olcu small { color: var(--soluk); font: var(--kucuk); font-size: 12px; }
 .not-kutusu { border-left: 3px solid var(--vurgu); padding: var(--b1) var(--b2); margin: var(--b3) 0; }
 .gizlilik { color: var(--soluk); font: var(--kucuk); }
@@ -89,6 +96,11 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 /* Bildirim: alt eylem çubuğunun hemen üstünde; başlığı ve düğmeleri örtmez */
 #bildirim { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); background: var(--metin); color: var(--zemin); padding: var(--b2) var(--b3); border-radius: var(--kose-denetim); max-width: min(92vw, 520px); font: var(--kucuk); opacity: 0; pointer-events: none; transition: opacity var(--hareket), transform var(--hareket); z-index: 10; }
 #bildirim.goster { opacity: 1; transform: translate(-50%, 0); }
+/* EK2 E1: dosya reddinin teknik ayrıntısı (kapalı); yalnız bu bölüm dokunulabilir */
+#bildirim.goster details { pointer-events: auto; margin-top: var(--b1); }
+/* EK3 X1: silmeden sonra "Geri al" (ileti koyu zeminde; düğme metin rengini zeminden alır) */
+#bildirim #geri-al { pointer-events: auto; color: var(--zemin); text-decoration: underline; min-height: 44px; margin-left: var(--b2); padding: 0 var(--b1); font: inherit; font-weight: 600; }
+#bildirim pre { white-space: pre-wrap; word-break: break-word; font: inherit; margin: var(--b1) 0 0; opacity: .85; }
 dialog { background: var(--yuzey); color: var(--metin); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); max-width: min(92vw, 560px); }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
 pre.lisans { white-space: pre-wrap; font: var(--kucuk); max-height: 60vh; overflow: auto; }
@@ -130,3 +142,8 @@ dialog h3 { margin-top: var(--b4); }
 .mini-dugme { position: relative; background: var(--vurgu); color: var(--vurgu-ustu); border-radius: var(--kose-denetim); text-align: center; padding: var(--b2); font: var(--etiket); }
 /* Dokunuş işareti: parmağın değdiği yer */
 .dokunus { position: absolute; right: 6%; bottom: 10%; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--yakin); background: color-mix(in srgb, var(--yakin) 25%, transparent); pointer-events: none; }
+/* GOREV-7 B1: Lisanslar penceresi; özet satırları 44 px dokunma hedefi */
+dialog.lisanslar ul.bilesenler { list-style: none; padding: 0; margin: 0; }
+dialog.lisanslar summary { min-height: 44px; display: flex; align-items: center; }
+dialog.lisanslar details > p { margin: var(--b1) 0; }
+dialog.lisanslar h4 { font: var(--etiket); margin: var(--b2) 0 var(--b0); }

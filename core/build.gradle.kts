@@ -11,7 +11,8 @@ kotlin {
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
         testRuns["test"].executionTask.configure {
-            maxHeapSize = "2g"
+            // G7 §4.4: bellek ölçümünde yığın sınırı (ör. BELLEK_XMX=300m; OmrBellekOlcumTest)
+            maxHeapSize = System.getenv("BELLEK_XMX") ?: "2g"
             testLogging {
                 events("passed", "failed")
                 showStandardStreams = true

@@ -1,0 +1,233 @@
+# Mimari
+
+- **core/** (Kotlin Multiplatform; K-005): ortak çekirdek.
+  - `commonMain`: puanlama (`Scoring.kt`: birimler, merkez perde, neden kodları, kontur), perde ölçümü (`Yin.kt`,
+    `HedefliOlcer.kt`, `PitchTracker.kt`), oktav kararı (`OktavKarari.kt`), oturum sesi (`ZamanliSes.kt`), yavaşlatma
+    (`TimeStretch.kt`, WSOLA), form (`Form.kt`, `FormDuzenleyici.kt`), sentez, paket biçimi (`paket/`), eşliksiz söyleme,
+    gecikme ölçümü, parti tercihi, hata paketi (`hata/HataPaketi.kt`, EK3 X0).
+  - `jvmMain` (Android + testler): MusicXML okuma, OMR (`omr/`, homr ONNX), hizalama ve kayıt analizi (`align/`:
+    `ScoreAligner`, `KayitAnalizi` parti varlığı), çözümleme (`transcribe/`: Basic Pitch, `OktavKanitlayici`).
+  - `jsMain/web`: web için dışa açılan çekirdek (`WebCore.kt`).
+  - `jvmTest`: gerçek kayıt ölçümleri (`GercekPuanTest`, hakem `Hakem.kt`), külliyat testleri (`kulliyat/`).
+- **app/** (Android, Compose): `ui/` ekranlar ve `AppViewModel`, `audio/` (kayıt, AAC), `data/` (kitaplık).
+- **web/** (TypeScript + Vite, çerçevesiz; K-007): `ui.ts`, `metinler.ts`, `mic-worklet.js`, elle yazılmış service worker
+  (K-009); Playwright testleri `web/tests/`.
+- **scripts/**: ölçüm (`tam_olcum.sh`, `olcum_topla.py`, `olcum_kuyrugu.py`, `faktoriyel.py`, `kulliyat_*.py`),
+  durum tablosu, uyum kontrolü, lisans üretimi.
+- **Veri:** `testdata-ozel/` (telifli, asla commit edilmez), `docs/olcumler/` (ölçüm sonuçları JSON).
+- **Hafıza:** `docs/hafiza/` (bu klasör); durum `PROGRESS.md`.
+
+
+### SwiftF0 perde çıkarıcısı (EK3 X2.3, K-041; zincire henüz bağlı değil)
+
+| Parça | Yer |
+|---|---|
+| Ağ ve ön/son işlem (saf Kotlin, JVM ve JS aynı kod) | `core/src/commonMain/.../SwiftF0.kt`: `SwiftF0.detect(ses, sr, fmin, fmax)` → `SwiftF0Sonuc` (zaman, Hz, güven ≥ 0,5 sesli, düzey dB; kare 16 ms), `SwiftF0.akis()` → `SwiftF0Akis.besle/bitir` |
+| Ağırlıklar | `SwiftF0Agirliklar.kt`, üretilir: `python3 -I scripts/swiftf0_disa_aktar.py [--kontrol]` (grafik yapısını denetler; 118 KB ikili, base64 Kotlin dizgileri). Kaynak dosyası yükleme yolu yok: APK'ya dex içinde, web paketine Kotlin/JS çıktısı içinde girer |
+| Yeniden örnekleme | `core/.../dsp/YenidenOrnekleyici.kt` (Kaiser sinc, akışlı, gecikmesi dengelenmiş; toplu = akış) |
+| Özgün model (yalnız test) | `core/src/jvmTest/resources/swiftf0/model.onnx` (MIT, değiştirilmeden) |
+| Testler | `SwiftF0AltinTest` (jvmTest: ONNX Runtime ile ±1 cent / ±0,01 güven; süre), `SwiftF0Test` (commonTest: JVM + JS duman, akış = toplu, süre) |
+
+Hesap yolu ONNX'i izler: DFT, modeldeki gibi iki aşamalı float32 matris çarpımıyla yapılır (float64 FFT yalın tonlarda
+log tabanını değiştirip perdeyi 2 cent'e kadar kaydırıyordu). Akış gecikmesi 176 ms (kare zaman damgasından; 10 kare ileri
+bakış + karenin kendi atlaması), üstüne besleme bloğu. Her `besle` son 11 + yeni + 10 kare üzerinde ağı yeniden çalıştırır.
+
+### Sesten nota çıkarma, yol (A) (EK3 X4; uygulamaya henüz bağlı değil)
+
+| Parça | Yer |
+|---|---|
+| API (saf Kotlin, JVM ve JS aynı kod) | `core/src/commonMain/.../cikarma/SestenNotaCikarma.kt`: `SestenNotaCikarma.cikar(ses, sr)` → `List<CikanNota>` (basSn, sonSn, midi, guven); `ayrintili` ara çıktılar; `perdeden` (perde izi elde iken) |
+| Zincir | 16 kHz dışı giriş `dsp/PoliFazOrnekleme.kt` (scipy `resample_poly` ile aynı hesap) → `SwiftF0.detect` → `PerdeBolutleyici` (zarf, Viterbi, köprüleme, zarf çukurunda bölme, −40 ms; `x4_ortak.perdeden_notalar` yalın) → `NotaBasi` (10 ms karede 19 özellik, ±8 kare, 16 gizli MLP, yaslama + bölme; `x4_ortak.nb_*`). numpy karşılıkları `cikarma/Diziler.kt` |
+| Ağırlık | `cikarma/NotaBasiAgirlik.kt` (üretilir: `python3 -I scripts/x4_nota_basi_disa_aktar.py [--kontrol]`; kaynak `scripts/x4_nota_basi_model.json`, 5 847 float64 base64) |
+| Testler | `SestenNotaCikarmaAltinTest` (jvmTest; beklenti `resources/x4/cikarma-altin.json`, üretici `scripts/x4_cikarma_altin.py [--kontrol]`), `SestenNotaCikarmaTest` (commonTest: JVM + Node, 60 sn süre), `SestenNotaCikarmaDumanTest` (X4_DUMAN=1, dev 10 parça, Python F1 ile aynı), `scripts/test_x4_cikarma.py` |
+
+### Ses türü sınıflandırıcısı: mn04 + lojistik kapı (EK3 X2, K-043; ölçere henüz bağlı değil)
+
+| Parça | Yer |
+|---|---|
+| API (saf Kotlin, JVM ve JS aynı kod) | `core/src/commonMain/.../siniflandirici/SesTuruSiniflandirici.kt`: `SesTuruSiniflandirici(agirlik: ByteArray)`, `logitler(ses, sr)` (pencere başına 527), `pencerePuanlari(ses, sr[, LojistikKapi])` → `PencerePuanlari` (merkezSn, puan, esik; 1 sn pencere, 0,25 sn adım, merkez j·0,25 + 0,5 sn); log-mel `logMel` (EfficientAT tarifi) |
+| Ağ | `Mn04Ag.kt` (Conv/derinlemesine Conv + ReLU/HardSwish, SE, artık, GAP, Gemm; float32) |
+| Ağırlık | `app/src/main/assets/siniflandirici/mn04.bin` (3,9 MB, float32), üretilir: `python3 -I scripts/mn04_disa_aktar.py [--kontrol] [--dogrula]` (biçim betiğin başında). Android `data/SiniflandiriciVarligi.kt`, web `web/src/siniflandirici.ts` (aynı dosya Vite ile pakete; `fetch` aynı köken) |
+| Lojistik kapı | `LojistikKapi.VARSAYILAN` ← `KapiLojistikAgirlik.kt` (aynı betik `core/src/jvmTest/resources/siniflandirici/kapi-lojistik.json`'dan üretir; eğitim `scripts/x2_kapi_egit.py`) |
+| Testler | `SesTuruSiniflandiriciAltinTest` (jvmTest: torch altını + ORT, logit ≤ 1e-4, puan ≤ 1e-3; süre), `SesTuruSiniflandiriciJsTest` (Node: puan, süre), külliyat kapısı `kulliyat/SiniflandiriciKapi.kt` ürün koduyla (X2_KAPI=mn04, X2_KAPI_AGIRLIK) |
+
+### Söyle sonrası ölçüm: kapı ve perde kaynağının ürüne bağlanması (EK3 X2, K-045)
+
+| Parça | Yer |
+|---|---|
+| Ayar (tek yer) | `core/src/commonMain/.../SoyleSonrasiOlcum.kt`: `X2Ayar` (`PERDE_KAYNAGI`, `KAPI_ACIK`, `KAPI_KURALI`, `KAPI_ESIK`; `URUN`). Varsayılan YIN + kapı kapalı → `yenidenOlcer` false: canlı ölçümler aynen kullanılır (X2 öncesi davranış). Lojistik ağırlık `LojistikKapi.VARSAYILAN` |
+| Zincir (ortak) | Aynı dosya, `SoyleSonrasiOlcum`: `olc` (HedefliOlcer; perde kaynağı, kapı açıksa `DiziKapisi`; `ZamanliSes` sürümü çapalardan eser zamanı), `oktavla` (OktavKarari; kör oktav adımı ürün varsayılanı, K-069), `zincir`, `puanla` (Scorer). Külliyat ölçümüyle aynı çağrılar |
+| Android | `arkaplan/IsTurleri.kt` `SoyleTuru`: ayar yeniden ölçüm istiyorsa ve ses tutulduysa "x2" adımı (`ses.bin` → `kareler-x2.bin`, `x2.json` özet); "oktav" adımı varsa onu okur. mn04 ağırlığı yalnız kapı açıkken, yalnız adım süresince. Ses yoksa (hoparlör) ya da iş kurulamazsa eski akış. Test kancası `IsKancalari.x2Ayar` |
+| Web | `WebCore.x2Ayari()`, durumsuz `soyleSonrasiKareler` (üçlüler: zaman, midi, durum 1/0/2=kapı) + `Calisma.soyleSonrasiKareleriKoy` / `hedefliMi`; `web/src/x2.ts` (kayıt yalnız `yenidenOlcer` iken tutulur, `siniflandirici.ts` yalnız kapı açıkken dinamik import, ağırlık ana iş parçacığında okunur), zincir Web Worker'da `web/src/x2-isci.ts` (Vite `worker.format: 'es'`; kurulamazsa ana iş parçacığında), `ui.ts` `sonucHesapla` (çalışma ekranında `#x2-bekle` role=status göstergesi). Test kancası `__NU_X2_TEST_AYARI__`. Web'de oktav kanıtı (Basic Pitch) yok |
+| Puan yok nedeni | `PitchSample.kapandi` (kapı kapattı; Android ara dosyasında durum baytı 2), `PerformanceReport.kapiDegerlendirilemeyenOran` ve `puanYokNedeni` (`PuanYokNedeni.KAPI` / `HOPARLOR`). Metin: Android `ui/PuanYokMetni.kt` (`kapi_puan_yok` / `hoparlor_puan_yok`), web `M.sonuc.puanVerilmediKapi` / `puanVerilmedi` |
+| Testler | `SoyleSonrasiOlcumTest` (common: kapalıyken HedefliOlcer ile aynı, eser zamanı eşlemesi, sahte puanlayıcıyla konuşma değerlendirilemedi), `SoyleSonrasiOlcumJvmTest` (Basic Pitch'li tam zincir = külliyat zinciri; gerçek mn04; 60 sn süre), `A2UrunDenklikTest` (ürün oktav adımı = #65 yapılandırması bit bit; ölçüm anahtarı `A2Olcum`, `A2_KOR_OKTAV=0` eski), `SoyleSonrasiOlcumJsTest` (Node, gerçek mn04, 20 sn süre), `AgirIslerTest.soyleX2*` (Robolectric), `PuanYokNedeniTest` (common), `X2PuanYokTest` (app, Robolectric'siz), `web/tests/x2.spec.ts` (worker, worker'sız, kapı metni) |
+
+### Kayıt silme ve geri alma (EK3 X1)
+
+- **Android, parti kayıtları** (`data/Library.kt`, `ui/KayitSilme.kt`, `AppViewModel.partiKaydiniSil` /
+  `butunPartiKayitlariniSil` / `silmeyiGeriAl`): her kaydın kendi düğmesi ("Bas kaydını kaldır"), iki ve daha çok kayıtta
+  ayrı toplu silme; ikisi de onay sorar. Silinen dosyalar tek `rename` ile `scores/cop/<eser>/<süreç>-<işlem>/` altına
+  taşınır; Snackbar'daki "Geri al" 10 sn (`GeriAlma.SURE_MS`) geri taşır, süre dolunca (ya da yeni silme, kayıt ekleme,
+  görünüm modeli kapanınca) çöp kalıcı silinir. Son kayıt da gidince eksen dosyası en son çöpe gider (eser notanın
+  zamanına döner); geri alınca önce eksen döner. Açılışta `Library` başka (ölmüş) süreçten kalan çöpü kalıcı siler ve
+  kaydı kalmamış eserin eksenini kaldırır; aynı süreçteki ikinci `Library` örneği bekleyen çöpe dokunmaz (`SUREC`).
+  En iyi sonuçlar (`best`), son parti ve tempo silmeden etkilenmez. Testler: `KayitSilmeTest` (Robolectric).
+  `deletePartRecordings` (hemen, kalıcı) yalnız form değişince ve eser silinince kullanılır.
+- **Web, "Eseri bu cihazdan sil"** (`ui.ts` `eserSilGeriAlinir`): onaydan sonra eser kaydı hemen silinir ve bellekte
+  tutulur; "Geri al" (10 sn, `GERI_ALMA_MS`) aynı kaydı parti kayıtlarıyla geri yazar. Sekme kapanırsa silme tamamdır.
+  `kv` deposundaki en iyi sonuçlar ve son parti silinmez. Test: `web/tests/eser-silme.spec.ts`.
+
+### Alt partiler (EK3 X3, K-042)
+
+- **Çekirdek** (`core/src/commonMain/.../AltParti.kt`): `AltPartiBilgisi` (VoiceLine.altParti), `AltParti.adaylar`
+  (bölünebilir partiler ve önerilen yol), `bol` / `birlestir`, `akorAyir` (yol a), `anaGorunum` (bölünmemiş görünüm),
+  `arkaPlanNotalari` (hedefli dinleme: kardeş alt partinin aynı notası arka plan sayılmaz), `secimGerekli` (korist
+  yönlendirmesi), `kod` (S1…B2). Biçim: `ScoreCodec` ve `KoroPaketi` sürüm 2 (`surum`, `surumFor`).
+- **Öneri** (`core/src/jvmMain/.../align/AltPartiOnerisi.kt`): parti kaydı bölünmüş partiye benzerse "1 mi 2 mi?"
+  (ortak ve kayıt yolunda kayıttan çıkarılan notalarla).
+- **Kayıttan alt parti (X3 (c), K-046):** `core/src/commonMain/.../KayittanAltParti.kt` (ızgara, oturtma, ritim eşlemesi,
+  yön, farklar, `kabulEt`; Android ve web aynı) ve `core/src/jvmMain/.../align/KayittanAltPartiCikarma.kt` (çıkarıcı
+  parametresi `Cikarici`, varsayılan Basic Pitch; kaydın zamanından portenin zamanına). Android: ağır iş
+  `arkaplan/IsTurleri.kt` `AltKayitTuru` ("altkayit"), `Library.altKayitCoz` / `altKayittanOneri` / `altKayitKabul`,
+  onay ekranı `AltKayitOnayDialog` (EditScreen `MeasureRow` yeniden kullanılır). Ölçüm: `scripts/x3c_kulliyat.py`,
+  `kulliyat/KulliyatX3cTest`.
+- **Android:** `Library.altPartiBol` / `altPartiBirlestir`, `addPartRecording` → `AltPartiSorusu`; `ui/AltPartiBilesenleri.kt`
+  (hazırlayan bölümü ve pencereler), `KoristDurumu.altPartiSecimi`; metinler `res/values/strings_altparti.xml`.
+- **Web:** `WebCore.notaOzeti` (altParti, kod, altPartiler) ve `altPartiSecimi`; `ui.ts` `altPartiYonlendir`; metinler
+  `M.altParti`. Web'de bölme aracı yok (hazırlayan Android'de).
+- **Testler:** `AltPartiTest` ve `KayittanAltPartiOrtakTest` (common), `AltPartiAyirmaTest`, `AltPartiOnerisiTest` ve
+  `KayittanAltPartiTest` (jvm; sentetik külliyat `AltPartiKulliyati`, S/A/T/B ayrı), `AltPartiAndroidTest` (Robolectric),
+  `web/tests/alt-parti.spec.ts`.
+
+### Güvenli içe aktarma (EK2 E1)
+
+Kullanıcının seçtiği ya da başka bir uygulamadan gelen her dosya güvenilmez girdidir. Uzantıya ve MIME türüne bakılmaz;
+karar içeriğe göre verilir. Bir dosya reddedilince uygulama ayakta kalır, ekranda Türkçe bir ileti çıkar, kitaplıkta
+yarım veri kalmaz.
+
+### İçe aktarma noktaları
+
+| Platform | Nokta | Kod | Amaç (`Amac`) |
+|---|---|---|---|
+| Android | Kitaplık, "Dosya aç" (`OpenDocument`, `*/*`) | `LibraryScreen.picker` → `AppViewModel.import` | NOTA (Koro Paketi, MusicXML/.mxl; PDF/görsel "Eser hazırla"ya gider) |
+| Android | "Eser hazırla" kartı (PDF ya da görsel) | `PrepareCard` → aynı `picker` → `import` → `importScanned` | NOTA, sonra ESER_SAYFASI |
+| Android | Galeriden sayfa (`PickMultipleVisualMedia`) | `gallery` → `importScanned` | ESER_SAYFASI |
+| Android | Kameradan sayfa (`TakePicture`) | `camera` → `importScanned` | ESER_SAYFASI (uygulamanın kendi dosyası) |
+| Android | "Kayıttan eser" ses seçici | `audioPicker` → `pendingAudio` → `importRecording` | SES_KAYDI |
+| Android | Eser sayfası, referans kayıt | `PieceScreen.referencePicker` → `importAligned` | SES_KAYDI |
+| Android | Eser sayfası, parti kaydı | `PieceScreen.partiPicker` → `partiKaydiEkle` | SES_KAYDI |
+| Android | "Birlikte aç" (VIEW) ve "Paylaş" (SEND) | `MainActivity.handleIntent` → `import` | NOTA |
+| Web | Kitaplık, `#paket-sec` dosya seçici | `ui.ts` → `paketYukle` | Koro Paketi |
+| Web | Paylaşım hedefi (`?paylasilan`, service worker önbelleği) | `gelenPaket` → `paketYukle` | Koro Paketi |
+| Web | Dosya ilişkilendirmesi (`launchQueue`) | `gelenPaket` → `paketYukle` | Koro Paketi |
+
+Tanılama paketi ve sonuç dosyası yalnız dışa aktarılır; içe aktarma noktaları yok. Web'de ses ya da nota dosyası
+seçilen başka bir yer yok.
+
+### Katmanlar
+
+```
+seçilen adres / File
+   │  Android: IceGirisi (boyut okumadan önce, sınırlı kopya ice-gecici/gelen-*)
+   │  Web: onDenetim(f.size) okumadan önce
+   ▼
+core/ice/GuvenliIce (commonMain, JVM ve JS aynı kod)
+   Sihirli.tani        ilk 4 KB'tan tür: ZIP, PDF, PNG/JPEG/GIF/WEBP/HEIC, WAV/MP3/M4A/OGG/FLAC/MP4, XML/MusicXML, JSON, metin
+   GuvenliIce.onDenetim boş dosya, boyut sınırı, amaca uygun tür
+   Sihirli.zipTuru     ZIP içindeki adlardan: Koro Paketi, .mxl, APK, Office belgesi, başka ZIP
+   ZipDenetci          yol güvenliği (../, mutlak yol, \, :, NUL), dosya sayısı, açılmış toplam, girdi başı oran
+   GuvenliIce.manifest / nota   şema, sürüm, eser listesi, nota çözümü; JSON derinliği ≤ 64
+   ▼
+core/ice/PaketAcici (jvmMain): geçici klasöre aç, doğrula, tek rename ile hedefe taşı
+   ▼
+Android Library.importPackageFile: bütün eserler hazırlanır, sonra dosyalar taşınır, kitaplık listesi tek seferde yazılır
+Web db.eserleriKaydet: bütün eserler tek IndexedDB işleminde
+```
+
+Her okuyucu `IceSonuc` (Tamam/Ret) döner; ret `IceHata(kod, bulunan, ayrinti)` taşır. Eski giriş noktaları
+(`PaketZip.read`, `KoroPaketi.decodeManifest`, `ScoreCodec.decode`, `MusicXmlParser.parse`) yalnız kodlu
+`PaketException` ya da `ScoreFormatException` fırlatır. Arayüz kodu ileti metnini koddan kurar (Android
+`IceMesajlari` + `strings_ice.xml`, web `M.ice`); teknik açıklama yalnız "Ayrıntılar"da görünür.
+
+Sınırlar (`IceSinirlar`): paket ≤ 500 MB, tek ses ≤ 200 MB, MusicXML ≤ 20 MB, eser sayfası (PDF/görsel) ≤ 100 MB;
+ZIP içinde ≤ 2000 dosya, açılmış toplam ≤ 600 MB, 1 MB'ı aşan girdide oran ≤ 100:1; paket.json ≤ 1 MB, nota.json ≤ 20 MB.
+Bildirilen boyuta güvenilmez: açılırken gerçek bayt sayılır.
+
+### Yeniden üretme (düzeltmeden önce, 03.12.2026)
+
+Külliyat: `core/src/jvmMain/.../ice/BozukKulliyat.kt` (40 sentetik girdi, telifli dosya yok) ve testte üretilen 1 GB/3 GB
+seyrek dosya. Testler: `IceYenidenUretmeTest` (çekirdek), `IceKulliyatTest` (Android, Robolectric), `web/tests/ice.spec.ts`.
+
+| Nokta | Girdi | Düzeltmeden önce |
+|---|---|---|
+| Android "Dosya aç" | nota.json çok derin iç içe (`[[[…`) | **Çökme**: `StackOverflowError` (`vm.import` yalnız `Exception` yakalıyordu) |
+| Android "Dosya aç" | 3 GB dosya | **Çökme**: `OutOfMemoryError` (`readBytes`); 256 MB yığınlı telefonda ~300 MB'lık dosya yeter |
+| Android "Dosya aç" | ikinci eseri bozuk paket | **Yarım veri**: ilk eser kitaplığa yazılıp kaldı |
+| Çekirdek `PaketZip.read` | manifestte `eserler: [1,2,3]` | `ClassCastException` sızıyordu |
+| Çekirdek `MusicXmlParser.parse` | `PK` + rastgele bayt, kesik ZIP | `EOFException` sızıyordu |
+| Android, ileti | M4A, MP4 | "PDF ya da fotoğraf" sanılıyordu |
+| Android, ileti | yol aşımlı ZIP, bozuk ZIP, APK | teknik ya da genel ileti ("Pakette geçersiz dosya yolu: ../..", "Dosya açılamadı") |
+| Web | aynı külliyat | kod incelemesi (web testi düzeltmeyle birlikte yazıldı, eski kodda koşulmadı): `paketYukle` her hatayı yakalıyordu, iletiler genel ("Paket açılamadı"), boyut denetimi yoktu, dosya önce belleğe okunuyordu, eserler tek tek yazılıyordu |
+
+Düzeltmeden sonra: üç platformda külliyatın her girdisi kodlu, Türkçe ve eylem öneren bir iletiyle reddedilir, kitaplıkta
+ve geçici klasörde dosya kalmaz, geçerli paket ardından açılır.
+
+### Ölçütler (önce → sonra, 03.12.2026)
+
+| Kimlik | Önce | Sonra |
+|---|---|---|
+| M-E1.1 | Android "Dosya aç"ta 42 girdinin 2'si çöküyordu; çekirdekte 3 girdi istisna sızdırıyordu | JVM 40/40, Android (Robolectric) 42/42 + 6 tuhaf Intent (Intent okuması ve içe aktarma), web 29/29 + 1 GB: çökme 0. Emülatörde VIEW/SEND: `IceIntentTest`, CI |
+| M-E1.2 | ölçülmedi | 10.000 girdi (kuyruk #15, tohum 20261203): çökme 0, asılı 0, yarım veri 0; 53 kabul, 9947 kodlu ret; en uzun girdi 40 ms, toplam 9,9 sn |
+| M-E1.3 | 1 (ikinci eseri bozuk paket) | 0 (üç platformda klasör ve kitaplık karşılaştırması) |
+| M-E1.4 | genel ya da teknik iletiler, M4A/MP4 için yanlış tür | her kod × amaç × tür için Türkçe, eylem öneren ileti (`IceMesajlariTest`, `ice.spec.ts`) |
+| M-E1.5 | — | `PaketTest`, `OrnekPaketTest`, `MusicXmlParserTest`, `oynatici.spec.ts` (Koro Paketi testleri dahil) yeşil |
+
+### Son savunma hattı
+
+`SorunRaporu.kur` (Görev 6 D5) varsayılan yakalanmamış istisna işleyicisini kurar; bütün iş parçacıklarını, coroutine'leri
+de (viewModelScope yakalanmamış istisnayı iş parçacığının işleyicisine verir) kapsar. İçe aktarma yolunda bir hata yine de
+kaçarsa `son_cokme.txt` yazılır ve sonraki açılışta sorulur. Uygulama her açılışta (`savedInstanceState == null`)
+`ice-gecici` klasörünü siler, böylece içe aktarma ortasında öldürülen süreçten kalan geçici dosya birikmez.
+
+### Testler
+
+| Test | Ne | Nerede |
+|---|---|---|
+| `GuvenliIceTest` | sihirli bayt, boyut, külliyatın her girdisi beklenen kodla, yarım veri yok, girdi başı < 5 sn, 1 GB seyrek dosya | `:core:jvmTest` |
+| `IceFuzzTest` | mutasyon fuzz'ı; varsayılan 300 girdi, 10.000 girdi ölçüm kuyruğundan (`ICE_FUZZ_SAYI`) | `:core:jvmTest` |
+| `IceKulliyatTest`, `IceMesajlariTest` | Android: külliyat, tuhaf Intent'ler, kod → metin | `:app:testDebugUnitTest` |
+| `IceIntentTest` | külliyatın her girdisi VIEW ve SEND Intent'iyle; tuhaf Intent'ler etkinliği düşürmez | yalnız CI emülatörü |
+| `ice.spec.ts` | web: kod kapsamı, külliyat, 1 GB, Ayrıntılar | Playwright |
+
+
+### "Bu sonuç yanlış" hata paketi (EK3 X0)
+
+Sahadaki yanlış sonuçları ölçüme çevirmek için. Biçim: `docs/HATA-PAKETI.md`.
+
+| Parça | Yer |
+|---|---|
+| Şema, ZIP (sıkıştırmasız), WAV yazıcı/okuyucu | `core/src/commonMain/.../hata/HataPaketi.kt` (`HataBilgisi`, `HataAnalizi`, `Zip`); JVM ve JS aynı kod |
+| Web'e açılış | `WebCore.kt`: `Calisma.hataPaketi(bilgiJson, bitisAni, kayit, hiz, baslangicSn)`, `hataDosyaAdi` |
+| Android | `AppViewModel.hataPaketiKur` / `hataPaketiPaylas` (son oturum `hataIcinSakla`; ses `PracticeEngine.sesKaydi`, yalnız düğme görünürken tutulur), `HataBildir.kt` (düğme ve pencere), `KoristDurumu.gelistiriciYardimi` |
+| Web | `web/src/hata-paketi.ts` (pencere, paylaşım ya da indirme), `ses.ts` `Oturum.kayit()` (22,05 kHz; yalnız geliştirici yardımı açıkken), Ayarlar anahtarı `nu-gelistirici` |
+| Saha klasörü | `scripts/hata_paketi_ac.sh` → `testdata-ozel/saha/<paket>/` ve `liste.json` (git dışı) |
+| Gerileme tabanı | `core` jvmTest `SahaPaketiTest` → `core/build/saha/saha-tablosu.tsv` (klasör yoksa atlanır) |
+| Testler | `HataPaketiTest` (commonTest: JVM + JS), `app` `HataPaketiTest` (Robolectric), `web/tests/hata-paketi.spec.ts` |
+
+Görünürlük: Android'de "Eser hazırlayan benim" ya da Ayarlar → "Geliştirici yardımı"; web'de yalnız "Geliştirici yardımı"
+(web'de hazırlayan rolü yok). Ses yalnız "Ham kaydı ekle" işaretlenirse pakete girer. Ağ çağrısı yok (R-1).
+
+### Arka planda ve kapalıyken çalışma (EK2 E4)
+
+Kod `app/src/main/java/com/notauyumu/studio/arkaplan/`. Her şey süreç içinde; ağ yok (R-1, manifestte INTERNET kaldırılır).
+
+| İş | Nasıl | Sınır |
+|---|---|---|
+| Dinle | `DinleServisi` (Media3 `MediaSessionService`, mediaPlayback). Oynatıcı `KopruOynatici` (`SimpleBasePlayer`) motoru yönetmez; `CalmaKoprusu` üzerinden `AppViewModel`'in `CalmaDenetimi`'ne bağlanır. Sonraki/önceki = ±1 ölçü, özel düğme hız (%100→90→80→70). Ses odağı, kulaklık çıkınca durma ve Bluetooth düğmeleri Media3'ten. | Uygulama kaydırılınca (`onTaskRemoved`) çalma durur; kalınan ölçü `arka_plan` tercihlerine yazılır, eser oradan açılır. |
+| Söyle | `KayitServisi` (microphone FGS). Yalnız kullanıcı Söyle'ye basınca ve `OnPlan.onde` iken başlar; sistem yeniden başlatırsa (eylemsiz Intent) mikrofon açmadan kapanır (`START_NOT_STICKY`, R-4). Bildirim sürekli, "Kaydı durdur" eylemi her zaman var. | Kayıt `ParcaliKayit` ile 5 sn'lik parçalarla `files/yarim-kayit/` altına yazılır (NUP2 biçimi, önce `.gecici`). Süreç ölürse açılışta "Yarım kalan çalışma" sorulur; `KayitYenidenOlcer` canlı perde döngüsünü çevrimdışı yeniden kurar ve sonuç ekranı açılır. |
+| Ağır işler (K-043, K-044) | `AgirIsler` (genel altyapı) + `IsTurleri.kt` (türler) + `OmrIsci` (tek WorkManager `CoroutineWorker`, adı tarihsel; `setForeground`: Android 15+ mediaProcessing, eskilerde dataSync). Tek zincir (`agir-isler`, APPEND_OR_REPLACE), ağ kısıtı yok. Tür = adım listesi + adım işlevi (`AgirIsler.Tur`, `kaydet`): `omr` (oku, tempo), `kayit` (coz, ayir), `esle` (coz, esle), `parti` (coz, esle), `soyle` (olcum, oktav), `paket` (eser-i…, zip). X4 yeni bir tür olarak eklenir. Girdiler `files/agir-is/<id>/` altına kopyalanır; sonuç `sonuc.json`/`hata.json` atomik. "İş bitti" bildirimi iş kimliğini taşır (`Bildirimler.EK_AGIR_IS`), dokununca `AppViewModel.agirIsSonucunaGit`. | Adım kontrol noktası: ara çıktılar atomik (kayıpsız ikili, `IsKodlari`), sonra `adim-<ad>.tamam`; yeniden başlayan iş tamamlanmış adımı atlar (`adimlar.log`, `bellek.log`). OMR'de adım içinde porte kontrol noktası (`PorteOnbellegi`). İş kimliği iş kurulurken sabit; eser yazan işler eseri bu kimlikle yazar (idempotent). Söyle'de ses kaydı yoksa (hoparlör) model işi yok, puan önceki gibi görünüm modelinde. |
+| Pil | `PilYardimi` (Ayarlar → "Arka planda kesintisiz çalışma"): izinsiz Intent ile uygulama ayrıntıları ya da pil iyileştirme listesi açılır (K-039). | |
+
+Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Söyle'de kaydetmez. Platform sınırları
+`docs/PLATFORM-SINIRLARI.md`. Testler: `app` `ArkaPlanTest` ve `AgirIslerTest` (Robolectric), `androidTest` `ArkaPlanCihazTest` ve
+`ArkaPlanSenaryoTest` (+ `scripts/arkaplan_senaryosu.sh`, `cihaz-testi.yml`), `web/tests/medya-oturumu.spec.ts`.

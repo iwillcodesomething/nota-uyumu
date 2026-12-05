@@ -64,7 +64,7 @@ function metinler(): Plugin {
 
 /**
  * Çevrimdışı çalışma için service worker: derlemede üretilen bütün dosyaların listesi sw.js'e yazılır.
- * İlk açılışta hepsi önbelleğe alınır; sonra uygulama internetsiz açılır. (bkz. docs/KARARLAR.md K-009)
+ * İlk açılışta hepsi önbelleğe alınır; sonra uygulama internetsiz açılır. (bkz. docs/hafiza/KARARLAR.md K-009)
  */
 function serviceWorker(): Plugin {
   return {
@@ -91,9 +91,15 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   base: './',
   build: { target: 'es2020', assetsInlineLimit: 0, sourcemap: false },
+  // EK3 X2: Söyle sonrası ölçümün Web Worker'ı (src/x2-isci.ts) ES modülü olarak paketlenir (Kotlin/JS çekirdeği .mjs)
+  worker: { format: 'es' },
   // metinler() önce: manifest.webmanifest sw.js'in dosya listesindedir
   plugins: [metinler(), serviceWorker()],
   // Sürüm package.json'dan; sürüm notlarının tek kaynağı Android varlığı (app/src/main/assets/yenilikler.txt)
-  define: { __SURUM__: JSON.stringify(JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version) },
+  define: {
+    __SURUM__: JSON.stringify(JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version),
+    // GOREV-7 B1: Lisanslar penceresindeki kaynak kodu bağlantısı bu sürümün etiketine gider (CI verir)
+    __KAYNAK_ETIKETI__: JSON.stringify(process.env.KAYNAK_ETIKETI || 'main'),
+  },
   server: { port: 5173 },
 })

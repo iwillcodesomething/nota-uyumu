@@ -16,7 +16,9 @@ async function sesAygitlari(): Promise<[number, number]> {
 }
 
 /** Kesintileri izler; ilk kesintide [bildir] bir kez çağrılır. Dönen işlev izlemeyi bırakır. */
-export function kesintiIzle(c: AudioContext, secenek: { kulaklikIzlensin: boolean }, bildir: (n: KesintiNedeni) => void): () => void {
+// EK2 E4: Dinle kilit ekranında sürer; gizlenme izlenmez (gizlenmeIzlensin: false). Bildirimden duraklatılınca ses
+// bağlamını biz durdururuz; bu kesinti sayılmaz (duraklatildi).
+export function kesintiIzle(c: AudioContext, secenek: { kulaklikIzlensin: boolean; gizlenmeIzlensin?: boolean; duraklatildi?: () => boolean }, bildir: (n: KesintiNedeni) => void): () => void {
   let bitti = false
   const gonder = (n: KesintiNedeni) => { if (!bitti) { birak(); bildir(n) } }
   let onceki: Promise<[number, number]> = sesAygitlari()
@@ -28,11 +30,13 @@ export function kesintiIzle(c: AudioContext, secenek: { kulaklikIzlensin: boolea
     // Bir aygıt çıktıysa kesinti; takılan yeni aygıt ya da okunamayan liste kesinti sayılmaz
     if (simdi[0] + simdi[1] > 0 && (simdi[0] < eski[0] || simdi[1] < eski[1])) gonder('kulaklik')
   }
-  const durum = () => { if (c.state !== 'running' && (c.state as string) !== 'closed') gonder('arama') }
-  const gorunurluk = () => { if (document.visibilityState === 'hidden') gonder('gizlendi') }
+  const durum = () => { if (c.state !== 'running' && (c.state as string) !== 'closed' && !secenek.duraklatildi?.()) gonder('arama') }
+  const gorunurluk = () => { if (document.visibilityState === 'hidden' && secenek.gizlenmeIzlensin !== false) gonder('gizlendi') }
   if (secenek.kulaklikIzlensin) navigator.mediaDevices?.addEventListener?.('devicechange', aygit)
   c.addEventListener('statechange', durum)
   document.addEventListener('visibilitychange', gorunurluk)
+  // Çalışma başlarken (mikrofon ve ses bağlamı hazırlanırken) sayfa zaten gizlendiyse olay kaçmıştır: hemen bildir
+  queueMicrotask(gorunurluk)
   function birak() {
     bitti = true
     navigator.mediaDevices?.removeEventListener?.('devicechange', aygit)

@@ -1,0 +1,326 @@
+{
+  "_aciklama": "Üçüncü taraf bileşenlerin elle tutulan bilgisi. scripts/lisans_uret.py bu dosyayı Gradle ve npm bağımlılıklarıyla birleştirip THIRD_PARTY_NOTICES.md ve app/src/main/assets/lisans/bilesenler.json üretir. Yeni bir Maven paketi hiçbir ailenin desenine uymuyorsa ya da yeni bir npm üretim paketinin lisans metni tanımlı değilse üretici hata verir.",
+  "kaynak": "https://github.com/iwillcodesomething/nota-uyumu",
+  "lisans_metinleri": {
+    "AGPL-3.0": "lisans/AGPL-3.0.txt",
+    "Apache-2.0": "lisans/Apache-2.0.txt",
+    "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
+    "OFL-1.1": "lisans/OFL-atkinson.txt",
+    "MIT-swiftf0": "lisans/MIT-swiftf0.txt",
+    "MIT-efficientat": "lisans/MIT-efficientat.txt"
+  },
+  "bilesenler": [
+    {
+      "id": "homr",
+      "ad": "homr",
+      "sahip": "Christian Liebhardt ve katkıda bulunanlar",
+      "lisans": "AGPL-3.0",
+      "url": "https://github.com/liebharc/homr",
+      "nerede": "uygulama",
+      "aciklama": "PDF ve fotoğraftan nota okur. Porte okuma modeli ve Kotlin'e aktarılmış çözümleme kodu.",
+      "metin": "AGPL-3.0",
+      "ayrinti": [
+        "Model dosyaları depoda değildir. Derleme sırasında `scripts/homr_modelleri.sh` onları homr'un GitHub sürümünden, orada artık yoksa bu deponun `homr-modelleri-566` sürümünden alır ve SHA-256 ile doğrular: `encoder_pytorch_model_566-ccd1cb31….onnx` → `app/src/main/assets/homr/encoder.onnx`, `decoder_pytorch_model_566-ccd1cb31….onnx` → `app/src/main/assets/homr/decoder.onnx`.",
+        "`homr-modelleri-566` sürümündeki ONNX dosyaları homr'un kendi sürümündeki dosyaların değiştirilmemiş kopyasıdır: https://github.com/liebharc/homr/releases/tag/onnx_checkpoints",
+        "`core/src/jvmMain/kotlin/com/notauyumu/core/omr/HomrModel.kt`, homr'un `homr/transformer/staff2score.py` ve `decoder_inference.py` dosyalarının Kotlin aktarımıdır; `core/src/jvmMain/resources/homr/vocab.json`, `homr/transformer/vocabulary.py`'den üretildi.",
+        "homr'un lisans SSS'sine göre model ağırlıklarının eğitim verileri: DeepScoresV2 (CC BY 4.0), OpenScore Lieder ve StringQuartets (CC0), GrandStaff, PDMX (CC BY 4.0, `no_license_conflict` alt kümesi).",
+        "Porte bulma ve fotoğraf düzeltme (`StaffFinder.kt`) bu projeye özgüdür; homr'un segmentasyon modelini kullanmaz.",
+        "`core/src/jvmTest/resources/omr/tabi.png` ve `app/src/androidTest/assets/tabi.png`, homr deposundaki `figures/tabi.svg` dosyasından üretildi (yalnız test)."
+      ]
+    },
+    {
+      "id": "basic-pitch",
+      "ad": "Basic Pitch",
+      "sahip": "Spotify AB",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/spotify/basic-pitch",
+      "nerede": "uygulama",
+      "aciklama": "Ses kaydından nota çıkarır. Model dosyası değiştirilmeden uygulamaya girer.",
+      "metin": "Apache-2.0",
+      "notice": "basic-pitch/NOTICE.txt",
+      "ayrinti": [
+        "Model dosyası: `app/src/main/assets/basic-pitch/nmp.onnx` (özgün `basic_pitch/saved_models/icassp_2022/nmp.onnx`, değiştirilmeden; SHA-256 `2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec`).",
+        "Lisans ve NOTICE modelle birlikte dağıtılır: `app/src/main/assets/basic-pitch/LICENSE.txt`, `NOTICE.txt`.",
+        "`core/src/jvmMain/kotlin/com/notauyumu/core/transcribe/BasicPitch.kt`, `basic_pitch/inference.py` ve `basic_pitch/note_creation.py` dosyalarının Kotlin'e aktarımıdır.",
+        "Bittner, R. M., Bosch, J. J., Rubinstein, D., Meseguer-Brocal, G., & Ewert, S. (2022). A Lightweight Instrument-Agnostic Model for Polyphonic Note Transcription and Multipitch Estimation. ICASSP 2022."
+      ]
+    },
+    {
+      "id": "swiftf0",
+      "ad": "SwiftF0",
+      "sahip": "Lars Nieradzik",
+      "lisans": "MIT",
+      "url": "https://github.com/lars76/swift-f0",
+      "nerede": "ikisi",
+      "aciklama": "Sesten perde (temel frekans) çıkarır. Modelin ağırlıkları Kotlin koduna aktarıldı; ONNX Runtime gerekmez.",
+      "metin": "MIT-swiftf0",
+      "ayrinti": [
+        "Model: swift-f0 0.3.0 tekerleğindeki `swift_f0/model.onnx`, değiştirilmeden `core/src/jvmTest/resources/swiftf0/model.onnx` (SHA-256 `6385e8c2ebc3872e82c9ff5946228de44cd3be77a750ea53698b7dbfe94b0a22`; yalnız testte ONNX Runtime ile karşılaştırma için).",
+        "Uygulamaya ve web oynatıcıya giren ağırlıklar ve sabit tablolar `scripts/swiftf0_disa_aktar.py` ile bu modelden çıkarılır: `core/src/commonMain/kotlin/com/notauyumu/core/SwiftF0Agirliklar.kt`.",
+        "`core/src/commonMain/kotlin/com/notauyumu/core/SwiftF0.kt`, modelin hesap grafiğinin ve swift-f0'ın `swift_f0/core.py` ön/son işleminin Kotlin aktarımıdır.",
+        "Nieradzik, L. (2025). SwiftF0: Fast and Accurate Monophonic Pitch Detection. https://arxiv.org/abs/2508.18440"
+      ]
+    },
+    {
+      "id": "onnxruntime",
+      "ad": "ONNX Runtime",
+      "sahip": "Microsoft",
+      "lisans": "MIT",
+      "url": "https://github.com/microsoft/onnxruntime",
+      "nerede": "uygulama",
+      "aciklama": "homr ve Basic Pitch modellerini telefonda çalıştırır.",
+      "metin": "MIT-onnxruntime",
+      "desen": ["com.microsoft.onnxruntime:*"],
+      "ayrinti": [
+        "ONNX Runtime'ın kendi içerdiği bileşenlerin bildirimi: https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt"
+      ]
+    },
+    {
+      "id": "material-icons",
+      "ad": "Material Icons",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/compose-material",
+      "nerede": "uygulama",
+      "aciklama": "Uygulamadaki simgeler (Compose Material Icons Core ve Extended).",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.compose.material:material-icons-*"]
+    },
+    {
+      "id": "compose",
+      "ad": "Jetpack Compose",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/compose",
+      "nerede": "uygulama",
+      "aciklama": "Uygulamanın ekranları (ui, foundation, material3, runtime, animation).",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.compose:*", "androidx.compose.*:*"]
+    },
+    {
+      "id": "exifinterface",
+      "ad": "AndroidX ExifInterface",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/exifinterface",
+      "nerede": "uygulama",
+      "aciklama": "Fotoğrafın yönünü okur, nota fotoğrafı düz çevrilir.",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.exifinterface:*"]
+    },
+    {
+      "id": "media3",
+      "ad": "AndroidX Media3 (session)",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/media3",
+      "nerede": "uygulama",
+      "aciklama": "Dinle'nin bildirim ve kilit ekranı denetimleri; ekran kapalıyken çalma sürer.",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.media3:*"]
+    },
+    {
+      "id": "workmanager",
+      "ad": "AndroidX WorkManager",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/work",
+      "nerede": "uygulama",
+      "aciklama": "Nota okuma gibi uzun işler uygulama kapatılsa da sürer ve kaldığı yerden devam eder. Ağ kullanmaz.",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.work:*", "androidx.room:*", "androidx.sqlite:*"]
+    },
+    {
+      "id": "androidx",
+      "ad": "AndroidX",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx",
+      "nerede": "uygulama",
+      "aciklama": "Android temel kitaplıkları (activity, core, lifecycle, savedstate ve bağımlılıkları).",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.*:*"]
+    },
+    {
+      "id": "kotlinx-coroutines",
+      "ad": "kotlinx-coroutines",
+      "sahip": "JetBrains",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/Kotlin/kotlinx.coroutines",
+      "nerede": "uygulama",
+      "aciklama": "Uzun işleri (nota okuma, ses çözümleme) ekranı dondurmadan arka planda yürütür.",
+      "metin": "Apache-2.0",
+      "desen": ["org.jetbrains.kotlinx:kotlinx-coroutines-*"]
+    },
+    {
+      "id": "kotlin",
+      "ad": "Kotlin standart kitaplığı",
+      "sahip": "JetBrains",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/JetBrains/kotlin",
+      "nerede": "ikisi",
+      "aciklama": "Kotlin dilinin temel kitaplığı. Web oynatıcıda Kotlin/JS ile derlenen çekirdeğe girer.",
+      "metin": "Apache-2.0",
+      "desen": ["org.jetbrains.kotlin:*"]
+    },
+    {
+      "id": "jetbrains-annotations",
+      "ad": "JetBrains Java Annotations",
+      "sahip": "JetBrains",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/JetBrains/java-annotations",
+      "nerede": "uygulama",
+      "aciklama": "Kotlin kitaplıklarının derleme işaretleri; çalışan kodu yoktur.",
+      "metin": "Apache-2.0",
+      "desen": ["org.jetbrains:annotations"]
+    },
+    {
+      "id": "guava-listenablefuture",
+      "ad": "Guava ListenableFuture",
+      "sahip": "Google",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "nerede": "uygulama",
+      "aciklama": "AndroidX'in kullandığı tek arayüzlük Guava parçası.",
+      "metin": "Apache-2.0",
+      "desen": ["com.google.guava:listenablefuture"]
+    },
+    {
+      "id": "guava",
+      "ad": "Guava",
+      "sahip": "Google",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/google/guava",
+      "nerede": "uygulama",
+      "aciklama": "Media3'ün kullandığı Google ortak Java kitaplığı.",
+      "metin": "Apache-2.0",
+      "desen": ["com.google.guava:guava", "com.google.guava:failureaccess"]
+    },
+    {
+      "id": "atkinson",
+      "ad": "Atkinson Hyperlegible Next",
+      "sahip": "Braille Institute of America",
+      "lisans": "OFL-1.1",
+      "url": "https://www.brailleinstitute.org/freefont/",
+      "nerede": "ikisi",
+      "aciklama": "Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.",
+      "metin": "OFL-1.1",
+      "ayrinti": [
+        "Android: `app/src/main/res/font/atkinson_*.ttf`; web: `web/src/yazi/atkinson-*.woff2` (yalnız Türkçe ve Latin karakter alt kümesi, `pyftsubset` ile).",
+        "Web oynatıcıdaki lisans metni: `web/public/yazi/OFL.txt` (uygulamadakiyle aynı; üretici denetler)."
+      ]
+    },
+    {
+      "id": "verovio",
+      "ad": "Verovio",
+      "sahip": "RISM Digital Center",
+      "lisans": "LGPL-3.0",
+      "url": "https://github.com/rism-digital/verovio",
+      "nerede": "ci",
+      "aciklama": "CI'da ve test külliyatı üretiminde test için nota görselleri üretir (`scripts/koro_gorselleri.py`, `scripts/kulliyat_gravur.py`). Çıktısı yalnız test verisidir; uygulamaya girmez."
+    },
+    {
+      "id": "music21-bach",
+      "ad": "music21 corpus: Bach koralleri",
+      "sahip": "Michael Scott Asato Cuthbert ve music21 katkıcıları; koral kodlamaları Margaret Greentree (jsbchorales.net)",
+      "lisans": "BSD-3-Clause",
+      "url": "https://github.com/cuthbertLab/music21",
+      "nerede": "test",
+      "aciklama": "Test külliyatının nota kaynağı (GOREV-7-EK1 §2). `scripts/kulliyat_uret.py` music21 deposunun yalnız `music21/corpus/bach` klasörünü sabit commit'ten (40e95ae5) GitHub'dan seyrek klonlar. Dosyalar depoya ve uygulamaya girmez.",
+      "ayrinti": [
+        "music21 yazılımı BSD-3-Clause lisanslıdır. Corpus için `music21/corpus/license.txt`: eserler ABD'de telif dışıdır ya da izinle dağıtılır; kodlamaların kendi lisansı ve ticari kullanım kısıtı olabilir. J. S. Bach'ın eserleri kamu malıdır; koral kodlamaları (jsbchorales.net, 2004) music21'e izinle verilmiştir.",
+        "Bu yüzden koral dosyaları ve onlardan üretilen görüntü ve sesler depoya girmez (testdata-ozel/kulliyat, git dışı). Depodaki duman alt kümesi yalnız bu projenin ürettiği prosedürel parçalardır."
+      ]
+    },
+    {
+      "id": "cairosvg",
+      "ad": "CairoSVG",
+      "sahip": "Kozea",
+      "lisans": "LGPL-3.0",
+      "url": "https://github.com/Kozea/CairoSVG",
+      "nerede": "test",
+      "aciklama": "Test külliyatında Verovio'nun SVG çıktısını PNG'ye çevirir (`scripts/kulliyat_gravur.py`, Python paketi). Uygulamaya girmez."
+    },
+    {
+      "id": "tesseract",
+      "ad": "Tesseract OCR",
+      "sahip": "Tesseract OCR katkıcıları",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/tesseract-ocr/tesseract",
+      "nerede": "test",
+      "aciklama": "Yalnız yerel ölçümde ve deneysel şarkı sözü okumada form işaretlerinin yazısını (D.S., Fine, Coda) okur (`GercekSesTest.TesseractOkuyucu`, komut satırı aracı). Uygulamaya girmez."
+    },
+    {
+      "id": "efficientat",
+      "ad": "EfficientAT (mn04_as)",
+      "sahip": "Florian Schmid",
+      "lisans": "MIT",
+      "url": "https://github.com/fschmid56/EfficientAT",
+      "nerede": "ikisi",
+      "aciklama": "Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.",
+      "metin": "MIT-efficientat",
+      "ayrinti": [
+        "Model: GitHub sürümü v0.0.1 `mn04_as_mAP_432.pt` (SHA-256 `899a8c6217063f6941793102a2780b3dd788ab11fce468d9cf5f0577c453321c`), `models/mn` koduyla ONNX'e çevrildi (opset 17, giriş log-mel [N,1,128,T]): `core/src/jvmTest/resources/siniflandirici/mn04.onnx` (SHA-256 `69085074a3217ed6e7ac80ac121ba7175b7088c0bd7e289326c4b7fd666ea2d7`; yalnız testte ONNX Runtime ile karşılaştırma için).",
+        "Uygulamaya ve web oynatıcıya giren ağırlıklar `scripts/mn04_disa_aktar.py` ile bu modelden değiştirilmeden (float32, BatchNorm Conv'a katlanmış hâliyle) çıkarılır: `app/src/main/assets/siniflandirici/mn04.bin`.",
+        "`core/src/commonMain/kotlin/com/notauyumu/core/siniflandirici/Mn04Ag.kt` modelin (`models/mn`, MobileNetV3 tabanlı) hesap grafiğinin; `SesTuruSiniflandirici.kt` ve `scripts/x2_kapi_egit.py`'deki log-mel EfficientAT'nin `models/preprocess.py` dosyasının (AugmentMelSTFT, değerlendirme kipi) Kotlin aktarımıdır.",
+        "Schmid, F., Koutini, K., & Widmer, G. (2023). Efficient Large-Scale Audio Tagging via Transformer-to-CNN Knowledge Distillation. ICASSP 2023."
+      ]
+    },
+    {
+      "id": "junit",
+      "ad": "JUnit 4",
+      "sahip": "JUnit ekibi",
+      "lisans": "EPL-1.0",
+      "url": "https://junit.org/junit4/",
+      "nerede": "test",
+      "aciklama": "Birim testleri."
+    },
+    {
+      "id": "robolectric",
+      "ad": "Robolectric",
+      "sahip": "Robolectric katkıcıları",
+      "lisans": "MIT",
+      "url": "https://github.com/robolectric/robolectric",
+      "nerede": "test",
+      "aciklama": "Android ekran testlerini emülatörsüz çalıştırır."
+    },
+    {
+      "id": "roborazzi",
+      "ad": "Roborazzi",
+      "sahip": "takahirom",
+      "lisans": "Apache-2.0",
+      "url": "https://github.com/takahirom/roborazzi",
+      "nerede": "test",
+      "aciklama": "Ekran görüntüsü testleri."
+    },
+    {
+      "id": "androidx-test",
+      "ad": "AndroidX Test",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/training/testing",
+      "nerede": "test",
+      "aciklama": "Emülatör testleri ve Compose ekran testleri."
+    }
+  ],
+  "npm_metinleri": {
+    "fflate": "LICENSE"
+  },
+  "npm_aciklamalari": {
+    "fflate": "Koro Paketi zip dosyasını tarayıcıda açar.",
+    "vite": "Web oynatıcıyı derler.",
+    "typescript": "Web kodunun tür denetimi.",
+    "@playwright/test": "Web uçtan uca testleri.",
+    "axe-core": "Erişilebilirlik denetimi.",
+    "@axe-core/playwright": "axe-core'u Playwright testlerinde çalıştırır."
+  },
+  "npm_sahipleri": {
+    "fflate": "101arrowz",
+    "vite": "Vite katkıcıları",
+    "typescript": "Microsoft",
+    "@playwright/test": "Microsoft",
+    "axe-core": "Deque Systems",
+    "@axe-core/playwright": "Deque Systems"
+  },
+  "izinli_lisanslar": ["Apache-2.0", "MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "MPL-2.0", "OFL-1.1", "LGPL-3.0", "EPL-1.0", "AGPL-3.0", "AGPL-3.0-only", "CC0-1.0", "BlueOak-1.0.0", "Python-2.0", "CC-BY-4.0"]
+}

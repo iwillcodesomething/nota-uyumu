@@ -10,7 +10,7 @@ En iyi: docs/olcumler/en-iyi.json. Bir ölçüt en iyiden toleransın ötesinde 
 Her ölçüt: {"deger", "hedef", "yon": "en_az"|"en_cok", "birim", "tolerans", "dod"}.
   yon "en_az": değer en az hedef olmalı (büyük iyi); "en_cok": değer en çok hedef olmalı (küçük iyi).
 """
-import argparse, datetime, json, os, subprocess, sys
+import argparse, datetime, json, math, os, subprocess, sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CIKTI = os.environ.get("SES_CIKTI") or os.path.join(KOK, "testdata-ozel", "cikti")
@@ -34,6 +34,13 @@ def olcut(deger, hedef, yon, birim, tolerans, dod, **ek):
 def topla():
     o = {}
     f = oku("form-okuma.json")
+    # K-073: bilerek bozulmuş işaret taşıyan telifsiz sentetik eserler (FormDuzeltmeTest girdisi, K-071) gerçek eser okuma
+    # doğruluğuna katılmaz; ölçüt tanımı (gerçek eserlerde form işareti okuma) aynı kalır.
+    if f and f.get("eserler"):
+        gercek = [e for e in f["eserler"] if not str(e.get("eser", "")).startswith("sentetik_")]
+        if len(gercek) < len(f["eserler"]):
+            f = dict(f, dogru=sum(e["dogruOkunan"] for e in gercek), toplam=sum(e["isaret"] for e in gercek),
+                     fazla=sum(e["fazla"] for e in gercek))
     if f and f.get("toplam"):
         o["form_isaret"] = olcut(round(100.0 * f["dogru"] / f["toplam"], 1), 95, "en_az", "%", 0.0, "1",
                                  ayrinti=f"{f['dogru']}/{f['toplam']}, fazla {f['fazla']}")
@@ -106,6 +113,12 @@ def topla():
                                            kayitlar={k["kayit"]: round(100 * k["haksizCeza"], 1) for k in arka if "haksizCeza" in k})
         if any("degerlendirilemeyen" in k for k in p["kayitlar"]):
             o["t1_degerlendirilemeyen_en_kotu"] = olcut(round(100 * max(k["degerlendirilemeyen"] for k in p["kayitlar"] if "degerlendirilemeyen" in k), 1), 20, "en_cok", "%", 1.0, "G5-T1")
+        if any("degerlendirilemeyen" in k for k in p["kayitlar"]):  # Görev 7: hedef ≤ %10 (A1/A2)
+            o["degerlendirilemeyen_en_kotu"] = olcut(round(100 * max(k["degerlendirilemeyen"] for k in p["kayitlar"] if "degerlendirilemeyen" in k), 1), 10, "en_cok", "%", 1.0, "G7-A1",
+                                                     kayitlar={k["kayit"]: round(100 * k["degerlendirilemeyen"], 1) for k in p["kayitlar"] if "degerlendirilemeyen" in k})
+        if p.get("hataDegerlendirilemeyen"):  # Görev 7 A2: hata eklenen birimlerde değerlendirilemeyen (≤ %10)
+            e, d = p["hataDegerlendirilemeyen"]
+            o["hata_degerlendirilemeyen"] = olcut(round(100.0 * d / max(1, e), 1), 10, "en_cok", "%", 1.0, "G7-A2", n=e)
         for k in temiz:
             if "haksizCeza" in k:
                 o["t1_bisiklet_haksiz"] = olcut(round(100 * k["haksizCeza"], 1), 2, "en_cok", "%", 0.5, "G5-T1")
@@ -141,7 +154,9 @@ def topla():
             for k in (f"tempo_{ad}_medyan", f"tempo_{ad}_p95"):
                 o[k]["karar"] = "belirsiz: doğru veri yöntemi henüz güvenilir değil"
         az = [k for k in t["kayitlar"] if k.get("dogru", 0) < 150]
-        o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az])
+        # G7 A5 (K-031): eski ölçüt (150'den az) yalnız rapor; asıl ölçüt kayıt uzunluğuna göre (tempo_dogru_veri_eksik)
+        o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az], rapor=True)
+        o["tempo_dogru_veri_eksik"] = tempo_dogru_veri_olcutu(t["kayitlar"])
     h = oku("hoparlor-gercek.json")
     if h and h.get("satirlar"):
         pv = [r for r in h["satirlar"] if not r.get("puanYok")]
@@ -173,6 +188,22 @@ def topla():
         o["hizalama_guveni_cv_yanlis_guvenilir"] = olcut(round(100 * cv.get("yanlisGuvenilirOrani", 0), 2), 1, "en_cok", "%", 0.2, "T8",
                                                        n=g["n"]["yanlis"], gercek_yanlis=f"{gy.get('guvenilir', 0)}/{gy.get('n', 0)}")
     return o
+
+
+def gereken_dogru(nota):
+    """G7 A5 (K-031): bir kayıtta gereken doğru başlangıç sayısı. 150; kayıtta söylenen nota sayısının %95'i bundan azsa o
+    kadar (kayıtta içindeki notalardan çok başlangıç olamaz: fiziksel sınır)."""
+    return min(150, math.ceil(0.95 * nota - 1e-9))
+
+
+def tempo_dogru_veri_olcutu(kayitlar):
+    """G7 A5: doğru başlangıcı gerekenden az olan kayıt sayısı (hedef 0)."""
+    # Kayıtta başlangıcı olan notalar: notada önceki notaya bağlı (bağ devamı; OMR bağı okumuyor, kayıtta atak yok) notalar düşülür
+    gereken = {k["kayit"]: gereken_dogru(k.get("nota", 0) - k.get("bagDevam", 0)) for k in kayitlar}
+    eksik = [k["kayit"] for k in kayitlar if k.get("dogru", 0) < gereken[k["kayit"]]]
+    return olcut(len(eksik), 0, "en_cok", "kayıt", 0, "G7-A5", kayitlar=eksik, gereken=gereken,
+                 dogru={k["kayit"]: k.get("dogru", 0) for k in kayitlar}, nota={k["kayit"]: k.get("nota", 0) for k in kayitlar},
+                 bag_devami={k["kayit"]: k.get("bagDevam", 0) for k in kayitlar})
 
 
 def hakem_sicrama():
@@ -226,6 +257,11 @@ def main():
     for k, m in olcutler.items():
         e = en_iyi["olcutler"].get(k)
         if e is None:
+            continue
+        # K-074: "yon": true olan satırda kabul değeri tavandır; ölçülen değer ondan kötü değilse geçer (iyileşme gerileme
+        # sayılmaz). Diğer satırlarda tam eşitlik şartı sürer.
+        if k in kabul and kabul[k].get("yon") and not daha_kotu(m, dict(m, deger=kabul[k]["deger"], tolerans=0)):
+            print(f"KABUL (YÖN) {k}: {e['deger']} → {m['deger']} (tavan {kabul[k]['deger']}; {kabul[k].get('neden')})")
             continue
         if k in kabul and kabul[k].get("deger") == m["deger"]:
             print(f"KABUL EDİLEN GERİLEME {k}: {e['deger']} → {m['deger']} ({kabul[k].get('neden')})")

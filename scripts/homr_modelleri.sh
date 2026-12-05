@@ -8,7 +8,7 @@
 #     566 dosyalarını kaldırdı; bu yüzden bu adım artık 404 verebilir.
 #  2) Bu deponun yayımlanmış bir APK'sı (aynı 566 modellerini içerir). APK içinden çıkarılan
 #     .onnx dosyaları aşağıdaki SHA-256 değerleriyle birebir doğrulanır; uymazsa betik durur.
-# Gerekçe: docs/KARARLAR.md, K-001.
+# Gerekçe: docs/hafiza/KARARLAR.md, K-001.
 set -eu
 URL=${HOMR_URL:-https://github.com/liebharc/homr/releases/download/onnx_checkpoints}
 ENC=${HOMR_ENCODER:-encoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b}

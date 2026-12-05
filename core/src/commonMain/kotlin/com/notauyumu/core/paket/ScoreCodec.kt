@@ -4,8 +4,10 @@ import com.notauyumu.core.Measure
 import com.notauyumu.core.Note
 import com.notauyumu.core.Score
 import com.notauyumu.core.VoiceLine
+import com.notauyumu.core.ice.IceHataKodu
 
-class PaketException(message: String) : Exception(message)
+/** Paket ya da nota okuma hatası. [kod]: güvenli içe aktarma katmanının ret kodu (EK2 E1); null ise bağlama göre seçilir. */
+class PaketException(message: String, val kod: com.notauyumu.core.ice.IceHataKodu? = null) : Exception(message)
 
 /**
  * Uygulamanın nota JSON biçimi ("nota.json", sürüm 1). Ayrıntı: docs/PAKET-BICIMI.md.
@@ -15,13 +17,19 @@ class PaketException(message: String) : Exception(message)
  */
 object ScoreCodec {
     const val FORMAT = "nota-uyumu-nota"
-    const val VERSION = 1
+    /** Okunabilen en yüksek sürüm. 2 (EK3 X3): partiler alt parti olabilir ([VoiceLine.altParti]). */
+    const val VERSION = 2
+    /** Alt partisiz eser bu sürümle yazılır (önceki sürümle bayt bayt aynı; eski uygulamalar açar). */
+    const val ALT_PARTISIZ = 1
+
+    /** Eserin yazılacağı sürüm: alt parti varsa 2, yoksa 1. */
+    fun surum(s: Score): Int = if (s.lines.any { it.altParti != null }) VERSION else ALT_PARTISIZ
 
     fun encode(s: Score): String = Json.write(toMap(s))
 
     fun toMap(s: Score): Map<String, Any?> = linkedMapOf(
         "bicim" to FORMAT,
-        "surum" to VERSION,
+        "surum" to surum(s),
         "baslik" to s.title,
         "besteci" to s.composer,
         "tempo" to s.tempoBpm,
@@ -34,7 +42,7 @@ object ScoreCodec {
                 .also { o -> m.guven?.let { o["guven"] = it } }
         },
         "partiler" to s.lines.map { l ->
-            linkedMapOf(
+            linkedMapOf<String, Any?>(
                 "id" to l.id, "ad" to l.name, "parti" to l.partName,
                 // [midi, başlangıç sn, süre sn, ölçü sırası, akor grubu, (söz), (legato: 1)]
                 "notalar" to l.notes.map { n ->
@@ -44,19 +52,36 @@ object ScoreCodec {
                     if (n.legato) a += 1
                     a
                 },
-            )
+            ).also { o ->
+                // EK3 X3 (sürüm 2): alt parti bilgisi
+                l.altParti?.let { b -> o["altParti"] = linkedMapOf("grup" to b.grup, "no" to b.no, "yol" to b.yol.kod, "eskiId" to b.eskiId, "eskiAd" to b.eskiAd) }
+            }
         },
     )
 
-    fun decode(text: String): Score {
+    /** Bozuk girdide yalnız [PaketException] (kod NOTA_BOZUK) fırlatır; tür dönüşümü ve JSON hataları sızmaz (EK2 E1). */
+    fun decode(text: String): Score = try {
         @Suppress("UNCHECKED_CAST")
-        val o = Json.parse(text) as? Map<String, Any?> ?: throw PaketException("Nota dosyası okunamadı.")
-        return fromMap(o)
+        val o = Json.parse(text) as? Map<String, Any?> ?: throw PaketException("Nota dosyası okunamadı.", IceHataKodu.NOTA_BOZUK)
+        fromMap(o)
+    } catch (e: PaketException) {
+        if (e.kod != null) throw e else throw PaketException(e.message ?: "Nota dosyası okunamadı.", IceHataKodu.NOTA_BOZUK)
+    } catch (e: Exception) {
+        throw PaketException("Nota dosyası okunamadı (${e::class.simpleName}).", IceHataKodu.NOTA_BOZUK)
     }
 
     @Suppress("UNCHECKED_CAST")
     // Boş form yalnız kullanıcı onayladıysa ("tekrar yok") saklanır
     private fun formOku(x: Any?): com.notauyumu.core.Form? = com.notauyumu.core.Form.fromMap(x as? Map<String, Any?>)?.takeIf { !it.bos || it.kaynak == com.notauyumu.core.Form.KAYNAK_KULLANICI }
+
+    /** EK3 X3: geçersiz ya da eksik alt parti bilgisi yok sayılır (hat sıradan parti olarak açılır). */
+    private fun altPartiOku(x: Any?): com.notauyumu.core.AltPartiBilgisi? {
+        @Suppress("UNCHECKED_CAST") val m = x as? Map<String, Any?> ?: return null
+        val no = m.num("no")?.toInt()?.takeIf { it == 1 || it == 2 } ?: return null
+        val yol = com.notauyumu.core.AltPartiYolu.of(m.str("yol")) ?: return null
+        val grup = m.str("grup") ?: return null
+        return com.notauyumu.core.AltPartiBilgisi(grup, no, yol, m.str("eskiId") ?: grup, m.str("eskiAd") ?: "")
+    }
 
     fun fromMap(o: Map<String, Any?>): Score {
         if (o.str("bicim") != FORMAT) throw PaketException("Bu bir Nota Uyumu nota dosyası değil.")
@@ -74,7 +99,7 @@ object ScoreCodec {
                 guven = m.num("guven"),
             )
         }
-        val lines = o.list("partiler").map { x ->
+        val lines = com.notauyumu.core.AltParti.dogrula(o.list("partiler").map { x ->
             @Suppress("UNCHECKED_CAST") val l = x as Map<String, Any?>
             VoiceLine(
                 id = l.req("id"),
@@ -93,8 +118,9 @@ object ScoreCodec {
                         legato = (a.getOrNull(6) as? Number)?.toInt() == 1,
                     )
                 },
+                altParti = altPartiOku(l["altParti"]),
             )
-        }
+        })
         return Score(
             title = o.str("baslik") ?: "Adsız eser",
             composer = o.str("besteci"),

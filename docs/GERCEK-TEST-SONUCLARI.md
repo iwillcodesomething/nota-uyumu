@@ -495,3 +495,146 @@ Değişmemesi gereken ölçütler (önce → sonra): ölçü yolu örtüşmesi e
 - Kaynak ayrıştırması: alt ajan A'nın "tepe sahibi" kuralı (refineOnsets) açıkken hata yakalama %98,6, payla %98,8, haksız ceza en kötü %7,5 idi; kural kapatıldı.
 - Kalan 26 Bas cezası: 8'inde Basic Pitch de komşu yarım sesi gösteriyor (şarkıcı gerçekten tiz/pes, hakem bunları doğru sayıyor), 1'inde kanıt zayıf, 17'si sınır penceresi dışında (vibrato, portamento, kısa nota, ≥ 100 c). Görüntü kayıttan türediği için repoya girmez; sayısal kanıt `OKTAV_TANI=1` ile üretilir.
 - Süre (masaüstü JVM, bütün deneyler): Basic Pitch yalnız şüpheli notalarda çalışır; Bisiklet 128 not, 4–7 sn. Android'de süre sorun raporuna yazılır (`basic_pitch_ms`); S25+ ölçümü Ekrem'in cihaz testinde.
+
+## Görev 7 Ek 1 §1: faktöriyel deney (F-a, F-b, F-c; 03.12.2026, kuyruk #5)
+
+Geliştirme kümesi: 4 gerçek kayıt (Bisiklet Bas, Kızılcık Alto/Soprano/Bas). Test kümesi (külliyat) ayrı raporlanacak.
+F-a: plato/vibrato merkezi; F-b: güvenlik (belirsiz birimi değerlendirmeme); F-c: kısa birimde kontur denetimi.
+Kısıtlar: haksız ≤ %5, hata yakalama ≥ %99, oktav ≥ %98, değerlendirilemeyen ≤ %10. Hakem güncellemesi kapalı.
+
+| Kombinasyon (a b c) | Haksız en kötü % | Hata yakalama % | Oktav % | Değ. yok en kötü % | Hata eklenen notada değ. yok % | Kısa birim haksız |
+|---|---|---|---|---|---|---|
+| 000 | 7,83 | 98,82 | 98,32 | 10,51 | 1,33 | 11 / 14 |
+| 001 | **7,53** | 98,82 | 98,32 | 10,51 | 1,33 | 4 / 13 |
+| 010 | 7,62 | 99,01 | 98,23 | 11,59 | 3,57 | 11 / 14 |
+| 011 | 7,32 | 99,01 | 98,23 | 11,59 | 3,57 | 4 / 13 |
+| 100 | 9,34 | 98,82 | 98,32 | 10,51 | 1,33 | 12 / 14 |
+| 101 | 8,73 | 98,82 | 98,32 | 10,51 | 1,33 | 4 / 13 |
+| 110 | 9,15 | 98,91 | 98,23 | 11,59 | 3,57 | 12 / 14 |
+| 111 | 8,54 | 98,91 | 98,23 | 11,59 | 3,57 | 4 / 13 |
+
+Ana etkiler (yüzde puan, açık − kapalı ortalaması): F-a haksız +1,36 (zararlı); F-b hata yakalama +0,14 ama
+değerlendirilemeyen +1,08 ve hata eklenen notada değerlendirilemeyen +2,24 (değerlendirilemeyeni artırarak elde
+edildiği için kabul edilmez); F-c haksız −0,46, öbür ölçütlerde maliyeti yok. Etkileşimler ≤ 0,16 puan (ihmal edilebilir).
+
+Seçim: hiçbir kombinasyon bütün kısıtları sağlamıyor; kural gereği kısıt ihlali toplamı en küçük olan **001** (yalnız F-c)
+seçildi ve ENGEL olarak işaretlendi. Engel: Kızılcık Bas haksız %7,53 ve değerlendirilemeyen %10,51 (arka plan, EK2 E2/E4 işi).
+Kayıt başına 001: Bisiklet 0 / değ. yok 0; Alto 1,10 / 0,73; Soprano 2,51 / 3,23; Kızılcık Bas 7,53 / 10,51.
+
+Kısa birimler (< 3 ölçüm ya da < 120 ms; eski ortanca yöntemi = F-c kapalı): 000'da 14 doğrulanmış kısa birimin 11'i <!-- olcum-disi: kısa birim tanımı (eşik), ölçüm değil -->
+haksız cezalı; F-c ile 13'ün 4'ü. Gerçek kayıtlardaki hata eklemesi kısa birime hiç düşmediği için (0 birim) kısa birimde
+yakalama ayrı bir hata ekleme deneyiyle ölçülüyor (kuyruk #12; sonuç gelince buraya eklenecek).
+
+Neden kodları (001, 4 kayıt, doğrulanmış notalar): DOGRU 734, SINIR 307, HATA_PERDE 31, KONTUR_DOGRU 7, KONTUR_HATA 4,
+KONTUR_SINIR 2, DEG_YOK_ARKAPLAN 52, DEG_YOK_KISA 1. Değerlendirilemeyenlerin %98'i arka plan kaynaklı.
+
+### Hakem güncellemesi (ayrı satır, 001 üzerinde)
+
+Kural: ceza alan, hakemce UYUYOR notada ölçer ≥ 80 c sapıyor, Basic Pitch komşu yarım sesi hedeften güçlü görüyor ve
+spektrumdaki harmonik konumları da aynı yönde ≥ 80 c sapma gösteriyorsa nota KAYIT_SAPMASI sayılır, ölçümden çıkar.
+Sonuç: 4 kayıtta toplam **2 nota** (yalnız Kızılcık Bas). Üç örnek istenmişti; kural yalnız iki nota buldu:
+
+| Zaman (sn) | Yazılı | Ölçer sapması | Basic Pitch hedef / komşu | Harmonik sapma | Değerlendirme |
+|---|---|---|---|---|---|
+| 56,72 | Sol3 | +84 c | 0,25 / 0,41 | +80 c | Güçlü kanıt: iki kaynak uyumlu |
+| 121,34 | Do♯3 | +225 c | 0,19 / 0,19 | +90 c | Zayıf: Basic Pitch farkı çok küçük, ölçer ile harmonik büyüklükte uyuşmuyor |
+
+Katkı: Kızılcık Bas haksız %7,53 → %6,97; öbür ölçütler değişmedi (hata 98,82, oktav 98,32, hata eklenen notada
+değ. yok 1,33). İkinci nota zayıf olduğundan güncelleme ölçüte katılmadı; A1 sonuçları hakem güncellemesi olmadan verildi.
+
+## EK2 E2: tek parti kaydının "tek parti değil" sanılması (03.12.2026)
+
+**Yeniden üretim.** Telifsiz sentetik küme (`scripts/e2_parti_uret.py`, testdata-ozel/e2, repoya girmez): SATB parçalar
+(Bach koralleri ve prosedürel), her parça için S, A, T, B tek başına parlak ve koyu tınıyla, en alçak bas (en alçak nota
+E2), tutti ve dört ikili (T+B, S+A, A+T, S+B). Dev 12 parça (188 kayıt), test 8 parça (128 kayıt); ayrım külliyattaki
+SHA-1 kuralıyla. Ölçüm `E2PartiTest` (`E2=1 E2_KUME=dev|test E2_GERCEK=1`). Gerçek kayıtlarda iki belirti çıktı:
+
+- Bisiklet Bas (yalnız bas): eski kayıt özeti penceresi Tenor'u "kayıtta duyulan %56" yazıp varsayılan seçili getiriyordu
+  (uyum ≥ %50 kuralı). Tenorun özgü notalarının 60/130'unda kayıtta tenor perdesinde etkinlik var, ama yalnız 5'inde kendi
+  başlangıcı (onset) var: bağımsız söylenmiş ses değil.
+- Kızılcık Bas: eski kural hiçbir partiyi var saymıyor (parti listesi boş); parti kaydı yolunda "Bu kayıt tek bir parti
+  değil" iletisi buradan. Kök neden eşleme: bu dalda kayıt notaya 5 yarım ses kaymış oturuyor (maliyet 0,43), basın özgü
+  notalarının yalnız 2/48'i bulunuyor. Yeni karar reddetmez, sorar.
+
+Sentetik sesde Basic Pitch bas harmoniklerini zaten büyük ölçüde bastırıyor: eski kuralla da yalnız harmonikten doğan sahte
+parti 0/450 (dev). Sentetik kümedeki asıl eski kusur çok partili kayıtları tek parti sanmak.
+
+**Yöntem** (`PartiVarligi`): partiye özgü notalar (o anda başka partinin aynı perdesi ya da ×2..×6, ×8 harmoniği olmayan),
+kayıttan harmonik farkındalığı (alçak bir sesin tam katı, kendi onset'i yok, zarfı alçak sesi izliyor → katkı yok), parti
+başına bağımsız bulunma oranı, onset ve enerji payı. Karar: baskın pay ≥ %90 ve öbürlerinde iz yok → tek parti; arada
+kalırsa sor; ≥ 2 parti var → çok partili. Eşikler dev kümesinde ızgara aramasıyla (`docs/olcumler/g7-e2-parti.json`).
+
+| Ölçüt | Hedef | Dev önce | Dev sonra | Test önce | Test sonra |
+|---|---|---|---|---|---|
+| M-E2.1 tek parti → tek parti | ≥ %99 | %98,3 | %100,0 | %96,2 | %98,7 |
+| M-E2.1 Bas (en alçak dahil) | ≥ %98 | %95,7 | %100,0 | %90,0 | %96,7 |
+| M-E2.1 en alçak bas (E2) | | %95,5 | %100,0 | %78,6 | %92,9 |
+| M-E2.2 doğru parti | ≥ %99 | %98,3 | %100,0 | %96,2 | %100,0 |
+| M-E2.3 tutti/ikili → çok partili | ≥ %98 | %61,7 | %96,7 | %62,5 | %85,0 |
+| M-E2.4 ikilide iki parti de | ≥ %95 | %64,6 | %95,8 | %46,9 | %87,5 |
+| M-E2.5 sahte parti (olmayan parti var sayılan) | ≤ %1 | %0,0 | %0,0 | %0,0 | %0,0 |
+
+S, A, T tek başına iki kümede de önce ve sonra %100. Sonra sütununda kesinleşmeyen kayıtlar sorulur (reddedilmez): test
+tek parti %1,3 (1/78, en alçak parlak bas), çok partili %7,5 (3/40). Gerçek kayıtlar: kesin tek parti 3/4 → 3/4
+(Kızılcık Bas artık "sor"), doğru parti 3/4 → 4/4, çok partili 4/4 → 4/4, özet penceresinde sahte parti 1/13 → 0/13.
+
+**Hedefe ulaşmayanlar (test):** M-E2.3 ve M-E2.4. Kalan hatalar sentetik karışımlarda Basic Pitch'in bir partiyi hiç
+duymadığı (ör. T+B'de tenorun özgü 5 notasından 0'ı) ya da üst partinin notalarının neredeyse hepsinin alttakinin harmoniği
+olduğu (S+B'de sopranonun özgü notası 1–2) kayıtlar; özgü nota yöntemi burada kanıt bulamıyor. M-E2.1 Bas %96,7: tek hata
+en alçak parlak bas (özgü 12 notanın 2'si bulundu), uygulama burada sorar. M-E2.6 (T1 bas haksız ceza) ağır ölçüm,
+kuyrukta.
+
+## Ölçüm koşulları (UYUM #63)
+
+Bu dosyadaki ve commit mesajlarındaki sayılar hep aynı koşulda ölçülmedi. Aynı ölçüt iki yerde farklı görünüyorsa
+bağlayıcı olan `docs/olcumler/son.json`'daki değerdir; ölçüm koşulları şunlar:
+
+- **Nerede:** bütün gerçek ölçümler geliştirme sunucusunda, JVM'de (`scripts/tam_olcum.sh`: önce `:core:jvmTest` ve
+  `:core:jsTest`, sonra gerçek kayıt testleri). Telefon değil. "Sayfa başı süre" sütunu bu makinenin o anki yüküne
+  bağlıdır; aynı eser iki ölçümde çok farklı süre verebilir (yukarıda Viva La Vida 38,5 sn ve 16,2 sn). Telefondaki süre
+  UYUM #93'te, cihaz kontrolü sihirbazıyla ölçülecek.
+- **Veri:** `testdata-ozel/` (git dışı) altındaki 10 PDF ve ses kayıtları; SHA-256 listesi `testdata-ozel/ses/manifest.json`.
+  Doğru nota kapsamı her eserin satırında ("Doğru nota" sütunu).
+- **Puan:** yalnız hakemin doğruladığı (UYUYOR) notalarda; KAYIT_SAPMASI sayılan notalar çıkarılır, sayısı
+  "Referans kayıtlar ne kadar güvenilir" bölümünde. Tolerans Görev 4'ten beri ±25 cent (önce ±35).
+- **Form okuma:** yerelde Tesseract açık (OCR'li). CI'da Tesseract yok; CI'daki form testleri yalnız sentetiktir.
+- **Tempo:** doğru başlangıç iki bağımsız yöntemin (spektral akı ve notaya özgü perde enerjisi) 30 ms içinde uyuştuğu
+  anlardır. Yöntem henüz güvenilir sayılmadığı için tempo satırları DoD tablosunda "belirsiz" etiketiyle durur.
+- **Hoparlör:** sentetik oda deneyi (`HoparlorDeneyi`) ile gerçek korist sesiyle yapılan deney (`HoparlorGercekTest`)
+  ayrı satırlarda; ikisinin sayıları karşılaştırılmaz.
+
+Çelişen eski sayıların koşulu:
+
+| Commit | Mesajdaki sayı | son.json | Neden farklı |
+|---|---|---|---|
+| 2c134b8 | Kızılcık Alto 82,7 → 98,7, Bas 62,9 → 96,2, Soprano 64,9 → 79,3 puan <!-- olcum-disi: commit mesajındaki eski sayılar --> | Alto 89,8, Bas 66,7, Soprano 59,9 (`puan:*`, ccd7f72) | Mesajdaki puanlar doğrulama eşiği düzeltilmeden, hakemin henüz ayıklamadığı notalarla ölçüldü (verification-before-completion kaydı, `docs/SKILLS.md`). |
+| 6dd1336 | form işaretleri 44/45 (%97) <!-- olcum-disi: commit mesajındaki yuvarlanmış sayı --> | önce 41/45 (%91,1), ccd7f72'den beri 44/45 (%97,8) (`form_isaret`) <!-- olcum-disi: eski son.json değeri --> | Mesajdaki değer OCR açıkken ölçüldü; o sırada son.json'daki eski değer OCR'siz ölçümdü. OCR açık ölçüm son.json'a ccd7f72'de girdi. |
+| 39a5976 | hata yakalama %98,3 <!-- olcum-disi: commit mesajındaki sayı --> | %98,4 (`hata_yakalama`, G3-EK başlangıç) <!-- olcum-disi: eski son.json değeri --> | Mesaj değeri "sınıfa göre" diye nitelenmiş; son.json başka bir toplama ile hesaplanmış. Fark 0,1 puan; bağlayıcı değer son.json'dakidir. |
+
+Bundan sonra commit mesajındaki sayı son.json'dan kopyalanır; son.json'u değiştiren commit'te sayılı "önce → sonra"
+yoksa uyum kontrolü kırmızı olur (`uyum_kontrol: surec`, GOREV-7 B2).
+
+## Görev 7 A3–A5: yerel hizalama, nota bilgili ayırma, tempo doğru verisi (03.12.2026)
+
+Sayıların kaynağı: `docs/olcumler/g7-a.json`. Önce: v3.0 (fe71d07), aynı önbellekler (`skor-g3j`, etkinlikler). Gerçek kayıt ölçümlerinin bir kısmı ana oturumun ölçüm sırası yüzünden yarıda kaldı; aşağıda hangisinin ölçüldüğü ayrıca yazılı.
+
+**A3, hizalama hatası kaynaklı sıçrama (hedef 0).** Beş sıçramanın her biri için başlangıç olasılıkları, kayıt zamanı–çeyrek düzleminde aday ve seçilen çapalar ve kroma benzerlik matrisi üstünde genel DTW yolu çizildi (`SicramaYerelGorselTest`, görseller yalnız `testdata-ozel/`). Kök nedenler: J'entends piyanolu 3→4'te ölçü başının çapası oktav sızıntısına, yanındaki çapa bir önceki notanın başlangıcına oturuyor; Alto-Bas 27→28'de 28. ölçü başının çapası 0,15–0,30 sn erken; Kızılcık Bas 17→18 ve 20→21'de ölçü sınırı aynı perdeli tutulan notanın içinde, kayıtta gözlenmiyor. J'entends piyanolu 73→74'te doğru başlangıçlarla ölçü başları uygulamanınkiyle 20 ms içinde aynı; oran ölçü başlarından 1,41 (hakemin doğru çizgi uydurması 1,32 veriyordu).
+
+Yöntem: sıçrayan iki ölçünün iki yanındaki güçlü çapalar (akor başlangıcı ya da ölçü başı, en çok 2 ölçü öte) arasında, yalnız orada, kısıtlı DTW: ardışık iki başlangıç arasındaki tempo iki çapanın ortalamasının 0,7–1,4 katı (`ScoreAligner.yerelYenidenHizala`). Genel hizalama değişmez; sıçrama kalkmazsa eski çapalar kalır.
+
+| Deneme | Hizalama hatası | Tek parti %95 / kaçırma | Karar |
+|---|---|---|---|
+| Önce | 5 | 150,3 ms / %1,27 | |
+| 1: kare düzeyinde kısıtlı DTW | 0 | 152,2 ms / %1,75 | geri alındı: gerçek değişimleri de siliyor (Bisiklet Bas 7→8 fermata) |
+| 2: aday tepeler, eski çapaya ödül | 2 | 162,0 ms / %1,74 | geri alındı: Kızılcık Soprano > 300 ms 3 → 8 |
+| 3: güçlü ve sızıntısız çapalar (tepe ≥ 0,75) zorunlu, 60 ms titreme payı | 4 | 150,3 ms / %1,27 | tutuldu |
+
+Deneme 3'te tutti: n 1407 → 1406, ortanca 20,6 → 20,3 ms, %95 226,9 → 226,5 ms, kaçırma %3,48 → %3,41. Kalkan sıçramalar: J'entends piyanolu 73→74 (hizalama), 39→40 (müzikal) ve Alto-Bas 85→86 (notada yok); bu kayıtta > 300 ms hata 14 → 13. Puanlama kayıtlarında (Bisiklet Bas, Kızılcıklar) yerel hizalama hiçbir sıçramada kabul edilmedi, çapalar aynı kaldı: puan, haksız ceza ve hata yakalama değişmez. Ölçü yolu örtüşmesi ve hizalama güveni ölçümü sırada. <!-- olcum-disi: ara deneme, kaynak docs/olcumler/g7-a.json; son.json tam ölçümle güncellenecek -->
+
+**ENGEL (A3):** 4 kaldı. J'entends piyanolu 3→4 ve Alto-Bas 27→28'de yanlış çapalar güçlü tepeli (0,84 ve 0,85); onları düşürmek başka notanın tepesini tanımayı, yani Görev 6'da geri alınan tepe sahibi kuralını gerektiriyor. Kızılcık Bas 17→18 ve 20→21'de ölçü başına 1–3 doğru başlangıç var; kısıtlı zincir sıçramayı kaldıracak kanıt bulamıyor.
+
+**A4, nota bilgili kaynak ayırma.** `NmfAyirma`: notadaki her (parti, perde) için harmonik tarak şablonu; etkinlik yalnız o partinin notalarının beklenen zamanının ±0,4 sn çevresinde (çarpımsal güncellemede sıfır sıfır kalır), KL ıraksaması, 30 yineleme, ünsüz ve gürültü için düz bir bileşen. Her notanın başlangıcı kendi bileşeninin en büyük artışı. İkinci inceltme (`ScoreAligner.nmfIncelt`): aynı anda başlayan partilerde düzeltmeler 80 ms içinde kümelenir, güçleri toplamı en büyük kümenin ortancası çapa olur (grup düşmez); tek partide o partinin kanıtı. Sentetik test: aynı perdeyi farklı zamanlarda söyleyen iki parti ayrı bulunuyor (±30 ms). Gerçek kayıtta tutti ölçümü ve süre (4 dk kayıt için JVM süresi, cihaz ölçeği) sırada: `NMF=1`.
+
+**A5, tempo doğru verisi.** Ölçüt `tempo_dogru_veri_eksik` (K-031): gereken = en çok 150, kısa kayıtta başlangıcı olan notaların %95'i. Bisiklet Bas'ın 55 eksik notası tek tek notayla karşılaştırıldı: 20'si bağ devamı (homr bağı okumuyor; kayıtta atak yok), 35'i başlangıcı olan nota. Aynı perdenin tekrarı için dördüncü yöntem eklendi: hece çukuru (perdenin harmoniklerinde enerji çukuru ve yüksek bantta ünsüz) ile spektral akının 30 ms içinde uyuşması (`scripts/hece_cukuru.py`). Doğrulama: doğru başlangıcı bilinen 117 aynı perdeli notada ortanca 0 ms, %95 88 ms, %88,9'u 50 ms içinde. Yeni doğru başlangıç: Bisiklet Bas 3, Kızılcık Bas 2 (etiketler `testdata-ozel/cikti-g7a/a5/yeni/`).
+
+**ENGEL (A5):** beklenen Bisiklet Bas 74/106 (gereken 101), Kızılcık Bas 132/410 (gereken 150). Kalan notalar legato hece tekrarları ve arka planlı kayıtta öbür partilerin örttüğü notalar; dört yöntemin hiçbiri tek aday vermiyor, görselden de karara bağlanamıyor (G5'te bu notaların çoğu zaten belirsiz kalmıştı).

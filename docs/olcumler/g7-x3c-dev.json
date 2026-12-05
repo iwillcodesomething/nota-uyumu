@@ -1,0 +1,67 @@
+{
+  "aciklama": "EK3 X3 (c) kayıttan alt parti, dev (12 parça × 4 parti, 96 kayıt; scripts/x3c_kulliyat.py). Önce: 5a8a5dd (kuyruk #21). Sonra: 8443b15 kısa sahte nota eşiği (kuyruk #23). Eşik 3+3 parçalık scratch altkümede seçildi.",
+  "once": {
+    "Alto": {
+      "dogruluk": 94.5,
+      "n": 380,
+      "cikarilamayan": 2.7,
+      "n_cik": 377
+    },
+    "Bas": {
+      "dogruluk": 89.6,
+      "n": 434,
+      "cikarilamayan": 4.2,
+      "n_cik": 429
+    },
+    "Soprano": {
+      "dogruluk": 93.0,
+      "n": 359,
+      "cikarilamayan": 1.1,
+      "n_cik": 356
+    },
+    "Tenor": {
+      "dogruluk": 90.8,
+      "n": 348,
+      "cikarilamayan": 2.3,
+      "n_cik": 343
+    },
+    "TOPLAM": {
+      "dogruluk": 91.9,
+      "n": 1521,
+      "cikarilamayan": 2.7,
+      "n_cik": 1505
+    }
+  },
+  "sonra": {
+    "Alto": {
+      "dogruluk": 96.3,
+      "n": 374,
+      "cikarilamayan": 3.2,
+      "n_cik": 370
+    },
+    "Bas": {
+      "dogruluk": 93.7,
+      "n": 415,
+      "cikarilamayan": 4.4,
+      "n_cik": 405
+    },
+    "Soprano": {
+      "dogruluk": 93.8,
+      "n": 356,
+      "cikarilamayan": 1.1,
+      "n_cik": 353
+    },
+    "Tenor": {
+      "dogruluk": 94.3,
+      "n": 334,
+      "cikarilamayan": 2.4,
+      "n_cik": 328
+    },
+    "TOPLAM": {
+      "dogruluk": 94.5,
+      "n": 1479,
+      "cikarilamayan": 2.9,
+      "n_cik": 1456
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+ "aciklama": "EK3 X2 yöntem 4 K3 (önceden kayıtlı; Ekrem \"açılsın mı?\" sorusu, yalnız bilgi): eşik 7,672 (çift yarıda M-X2.1 %0 eşiği), sesli 0,2, kapi-y4-cift; dev tek yarı, kuyruk #41/#42. Ürün K1 (2,237) kalır.",
+ "sonuc": {
+  "x2.1_puanlanan_kare": {
+   "deger": 0,
+   "n": 218374
+  },
+  "x2.1_puanlanan_kare:konusma": {
+   "deger": 0,
+   "n": 107973
+  },
+  "x2.1_ham_kare:konusma": {
+   "deger": 0,
+   "n": 107973
+  },
+  "x2.1_degerlendirilemeyen_kare": {
+   "deger": 0,
+   "n": 218374
+  },
+  "x2.1_yabanciyla_puanlanan_nota:konusma": {
+   "deger": 0,
+   "n": 2317
+  },
+  "x2.1_puanlanan_kare:tv": {
+   "deger": 0,
+   "n": 107973
+  },
+  "x2.1_ham_kare:tv": {
+   "deger": 0,
+   "n": 107973
+  },
+  "x2.1_yabanciyla_puanlanan_nota:tv": {
+   "deger": 0,
+   "n": 2317
+  },
+  "x2.9_degerlendirilemeyen_nota:konusma": {
+   "deger": 25.95,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:konusma": {
+   "deger": 25.66,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:konusma": {
+   "deger": 78.99,
+   "n": 64231
+  },
+  "x2.9_korist_kapida_atilan:konusma": {
+   "deger": 15.88,
+   "n": 64231
+  },
+  "x2.2_degerlendirilemeyen:konusma_5": {
+   "deger": 25.95,
+   "n": 1676
+  },
+  "x2.2_degerlendirilemeyen_temiz:konusma_5": {
+   "deger": 25.66,
+   "n": 1676
+  },
+  "x2.2_haksiz:konusma_5": {
+   "deger": 1.37,
+   "n": 1241
+  },
+  "x2.2_haksiz_temiz:konusma_5": {
+   "deger": 0.1,
+   "n": 972
+  },
+  "x2.4_degerlendirilemeyen_hatali:konusma_hatali_5": {
+   "deger": 43.65,
+   "n": 543
+  },
+  "x2.4_yakalama:konusma_hatali_5": {
+   "deger": 100,
+   "n": 231
+  },
+  "x2.4_yakalama_hepsi": {
+   "deger": 99.83,
+   "n": 594
+  },
+  "x2.9_degerlendirilemeyen_nota:bagirma": {
+   "deger": 51.37,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:bagirma": {
+   "deger": 25.66,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:bagirma": {
+   "deger": 64.38,
+   "n": 64231
+  },
+  "x2.9_korist_kapida_atilan:bagirma": {
+   "deger": 34.86,
+   "n": 64231
+  },
+  "x2.3_bagirmadan_kirmizi": {
+   "deger": 1.19,
+   "n": 84
+  },
+  "x2.3_bagirmada_degerlendirilemeyen": {
+   "deger": 80.95,
+   "n": 84
+  },
+  "x2.4_degerlendirilemeyen_hatali:bagirma_hatali": {
+   "deger": 59.3,
+   "n": 543
+  },
+  "x2.4_yakalama:bagirma_hatali": {
+   "deger": 100,
+   "n": 163
+  },
+  "x2.9_degerlendirilemeyen_nota:tv": {
+   "deger": 37.11,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:tv": {
+   "deger": 25.66,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:tv": {
+   "deger": 68.97,
+   "n": 64231
+  },
+  "x2.9_korist_kapida_atilan:tv": {
+   "deger": 25.89,
+   "n": 64231
+  },
+  "x2.2_degerlendirilemeyen:tv_5": {
+   "deger": 37.11,
+   "n": 1676
+  },
+  "x2.2_degerlendirilemeyen_temiz:tv_5": {
+   "deger": 25.66,
+   "n": 1676
+  },
+  "x2.2_haksiz:tv_5": {
+   "deger": 0.28,
+   "n": 1054
+  },
+  "x2.2_haksiz_temiz:tv_5": {
+   "deger": 0,
+   "n": 841
+  },
+  "x2.4_degerlendirilemeyen_hatali:tv_hatali_5": {
+   "deger": 51.57,
+   "n": 543
+  },
+  "x2.4_yakalama:tv_hatali_5": {
+   "deger": 99.5,
+   "n": 200
+  },
+  "x2.1_puanlanan_kare:bagirma": {
+   "deger": 0,
+   "n": 2428
+  },
+  "x2.1_ham_kare:bagirma": {
+   "deger": 0,
+   "n": 2428
+  },
+  "x2.1_yabanciyla_puanlanan_nota:bagirma": {
+   "deger": 0,
+   "n": 2317
+  },
+  "puan:hata_yakalama": {
+   "deger": 100,
+   "n": 165
+  },
+  "puan:haksiz_ceza": {
+   "deger": 0.08,
+   "n": 1246
+  },
+  "puan:degerlendirilemeyen": {
+   "deger": 25.66,
+   "n": 1676
+  }
+ }
+}

@@ -1,0 +1,65 @@
+# Öğrenilenler (süreç ve ortam)
+
+Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yöntemler `YASAKLI-YONTEMLER.md`'de.
+
+1. `./gradlew --stop` makinedeki bütün Gradle süreçlerini öldürür; koşan ölçümü de keser. Asla kullanılmaz.
+2. Aynı worktree'de iki Gradle aynı anda koşmaz ("Could not write XML test results"). Ölçümler ayrı ölçüm kopyasında
+   (`/home/user/g7-olcum`) ve kuyruktan çalışır.
+3. Ağır ölçümler ardışık: önce başlangıç ölçümü, sonra tek tek. Alt ajanlar yalnız kod ve hızlı test çalıştırır.
+4. Gönderim öncesi kancası (`.githooks/pre-push`) jvmTest + jsTest koşturur. Geçici, testdata-ozel ve yerel modelleri
+   olmayan worktree'den gönderimde 2 test düşer; gönderim ana kopyadan yapılır.
+5. Ortak test girdilerini (tempo etiketleri vb.) bir alt ajan değiştirmez; yeni etiketler ayrı klasöre yazılır.
+6. 150 ms'den kısa notalar komşu birime katılır; kısa birim testleri az ölçümlü (seyrek sesli) notayla kurulur.
+7. Her puan/yakalama sonucunun yanında değerlendirilemeyen oranı verilir; o oranı yükselterek gelen iyileşme sayılmaz.
+8. Gerçek kayıtlardaki yapay hata ekleme kısa birimlere düşmeyebilir; kısa birim yakalaması ayrı ekleme ile ölçülür.
+9. Raporlar Türkçe; Ekrem'e giden ara raporların satır sınırı görev belgesinde yazar (E başına ≤ 6 satır).
+10. Uyum kontrolündeki iddia denetimi, ölçüm olmayan sayıyı (eşik, tanım) `<!-- olcum-disi: neden -->` ister.
+11. Kap yenilenince ölçüm kopyası (`/home/user/g7-olcum`) da kaybolur; kuyruğa Gradle işi eklemeden önce yeniden kur
+    (`git worktree add --detach /home/user/g7-olcum HEAD`, `local.properties` kopyası, `testdata-ozel` bağı). 03.12'de bir
+    dev ölçümü ana kopyada koştu ve gönderim kancasının `jvmTest`'iyle aynı anda çalıştı (kural 2'nin ihlali).
+12. **Deneme koşusu ölçüm sonucunu ezer (03.12.2026).** `KULLIYAT_DIZIN` ana külliyatı gösterirken `X2_EN_COK=2` ile
+    koşulan KulliyatX2Test, 93 parçalık `sonuc/dev/x2.json`'un üzerine 2 parçalık sonucu yazdı (sayılar PROGRESS'te
+    korunmuştu). Ayrıca ortam değişkeni Gradle girdisi olmadığından `--rerun` olmadan test hiç koşmayabilir. Kural:
+    küçük deneme ya ayrı bir `KULLIYAT_DIZIN` kopyasında ya da `PERDE_KAYNAGI` gibi ayrı çıktı adı veren bir ayarla;
+    Gradle'a her zaman `--rerun`.
+13. **Kuyruk çalıştırıcısı arka plan süre sınırında ölür (03.12.2026).** Ajanın arka plan komutları en çok 2 saat yaşar;
+    çalıştırıcı bu sınırda öldürüldü, #8 (SwiftF0 puan) yarım kaldı ve yeniden eklendi (#9). SwiftF0'lı külliyat ölçümleri
+    YIN'in yaklaşık 4 katı sürer (X2: 22,8 → 90,4 dk). Kural: çalıştırıcı `setsid nohup python3 scripts/olcum_kuyrugu.py
+    calistir --bekleme-yok >> /tmp/kuyruk-calistir.log 2>&1 < /dev/null &` ile bağımsız başlatılır; bitişi ayrı bir
+    bekleme döngüsü izler.
+
+- **testdata-ozel bir önbellektir, kaynak değil (04.12.2026):** 6,1 GB (külliyat 5,4 GB). GitHub'a konmaz: kural 2 (telif;
+  gerçek kayıt/PDF de bu klasörde) ve boyut (100 MB dosya sınırı; LFS kotası 1 GB, ücretli = R-1/0 TL'ye aykırı). Sentetik
+  kısım betiklerden sabit tohumla bayt bayt yeniden üretilir; yeni kapta bedeli yalnız süre (~1–2 sa üretim + yarım ölçümler).
+  Bu yüzden uzun ölçüm zinciri sürerken oturumu yeni sohbete devretmek verimsizdir; aynı oturumda kalınır (bağlam özetlenir).
+- **JS IrLinkageError gönderimi durdurabilir (04.12.2026):** birleşmeden sonra eski Kotlin/JS ara çıktıları "No constructor
+  found" verdi; `core/build/classes/kotlin/js`, `core/build/kotlin/compile*KotlinJs`, `build/js/packages/nota-uyumu-core-test`
+  silinip `:core:jsTest` yeniden koşunca geçti. Kod hatası sanma; önce bu temizliği dene.
+- (04.12.2026) Kuyruk çalıştırıcısı `--bekleme-yok` ile kuyruk boşalınca çıkar. Bir iş düşüp yerine yenisi eklenmeden
+  önce kuyruk boş kalırsa çalıştırıcı kapanır ve sonradan eklenen işler boşta bekler (#46–#48, ~40 dk). İş ekledikten sonra
+  `pgrep -af "olcum_kuyrugu.py calistir"` ile çalıştırıcıyı denetle, yoksa yeniden başlat.
+- (04.12.2026) Web testlerinin sahte mikrofonu yalın sinüs çalıyordu; X2 kapısı (mn04) bunu insan sesi saymıyor ve
+  %21–84 kapatıyor → puan yok, eser ekranına dönüş (CI 326, 33 kırmızı + 7 oynak). Sınama sesi kapıyla uyumlu olmalı:
+  `sahteMikrofon` artık sentetik ünlü (20 harmonik, biçimleyici zarfı) çalıyor; `'konusma'` ve `'sinus'` seçenekleri var.
+  Elle koşturulan `web/tests/ekranlar.mjs` ve `erisilebilirlik.mjs` hâlâ sinüs kullanıyor (CI dışı; güncellenecek).
+- (04.12) Alt ajan X4 (C) tur 3'te ~9 dk'lık dev ölçümlerini kuyruk dışında kendisi koşturdu (kural 6 ihlali). Sayılar
+  resmî kayıt için kuyrukta yeniden ölçülür (#55). Alt ajan görev metnine "ölçüm komutunu döndür, koşturma" açıkça
+  yazılmalı; ajan raporunda kuyruk dışı ölçüm varsa ana oturum o sayıları kuyruk sonucu gelene dek ölçüt saymaz.
+- (04.12) Robolectric SDK jar'ları Gradle bağımlılığı + `robolectric.offline` ile kapta da koşuyor (önce Maven 429).
+  Aynı modülün iki sürümü tek Gradle yapılandırmasında çakışır (yalnız yenisi iner): her SDK ayrı yapılandırma.
+- (04.12) Ortak bir fonksiyonun imzası değişince (ör. `Scorer.evaluate`'e parametre) yerel jsTest bayat derlemeyle
+  IrLinkageError verir ve pre-push düşer; ikinci kez görüldü. Çare: JS derleme klasörlerini sil (`core/build/classes/kotlin/js`,
+  `core/build/compileSync/js`, `build/js/packages/nota-uyumu-core-test`, `core/build/kotlin/compile*KotlinJs`). Kod hatası değil.
+- (04.12) Ek worktree'lerde (g7-olcum*, v5-kontrol) `app/src/main/assets/homr/` (git dışı OMR modelleri) yok; `OmrModelTest` kalır ve hem gönderim kancasını hem tam ölçümü (#61) düşürür. Yeni worktree açınca: `ln -s /home/user/nota-uyumu/app/src/main/assets/homr <wt>/app/src/main/assets/homr`.
+- (04.12) Ölçüm hızlandırma (v5 §5): üç katman. (a) `OLCUM_ONBELLEK=1` (varsayılan kapalı) SwiftF0, Basic Pitch ve perde izini
+  girdi sha256 + kod sürümü (`Onbellek.ASAMA_YOLLARI`: `swiftf0`, `basicpitch`, `cekirdek`) + ayarla `testdata-ozel/onbellek`'e
+  yazar; kodlayıcılar ham bit (ActivationStore 8 bite nicemler, bit-aynı değildir, bu yüzden kullanılmadı); `OlcumOnbellekTest`
+  bit-aynılığı kilitler. Disk sınırında önce eski sürümler silinir, sığmazsa yazılmaz, disk dolu hatası ölçümü düşürmez.
+  Eski `PERDE_ONBELLEK` önbelleği kod sürümü anahtarı taşımaz (kod değişince bayatlar); `OLCUM_ONBELLEK=1` açıkken o yol atlanır.
+  Hız kazancı ölçülmedi; ilk koşu (soğuk) aynı süredir, kazanç eşik/kural taramasının tekrar koşularında gelir.
+  (b) X5TeshisTest (r) ızgarası zaten tek geçişli: kanıtlar (SwiftF0, YIN, Basic Pitch) kayıt başına bir kez, ızgara yalnız
+  `X5Kanit.uygula`; ürün zincirinin içindeki SwiftF0 ve oktav kanıtlayıcı (OktavKanitlayici) üretim koduna gömülü olduğu için
+  önbelleğe alınmadı (gerekirse üretim koduna kanca gerekir; ürün davranışı değişmeden yapılamadı). (c) `sentetik-olcum.yml`
+  yalnız `veri_kur.sh --kucuk` ile sıfırdan üretilen duman külliyatını koşar; resmî ölçüm değildir.
+- (04.12) `veri_kur.sh --kucuk` ile üretilen alt küme tam kümeyle dosya dosya kıyaslanabilir ama `bilgi.json` ve külliyat
+  `manifest.json` alt küme sayılarına bağlıdır (ses/gravür seçimi karışık sıradaki indekse bakar); kıyasta bunları ayır.

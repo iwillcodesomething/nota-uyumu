@@ -155,6 +155,19 @@ def lisans():
         desen, ad = desen.strip(), ad.strip()
         if any(fnmatch.fnmatch(b, desen) for b in bagimliliklar()) and ad.lower() not in notlar.lower():
             hata("lisans", f"{desen} kullanılıyor ama THIRD_PARTY_NOTICES.md'de '{ad}' yok")
+    # GOREV-7 B1: bildirim otomatik üretilir; üretici --kontrol kipinde farkı (yeni bağımlılık, değişen lisans) yakalar
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "lisans_uret.py"), "--kontrol"], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("lisans", "THIRD_PARTY_NOTICES.md ve Lisanslar ekranı verisi güncel değil (python3 scripts/lisans_uret.py [--gradle]): "
+             + " | ".join(r.stdout.strip().splitlines()[-6:]))
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_lisans_uret.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("lisans", "lisans üretici testi başarısız (scripts/test_lisans_uret.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    # APK'ya giren doğrudan Gradle bağımlılıkları Gradle listesinde mi (liste --gradle ile yenilenir; CI build işi tam ağacı denetler)
+    listede = {":".join(x.split("\t")[0].split(":")[:2]) for x in (oku("scripts/lisans/android-bagimliliklar.txt") or "").splitlines() if x and not x.startswith("#")}
+    for m in re.finditer(r"^\s*implementation\(\s*\"([^\":]+:[^\":]+)", oku("app/build.gradle.kts") or "", re.M):
+        if m.group(1) not in listede:
+            hata("lisans", f"{m.group(1)} APK'ya giriyor ama lisans bildiriminde yok (python3 scripts/lisans_uret.py --gradle)")
     if not os.path.exists(os.path.join(KOK, "LICENSE")) or "AFFERO" not in (oku("LICENSE") or "").upper():
         hata("lisans", "LICENSE AGPL-3.0 değil ya da yok")
     kaynak = "github.com/iwillcodesomething/nota-uyumu"
@@ -261,22 +274,151 @@ def surec():
     r = subprocess.run([sys.executable, os.path.join(KOK, "scripts/test_durum_tablosu.py")], capture_output=True, text=True, cwd=KOK)
     if r.returncode != 0:
         hata("surec", "durum tablosu testi başarısız (scripts/test_durum_tablosu.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
-    # Küçük ve sık commit (UYUM #41): tek commit'te 40'tan fazla dosya uyarı (birleştirme commit'leri hariç)
-    if taban := os.environ.get("UYUM_ESKI"):
-        for h in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD").split():
-            n = len([x for x in git("show", "--name-only", "--format=", h).splitlines() if x.strip()])
-            if n > 40:
-                uyari("surec", f"büyük commit {h[:7]}: {n} dosya (bir commit bir konu)")
-    # Ölçüt değiştiren commit mesajında önce → sonra
+    # GOREV-7 B2: gönderim öncesi kanca çekirdek testlerini (JVM ve JS) çalıştırır; yerelde kanca etkin mi
+    kanca = oku(".githooks/pre-push") or ""
+    for t in (":core:jvmTest", ":core:jsTest"):
+        if t not in kanca:
+            hata("surec", f".githooks/pre-push {t} çalıştırmıyor (push öncesi çekirdek testleri, GOREV-7 B2)")
+    if not os.environ.get("CI") and git("config", "core.hooksPath").strip().rstrip("/").split("/")[-1:] != [".githooks"]:
+        uyari("surec", "gönderim öncesi kanca etkin değil: git config core.hooksPath .githooks (skills_kur.sh her oturumda ayarlar)")
+    # Küçük ve tek konulu commit (UYUM #41, GOREV-7 B2): çok dosyalı ya da çok alana dağılan commit uyarı (birleştirmeler hariç)
     taban = os.environ.get("UYUM_ESKI")
     if taban:
-        for satir in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD", "--", "docs/olcumler/son.json").split():
-            mesaj = git("log", "-1", "--format=%B", satir)
+        for h in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD").split():
+            if neden := cok_konulu(git("show", "--name-only", "--format=", h).splitlines()):
+                uyari("surec", f"commit {h[:7]} {neden} (bir commit bir konu)")
+    # Ölçüt değiştiren commit mesajında önce → sonra (son.json farkından; UYUM #50, GOREV-7 B2)
+    if taban:
+        notlar = json.loads(oku("docs/olcumler/commit-notlari.json") or "{}")
+        for c in git("log", "--no-merges", "--format=%H", f"{taban}..HEAD", "--", "docs/olcumler/son.json").split():
             # Gönderilmiş bir commit'in mesajı düzeltilemez (geçmiş yeniden yazılmaz); önce → sonra notu ayrı dosyada
-            notlar = json.loads(oku("docs/olcumler/commit-notlari.json") or "{}")
-            mesaj += "\n" + next((v for k, v in notlar.items() if satir.startswith(k)), "")
-            if "→" not in mesaj and "->" not in mesaj:
-                hata("surec", f"son.json'u değiştiren commit {satir[:7]} mesajında önce → sonra yok")
+            mesaj = git("log", "-1", "--format=%B", c) + "\n" + next((v for k, v in notlar.items() if c.startswith(k)), "")
+            degisen = olcut_farki(git("show", f"{c}^:docs/olcumler/son.json"), git("show", f"{c}:docs/olcumler/son.json"))
+            if sorun := once_sonra_eksik(mesaj, degisen):
+                hata("surec", f"son.json'u değiştiren commit {c[:7]}: {sorun} (mesaja ya da docs/olcumler/commit-notlari.json'a yaz)")
+    # GOREV-7 B4: UYUM.md'de "kısmi" ya da "✗" madde kalmaz; özet tablo satırlarla tutarlı
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "uyum_tablo.py"), "kontrol"], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        for s in r.stdout.strip().splitlines()[:10]:
+            hata("surec", "docs/UYUM.md: " + s)
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_uyum_surec.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("surec", "süreç kontrolü testi başarısız (scripts/test_uyum_surec.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    # GOREV-7 EK1 §4.3: etkin bir görevin ele aldığı madde "kalıcı sınır" olamaz ("planlandı (G7 §x)" olur)
+    for s in kalici_sinir_cakismalari(oku("docs/UYUM.md") or "", etkin_gorev_belgeleri()):
+        hata("surec", "docs/UYUM.md: " + s)
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", "test_uyum_siniflandirma.py")], capture_output=True, text=True, cwd=KOK)
+    if r.returncode != 0:
+        hata("surec", "sınıflandırma testi başarısız (scripts/test_uyum_siniflandirma.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    # GOREV-7 EK1 §5: ölçüm kuyruğu, önbellek ve belirlenimcilik yardımcılarının birim testleri
+    for t in ("test_olcum_kuyrugu.py", "test_onbellek.py", "test_belirlenimcilik.py"):
+        if os.path.exists(os.path.join(KOK, "scripts", t)):
+            r = subprocess.run([sys.executable, os.path.join(KOK, "scripts", t)], capture_output=True, text=True, cwd=KOK)
+            if r.returncode != 0:
+                hata("surec", f"{t} başarısız: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+
+
+# ---------------------------------------------------------------- kalıcı sınır denetimi (GOREV-7 EK1 §4.3)
+def etkin_gorev_belgeleri():
+    """scripts/uyum/etkin-gorev.txt'teki belgeler: {yol: metin}. Görev kapanınca liste güncellenir."""
+    return {f: oku(f) or "" for f in izin("etkin-gorev.txt")}
+
+
+# Konu eşlemesinde sayılmayan genel sözcükler (5 harflik kök)
+GENEL = {"olmal", "yapıl", "ölçül", "edili", "kayıt", "kayıd", "gerçe", "değer", "varsa", "yoksa", "olara", "üzeri",
+         "nasıl", "bütün", "sonra", "önce", "ayrı", "kural", "uygul", "kulla", "göster", "yalnı", "hedef"}
+
+
+def _kucuk(s):
+    return s.replace("İ", "i").replace("I", "ı").lower()
+
+
+def _kokler(metin):
+    return {w[:5] for w in re.findall(r"[a-zçğıöşü]{5,}", _kucuk(metin))} - GENEL
+
+
+def kalici_sinir_cakismalari(uyum, etkin):
+    """"kalıcı sınır" satırları için çakışmalar: (a) etkin belge satırı numarayla anıyor (#N; "PR #N" değil),
+    (b) satırın kendi kanıtı etkin göreve atıf yapıyor (ör. "GOREV-7 A4 deniyor"), (c) kural metninin en az iki
+    ayırt edici sözcüğü etkin belgenin aynı maddesinde (başlık, liste ya da tablo satırı) geçiyor."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("uyum_tablo", os.path.join(KOK, "scripts", "uyum_tablo.py"))
+    ut = importlib.util.module_from_spec(spec); spec.loader.exec_module(ut)
+    numaralar = {}
+    gorevler = set()
+    for yol, metin in etkin.items():
+        m = re.search(r"GOREV-(\d+)", yol)
+        if m:
+            gorevler.add(m.group(1))
+        for n in re.findall(r"(?<!PR )(?<!PR)#(\d+[a-z]?)\b", metin):
+            numaralar.setdefault(n, yol)
+    atif = re.compile(r"(?:GOREV-|Görev |G)(" + "|".join(sorted(gorevler) or ["-"]) + r")(?:-?EK\d+)?\s*(?:(?!B4\b)[A-F]\d|§\s*\d)")  # B4: sınıflandırmanın kendisi, plan değil
+    out = []
+    for _, _, h in ut.satirlar(uyum):
+        if h[4] != "kalıcı sınır":
+            continue
+        no = h[0]
+        if no in numaralar:
+            out.append(f"#{no} kalıcı sınır ama {numaralar[no]} bu maddeyi #{no} diye anıyor: planlandı (G… §…) yap")
+            continue
+        if m := atif.search(h[5]):
+            out.append(f"#{no} kalıcı sınır ama kanıt etkin göreve atıf yapıyor ('{m.group(0)}'): planlandı yap")
+            continue
+        kok = _kokler(h[1])
+        for yol, metin in etkin.items():
+            for satir in metin.split("\n"):
+                if not re.match(r"\s*(#|[-*]|\d+\.|\|)", satir):
+                    continue
+                ortak = {k for k in kok if re.search(r"\b" + re.escape(k), _kucuk(satir))}
+                if len(ortak) >= 2:
+                    out.append(f"#{no} kalıcı sınır ama konusu {yol} içindeki bir maddeye giriyor ({', '.join(sorted(ortak))}: {satir.strip()[:60]})")
+                    break
+            else:
+                continue
+            break
+    return out
+
+
+# Commit'in alanı: dosyanın ilk klasörü; birlikte üretilen dosyalar (ölçüm, durum tablosu, ekran görüntüsü, lisans çıktısı) sayılmaz
+ESLIK = ("PROGRESS.md", "docs/olcumler/", "docs/ekranlar/", "THIRD_PARTY_NOTICES.md", "app/src/main/assets/lisans/", "scripts/lisans/", "docs/UYUM.md")
+
+
+def cok_konulu(dosyalar):
+    """Tek konu sezgisi: 40'tan fazla dosya ya da 12'den fazla dosyanın 4 ya da daha çok alana dağılması. Sorun yoksa None."""
+    dosyalar = [d for d in dosyalar if d.strip()]
+    asil = [d for d in dosyalar if not d.startswith(ESLIK)]
+    alanlar = {d.split("/")[0] if "/" in d else "kök" for d in asil}
+    if len(dosyalar) > 40:
+        return f"{len(dosyalar)} dosya"
+    if len(asil) > 12 and len(alanlar) >= 4:
+        return f"{len(asil)} dosya, {len(alanlar)} ayrı alan ({', '.join(sorted(alanlar))})"
+    return None
+
+
+def olcut_farki(eski, yeni):
+    """İki son.json metni arasında değeri değişen ölçütler: {ad: (önce, sonra)}. Okunamazsa boş."""
+    def degerler(t):
+        try:
+            return {k: v.get("deger") if isinstance(v, dict) else v for k, v in json.loads(t).get("olcutler", {}).items()}
+        except (ValueError, AttributeError):
+            return {}
+    a, b = degerler(eski), degerler(yeni)
+    return {k: (a.get(k), b.get(k)) for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)}
+
+
+# Sayılı önce → sonra: "98,4 → 98,8", "%7,8 → %4,9", "— → %98,3", "5 -> 0"
+ONCE_SONRA = re.compile(r"(\d|—)[^\n→]{0,12}(→|->)\s*\S{0,4}\d")
+
+
+def once_sonra_eksik(mesaj, degisen):
+    """Değer değiştiyse mesajda sayılı "önce → sonra" olmalı; değişmediyse en az "→" (ör. "önce → sonra aynı"). Sorun yoksa None."""
+    if degisen:
+        if not ONCE_SONRA.search(mesaj):
+            ornek = ", ".join(f"{k} {a} → {b}" for k, (a, b) in list(degisen.items())[:3])
+            return f"değişen ölçütler için sayılı önce → sonra yok (ör. {ornek})"
+    elif "→" not in mesaj and "->" not in mesaj:
+        return "önce → sonra satırı yok (değer değişmediyse \"önce → sonra aynı\" yaz)"
+    return None
 
 
 # ---------------------------------------------------------------- iddia
@@ -290,7 +432,9 @@ def iddia():
               # Görev 5: her T maddesinin ölçüm dosyası (docs/olcumler/g5-*.json)
               *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g5-*.json"))),
               # Görev 6: alt ajan ölçüm dosyaları (docs/olcumler/g6-*.json)
-              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g6-*.json")))):
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g6-*.json"))),
+              # Görev 7: başlangıç ve alt ajan ölçüm dosyaları (docs/olcumler/g7-*.json)
+              *sorted(os.path.relpath(f, KOK) for f in glob.glob(os.path.join(KOK, "docs/olcumler/g7-*.json")))):
         try:
             kaynaklar.append(json.load(open(os.path.join(KOK, k), encoding="utf-8")))
         except FileNotFoundError:
@@ -327,8 +471,23 @@ def iddia():
                     hata("iddia", f"son.json'a bağlanmayan sayı {m.group(0)!r}: {f}:{i} (ölçüm değeri değilse satıra <!-- olcum-disi: neden --> ekle)")
 
 
+# ---------------------------------------------------------------- apk (K-035)
+def apk():
+    """APK boyutu bütçesi: sürümler arasında +10 MB'tan büyük artış gerekçe ister (docs/olcumler/apk-boyut.json)."""
+    if not os.path.exists(os.path.join(KOK, "docs/olcumler/apk-boyut.json")):
+        hata("apk", "docs/olcumler/apk-boyut.json yok (APK boyutu kaydı, K-035)")
+        return
+    sys.path.insert(0, os.path.join(KOK, "scripts"))
+    import apk_boyut
+    for h in apk_boyut.ihlaller(apk_boyut.kayitlar()):
+        hata("apk", h)
+    r = subprocess.run([sys.executable, os.path.join(KOK, "scripts/test_apk_boyut.py")], capture_output=True, text=True)
+    if r.returncode != 0:
+        hata("apk", "APK boyutu kuralı testi başarısız (scripts/test_apk_boyut.py): " + (r.stderr.strip().splitlines() or ["?"])[-1])
+
+
 KONTROLLER = {"telif": telif, "gizlilik": gizlilik, "maliyet": maliyet, "lisans": lisans, "metin": metin,
-              "erisilebilirlik": erisilebilirlik, "surec": surec, "iddia": iddia}
+              "erisilebilirlik": erisilebilirlik, "surec": surec, "iddia": iddia, "apk": apk}
 
 
 def main():

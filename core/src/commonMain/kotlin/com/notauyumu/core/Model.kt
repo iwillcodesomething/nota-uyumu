@@ -46,6 +46,8 @@ data class VoiceLine(
     val name: String,
     val partName: String,
     val notes: List<Note>,
+    /** EK3 X3: bu hat bir partinin alt partisiyse (Tenor 1, Tenor 2) nereden geldiği; değilse null ([AltParti]). */
+    val altParti: AltPartiBilgisi? = null,
 ) {
     val lowestMidi: Int get() = notes.minOfOrNull { it.midi } ?: 60
     val highestMidi: Int get() = notes.maxOfOrNull { it.midi } ?: 72

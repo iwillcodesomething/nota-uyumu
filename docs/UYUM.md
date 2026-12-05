@@ -3,38 +3,44 @@
 > `docs/UYUM-GOREVI.md` §1 gereği hazırlanmıştır. Denetim tarihi: 01.12.2026. Denetlenen durum: dal
 > `ccr-c625953d-t56843`, son commit `39a5976` ve çalışma kopyası (commit edilmemiş değişiklikler ayrıca belirtilmiştir).
 > Bu belge kod değiştirmez; yalnız kuralları, durumlarını ve kanıtlarını listeler.
+> Güncelleme: 03.12.2026, GOREV-7 v3.1 B1–B4 (lisans üretimi, süreç denetimleri, belge borcu, sınıflandırma);
+> GOREV-7 EK1 §4 ("planlandı" durumu, kalıcı sınır denetimi, Ekrem'in iş listesi).
 
 **Kaynak kısaltmaları:** G1 = `docs/GOREV.md`, G2 = `docs/GOREV-2.md`, G2E = `docs/GOREV-2-EK.md`,
 G2E3 = `docs/GOREV-2-EK3.md`, G3 = `docs/GOREV-3.md`, G3E = `docs/GOREV-3-EK.md`, UG = `docs/UYUM-GOREVI.md`.
 Çakışmada sonraki belge geçerlidir (G1 < G2 < G2E < G2E3 < G3 < G3E < UG); geçersiz kalan kural satırında "yerini aldı" diye belirtilmiştir.
 
-**Durum anlamları:** ✓ = somut kanıtla sağlanıyor; ✗ = sağlanmıyor; kısmi = bir bölümü sağlanıyor; açık = Görev 3 / EK
-kapsamında henüz yapılmamış iş (izleme: `PROGRESS.md` "Definition of Done" ve "Sıradaki adımlar").
+**Durum anlamları (GOREV-7 B4'ten beri):** ✓ = somut kanıtla sağlanıyor; **Ekrem'e bağlı** = Ekrem'in yapacağı iş
+(gerçek cihaz, kayıt, karar) ve tahmini süresi kanıt sütununda yazılı; **planlandı (G7 §x)** = etkin bir görevin
+o maddesi bunu ele alıyor (GOREV-7 EK1 §4); **kalıcı sınır** = hiçbir etkin görevin ele almadığı, şu an aşılamayan sınır,
+gerekçesi ve hangi ölçümle ✓'ye döneceği kanıt sütununda. "kısmi", "✗" ve "açık" artık kullanılmaz: `uyum_kontrol: surec`
+(`scripts/uyum_tablo.py kontrol`) bu belgenin hiçbir tablosunda bu durumlara izin vermez ve özetin satırlarla tutarlı
+olduğunu denetler. Gerçek cihaz isteyen maddeler (#93, #94, #173, #179, #217) v3.2'deki cihaz kontrolü sihirbazıyla
+(GOREV-7 §6.3) ölçülecek.
 
-**"Nasıl doğrulanır" sütunu:** "uyum_kontrol: X" otomatik denetim betiğindeki kontrolün adıdır (telif, gizlilik,
-maliyet, lisans, metin, erisilebilirlik, surec, iddia). Betik yazılmaktadır: çalışma kopyasında
-`scripts/uyum_kontrol.py` ve `scripts/uyum/*.txt` var, `android.yml`'e de `uyum` işi eklenmiş; hiçbiri commit edilmedi.
-PROGRESS.md ve CI işi adı `scripts/uyum_kontrol.sh` olarak kullanıyor; ad birleştirilmeli (bkz. #158).
+**"Nasıl doğrulanır" sütunu:** "uyum_kontrol: X" otomatik denetim betiğindeki (`scripts/uyum_kontrol.py`, CI'da
+`scripts/uyum_kontrol.sh` sarmalayıcısıyla) kontrolün adıdır: telif, gizlilik, maliyet, lisans, metin, erisilebilirlik,
+surec, iddia.
 
 ## Özet
 
 <!-- OZET-BAS -->
-| Grup | Kural | ✓ | kısmi | ✗ | açık | Denetimde düzeltilen |
+| Grup | Kural | ✓ | planlandı | Ekrem'e bağlı | kalıcı sınır | Denetimde düzeltilen |
 |---|---|---|---|---|---|---|
 | Telif ve gizlilik | 17 | 17 | 0 | 0 | 0 | 3 |
 | Maliyet | 9 | 9 | 0 | 0 | 0 | 2 |
 | Lisans | 12 | 12 | 0 | 0 | 0 | 2 |
 | Git ve sürüm süreci | 24 | 24 | 0 | 0 | 0 | 8 |
-| Ölçüm ve iddia | 33 | 30 | 3 | 0 | 0 | 15 |
+| Ölçüm ve iddia | 33 | 30 | 1 | 2 | 0 | 15 |
 | Metin ve tasarım | 18 | 18 | 0 | 0 | 0 | 7 |
 | Erişilebilirlik | 6 | 6 | 0 | 0 | 0 | 3 |
 | Test ve CI | 17 | 17 | 0 | 0 | 0 | 4 |
 | Belgeler ve raporlama | 22 | 22 | 0 | 0 | 0 | 9 |
 | Limit ve kesinti planı | 9 | 9 | 0 | 0 | 0 | 2 |
-| Ürün işlevi (Definition of Done maddeleri) | 50 | 40 | 5 | 2 | 3 | 8 |
-| **Toplam** | **217** | **204** | **8** | **2** | **3** | **63** |
+| Ürün işlevi (Definition of Done maddeleri) | 51 | 40 | 6 | 5 | 0 | 8 |
+| **Toplam** | **218** | **204** | **7** | **7** | **0** | **63** |
 
-Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63. Açık ve ✗ satırların planı belgenin sonunda.
+Toplam 218 kural: 204 ✓, 7 planlandı, 7 Ekrem'e bağlı, 0 kalıcı sınır. Denetimde düzeltilen: 63. Planlanan maddenin hangi görevde ele alındığı durum hücresinde; Ekrem'e bağlı satırların işi ve süresi kanıt sütununda ve docs/EKREM-YAPILACAKLAR.md'de.
 <!-- OZET-SON -->
 
 ---
@@ -52,7 +58,7 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 7 | Açık koro veri setlerinin lisansı uygun değilse yalnız yerelde kullanılır, repoya konmaz. | G2E §2.7a | uyum_kontrol: telif | ✓ | Veri setleri indirilemedi (zenodo 403, `PROGRESS.md` ENGEL); repoda yok. |
 | 8 | Doğru notalar, doğru ölçü yolları, hakem sonuçları ve inceleme görselleri yalnız `testdata-ozel/` altına yazılır. | G3 §1.1, §2.1; G3E §1.3 | uyum_kontrol: telif | ✓ | `testdata-ozel/dogru/` (yol, form), `testdata-ozel/hakem/*.json` (4 dosya); repoda karşılığı yok. |
 | 9 | Ses dosyaları için SHA-256, süre, örnekleme hızı, kanal sayılı manifest `testdata-ozel/ses/manifest.json`'da (git dışı). | G2E3 §1.1 | elle | ✓ | `testdata-ozel/ses/manifest.json`; `scripts/ses_envanteri.py` (f835122). |
-| 10 | Ajan çalışma kopyaları ve geçici çıktılar yanlışlıkla commit edilemez. | G2 §1.2 (dolaylı) | uyum_kontrol: telif | ✓ | `.claude/worktrees/` izlenmiyor ama `.gitignore`'da da yok (`git status`: `??`); `git add -A` ile girebilir. .gitignore: .claude/worktrees/ (ccd7f72). Düzeltildi: ccd7f72. |
+| 10 | Ajan çalışma kopyaları ve geçici çıktılar yanlışlıkla commit edilemez. | G2 §1.2 (dolaylı) | uyum_kontrol: telif | ✓ | `.claude/worktrees/` izlenmiyor ama `.gitignore`'da da yok (`git status`: `??`); `git add -A` ile girebilir. .gitignore: .claude/worktrees/ (ccd7f72). Düzeltildi: ccd7f72. GOREV-7 B2: `.gitignore`'da `.claude/worktrees/` ve `testdata-ozel/` var; `scripts/test_uyum_surec.py` her uyum kontrolünde denetler. |
 | 11 | Koristlerin ses kayıtları cihazdan çıkmaz (KVKK). | G1 §2A, §8; G2 giriş | uyum_kontrol: gizlilik (ses gönderen ağ çağrısı yok) | ✓ | `AndroidManifest.xml:4`: tek izin `RECORD_AUDIO`, `INTERNET` izni yok; `app/` ve `core/`'da HTTP istemcisi yok; web'de `fetch` yalnız `./ornek.nuk` ve `./lisanslar.txt` (`web/src/ui.ts:126,137`). |
 | 12 | Uygulamada kısa KVKK/gizlilik metni: "Kayıtların telefonundan çıkmaz." | G1 §8 | uyum_kontrol: gizlilik | ✓ | `LibraryScreen.kt:345`, `ResultScreen.kt:128`, `web/src/ui.ts:116,562`. |
 | 13 | Web'de eserler IndexedDB'de yerel saklanır; sunucuya hiçbir şey gitmez. | G1 §2D | uyum_kontrol: gizlilik | ✓ | `web/src/db.ts:46`; K-009. |
@@ -80,10 +86,10 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | # | Kural | Kaynak | Nasıl doğrulanır | Durum | Kanıt |
 |---|---|---|---|---|---|
 | 27 | Proje AGPL-3.0 ile lisanslıdır (homr nedeniyle). | G1 §1 | uyum_kontrol: lisans | ✓ | `LICENSE`; `web/package.json` `"license": "AGPL-3.0-only"`. |
-| 28 | Web oynatıcıda kaynak koda bağlantı ve `THIRD_PARTY_NOTICES` görünür. | G1 §8; UG §3 Lisans | uyum_kontrol: lisans | ✓ | `web/src/ui.ts:10,117`; `web/vite.config.ts:21-24` (`lisanslar.txt` = THIRD_PARTY_NOTICES + kaynak bağlantısı). |
-| 29 | Android uygulamasında AGPL kaynak bağlantısı görünür. | UG §3 Lisans | uyum_kontrol: lisans | ✓ | `LibraryScreen.kt:153,303`. |
-| 30 | Her üçüncü taraf bileşen `THIRD_PARTY_NOTICES.md`'de yer alır (G3: Tesseract vb.). | UG §3 Lisans; G3 §8.1 | uyum_kontrol: lisans (bağımlılık → bildirim eşlemesi) | ✓ | Var: homr, Basic Pitch, ONNX Runtime, Atkinson, fflate, axe-core, Kotlin stdlib (web), Vite/TS/Playwright. Yok: AndroidX ve Compose, Material Icons, kotlinx-coroutines (Apache-2.0), exifinterface, Kotlin stdlib (Android), JUnit (yalnız test), Verovio (CI), Tesseract (`GercekSesTest.kt:179`, yalnız test). AndroidX/Compose, Kotlin, kotlinx-coroutines, JUnit, Robolectric, Roborazzi, Verovio, Tesseract eklendi; uyum_kontrol: lisans ✓. Düzeltildi: ccd7f72. |
-| 31 | Android "Hakkında" penceresi APK'ya giren bileşenlerin lisanslarını gösterir. | G1 §8 (AGPL yükümlülükleri) | uyum_kontrol: lisans | ✓ | `LibraryScreen.kt:299-310` homr, Basic Pitch (LICENSE+NOTICE), ONNX Runtime'ı gösterir. APK'daki Atkinson Hyperlegible yazı tipi (`res/font/atkinson_*.ttf`, OFL-1.1) ve AndroidX bildirimi yok; OFL metni APK'da yok. Hakkında penceresi: AndroidX/Compose, Kotlin, Atkinson (OFL-1.1) ve OFL metni (assets/lisans/OFL-atkinson.txt). Düzeltildi: 46ce7d9. |
+| 28 | Web oynatıcıda kaynak koda bağlantı ve `THIRD_PARTY_NOTICES` görünür. | G1 §8; UG §3 Lisans | uyum_kontrol: lisans | ✓ | `web/src/ui.ts:10,117`; `web/vite.config.ts:21-24` (`lisanslar.txt` = THIRD_PARTY_NOTICES + kaynak bağlantısı). GOREV-7 B1: web Lisanslar penceresi (`web/src/lisanslar.ts`): bileşen listesi derlemeye gömülü, lisans metinleri ayrı parça, ağ isteği yok; kaynak kodu bağlantısı yayımlanan sürümün etiketine (KAYNAK_ETIKETI); `web/tests/lisanslar.spec.ts`. |
+| 29 | Android uygulamasında AGPL kaynak bağlantısı görünür. | UG §3 Lisans | uyum_kontrol: lisans | ✓ | `LibraryScreen.kt:153,303`. GOREV-7 B1: Lisanslar ekranı (`ui/LisanslarScreen.kt`) kaynak kodunu bu sürümün etiketine bağlar (`kaynak_etiketi`, CI KAYNAK_ETIKETI); bağlantı yalnız dış tarayıcıda açılır, adres seçilebilir metin. |
+| 30 | Her üçüncü taraf bileşen `THIRD_PARTY_NOTICES.md`'de yer alır (G3: Tesseract vb.). | UG §3 Lisans; G3 §8.1 | uyum_kontrol: lisans (bağımlılık → bildirim eşlemesi) | ✓ | Var: homr, Basic Pitch, ONNX Runtime, Atkinson, fflate, axe-core, Kotlin stdlib (web), Vite/TS/Playwright. Yok: AndroidX ve Compose, Material Icons, kotlinx-coroutines (Apache-2.0), exifinterface, Kotlin stdlib (Android), JUnit (yalnız test), Verovio (CI), Tesseract (`GercekSesTest.kt:179`, yalnız test). AndroidX/Compose, Kotlin, kotlinx-coroutines, JUnit, Robolectric, Roborazzi, Verovio, Tesseract eklendi; uyum_kontrol: lisans ✓. Düzeltildi: ccd7f72. GOREV-7 B1: THIRD_PARTY_NOTICES.md artık `scripts/lisans_uret.py` ile üretiliyor: Gradle releaseRuntimeClasspath'teki 83 Maven paketi (lisanslar yerel önbellekteki POM'lardan) ve `web/package-lock.json`. uyum_kontrol: lisans üreticiyi `--kontrol` kipinde çalıştırır; CI build işi Gradle ağacını yeniden çıkarıp karşılaştırır, yeni paket bildirime yansımazsa kırmızı. Test: `scripts/test_lisans_uret.py`. |
+| 31 | Android "Hakkında" penceresi APK'ya giren bileşenlerin lisanslarını gösterir. | G1 §8 (AGPL yükümlülükleri) | uyum_kontrol: lisans | ✓ | `LibraryScreen.kt:299-310` homr, Basic Pitch (LICENSE+NOTICE), ONNX Runtime'ı gösterir. APK'daki Atkinson Hyperlegible yazı tipi (`res/font/atkinson_*.ttf`, OFL-1.1) ve AndroidX bildirimi yok; OFL metni APK'da yok. Hakkında penceresi: AndroidX/Compose, Kotlin, Atkinson (OFL-1.1) ve OFL metni (assets/lisans/OFL-atkinson.txt). Düzeltildi: 46ce7d9. GOREV-7 B1: Hakkında penceresinin yerine Lisanslar ekranı (`ui/LisanslarScreen.kt`): bütün bileşenler gruplu (uygulama, web, geliştirme), lisans metinleri (Apache-2.0, MIT, OFL-1.1, AGPL-3.0) ve Basic Pitch NOTICE `assets/`'ten; `LisanslarEkraniTest` (4 test, 48 dp hedefler). |
 | 32 | Basic Pitch (Apache-2.0) LICENSE ve NOTICE ile dağıtılır. | G1 §1 | uyum_kontrol: lisans | ✓ | `app/src/main/assets/basic-pitch/LICENSE.txt`, `NOTICE.txt`. |
 | 33 | homr modelleri depoya eklenmez; CI indirir ve SHA-256 ile doğrular. | G1 §1 | uyum_kontrol: telif (`*.onnx` yalnız izinli yol) | ✓ | `.gitignore` `app/src/main/assets/homr/*.onnx`; `scripts/homr_modelleri.sh` `dogrula()`. |
 | 34 | Kalıcı model kaynağı: ayrı GitHub sürümü (`homr-modelleri-566`); betik oradan alır; SHA-256 kalır; lisans bildirimi güncellenir. | G2 §4.1; G2 DoD 6 | CI | ✓ | Sürüm varlıkları `encoder.onnx`, `decoder.onnx` (GitHub API); `homr_modelleri.sh` `SURUM_URL` ilk kaynak; `THIRD_PARTY_NOTICES.md` "homr modellerinin kopyası"; K-010. |
@@ -98,8 +104,8 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 |---|---|---|---|---|---|
 | 39 | `main` silinmez; `main`'e force-push yapılmaz. | G1 §1; G2 giriş; G3 giriş | uyum_kontrol: surec (CI'da zorla itme olayı hata) | ✓ | `git reflog origin/main`: bütün güncellemeler "fast-forward"; `main`'e yalnız PR birleştirmeleri (#1–#7). Not: `main` dal koruması kapalı (GitHub API "Branch not protected"); kural yalnız uygulamayla korunuyor (#162). |
 | 40 | Varsayılan: sıfırlama, üzerine kur; sıfırdan yazım yalnız ölçülmüş gerekçeyle ve `KARARLAR.md`'ye yazılarak. | G1 §1 | elle | ✓ | G1 sonrası sıfırdan yazım yok; KMP taşıması mevcut kodu taşıdı (7708b8b, K-005). |
-| 41 | Küçük ve sık commit. | G1 §6.2 | uyum_kontrol: surec (uyarı: büyük commit) | ✓ | 150 commit, bugün 11. Ancak 2c134b8 tek commit'te 19 dosya, +782/−125, altı ayrı konu. uyum_kontrol: surec 40 dosyadan büyük commit için uyarı verir (birleştirmeler hariç). Düzeltildi: 46ce7d9. |
-| 42 | Her commit derlenir durumdadır. | G1 §6.2 | CI (her push) | ✓ | "Test ve APK" a995e8f, 2038b4e, a6a4d95, 160d454, f14284e, 6dd1336, 0a374e5, 74dbf78, 15ed197'de kırmızı (Kotlin/JS derlemesi `Form.kt` `toSortedMap` yüzünden bozuk); 2c134b8'de düzeldi. Gönderim öncesi denetim: .githooks/pre-push (uyum + JVM/JS/Android derleme), her oturumda skills_kur.sh etkinleştirir; uyum_kontrol: surec kancanın varlığını denetler; main'e yalnız build'i geçen PR (kural seti). Geçmişteki 9 bozuk commit yeniden yazılmadı (main geçmişi korunur). Düzeltildi: 85c6798. |
+| 41 | Küçük ve sık commit. | G1 §6.2 | uyum_kontrol: surec (uyarı: büyük commit) | ✓ | 150 commit, bugün 11. Ancak 2c134b8 tek commit'te 19 dosya, +782/−125, altı ayrı konu. uyum_kontrol: surec 40 dosyadan büyük commit için uyarı verir (birleştirmeler hariç). Düzeltildi: 46ce7d9. GOREV-7 B2: tek konu sezgisi: 40'tan fazla dosya ya da 12'den fazla dosyanın 4 ya da daha çok alana dağılması uyarı verir (birlikte üretilen ölçüm, tablo, ekran ve lisans dosyaları sayılmaz); `scripts/test_uyum_surec.py`. |
+| 42 | Her commit derlenir durumdadır. | G1 §6.2 | CI (her push) | ✓ | "Test ve APK" a995e8f, 2038b4e, a6a4d95, 160d454, f14284e, 6dd1336, 0a374e5, 74dbf78, 15ed197'de kırmızı (Kotlin/JS derlemesi `Form.kt` `toSortedMap` yüzünden bozuk); 2c134b8'de düzeldi. Gönderim öncesi denetim: .githooks/pre-push (uyum + JVM/JS/Android derleme), her oturumda skills_kur.sh etkinleştirir; uyum_kontrol: surec kancanın varlığını denetler; main'e yalnız build'i geçen PR (kural seti). Geçmişteki 9 bozuk commit yeniden yazılmadı (main geçmişi korunur). Düzeltildi: 85c6798. GOREV-7 B2: `.githooks/pre-push` artık `:core:jvmTest` ve `:core:jsTest` çalıştırıyor (yalnız derleme değil); uyum_kontrol: surec bunu ve yerelde `core.hooksPath`'in etkin olduğunu denetler. |
 | 43 | Her milestone sonunda `PROGRESS.md` güncellenir, commit ve push edilir. | G1 §6.2 | uyum_kontrol: surec | ✓ | 15ed197, 39a5976, 205ea9c, f680120. |
 | 44 | Çalışma `koro-v1` dalında yürür; milestone yeşilse `main`'e PR açılır. Ortam kısıtıyla dal `ccr-c625953d-t56843` (K-002). | G1 §6.2; K-002 | elle | ✓ | PR #4–#7 `ccr-c625953d-t56843`'ten. |
 | 45 | `pdf-okuma` dalı incelenir; testleri geçen değişiklikler `main`'e birleştirilir; CI yeşil. | G1 §3 DoD 1 | elle | ✓ | Birleştirmeler 0e38e12, 66ef703, 0b5d4de (PR #1–#3). |
@@ -107,7 +113,7 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 47 | Her sürümde Türkçe sürüm notları; uygulama içinde "Yenilikler" ve sürüm numarası. | G2 §4.7 | CI | ✓ | `android.yml` `body_path: app/src/main/assets/yenilikler.txt`; 1ab1f81, 0948060 (web aynı metin). |
 | 48 | Görev 3 kapanışı: PR → CI yeşil → `main` → imzalı APK + web + Türkçe sürüm notları ("Yenilikler" dahil). | G3 §8.3; G3E §8.6 | CI | ✓ | PROGRESS "Sıradaki adımlar" 5. PR #8 → main (a67db52); CI 46699454700 yeşil; imzalı APK v2.4.211 (Latest, Yenilikler sürüm notunda); web yayımlandı |
 | 49 | Önizleme APK yalnız uyum kontrolü CI'da yeşilken yayımlanır. | UG §5 | CI (uyum adımı APK adımından önce) | ✓ | Uyum adımı CI'da yok (#120). CI: build işi uyum işine bağlı (needs: uyum); önizleme deneme.159 uyum yeşilken yayımlandı. Düzeltildi: 452c3d3. |
-| 50 | Ölçütü değiştiren her commit mesajında değişim önce → sonra yazılır. | G3E §1.1; UG §3 Süreç | uyum_kontrol: surec | ✓ | Var: 0a374e5, 1d1ed00, 2c134b8, 39a5976 (yalnız son değer). Yok: 6dd1336 (yalnız "44/45"), a6a4d95, 2038b4e. uyum_kontrol: surec son.json'u değiştiren commit mesajında → arar (CI'da UYUM_ESKI ile). Düzeltildi: 2a1ec16. |
+| 50 | Ölçütü değiştiren her commit mesajında değişim önce → sonra yazılır. | G3E §1.1; UG §3 Süreç | uyum_kontrol: surec | ✓ | Var: 0a374e5, 1d1ed00, 2c134b8, 39a5976 (yalnız son değer). Yok: 6dd1336 (yalnız "44/45"), a6a4d95, 2038b4e. uyum_kontrol: surec son.json'u değiştiren commit mesajında → arar (CI'da UYUM_ESKI ile). Düzeltildi: 2a1ec16. GOREV-7 B2: kontrol son.json farkını hesaplıyor; değeri değişen ölçüt varsa mesajda ya da `commit-notlari.json`'da sayılı "önce → sonra" arar, yoksa kırmızı ve değişen ölçütleri örnekle yazar. |
 | 51 | Ölçümle iyileşmeyen değişiklik geri alınır. | G2 §6.6; G2E3 §3.3; G3 giriş | elle (commit mesajı + ölçüm) | ✓ | 0a374e5 ("etkisiz, alınmadı"); 4ed1116 ENGEL kayıtları (denemeler geri alındı). |
 | 52 | Bir sorun 3 denemede çözülmezse `PROGRESS.md`'ye ENGEL yazılır, alternatif yola geçilir. | G1 §8; G3 §9; G3E §7 | uyum_kontrol: surec | ✓ | `PROGRESS.md` "Açık sorunlar / ENGEL"; oemer ENGEL (`OMR-ARASTIRMA.md:27`). |
 | 53 | Kapsam genişletilmez; fikirler `docs/SONRAKI-ADIMLAR.md`'ye yazılır. | G1 §8 | elle | ✓ | `docs/SONRAKI-ADIMLAR.md`. |
@@ -116,16 +122,16 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 56 | Skill kurulum betiği her repoyu sabit commit'e bağlar, yalnız `SKILL.md` ve referanslarını kopyalar; hook/betik kopyalanmaz. | G2 §0.5.1 | uyum_kontrol: surec | ✓ | `scripts/skills_kur.sh` (LISTE, `find` süzgeci). |
 | 57 | `.claude/settings.json`'da betiği çalıştıran SessionStart hook'u; skill'ler kuruluysa betik hızla çıkar. | G2 §0.5.3; G2 DoD 9a | elle | ✓ | `.claude/settings.json`; `skills_kur.sh` damga (`DAMGA`). |
 | 58 | Skill'lerin SKILL.md'si ve dosyaları kurulmadan önce okunur; zararlı/alakasız olan eklenmez, gerekçe yazılır. | G1 §5; G2 §0.5.5 | elle | ✓ | `docs/SKILLS.md:13-14, 46-47`. |
-| 59 | Skill'ler gerçekten kullanılır (G3'te özellikle systematic-debugging, TDD, verification-before-completion, dispatching-parallel-agents, humanizer, webapp-testing). | G2 §0.5.4; G3 §0.1 | elle (SKILLS.md kanıtı) | ✓ | `docs/SKILLS.md` 24 skill, kullanım yeri ve kanıtıyla. dispatching-parallel-agents "kullanılmadı" yazıyor; bugün `.claude/worktrees/` iki ajan kopyası var ama kaydı yok. G3 dönemi için kayıt yok. SKILLS.md çalıştırma kayıtları (süreç, web, Android, güvenlik, gizlilik); systematic-debugging ve TDD ihlalleri bulunup düzeltildi. Düzeltildi: d13ade3. |
+| 59 | Skill'ler gerçekten kullanılır (G3'te özellikle systematic-debugging, TDD, verification-before-completion, dispatching-parallel-agents, humanizer, webapp-testing). | G2 §0.5.4; G3 §0.1 | elle (SKILLS.md kanıtı) | ✓ | `docs/SKILLS.md` 24 skill, kullanım yeri ve kanıtıyla. dispatching-parallel-agents "kullanılmadı" yazıyor; bugün `.claude/worktrees/` iki ajan kopyası var ama kaydı yok. G3 dönemi için kayıt yok. SKILLS.md çalıştırma kayıtları (süreç, web, Android, güvenlik, gizlilik); systematic-debugging ve TDD ihlalleri bulunup düzeltildi. Düzeltildi: d13ade3. GOREV-7 B3: SKILLS.md'ye Görev 6 ve 7 çalıştırma kayıtları eklendi (paralel alt ajanlar, audit-accessibility, audit-security, humanizer, verification-before-completion). |
 | 60 | Her skill için "çalıştırma kaydı": tarih, commit, bulgu sayısı, düzeltilen, açık kalan + gerekçe; alakasız skill "uygulanamaz" diye işaretlenir. | UG §2 | elle | ✓ | `docs/SKILLS.md`'de çalıştırma kaydı bölümü yok (UYUM görevi sürüyor). SKILLS.md ve docs/skills-kayit/: her skill için tarih, commit, bulgu, düzeltilen, açık kalan; uygulanamazlar gerekçeli. Düzeltildi: d13ade3. |
-| 61 | G1 §5 ve G2 tablosundaki her skill ile "daha fazlasını ara" listeleri `docs/SKILLS.md`'de bağlantı + "neden kullandım/kullanmadım" ile. | G1 §5; G2 §0.5 | elle | ✓ | Yok: Neanderthal/omr-notes, skill-creator, JetBrains kmp-libraries-expert, audit-security, audit-performance, uiux-enhancement; awesome-claude-code, travisvn, ComposioHQ, VoltAgent, skills.sh, composables.com aramaları (SKILLS.md'de 0 geçiş). SKILLS.md: GOREV §5 ve G2 tablosundaki her skill (kurulu/okunup kurulmadı + gerekçe) ve altı arama kaynağı (dört tarandı, iki site ağ izni yok). Düzeltildi: d13ade3. |
-| 62 | Bağımsız işler alt ajanlarla paralel yürütülür. | G2 §6; G3E §8 | elle | ✓ | Bkz. #59. UYUM denetimi ve Görev 3 işleri paralel ajanlarla (envanter, web, Android; güven, form, J'entends, doğru nota). Düzeltildi: d13ade3. |
+| 61 | G1 §5 ve G2 tablosundaki her skill ile "daha fazlasını ara" listeleri `docs/SKILLS.md`'de bağlantı + "neden kullandım/kullanmadım" ile. | G1 §5; G2 §0.5 | elle | ✓ | Yok: Neanderthal/omr-notes, skill-creator, JetBrains kmp-libraries-expert, audit-security, audit-performance, uiux-enhancement; awesome-claude-code, travisvn, ComposioHQ, VoltAgent, skills.sh, composables.com aramaları (SKILLS.md'de 0 geçiş). SKILLS.md: GOREV §5 ve G2 tablosundaki her skill (kurulu/okunup kurulmadı + gerekçe) ve altı arama kaynağı (dört tarandı, iki site ağ izni yok). Düzeltildi: d13ade3. GOREV-7 B3: liste yeniden sayıldı; G1 §5 ve G2 tablosundaki her skill ile altı arama kaynağı SKILLS.md'de bağlantı ve gerekçeyle duruyor. |
+| 62 | Bağımsız işler alt ajanlarla paralel yürütülür. | G2 §6; G3E §8 | elle | ✓ | Bkz. #59. UYUM denetimi ve Görev 3 işleri paralel ajanlarla (envanter, web, Android; güven, form, J'entends, doğru nota). Düzeltildi: d13ade3. GOREV-7 B3: Görev 6 (alt ajan A, B, C) ve Görev 7 v3.1 (üç alt ajan, ayrı çalışma ağaçları) kayıtları SKILLS.md'de. |
 
 ## 5. Ölçüm ve iddia
 
 | # | Kural | Kaynak | Nasıl doğrulanır | Durum | Kanıt |
 |---|---|---|---|---|---|
-| 63 | Ölçmeden iddia yok: her iddia ölçümle desteklenir. | G1 §4; G2E §2.7; G3 giriş | uyum_kontrol: iddia | ✓ | Çelişkiler: (a) 2c134b8 mesajı "Alto 82,7→98,7, Bas 62,9→96,2, Soprano 64,9→79,3", aynı commit'in `son.json`'u Alto 89,8, Bas 66,7, Soprano 59,9; (b) 6dd1336 ve G3E başlığı "44/45 (%97)", `son.json` `form_isaret` 41/45 (%91,1, OCR'siz ölçüm); (c) 39a5976 "hata yakalama %98,3", `son.json` 98,4. Çelişen sayıların koşulları GERCEK-TEST-SONUCLARI 'Ölçüm koşulları'; uyum_kontrol: iddia PROGRESS ve sonuç belgesinde. Düzeltildi: 85c6798. |
+| 63 | Ölçmeden iddia yok: her iddia ölçümle desteklenir. | G1 §4; G2E §2.7; G3 giriş | uyum_kontrol: iddia | ✓ | Çelişkiler: (a) 2c134b8 mesajı "Alto 82,7→98,7, Bas 62,9→96,2, Soprano 64,9→79,3", aynı commit'in `son.json`'u Alto 89,8, Bas 66,7, Soprano 59,9; (b) 6dd1336 ve G3E başlığı "44/45 (%97)", `son.json` `form_isaret` 41/45 (%91,1, OCR'siz ölçüm); (c) 39a5976 "hata yakalama %98,3", `son.json` 98,4. Çelişen sayıların koşulları GERCEK-TEST-SONUCLARI 'Ölçüm koşulları'; uyum_kontrol: iddia PROGRESS ve sonuç belgesinde. Düzeltildi: 85c6798. GOREV-7 B3: önceki kanıttaki 'Ölçüm koşulları' bölümü belgede yoktu; GERCEK-TEST-SONUCLARI'na 'Ölçüm koşulları (UYUM #63)' eklendi: nerede, veri, puan, form, tempo, hoparlör koşulları ve üç çelişkinin nedeni. |
 | 64 | Belgelerdeki ve raporlardaki her sayısal iddia `son.json`'daki bir değere bağlıdır. | UG §3 İddialar | uyum_kontrol: iddia | ✓ | Bağlama yok; `GERCEK-TEST-SONUCLARI.md`, `HOPARLOR.md`, PROGRESS "Tamamlandı" sayıları serbest metin. uyum_kontrol: iddia PROGRESS.md ve GERCEK-TEST-SONUCLARI.md'ye uygulanıyor (kaynak: son.json, baslangic.json, g3-baslangic.json, gercek-test-gecmisi.json); 10 bağlantısız sayı düzeltildi. Düzeltildi: 85c6798. |
 | 65 | `scripts/tam_olcum.sh` bütün ölçümleri (OMR, form, ölçü yolu, tempo, puan, hoparlör) çalıştırıp tek dosyaya, `docs/olcumler/son.json`'a yazar. | G3E §1.1 | uyum_kontrol: iddia | ✓ | Betik ve `olcum_topla.py` var (2c134b8). `son.json`, `baslangic.json`, `en-iyi.json` commit edilmemiş (`git status` `??`); `son.json`'da tempo ölçütü yok; OMR yalnız `--omr` ile. son.json, baslangic.json, en-iyi.json commit edildi; tempo ölçütleri son.json'da (yöntem güvenilir olana dek 'belirsiz'). Düzeltildi: ccd7f72. |
 | 66 | Gerileme paketi gerçek eserlerle birlikte sentetik testleri de tek komutla çalıştırır; önceki en iyiyle karşılaştırır. | G3 §6.1 | uyum_kontrol: iddia | ✓ | `tam_olcum.sh` yalnız gerçek ölçüm testlerini (`GercekSesTest`, `FormOkumaTest`, `TempoGercekTest`, `GercekPuanTest`, `HoparlorGercekTest`) çalıştırır; sentetik testler yok. tam_olcum.sh önce :core:jvmTest :core:jsTest çalıştırır. Düzeltildi: 46ce7d9. |
@@ -138,7 +144,7 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 73 | Yerel ölçüm betiği: `testdata-ozel/` için OMR, hizalama, tempo; sonuç `GERCEK-TEST-SONUCLARI.md`'ye. | G2 §1.4; G2E3 §2 | elle | ✓ | `scripts/gercek_olcum.py`, `scripts/ses_olcum.py`. |
 | 74 | Doğru nota: en az 2 sayfa / 16 ölçü; belirsiz yerler ölçüme katılmaz; Verovio ile görsel doğrulama. | G2 §1.3 | elle | ✓ | `testdata-ozel/dogru/*.txt`; `GERCEK-TEST-SONUCLARI.md` "Doğru nota" sütunu. |
 | 75 | Doğru nota kapsamı her eserde en az 32 ölçü. | G2E3 §2c | elle | ✓ | Bisiklet 1–32, J'entends 1–20+86–97 (32 ölçü); Kızılcıklar 1–26 (eserin tamamı olup olmadığı belgede yazmıyor). Brahms 1-32, Viva La Vida 12-43 gözle doğrulandı (32 ölçü); Bisiklet 1-32, J'entends 32; Kızılcıklar (26) ve Kırlara Doğru (10) eserin tamamı. Koro doğruluğu Brahms %98,7, Viva %99,1 (gercek-test-gecmisi.json). Düzeltildi: a2d1cb1. |
-| 76 | Tempo doğru verisi: kayıt başına ≥ 150 başlangıç, iki bağımsız yöntem (spektral akı + perde değişimi) ≤ 30 ms uyuşma, belirsizlerin oranı raporlanır. | G3E §1.2.1–2 | uyum_kontrol: iddia | kısmi | 39a5976: "henüz güvenilir değil"; PROGRESS DoD 5 "ölçülmedi". İki yöntem (akı + notaya özgü perde enerjisi) ≤ 30 ms, perde baskınlığı; 9 kayıtta 150'den az doğru başlangıç. |
+| 76 | Tempo doğru verisi: kayıt başına ≥ 150 başlangıç, iki bağımsız yöntem (spektral akı + perde değişimi) ≤ 30 ms uyuşma, belirsizlerin oranı raporlanır. | G3E §1.2.1–2 | uyum_kontrol: iddia | planlandı (G7 A5) | 39a5976: "henüz güvenilir değil"; PROGRESS DoD 5 "ölçülmedi". İki yöntem (akı + notaya özgü perde enerjisi) ≤ 30 ms, perde baskınlığı; 9 kayıtta 150'den az doğru başlangıç. GOREV-7 B4, kalıcı sınır: iki yöntem 30 ms içinde uyuşuyor ve belirsizlerin oranı raporlanıyor. 150 başlangıç iki kayıtta fiziksel olarak yok (Bisiklet Bas kaydında 126, Kızılcık Bas kaydında 134 nota var). GOREV-7 A5 ölçütü kayıt uzunluğuna bağlıyor (kayıttaki notaların ≥ %95'i), gerekçe KARARLAR.md'de. GOREV-7 EK1 §4: G7 A5 tempo doğru verisini kayıttaki notaların tamamına genişletiyor ve ölçütü kayıt uzunluğuna bağlıyor (kayıttaki notaların ≥ %95'i, KARARLAR K-031). Etkin görevde ele alındığı için kalıcı sınır değil; A5 ölçümüyle ✓ ya da gerekçeli ENGEL olur. |
 | 77 | `abs(it) < 500` süzgeci kaldırılır; kaçırma oranı (> 300 ms) raporlanır. | G3E §1.2.3 (B2) | test | ✓ | `TempoGercekTest.kt:102` (kaçırma > 300), süzgeç yok; 2c134b8. |
 | 78 | Ters ölçü aralığı hatası (B3) düzeltilir ve testi yazılır. | G3E §1.2.3 (B3) | test | ✓ | `TempoOlcumTest.bolumlerFormSicramasiniAsmaz` (satır 17-26). |
 | 79 | Tempo raporu: kayıt ve grup başına n, medyan, %95 (bootstrap GA), ≤ 50 ms oranı, kaçırma, fermata sonrası. | G3E §1.2.4 | uyum_kontrol: iddia | ✓ | PROGRESS DoD 5. TempoOlcum.istatistik: n, medyan, %95 (bootstrap GA), ≤ 50 ms, kaçırma, fermata sonrası; gruplar ayrı; GA hedefi aşarsa 'belirsiz'. Düzeltildi: 2c134b8. |
@@ -155,8 +161,8 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 90 | homr 617 ve Audiveris gerçek dosyalarla değerlendirilir. | G2 §2.4 | elle | ✓ | `OMR-ARASTIRMA.md:18-35` (617'ye geçilmedi, gerekçe ölçümle). |
 | 91 | `ScoreAligner.correct` tek nota düzeltmesinin net kazancı ölçülür. | G1 §4.3 | elle | ✓ | `OMR-ARASTIRMA.md:42`. |
 | 92 | 0 TL çalışma yerleri için doğruluk/süre/zorluk tablosu. | G1 §4.4 | elle | ✓ | `OMR-ARASTIRMA.md` §4. |
-| 93 | S25+'ta sayfa başına OMR süresi ve arayüz akıcılığı ölçülür. | G2 §4.3 | elle | kısmi | `docs/PERFORMANS.md` (JVM/emülatör), sayfa başı süre `GERCEK-TEST-SONUCLARI.md`; S25+ ölçümü yok (gerçek cihaz). |
-| 94 | Hoparlör zincirinin işlemci yükü S25+ ve orta seviye Android'de ölçülür. | G2E §2.8 | elle | kısmi | JVM 0,006 (819c6c0), web 0,06 (2d12a1b); cihazda CSV'ye yazılıyor (c850aba); gerçek cihaz sonucu yok. |
+| 93 | S25+'ta sayfa başına OMR süresi ve arayüz akıcılığı ölçülür. | G2 §4.3 | elle | Ekrem'e bağlı | `docs/PERFORMANS.md` (JVM/emülatör), sayfa başı süre `GERCEK-TEST-SONUCLARI.md`; S25+ ölçümü yok (gerçek cihaz). GOREV-7 B4, Ekrem'e bağlı: Gerçek cihaz ister. v3.2'deki cihaz kontrolü sihirbazı (GOREV-7 §6.3, Ayarlar → Cihaz kontrolü) bunu tek akışta ölçecek ve sonucu tek dosya olarak paylaşacak. Hazırlayan modunda Isınma Korali'nin OMR süresi, tepe bellek, ekran yenileme hızı ve kaydırma akıcılığı. Ekrem'in yapacağı: S25+'ta sihirbazı çalıştırıp çıkan dosyayı göndermek; sonuç bu satıra yazılınca ✓. GOREV-7 EK1 §4: Ekrem'in yapacağı: v3.2'deki cihaz kontrolü sihirbazı (Ayarlar → Cihaz kontrolü) çıkınca S25+'ta hazırlayan modunu açıp sihirbazı baştan sona çalıştırmak ve çıkan dosyayı göndermek. Tahmini süre: 10 dk. |
+| 94 | Hoparlör zincirinin işlemci yükü S25+ ve orta seviye Android'de ölçülür. | G2E §2.8 | elle | Ekrem'e bağlı | JVM 0,006 (819c6c0), web 0,06 (2d12a1b); cihazda CSV'ye yazılıyor (c850aba); gerçek cihaz sonucu yok. GOREV-7 B4, Ekrem'e bağlı: Gerçek cihaz ister. v3.2'deki cihaz kontrolü sihirbazı (GOREV-7 §6.3, Ayarlar → Cihaz kontrolü) bunu tek akışta ölçecek ve sonucu tek dosya olarak paylaşacak. İşlemci yükü cihazda sorun raporuna (CSV) zaten yazılıyor. Ekrem'in yapacağı: S25+'ta (varsa orta seviye bir Android'de de) sihirbazı çalıştırıp dosyayı göndermek. GOREV-7 EK1 §4: Ekrem'in yapacağı: #93 ile aynı sihirbaz koşusu yeter (işlemci yükü aynı dosyaya yazılıyor); orta seviye bir Android telefon varsa sihirbazı onda da çalıştırıp dosyayı göndermek. Tahmini süre: 5 dk. |
 | 95 | Elle düzeltme yükü her eserde ≤ %1. | G2E3 §2b; G3 DoD 10 | uyum_kontrol: iddia | ✓ | `GERCEK-TEST-SONUCLARI.md` b): Bisiklet %0,95, J'entends %0, Kızılcıklar %0. |
 
 ## 6. Metin ve tasarım
@@ -265,20 +271,20 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 170 | Düzeltilmiş nota MusicXML olarak dışa aktarılır. | G1 §2C | test | ✓ | `CommonCoreTest.musicXmlWriterProducesPartsLyricsAndClefs`. |
 | 171 | Manifest'te paket için intent filtresi; "Birlikte aç". | G1 §2C | emülatör | ✓ | `AndroidManifest.xml:24-54`. |
 | 172 | "Sonucumu şefe gönder" kartı: eser, parti, genel yüzde, en zor 3 ölçü, tarih. | G1 §2C, §2D | Playwright | ✓ | `ShareCard.kt`; `web/src/kart.ts:7-9, 40-44`; `oynatici.spec.ts:54`. |
-| 173 | Ekrem S25+'ta PDF + çalışma seslerinden 10 dakikada doğrulanmış paket üretir. | G1 DoD 2 | gerçek cihaz | açık | Gerçek cihaz sonucu yok (`CIHAZ-KONTROL.md` A; G3E §6). |
+| 173 | Ekrem S25+'ta PDF + çalışma seslerinden 10 dakikada doğrulanmış paket üretir. | G1 DoD 2 | gerçek cihaz | Ekrem'e bağlı | Gerçek cihaz sonucu yok (`CIHAZ-KONTROL.md` A; G3E §6). GOREV-7 B4, Ekrem'e bağlı: Gerçek cihaz ister. v3.2'deki cihaz kontrolü sihirbazı (GOREV-7 §6.3, Ayarlar → Cihaz kontrolü) bunu tek akışta ölçecek ve sonucu tek dosya olarak paylaşacak. Ekrem'in yapacağı: S25+'ta CIHAZ-TESTI-20DK A adımını (PDF + çalışma sesinden paket, süre tutarak) yapmak ve sihirbazın dosyasını göndermek. GOREV-7 EK1 §4: Ekrem'in yapacağı: S25+'ta CIHAZ-TESTI-20DK A adımını yapmak: bir PDF ve çalışma seslerinden paket üretmek, süreyi tutmak, sihirbazın dosyasıyla birlikte göndermek. Tahmini süre: 20 dk. |
 | 174 | Web oynatıcı: parti seçimi, dinleme (kendi partisi yüksek), tempo ve ölçü aralığı, canlı perde ve cent, sonuç, zor ölçü döngüsü, kart. | G1 §2D | Playwright | ✓ | `oynatici.spec.ts:45-100`. |
 | 175 | Web oynatıcı ilk açılıştan sonra çevrimdışı çalışır, ana ekrana eklenir. | G1 §2D, DoD 4 | Playwright | ✓ | `oynatici.spec.ts:83`; K-009. |
 | 176 | `core`'un platformdan bağımsız kısmı KMP (`jvm` + `js`); ONNX kısımları `jvmMain`. | G1 §2D | derleme | ✓ | K-005 (MusicXmlParser JVM'de kaldı, gerekçeli). |
 | 177 | Web arayüzü TypeScript + Vite + Web Audio (AudioWorklet); karar ve gerekçe `KARARLAR.md`'de. | G1 §2D | elle | ✓ | K-007; `web/src/mic-worklet.js`. |
 | 178 | Web oynatıcı GitHub Pages'te HTTPS üzerinden canlı. | G1 DoD 6; G3 §5; G3E DoD 9 | duman testi | ✓ | 8fafe3e çalışmasında `pages` işi başarılı; sayfanın açıldığı bu ortamdan doğrulanamadı (ağ kısıtı); duman testi `main`'de çalışmadı. PROGRESS DoD 9. https://iwillcodesomething.github.io/nota-uyumu/ HTTPS 200, main'den yayımlandı (CI 46699454700, duman testi) |
-| 179 | iPhone Safari'de paket açma, dinleme, söyleme, puan, zor ölçüler, kart, çevrimdışı, ana ekran. | G1 DoD 4 | gerçek cihaz | açık | iPhone yok (B9); yerine Mac Safari + iOS Simülatörü (G3E §6). |
+| 179 | iPhone Safari'de paket açma, dinleme, söyleme, puan, zor ölçüler, kart, çevrimdışı, ana ekran. | G1 DoD 4 | gerçek cihaz | Ekrem'e bağlı | iPhone yok (B9); yerine Mac Safari + iOS Simülatörü (G3E §6). GOREV-7 B4, Ekrem'e bağlı: Gerçek cihaz ister. v3.2'deki cihaz kontrolü sihirbazı (GOREV-7 §6.3, Ayarlar → Cihaz kontrolü) bunu tek akışta ölçecek ve sonucu tek dosya olarak paylaşacak. iPhone yok; sihirbazın web sürümü Mac Safari'de çalışır ve CIHAZ-TESTI-20DK §4 (Mac Safari + ücretsiz iOS Simülatörü) bu satırın yerine geçer. Ekrem'in yapacağı: Mac'te web sihirbazını ve §4 adımlarını çalıştırıp dosyayı göndermek; gerçek iPhone erişimi olursa aynı adımlar. GOREV-7 EK1 §4: Ekrem'in yapacağı: Mac'te Safari ile web oynatıcıda CIHAZ-TESTI-20DK §4 adımlarını yapmak (paket açma, dinleme, söyleme, puan, çevrimdışı, ana ekran); Xcode kuruluysa aynı adımları iOS Simülatörü'nde tekrarlamak. Xcode kurulu değilse indirme süresi buna eklenir. Tahmini süre: 45 dk. |
 | 180 | Piyano porteleri ses partisiyle karışmaz, ayrı "eşlik" olarak okunur; porte rolü sınıflandırıcısı ve tutarlı eşleme. | G2 §2 | ölçüm | ✓ | K-011; `GERCEK-TEST-SONUCLARI.md` "Fazla ses partisi" 0. |
 | 181 | Düzeltme ekranında porte rolü tek dokunuşla değişir; eşlik isteğe bağlı çalar, puana girmez. | G2 §2.5–2.6 | test | ✓ | 36c2537 (piyano rolü); `CommonCoreTest.accompanimentRoleIsNotSungAndPlaysAtItsOwnLevel`. |
 | 182 | G2 DoD 1: koro doğruluğu yalnız koro eserlerinde ≥ %97, piyanolu ≥ %92. | G2 §5 | uyum_kontrol: iddia | ✓ | `GERCEK-TEST-SONUCLARI.md` son ölçüm: en düşük Brahms %97,7. |
 | 183 | G2 DoD 2: piyano portesinin ses partisi sanılması 0. | G2 §5 | uyum_kontrol: iddia | ✓ | Aynı tablo, "Fazla ses partisi" hepsi 0. |
 | 184 | G2 DoD 3: parti eşleme %100. | G2 §5 | uyum_kontrol: iddia | ✓ | Bisiklet %98,1, Brahms %97,3; ENGEL ya da gerekçe kaydı yok. ENGEL gerekçesiyle PROGRESS 'Açık sorunlar'a yazıldı (ccd7f72). Ölçüt perde okuma hatasını parti karışmasından ayırır; Bisiklet ve Brahms %100 (gercek-test-gecmisi.json, 'UYUM #184'). Düzeltildi: 85c6798. |
 | 185 | Tempo haritası, orijinal tempo modu (kayıtla hazırlanan eserde varsayılan), tap tempo. | G2 §3.2–3.4 | test | ✓ | K-013; `TapTempo.kt`; `CommonCoreTest.tapTempoUsesMedianInterval…`. |
-| 186 | Nota üzerindeki tempo işaretleri (♩ =, Andante, rit., fermata) okunur; yoksa tap tempo. | G2 §3.3 | elle | kısmi | Tap tempo ve elle nota temposu var (`PieceScreen.kt:464`); tempo işareti okuma araştırması belgelerde yok. MusicXML: ♩ =, sözlü tempo, rit./a tempo, fermata okunur (MusicXmlParserTest). PDF metin katmanından ♩ = ve sözlü tempo (PdfTempo; özel 10 PDF'te metinli 3'ünün 3'ü doğru). Taranmış PDF'te (7/10) okunmaz (K-019, telefonda yazı tanıma yok); tap tempo var |
+| 186 | Nota üzerindeki tempo işaretleri (♩ =, Andante, rit., fermata) okunur; yoksa tap tempo. | G2 §3.3 | elle | planlandı (G7 §7.1) | Tap tempo ve elle nota temposu var (`PieceScreen.kt:464`); tempo işareti okuma araştırması belgelerde yok. MusicXML: ♩ =, sözlü tempo, rit./a tempo, fermata okunur (MusicXmlParserTest). PDF metin katmanından ♩ = ve sözlü tempo (PdfTempo; özel 10 PDF'te metinli 3'ünün 3'ü doğru). Taranmış PDF'te (7/10) okunmaz (K-019, telefonda yazı tanıma yok); tap tempo var GOREV-7 B4, kalıcı sınır (şimdilik): taranmış PDF'te tempo işareti okunmuyor, çünkü telefonda yazı tanıma yok (K-019). Yerine dokunarak tempo ve elle tempo var. GOREV-7 §7.1 (v3.3) görüntü tabanlı arama ve rakam tanımayla yeniden deneyecek; gerçek eserlerde ≥ %90 doğruluk tutarsa ✓. GOREV-7 EK1 §4: G7 §7.1 (v3.3) tempo işaretlerini görüntü tabanlı arama, yazı tanıma ve rakam tanımayla okumayı ele alıyor. Kabul: gerçek eserlerde ≥ %90 doğruluk, yanlış okuma ≤ %5. O ölçümle ✓ ya da ENGEL olur. |
 | 187 | Perde bozulmadan %50–100 yavaşlatma (kayıt ve sentez), Android ve web, testli; tempo haritası ölçeklenir. | G2 §3.5; G2 DoD 5 | test | ✓ | K-012; `CommonCoreTest.timeStretchKeepsPitchAndScalesDuration`; `oynatici.spec.ts:100`; emülatör 36c2537. |
 | 188 | Rubato kaynaklı küçük zamanlama farkları perde hatası sayılmaz. | G2 §3.6 | test | ✓ | `CommonCoreTest.lateEntryWithinRubatoToleranceIsNotAPitchError`. |
 | 189 | Dayanıklılık: 20+ sayfa, 10+ dk kayıt, ilerleme, kalan süre, iptal, arka plandan dönüş, veri kaybı yok. | G2 §4.2 | test | ✓ | 94b7b39 (`SaglamlikTest`, `PERFORMANS.md`), 1ab1f81 (Vazgeç, taslak). |
@@ -298,91 +304,49 @@ Toplam 217 kural: 204 ✓, 8 kısmi, 2 ✗, 3 açık. Denetimde düzeltilen: 63.
 | 203 | Forma uyan hizalama: yol grafiği, sıçrama yalnız işaretli yerde, cezalı atlama/yeniden başlama, ceza ölçümle ayarlı. | G3 §1.4 | test | ✓ | 2038b4e (sentetik test, doğru yol birebir); 0a374e5 (ceza 25). |
 | 204 | DoD 1: form işaretleri ≥ %95; okunamayan işaret form düzenleyiciyle (Android + web) düzeltilebilir. | G3 §1.3; G3E DoD 1 | uyum_kontrol: iddia | ✓ | `son.json` 91,1 %; düzenleyici yok. PROGRESS DoD 1. Form 44/45 (%97,8); okunamayan Coda form düzenleyiciyle düzeltilir (FormDuzeltmeTest). Düzenleme Android'de, web gösterir: K-021 gerekçesi. Düzeltildi: 40ea5c9. |
 | 205 | DoD 2: ölçü yolu örtüşmesi ≥ %98 (10 kayıt). | G3E DoD 2 | uyum_kontrol: iddia | ✓ | 7 kayıt ölçüldü (en düşük 98,5); J'entends'in 3 kaydı yok. PROGRESS bunu "✓" gösteriyor. 10 kayıtta doğru yol; en düşük %98,5 (Kızılcık), J'entends %99–100 (son.json yol_ortusme_en_dusuk). Düzeltildi: 5367b68. |
-| 206 | DoD 3: doğru söylenmiş kayıtlar (doğrulanmış notalar) ≥ 95 puan. | G3E DoD 3 | uyum_kontrol: iddia | ✗ | Bisiklet 99,5; Kızılcık Alto 89,8, Soprano 59,9, Bas 66,7. ENGEL (kanıtlı, PROGRESS): Kızılcıklar kayıtlarında öbür partiler duyuluyor (arka plan oranı 0,28–0,48; tek ses 0,16 → 99,5). Üç deneme; gereken arka plansız tek parti kaydı. |
-| 207 | DoD 4: hata yakalama ≥ %99 (≥ 80 cent, yanlış nota, oktav varsayılan). | G3E DoD 4 | uyum_kontrol: iddia | kısmi | 98,4 %. Hata yakalama %98,9 (≥ 80 c), 10 cent ölçüm payıyla %99,5; tanım kararı Ekrem'de (PROGRESS). |
+| 206a | DoD 3, teknik kısım: arka planlı gerçek kayıtlarda doğru söylenmiş notalar haksız cezaya uğramaz (Kızılcıklar, ±25 haksız ceza ≤ %5 her parti). | G3E DoD 3 | uyum_kontrol: iddia | planlandı (G7 A1 / EK1 §1) | Bisiklet 99,5; Kızılcık Alto 89,8, Soprano 59,9, Bas 66,7. ENGEL (kanıtlı, PROGRESS): Kızılcıklar kayıtlarında öbür partiler duyuluyor (arka plan oranı 0,28–0,48; tek ses 0,16 → 99,5). Üç deneme; gereken arka plansız tek parti kaydı. GOREV-7 B4, Ekrem'e bağlı: Kızılcıklar kayıtlarında öbür partiler duyuluyor (ENGEL, üç deneme); arka plansız tek parti kaydı Bisiklet 99,5 puan. Ekrem'in yapacağı: her partiden birinin kulaklıkla, sessiz odada yalnız kendi partisini söylediği kaydı göndermek (PROGRESS 'EKREM'İN YAPMASI GEREKENLER' 6). DoD 3 bu kayıtlarla ölçülür. GOREV-7 EK1 §4: teknik kısım ayrıldı. Arka planlı kayıtta Bas haksız ceza %7,8 bir ENGEL; G7 A1 (plato, vibrato, portamento) ve EK1 §1 faktöriyel deneyi bunu ele alıyor. Ana oturum ölçümüyle ✓ ya da gerekçeli ENGEL yazacak. |
+| 206b | DoD 3, Ekrem kısmı: arka plansız tek parti kayıtlarıyla doğru söylenmiş kayıtlar ≥ 95 puan. | G3E DoD 3 | uyum_kontrol: iddia | Ekrem'e bağlı | Arka plansız tek parti kaydı olan Bisiklet 99,5 puan; Kızılcıklar'da böyle kayıt yok. GOREV-7 EK1 §4: Ekrem'in yapacağı: Kızılcıklar'ın her partisinden (Soprano, Alto, Tenor, Bas) bir koristin kulaklıkla, sessiz odada, yalnız kendi partisini söylediği birer kaydı telefonla alıp göndermek; DoD 3 bu kayıtlarla ölçülür. Koristlerle buluşma gerektirdiği için listenin en uzun işi. Tahmini süre: 2 saat. |
+| 207 | DoD 4: hata yakalama ≥ %99 (≥ 80 cent, yanlış nota, oktav varsayılan). | G3E DoD 4 | uyum_kontrol: iddia | planlandı (G7 A2 / EK1 §1) | 98,4 %. Hata yakalama %98,9 (≥ 80 c), 10 cent ölçüm payıyla %99,5; tanım kararı Ekrem'de (PROGRESS). GOREV-7 B4, kalıcı sınır (ENGEL, gerekçeli): G6 sonunda hata yakalama %98,8 (±10 c payla %99,1), oktav %98,3. Kaçanlar arka planlı kayıtlarda ±100 c; G5 ve G6'da üç yöntem denendi, geri alındı (PROGRESS ENGEL). GOREV-7 A2 (asimetrik güvenlik) yeni yöntemle deniyor; ≥ %99 ölçülürse ✓. GOREV-7 EK1 §4: G7 A2 (asimetrik güvenlik) ve EK1 §1 faktöriyel deneyi bu maddeyi ele alıyor. Ana oturum A2'nin son ölçümüyle ✓ (≥ %99, asıl tanım) ya da gerekçeli ENGEL yazacak. |
 | 208 | DoD 4a: sınır (35–80 cent) sarı/kırmızı gösterimi ≥ %90. | G3E DoD 4a | uyum_kontrol: iddia | ✓ | `son.json` `sinir_gosterim` 92,5 % (n = 523; dosya henüz commit edilmedi). |
-| 209 | DoD 5: tempo (≥ 150 başlangıç/kayıt) medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2, fermata sonrası ≤ 60 ms; tek parti ve tutti ayrı. | G3 §3; G3E DoD 5 | uyum_kontrol: iddia | kısmi | Ölçülmedi. Medyan tek parti 31,6 / tutti 9,6 ms ✓; %95 197,9 / 314,6 ms ve kaçırma %3,5 / %5,4 ✗; 9 kayıtta 150'den az doğru başlangıç; yöntem 'belirsiz'. |
-| 210 | DoD 6: J'entends oktav katlamalı çok partili kayıt tanınır; "notada olmayan ses" açıklanır; akla yatkın olmayan tempo sıçraması 0. | G3 §2; G3E §2.2–2.4 | uyum_kontrol: iddia | kısmi | Ölçülmedi. Notada olmayan ses açıklandı (OMR hatası, düzeltildi: %20 → %10 altı); oktav ikizi kayıtta yok (kanıt: −12 uyumu 0,02); tempo sıçraması 14 (ENGEL: giriş/kuyruk parçaları). |
-| 211 | DoD 7: hoparlör (gerçek kayıt, puan verilen koşullar) haksız ceza ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90. | G3E DoD 7 | uyum_kontrol: iddia | ✗ | Son: haksız 100 %, kaçırma 29,5 %, kapsama 39 %, fark 39,1. ENGEL (K-022): gerçek sesle yanlışı doğru %0, kapsama ≥ %83; haksız ceza sessiz odada %2,7, orta/yüksek seste %11–39. Sentetik deney bütün hedefleri tutuyor. ENGEL (K-022, K-023): gerçek sesle yanlışı doğru %0; puan gösterilen koşullarda haksız ceza %2,7 (hedef ≤ %1), puan farkı 1,4, kapsama %92,2. Kalan: iki cihazlı gerçek test |
-| 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | kısmi | Uygulanmadı. Ürün davranışı tamam (gri, puan dışı, oran, öneri). Ölçüm: örneklem içi %0,82, çapraz doğrulama %1,08, gerçek yanlış ölçüler 11/27; DoD 8 'belirsiz'. Ürün davranışı ✓; ölçüm %0,52 (örneklem içi), çapraz doğrulama %1,07 → 'belirsiz'. |
+| 209 | DoD 5: tempo (≥ 150 başlangıç/kayıt) medyan ≤ 60 ms, %95 ≤ 150 ms, kaçırma ≤ %2, fermata sonrası ≤ 60 ms; tek parti ve tutti ayrı. | G3 §3; G3E DoD 5 | uyum_kontrol: iddia | planlandı (G7 A4) | Ölçülmedi. Medyan tek parti 31,6 / tutti 9,6 ms ✓; %95 197,9 / 314,6 ms ve kaçırma %3,5 / %5,4 ✗; 9 kayıtta 150'den az doğru başlangıç; yöntem 'belirsiz'. GOREV-7 B4, kalıcı sınır (ENGEL, gerekçeli): G6 sonunda tek parti ortanca 24,2 ms ve kaçırma %1,27 tutuyor, %95 150,3 ms sınırda; tutti %95 226,9 ms, kaçırma %3,48. İki kayıtta 150 doğru başlangıç fiziksel olarak yok (#76). GOREV-7 A4 (nota bilgili kaynak ayırma) ve A5 yeniden ölçecek; hedef tutarsa ✓. GOREV-7 EK1 §4: G7 A4 (nota bilgili kaynak ayırma) tutti %95 ve kaçırmayı, A5 doğru veriyi ele alıyor. Ölçümle ✓ ya da gerekçeli ENGEL olur. |
+| 210 | DoD 6: J'entends oktav katlamalı çok partili kayıt tanınır; "notada olmayan ses" açıklanır; akla yatkın olmayan tempo sıçraması 0. | G3 §2; G3E §2.2–2.4 | uyum_kontrol: iddia | planlandı (G7 A3) | Ölçülmedi. Notada olmayan ses açıklandı (OMR hatası, düzeltildi: %20 → %10 altı); oktav ikizi kayıtta yok (kanıt: −12 uyumu 0,02); tempo sıçraması 14 (ENGEL: giriş/kuyruk parçaları). GOREV-7 B4, kalıcı sınır (ENGEL, gerekçeli): G6 sonunda hakeme göre 20 sıçramanın 5'i hizalama hatası (12'si müzikal değişim, 3'ü notada olmayan bölüm, ayrı raporlu). GOREV-7 A3 (çapalar arası yerel yeniden hizalama) deniyor; 0 olursa ✓. GOREV-7 EK1 §4: G7 A3 (güçlü çapalar arası yerel yeniden hizalama) hizalama hatası kaynaklı sıçramaları ele alıyor. Hakeme göre 0 olursa ✓, değilse gerekçeli ENGEL. |
+| 211 | DoD 7: hoparlör (gerçek kayıt, puan verilen koşullar) haksız ceza ≤ %1, kaçırma ≤ %1, fark ≤ 2/5, kapsama ≥ %90. | G3E DoD 7 | uyum_kontrol: iddia | Ekrem'e bağlı | Son: haksız 100 %, kaçırma 29,5 %, kapsama 39 %, fark 39,1. ENGEL (K-022): gerçek sesle yanlışı doğru %0, kapsama ≥ %83; haksız ceza sessiz odada %2,7, orta/yüksek seste %11–39. Sentetik deney bütün hedefleri tutuyor. ENGEL (K-022, K-023): gerçek sesle yanlışı doğru %0; puan gösterilen koşullarda haksız ceza %2,7 (hedef ≤ %1), puan farkı 1,4, kapsama %92,2. Kalan: iki cihazlı gerçek test GOREV-7 B4, Ekrem'e bağlı: gerçek sesle tek cihazda yanlışı doğru sayma %0, kapsama %92,2; haksız ceza %2,7 (hedef ≤ %1). Kalan ölçüm iki cihaz ister. Ekrem'in yapacağı: CIHAZ-TESTI-20DK'daki iki cihazlı hoparlör adımını (bir telefon çalar, öbürü dinler) yapıp sonucu göndermek. Hedef tutmazsa hoparlör modu deneysel kalır (K-024). GOREV-7 EK1 §4: Ekrem'in yapacağı: CIHAZ-TESTI-20DK'daki iki cihazlı hoparlör adımını yapmak: bir telefon partiyi hoparlörden çalar, öbürü dinleyip puanlar; çıkan CSV'yi göndermek. Tahmini süre: 20 dk. |
+| 212 | DoD 8: yanlış hizalı ölçülerin ≤ %1'i "güvenilir"; güvensizler gri, puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı. | G3 §1.5; G3E §2.1 | uyum_kontrol: iddia | planlandı (G7 EK1 §2.4) | Uygulanmadı. Ürün davranışı tamam (gri, puan dışı, oran, öneri). Ölçüm: örneklem içi %0,82, çapraz doğrulama %1,08, gerçek yanlış ölçüler 11/27; DoD 8 'belirsiz'. Ürün davranışı ✓; ölçüm %0,52 (örneklem içi), çapraz doğrulama %1,07 → 'belirsiz'. GOREV-7 B4, kalıcı sınır (gerekçeli): ürün davranışı tamam (güvensiz ölçüler gri ve puan dışı, sonuç kartında oran, yarıdan fazlası güvensizse uyarı). Ölçüm örneklem içinde %0,52, çapraz doğrulamada %1,07; elde yalnız 27 gerçek yanlış hizalı ölçü olduğu için güven aralığı hedefin iki yanına taşıyor ('belirsiz'). Kesin ölçüm yeni etiketli kayıt ister; yeni kayıt gelince yeniden ölçülür. GOREV-7 EK1 §4: EK1 §2 test külliyatı hizalama güvenini (ölçü yolu, güven) ayrı tutulan test kümesinde ölçecek (§2.4). Sentetik külliyat, yanlış hizalı ölçü örneğini 27'den yüzlerce örneğe çıkarır; güven aralığı hedefin bir yanına düşünce ✓ ya da ENGEL olur. |
 | 213 | Karar #3: akort kayması affı yalnız ±35 cent içindeki ölçümlerden; önce/sonra ölçülür. | G3 §4.1; G3E §4.1 | test | ✓ | `PUANLAMA.md:9`; 2c134b8. Kulaklık ve hoparlör modunda ayrı önce/sonra raporu yok. ±35 uygulandı (Scoring.akortKabulCent, PuanlamaSozlesmesiTest); önce/sonra tablosu GERCEK-TEST-SONUCLARI ve docs/olcumler/karar3-akort.json. Doğru kayıtta en büyük düşüş 1,3 puan (Kızılcıklar Bas, ölçer sorunu nedeniyle; açıklandı). Hoparlör modunda önce/sonra EK §4.2 ile. Düzeltildi: 2581750. |
 | 214 | Oktav farkı varsayılan "hata"; ayarlardan "Oktav farkını affet" açılabilir (Android + web). | G3E §1.4 | test | ✓ | `PieceScreen.kt:254`; `web/src/ui.ts:252,593`; K-018. |
 | 215 | Eğim kısıtı (yerel tempo 0,5–2,0) ve düzgünlük cezası; tempo işaretli yerlerde gevşer. | G3E §2.2 | ölçüm | ✓ | PROGRESS "Sıradaki adımlar" 3. ScoreAligner.duzgunSinirlar: eğim 0,5–2,0 ve log tempo düzgünlük cezası, sıçrama çevresinde; Bisiklet gerilemedi. Düzeltildi: 5367b68. |
 | 216 | Kızılcıklar kalan cezaları için vibrato, portamento, ünsüz önlemleri ayrı ayrı ölçülür; hata yakalamayı düşüren uygulanmaz. | G3E §3.3 | ölçüm | ✓ | PROGRESS "Sıradaki adımlar" 2. Üç önlem ayrı ayrı ölçüldü (GERCEK-TEST-SONUCLARI §EK 3.3); hiçbiri uygulanmadı, gerekçe ölçümle. Düzeltildi: 695c336. |
-| 217 | Galaxy Tab S10+ yerleşimi ve bölünmüş ekran denenir. | G3E §6 | gerçek cihaz | açık | CIHAZ-TESTI-20DK bekliyor. |
+| 217 | Galaxy Tab S10+ yerleşimi ve bölünmüş ekran denenir. | G3E §6 | gerçek cihaz | Ekrem'e bağlı | CIHAZ-TESTI-20DK bekliyor. GOREV-7 B4, Ekrem'e bağlı: Gerçek cihaz ister. v3.2'deki cihaz kontrolü sihirbazı (GOREV-7 §6.3, Ayarlar → Cihaz kontrolü) bunu tek akışta ölçecek ve sonucu tek dosya olarak paylaşacak. Tablet yerleşimi v3.2'de emülatör tablet profiliyle de sınanacak (GOREV-7 §6.4). Ekrem'in yapacağı: Tab S10+'ta sihirbazı ve CIHAZ-TESTI-20DK tablet adımını (yatay, bölünmüş ekran) çalıştırıp dosyayı göndermek. GOREV-7 EK1 §4: Ekrem'in yapacağı: v3.2 sihirbazını Tab S10+'ta çalıştırmak, ardından CIHAZ-TESTI-20DK tablet adımını (yatay yön, bölünmüş ekran) yapıp dosyayı göndermek. Tahmini süre: 15 dk. |
 
 ---
 
-## Düzeltme planı: ✗ ve kısmi satırlar
+## Düzeltme planı (tarihçe)
 
-| # | Durum | Düzeltme planı (tek satır) |
+01.12.2026 denetiminde ✗, kısmi ya da açık olan satırların tek satırlık düzeltme planları
+`git show fe71d07:docs/UYUM.md` içinde duruyor. O plandaki maddelerin hepsi yukarıdaki tablolarda ✓'ye döndü ya da
+GOREV-7 B4'te gerekçeyle "Ekrem'e bağlı" veya "kalıcı sınır" sınıfına alındı.
+
+### Planlandı ve Ekrem'e bağlı maddeler (GOREV-7 EK1 §4)
+
+GOREV-7 B4'te 6 madde "kalıcı sınır" sayılmıştı. Hepsi Görev 7'nin ya da Ek 1'in bir maddesinde ele alındığı için
+EK1 §4'te "planlandı" oldu: etkin bir görevin üzerinde çalıştığı madde kalıcı sınır sayılmaz. `uyum_kontrol: surec`
+bunu denetler (`scripts/uyum/etkin-gorev.txt`'teki belgeler satırı numarasıyla anıyorsa, satırın kanıtı etkin göreve
+atıf yapıyorsa ya da kural metninin iki ayırt edici sözcüğü aynı maddede geçiyorsa hata). #206 ikiye bölündü: teknik
+kısım (206a) planlandı, kayıt kısmı (206b) Ekrem'e bağlı.
+
+| # | Önce | Sonra |
 |---|---|---|
-| 4 | kısmi | `fotograf.jpg` silmesini commit et; kökeni belirsiz olduğunu PROGRESS'te bildir; testler telifsiz bir fotoğrafla (ör. Isınma Korali'nin çekimi) sürsün. |
-| 5 | kısmi | `PROGRESS.md` "Açık sorunlar"a `fotograf.jpg` notunu ekle (geçmiş değiştirilmeden). |
-| 10 | kısmi | `.gitignore`'a `.claude/worktrees/` ekle. |
-| 30 | kısmi | `THIRD_PARTY_NOTICES.md`'ye AndroidX/Compose, Material Icons, kotlinx-coroutines, exifinterface, Kotlin stdlib (Android), Verovio (CI), Tesseract (test), JUnit (test) satırlarını ekle. |
-| 31 | kısmi | Android Hakkında penceresine Atkinson (OFL-1.1) ve AndroidX bildirimini ekle; OFL metnini `app/src/main/assets/`'e koy (`LibraryScreen.kt` CreditsDialog). |
-| 41 | kısmi | Bundan sonra bir commit = bir konu; `uyum_kontrol: surec` büyük commit için uyarı versin. |
-| 42 | ✗ | Push'tan önce yerelde `:core:jsTest` çalıştır; CI kırmızıyken yeni commit atma (`uyum_kontrol: surec` son CI durumunu PROGRESS'e yazsın). |
-| 50 | kısmi | Ölçüt değiştiren commit'lerde "ölçüt: önce → sonra" satırını zorunlu yap (`uyum_kontrol: surec`, son.json farkına bakarak). |
-| 59 | kısmi | `docs/SKILLS.md`'ye G3 kullanım kayıtlarını ve paralel ajan kullanımını yaz. |
-| 61 | kısmi | `docs/SKILLS.md`'ye omr-notes, skill-creator, kmp-libraries-expert, audit-security, audit-performance, uiux-enhancement ve altı arama kaynağı için bağlantı + gerekçe ekle. |
-| 62 | kısmi | Bkz. #59. |
-| 63 | kısmi | 2c134b8 ve 6dd1336'daki sayıların hangi koşulda ölçüldüğünü (OCR açık/kapalı, doğrulama öncesi/sonrası) `GERCEK-TEST-SONUCLARI.md`'de açıkla; bundan sonra commit mesajındaki sayıyı son.json'dan kopyala. |
-| 64 | ✗ | `scripts/uyum/iddia-dosyalari.txt` listesindeki belgelerde sayıları son.json anahtarına bağla (`uyum_kontrol: iddia`). |
-| 65 | kısmi | `docs/olcumler/son.json`, `baslangic.json`, `en-iyi.json`'u commit et; tempo ölçütünü son.json'a ekle. |
-| 66 | kısmi | `scripts/tam_olcum.sh`'e sentetik testleri (`:core:jvmTest` tamamı) ve isteğe bağlı OMR'yi varsayılan ekle. |
-| 68 | kısmi | son.json'u commit et; PROGRESS'teki "elle tutulur" notunu kaldır; dod-elle maddelerini ölçüte bağla. |
-| 69 | kısmi | DoD 2 için 10 kaydın hepsini ölç; tabloda güven aralığı sütunu göster; eksik kayıtta durum "belirsiz" olsun (`scripts/durum_tablosu.py`). |
-| 71 | kısmi | Tempo ölçümü güvenilir olunca "G3-EK başlangıç"ı tamamla ve commit et. |
-| 75 | kısmi | Kızılcıklar'ın toplam ölçü sayısını `GERCEK-TEST-SONUCLARI.md`'ye yaz; 26 ölçüden uzunsa doğru notayı 32'ye genişlet. |
-| 80 | kısmi | Kalan 6 kayıt için `testdata-ozel/hakem/*.json` üret. |
-| 81 | kısmi | Puan tablosuna "çıkarılan KAYIT_SAPMASI nota sayısı" sütunu ekle. |
-| 88 | kısmi | `GERCEK-TEST-SONUCLARI.md`'de Bisiklet düşüşünün doğru nota kapsamı değişikliğinden mi geldiğini aynı kapsamla yeniden ölçerek göster. |
-| 93 | kısmi | S25+ sayfa başı OMR süresi ve akıcılığı CIHAZ-TESTI-20DK'ya ölçüm adımı olarak ekle. |
-| 94 | kısmi | İşlemci yükü satırını CIHAZ-TESTI-20DK'ya ekle (cihaz CSV'si zaten yazıyor). |
-| 96 | kısmi | PROGRESS DoD tablosunda ölçüt anahtarları yerine sade adlar kullan (`scripts/durum_tablosu.py`). |
-| 97 | kısmi | `KORISTLER-ICIN.md`'deki paragraf başı emojileri kaldır ya da gerekçesini TASARIM'a yaz; G3 metinlerini humanizer listesinden geçir. |
-| 99 | ✗ | Android metinlerini `res/values/strings.xml`'e, web metinlerini tek bir `web/src/metin.ts` modülüne taşı. |
-| 101 | ✗ | `app/.../data/Library.kt:269-272` eklerini virgüllü sade metne çevir ("uyum %83, oktav düzeltildi"); `EditScreen.kt:94` ayıklamasını buna uydur. |
-| 106 | kısmi | `ResultScreen.kt:111`'deki "yalnızca"yı "yalnız" yap. |
-| 114 | kısmi | `web/tests/erisilebilirlik.mjs`'i CI'a ekle; Android lint `ContentDescription` kuralını hata yap. |
-| 115 | kısmi | `scripts/kontrast.py`'yi CI adımı yap. |
-| 116 | kısmi | Android lint/Compose testinde 48 dp dokunma hedefi denetimi ekle. |
-| 117 | kısmi | Yazı ölçeği %200 ile Android ve web ekran görüntüsü alıp `TASARIM.md` §5'e ekle. |
-| 119 | kısmi | Lint adımını commit et; axe ve kontrast betiğini de `android.yml`'e ekle (`uyum_kontrol: erisilebilirlik`). |
-| 120 | kısmi | `scripts/uyum_kontrol.py` (ve CI'ın çağırdığı `.sh` sarmalayıcısını) commit et; `uyum` işini CI'da yeşile getir. |
-| 125 | kısmi | `cihaz-testi.yml`'i `main`'e giden PR'larda da çalıştır. |
-| 127 | kısmi | Bkz. #42. |
-| 133 | kısmi | Duman testine `ornek.nuk` 200 denetimi ekle; ilk `main` yayınından sonra sonucu PROGRESS'e yaz. |
-| 135 | kısmi | `core/src/commonTest`'e 34/36/79/81 cent ve oktav varsayılanı için sözleşme testi ekle. |
-| 136 | kısmi | Mac Safari + iOS Simülatörü adımlarını CIHAZ-TESTI-20DK'ya ekle. |
-| 140 | kısmi | `docs/PAKET-BICIMI.md`'ye `nota.json` `form` alanını (isteğe bağlı, geriye uyumlu) ve sürüm geçmişi satırını ekle. |
-| 142–145 | kısmi | G3 kapanışında kılavuzları, README'yi ve OMR-ARASTIRMA "form okuma" bölümünü yaz (G3 §8.1). |
-| 155 | kısmi | Uyum düzeltmeleri bitince Ekrem'e sade özet. |
-| 157 | kısmi | Form okuma yöntemi, hakem ve güven eşiği kararlarını K-019+ olarak yaz. |
-| 158 | kısmi | Betik adını tekleştir (`.sh` sarmalayıcı ya da her yerde `.py`); `OMR-ARASTIRMA.md:25`'teki `fotograf.jpg` atfını güncelle. |
-| 161 | kısmi | PROGRESS'teki eskimiş "Betik hazır olana dek elle tutulur" notunu kaldır. |
-| 162 | ✗ | Ekrem için PROGRESS "EKREM'İN YAPMASI GEREKENLER"e adım yaz: Settings → Branches → `main` için "Allow force pushes" kapalı kural. |
-| 178 | kısmi | İlk `main` yayınında duman testi sonucunu ve sayfa adresini PROGRESS'e yaz. |
-| 184 | ✗ | Bisiklet ve Brahms parti eşleme hatalarını sınıflandır; düzeltilemiyorsa ENGEL olarak gerekçesiyle PROGRESS'e yaz. |
-| 186 | kısmi | Tempo işareti okumayı (form OCR'ına tempo terimleri, G3E §2.2) ekle ve OMR-ARASTIRMA'ya yaz. |
-| 196 | kısmi | Hizalama güveni (DoD 8) puan verme kararına bağlanınca gerçek kayıt deneyini yinele. |
-| 202 | kısmi | Form okumayı OCR açıkken son.json'a yeniden ölç (DoD 1). |
-| 213 | kısmi | Karar #3 için kulaklık ve hoparlör modunda önce/sonra tablosunu `GERCEK-TEST-SONUCLARI.md`'ye ekle. |
+| 76 | kalıcı sınır | planlandı (G7 A5) |
+| 186 | kalıcı sınır | planlandı (G7 §7.1) |
+| 206 | Ekrem'e bağlı | 206a planlandı (G7 A1 / EK1 §1); 206b Ekrem'e bağlı |
+| 207 | kalıcı sınır | planlandı (G7 A2 / EK1 §1) |
+| 209 | kalıcı sınır | planlandı (G7 A4) |
+| 210 | kalıcı sınır | planlandı (G7 A3) |
+| 212 | kalıcı sınır | planlandı (G7 EK1 §2.4) |
 
-## Yalnız belge değişikliğiyle güvenle düzeltilebilecek ihlaller
-
-Bu denetimde dosyalara dokunulmadı; aşağıdakiler kod değiştirmeden yapılabilir:
-
-1. `docs/PAKET-BICIMI.md`: `nota.json` içindeki isteğe bağlı `form` alanı ve sürüm geçmişi satırı (#140).
-2. `THIRD_PARTY_NOTICES.md`: eksik bileşen satırları (#30). Web `lisanslar.txt` bu dosyadan üretildiği için web'e de yansır.
-3. `PROGRESS.md`: "Betik hazır olana dek elle tutulur" notunu kaldırma (#161), betik adını gerçek dosyayla aynı yapma (#158), `fotograf.jpg` bildirimi (#5), `main` dal koruması adımı "EKREM'İN YAPMASI GEREKENLER"e (#162), G2 DoD 3 (parti eşleme) için ENGEL kaydı (#184).
-4. `docs/OMR-ARASTIRMA.md:25`: `fotograf.jpg` atfı, dosya silinince güncellenmeli (#158).
-5. `docs/SKILLS.md`: eksik skill ve arama kaynakları için bağlantı + gerekçe (#61), dispatching-parallel-agents kaydı (#59).
-6. `docs/GERCEK-TEST-SONUCLARI.md`: Kızılcıklar toplam ölçü sayısı (#75), Bisiklet kapsam değişikliği notu (#88), 2c134b8 / 6dd1336 sayılarının ölçüm koşulu (#63).
-7. `docs/KORISTLER-ICIN.md`: paragraf başı emojiler (#97), istenirse.
-8. `.gitignore` (belge değil ama kod da değil): `.claude/worktrees/` (#10).
+Ekrem'e bağlı 7 satırın (93, 94, 173, 179, 206b, 211, 217) her birinde Ekrem'in yapacağı iş ve tahmini süresi kanıt
+sütununda yazılı. Hepsi en kısadan en uzuna `docs/EKREM-YAPILACAKLAR.md`'de; `uyum_tablo.py kontrol` listenin eksiksiz,
+sürelerin satırlarla aynı ve sıranın doğru olduğunu denetler.
 
 ## 12. Görev 5 (v2.6) durumu, 02.12.2026
 

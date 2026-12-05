@@ -14,6 +14,12 @@ def blok(s, bas, son):
 
 
 class DurumTablosuTest(unittest.TestCase):
+    def test_tek_dod_cifti(self):
+        # Görev 7 §0.3: tablo PROGRESS.md'de yalnız bir kez basılır
+        self.assertEqual(PROGRESS.count("<!-- DOD-BAS -->"), 1)
+        self.assertEqual(PROGRESS.count("<!-- DOD-SON -->"), 1)
+        self.assertEqual(PROGRESS.count("_Üretildi: `scripts/durum_tablosu.py`"), 1)
+
     def test_tablo_etkin_gorevin_maddelerini_sirayla_icerir(self):
         tablo = dt.tablo_aktif(dt.yukle("son.json", {"olcutler": {}}))
         satirlar = [l for l in tablo.splitlines() if l.startswith("| ") and not l.startswith("| #")]

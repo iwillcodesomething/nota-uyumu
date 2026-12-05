@@ -89,14 +89,13 @@ export const M = {
     anaEkranSonra: 'Bir kez açtıktan sonra internet olmadan da çalışır.',
     anaEkranaEkle: 'Ana ekrana ekle',
     anaEkranaEkleNot: 'Ana ekrandan açınca internet olmadan da çalışır.',
-    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır. Bu sayfa GitHub\'da barınıyor: sayfayı açtığında GitHub bağlantı bilgilerini (IP adresi gibi) kendi kayıtlarında tutar. Söylediğin ve kayıtların GitHub\'a gitmez.',
+    gizlilik: 'Kaydın telefonundan çıkmaz. Söylediğin yalnız bu cihazda değerlendirilir, eserler de yalnız burada saklanır. Bu sayfa GitHub\'da barınıyor: sayfayı açtığında GitHub bağlantı bilgilerini (IP adresi gibi) kendi kayıtlarında tutar. Söylediğin ve kayıtların GitHub\'a gitmez. Sekme arka plana geçince ya da ekran kilitlenince kayıt durur; mikrofon arka planda açık kalmaz.',
     acikKaynak: 'Açık kaynak, GNU AGPL-3.0.',
     kaynakKodu: 'Kaynak kodu',
     lisanslar: 'lisanslar',
     surum: (s: string) => `Sürüm ${s}.`,
     yenilikler: 'Yenilikler',
     sorunBildir: 'sorun bildir',
-    lisansBasligi: 'Açık kaynak lisanslar',
     /** Görev 6 D1: kitaplıkta tek satır gizlilik notu ve bağlantısı */
     gizlilikKisa: 'Kaydın telefonundan çıkmaz.',
     gizlilikBag: 'Gizlilik',
@@ -112,7 +111,6 @@ export const M = {
     rehberDosyaAlt: 'Koro Paketi, 18 KB',
     rehberSef: 'Şef',
     rehberMesaj: 'Bu haftanın eseri.',
-    lisansOkunamadi: 'Lisans metni okunamadı. İnternete bağlanınca yeniden dene.',
   },
   /** Görev 6 D2: partiyi hatırlama */
   partiSecimi: {
@@ -127,6 +125,11 @@ export const M = {
     yok: (ad: string) => `Bu eserde ${ad} partisi yok. Çalışacağın partiyi seç; bu eser bir dahaki sefere onunla açılır.`,
     kaydedildi: (ad: string) => `Partin ${ad} olarak kaydedildi.`,
   },
+  /** EK3 X3: alt partiler (Android: res/values/strings_altparti.xml). Korist bir kez seçime yönlendirilir. */
+  altParti: {
+    secimBaslik: (ad: string) => `${ad} ikiye bölünmüş`,
+    secimMetni: (ad: string) => `Bu eserde ${ad} 1 ve ${ad} 2 ayrı notalar söylüyor. Sen hangisindesin? Seçimin sonraki eserlerde de geçerli; Ayarlar'dan değiştirebilirsin.`,
+  },
   ayarlar: {
     baslik: 'Ayarlar',
     geri: 'Eserlere dön',
@@ -134,6 +137,24 @@ export const M = {
     yardim: 'Yardım',
     gizlilik: 'Gizlilik',
     hakkinda: 'Hakkında',
+    // EK3 X0
+    gelistirici: 'Geliştirici yardımı',
+    gelistiriciAciklama: 'Sonuç ekranına "Bu sonuç yanlış" düğmesini ekler. Uygulama yanlış puan verdiğinde geliştiriciye kendin gönderebileceğin bir dosya hazırlar. Açıkken söylediğin ses, dosyaya eklemeyi seçersen diye yalnız bu sekmede tutulur; sekmeyi kapatınca silinir.',
+  },
+  /** EK3 X0: "Bu sonuç yanlış" hata dosyası (src/hata-paketi.ts) */
+  hata: {
+    dugme: 'Bu sonuç yanlış',
+    baslik: 'Bu sonuç yanlış mı?',
+    aciklama: 'Bu söyleyişin ölçümleri bir dosyada toplanır. Dosyayı geliştiriciye WhatsApp ya da Drive ile sen gönderirsin.',
+    not: 'Kısa not (isteğe bağlı)',
+    notOrnek: 'Örneğin: burada doğru söyledim, arkada TV vardı',
+    kayitEkle: 'Ham kaydı ekle',
+    kvkk: 'Ses kaydın yalnız bu cihazda dosyaya eklenir; uygulama onu hiçbir yere göndermez. Dosyayı kime göndereceğine sen karar verirsin. İşaretlemezsen dosyada ses olmaz, yalnız ölçümler olur.',
+    hazirla: 'Dosyayı hazırla',
+    vazgec: 'Vazgeç',
+    paylasimMetni: (eser: string) => `Nota Uyumu hata dosyası: ${eser}`,
+    indirildi: 'Hata dosyası indirildi. Geliştiriciye WhatsApp ya da Drive ile gönderebilirsin.',
+    hazirlanamadi: 'Hata dosyası hazırlanamadı.',
   },
   // KVKK bilgilendirmesi (docs/GOREV-4.md §0.1); başlık, gövde ve düğme metni Ekrem'in onayladığı biçimde
   onay: {
@@ -145,6 +166,23 @@ export const M = {
     gizlilikEk: 'Onayın yalnız bu tarayıcıda saklanır. Geri almak istersen Ayarlar\'daki "Gizlilik onayını geri al" bağlantısına dokun. Sonra paket açmak ya da çalışmak istediğinde yeniden sorulur.',
     geriAl: 'Gizlilik onayını geri al',
     geriAlindi: 'Onayın geri alındı. Paket açmak ya da çalışmak istediğinde yeniden sorulur.',
+  },
+  /** GOREV-7 B1: Lisanslar penceresi (src/lisanslar.ts); bileşen adları ve açıklamaları app/src/main/assets/lisans/bilesenler.json'dan */
+  lisanslar: {
+    baslik: 'Lisanslar',
+    giris: 'Nota Uyumu açık kaynak, GNU AGPL-3.0 ile lisanslı. Bu sürümün kaynak kodu:',
+    kaynakBag: (etiket: string) => `Kaynak kodu, ${etiket}`,
+    agplMetni: 'GNU AGPL-3.0 metni',
+    grupWeb: 'Bu oynatıcıda',
+    grupUygulama: 'Android uygulamasında',
+    grupGelistirme: 'Yalnız geliştirme ve testte',
+    gelistirmeNot: 'Bunlar oynatıcıya ve uygulamaya girmez, yalnız derlemede ve testte kullanılır.',
+    ozet: (ad: string, lisans: string) => `${ad}, ${lisans}`,
+    paketSayisi: (n: number) => `${n} paket`,
+    projeSayfasi: (ad: string) => `${ad} proje sayfası`,
+    lisansMetni: 'Lisans metni',
+    notice: 'Telif bildirimi',
+    yuklenemedi: 'Lisans metni yüklenemedi. Sayfayı yenileyip yeniden dene.',
   },
   rapor: {
     baslik: 'Sorun raporu',
@@ -173,6 +211,10 @@ export const M = {
     simdiDegil: 'Şimdi değil',
   },
   /** GOREV-6 D5: çalışma sırasında dışarıdan gelen kesintiler. */
+  // EK2 E4: platform sınırı (docs/PLATFORM-SINIRLARI.md): iOS'ta tarayıcı arka planda mikrofonu kapatır
+  arkaPlan: {
+    iosEkranAcik: "iPhone'da kayıt sırasında ekranı açık tut. Ekran kilitlenirse ya da başka uygulamaya geçersen kayıt durur.",
+  },
   kesinti: {
     kulaklik: "Kulaklık çıkınca çalma durdu. Kulaklığı takıp yeniden başlat ya da Eşliksiz söyle'yi seç.",
     arama: 'Arama ya da başka bir uygulama sesi aldığı için çalışma durdu. Yeniden başlatabilirsin.',
@@ -188,6 +230,44 @@ export const M = {
     eksikInmis: 'Paket açılamadı. Dosya eksik inmiş olabilir; WhatsApp\'tan yeniden indir.',
     manifestYok: 'Bu dosya bir Koro Paketi değil (paket.json yok).',
     notaEksik: (baslik: string) => `Pakette "${baslik}" notası eksik. Şeften paketi yeniden göndermesini iste.`,
+  },
+  // EK2 E1: güvenli içe aktarma ret iletileri (kod → metin; Android karşılığı res/values/strings_ice.xml). Web yalnız
+  // koro paketi açar. Teknik ayrıntı iletide değil, "Ayrıntılar" altında.
+  ice: {
+    turler: {
+      PDF: 'bir PDF dosyası', PNG: 'bir fotoğraf', JPEG: 'bir fotoğraf', HEIC: 'bir fotoğraf', GIF: 'bir görsel', WEBP: 'bir görsel',
+      WAV: 'bir ses kaydı', MP3: 'bir ses kaydı', M4A: 'bir ses kaydı', OGG: 'bir ses kaydı', FLAC: 'bir ses kaydı',
+      MP4_VIDEO: 'bir video', APK: 'bir uygulama kurulum dosyası (APK)', BELGE: 'bir belge (Word, Excel ya da benzeri)',
+      ZIP: 'başka bir uygulamanın ZIP arşivi', MXL: 'bir MusicXML nota dosyası', MUSICXML: 'bir MusicXML nota dosyası',
+      XML: 'bir web sayfası ya da XML dosyası', JSON: 'bir metin dosyası', METIN: 'bir metin dosyası',
+    } as Record<string, string>,
+    turBilinmiyor: 'tanınmayan bir dosya',
+    oneriEserHazirla: 'Notayı eklemek için Android uygulamasındaki Eser hazırla\'yı kullan.',
+    oneriPaket: 'Gruptaki, adı .notauyumu ile biten dosyayı seç.',
+    yanlisTur: (tur: string) => {
+      const ad = M.ice.turler[tur] ?? M.ice.turBilinmiyor
+      const sayfa = tur === 'PDF' || tur === 'PNG' || tur === 'JPEG' || tur === 'HEIC' || tur === 'GIF' || tur === 'WEBP'
+      return `Bu bir Koro Paketi değil, ${ad}. ${sayfa ? M.ice.oneriEserHazirla : M.ice.oneriPaket}`
+    },
+    kodlar: {
+      BOS_DOSYA: 'Bu dosya boş (0 bayt), büyük ihtimalle tam inmemiş. Yeniden indirip tekrar dene.',
+      COK_BUYUK: 'Bu dosya çok büyük; burada en çok 500 MB açılır. Doğru dosyayı seçtiğine bak.',
+      ZIP_BOZUK: 'Paket bozuk, açılamıyor. Paketi gönderen kişiden yeniden göndermesini iste.',
+      ZIP_KESIK: 'Paket açılamadı. Dosya eksik inmiş olabilir; WhatsApp\'tan yeniden indir, sonra yeniden aç.',
+      ZIP_YOL_ASIMI: 'Bu paket güvenli olmadığı için açılmadı: içindeki dosyalar klasör dışına yazılmak istiyor. Paketi gönderen kişiye haber ver.',
+      ZIP_BOMBASI: 'Bu paket açılınca yüzlerce kat büyüyor; güvenli olmadığı için açılmadı. Paketi gönderen kişiye haber ver.',
+      ZIP_COK_DOSYA: 'Bu arşivde binlerce dosya var, Koro Paketine benzemiyor. Gruptaki, adı .notauyumu ile biten dosyayı seç.',
+      PAKET_DEGIL: 'Bu bir Koro Paketi değil, başka bir uygulamanın ZIP arşivi. Gruptaki, adı .notauyumu ile biten dosyayı seç.',
+      MANIFEST_BOZUK: 'Paketin bilgi dosyası bozuk, paket açılamıyor. Paketi gönderen kişiden yeniden göndermesini iste.',
+      SURUM_YENI: 'Bu paket Nota Uyumu\'nun daha yeni bir sürümüyle hazırlanmış. Sayfayı yenile, sonra paketi yeniden aç.',
+      PAKETTE_ESER_YOK: 'Bu pakette söylenebilecek eser yok. Paketi gönderen kişiden doğru paketi istemeyi dene.',
+      NOTA_BOZUK: 'Paketteki nota okunamadı, paket açılmadı. Paketi gönderen kişiden yeniden göndermesini iste.',
+      SES_BOZUK: 'Paketteki ses kaydı çözülemedi. Paketi gönderen kişiden yeniden göndermesini iste.',
+      DEPOLAMA_DOLU: 'Telefonda yer kalmadı. Kullanmadığın eserleri sil, sonra paketi yeniden aç.',
+      OKUNAMADI: 'Dosya okunamadı. Dosyayı yeniden indirip tekrar dene.',
+      BEKLENMEYEN: 'Dosya açılırken beklenmeyen bir sorun çıktı; sayfa çalışmaya devam ediyor. Kitaplığın altındaki sorun bildir bağlantısıyla ayrıntıları gönderebilirsin.',
+    } as Record<string, string>,
+    ayrintilar: 'Ayrıntılar',
   },
   eser: {
     bulunamadi: 'Eser bu cihazda yok. Paketi yeniden aç.',
@@ -237,8 +317,10 @@ export const M = {
     gecikmeOlculdu: (ms: number) => `Gecikme ${ms} ms ölçüldü ve ayarlandı.`,
     gecikmeIzin: 'Ölçüm için mikrofon izni gerekli. Adres çubuğundaki kilit simgesinden mikrofona izin ver.',
     sil: 'Eseri bu cihazdan sil',
-    silOnay: (baslik: string) => `${baslik} bu cihazdan silinsin mi? En iyi sonuçların da silinir.`,
+    silOnay: (baslik: string) => `${baslik} bu cihazdan silinsin mi? En iyi sonuçların silinmez; eseri yeniden eklersen yerinde olur. Sildikten sonra 10 saniye içinde geri alabilirsin.`,
     silindi: 'Eser silindi.',
+    geriAl: 'Geri al',
+    geriAlindi: 'Eser geri alındı.',
     dinle: 'Dinle',
     soyle: 'Söyle',
   },
@@ -278,6 +360,8 @@ export const M = {
     soyluyorsun: 'Söylüyorsun',
     tempo: (metin: string) => `, ${metin}`,
     porte: 'Kayan porte: hedef notalar ve senin sesin',
+    /** EK3 X2: Söyle sonrası kayıttan ölçüm sürerken (ilerleme göstergesi ve ekran okuyucu metni). */
+    inceleniyor: 'Söylediğin inceleniyor, biraz bekle…',
     kendiOnde: 'Kendi partin önde çalıyor.',
     esliksizDurum: 'Eşliksiz: başlangıç notasından sonra ses yok. Tempo ekrandaki vuruşta.',
     vurusGostergesi: 'Tempo vuruşu',
@@ -313,6 +397,12 @@ export const M = {
     temizOlcu: (toplam: number, temiz: number) => `${toplam} ölçünün ${temiz} tanesinde perde yerindeydi.`,
     enIyi: 'Bu partideki en iyi sonucun.',
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
+    /** EK3 X2: Söyle sonrası kapı notaların çoğunu kapattı (Android strings.xml kapi_puan_yok ile aynı metin). */
+    puanVerilmediKapi: 'Arka planda konuşma ya da başka bir ses vardı; puan verilmedi. Bu bölümü sessiz bir yerde yeniden söyle.',
+    /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (Android strings.xml neden_* ile aynı metin). */
+    nedenOzet: (n: Array<[string, number]>) => 'Değerlendirmediğim notalar: ' + n.map(([k, s]) =>
+      k === 'kisa' ? `${s} nota çok kısaydı` : k === 'belirsiz' ? `${s} notada perdeni güvenle ölçemedim`
+        : k === 'hizalama' ? `${s} notada kayıt notaya tam oturmadı` : `${s} notada başka sesler duyuldu`).join(', ') + '.',
     kismen: (disarida: number, icerde: number) =>
       `Arka planda başka sesler duyulduğu için notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.`,
     olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.`,

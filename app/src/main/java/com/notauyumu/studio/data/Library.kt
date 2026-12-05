@@ -15,6 +15,14 @@ import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.align.ActivationStore
 import com.notauyumu.core.align.ScoreAligner
 import com.notauyumu.core.paket.KoroPaketi
+import com.notauyumu.core.ice.Amac
+import com.notauyumu.core.ice.DosyaTuru
+import com.notauyumu.core.ice.IceHata
+import com.notauyumu.core.ice.IceHataKodu
+import com.notauyumu.core.ice.IceSinirlar
+import com.notauyumu.core.ice.IceSonuc
+import com.notauyumu.core.ice.PaketAcici
+import com.notauyumu.core.ice.Sihirli
 import com.notauyumu.core.paket.MusicXmlWriter
 import com.notauyumu.core.paket.PaketEser
 import com.notauyumu.core.paket.PaketException
@@ -67,15 +75,19 @@ data class PracticePrefs(
  * Eser kitaplığı: içe aktarılan dosyalar uygulamanın kendi klasörüne kopyalanır,
  * özet bilgiler ve en iyi skorlar SharedPreferences'ta JSON olarak tutulur.
  */
-class Library(private val context: Context) {
+class Library(private val context: Context, private val surec: String = SUREC) {
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val dir = File(context.filesDir, "scores").apply { mkdirs() }
 
     // GOREV-6 D5: veri biçimi sürümü; v2.x verisi v3'e taşınır, okunamayan liste açılışı çökertmez
-    init { runCatching { VeriTasima.tasi(prefs) } }
+    init { runCatching { VeriTasima.tasi(prefs) }; runCatching { copuTemizle() } }
 
     companion object {
         const val DEMO_ID = "demo-isinma-korali"
+        /** EK3 X1: çöpteki eser klasöründe eserin kitaplık kaydı. */
+        private const val ESER_KAYDI = "eser.json"
+        /** EK3 X1: bu sürecin kimliği; çöpte başka (ölmüş) süreçten kalan silmeler açılışta kesinleşir. */
+        val SUREC: String = UUID.randomUUID().toString().take(8)
         /** Nota + kayıt eşleştirmesiyle oluşturulan eserlerin kaynak etiketi. */
         /** Eser dosyasına yazılan kaynak işareti (eşleşmiş eser bununla tanınır); arayüz metni değil, veri. strings.xml dışında kalır. */
         const val ALIGNED_LABEL = "Nota + kayıt"
@@ -131,39 +143,56 @@ class Library(private val context: Context) {
      */
     fun importRecording(uri: Uri, kind: RecordingKind, voices: Int, progress: (Float, String) -> Unit): PieceEntry {
         val (audio, act) = transcribe(uri, progress)
+        val title = displayName(uri)?.substringBeforeLast('.') ?: context.getString(R.string.ses_kaydi)
+        return importRecordingKur(audio, act, kind, voices, title, null, progress)
+    }
+
+    /**
+     * EK2 E4: [importRecording]'in çözümlemeden sonraki adımı (ağır işte "ayır" adımı). [sabitId] verilirse eser o
+     * kimlikle yazılır; iş yeniden koşsa da tek eser çıkar (idempotent).
+     */
+    fun importRecordingKur(audio: FloatArray, act: BasicPitch.Activations, kind: RecordingKind, voices: Int, title: String,
+                           sabitId: String?, progress: (Float, String) -> Unit): PieceEntry {
         progress(0.92f, context.getString(R.string.asama_partiler_ayriliyor))
         val events = BasicPitch.notes(act, minMidi = VoiceSplitter.VOICE_MIN_MIDI, maxMidi = VoiceSplitter.VOICE_MAX_MIDI)
         if (events.isEmpty()) throw ScoreFormatException(context.getString(R.string.kayitta_nota_yok))
         val count = if (kind == RecordingKind.SINGLE) 1 else if (voices in 2..6) voices else VoiceTracker.estimateVoices(act)
         val lines = if (kind == RecordingKind.SINGLE) listOf(VoiceSplitter.monophonic(events)) else VoiceTracker.split(act, count)
         val names = VoiceSplitter.voiceNames(count)
-        val title = displayName(uri)?.substringBeforeLast('.') ?: context.getString(R.string.ses_kaydi)
         val score = VoiceSplitter.toScore(title, lines, names, audio.size.toDouble() / AudioDecoder.TARGET_RATE)
         if (score.lines.isEmpty()) throw ScoreFormatException(context.getString(R.string.kayittan_parti_yok))
 
-        val id = UUID.randomUUID().toString()
+        val id = sabitId ?: UUID.randomUUID().toString()
         File(dir, "$id.json").writeText(writeRecordingScore(score).toString())
         writePcm(id, audio)
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) context.getString(R.string.kaynak_ses_tek) else context.getString(R.string.kaynak_ses_tutti))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", true)
-        prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
+        // EK2 E4: aynı kimlikli eser varsa (ağır iş yeniden koştu) yerine yazılır, ikinci kez eklenmez
+        val liste = JSONArray(prefs.getString("pieces", "[]")).let { a -> JSONArray((0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("id") != id }) }
+        prefs.edit().putString("pieces", liste.put(o).toString()).commit()
         progress(1f, context.getString(R.string.asama_hazir))
         return PieceEntry(id, score.title, o.getString("composer"), score.lines.map { it.name }, o.getLong("addedAt"), false, true)
     }
+
+    /** EK2 E4: ağır işin "çöz" adımı ([transcribe]). */
+    fun kayitCoz(uri: Uri, progress: (Float, String) -> Unit): Pair<FloatArray, BasicPitch.Activations> = transcribe(uri, progress)
 
     /** Kaydı çözer, normalize eder ve Basic Pitch ile nota olasılıklarını çıkarır (ilerlemenin %0–90'ı). */
     private fun transcribe(uri: Uri, progress: (Float, String) -> Unit): Pair<FloatArray, BasicPitch.Activations> {
         progress(0f, context.getString(R.string.asama_kayit_okunuyor))
         val audio = AudioDecoder.decode(context, uri) { progress(it * 0.2f, context.getString(R.string.asama_kayit_okunuyor)) }
-        // Sesi normalize et (çok kısık kayıtlar için)
-        val peak = audio.maxOf { kotlin.math.abs(it) }.coerceAtLeast(1e-4f)
+        return audio to sestenEtkinlik(audio, progress)
+    }
+
+    /** Normalize eder (çok kısık kayıtlar için; [audio] yerinde değişir) ve Basic Pitch etkinliğini çıkarır (ilerlemenin %20–90'ı). */
+    private fun sestenEtkinlik(audio: FloatArray, progress: (Float, String) -> Unit): BasicPitch.Activations {
+        val peak = audio.maxOfOrNull { kotlin.math.abs(it) }?.coerceAtLeast(1e-4f) ?: 1f
         if (peak < 0.5f) { val g = 0.7f / peak; for (i in audio.indices) audio[i] *= g }
         val modelBytes = context.assets.open("basic-pitch/nmp.onnx").use { it.readBytes() }
-        val act = OrtBasicPitchModel(modelBytes).use { m ->
+        return OrtBasicPitchModel(modelBytes).use { m ->
             BasicPitch.run(m, audio) { progress(0.2f + it * 0.7f, context.getString(R.string.asama_notalar_cikariliyor)) }
         }
-        return audio to act
     }
 
     private fun writePcm(id: String, audio: FloatArray) = pcmYaz(File(dir, "$id.pcm"), audio)
@@ -199,28 +228,156 @@ class Library(private val context: Context) {
 
     fun hasPartRecordings(id: String) = runCatching { load(id) }.getOrNull()?.lines?.any { partiDosyasi(id, it.id).exists() } == true
 
+    /** Eserin bütün parti kayıtlarını ve eksenini hemen, kalıcı siler (form değişince, eser silinince). Geri alınabilir silme: [kayitlariCopeTasi]. */
     fun deletePartRecordings(id: String) { runCatching { load(id) }.getOrNull()?.lines?.forEach { partiDosyasi(id, it.id).delete() }; eksenDosyasi(id).delete() }
+
+    /** Kaydı olan partilerin id'leri (eserdeki sırayla). */
+    fun partiKayitlari(id: String, lines: List<VoiceLine>? = null): List<String> =
+        (lines ?: runCatching { load(id) }.getOrNull()?.lines).orEmpty().filter { partiDosyasi(id, it.id).exists() }.map { it.id }
+
+    // ---------------------------------------------------------------- EK3 X1: geri alınabilir silme (çöp)
+
+    /**
+     * Çöpe taşınmış bir silme: dosyalar `scores/cop/<eser>/<islem>/` altında bekler. [geriAl] geri taşır, [kesinlestir]
+     * kalıcı siler. [partiler]: taşınan parti kayıtları; [eksen]: eksen dosyası da taşındı mı (son kayıt da silindiyse).
+     */
+    class CopIslemi internal constructor(val eserId: String, val klasor: File, val partiler: List<String>, val eksen: Boolean)
+
+    private val copKoku get() = File(dir, "cop")
+
+    /**
+     * [lineIds]'in kayıtlarını eserin çöp klasörüne taşır (her dosya tek, atomik `rename`). Dosya bu sırada silinmez.
+     * Eserde başka parti kaydı kalmıyorsa eksen dosyası da (en son) taşınır: eser notanın kendi zamanına döner. Başka
+     * kayıt kalıyorsa eksen kalır. Taşınacak kayıt yoksa null.
+     */
+    fun kayitlariCopeTasi(id: String, lineIds: List<String>): CopIslemi? {
+        val lines = runCatching { load(id) }.getOrNull()?.lines ?: return null
+        val tasinacak = lineIds.distinct().filter { l -> lines.any { it.id == l } && partiDosyasi(id, l).exists() }
+        if (tasinacak.isEmpty()) return null
+        val klasor = File(copKoku, "${dosyaAdi(id)}/$surec-${UUID.randomUUID()}").apply { mkdirs() }
+        val tasinan = ArrayList<String>()
+        for (l in tasinacak) {
+            val f = partiDosyasi(id, l)
+            if (f.renameTo(File(klasor, f.name))) tasinan += l
+        }
+        // Parti kayıtları önce, eksen en son: arada süreç ölürse eksensiz kayıt kalmaz (kayıtsız eksen açılışta temizlenir)
+        val eksen = tasinan.isNotEmpty() && partiKayitlari(id, lines).isEmpty() && eksenDosyasi(id).let { e -> e.exists() && e.renameTo(File(klasor, e.name)) }
+        if (tasinan.isEmpty()) { klasor.deleteRecursively(); return null }
+        return CopIslemi(id, klasor, tasinan, eksen)
+    }
+
+    /**
+     * Çöpteki dosyaları yerine geri taşır. Önce eksen, sonra parti kayıtları (arada süreç ölürse kayıtsız eksen kalır,
+     * açılışta temizlenir). Bu arada aynı yere yeni bir dosya yazıldıysa yenisi korunur. Geri gelen kayıt sayısı döner.
+     */
+    fun geriAl(islem: CopIslemi): Int {
+        val id = islem.eserId
+        if (islem.eksen) File(islem.klasor, eksenDosyasi(id).name).let { f -> if (f.exists() && !eksenDosyasi(id).exists()) f.renameTo(eksenDosyasi(id)) }
+        var n = 0
+        for (l in islem.partiler) {
+            val hedef = partiDosyasi(id, l)
+            val f = File(islem.klasor, hedef.name)
+            if (f.exists() && !hedef.exists() && f.renameTo(hedef)) n++
+        }
+        islem.klasor.deleteRecursively()
+        return n
+    }
+
+    /** Geri alma süresi bitti: çöpteki dosyalar kalıcı silinir. */
+    fun kesinlestir(islem: CopIslemi) { islem.klasor.deleteRecursively(); islem.klasor.parentFile?.delete() }
+
+    /**
+     * Açılışta: ölmüş bir sürecin çöpte bıraktığı silmeler kalıcı silinir (kullanıcı onaylamıştı; geri alma süresi süreçle
+     * bitti) ve parti kaydı kalmamış eserin eksen dosyası kaldırılır. Bu süreçte açılmış çöp klasörlerine dokunulmaz (aynı
+     * süreçte ikinci bir Library örneği bekleyen geri almayı bozmasın).
+     */
+    private fun copuTemizle() {
+        copKoku.listFiles()?.forEach { eser ->
+            eser.listFiles()?.filter { !it.name.startsWith("$surec-") }?.forEach { it.deleteRecursively() }
+            eser.delete() // boşsa
+        }
+        val adlar = dir.list()?.toSet() ?: return
+        adlar.filter { it.endsWith(".eksen.json") }.forEach { e ->
+            val id = e.removeSuffix(".eksen.json")
+            if (adlar.none { it.startsWith("$id.parti-") && it.endsWith(".pcm") }) File(dir, e).delete()
+        }
+    }
+
+    private fun dosyaAdi(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+
+    /**
+     * EK2 E2 §4: parti kaydı tek parti olarak kesinleşmedi; uygulama reddetmez, sorar. [parti]: en olası parti (null:
+     * kayıt büyük olasılıkla çok partili; kullanıcı yine de bir parti seçebilir). [yuzde]: baskın partinin enerji payı.
+     * [adaylar]: elle seçilebilecek ses partileri (id → ad). [diger]: izi duyulan öbür partilerin adları.
+     */
+    class PartiKaydiSorusu(val uri: Uri, val parti: String?, val partiAdi: String?, val yuzde: Int?, val adaylar: List<Pair<String, String>>,
+                      val diger: List<String>, val kanitZayif: Boolean) : Exception()
+
+    /**
+     * EK3 X3 madde 4: parti kaydı bölünmüş bir partiye ([grupAdi], ör. Tenor) benziyor; hangi alt partinin kaydı olduğunu
+     * hazırlayan seçer. [hatlar]: 1. ve 2. alt parti (id → ad); [oneri]: önerilen alt partinin id'si (null: alt partiler
+     * bu kayıtta ayırt edilemiyor, ikisi de uyar); [benzerlik]: önerilen alt partinin ayırt eden notalarının kayıtta duyulan
+     * payı (yüzde).
+     */
+    class AltPartiSorusu(val uri: Uri, val grupAdi: String, val hatlar: List<Pair<String, String>>, val oneri: String?, val benzerlik: Int?) : Exception()
+
+    /** Son çözümlenen kayıt: soru sonrası elle seçimde Basic Pitch yeniden koşmasın. */
+    private var sonCozum: Triple<Uri, FloatArray, BasicPitch.Activations>? = null
+
+    private fun cozumle(uri: Uri, progress: (Float, String) -> Unit): Pair<FloatArray, BasicPitch.Activations> {
+        sonCozum?.takeIf { it.first == uri }?.let { return it.second to it.third }
+        return transcribe(uri, progress).also { sonCozum = Triple(uri, it.first, it.second) }
+    }
 
     /**
      * Bir partinin ayrı kaydı: kayıt yalnız o partiye eşlenir ve ölçü ölçü, perde bozulmadan eserin zaman eksenine
-     * gerilir (eser bir kayda göre zamanlandıysa o kaydın eksenine). [lineId] null ise partiyi kayıt analizi bulur;
-     * kayıt tek parti değilse hata verir. Dönen: (parti id'si, kullanıcıya gösterilecek özet).
+     * gerilir (eser bir kayda göre zamanlandıysa o kaydın eksenine). [lineId] null ise partiyi kayıt analizi bulur
+     * (EK2 E2: harmonik farkındalıklı); tek parti kesinleşmezse [PartiKaydiSorusu] atar (asla reddetmez). [lineId] elle
+     * seçildiyse kabul edilir; [kaliteUyarisi] ise dönen özete "başka partilerin izleri var" uyarısı eklenir.
+     * Dönen: (parti id'si, kullanıcıya gösterilecek özet).
      */
-    fun addPartRecording(id: String, uri: Uri, lineId: String?, progress: (Float, String) -> Unit): Pair<String, String> {
+    fun addPartRecording(id: String, uri: Uri, lineId: String?, kaliteUyarisi: Boolean = false, progress: (Float, String) -> Unit): Pair<String, String> {
+        val ilk = ilkPartiKaydi(id)
+        val (audio, act) = cozumle(uri, progress)
+        return addPartRecordingKur(id, uri, audio, act, lineId, kaliteUyarisi, ilk, progress).also { sonCozum = null }
+    }
+
+    /** Eserin ilk parti kaydı mı (ortak ekseni bu kayıt kurar). EK2 E4: ağır iş bunu işi hazırlarken bir kez sorar. */
+    fun ilkPartiKaydi(id: String): Boolean = !hasPartRecordings(id) && !loadTempolu(id).fromRecording
+
+    /**
+     * EK2 E4: [addPartRecording]'in çözümlemeden sonraki adımı (ağır işte "eşle" adımı). [ilkKayit] işi hazırlarken
+     * belirlenir: adım ortada kesilip yeniden koşsa da (parti dosyası yazılmış olsa bile) aynı yol izlenir.
+     */
+    fun addPartRecordingKur(id: String, uri: Uri, audio: FloatArray, act: BasicPitch.Activations, lineId: String?, kaliteUyarisi: Boolean,
+                            ilkKayit: Boolean, progress: (Float, String) -> Unit): Pair<String, String> {
         // Görev 4 B: çalınan eserle aynı eksen (eserin tempo ayarı uygulanmış; eskiden ayarsız nota kullanılıyordu)
         val score = loadTempolu(id)
-        val ilkKayit = !hasPartRecordings(id) && !score.fromRecording
-        val (audio, act) = transcribe(uri, progress)
         progress(0.92f, context.getString(R.string.asama_kayit_partiye_esleniyor))
         var parti = lineId
         if (parti == null) {
-            val o = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
-                ?: throw ScoreFormatException(context.getString(R.string.kayit_notayla_eslesmedi))
-            if (o.tur != com.notauyumu.core.align.KayitAnalizi.Tur.TEK_PARTI || o.partiler.size != 1)
-                throw ScoreFormatException(context.getString(R.string.tek_parti_degil, o.metin(score.lines.associate { it.id to it.name })))
+            // EK3 X3: alt partili eserde parti önce birleşik eserde bulunur; bölünmüş partiyse alt parti sorulur (öneriyle)
+            val sonuc = com.notauyumu.core.align.AltPartiOnerisi.analiz(score, act, ses = audio, sr = AudioDecoder.TARGET_RATE)
+            sonuc.oneri?.let { a ->
+                val hatlar = a.hatlar.map { h -> h to (score.lines.firstOrNull { it.id == h }?.name ?: h) }
+                val grupAdi = score.lines.firstOrNull { it.id == a.hatlar[0] }?.partName ?: hatlar[0].second
+                val benzerlik = a.no?.let { (a.benzerlik[it - 1] * 100).roundToInt() }
+                throw AltPartiSorusu(uri, grupAdi, hatlar, a.oneri, benzerlik)
+            }
+            val o = sonuc.ozet
+            val adlar = score.lines.associate { it.id to it.name }
+            val adaylar = score.lines.filter { !it.accompaniment && it.notes.isNotEmpty() }.map { it.id to it.name }
+            if (o == null || !o.kesinTekParti) {
+                // Sorulacak: büyük olasılıkla tek parti (öbürlerinin izi zayıf) ya da birden çok parti duyuluyor olabilir
+                val tek = o?.partiler?.singleOrNull()?.takeIf { o.tur == com.notauyumu.core.align.KayitAnalizi.Tur.TEK_PARTI }
+                val diger = o?.varlik?.kanitlar?.values?.filter { it.parti != tek && it.duzey >= 1 }?.mapNotNull { adlar[it.parti] }.orEmpty()
+                val zayif = o?.varlik?.let { v -> tek != null && v.kanitlar[tek]?.var_ != true } ?: true
+                throw PartiKaydiSorusu(uri, tek, tek?.let { adlar[it] }, o?.baskinYuzde, adaylar, diger, zayif)
+            }
             parti = o.partiler.single()
         }
         val ad = score.lines.first { it.id == parti }.name
+        val uyari = if (kaliteUyarisi) " " + context.getString(R.string.parti_kaydi_kalite_uyarisi) else ""
         if (ilkKayit) {
             // Görev 4 B: notaya göre zamanlanmış eserde ilk parti kaydı ortak ekseni kurar: eser kaydın zamanını (tempo
             // haritası) izler, kayıt gerilmeden kendi hızında çalar. Eskiden eksen notanın temposuydu (işaret yoksa 90)
@@ -233,7 +390,7 @@ class Library(private val context: Context) {
             pcmYaz(partiDosyasi(id, parti), audio)
             eksenYaz(id, eksen.form, eksen.capalar)
             val metin = context.getString(R.string.parti_kaydi_eklendi, ad, ozet.metin(score.lines.associate { it.id to it.name }))
-            return parti to context.getString(R.string.parti_kaydi_eksen, metin)
+            return parti to context.getString(R.string.parti_kaydi_eksen, metin) + uyari
         }
         // Ortak eksen: eserin çalındığı sıra ve zaman (form açılmış; ilk parti kaydının ya da ana kaydın zamanı)
         val e = com.notauyumu.core.align.ParcaKaydi.esle(calinacak(id).first, score, act, parti)
@@ -241,7 +398,7 @@ class Library(private val context: Context) {
         if (e.ozet.maliyet > 0.32) throw ScoreFormatException(context.getString(R.string.partiye_benzemiyor, (e.ozet.maliyet * 100).roundToInt()))
         progress(0.96f, context.getString(R.string.asama_ortak_zaman))
         pcmYaz(partiDosyasi(id, parti), com.notauyumu.core.align.ParcaKaydi.ger(audio, AudioDecoder.TARGET_RATE, e))
-        return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name }))
+        return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name })) + uyari
     }
 
     // ---------------------------------------------------------------- Görev 4 B: ilk parti kaydının zamanı (eksen)
@@ -290,10 +447,16 @@ class Library(private val context: Context) {
      * notadan 1 yarım ses yüksek"); kaydetmek için [commitAligned].
      */
     fun analyzeRecording(scoreId: String, uri: Uri, progress: (Float, String) -> Unit): KayitTaslagi {
+        // EK2 E2: parti kaydı sorusundan "Hayır, çok partili" ile gelindiyse çözümleme yeniden yapılmaz
+        val (audio, act) = cozumle(uri, progress).also { sonCozum = null }
+        return analyzeRecordingKur(scoreId, audio, act, progress)
+    }
+
+    /** EK2 E4: [analyzeRecording]'in çözümlemeden sonraki adımı (ağır işte "eşle" adımı). */
+    fun analyzeRecordingKur(scoreId: String, audio: FloatArray, act: BasicPitch.Activations, progress: (Float, String) -> Unit): KayitTaslagi {
         val score = loadTempolu(scoreId)
-        val (audio, act) = transcribe(uri, progress)
         progress(0.92f, context.getString(R.string.asama_kayit_notaya_esleniyor))
-        val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act)
+        val ozet = com.notauyumu.core.align.KayitAnalizi.analiz(score, act, ses = audio, sr = AudioDecoder.TARGET_RATE)
             ?: throw ScoreFormatException(context.getString(R.string.kayit_notayla_eslesmedi_uzun))
         denetle(ozet)
         return KayitTaslagi(scoreId, score, audio, act, ozet)
@@ -323,7 +486,12 @@ class Library(private val context: Context) {
     fun commitAligned(t: KayitTaslagi, progress: (Float, String) -> Unit = { _, _ -> }): PieceEntry {
         val score = t.score; val act = t.act; val audio = t.audio
         progress(0.96f, context.getString(R.string.asama_partiler_karsilastiriliyor))
-        val (duzeltilmis, fixes) = ScoreAligner.correct(t.ozet.eser, act)
+        // EK2 E2 §6: oktav düzeltmesi yalnız kayıtta var sayılan partilerde (kayıtta olmayan partinin yazılı perdesinin bir
+        // oktav yukarısında söyleyenin harmoniği duyulabilir; onu "parti oktav kaymış" saymamalı)
+        val duyulan = t.ozet.duyulan.toSet()
+        val (duzeltilmis0, fixes0) = ScoreAligner.correct(t.ozet.eser, act)
+        val fixes = fixes0.filter { it.lineId in duyulan }
+        val duzeltilmis = duzeltilmis0.copy(lines = duzeltilmis0.lines.map { l -> if (l.id in duyulan) l else t.ozet.eser.lines.first { it.id == l.id } })
         // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler işaretlenir (puana katılmaz, nota şeridinde gri)
         val fixed = com.notauyumu.core.align.HizalamaGuveni.kayitIcin(score, t.ozet, act, duzeltilmis)
         val agree = ScoreAligner.agreement(fixed, act)
@@ -331,7 +499,12 @@ class Library(private val context: Context) {
         val kayitta = t.ozet.partiler.toSet()
         val lines = fixed.lines.map { l ->
             val pct = ((agree[l.id] ?: 0.0) * 100).roundToInt()
-            l.copy(name = if (l.id in shifted) context.getString(R.string.parti_uyum_oktav, l.name, pct) else context.getString(R.string.parti_uyum, l.name, pct))
+            l.copy(name = when {
+                l.id in shifted -> context.getString(R.string.parti_uyum_oktav, l.name, pct)
+                // EK2 E2 §5: kayıtta var sayılmayan partiye "uyum %56" yazılmaz (harmonikten gelen sahte uyum olabilir)
+                l.id !in duyulan -> context.getString(R.string.parti_kayitta_yok, l.name)
+                else -> context.getString(R.string.parti_uyum, l.name, pct)
+            })
         }
         val composer = "$ALIGNED_LABEL, ${t.metin}"
         // Görev 4 B: eserin temposu kayıttaki tempo (notadaki ya da varsayılan 90 değil); ekranda bu yazar
@@ -386,19 +559,45 @@ class Library(private val context: Context) {
     }
 
     /** PDF / fotoğraf: homr modeliyle telefonda okunur. [pages] sayfa görüntüleri. */
-    fun importScanned(title: String, pages: List<GrayImage>, progress: (Float, String) -> Unit): PieceEntry {
+    fun importScanned(title: String, pages: List<GrayImage>, progress: (Float, String) -> Unit): PieceEntry =
+        importScanned(title, pages.size, { pages[it] }, { false }, progress = progress).entry
+
+    /** [importScanned] sonucu: [okunanSayfa] < [toplamSayfa] ise okuma düşük bellek uyarısıyla durdu, eser ilk sayfalardan kuruldu. */
+    class OkumaSonucu(val entry: PieceEntry, val okunanSayfa: Int, val toplamSayfa: Int)
+
+    /**
+     * G7 §4.4: sayfa sayfa okuma. [sayfa] her sayfayı o an yükler (PDF sayfası ya da fotoğraf); bellekte aynı anda tek
+     * sayfa tutulur. ONNX oturumu süreçte tek örnektir ([HomrModel.ortak]). [durdur] her sayfa sonunda sorulur (düşük
+     * bellek): true ise o ana kadar okunan sayfalar eser olarak kaydedilir.
+     */
+    fun importScanned(
+        title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, durdur: () -> Boolean,
+        /** EK2 E4: ağır iş kimliği; verilirse eser bu kimlikle yazılır (iş yeniden koşsa da tek eser, idempotent). */
+        sabitId: String? = null,
+        /** EK2 E4: porte okumasının kontrol noktası (önceden okunan porte modelden geçmez). */
+        porteOkuyucu: ((GrayImage, (GrayImage) -> List<com.notauyumu.core.omr.OmrSymbol>) -> List<com.notauyumu.core.omr.OmrSymbol>)? = null,
+        progress: (Float, String) -> Unit,
+    ): OkumaSonucu {
         val (enc, dec) = homrModelFiles { f -> progress(f * 0.05f, context.getString(R.string.asama_nota_okuyucu_hazirlaniyor)) }
-        val score = HomrModel(enc.path, dec.path).use { m ->
-            OmrPipeline.read(title, pages, OmrPipeline.Reader { m.read(it) }) { f, msg -> progress(0.05f + f * 0.95f, msg) }
+        val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
+            val okuyucu = OmrPipeline.Reader { g -> porteOkuyucu?.invoke(g) { m.read(it) } ?: m.read(g) }
+            OmrPipeline.oku(title, sayfaSayisi, sayfa, okuyucu, durdur = durdur) { f, msg -> progress(0.05f + f * 0.95f, msg) }
         }
-        val id = UUID.randomUUID().toString()
+        return OkumaSonucu(taranmisEserYaz(sonuc.score, sabitId), sonuc.okunanSayfa, sonuc.toplamSayfa)
+    }
+
+    /** Okunan notayı eser olarak yazar. EK2 E4: [sabitId] verilirse (ağır iş) aynı kimlikli eser yerine yazılır. */
+    fun taranmisEserYaz(score: Score, sabitId: String?): PieceEntry {
+        val id = sabitId ?: UUID.randomUUID().toString()
         // Görev 4 B: ScoreCodec formu (tekrar, D.S.) ve eşlik partisini de saklar; eski biçim formu düşürüyordu ve eser
         // tekrarsız çalıyordu
         File(dir, "$id.json").writeText(ScoreCodec.encode(score))
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", context.getString(R.string.kaynak_pdf_fotograf))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", false)
-        prefs.edit().putString("pieces", JSONArray(prefs.getString("pieces", "[]")).put(o).toString()).apply()
+        // Aynı kimlikli eser varsa (iş yeniden koştu) yerine yazılır, ikinci kez eklenmez
+        val liste = JSONArray(prefs.getString("pieces", "[]")).let { a -> JSONArray((0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("id") != id }) }
+        prefs.edit().putString("pieces", liste.put(o).toString()).commit()
         return PieceEntry(id, score.title, o.getString("composer"), score.lines.map { it.name }, o.getLong("addedAt"), false)
     }
 
@@ -420,41 +619,110 @@ class Library(private val context: Context) {
         return files[0] to files[1]
     }
 
-    /** Dosyayı okur, doğrular ve kitaplığa ekler. Geçersizse [ScoreFormatException] fırlatır. */
+    /**
+     * Dosyayı okur, doğrular ve kitaplığa ekler ("Dosya aç", "Birlikte aç", "Paylaş"). Geçersizse [IceRetHatasi]
+     * fırlatır (EK2 E1: tür içerikten, boyut okumadan önce, paket geçici klasörde doğrulanıp tek adımda yerleşir).
+     */
     fun import(uri: Uri): PieceEntry {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw ScoreFormatException(context.getString(R.string.dosya_acilamadi))
-        if (isPackage(bytes)) return importPackage(bytes).first()
-        // GOREV-6 D5: başka türden dosya (ses, belge, yarım inmiş paket) anlaşılır iletiyle reddedilir
-        if (!Depolama.notaOlabilir(bytes)) throw ScoreFormatException(context.getString(R.string.desteklenmeyen_dosya))
-        if (bytes.size > 20 * 1024 * 1024) throw ScoreFormatException(context.getString(R.string.dosya_cok_buyuk))
-        val name = displayName(uri)?.substringBeforeLast('.') ?: context.getString(R.string.adsiz_eser)
-        val zip = bytes[0] == 'P'.code.toByte()
+        val g = when (val s = IceGirisi.al(context, uri, Amac.NOTA)) {
+            is IceSonuc.Ret -> throw IceRetHatasi(s.hata, Amac.NOTA)
+            is IceSonuc.Tamam -> s.deger
+        }
+        try { return importGelen(g) } finally { g.sil() }
+    }
+
+    /** [IceGirisi.al] ile alınmış dosyayı türüne göre ekler: Koro Paketi ya da MusicXML (.musicxml/.xml/.mxl). */
+    fun importGelen(g: GelenDosya): PieceEntry = when (g.tur) {
+        DosyaTuru.KORO_PAKETI -> importPackageFile(g.dosya).first()
+        DosyaTuru.MXL, DosyaTuru.MUSICXML, DosyaTuru.XML -> importMusicXml(g)
+        else -> throw IceRetHatasi(IceHata(IceHataKodu.YANLIS_TUR, g.tur, "content=${g.tur}"), Amac.NOTA)
+    }
+
+    private fun importMusicXml(g: GelenDosya): PieceEntry {
+        if (g.dosya.length() > IceSinirlar.NOTA) throw IceRetHatasi(IceHata(IceHataKodu.COK_BUYUK, g.tur, "size=${g.dosya.length() / IceSinirlar.MB}MB limit=${IceSinirlar.NOTA / IceSinirlar.MB}MB"), Amac.NOTA)
+        val bytes = g.dosya.readBytes()
+        val name = g.ad?.substringBeforeLast('.') ?: context.getString(R.string.adsiz_eser)
         val score = try { MusicXmlParser.parse(bytes, name) } catch (e: ScoreFormatException) {
-            // Paket de .mxl de olmayan zip (ör. belge) ya da yarım inmiş paket
-            if (zip) throw ScoreFormatException(context.getString(if (Depolama.zipTam(bytes)) R.string.desteklenmeyen_dosya else R.string.paket_eksik_inmis)) else throw e
+            throw IceRetHatasi(IceHata(IceHataKodu.NOTA_BOZUK, g.tur, e.message.orEmpty()), Amac.NOTA)
         }
         Depolama.denetle(context, dir, bytes.size * 2L)
         val id = UUID.randomUUID().toString()
-        File(dir, id).writeBytes(bytes)
+        // Önce geçici adla yazılır, sonra tek adımda yerine taşınır: yarım dosya kalmaz
+        val gecici = File(dir, ".$id.yarim")
+        gecici.writeBytes(bytes)
+        if (!gecici.renameTo(File(dir, id))) { gecici.delete(); throw IceRetHatasi(IceHata(IceHataKodu.DEPOLAMA_DOLU, null, "taşınamadı"), Amac.NOTA) }
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", score.composer ?: "")
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis())
         val arr = JSONArray(prefs.getString("pieces", "[]")).put(o)
         prefs.edit().putString("pieces", arr.toString()).apply()
+        sonuclariDevral(id, bytes)
         return PieceEntry(id, score.title, score.composer, score.lines.map { it.name }, o.getLong("addedAt"), false)
     }
 
-    fun delete(id: String) {
-        if (id == DEMO_ID) return
+    /**
+     * Eseri hemen ve kalıcı siler (cihaz testlerinin temizliği). Koristin en iyi sonuçları ve son partisi silinmez
+     * (EK3 X1 madde 4). Arayüzdeki silme geri alınabilir: [eseriCopeTasi].
+     */
+    fun delete(id: String) { eseriCopeTasi(id)?.let(::eseriKesinlestir) }
+
+    // ---------------------------------------------------------------- EK3 X1: geri alınabilir eser silme
+
+    /** Çöpe taşınmış bir eser: kitaplık kaydı ve eserin bütün dosyaları `scores/cop/<eser>/<islem>/` altında bekler. */
+    class EserCopIslemi internal constructor(val eserId: String, val baslik: String, val klasor: File)
+
+    /**
+     * Eseri kitaplıktan çıkarır, dosyalarını (nota, ses, etkinlik, parti kayıtları, eksen) çöpe taşır; dosya bu sırada
+     * silinmez. Koristin ilerlemesi (en iyi sonuçlar, son parti) hiç silinmez: eser geri alınınca ya da aynı nota yeniden
+     * içe alınınca ([sonuclariDevral]) yine görünür. Önce kitaplık kaydı çıkar, sonra dosyalar taşınır: arada süreç ölürse
+     * kitaplıkta dosyasız eser kalmaz (taşınamamış dosyalar diskte kalır; veri kaybı olmaz). Örnek eser ve olmayan eser için null.
+     */
+    fun eseriCopeTasi(id: String): EserCopIslemi? {
+        if (id == DEMO_ID) return null
         val arr = JSONArray(prefs.getString("pieces", "[]"))
-        val out = JSONArray()
-        for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != id) out.put(arr.getJSONObject(i))
-        deletePartRecordings(id); File(dir, id).delete(); File(dir, "$id.json").delete(); File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
-        val best = JSONObject(prefs.getString("best", "{}"))
-        best.keys().asSequence().toList().filter { it.startsWith("$id|") }.forEach { best.remove(it) }
-        prefs.edit().putString("pieces", out.toString()).putString("best", best.toString()).apply()
+        var kayit: JSONObject? = null
+        val kalan = JSONArray()
+        for (i in 0 until arr.length()) arr.getJSONObject(i).let { o -> if (kayit == null && o.optString("id") == id) kayit = o else kalan.put(o) }
+        val k = kayit ?: return null
+        val klasor = File(copKoku, "${dosyaAdi(id)}/$surec-eser-${UUID.randomUUID()}").apply { mkdirs() }
+        File(klasor, ESER_KAYDI).writeText(k.toString())
+        runCatching { File(dir, id).takeIf { it.isFile }?.let { prefs.edit().putString("silinenOzet|${ozet(it.readBytes())}", id).apply() } }
+        prefs.edit().putString("pieces", kalan.toString()).commit()
+        dir.listFiles()?.filter { it.isFile && (it.name == id || it.name.startsWith("$id.")) }?.forEach { f -> f.renameTo(File(klasor, f.name)) }
+        return EserCopIslemi(id, duz(k.optString("title")), klasor)
     }
+
+    /** Çöpteki eseri kitaplığa ve dosyalarını yerine geri taşır (aynı adla yeni yazılmış dosya varsa yenisi korunur). */
+    fun eseriGeriAl(islem: EserCopIslemi): Boolean {
+        val kayit = runCatching { JSONObject(File(islem.klasor, ESER_KAYDI).readText()) }.getOrNull() ?: return false
+        islem.klasor.listFiles()?.filter { it.name != ESER_KAYDI }?.forEach { f -> File(dir, f.name).let { h -> if (!h.exists()) f.renameTo(h) } }
+        val arr = JSONArray(prefs.getString("pieces", "[]"))
+        if ((0 until arr.length()).none { arr.getJSONObject(it).optString("id") == islem.eserId }) prefs.edit().putString("pieces", arr.put(kayit).toString()).commit()
+        islem.klasor.deleteRecursively(); islem.klasor.parentFile?.delete()
+        return true
+    }
+
+    /** Geri alma süresi bitti: eserin dosyaları kalıcı silinir; en iyi sonuçlar kalır. */
+    fun eseriKesinlestir(islem: EserCopIslemi) { islem.klasor.deleteRecursively(); islem.klasor.parentFile?.delete() }
+
+    /**
+     * Silinmiş bir eserin notası (aynı bayt) yeniden içe alınınca eski eserin en iyi sonuçları ve son partisi yeni esere
+     * geçer (yeni eserde o partinin sonucu yoksa). Parti kimlikleri aynı notadan aynı çıkar.
+     */
+    private fun sonuclariDevral(yeniId: String, bytes: ByteArray) {
+        val anahtar = "silinenOzet|${ozet(bytes)}"
+        val eski = prefs.getString(anahtar, null)?.takeIf { it != yeniId } ?: return
+        val best = JSONObject(prefs.getString("best", "{}"))
+        best.keys().asSequence().toList().filter { it.startsWith("$eski|") }.forEach { k ->
+            val yeni = "$yeniId|${k.removePrefix("$eski|")}"
+            if (!best.has(yeni)) best.put(yeni, best.getDouble(k))
+        }
+        val e = prefs.edit().putString("best", best.toString()).remove(anahtar)
+        prefs.getString("lastLine|$eski", null)?.let { if (prefs.getString("lastLine|$yeniId", null) == null) e.putString("lastLine|$yeniId", it) }
+        e.apply()
+    }
+
+    private fun ozet(b: ByteArray): String = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
     fun best(pieceId: String, lineId: String): Double? {
         val o = JSONObject(prefs.getString("best", "{}"))
@@ -512,78 +780,93 @@ class Library(private val context: Context) {
 
     // ------------------------------------------------------------ Koro Paketi, düzeltme, dışa aktarma
 
-    /** Zip ise ve kökünde paket.json varsa Koro Paketi'dir. */
+    /** Zip ise ve kökünde paket.json varsa Koro Paketi'dir (içerikten; uzantıya bakılmaz). */
     fun isPackage(bytes: ByteArray): Boolean {
-        if (bytes.size < 4 || bytes[0] != 'P'.code.toByte() || bytes[1] != 'K'.code.toByte()) return false
+        if (Sihirli.tani(bytes.copyOf(minOf(bytes.size, Sihirli.BAS))) != DosyaTuru.ZIP) return false
         return runCatching {
             java.util.zip.ZipInputStream(bytes.inputStream()).use { z ->
-                generateSequence { z.nextEntry }.any { it.name == KoroPaketi.MANIFEST }
+                generateSequence { z.nextEntry }.take(IceSinirlar.ZIP_DOSYA).any { it.name == KoroPaketi.MANIFEST }
             }
         }.getOrDefault(false)
     }
 
-    /**
-     * Koro Paketi'ndeki bütün eserleri kitaplığa ekler. Aynı paket yeniden açılırsa eserler güncellenir
-     * (eser id'si korunur, kişinin en iyi skorları kalır).
-     */
+    /** Bellekteki paketi ekler (testler ve eski çağıranlar); asıl yol [importPackageFile]. */
     fun importPackage(bytes: ByteArray): List<PieceEntry> {
-        // GOREV-6 D5: yarım inmiş paket baştan tanınır; yer yoksa hiçbir şey yazılmadan durulur (ses çözülünce büyür)
-        if (!Depolama.zipTam(bytes)) throw ScoreFormatException(context.getString(R.string.paket_eksik_inmis))
-        Depolama.denetle(context, dir, bytes.size * 6L)
-        val pkg = try { PaketZip.read(bytes) } catch (e: PaketException) {
-            // Zip okunamadı (bozuk ya da eksik inmiş): ne yapılacağını söyleyen ileti; öbür paket hataları çekirdeğin iletisiyle
-            throw ScoreFormatException(if (!Depolama.zipOkunur(bytes)) context.getString(R.string.paket_eksik_inmis) else e.message ?: context.getString(R.string.paket_acilamadi))
-        }
-        val out = ArrayList<PieceEntry>()
-        for (e in pkg.manifest.pieces) {
-            val score = try { pkg.score(e) } catch (x: PaketException) { throw ScoreFormatException(x.message ?: context.getString(R.string.paket_acilamadi)) }
-            if (score.lines.isEmpty()) continue
-            val id = "nuk-" + e.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
-            File(dir, "$id.json").writeText(ScoreCodec.encode(score))
-            File(dir, "$id.pcm").delete(); File(dir, "$id.act").delete()
-            // Ek görev 3 §4: parti kayıtları (eserin zaman ekseninde)
-            deletePartRecordings(id)
-            // Ana eşlik: partisiz (tutti) kayıt; yoksa, nota bir kayda göre zamanlanmışsa ve tek eşlik kaydı varsa (eski
-            // biçim) o. Öbür durumlarda partili kayıtların hepsi parti kaydıdır.
-            val eslikler = e.audio.filter { it.role == PaketSes.ROLE_BACKING }
-            val anaEslik = eslikler.firstOrNull { it.lineId == null } ?: eslikler.singleOrNull()?.takeIf { score.fromRecording }
-            val partiSesleri = e.audio.filter { it.role == PaketSes.ROLE_BACKING && it.lineId != null && it !== anaEslik && score.lines.any { l -> l.id == it.lineId } }
-            for (a in partiSesleri) {
-                val data = pkg.files[a.path] ?: continue
-                val tmp = File(context.cacheDir, "paket-parti.${if (a.mime.contains("ogg")) "ogg" else "m4a"}")
-                tmp.writeBytes(data)
-                runCatching {
-                    val pcm = AudioDecoder.decode(context, Uri.fromFile(tmp)) {}
-                    val off = (a.offsetSec * AudioDecoder.TARGET_RATE).toInt()
-                    pcmYaz(partiDosyasi(id, a.lineId!!), if (off > 0) FloatArray(off) + pcm else pcm)
-                }
-                tmp.delete()
+        val f = File(IceGirisi.geciciKlasor(context), "bellek-${UUID.randomUUID()}.notauyumu")
+        try {
+            f.writeBytes(bytes)
+            return importPackageFile(f)
+        } finally { f.delete() }
+    }
+
+    /**
+     * Koro Paketi'ndeki bütün eserleri kitaplığa ekler. Aynı paket yeniden açılırsa eserler güncellenir (eser id'si
+     * korunur, kişinin en iyi skorları kalır).
+     *
+     * EK2 E1, atomik içe aktarma: (1) paket geçici klasöre açılır ve çekirdekte doğrulanır ([PaketAcici]); (2) bütün
+     * eserlerin dosyaları (nota, çözülmüş sesler) aynı geçici klasörde hazırlanır; (3) ancak hepsi hazırsa dosyalar eser
+     * klasörüne taşınır ve kitaplık listesi tek yazımla güncellenir. (1) ya da (2) başarısızsa eser klasörüne ve listeye
+     * hiçbir şey yazılmamıştır; geçici klasör silinir.
+     */
+    fun importPackageFile(paket: File): List<PieceEntry> {
+        // GOREV-6 D5: yer yoksa hiçbir şey yazılmadan durulur (ses çözülünce büyür)
+        Depolama.denetle(context, dir, paket.length() * 6L)
+        val is_ = File(IceGirisi.geciciKlasor(context), "paket-${UUID.randomUUID()}")
+        try {
+            val pkg = when (val s = PaketAcici.ac(paket, File(is_, "acik"))) {
+                is IceSonuc.Ret -> throw IceRetHatasi(s.hata, Amac.KORO_PAKETI)
+                is IceSonuc.Tamam -> s.deger
             }
-            // Nota bu kayda göre zamanlanmışsa eşlik olarak kullanılır
-            anaEslik?.let { a ->
-                    val data = pkg.files[a.path] ?: return@let
-                    val tmp = File(context.cacheDir, "paket-ses.${if (a.mime.contains("ogg")) "ogg" else "m4a"}")
-                    tmp.writeBytes(data)
+            val hazir = File(is_, "hazir").apply { mkdirs() }
+            class Hazir(val id: String, val entry: PieceEntry, val json: JSONObject)
+            val out = ArrayList<Hazir>()
+            for (e in pkg.manifest.pieces) {
+                val score = pkg.notalar[e.id] ?: continue
+                if (score.lines.isEmpty()) continue
+                val id = "nuk-" + e.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(60)
+                File(hazir, "$id.json").writeText(ScoreCodec.encode(score))
+                // Ana eşlik: partisiz (tutti) kayıt; yoksa, nota bir kayda göre zamanlanmışsa ve tek eşlik kaydı varsa (eski
+                // biçim) o. Öbür durumlarda partili kayıtların hepsi parti kaydıdır (Ek görev 3 §4).
+                val eslikler = e.audio.filter { it.role == PaketSes.ROLE_BACKING }
+                val anaEslik = eslikler.firstOrNull { it.lineId == null } ?: eslikler.singleOrNull()?.takeIf { score.fromRecording }
+                val partiSesleri = e.audio.filter { it.role == PaketSes.ROLE_BACKING && it.lineId != null && it !== anaEslik && score.lines.any { l -> l.id == it.lineId } }
+                // Çözülemeyen ses eseri düşürmez (önceki davranış): o kayıt olmadan eklenir
+                fun sesYaz(a: PaketSes, hedef: File) {
+                    val f = pkg.dosya(a.path) ?: return
                     runCatching {
-                        val pcm = AudioDecoder.decode(context, Uri.fromFile(tmp)) {}
-                        val off = (a.offsetSec * AudioDecoder.TARGET_RATE).toInt()
-                        writePcm(id, if (off > 0) FloatArray(off) + pcm else pcm)
-                    }
-                    tmp.delete()
+                        val pcm = AudioDecoder.decode(context, Uri.fromFile(f)) {}
+                        val off = (a.offsetSec * AudioDecoder.TARGET_RATE).toInt().coerceIn(0, 60 * AudioDecoder.TARGET_RATE)
+                        pcmYaz(hedef, if (off > 0) FloatArray(off) + pcm else pcm)
+                    }.onFailure { if (Depolama.doluMu(it)) throw it }
                 }
-            val composer = listOfNotNull(e.composer?.takeIf { it.isNotBlank() }, context.getString(R.string.kaynak_koro_paketi, pkg.manifest.title)).joinToString(", ")
-            val o = JSONObject()
-                .put("id", id).put("title", e.title).put("composer", composer)
-                .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis())
-                .put("rec", score.fromRecording).put("pkg", true)
+                for (a in partiSesleri) sesYaz(a, File(hazir, partiDosyasi(id, a.lineId!!).name))
+                anaEslik?.let { sesYaz(it, File(hazir, "$id.pcm")) }
+                val composer = listOfNotNull(e.composer?.takeIf { it.isNotBlank() }, context.getString(R.string.kaynak_koro_paketi, pkg.manifest.title)).joinToString(", ")
+                val o = JSONObject()
+                    .put("id", id).put("title", e.title).put("composer", composer)
+                    .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis())
+                    .put("rec", score.fromRecording).put("pkg", true)
+                out += Hazir(id, PieceEntry(id, e.title, composer, score.lines.map { it.name }, o.getLong("addedAt"), false, score.fromRecording), o)
+            }
+            if (out.isEmpty()) throw IceRetHatasi(IceHata(IceHataKodu.PAKETTE_ESER_YOK, DosyaTuru.KORO_PAKETI, "no-singable-piece"), Amac.KORO_PAKETI)
+            // Yerleştirme: aynı eserin eski türev dosyaları (ses, etkinlik, parti kayıtları, ortak eksen) kalkar, yenileri taşınır
+            for (h in out) {
+                dir.listFiles()?.filter { f -> f.name == "${h.id}.pcm" || f.name == "${h.id}.act" || f.name == "${h.id}.eksen.json" || (f.name.startsWith("${h.id}.parti-") && f.name.endsWith(".pcm")) }?.forEach { it.delete() }
+                hazir.listFiles()?.filter { it.name.startsWith("${h.id}.") }?.forEach { f ->
+                    val hedef = File(dir, f.name)
+                    if (!f.renameTo(hedef)) { f.copyTo(hedef, overwrite = true); f.delete() }
+                }
+            }
             val arr = JSONArray(prefs.getString("pieces", "[]"))
+            val yeniIdler = out.map { it.id }.toSet()
             val kept = JSONArray()
-            for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") != id) kept.put(arr.getJSONObject(i))
-            prefs.edit().putString("pieces", kept.put(o).toString()).apply()
-            out += PieceEntry(id, e.title, composer, score.lines.map { it.name }, o.getLong("addedAt"), false, score.fromRecording)
+            for (i in 0 until arr.length()) if (arr.getJSONObject(i).getString("id") !in yeniIdler) kept.put(arr.getJSONObject(i))
+            out.forEach { kept.put(it.json) }
+            prefs.edit().putString("pieces", kept.toString()).apply()
+            return out.map { it.entry }
+        } finally {
+            is_.deleteRecursively()
         }
-        if (out.isEmpty()) throw ScoreFormatException(context.getString(R.string.pakette_eser_yok))
-        return out
     }
 
     /** Eserin tempo ayarı uygulanmış hâli (paylaşım için). */
@@ -602,43 +885,64 @@ class Library(private val context: Context) {
      * (her yerde, iPhone'da da çalar). Dosya önbellekteki "paylas" klasörüne yazılır.
      */
     fun exportPackage(ids: List<String>, title: String, withAudio: Boolean, progress: (Float, String) -> Unit = { _, _ -> }): File {
-        val all = entries().associateBy { it.id }
-        val pieces = ArrayList<PaketEser>()
-        val files = LinkedHashMap<String, ByteArray>()
-        ids.forEachIndexed { i, id ->
-            val entry = all[id] ?: return@forEachIndexed
-            progress(i.toFloat() / ids.size, context.getString(R.string.asama_eser_hazirlaniyor, entry.title))
-            val score = forExport(id)
-            val sp = KoroPaketi.scorePathFor(i)
-            val xp = KoroPaketi.musicXmlPathFor(i)
-            files[sp] = ScoreCodec.encode(score).encodeToByteArray()
-            files[xp] = MusicXmlWriter.write(score).encodeToByteArray()
-            val audio = ArrayList<PaketSes>()
-            if (withAudio && score.fromRecording && hasBacking(id)) {
-                progress((i + 0.5f) / ids.size, context.getString(R.string.asama_calisma_sesi_sikistiriliyor))
-                val ap = KoroPaketi.audioPathFor(i, 0, "m4a")
-                val tmp = File(context.cacheDir, "paket-ses-out.m4a")
-                AacEncoder.encode(backing(id)!!.samples, AudioDecoder.TARGET_RATE, tmp)
-                files[ap] = tmp.readBytes(); tmp.delete()
-                audio += PaketSes(ap, "audio/mp4", context.getString(R.string.calisma_sesi), null, PaketSes.ROLE_BACKING, 0.0)
-            }
-            // Ek görev 3 §4: ayrı parti kayıtları (eserin zaman ekseninde; eski okuyucular yalnız ilk eşliği kullanır)
-            if (withAudio) partRecordings(id).forEachIndexed { k, b ->
-                progress((i + 0.7f) / ids.size, context.getString(R.string.asama_parti_kayitlari_sikistiriliyor))
-                val ap = KoroPaketi.audioPathFor(i, k + 1, "m4a")
-                val tmp = File(context.cacheDir, "paket-parti-out.m4a")
-                AacEncoder.encode(b.samples, AudioDecoder.TARGET_RATE, tmp)
-                files[ap] = tmp.readBytes(); tmp.delete()
-                audio += PaketSes(ap, "audio/mp4", context.getString(R.string.parti_kaydi_adi, score.lines.firstOrNull { it.id == b.lineId }?.name ?: context.getString(R.string.parti)), b.lineId, PaketSes.ROLE_BACKING, 0.0)
-            }
-            pieces += PaketEser(id, score.title, score.composer, score.tempoBpm, score.lines.map { it.name }, sp, xp, audio)
-        }
-        if (pieces.isEmpty()) throw ScoreFormatException(context.getString(R.string.eser_secilmedi))
-        val manifest = PaketManifest(title.ifBlank { pieces.first().title }, pieces, "Nota Uyumu", java.time.Instant.now().toString().substringBefore('.') + "Z")
+        val parcalar = ids.mapIndexedNotNull { i, id -> paketEseri(i, ids.size, id, withAudio, progress) }
         val outDir = File(context.cacheDir, "paylas").apply { deleteRecursively(); mkdirs() }
-        val f = File(outDir, safeFileName(manifest.title) + "." + KoroPaketi.EXTENSION)
+        return paketYaz(title, parcalar, java.time.Instant.now().toString().substringBefore('.') + "Z", outDir).also {
+            progress(1f, context.getString(R.string.asama_hazir))
+        }
+    }
+
+    /** EK2 E4: paketin bir eseri (manifest kaydı, zip içindeki dosyalar, nota biçimi sürümü). */
+    class PaketParcasi(val eser: PaketEser, val dosyalar: Map<String, ByteArray>, val surum: Int)
+
+    /**
+     * EK2 E4: paketin [i]. eserini hazırlar (ağır işte "eser-i" adımı; ses sıkıştırma burada). Eser kitaplıkta yoksa null.
+     */
+    fun paketEseri(i: Int, n: Int, id: String, withAudio: Boolean, progress: (Float, String) -> Unit): PaketParcasi? {
+        val entry = entries().firstOrNull { it.id == id } ?: return null
+        val files = LinkedHashMap<String, ByteArray>()
+        progress(i.toFloat() / n, context.getString(R.string.asama_eser_hazirlaniyor, entry.title))
+        val score = forExport(id)
+        val sp = KoroPaketi.scorePathFor(i)
+        val xp = KoroPaketi.musicXmlPathFor(i)
+        files[sp] = ScoreCodec.encode(score).encodeToByteArray()
+        files[xp] = MusicXmlWriter.write(score).encodeToByteArray()
+        val audio = ArrayList<PaketSes>()
+        if (withAudio && score.fromRecording && hasBacking(id)) {
+            progress((i + 0.5f) / n, context.getString(R.string.asama_calisma_sesi_sikistiriliyor))
+            val ap = KoroPaketi.audioPathFor(i, 0, "m4a")
+            val tmp = File(context.cacheDir, "paket-ses-out.m4a")
+            AacEncoder.encode(backing(id)!!.samples, AudioDecoder.TARGET_RATE, tmp)
+            files[ap] = tmp.readBytes(); tmp.delete()
+            audio += PaketSes(ap, "audio/mp4", context.getString(R.string.calisma_sesi), null, PaketSes.ROLE_BACKING, 0.0)
+        }
+        // Ek görev 3 §4: ayrı parti kayıtları (eserin zaman ekseninde; eski okuyucular yalnız ilk eşliği kullanır)
+        if (withAudio) partRecordings(id).forEachIndexed { k, b ->
+            progress((i + 0.7f) / n, context.getString(R.string.asama_parti_kayitlari_sikistiriliyor))
+            val ap = KoroPaketi.audioPathFor(i, k + 1, "m4a")
+            val tmp = File(context.cacheDir, "paket-parti-out.m4a")
+            AacEncoder.encode(b.samples, AudioDecoder.TARGET_RATE, tmp)
+            files[ap] = tmp.readBytes(); tmp.delete()
+            audio += PaketSes(ap, "audio/mp4", context.getString(R.string.parti_kaydi_adi, score.lines.firstOrNull { it.id == b.lineId }?.name ?: context.getString(R.string.parti)), b.lineId, PaketSes.ROLE_BACKING, 0.0)
+        }
+        val eser = PaketEser(id, score.title, score.composer, score.tempoBpm, score.lines.map { it.name }, sp, xp, audio)
+        return PaketParcasi(eser, files, ScoreCodec.surum(score))
+    }
+
+    /**
+     * EK2 E4: hazırlanmış eserlerden paket dosyasını [klasor]'e yazar ("zip" adımı). [olusturma] iş hazırlanırken
+     * sabitlenir: aynı girdi aynı baytları verir.
+     */
+    fun paketYaz(title: String, parcalar: List<PaketParcasi>, olusturma: String, klasor: File): File {
+        if (parcalar.isEmpty()) throw ScoreFormatException(context.getString(R.string.eser_secilmedi))
+        val pieces = parcalar.map { it.eser }
+        val files = LinkedHashMap<String, ByteArray>().apply { parcalar.forEach { putAll(it.dosyalar) } }
+        // EK3 X3: alt partili eser varsa paket sürüm 2 (eski uygulama "güncelle" der); yoksa sürüm 1, eski uygulamalar açar
+        val surum = parcalar.maxOfOrNull { it.surum } ?: KoroPaketi.ALT_PARTISIZ
+        val manifest = PaketManifest(title.ifBlank { pieces.first().title }, pieces, "Nota Uyumu", olusturma, surum)
+        klasor.mkdirs()
+        val f = File(klasor, safeFileName(manifest.title) + "." + KoroPaketi.EXTENSION)
         f.outputStream().use { PaketZip.write(it, manifest, files) }
-        progress(1f, context.getString(R.string.asama_hazir))
         return f
     }
 
@@ -670,6 +974,61 @@ class Library(private val context: Context) {
             if (o.getString("id") == id) o.put("lines", JSONArray(score.lines.map { it.name }))
         }
         prefs.edit().putString("pieces", arr.toString()).apply()
+    }
+
+    // ---------------------------------------------------------------- EK3 X3: alt partiler
+
+    /**
+     * [partName] partisini ikiye böler ([com.notauyumu.core.AltParti.bol]; [yol] null ise önerilen yol) ve eseri kaydeder.
+     * Akordan ya da ortak yolla bölünen partinin kaydı varsa 1. alt partiye bağlanır (dosya adı değişir, ses aynı). Dönen:
+     * (yeni eser, kaydı taşınan alt partinin adı ya da null).
+     */
+    fun altPartiBol(id: String, partName: String, yol: com.notauyumu.core.AltPartiYolu?): Pair<Score, String?> {
+        val eski = load(id)
+        val yeni = com.notauyumu.core.AltParti.bol(eski, partName, yol)
+        if (yeni === eski) throw ScoreFormatException(context.getString(R.string.alt_parti_bolunemedi))
+        var tasinan: String? = null
+        for (l in yeni.lines) {
+            val b = l.altParti ?: continue
+            if (b.no == 1 && l.id != b.eskiId) partiDosyasi(id, b.eskiId).takeIf { it.exists() }?.let { f -> if (f.renameTo(partiDosyasi(id, l.id))) tasinan = l.name }
+        }
+        saveEdited(id, yeni)
+        return yeni to tasinan
+    }
+
+    /** Bölmeyi kaldırır. Alt partilerden birinin kaydı varsa kaldırılmaz (kayıt hangi partiye ait olur, bilinemez). */
+    fun altPartiBirlestir(id: String, grup: String): Score {
+        val eski = load(id)
+        if (eski.lines.any { it.altParti?.grup == grup && partiDosyasi(id, it.id).exists() }) throw ScoreFormatException(context.getString(R.string.alt_parti_kayit_var))
+        val yeni = com.notauyumu.core.AltParti.birlestir(eski, grup)
+        saveEdited(id, yeni)
+        return yeni
+    }
+
+    // ---------------------------------------------------------------- EK3 X3 (c): notada olmayan bölünme, kayıttan alt parti
+
+    /** [lineId] alt partisinin saklı kaydının dosyası (ağır işin girdisi; testler aynı dosyayı kancayla çözer). Yoksa null. */
+    fun altKayitDosyasi(id: String, lineId: String): File? = partiDosyasi(id, lineId).takeIf { it.isFile }
+
+    /** Alt partinin saklı kaydını Basic Pitch ile çözer (ağır işin "çöz" adımı). */
+    fun altKayitCoz(id: String, lineId: String, progress: (Float, String) -> Unit): BasicPitch.Activations {
+        val f = altKayitDosyasi(id, lineId) ?: throw ScoreFormatException(context.getString(R.string.alt_kayit_kayit_yok))
+        progress(0f, context.getString(R.string.asama_kayit_okunuyor))
+        return sestenEtkinlik(pcmOku(f), progress)
+    }
+
+    /**
+     * Kayıttan alt parti önerisi ([com.notauyumu.core.align.KayittanAltPartiCikarma]): perde kayıttan, ritim portenin
+     * ritmine hizalı. Eser değişmez; kabul [altKayitKabul]. Kayıt partiye benzemiyorsa null.
+     */
+    fun altKayittanOneri(id: String, lineId: String, act: BasicPitch.Activations): com.notauyumu.core.KayittanAltParti.Oneri? =
+        com.notauyumu.core.align.KayittanAltPartiCikarma.cikar(load(id), lineId, act)?.oneri
+
+    /** Önerinin kabulü: yalnız [lineId] alt partisinin notaları değişir; grubun iki hattı "kayıttan" yolunda. */
+    fun altKayitKabul(id: String, lineId: String, notalar: List<com.notauyumu.core.Note>): Score {
+        val yeni = com.notauyumu.core.KayittanAltParti.kabulEt(load(id), lineId, notalar)
+        saveEdited(id, yeni)
+        return yeni
     }
 
     /** Hazırlama sırasında saklanan kayıt çözümlemesi (yoksa null). */

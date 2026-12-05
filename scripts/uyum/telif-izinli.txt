@@ -9,3 +9,4 @@ web/public/ornek.nuk         # Isınma Korali'nden üretilmiş örnek Koro Paket
 docs/cihaz-testi/test-koristi-soprano.wav    # Isınma Korali'nin sentezlenmiş soprano partisi (scripts/test_koristi üretir)
 core/src/jvmTest/resources/omr/tabi.png      # homr deposundaki figures/tabi.svg'den (AGPL-3.0), THIRD_PARTY_NOTICES
 app/src/androidTest/assets/tabi.png          # aynı
+core/src/jvmTest/resources/kulliyat-duman/*/parca.musicxml   # G7 Ek1 §2 duman alt kümesi: scripts/kulliyat_uret.py --duman ile tohumdan üretilen prosedürel parçalar (bu projenin kendi üretimi)

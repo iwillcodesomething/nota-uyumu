@@ -3,6 +3,7 @@ package com.notauyumu.core
 import com.notauyumu.core.align.HizalamaGuveni
 import com.notauyumu.core.align.KayitAnalizi
 import com.notauyumu.core.paket.Json
+import org.junit.After
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
@@ -34,6 +35,7 @@ import kotlin.math.roundToInt
  * (yalnız sayılar ve dosya adları).
  */
 class HizalamaGuveniGercekTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     /** Notaların (süre ağırlıklı) bu payı ve fazlası haksız değerlendirilecekse ölçü yanlış hizalanmıştır; bu ve altıysa zararsızdır. */
     private val YANLIS = 0.25
     private val ZARARSIZ = 0.1
@@ -44,6 +46,7 @@ class HizalamaGuveniGercekTest {
     fun esigiOlcumleSec() {
         if (System.getenv("GERCEK_SES") != "1") return
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
+        GercekSesTest.ortamAyarlari()
         val eserler = GercekSesTest().eserleriOku(ozel)
         @Suppress("UNCHECKED_CAST")
         val analiz = (Json.parse(File(GercekSesTest.cikti(ozel), "ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>

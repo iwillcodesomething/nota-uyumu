@@ -1,0 +1,22 @@
+{
+ "aciklama": "EK2 E2: parti varlığı algısı. Ölçüm: E2PartiTest (E2=1), sentetik küme scripts/e2_parti_uret.py (dev 12 parça / 188 kayıt, test 8 parça / 128 kayıt; 20 sn), gerçek kayıtlar testdata-ozel (önbellekli etkinlikler). once: EK2 E2 öncesi kural (E2_ESKI=1, KayitAnalizi.varolanPartiler); sonra: harmonik farkındalıklı karar (PartiVarligi). Eşikler yalnız dev kümesinde ızgara aramasıyla seçildi.",
+ "dev": {
+  "once": {"M-E2.1": 98.3, "M-E2.1_bas": 95.7, "M-E2.1_bas_alcak": 95.5, "M-E2.1_soprano": 100.0, "M-E2.1_alto": 100.0, "M-E2.1_tenor": 100.0, "M-E2.2": 98.3, "M-E2.3": 61.7, "M-E2.4": 64.6, "M-E2.5": 0.0, "n_tek": 118, "n_cok": 60, "n_ikili": 48, "n_yok_parti": 450},
+  "sonra": {"M-E2.1": 100.0, "M-E2.1_bas": 100.0, "M-E2.1_bas_alcak": 100.0, "M-E2.2": 100.0, "M-E2.3": 96.7, "M-E2.4": 95.8, "M-E2.5": 0.0, "sor_tek": 0.0, "sor_cok": 1.7}
+ },
+ "test": {
+  "once": {"M-E2.1": 96.2, "M-E2.1_bas": 90.0, "M-E2.1_bas_alcak": 78.6, "M-E2.1_soprano": 100.0, "M-E2.1_alto": 100.0, "M-E2.1_tenor": 100.0, "M-E2.2": 96.2, "M-E2.3": 62.5, "M-E2.4": 46.9, "M-E2.5": 0.0, "n_tek": 78, "n_cok": 40, "n_ikili": 32, "n_yok_parti": 298},
+  "sonra": {"M-E2.1": 98.7, "M-E2.1_bas": 96.7, "M-E2.1_bas_alcak": 92.9, "M-E2.2": 100.0, "M-E2.3": 85.0, "M-E2.4": 87.5, "M-E2.5": 0.0, "sor_tek": 1.3, "sor_cok": 7.5}
+ },
+ "gercek": {
+  "once": {"tek_parti_kesin": "3/4", "dogru_parti": "3/4", "cok_partili": "4/4", "iletisim_sahte_parti": "1/13", "iletisim_sahte_yuzde": 7.7},
+  "sonra": {"tek_parti_kesin": "3/4", "sor": "1/4", "dogru_parti": "4/4", "cok_partili": "4/4", "sahte_parti": "0/13"},
+  "kayitlar": {
+   "Bisiklet_Bass_yeni.wav": {"once": "tek parti Bas; iletişim kutusu Tenor (uyum 56) + Bas seçili", "sonra": "kesin tek parti Bas, pay 93", "tenor_ozgu_bulunan": "60/130", "tenor_onsetli": 5},
+   "K_z_lc_klar_Bass_F_rat.mp3": {"once": "tek parti, parti listesi boş (parti kaydı yolunda: tek bir parti değil)", "sonra": "sor: büyük olasılıkla Bas (kanıt zayıf: özgü 2/48)", "maliyet": 0.43, "yarim_ses": 5},
+   "K_z_lc_k_-_Alto.m4a": {"once": "tek parti Alto", "sonra": "kesin tek parti Alto, pay 98"},
+   "K_z_lc_k_-_Soprano.m4a": {"once": "tek parti Soprano", "sonra": "kesin tek parti Soprano, pay 99"}
+  }
+ },
+ "esikler": {"ONSETSIZ_AGIRLIK": 0.15, "BULUNMA_ESIK": 0.2, "ONSET_ORAN_ESIK": 0.0, "PAY_ESIK": 0.08, "BASKIN_PAY": 0.9, "ZAYIF_ESIK": 0.15, "ZAYIF_ONSET": 0.05, "EN_AZ_OZGU": 2}
+}

@@ -1,0 +1,78 @@
+{
+ "yari": "tek",
+ "parcalar": [
+  "bach-bwv101.7",
+  "bach-bwv153.9",
+  "bach-bwv190.7-inst",
+  "bach-bwv244.54",
+  "bach-bwv259",
+  "bach-bwv287",
+  "bach-bwv32.6",
+  "bach-bwv346",
+  "bach-bwv359",
+  "bach-bwv38.6",
+  "bach-bwv397",
+  "bach-bwv427",
+  "bach-bwv79.6",
+  "pro-02038",
+  "pro-02089",
+  "pro-02109",
+  "pro-02132",
+  "pro-02147",
+  "pro-02171",
+  "pro-02206"
+ ],
+ "nb_ayar": {
+  "bol_esik": 0.93,
+  "yasla_esik": 0.7,
+  "yasla_once_sn": 0.5,
+  "yasla_secim": "uzaklik",
+  "yasla_sonra_sn": 0.08,
+  "yasla_ceza": 0.75,
+  "birlestir_esik": 0.9,
+  "birlestir_bosluk_sn": 0.5,
+  "kisa_sn": 0.2,
+  "kisa_esik": 0.7,
+  "kisa_ileri_esik": 0.9,
+  "bosluk_yasla_sn": 0.25,
+  "tekrar_bol_esik": 0.5,
+  "tekrar_vstd_cent": 2.0,
+  "tekrar_dc_cent": 8.0
+ },
+ "once": {
+  "n_parca": 20,
+  "n_ref": 878,
+  "n_tah": 834,
+  "f1": 0.7803738317757009,
+  "kesinlik": 0.8009592326139089,
+  "duyarlik": 0.7608200455580866,
+  "deg_yok": 0.002277904328018223,
+  "hata": {
+   "dogru": 668,
+   "perde": 3,
+   "gec": 58,
+   "erken": 0,
+   "birlesik": 146,
+   "yok": 3
+  },
+  "n_kesik": 0
+ },
+ "sonra": {
+  "n_parca": 20,
+  "n_ref": 878,
+  "n_tah": 883,
+  "f1": 0.9733106189664963,
+  "kesinlik": 0.970554926387316,
+  "duyarlik": 0.9760820045558086,
+  "deg_yok": 0.002277904328018223,
+  "hata": {
+   "dogru": 857,
+   "perde": 7,
+   "gec": 7,
+   "erken": 0,
+   "birlesik": 4,
+   "yok": 3
+  },
+  "n_kesik": 0
+ }
+}

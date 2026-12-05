@@ -1,0 +1,651 @@
+# Teknik kararlar
+
+Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir.
+
+## K-001 — homr 566 modellerinin kaynağı (30.11.2026)
+
+- **Bağlam:** homr, 566 checkpoint'ini sürüm sayfasından kaldırdı (`encoder/decoder_pytorch_model_566-…zip` → 404). CI bu yüzden kırıldı.
+- **Karar:** `scripts/homr_modelleri.sh` önce upstream'i dener; yoksa bu deponun yayımlanmış v2.2.15 APK'sından `assets/homr/*.onnx` dosyalarını çıkarır. İki yolda da `.onnx` SHA-256 değerleri (`ab4135c1…`, `c6075364…`) birebir doğrulanır.
+- **Gerekçe:** Aynı dosyalar, aynı lisans (AGPL-3.0), ek maliyet ve repo yazma işlemi yok. Ölçüm: APK'dan çıkarılan iki dosyanın hash'i betikteki beklenen değerlerle eşleşti.
+- **Not:** 617 modeline geçiş ayrı bir karar (bkz. `docs/OMR-ARASTIRMA.md`).
+
+## K-002 — Çalışma dalı (30.11.2026)
+
+- **Bağlam:** Görev `koro-v1` dalını öneriyor; bu bulut ortamı yalnızca `ccr-c625953d-t56843` dalına push izni veriyor.
+- **Karar:** Çalışma `ccr-c625953d-t56843` dalında yürür; `main`'e PR ile gidilir. CI bu dalda da tetiklenir.
+
+## K-003 — Yerel derleme ortamı (30.11.2026)
+
+- Android SDK (platform 35, build-tools 35.0.0) `dl.google.com`'dan `/opt/android-sdk`'ya kuruldu; ağ izni için kişisel "nota-uyumu" bulut ortamı oluşturuldu.
+- Maven Central geçici hız sınırı verdiğinde, derleme doğrulaması GitHub Actions'a bırakılır; sınır aşılmaya çalışılmaz.
+
+## K-004 — Koro Paketi biçimi: zip + kendi JSON'umuz (30.11.2026)
+
+- **Karar:** `.nuk` = zip; `paket.json` manifest + eser başına `nota.json` (uygulamanın iç modeli) + isteğe bağlı MusicXML, ses, sayfa görüntüsü. Ayrıntı: `docs/PAKET-BICIMI.md`.
+- **Gerekçe:** MusicXML tek başına yetmiyor: kayda göre esnetilmiş zamanlama (nota + kayıt hizalaması) ve tekrarların açılmış hâli MusicXML'de kayıpsız taşınamaz. `nota.json` bunu birebir taşır; MusicXML yalnızca MuseScore'da açmak için eklenir.
+- **Bağımlılık yok:** JSON okuyucu/yazıcı ~150 satır, ortak Kotlin kodu; aynı kod Android'de ve tarayıcıda çalışır. Ölçüm: gidiş-dönüş testleri (`PaketTest`, `CommonCoreTest`, Playwright) bayt bayt aynı çıktı veriyor.
+
+## K-005 — Kotlin Multiplatform sınırı (30.11.2026)
+
+- **Ortak (`commonMain`, JVM + JS):** `Model`, `Pitch`, `Yin`, `PitchTracker`, `Scoring`, `Synth`, `paket/*` (JSON, manifest, nota kodlayıcı, MusicXML yazıcı), `edit/ScoreEditor`.
+- **Yalnız JVM (`jvmMain`):** `MusicXmlParser` (JVM DOM'una bağlı; web paket JSON'unu okuduğu için gerekmez), `omr/*`, `transcribe/*`, `align/*` (ONNX Runtime ve büyük modeller; web oynatıcı eser hazırlamaz), `PaketZip` (java.util.zip; web'de fflate).
+- **JS hedefi:** `js(IR)`, ES modülü + TypeScript tanımları; `@JsExport` cephesi `core/src/jsMain/.../WebCore.kt`. Web'e yalnızca metin, sayı ve tip dizileri geçer.
+- **wasmJs yerine js:** iOS Safari 16'da WasmGC yok; js hedefi tüm iPhone'larda çalışır.
+
+## K-006 — Paketteki ses: AAC (.m4a) (30.11.2026)
+
+- **Karar:** Çalışma sesi pakete AAC-LC, 22,05 kHz mono, 48 kbit/sn olarak girer (Android `MediaCodec`).
+- **Gerekçe:** AAC iPhone Safari, Android Chrome ve masaüstü tarayıcılarda `decodeAudioData` ile çözülür. Opus, eski iOS sürümlerinde (16 öncesi) güvenilir değil. 4 dakikalık kayıt ≈ 1,4 MB; WhatsApp sınırının (100 MB) çok altında.
+
+## K-007 — Web arayüzü: TypeScript + Vite, çerçevesiz (30.11.2026)
+
+- **Karar:** Görev tanımının önerdiği yol: TypeScript + Vite, sade DOM, Web Audio. Compose Multiplatform Web seçilmedi.
+- **Gerekçe:** Compose for Web (Wasm) iOS Safari'de WasmGC ister (Safari 18.2+); koristlerin bir kısmı daha eski iOS kullanır. Ayrıca indirme boyutu birkaç MB'tır; bu arayüz ~60 KB (+ Kotlin çekirdeği). Ölçülmeden seçilmedi; ölçüm için iPhone gerekir, bkz. `docs/CIHAZ-KONTROL.md`.
+- **Mikrofon:** `AudioWorklet` blokları ana iş parçacığına gelir, perde Kotlin `PitchTracker` (Android ile aynı YIN ayarları) ile bulunur. `pitchy` kullanılmadı; aynı algoritmanın iki uygulaması sonuçların platforma göre farklılaşmasına yol açardı (bkz. `docs/OMR-ARASTIRMA.md` §7).
+- **Eşlik:** Seçilen aralık Kotlin sentezleyiciyle tek seferde 22,05 kHz'te üretilir ve `AudioBuffer` olarak çalınır (4 dk ≈ 21 MB bellek). Tempo değişince yeniden üretilir; perde korunarak kayıt hızlandırma (SoundTouch) v1'de yok: kayıt yalnız %100 tempoda çalar (Android ile aynı davranış).
+
+## K-008 — Web'de kulaklık algılama (30.11.2026)
+
+- Tarayıcılar kulaklık takılı olup olmadığını söylemez. Android'deki otomatik davranış yerine "Kulaklık takılı" anahtarı var; kapalıyken söylerken kendi partin çalmaz (mikrofon kendi partini duyup "doğru" sanmasın).
+
+## K-009 — Service worker elle yazıldı (30.11.2026)
+
+- Workbox/vite-plugin-pwa yerine 30 satırlık bir service worker; derleme dosya listesini içine yazar. Gerekçe: bağımlılık ve sürüm riski yok, davranış tamamen okunabilir. Eserler service worker önbelleğinde değil IndexedDB'de; uygulama güncellense de eserler kalır.
+
+## K-010 — homr modelleri kalıcı sürümde (30.11.2026)
+
+- **Karar:** homr 566 kodlayıcı/çözücü ONNX dosyaları bu deponun `homr-modelleri-566` GitHub sürümüne yüklendi (`.github/workflows/modeller-surum.yml`). `scripts/homr_modelleri.sh` önce oradan indirir, SHA-256 doğrular; olmazsa homr'un kendi sürümüne düşer.
+- **Gerekçe:** Üçüncü tarafın sürüm sayfası değişirse CI ve APK derlemesi kırılmasın. Dosyalar AGPL-3.0; kaynak ve lisans `THIRD_PARTY_NOTICES.md`'de.
+
+## K-011 — Porte rolü ve parti eşleme (30.11.2026)
+
+- **Sorun:** Porteler sistemdeki sırasıyla partiye bağlanıyordu; piyano sağ eli "ses partisi" sayılıyor, solo porte girince partiler kayıyordu (J'entends %70,4, eşleme %58,5).
+- **Karar:** (1) Rol: portelerin ölçü çizgisiyle birbirine bağlı olması (piyano iki portesi bağlı, koro porteleri genelde ayrı), anahtar (Sol + Fa) ve akor oranı birlikte değerlendirilir; bir eserin herhangi bir yerinde piyano bulunduysa yalnız iki porteli piyano sistemleri de piyanodur. (2) Eşleme: ana partiler en sık görülen sistem düzeninden; her sistemin ses porteleri sıra koruyan dinamik programlamayla (anahtar uyuşmazlığı 10, ortalama perde farkı/6, akor oranı farkı ×1,5) bu şablona bağlanır. Fazla porte (solo, küçük grup) ayrı parti olur ve sistemler arası süreklilikle izlenir. (3) Geç başlayan porte ölçüleri sağa hizalanır.
+- **Sonuç:** J'entends %100 (eşleme %100), Viva La Vida %98, Brahms %97,7, Bisiklet %99,3; piyano ses partisi sayılması 0. Yanlış sınıflanırsa düzeltme ekranında "Bu porte piyano eşliği / ses partisi" düğmesi var.
+- **Eşlik çalma:** Piyano `partName = "Piyano"` ile işaretlenir, söylenecek partiler listesinde yoktur, ayrı ses düzeyiyle (varsayılan %30) isteğe bağlı çalar ve puanlamaya girmez.
+
+## K-012 — Perdeyi bozmadan yavaşlatma: WSOLA, ortak Kotlin (30.11.2026)
+
+- **Karar:** Zaman esnetme ortak çekirdekte (`TimeStretch`, WSOLA: 46 ms pencere, benzerlik araması 4× seyreltilmiş sinyalde). Android ve web aynı kodu kullanır. Web, hız için kaydı önce 22,05 kHz'e indirir (`OfflineAudioContext`).
+- **Neden SoundTouch/Rubber Band değil:** Rubber Band GPL (AGPL ile uyumlu ama boyut ve yerel derleme yükü); SoundTouch LGPL C++ (Android'de NDK, web'de ayrı Wasm). Koro sesi için WSOLA yeterli; 4 dk ses web'de 1,0–1,4 sn'de esnetiliyor.
+- K-007'deki "kayıt yalnız %100 tempoda çalar" sınırı kalktı.
+
+## K-013 — Tempo haritası: hizalama + başlangıç tepesine oturtma (30.11.2026)
+
+- **Karar:** Ses kaydı notaya DTW ile hizalandıktan sonra (`ScoreAligner.retime`), her nota başlangıcı kayıttaki Basic Pitch başlangıç tepesine (±150 ms) oturtulur. Tepeler, eser ve kayıt zamanında artan en uzun tutarlı zincirle çapa yapılır (açgözlü seçim tek hatalı tepede sonraki çapaları da düşürüyordu); ölçü ve vuruş zamanları çapalar arasında doğrusal yeniden eşlenir. Tempo haritası paket biçiminde ölçü ve vuruş zamanları olarak saklanır (`docs/PAKET-BICIMI.md`).
+- **Ölçüm (sentetik, rubato + ritardando + 2 sn fermata):** medyan 77 → 6 ms, %95 153 → 13 ms, fermata sonrası 148 → 8 ms. Gerçek kayıtla ölçüm, kayıt verilince yapılacak.
+- **Puanlama:** rubato toleransı 150 ms: nota sınırına yakın, komşu notada kalan ses hata sayılmaz.
+
+## K-014 — Görsel kimlik: tek token kaynağı, aydınlık + karanlık (30.11.2026)
+
+- **Karar:** `tasarim/tokens.json` → `scripts/tasarim_uret.py` → web `tokens.css` ve Android `Tokens.kt`. Yazı tipi Atkinson Hyperlegible Next (SIL OFL), Türkçe alt kümesi gömülü. Tema sistem ayarını izler. Ayrıntı ve önce/sonra: `docs/TASARIM.md`.
+- **Gerekçe:** İki platformun ayrı ayrı elle renklendirilmesi kayıyordu; tek kaynak hem tutarlılığı hem kontrast denetimini (`scripts/kontrast.py`) mümkün kılıyor.
+
+## K-015 — Otomatik gecikme ölçümü (30.11.2026)
+
+- **Karar:** Gecikme, söyleme sırasındaki zincirin aynısıyla ölçülür: çalma motoru 8 bip çalar, mikrofon aynı perde algılayıcıyla dinler; bip başlangıçlarıyla duyulma anlarının medyanı gecikme telafisi olur. Tutarsız ölçümde sonuç yazılmaz. Hesap ortak çekirdekte (`GecikmeOlcumu`), Android ve web aynı.
+- **Gerekçe:** Ayrı bir "tık + çapraz ilinti" ölçümü yalnız donanım gecikmesini bulurdu; telafinin düzelttiği şey ise algılayıcı gecikmesi dâhil toplam kaymadır.
+
+## K-016 — Paket uzantısı `.notauyumu` (30.11.2026)
+
+- **Sorun:** Koristler WhatsApp'ta ".NUK" türünde bir belge görüyor, ne olduğunu ve neyle açılacağını bilmiyordu.
+- **Karar:** Yeni paketler `.notauyumu` uzantısıyla üretilir; WhatsApp belge balonunda tür "NOTAUYUMU" görünür. Paketle birlikte gruba iki platform için adım adım açma metni gider. Uygulama ve web dosyayı uzantıya değil içeriğe (zip imzası + `paket.json`) bakarak tanır; `.nuk`, `.zip` ve uzantısız dosyalar da açılır.
+- **Neden `.zip` değil:** iPhone'da Dosyalar `.zip`'e dokununca arşivi kendiliğinden açıp klasöre çeviriyor; koristin seçeceği dosya kayboluyor. Web'deki dosya seçicide `accept` kullanılmıyor, çünkü iPhone tanımadığı uzantıları o listede gri gösterip seçtirmiyor.
+- **Test:** Playwright (Chromium + WebKit): `.notauyumu` (tür bilgisi boş, iPhone Dosyalar gibi), `.nuk` (octet-stream), WhatsApp adlandırmasıyla `.zip`. Emülatör: WhatsApp gibi content:// + octet-stream ile VIEW/SEND, uygulamanın seçilebilir olduğu ve paketin kitaplığa girdiği.
+
+## K-017 — Hoparlörle puanlama: hangi katmanlar ürüne girdi (01.12.2026)
+
+- **Karar:** Ürün zinciri 2.1 (kendi parti çalmaz, sentez tınısı tasarlandı) + 2.2 (kalibrasyon) + 2.3 (ham mikrofon) + 2.5 (hedefi bilen perde, oktav adaylarıyla). 2.4 yankı silici (PBFDAF) yazıldı, ölçüldü, **ürüne bağlanmadı**: 2.5'in üstüne eklendiğinde hiçbir koşulda iyileştirmedi, yüksek seste haksız cezayı artırdı (`docs/HOPARLOR.md`, katman tablosu). Platformun konuşma yankı engelleyicisi kapalı.
+- **Puan vermeme (2.9):** Kalibrasyon gürültülü ortam ya da "yüksek ses + yankılı salon" bulursa, ya da söylerken ses yolu değişirse o oturumda puan verilmez, canlı perde çalışma modu olarak sürer ve neden söylenir. Kural tek yerde: `Kalibrasyon.Sonuc.puanYok`.
+- **Web'de iş parçacığı:** AudioWorklet mikrofonu yakalar; değerlendirme (ortak Kotlin çekirdeği) sayfa iş parçacığında, worklet'in gönderdiği bloklarla çalışır. Çalma önceden üretilmiş tampondan yapıldığı için analiz sesi takıltmaz. Çekirdeği worklet kapsamına taşımak paket boyutunu iki kez yükler ve iOS'ta worklet içinde Kotlin/JS çalışma zamanı denenmedi. Ölçülen yük: işlem/ses oranı 0,06 (Chromium, test makinesi); Android emülatörde 0,019, JVM'de 0,006.
+
+## K-018 — Oktav farkı varsayılan olarak hata (01.12.2026)
+
+- **Karar:** Partisini bir oktav aşağıda ya da yukarıda söyleyen korist, varsayılan ayarda "yanlış" alır ve "bir oktav aşağıda/yukarıda söyledin" uyarısını görür. Ayarlardan "Oktav farkını affet" açılabilir (ör. bir erkek, kadın partisini çalışırken).
+- **Gerekçe:** Koroda partinin kendi oktavında söylenmesi esastır. Oktavı affetmek yanlış öğrenmeye yol açar: korist provada da aynı oktavda söyler ve armoni bozulur (GOREV-3-EK §1.4).
+- **Geçiş:** Eski sürümlerde ayar varsayılan olarak "affet" idi ve kaydedilmiş ayarlarda bu değer duruyordu. Eski değer okunmaz (Android `octave2` anahtarı, web `ayarSurumu: 2`). Böylece güncelleme sonrası herkes yeni varsayılanla başlar, isteyen ayarı yeniden açar.
+
+## K-019 — Form işaretleri: uygulamada yazı okuma yok, düzeltme form düzenleyiciyle (01.12.2026)
+
+- **Karar:** Telefonda form, homr çıktısı ve görüntüden simge bulmayla okunur. "D.S.", "Fine", "To Coda" gibi yazılı işaretler için telefona yazı okuma (Tesseract4Android) eklenmez. Okunamayan işaret, eser hazırlarken form düzenleyiciyle düzeltilir.
+- **Gerekçe:** Yazı okuma yerel ölçümde 45 işaretten 3'ünü ek olarak buluyor (41 → 44). Bunun için APK'ya yaklaşık 20–30 MB kitaplık ve dil verisi eklenirdi. Form zaten eser başına bir kez, şef tarafından ve sade cümleyle gösterilerek kontrol ediliyor; düzenleyiciyle düzeltme birkaç saniye sürer.
+- **Yeniden değerlendirme:** Cihaz testinde (CIHAZ-TESTI-20DK 1.3) formu düzeltmek sık gerekiyorsa telefona yazı okuma eklenir.
+
+## K-020 — "Doğru söylenmiş kayıt" ölçümü hakemden geçen notalarda (01.12.2026)
+
+- **Karar:** Gerçek kayıtlarla puanlama ölçütleri yalnız kaydın notaya uyduğu doğrulanmış notalarda hesaplanır (GOREV-3-EK §1.3). Hakem, yazılı perdenin kayıttaki harmonik enerjisine bakar; perde ölçerden bağımsızdır. Sınıflar: uyuyor, okuma hatası, hizalama hatası, kaydı söyleyenin sapması, düzenleme farkı, belirsiz.
+- **Gerekçe:** Referans kayıtlar insan sesi ve hatasız değil. Hatalı referansa göre ayar yapmak sistemi bozar. Hakem ölçerden bağımsız olduğu için "ölçer yanıldı" ile "kaydı söyleyen farklı söyledi" ayrılır (ör. Kızılcıklar Soprano kaydında arka planda bas partisi duyuluyor; ölçer ona kayıyor, şarkıcı doğru söylüyor).
+- **Eşikler:** yazılı perde, ±7 yarım ses içindeki en güçlü perdenin en az %70'i kadar güçlüyse "uyuyor"; en güçlü aday notaların ortanca düzeyinin %15'inden zayıfsa "belirsiz". Eşik, temiz kayıtta (Bisiklet Bas) notaların %98'ini "uyuyor" sayacak biçimde seçildi.
+
+## K-021 — Form düzenleyici yalnız Android'de, web formu gösterir (01.12.2026)
+
+- **Karar:** Tekrar, dolap, segno, Coda, D.S./D.C. ve Fine işaretleri Android'deki "Formu düzelt" ekranında düzeltilir. Düzeltilen form `kaynak: "kullanici"` ile esere ve Koro Paketi'ne yazılır. Web oynatıcı formu sade metinle ve çalınma sırasıyla gösterir, bu sırayla dinletir ve puanlar; formu değiştirmez.
+- **Neden web'de düzenleyici yok:** Web oynatıcı eser hazırlamaz (K-005); paket açar, paket üretmez ve kimseye geri göndermez. Bir koristin telefonunda yapılan düzeltme şefe ve öbür koristlere ulaşmaz; aynı paketle herkes başka sırayla çalışır ve sonuç kartları karşılaştırılamaz. Form, paketi hazırlayan şefin işidir. Web'de yanlış görülen formu korist şefe söyler, şef Android'de düzeltip paketi yeniden gönderir. Web ekranı da bunu söyler.
+- **Çalınma sırası:** Android ve web, dinleme, söyleme ve puanlamada `Score.formaGoreAc` ile açılmış eseri kullanır. Ölçü aralığı seçimi bu sıradadır (tekrarlanan ölçü listede birden çok kez görünür). Kayda göre zamanlanmış eserde ölçüler zaten kayıttaki sırada açıktır; orada form gösterilmez, düzeltilmez.
+- **D.S./D.C. sonrası tekrarlar:** Seçim yoksa çalma baskı kuralıyla yapılır (dönüşte tekrar yok, son dolap), kayıt hizalaması iki yorumu da dener. Kullanıcı düzenleyicide seçtiyse (`donusteTekrar`) çalma ve hizalama yalnız onu kullanır.
+- **Denetim:** Tutarsız form kaydedilmez (tekrar başından sonra tekrar sonu yok, tekrarsız dolap, segnosuz D.S., Coda'sız "Coda'ya git" vb.). Kurallar çekirdekte (`FormDuzenleyici.denetle`), metinler `strings.xml`'de.
+- **Parti kayıtları:** Ayrı parti kayıtları çalınma sırasına göre yerleştirilir. Form değişince eski yerleşim tutmaz; kayıtlar kaldırılır ve kullanıcıya yeniden eklemesi söylenir.
+
+## K-022 — Hoparlör modunda gerçek sese göre eşikler ve sert sınır eğrisi (01.12.2026)
+
+- **Karar:** Hoparlörle söylemede (kulaklıksız) hedefi bilen perde ölçerin iki eşiği gerçek korist sesine göre gevşetildi: tabana göre kanıt 15 → 10 dB, alt harmonik bütünlüğü %75 → %50. Puanlamada hoparlör modunda sert sınır eğrisi kullanılır: tolerans (35 cent) ile iki katı (70 cent) arasında puan doğrusal olarak 0'a iner, 70 cent ve üstü yanlış. Kulaklıkla çalışmada PUANLAMA.md'deki yumuşak sınır (35–80 cent) geçerli.
+- **Gerekçe (ölçüm):** Gerçek Bisiklet Bas sesiyle, sentezlenen öbür partiler hoparlörden çalarken eski eşikler doğru söylenen notaların çoğunu "ses yok" sayıyordu (sessiz odada haksız ceza %16,7). Yeni eşiklerle %2,7. Puanlama sözleşmesindeki yumuşak sınır (01.12, K-018 ile aynı gün), hedefi bilen ölçerin büyük sapmaları küçük ölçmesi yüzünden sentetik deneyde yanlışı doğru saymayı %0'dan %10–16'ya çıkarmıştı; sert eğriyle yeniden %0. Sentetik deney (6 koşul, gerçekçi dağılım): haksız ceza %0, yanlışı doğru %0, puan farkı %95 ≤ 4,3. Gerçek sesle yanlışı doğru sayma bütün koşullarda %0.
+- **Açık kalan (ENGEL):** gerçek sesle orta ve yüksek hoparlör sesinde haksız ceza %11–39. Üç deneme yapıldı (eşikler, eğri, kanıt payı); sayısal oda modeli gerçek odayı tam temsil etmeyebilir. Sonraki adım: iki cihazlı gerçek test (CIHAZ-TESTI-20DK §3) ve gerekirse kalibrasyonun "puan verme" eşiğini daraltmak.
+
+## K-023 — Hoparlörle söylemede, koristin sesi telefonun yankısından güçlü değilse puan gösterilmez (01.12.2026)
+
+- **Karar:** Hoparlör oturumunda her karede (söylenmesi gereken nota varken) mikrofon gücünün beklenen yankı gücüne oranı ölçülür (80 Hz – 5 kHz). Oturum sonunda bu oranın medyanı 0 dB'nin altındaysa puan gösterilmez; uygulama "Telefonun sesi senin sesinden yüksek geldi, puan verilmedi. Telefonun sesini kıs ya da kulaklık tak." der. Kalibrasyondaki kapı (gürültülü oda, yankılı salonda yüksek ses) olduğu gibi kalır. Kulaklıkta kapı açıktır.
+- **Gerekçe (ölçüm):** K-022'den sonra gerçek sesle orta ve yüksek seste haksız ceza %14–59 kalmıştı ve ürün bu koşullarda puan veriyordu (UYUM #196 ihlali). Kalibrasyon yalnız yankıyı ölçer, koristin ne kadar yüksek söylediğini bilmez; haksız ceza ise tam bu orana bağlı. Ölçülen oran (dB): sessiz oda +1,1…+5,3 (sentez, 4 parti), +4,7 (gerçek ses); orta ses −1,0…−2,9 ve −1,8…−2,2; yüksek ses −3,3…−4,8. 0 dB eşiği bütün koşulları ayırıyor. Ölçülen oran gerçek düzeyin 6–10 dB altındadır (beklenen yankı tepe tutucuyla fazla tahmin edilir); eşik bu ölçülen birimde seçildi. Sonuç: puanın gösterildiği koşullarda haksız ceza en kötü %38,9 → %2,7, puan farkı 17,7 → 1,4, kapsama %89,1 → %92,2; yanlışı doğru sayma %0 olarak kaldı.
+- **Bedel:** sentetik deneyde orta seste haksız ceza %0'dı; o koşullarda da artık puan verilmiyor. Bu bilerek seçildi: gerçek sesle orta seste ceza yüksek. İki cihazlı gerçek testte (CIHAZ-TESTI-20DK §3) oran cihaz günlüğüne `korist_yanki_db` olarak yazılır; eşik o ölçümle yeniden değerlendirilir.
+- **Test:** `HoparlorKapisiTest` (aynı oda, korist +16 dB → kapı açık; −6 dB → kapalı).
+
+## K-024 — Hoparlörle puanlama kapatıldı, yerine "Eşliksiz söyle" (01.12.2026)
+
+- **Karar:** Kulaklık olmadan, uygulama hoparlörden çalarken puan verilmez. Hoparlör modunun kodu (kalibrasyon, hedefi bilen değerlendirici, K-022 eşikleri, K-023 kapısı) silinmedi, deneysel bir bayrağa alındı: varsayılan kapalı, arayüzde yok (Android `HoparlorDeneysel.acik`, web `localStorage['nu-hoparlor-deneysel'] = '1'`). Bayrak açıkken eski davranış döner; ölçüm ve deney için durur.
+- **Yeni akış:** Kulaklık takılı değilse Söyle iki seçenek sunar: `Kulaklık tak` (takınca kulaklıklı oturum başlar) ve `Eşliksiz söyle`. Eşliksiz söylerken ön sayımda yalnız kendi partinin ilk notası çalar (istenirse öbür partilerin o andaki notalarıyla akor), sonra uygulama tamamen susar. Tempo ekranda yanıp sönen vuruş noktalarıyla verilir; hareket azaltma tercihinde yanıp sönme yerine sabit gösterge ve "Vuruş 2 / 4" metni. Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynıdır (aynı tolerans, sert sınır yok).
+- **Kulaklık algılama:** Hoparlör kalibrasyonu (sweep) kalktığı için Android'de çıkış aygıtlarının türünden karar verilir (kablolu, USB, Bluetooth kulaklık, işitme cihazı: takılı; yalnız telefon hoparlörü ya da dış hoparlör: yok; türü belli olmayan çıkış ya da boş liste: belirsiz, kullanıcıya sorulur). Kural `core` içinde (`KulaklikAlgilama`). Tarayıcı kulaklığı güvenilir algılayamaz: web her seferinde sorar.
+- **Gerekçe:** Ekrem'in S25+ üzerindeki gerçek testi (v2.4.211): "Uygulama kendi sesini duyuyor, puan anlamsız". Ölçümler de aynı yönde: gerçek sesle orta ve yüksek hoparlör sesinde haksız ceza %11–39 (K-022, ENGEL); K-023 kapısı bu koşullarda puanı gizledi ama bu kez kullanıcı çoğu oturumda puan alamıyordu. Kulaklıksız puanı güvenilir kılmanın ölçülmüş bir yolu yok; eşliksiz söylemede mikrofona uygulamanın sesi hiç girmez.
+- **Test:** `EsliksizTest` (JVM: düzenleme yalnız başlangıç notası/akor, sonrası tam sessiz; sahte söyleyişle normal puan), `web/tests/esliksiz.spec.ts` (Playwright: hoparlör seçeneği yok, ses çıkışı başlangıçtan sonra 0, sahte mikrofonla puan, hareket azaltma), emülatör `UcuncuUcTest.t18_esliksizSoyleUctanUca` (enjekte ses).
+
+## K-025 — Hedefi bilen perde ölçer kulaklıklı ve eşliksiz söylemede varsayılan (02.12.2026)
+
+- **Karar:** Perde kararı YIN ile hedefi bilen ölçerin (`HedefliAkis`, `core`) birleşimidir; Android (`PracticeEngine`), web (`ses.ts`) ve gerçek kayıt ölçümü (`GercekPuanTest`) aynı kodu kullanır. YIN'in ölçtüğü perde hedefe ya da oktavına 150 centten yakınsa YIN geçerli. Değilse o anki hedef notanın harmonik bantlarında kanıt aranır; notadan bilinen öbür partilerin o anki perdelerinin ilk 6 harmoniğiyle çakışan bantlar sayılmaz. Hedefte ses bulunursa o perde, güvenle ses yoksa YIN'in ölçümü (yanlış söyleyiş hata olarak görünür), yeterli serbest bant kalmazsa "değerlendirilemedi" (puana katılmaz).
+- **Gerekçe:** Alıştırma kayıtlarında YIN öbür partilere kayıyordu: ölçüm belirsizliği Soprano ve Bas'ta 15 centin üstündeydi. Hedefli ölçerle dört kaydın hepsinde ≤ 15 c (GERCEK-TEST-SONUCLARI, Görev 5). Saf hedefli ölçer değerlendirilemeyen oranını %32–50'ye çıkardığı ve oktav hatalarını kaçırdığı için YIN ile birleştirildi.
+- **Kapsam dışı:** Hoparlör deneysel modu kendi hedefli değerlendiricisini kullanır (K-024). `OLCER=yin` ölçümde eski ölçeri seçer.
+
+## K-026 — Aynı perdeli notaları birleştirme kuralı değişmedi (02.12.2026)
+
+- **Karar:** Bağ okunduktan sonra (T10) "aralıksız ardışık aynı perdeli notalar tek birim" kuralı yalnız bağ ve legato işaretli notalarla sınırlanmadı.
+- **Gerekçe:** Denendi, ölçüldü, geri alındı: Bisiklet Bas haksız ceza %0 → %1,0, Kızılcıklar Soprano %11'e çıktı. Koristler yazılı bağ olmasa da aynı perdeyi kesmeden söylüyor; ayrı ayrı puanlamak haksız ceza üretiyor.
+
+## K-027 — Hoparlör e2e testleri ayrı, zorunlu olmayan işte (02.12.2026)
+
+- **Karar:** `@deneysel` etiketli Playwright testleri (deneysel hoparlör modu) zorunlu `build` işinden çıkarıldı, `deneysel` işinde (`DENEYSEL=1`, hata işi kırmaz) koşar. WebKit tekrar işi de aynı testleri 10 kez koşar.
+- **Gerekçe:** Bu testler WebKit'te 50 koşuda 3 kez kararsız düştü; kod K-024'ten beri kullanıcıya kapalı. Ürünün kullandığı yolların (kulaklıklı, eşliksiz, onay) testleri zorunlu işte kalır.
+
+## K-028 — Şarkı sözü okuma deneysel kalır (Ekrem, 02.12.2026)
+
+- **Karar:** PDF'ten şarkı sözü okuma (`SozOkuyucu`, Görev 5 T11, hece–nota eşleme %88,1) uygulamaya bağlanmaz, deneysel kalır. Doğruluk ≥ %95'e ulaşırsa yeniden değerlendirilir; karar yine Ekrem'de.
+- **Gerekçe:** Yanlış eşlenen hece melizma birimlerini (Scorer.birimler) bozar; koriste görünen puan değişir.
+
+## K-029 — Oktav kararı ikinci bir tahminciye (Basic Pitch) verilir (02.12.2026)
+
+- **Karar:** Sonuç hesabında, ölçümlerinin en az %25'i hedefin bir ya da iki oktavına düşen notada Basic Pitch'in nota olasılıklarına bakılır (`OktavKarari`). Basic Pitch hedef perdeyi (±1 yarım ses) hem güçlü (≥ 0,3) hem YIN'in gösterdiği oktavdan güçlü görüyorsa ölçümler hedef oktava taşınır; ikisi de alt oktavı gösteriyorsa oktav hatası kalır (K-018). Merkezi hedeften 50–100 cent sapan notada Basic Pitch hedefi komşu yarım sesten iki kat güçlü görüyorsa ölçüm "değerlendirilemedi" sayılır. Öbür partilerin o anki perdeleri kanıttan çıkarılır.
+- **Nerede:** Android, kulaklıklı ve eşliksiz söylemede, yalnız sonuç hesabında (oturum sesi bellekte tutulur, cihazdan çıkmaz; `ZamanliSes`). Canlı göstergede yok. Web'de Basic Pitch modeli olmadığı için yok.
+- **Ölçüm:** haksız ceza Soprano %7,5 → %3,9, Bas %9,4 → %7,8; belirsizlik (±40/±60) Soprano 192 → 10,4 c; oktav hatası yakalama %98,3 korunur (GERCEK-TEST-SONUCLARI, Görev 6 T1/T2).
+
+## K-030 — Korist modu varsayılan, hazırlama araçları "Eser hazırlayan benim" anahtarında (02.12.2026)
+
+- **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
+- **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).
+
+## K-031 — Tempo doğru verisi kayıt uzunluğuna göre: başlangıcı olan notaların %95'i, en çok 150 (03.12.2026)
+
+- **Karar:** "Her kayıtta ≥ 150 doğru başlangıç" ölçütü (`tempo_az_dogru_veri`) yalnız rapor olarak kalır. Asıl ölçüt `tempo_dogru_veri_eksik` (G7-A5): bir kayıtta gereken doğru başlangıç sayısı 150'dir; kayıtta başlangıcı olan notaların %95'i 150'den azsa o kadar (yukarı yuvarlanır). Başlangıcı olan nota: notadaki nota sayısından, notada bir önceki notaya bağlı olup kayıtta yeni atak almayan notalar (bağ devamı) düşülür. Bağ devamı yalnız notanın kendisinde (PDF) gözle doğrulanınca etiketlenir (`testdata-ozel/dogru/tempo-etiket/`, `neden: "bag"`). Kod: `scripts/olcum_topla.py` (`gereken_dogru`, `tempo_dogru_veri_olcutu`), test: `scripts/test_olcum_topla.py`.
+- **Gerekçe (fiziksel sınır, gevşetme değil):** Bir kayıtta içindeki notalardan çok nota başlangıcı olamaz. Bisiklet Bas kaydında notada 126 nota var, 150 başlangıç bu kayıtta olanaksız. Ayrıca bu 126 notanın 20'si bağ devamı: homr bağı (tie) okumadığı için uzun tutulan nota (ör. 5.–6. ölçüde bağlı iki birlik Re) iki nota olarak geliyor; kayıtta ikincisinin başlangıcı yok. Bunları "bulunamadı" saymak ölçütü hiçbir kayıtla sağlanamaz hale getirir. Uzun kayıtlarda (≥ 158 başlangıçlı nota) ölçüt eskisiyle aynıdır (150).
+- **Sınır:** Bağ devamı dışında kalan her nota sayılır. Aynı perdenin hece değişimiyle yeniden söylendiği notalar (ör. "duy-gu-la-rı") başlangıcı olan notadır; bulunamazlarsa eksik sayılır.
+
+## K-034 — (K-035 ile kaldırıldı: APK küçültme durduruldu, modeller ve paketleme başlangıç hâlinde; deneme sonuçları `docs/olcumler/g7-nicemleme.json`)
+
+## K-035 — APK küçültme durduruldu; modeller 32 bit kalır; APK boyutu yalnız izlenir (Ekrem, 03.12.2026)
+
+- **Karar:** APK küçültme çalışması durduruldu (gereksiz ve riskli). Ayrı "korist APK'sı" ya da ayrı derleme türü yok;
+  tek APK kalır. homr ve Basic Pitch modelleri orijinal 32 bit hâlleriyle kalır; 16 bit kodlayıcı geri alındı (doğruluğu
+  yalnız 8 eserde doğrulanmıştı, risk alınmıyor). Bu karar K-034'ün (APK ≤ 60/90 MB planı, alt ajan dalında) yerini alır.
+- **Bütçe:** "APK ≤ 60 MB" bütçesi kaldırıldı. Yeni kural: APK boyutu izlenir; sürümler arasında +10 MB'tan büyük
+  artış gerekçe ister (uyum_kontrol denetler).
+- **Devam eden iş:** OMR belleği (24 sayfada toplam işlem belleği artışı ≤ 300 MB). Modellere dokunulmadan, yalnız
+  çalışma biçimiyle (sayfa sayfa işleme ve bellek bırakma, tek paylaşılan ONNX oturumu, ara görüntü kopyası yok, küçük
+  girdi bölmesi); her adımda nota okuma doğruluğu birebir aynı (fark 0).
+- **Ölçümler (8 bit denemesi, geri alındı):** 8 bit kodlayıcı Ek 1 §3 korumasını geçmedi (parti eşleme −0,8 puan).
+
+## K-036 — Sürüm adı: v4 çizgisi (Ekrem, v10 yol haritası, 03.12.2026)
+
+- **Karar:** Görev 7 + Ek 1 + EK2 birlikte **v4**'tür. Önizlemeler `v4.1.0-deneme.N`, sürümler `v4.N` (CI ön sürüm ve
+  sürüm etiketleri). Önceki geçici `v3.1.0-deneme.N` / `v3.1.N` adlandırması kaldırıldı. Uygulamanın `versionName`
+  değeri ilk v4 sürümünde 4.x'e çekilir (Yenilikler metniyle birlikte).
+- **Gerekçe:** Ekrem'in v10 yol haritası kararı; GOREV-v4-EK2'deki adlandırmayla uyum.
+
+## K-037 — Model eklenebilir; sesten çıkarma temel özellik; dış sesler ana öncelik (Ekrem, EK3, 03.12.2026)
+
+- **Karar:** Ölçülerek doğruluğu artıran bir model, boyutu ne olursa olsun APK'ya eklenebilir. Her model için lisans
+  uyumu (AGPL ile), cihazda çalışma süresi ve bellek ölçülür, gerekçesi yazılır. K-035'teki "+10 MB gerekçe ister"
+  kuralı gerekçenin **ölçüm** olması şartıyla geçerli. Ağ kuralı değişmez: model APK'nın içinde gelir, sonradan indirilmez.
+- Sesten çıkarma (kayıttan nota, çok partili kayıttan parti ayırma, parti tanıma) temel özelliktir; hedefi EK3 X4 tablosu.
+- Dış sesler ve koristin olmayan seslerin puanlanmaması ana önceliktir; E3, EK3 X2'nin parçasıdır.
+
+## K-038 — EK3 sırası, dört partide alt parti, ENGEL kabulü (Ekrem, 03.12.2026)
+
+- **Sıra:** X0 → X1 → X2 (E3'ü kapsar) → X3 → X4 → E4 → v4.1'in kalanı → v4.2 → v4.3. E4 ayrı alt ajanda paralel yürür.
+- **Alt partiler:** S1/S2, A1/A2, T1/T2, B1/B2 şimdi ve aynı kodla; testler her parti için ayrı.
+- **ENGEL:** OMR belleği 24 sayfada RSS artışı 544 MB (hedef ≤ 300 MB) gerekçeli ENGEL olarak kabul edildi (kalan bellek
+  model yükü, ara tensörler ve JVM yığını; düşürmek model değişikliği ister). Kızılcık Bas haksız ceza ve hata yakalama
+  X2 ve X4'ten sonra yeniden ölçülür; ENGEL ancak o zaman yazılır.
+
+## K-039 — Pil yardımı izinsiz Intent'le; REQUEST_IGNORE_BATTERY_OPTIMIZATIONS kullanılmaz (E4 ajanı, 03.12.2026)
+
+- **Karar:** Samsung ve benzerlerinde arka plan işleri için Ayarlar'daki "Arka planda kesintisiz çalışma" kartı yalnız ayar
+  ekranını açar (`APPLICATION_DETAILS_SETTINGS`, olmazsa `IGNORE_BATTERY_OPTIMIZATION_SETTINGS`). Bunlar izin istemez.
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` izni ve doğrudan "muaf tut" penceresi kullanılmaz.
+- **Gerekçe:** Play politikası bu izni yalnız belirli uygulama türlerine tanır; Dinle/Söyle önplan servisiyle, nota
+  okuma WorkManager ve önplan bildirimiyle zaten korunur. Karar yalnız kullanıcının elinde kalır.
+
+## K-040 — X2 kapsamı netleşti: kişiye özgü ses imzası yok; "yanımda aynı partiyi söyleyen" kapsam dışı (Ekrem, 03.12.2026)
+
+- **Hedef (değişmedi):** koristin sesi dışındaki arka plan sesleri puanlanmaz: TV, konuşma, bağırma, müzik, başka melodi,
+  arkada başka partiler. M-X2.1 (≤ %1), M-X2.2, M-X2.3, M-X2.4 ve öbür X2 ölçütleri aynen kalır.
+- **Kapsam dışı:** "yanımda başka biri aynı partiyi söylüyor" senaryosu (sentetik `sus_ayni`). DoD'dan ve
+  `KulliyatX2Test` ölçütlerinden çıkarıldı. Gerekçe (Ekrem): korist o durumda kayıt almaz. Bu bir ölçüt gevşetmesi
+  değil, ürün kararıdır; öbür senaryoların hedefleri ve küme tanımları değişmedi.
+- **Eklenmeyecek:** kişiye özgü ses imzası (WeSpeaker CAM++/ResNet34 ve benzeri konuşmacı gömmeleri), tanıma kaydı,
+  kişi kaydı (enrollment). 25–28 MB model gelmez. YASAKLI-YONTEMLER Y-21.
+- **X2'de bundan sonra:** (1) SwiftF0 çekirdeğe alınır, KulliyatPuanTest ve KulliyatX2Test ile önce/sonra ölçülür.
+  (2) Hedef notaya bakmayan kare kapısı (Y-1 yasağı geçerli): SwiftF0 güveni, ses düzeyi/yakınlık, yüksek bant
+  harmonikliği, kısa ses elemesi (< 150 ms). Kapının attığı kare kırmızı olmaz, "değerlendirilemedi" olur (R-3).
+  (3) Arkadaki başka partiler için nota bilgili perde ayırma; Kızılcık Bas haksız ceza (%7,0) burada yeniden ölçülür.
+  (4) Üç yöntemle hedef tutmazsa gerekçeli ENGEL; ölçüt gevşetilmez.
+
+## K-041 — SwiftF0 çekirdeğe saf Kotlin olarak girer, ONNX Runtime'la değil (X2.3 ajanı, 03.12.2026)
+
+- **Karar:** SwiftF0 0.3.0 (MIT) perde çıkarıcısı `core/commonMain`'de saf Kotlin (`SwiftF0.kt`); ağırlıklar ONNX modelinden
+  `scripts/swiftf0_disa_aktar.py` ile Kotlin kaynağına çıkarılır. Android ve web aynı kodu çalıştırır; web'e ONNX Runtime
+  Web (WASM) eklenmez, Android'de ONNX oturumu açılmaz. Özgün model yalnız jvmTest'te altın karşılaştırma için durur.
+- **Hesap yolu:** DFT, modeldeki gibi iki aşamalı float32 matris çarpımıyla yapılır. Float64 FFT matematikçe aynı ama
+  yalın tonlarda log tayf tabanını değiştirip perdeyi 1,8 cent, güveni 0,048 kaydırıyordu (altın ölçüt ±1 cent / ±0,01).
+- **Ölçüm (altın test, 16 sentetik giriş, 4313 kare, 3790 sesli):** en büyük |Δperde| 0,244 cent, |Δgüven| 0,0049; sesli
+  kararı farklı kare 0. Süre, 10 sn ses: JVM 583 ms (RTF 0,058; ONNX Runtime 44 ms), Node.js 2016 ms (RTF 0,20).
+  Android süresi ve bellek zincire bağlanınca ölçülür (K-037).
+- **Gerekçe:** web'de ve Android'de tek kod; 135 KB'lık model için ONNX Runtime Web'in MB'larca WASM'ı gerekmez; ağırlıklar
+  APK'da (~145 KB sıkıştırılmış) ve web paketinde gelir, indirme yok (R-1).
+
+## K-042 — Alt partiler ayrı hat; sürüm 2 yalnız alt parti varsa; korist bir kez yönlendirilir (X3 ajanı, 03.12.2026)
+
+- **Model:** Bölünmüş parti iki ayrı `VoiceLine` olur ("Tenor 1", "Tenor 2"; `partName` "Tenor"), bağları
+  `VoiceLine.altParti` (grup, no, yol, eski kimlik ve ad). Böylece Dinle karışımı, puanlama, "Partin ne?" eşleşmesi
+  (T1 → "Tenor 1") ve parti kayıtları başka değişiklik olmadan alt parti başına çalışır.
+- **Biçim:** nota.json ve paket.json okuyucuları sürüm 2'yi okur. Yazıcı alt parti yoksa 1 yazar (önceki sürümle bayt bayt
+  aynı; eski uygulamalar açmaya devam eder), varsa 2 yazar.
+- **Yollar:** (a) akorlu dizekte zamana göre ayırma: aynı anda başlayan notalardan üstteki 1, alttaki 2; tek nota iki alt
+  partiye de gider; tutulan nota ve bağlar dikkate alınır. MusicXML'de iki ses varsa 1. ses alt parti 1'dir (sıralama ses
+  numarasıyla, ortalama perdeyle değil). (b) tek sesli partide iki alt parti aynı notalar. (c) kayıttan çıkarma: K-046.
+  Önerilen yol: akor varsa akor, iki ses varsa ses; hazırlayan değiştirir.
+- **Kayıt sorusu:** Parti kaydı bölünmüş bir partiye benzerse alt partiler aynı DTW hizalamasıyla yeniden zamanlanır ve
+  ayırt eden notalarda Basic Pitch etkinliği karşılaştırılır (`AltPartiOnerisi`); öneri yazılır, son kararı hazırlayan verir.
+- **Korist:** Kayıtlı parti bölünmüş partiye kendiliğinden eşlenir ve iki alt parti farklıysa bir kez sorulur (cevap ya da
+  Kapat tek seferdir; Android `alt_parti_onay`, web `nu-alt-parti-onay`). Seçim kayıtlı parti olur (S1…B2) ve bütün
+  eserlerde geçerlidir; eserde elle seçilen parti varsa sorulmaz.
+- **Gerekçe:** Ayrı hat, mevcut hat başına işleyen bütün yolları korur; sürümü yalnız gerektiğinde artırmak eski paketleri
+  ve eski uygulamaları bozmaz.
+
+## K-043 — Öncelik ve X2 son yöntem: ses türü sınıflandırıcısı; E4 ağır işlerin hepsi (Ekrem, 03.12.2026 gece)
+
+- **Sıra:** 1) X2 (ana oturum), 2) E4 tamamlama (alt ajan, paralel), 3) A3–A5 yamaları (kuyruk boşken), sonra X3(c) → X4.
+- **X2, ENGEL'den önce zorunlu:** açık lisanslı ses türü sınıflandırıcısı (YAMNet Apache-2.0 ya da benzeri; şarkı /
+  konuşma / müzik / TV). Kişiye özgü değildir, K-040'a uyar. APK içinde, ağsız, AGPL ile uyumlu. Kapı = SwiftF0 +
+  sınıflandırıcı + nota bilgili ayırma birlikte; hedef notaya bakmaz (Y-1); atılan kare "değerlendirilemedi" (R-3).
+  M-X2.1–M-X2.4 ve KulliyatPuanTest önce/sonra, değerlendirilemeyen oranıyla. Tutmazsa gerekçeli ENGEL; ölçüt gevşemez.
+  Külliyat testleri 4 çekirdeğe dağıtılır.
+- **E4:** "Ağır işler" satırı tamamen: referans/parti kaydı analizi, Söyle sonrası hizalama ve puanlama, paket hazırlama
+  ve X4 sesten çıkarma için genel altyapı (OMR'ye özel değil). Adım düzeyinde kontrol noktası, idempotent, tek ağır iş +
+  kuyruk, ağsız, Bölüm D bellek bütçesi; her iş için ArkaPlanCihazTest'te "süreç öldürüldü → devam etti → sonuç aynı".
+  S25+ adımları CIHAZ-KONTROL'e. Bu dört iş bitmeden E4 ✓ olmaz.
+- **A3–A5:** `docs/hafiza/devir-yamalari/g7-a3-a5` kuyruk boşalınca `git am`, çakışmalar çözülür, ölçümler yeniden.
+
+## K-044 — Ağır işler tek genel altyapıda; adım kontrol noktası; Söyle puanı da kuyruktan (E4 ajanı, 03.12.2026)
+
+- **Karar:** Bütün ağır işler `AgirIsler` altyapısında, tek WorkManager zincirinde (aynı anda bir iş, öbürleri sırada,
+  ağ kısıtı yok). Bir iş türü yalnız adım listesi ve adım işlevidir; kontrol noktası, iptal, ön plan bildirimi (Android
+  15+ mediaProcessing, eskilerde dataSync), "iş bitti" bildirimi ve bildirimden sonuca gitme altyapıdan gelir. Türler:
+  nota okuma (oku, tempo; adım içinde porte kontrol noktası), kayıttan eser (çöz, ayır), referans kaydı eşleme (çöz,
+  eşle), parti kaydı (çöz, eşle), Söyle sonrası analiz (ölçüm, oktav kararı), Koro Paketi (eser başına bir adım, zip).
+  X4 yeni bir tür olarak eklenir.
+- **Kontrol noktası:** Adım çıktısı önce atomik yazılır (kayıpsız ikili; ses float32, Basic Pitch etkinliği float32,
+  notalar ve ölçümler double), sonra adım işareti. Süreç ölürse en çok yarım kalan adım yeniden yapılır (M-E4.4).
+  Değişken girdiler iş kurulurken sabitlenir: iş kimliği (eser bu kimlikle yazılır), parti kaydında "ilk kayıt mı",
+  pakette oluşturma zamanı, Söyle'de hedef ve öbür partilerin notaları. Böylece aynı girdi aynı baytları verir.
+- **Söyle:** Hedefli söylemede (mikrofon sesi tutuluyorsa) oktav kararı (Basic Pitch) ağır iştir ve kuyruğa girer;
+  ekran kapalıyken ve uygulama kapatılınca da biter. Puan (Scorer) model içermez, bu kontrol noktasından görünüm
+  modelinde hesaplanır. Ses kaydı yoksa (hoparlör yolu) iş kurulmaz, akış eskisi gibi. Sonuç: kuyrukta uzun bir nota
+  okuma varken Söyle puanı onu bekler (tek ağır iş kuralı); bu nadir durum kabul edildi.
+- **Referans eşleme:** Eşleme özeti (kaydın zamanına taşınmış nota) büyük bir nesnedir, süreç içinde tutulur. Süreç
+  özet gösterilmeden ölürse özet, diskteki çözümlemeden (adımın girdisi) bir kez yeniden kurulur; bu, M-E4.4'ün
+  "≤ 1 adım" payı içindedir ve `adimlar.log`a "esle-yeniden" olarak yazılır.
+- **Parti kaydı sorusu:** Soru da işin sonucudur; cevap yeni bir iştir ve çözümlemeyi önceki işten devralır (Basic
+  Pitch yeniden koşmaz). Soru kapanınca iş klasörü silinir.
+- **Bellek (Bölüm D):** Her adımın öncesi ve sonrası VmRSS ve VmHWM `bellek.log`a yazılır; cihaz testi NU_TEST
+  satırında raporlar. OMR bütçesi (≤ 300 MB, K-038 ENGEL) değişmedi; öbür işlerin değerleri CI emülatöründe ölçülüp
+  METRIKLER'e yazılacak (bu kararda ölçüm yok).
+
+## K-045 — X2'de "arkada başka şarkıcı / başka parti" kapsam dışı; nota bilgili ayırma X2'de yok; korist koruma ölçütü (Ekrem, 03.12.2026 gece)
+
+- **Karar:** Korist sessiz bir ortamda söyler. X2'de "arkada başka şarkıcı söylüyor" ve "arkada başka parti söylüyor"
+  senaryoları kapsam dışıdır. Sentetik külliyatta `sus_sarkici`, `melodi_0/5/10`, `melodi_hatali_5` ölçüt değildir;
+  M-X2.2'nin farklı melodi kolu DoD'dan, `KulliyatX2Test` ölçütlerinden ve PROGRESS X2 tablolarından çıkar.
+  Nota bilgili ayırma X2 için yapılmaz (K-040 madde 3 ve K-043'teki "+ nota bilgili ayırma" bu kararla düşer).
+  YASAKLI-YONTEMLER Y-22.
+- **Değişmeyen:** X4'teki "hocanın kaydından parti ayırma" ayrı iştir, aynen sürer.
+- **X2 hedefi:** yalnız üç yabancı ses: konuşma, TV, ani bağırma. Kapı = SwiftF0 + EfficientAT mn04 lojistik; ürüne
+  saf Kotlin girer (APK ve web'de aynı kural, ağsız, MIT lisansı LISANSLAR'da). Hedef notaya bakmaz (Y-1); atılan kare
+  kırmızı olmaz, "değerlendirilemedi" olur (R-3). Kapı kararı tek kareden değil, yarım saniye / nota düzeyinde,
+  SwiftF0 güveniyle birlikte verilir.
+- **Yeni ölçüt (M-X2.9, korist koruma):** korist söylerken arkada konuşma, TV ya da bağırma varken korist kalan ≥ %90 ve
+  değerlendirilemeyen nota ≤ %10 (üç ses türü ayrı ayrı). Külliyata "korist + TV (5 dB)" senaryosu eklenir (`tv_5`,
+  `tv_hatali_5`; x2_kulliyat SURUM 3; öbür senaryolar bayt bayt aynı).
+- **Ölçütler (dışarıda tutulan küme, önce/sonra):** M-X2.1 ≤ %1 (konuşma, TV, bağırma ayrı ayrı), M-X2.3 ≤ %1,
+  M-X2.4 ≥ %98, A2 hata yakalama ≥ %99 gerilemez, temiz kümede haksız ceza gerilemez; her satırda değerlendirilemeyen.
+- **Varsayılan perde kaynağı:** kapıyla birlikte ölçütler tutarsa SwiftF0 varsayılan olur, tutmazsa YIN kalır.
+- **Gerekçe:** Ürün kararı (korist o durumda kayıt almaz); ölçüt gevşetmesi değildir. Kalan üç ses türünün hedefleri
+  ve küme tanımları değişmedi.
+
+## K-046 — X3 (c) notada olmayan bölünme: kayıttan çıkarma, portenin ritmine oturtma, onaylı kabul (X3c ajanı, 03.12.2026 gece)
+
+- **Akış:** Hazırlayan partiyi "Kayıttan çıkar" ile böler: iki alt parti önce portenin notalarıyla (ortak yol) kurulur.
+  Alt partinin kaydı eklendikten sonra "Tenor 2: kayıttan notaları çıkar" ağır işi (`AltKayitTuru`, K-044 altyapısı;
+  adımlar çöz + çıkar) öneri verir; onay ekranında porte görünümünde farklar renkli, çıkarılamayanlar soluk. Kabul edene
+  kadar eser değişmez; kabulde yalnız o alt parti değişir ve grubun iki hattı `kayit` yolunda olur (nota.json sürüm 2,
+  yeni yol kodu; eski okuyucu tanımadığı yolu yok sayar, hat sıradan parti açılır). Web'de çıkarma yok (hazırlayan ve
+  Basic Pitch yalnız Android'de); web `kayit` yollu paketi açar.
+- **Yöntem (`KayittanAltParti` ortak, `KayittanAltPartiCikarma` JVM):** çıkarıcı işlev parametresidir (bugün Basic Pitch
+  notaları; X4 değiştirir). Perde kayıttan (notanın ortasındaki baskın perde, ±1; porteye göre oktav katlama),
+  başlangıç portenin başlangıçlarına ya da sekizlik ızgaraya. Kaydın zamanı portenin zamanına ritim eşlemesiyle taşınır
+  (çıkan başlangıçlar ↔ porte başlangıçları, dinamik programlama; kroma eşlemesi alt parti porteden ayrılınca bozulduğu
+  için yalnız hız adayı verir). Kayıtta ses var ama nota çıkmadıysa porte notası "çıkarılamadı" olarak konur
+  (değerlendirilemedi, R-3).
+- **Varsayımlar:** kayıt notadan en çok ±2 yarım ses kayık; kaydın hızı notanın ×0,5–×2'si; tekrarlı eserde alt parti
+  tekrarlarda aynı söyler (ölçünün ilk söylenişi kullanılır); aynı perdenin porte başlangıcı olmayan yerde yeniden
+  başlaması (≤ 0,4 sn boşlukla) aynı notadır.
+- **Ölçüt (M-X3c, öneri):** çıkarılan alt parti notalarının doğruluğu ≥ %95 (perde aynı, başlangıç ±50 ms; payda
+  max(doğru cevap, önerilen)), yanında çıkarılamayan oranı; kayıt önerisi (kabulden sonra öbür kayıt) ≥ %95. Külliyat
+  `scripts/x3c_kulliyat.py` (S/A/T/B ayrı, iki alt parti ayrı sentez), ölçüm `KulliyatX3cTest`; dev'de ayar, test bir kez.
+- **Gerekçe:** Notada olmayan bölünmede hazırlayanın elindeki tek kaynak kayıttır; öneri + onay, yanlış çıkarmanın
+  eseri sessizce bozmasını önler.
+
+## K-047 — X2 ENGEL kaldırıldı; X4 ölçüt kararları; Söyle puanı kuyruğun önünde (Ekrem, 04.12.2026 gündüz)
+
+- **X2:** 04.12 gece yazılan gerekçeli ENGEL kaldırıldı. Gerekçe: bağırmanın notayı bozması ve yabancı sesin puanlanması
+  Ekrem'in bildirdiği iki asıl sorun; ürün değişmedi; TV korist kalan %89,91 sınırda. İki yöntem daha denenir:
+  yöntem 4 (korist + bağırma üst üste binen pencereler kapı eğitiminde "yabancı"), yöntem 5 (nota perdesi hesaplanırken
+  nota içindeki kısa ani sıçramalar aykırı değer olarak dışlanır; hedef notaya bakılmaz, Y-1). Ölçütler aynen (M-X2.1,
+  M-X2.3, M-X2.4, M-X2.9, A2). Tutarsa kapı + SwiftF0 varsayılan → önizleme. İkisi de tutmazsa ENGEL; ama M-X2.1'i
+  %0'a indiren kapı koristi en iyi koruyan eşikle ayrıca ölçülür ve Ekrem'e tek satırda "açılsın mı?" diye sunulur.
+- **(a) X4 (A) kesik parça:** ölçüt değişmez. Külliyat etiketi kesik bölüme kadar düzeltilir (75. saniyede kesilen
+  seste o ana kadar başlayan notalar etikete yazılır), sonuçlar yeniden ölçülür. `--kesik-duzelt` yalnız bilgi kalır.
+- **(b) X4 (B) özgün koşul:** hedef parti zaten baskınsa ayırma atlanır. Yeni ölçüt: özgün koşulda SDR artışı ≥ 0 dB
+  (bozmama). Tutti (eşit düzey) koşulunda ≥ 8 dB hedefi aynen kalır (M-X4.3).
+- **(c) Söyle sonrası puan** ağır iş kuyruğunun önüne alınır (K-044'teki öneri onaylandı). Uygulama: Söyle işi ayrı
+  WorkManager zincirinde (`ZINCIR_ONCELIKLI`); öbür işler her adımdan önce öncelikli iş bitene dek bekler. Aynı anda yine
+  tek ağır adım koşar; Söyle puanı en çok o an koşan adımı (ör. nota okumanın bir adımı) bekler.
+
+## K-048 — X4 (C) parti tanıma yalnız Android'de (hazırlayan tarafı); web'de kayıt analizi yok (ana oturum, 04.12.2026 gündüz)
+
+- **Karar:** Çok partili ve ikili parti tanıma (Basic Pitch kanıtı + X4 (B) ayırma payı) jvm çekirdekte kalır ve yalnız
+  Android uygulamasında çalışır. Web oynatıcıya taşınmaz.
+- **Gerekçe:** Parti tanıma yalnız "parti kaydı ekle" / referans kaydı akışında gerekir; bu akış hazırlayanındır ve
+  yalnız Android'de var (EK3 X4.2: ağır modeller hazırlayan tarafında çalışır, sonuçlar pakete girer, koristin cihazı
+  yeniden yapmaz). Web oynatıcı koristin aracıdır: paketi açar, dinletir, Söyle'yi puanlar; kayıt yükleyip parti
+  tanımlayan bir akışı yok (web/src'de kayıt analizi çağrısı yok). Web'e taşımak Basic Pitch + NMF'yi tarayıcıya
+  getirir (boyut ve süre), karşılığında kullanılacak bir akış yoktur. Paketteki parti bilgisi Android'de tanınmış
+  hâliyle web'e gelir; iki platform aynı sonucu gösterir.
+- **Koşul:** Web'e kayıt yükleme/hazırlama akışı eklenirse bu karar yeniden açılır ve tanıma ortak çekirdeğe (commonMain)
+  taşınır.
+
+## K-049 — "Kontrol" yeni sürüm teması: v5; yol haritası bir kayar (Ekrem, 04.12.2026)
+
+- **Karar:** "Kontrol" (koristin herhangi bir kaydını nota/PDF'e ya da hocanın referans sesine göre değerlendirme)
+  yeni bir sürüm temasıdır: **v5**. v4.1'in parçası değildir. Görev belgesi `docs/gorevler/GOREV-v5-KONTROL.md`.
+- **Yol haritası bir kayar:** v6 nota okuma, v7 pedagoji, v8 koro katmanı, v9 ses, v10 platform, v11 sürüm adayı
+  (koroya gönderim v11). `docs/YOL-HARITASI.md` güncellendi.
+- **Adlandırma:** v5 önizlemeleri `v5.0.0-deneme.N`, sürümler `v5.N`. v5 ayrı dalda (`v5-kontrol`); v4 dalı bozulmaz.
+- **Sıra:** v4.1 (X4 C + X5 + kalanı) → v4.2 → v4.3 → v5. İstisna: v5 F0 (araştırma/tasarım) v4 sürerken bir alt
+  ajanda paralel yürüyebilir; v5 ürün kodu v4.3 sonrasına.
+
+## K-050 — Hızlı nota geçişleri (X5) bir hatadır, v4.1'de çözülür (Ekrem, 04.12.2026)
+
+- **Karar:** Hızlı geçişlerde (sekizlik/onaltılık dizi, melizma, legato kayma) doğru söylenenin hatalı sayılması ve
+  hatanın komşu notalara taşması bir hatadır; v4.1 DoD'una **X5** olarak eklenir (ölçütler GOREV-v5-KONTROL §A).
+  v5 bu düzeltmenin üzerine kurulur; X5 ölçütleri Kontrol'de de tutmalıdır.
+
+## K-051 — Kontrol'de eşlikli/prova kaydı ancak ölçüt tutarsa puanlanır; web'de kayıt analizi (Ekrem, 04.12.2026)
+
+- **Karar:** K-024 canlı Söyle içindir. Kontrol'de (v5) eşlikli ya da prova kaydı X2 kapısı + X4 (B) ayırmayla
+  işlenir ve **yalnız** eşlikli kümede haksız ceza ≤ %5 tutarsa puanlanır. Tutmazsa (ya da kayıt o koşulda
+  güvenilir sayılamazsa) puan yerine "Eşlik nedeniyle sonuç güvenilir değil" uyarısı gösterilir; R-3 gereği kırmızı
+  yoktur.
+- **K-048 ile ilişki:** v5 web'e kayıt yükleme akışı getirir; K-048'in koşulu (web'e kayıt yükleme gelirse karar
+  yeniden açılır) v5 F0'da yeniden değerlendirilecek. O zamana dek K-048 geçerli; web'de olmayan yetenek için gerekçe
+  KARAR'a ve arayüzde dürüst ileti olarak yazılır.
+
+## K-052 — Hız talimatı: boşta bekleme yok, CI ağ katmanı, önizleme şartları, v4.1 kapsamı donduruldu (Ekrem, 04.12.2026)
+
+- Belge `docs/gorevler/HIZ-TALIMATI.md`. Kalite kuralıyla çelişirse kalite kuralı kazanır; çelişki DEVIR'e yazılır.
+- **Önizleme şartı:** CI yeşil + özelliğin DoD ölçümü yapılmış + tam gerileme denetiminde gerileme yok. Ölçülmemiş ya da
+  ölçütü tutmamış değişiklik varsayılan olarak kapalı bayrakla kalır.
+- **v4.1 kapsamı donduruldu:** X4 (C), X5 ve DoD'daki kalan ölçümler; yeni fikir v5+'ya. DoD'dan madde çıkmaz.
+- **Süre ölçümleri** yalnız makine boşken (paralel iş varken alınan süre geçersiz).
+- **CI ağ katmanı (uygulama):** Robolectric SDK jar'ları Gradle bağımlılığı (Maven Central'ın Google Cloud yansısı, yalnız
+  `org.robolectric` grubu) ve `robolectric.offline`; Gradle indirme yeniden denemesi (`gradle.properties`); npm ci ve
+  Playwright tarayıcı indirmesi `scripts/ag_tekrar.sh` ile (yalnız indirme komutları); Playwright tarayıcı önbelleği.
+  Testler, şartları ve zaman aşımları değişmedi; koşan test sayısı `scripts/test_sayisi.py` ile CI günlüğünde.
+
+## K-053 — v5 F0 sonrası varsayımlar: yanlış yer, büyük ton kayması, Y-1 sınırı, ölçüt numaraları (ana oturum, 04.12.2026)
+
+Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0 belgesi `docs/arastirma/v5-F0-KONTROL.md`
+(dal `v5-kontrol`). İtiraz gelirse yeniden açılır.
+
+- **Kısmi kayıtta yanlış yer:** DoD "doğru yer ≥ %98; bulamazsa yanlış yer yerine bulamadım" aynen. Test kümesinde
+  yanlış yer hedefi **%0**; "bulamadım" eşikleri dev kümesinde yanlış yer ≤ %0,5 kısıtıyla seçilir (tasarım kısıtı,
+  ölçüt değil). Notada **birebir özdeş** iki yer (kıta tekrarı) varsa "ikisinden biri" doğru yer sayılır, çünkü
+  değerlendirme iki yerde aynıdır; notada en az bir nota farklıysa sayılmaz.
+- **Yarım ses ve daha büyük ton kayması:** kaydın tamamı sabit olarak ≥ 100 c kaymışsa notalar topluca kırmızı
+  yapılmaz; sonuç başında "Eseri yaklaşık N yarım ses pes/tiz söyledin" bildirilir ve notalar o tona göre (göreli)
+  değerlendirilir; "Mutlak değerlendirme" anahtarı açıksa hepsi hata sayılır. Göreli kip yalnız kayma kaydın ≥ %80'inde
+  sabitse (kesim ±30 c) devreye girer; değilse mutlak.
+- **Y-1 sınırı:** düşük serbestlikli genel ton/kayma kestirimi (eser ya da bölüm düzeyinde, Huber, parçalı doğrusal)
+  serbesttir; tek bir notanın ölçülen perdesini kendi hedefine bakarak değiştirmek Y-1 gereği yasaktır. Bir notaya
+  uygulanan düzeltme o nota dışarıda tutularak kestirilir.
+- **v5 DoD numaraları** K1–K11 (`docs/PROGRESS-v5.md`) GOREV §E sırasıyla aynen.
+
+## K-054 — X4 (C) tepe kanıtı ürün varsayılanında kapalı (ana oturum, 04.12.2026; K-052 önizleme şartı)
+
+- Tur 2 (mutlak tepe) gerçek kayıtta sahte parti %69,2 verdi; tur 3 (başvuruya göre göreli, 11 dB) gerçekte 0/13'e indirdi
+  ama dışarıda tutulan dev tek yarıda çok partili %97,8 (hedef %98) ve tek parti %100 → %99,4. Ölçütü tutmayan değişiklik
+  varsayılan olarak girmez: `PartiVarligi.TEPE_ACIK = false` (ürün tur 1 kararı), ölçüm `E2_TEPE_ACIK=1`.
+- Resmî kuyruk ölçümü #55 (tepe açık/kapalı, tek yarı + gerçek). Üç tur (tur 1, 2, 3) çok partili ≥ %98'i dışarıda tutulan
+  yarıda tutturamadıysa M-E2.3 için gerekçeli ENGEL yazılır (ikili ≥ %95 tur 1'de de tutuyor).
+
+## K-055 — A5 Bisiklet Bas gerekçeli ENGEL; A4 Kızılcık Bas 17→18 müzikal; X5 önce gerçek kayıt çelişkisi (Ekrem, 04.12.2026)
+
+- **A5 Bisiklet Bas: gerekçeli ENGEL.** Legato aynı perde tekrarında (aynı hecede yeni atak yok) doğru başlangıç verisi
+  kurulamıyor; test verisi sınırı. Bağ doğrulaması: skor-g3j bağları zaten birleştiriyor, bağ devamı 0, gereken 99,
+  doğru 76. Yeniden kayıt istenmez. Diğer kayıtlarda A5 ölçütü aynen geçerli.
+- **A4 Kızılcık Bas 17→18: müzikal tempo değişimi** (hizalama hatası değil). Doğru girişlerden oran 0,64, uygulama 0,63.
+  Hakem dosyası (`testdata-ozel/hakem/tempo-sicrama.json`) buna göre güncellendi.
+- **X5:** Sentetik teşhiste hızlı notada haksız ceza %0,2 iken Ekrem'in şikâyeti doğru söylenen hızlı notanın hatalı
+  sayılması ve komşuların bozulması. Bu çelişki çözülmeden X5.2'ye (yöntem taraması) geçilmez: önce gerçek kayıtlardaki
+  hızlı pasajlarda (Söyle sonrası zincir, X2 kapısı açık, cihaz ayarları) haksız ceza ve zincirleme ayrıca raporlanır;
+  sentetiğin bunu neden göstermediği kök neden tablosuna eklenir. Yakalama %15 de ayrıca çözülür. Kuyruk #57 (X5.2
+  çift yarı taraması) bu yüzden iptal edildi; çelişki çözülünce yeniden eklenir.
+
+## K-057 — X4 (C) çok partili tanıma (M-E2.3) gerekçeli ENGEL (ana oturum, 04.12.2026; kuyruk #55)
+
+- Üç tur dışarıda tutulan dev tek yarıda %98'e ulaşmadı: tur 1 (ürün) %97,2 (175/180), tur 2 mutlak tepe gerçek kayıtta
+  sahte %69,2 (Y-34), tur 3 göreli tepe (11 dB) %97,8 (176/180) ama tek parti %100 → %99,4, Bas %100 → %98,5 (gerileme).
+  Test kümesinde tur 1: %97,5. Kural "3 yöntem → gerekçeli ENGEL".
+- Gerekçe (#55 kaçanlar, ürün): 5 kaçağın 5'i de ikili karışım (tutti 36/36 doğru). 2'sinde ikinci partinin
+  parçada 1–2 notası var (Soprano 0/1, 0/2 bulundu); 2'sinde Bas notalarının çoğu Tenor altında bulunamıyor (6/26, 1/16);
+  1'i belirsiz → "sor". Tepe kanıtı bunlardan yalnız birini kurtarıyor; daha gevşek tepe söylenmeyen partide de 8–19 dB
+  tepe görüyor (Y-34, Y-35), ayrım sinyal düzeyinde çakışıyor.
+- Ürün: tur 1 (TEPE_ACIK = false) kalır. İkili M-E2.4 %96,5 ✓ (≥ %95), gerçek kayıt 4/4 doğru, sahte 0/13 ✓.
+- Yeniden açma koşulu: parti başına kaynak ayırma güveni ya da nota bilgili yeni kanıt (YASAKLI Y-22/Y-34 farkı yazılarak).
+
+## K-058 — X5 hızlı notada hata yakalama ve değerlendirilemeyen: gerekçeli ENGEL (ana oturum, 04.12.2026) — X5 kısmı K-061 ile kaldırıldı
+
+- Üç tur dev çift yarıda tutmadı: tur 1 a–h (#58) en iyi yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2;
+  tur 2 i (kalıntı dışlama) haksız %4,8 → %4,0, diğerleri aynı (Y-36); tur 3 j/k (ölçüm katmanı) yakalama ≤ %90,7,
+  değ. yok %11,8 (Y-37). Kural "3 yöntem → gerekçeli ENGEL"; tek yarıya gidilmedi (seçim yarısında bile tutmadı).
+- Gerekçe (ölçülen): yakalamayı açan c (zincir kesme) doğru notada haksız cezayı da açıyor; haksız ve gerçek hata
+  kareleri aynı sınıflarda (önceki perde, > 600 c kaba ölçüm, az sesli kare). 250 ms altındaki notada SwiftF0'ın tek
+  başına verdiği perde, hatayı haksızdan ayıracak kadar güvenilir değil.
+- Ürün: X5 bayrakları kapalı kalır (X5Ayar.URUN); bugünkü davranış hızlı notayı birime katıp merkezi puanlar → doğru
+  notada haksız sentetikte %0,2, gerçek kayıtta %4,9 (Bas %10,4), zincirleme yok. Haksız ceza ölçütü (≤ %5) gerçek kayıtta
+  sınırda; gerçek kayıt denetimi #59/#60 sonucuyla ayrıca yazılır.
+- Yeniden açma koşulu: hızlı nota için ayrı eğitilmiş perde kestiricisi ya da nota başı modeliyle ortak kestirim (v6/v9
+  ses katmanı), YASAKLI Y-36/Y-37 farkı yazılarak.
+
+## K-059 — v4.1 A1, A3 (tutti), A4 gerekçeli ENGEL; A2 açık kalır (ana oturum, 04.12.2026)
+
+- GOREV-7 §9: A1–A4 "yeni yöntemle denenmiş, önce → sonra ölçülmüş" ise ENGEL olabilir. Kural "3 yöntem → ENGEL".
+- **A1 (Kızılcık Bas haksız ≤ %5):** denenen yöntemler Y-1, Y-2, Y-3, Y-4 (G5/G6 T1), Y-12 (plato/vibrato merkezi),
+  Y-13 (belirsiz → değ. yok), Y-14 (A1 v1–v2), Y-19 (hakem güncellemesi ölçüte), E2 §6 arka plan kuralı (#46: %8,07 →
+  %7,3), X5 tur 1–3 (hızlı notada ölçüm katmanı). Bugün %7,3, değ. yok en kötü %1,23. Kök: kayıt mp3 + bas aralığında
+  SwiftF0/YIN perde güveni; Soprano %2,8, Alto %0,8, Bisiklet Bas %0.
+- **A3 tutti (%95 ≤ 150 ms, kaçırma ≤ %2):** Y-5, Y-6, Y-10, Y-11 (yerel hizalama 1–2), NMF=1 (#51, 256 → 348 ms);
+  #56: 255,8 ms, %4,09. Tek parti ✓ (149,5 ms, %1,81).
+- **A4 (hizalama hatası sıçraması 0):** aynı hizalayıcı yöntemleri (Y-5, Y-6, Y-10, Y-11); #56'da 7 (Bisiklet Bas 3,
+  Kızılcık Bas 1, J'entends tutti 3). Müzikal 12 ve notada yok 3 ayrı.
+- **A2 (hata yakalama ≥ %99, oktav ≥ %98) açık:** yalnız Y-3 ve Y-13 hedefe yönelikti; kaçan 4 oktav hatasının hepsi
+  Kızılcık Bas. Bir yöntem turu daha denenir; tutmazsa ENGEL.
+- Yeniden açma: v6/v9 ses katmanında bas aralığı için ayrı perde kestiricisi; tutti için parti ayırma (X4 B) sonrası hizalama.
+
+## K-060 — Ana talimat v4.1 + v5 (Ekrem, 04.12.2026)
+
+- `docs/gorevler/ANA-TALIMAT-v5.md`; önceki dağınık talimatların (hız K-052, sürekli geliştirme, sıra, takvim, ölçüm
+  hızlandırma) yerine geçer. Soru yok; belirsizlik → DEVIR "varsayım". Her 6 saatte DEVIR üstüne "Hedeflere yetişiyor mu".
+  DEVIR üstünde "EKREM İÇİN ÖZET" (≤ 10 satır). Durma yalnız geri alınamaz işlem / değişmez kural / kökten tasarım.
+
+## K-061 — X5 ENGEL'i kaldırıldı; üç yaklaşım ailesi paralel (Ekrem, 04.12.2026)
+
+- K-058'in X5 kısmı geri alındı. Gerekçe (Ekrem): hızlı notada haksız ceza asıl gerçek kullanım şikâyeti; önceki üç tur
+  (a–h, i, j/k) aynı aile (kare düzeyi düzeltmeler).
+- Aileler aynı anda üç alt ajanda (Opus, high): (1) nota düzeyi (X4 A nota başı + kararlı kısımdan tek perde, geçiş
+  dışlanır); (2) öğrenilmiş karar (nota + hedefsiz komşu bağlamıyla doğru/hatalı/değ. yok sınıflandırıcısı; Y-1 yasak);
+  (3) kanıt birleşimi (SwiftF0 + YIN + Basic Pitch; çelişkide gri). Her biri ön-kayıt + YASAKLI farkı + çift/tek yarı +
+  gerçek kayıt hızlı pasaj raporu. Kazanan Söyle ve Kontrol çekirdeğine; üçü de tutmazsa yeni gerekçeli ENGEL.
+
+## K-062 — Sıra v4.1 → v5 → v4.2 → v4.3 → v6 (Ekrem, 04.12.2026; K-049/K-050 sırasını değiştirir)
+
+- v5 v4.1'i beklemez, paralel başlar (dal v5-kontrol). Hedef: X5 5 Aralık; v4.N 5–6 Aralık; Kontrol Android ilk önizleme
+  6 Aralık, tamamı 6 akşamı–7 Aralık; Kontrol web 8 Aralık; sonra v4.2, v4.3.
+
+## K-063 — X5 süresince alt ajan sınırı 5 (Ekrem, 04.12.2026)
+
+- CLAUDE.md kuralı 7'nin (en fazla 3) geçici istisnası; X5 bitince yeniden 3. Mekanik işler Sonnet, tasarım/ölçüm yorumu
+  ve birleştirme öncesi inceleme Opus.
+
+## K-064 — Ölçüm hızlandırma (Ekrem, 04.12.2026)
+
+- Ara sonuç önbelleği (kilit: önbellekli = önbelleksiz bit bit; disk sınırı), tek geçişte eşik taraması, sentetik
+  ölçümler GitHub Actions matrix'te (yerel ile birebir aynı değilse kullanılmaz; gerçek kayıt GitHub'a asla), yerelde
+  doğruluk ölçümleri eşzamanlı (süre ölçümleri yalnız makine boşken). Veri güvencesi: VERI-ENVANTERI.md + scripts/veri_kur.sh.
+
+## K-065 — Bas aralığı perde güveni: ENGEL kabul edilmez, şimdi açılır (moderatör denetimi, Ekrem onaylı, 04.12.2026)
+
+- K-059'daki A1 ENGEL'i ve A2'nin bas kısmı geri alındı; v6/v9'a ertelenmez. Ortak kök: bas aralığında perde güveni
+  (A1 Kızılcık Bas haksız %7,3; A2 kaçan 4 oktav hatasının hepsi Kızılcık Bas; X5 gerçek kayıtta Bas hızlı haksız %10,4).
+- İş: bas aralığına özgü perde kestirimi (alt harmonik/temel doğrulaması, yalnız bas aralığında daha uzun pencere, bas
+  aralığında SwiftF0–YIN çelişkisinde gri). Ön-kayıt, eğitim/dışarıda tutulan yarı; A1, A2 ve X5 Bas için önce/sonra;
+  diğer partiler gerilemez. X5 ailelerinin yanında 4. iş (A2 teşhis ajanı bu işe genişletildi; alt ajan sınırı 5 korunur).
+
+## K-066 — A3/A4 tutti: ENGEL kabul edilmez; X4 (B) parti ayırma sonrası hizalama bir tur (moderatör, Ekrem onaylı, 04.12.2026)
+
+- K-059'un A3 tutti ve A4 ENGEL'i askıya alındı. K-059'da yazılan yeniden açma yöntemi (X4 B parti ayırma sonrası
+  hizalama) hazır (X4 B tutti SDR artışı 8,05 dB ✓). Bir tur denenir (ön-kayıt; NMF=1 #51 farkı yazılır: o eski ayırma
+  yoluydu); tutmazsa gerekçeli ENGEL geri gelir.
+- EKREM İÇİN ÖZET'te önizleme numarası her güncellemede gerçek son etiketten yazılır (şu an v4.1.0-deneme.351).
+
+## K-067 — A3 tutti ve A4: K-066 turu tutmadı, gerekçeli ENGEL geri geldi (04.12.2026)
+
+- Ön-kayıtlı tek tur (PROGRESS "A3/A4 tutti tur (K-066)"; bayrak `AYIRMA_X4B=1`, kuyruk #62, 2d29865): tutti %95 nota
+  başı sapması 255,8 → 255,2 ms (hedef ≤ 150), kaçırma %4,09 → %3,75 (≤ 2), ortanca 20,5 → 14,5 ms; tempo sıçraması
+  toplam 22 → 19, hizalama kaynaklı 7 → 4 (hedef 0). Tek parti değişmedi (149,5 ms, %1,81).
+- Gözlem (doğrulanmadı, kök neden adayı): baskın olmayan partiler ayırmada yalnız −6…−14 dB; tutti kuyruğu ayırma
+  kalitesiyle sınırlı. K-066'nın koşulu gereği A3 tutti ve A4 gerekçeli ENGEL; bayrak kapalı kalır.
+- Yeniden açma koşulu: parti ayırmada baskın olmayan partilerde ≥ +6 dB ek SDR sağlayan bir yöntem (ön-kayıtla).
+
+## K-068 — X5 hızlı nota: beş aile tükendi, gerekçeli ENGEL (ana oturum, 04.12.2026)
+
+- K-061 ile açılan X5'te beş yöntem ailesi tutmadı: r kanıt birleşimi (Y-38), p nota düzeyi (Y-39), q öğrenilmiş karar
+  (Y-41, en iyi hızlı yakalama %79,9; hedef %95), s spektral tek kestirim (Y-42), t perde sınıfı spektral + oktav ürün/kör
+  kararından (Y-48; oktav payı %18–24 → %2,3–2,7 ile oktav çözüldü, ama oktav içi perde SwiftF0'dan kötü: doğru hızlı
+  notada |r| > 100 c %6,0 → en iyi %16,1, eşik ≤ %3,0).
+- Gerekçe (ölçülen): 250 ms altındaki notada bu cihazda kullanılabilen hiçbir hedefsiz kestirici (SwiftF0, YIN, Basic
+  Pitch, SHS, ACF) doğru notayı hatalı notadan ayıracak kadar isabetli perde vermiyor; karar katmanı da ölçüm katmanı da
+  denendi. Ölçüt gevşetilmedi.
+- Ürün: bütün X5 bayrakları kapalı (X5Ayar.URUN değişmez); hızlı notada bugünkü davranış sürer.
+- Yeniden açılma şartı: hızlı notada (< 250 ms) doğru notaların ≤ %3'ünü > 100 c saptıran yeni bir perde kestiricisi
+  (dev çift teşhisinde ölçülmüş) ya da Ekrem'in ölçüt kararı.
+
+## K-069 — A2 kör oktav ürün yoluna alındı; K2 test kümesinde bir kez doğrulanır (05.12.2026)
+
+- Ürün varsayılanı = kuyruk #65'te ölçülen yapılandırma: `OktavKarari` kurucusunun varsayılanı `korOktav = true`,
+  `korEnAzKare = 0` (`OktavKarari.URUN_KOR_OKTAV`, `URUN_KOR_EN_AZ_KARE`). Ürünün tek oktav adımı
+  `SoyleSonrasiOlcum.oktavla` bu varsayılanla kurar: Android `SoyleAnalizi.oktavKarari` (ağır iş "oktav" adımı) ve web
+  `soyleSonrasiZinciri` (web'de Basic Pitch kanıtı yok; oktav adımı bugün de ölçümleri değiştirmez) aynı işlevi çağırır.
+- Bit bit denklik: `A2UrunDenklikTest` — ürün `oktavla` çıktısı = GercekPuanTest yolunun `A2_KOR_OKTAV=1 A2_KOR_KARE=0`
+  çıktısı (sentetik kanıt ve gerçek Basic Pitch modeliyle); `A2_KOR_OKTAV=0` aynı girdide farklı (ayırt edici).
+- Ölçüm testleri (GercekPuanTest, KulliyatPuanTest, KulliyatX2Test) varsayılan olarak ürünü ölçer; `A2_KOR_OKTAV=0` eski
+  davranış (önce/sonra), `A2_KOR_KARE=<n>` kare eşiği (`A2Olcum`). GercekPuanTest önbellek anahtarı varsayılanda #65'inkiyle
+  aynı (`|a2kor0`), `A2_KOR_OKTAV=0`'da #46'nınkiyle aynı.
+- Gerekçe: #65 örneklem içinde A2'yi tutturdu (yakalama %99,1, oktav %100, değ. yok değişmedi, A1 değişmedi); parametreler
+  aynı kayıtların teşhisinden (örneklem içi) → v4.1 kilometre taşında K2 test kümesi (`scripts/kulliyat_olc.py --kume
+  test`) bir kez koşulur; A2 satırı ancak dev ve test birlikte tutarsa ✓. Tutmazsa ürün varsayılanı geri alınır
+  (`URUN_KOR_OKTAV = false`) ve YASAKLI-YONTEMLER'e yazılır.
+- Maliyet: kör adım her notada Basic Pitch'e sorar (JVM'de 3 notada 62 → 144 ms); telefonda analiz süresi ölçülmeli.
+
+## K-070 — Ekrem kararları: form doğrusu, Kontrol ritim, bas aralığı, limit düzeni (05.12.2026)
+
+1. FormDuzeltmeTest şartı değişmez, dosya yüklenmez: `testdata-ozel/dogru/form/` eldeki üç PDF'ten (vektör PDF + gözle
+   denetim) yeniden üretilir, kaynağı VERI-ENVANTERI'ne yazılır, tam ölçüm yeniden koşulur.
+2. Kontrol ritim ölçütü (100 ms) değişmez. Doğal zamanlama sapması Ekrem'in gerçek kayıtlarından ölçülür, külliyat buna
+   göre (gerçekçi, kötümser değil) yeniden üretilir; gerçekte de 100 ms ayırt edilemiyorsa kanıtıyla raporlanır.
+3. X5 ENGEL (K-068) kabul. Gerçek kayıtta hızlı notada sorun bas aralığında (genel haksız %4,9, Bas %10,4): bas aralığına
+   üç yöntem — alt harmonik/temel doğrulaması, yalnız bas aralığında uzun pencere, K-069 kör oktav yolunun bas perde
+   sınıfına genişletilmesi. Ön-kayıt; A1 ve X5 Bas önce/sonra. v4.N'nin önündeki tek açık iş.
+4. Haftalık limit: mekanik işler Sonnet alt ajanlarda; tekrarlanan ölçümler önbellekten; bağlama uzun çıktı dökülmez.
+
+## K-071 — A1 gerekçeli ENGEL; form testi için telifsiz sentetik girdi; Kontrol bölüm ritmi (Ekrem, 05.12.2026)
+
+1. **A1 gerekçeli ENGEL.** Kızılcık Bas haksız %7,30 (hedef ≤ %5; değ. yok %1,1). Gerekçe: kırmızıların %58'i ölçüme göre
+   gerçek tiz söyleyiş (SwiftF0, YIN ve çoğunda Basic Pitch aynı +50…+90 c); insan kulağıyla doğrulanmadı. Denenen beş
+   yöntem tutmadı (Y-40, Y-49, Y-51, Y-52, Y-53). Etiket ürünün kendi ölçümüne dayanarak değiştirilmez (döngüsel olur).
+   Açık iş: Ekrem Kızılcık Bas 90–120. saniyeyi dinler; TİZ ise dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir
+   (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden ölçülür, tutarsa ✓. v4.N bunu beklemez.
+2. **FormDuzeltmeTest:** test şartı değişmez; Viva La Vida beklenmez. Kendi üretilen telifsiz bir notaya bilerek okunamayan
+   form işareti konur, eser girdisi olarak eklenir; test o girdiyle geçmeli.
+3. **Kontrol ritim (K-072 olarak uygulanır):** tek nota 100 ms kırmızısı yerine bölüm düzeyinde birikimli ritim uyarısı
+   (acele, sürükleme, erken/geç giriş). Ölçüt tanımı ölçümden önce ön-kayda; temel gerçek doğal sapma (p95 128 ms);
+   temiz kayıtta haksız ritim uyarısı ≤ %2.
+4. Sonra hemen v4.N PR'ı ve sürümü.
+
+## K-073 — form_isaret yalnız gerçek eserlerden (ana oturum, 05.12.2026)
+
+- K-071 gereği FormDuzeltmeTest için eklenen `sentetik_form_coda` bilerek okunamaz kılınmış bir işaret taşır (test girdisi).
+  `olcum_topla.py` `form_isaret`/`form_fazla` toplamına `sentetik_` adlı eserler katılmaz; ölçüt tanımı (gerçek eserlerde
+  form işareti okuma doğruluğu, hedef ≥ %95) ve eşiği değişmez. Gerçek eserlerde 13/13 (%100), fazla 0. Sentetik eserin
+  sonucu (4/5, eksik yalnız bozulan codayaGit@8) form-okuma.json'da ayrıca görünür.
+
+## K-074 — v4.N gerileme kabulü (Ekrem onayı, 05.12.2026)
+
+- Tam ölçüm #70 (67f077b) üç satırda en iyiden geriledi; Ekrem `gerileme-kabul.json`'u onayladı:
+  - **Tutti medyan 20,6 → 20,5 ms:** iyileşmedir; bu satır için tam eşitlik şartı yerine yön denetimi doğru (kabul değeri
+    tavan; gerileme kabulü değil). `olcum_topla.py` `"yon": true` satırlarını böyle denetler.
+  - **Hoparlör kaçırma 12,0 → 13,3, kapsama 67,2 → 54,7:** hoparlörle puanlama ürün içinde kapalı (K-024). Kaynak bb52834
+    (A3 yerel yeniden hizalama; git bisect #72; A2 değil, #71). Yerel hizalamanın tempo kazancı kullanıcı yolunda net
+    (sıçrama 27 → 19, hizalama hatası sıçraması 11 → 4; #73 YEREL=0). **Şart:** hoparlör modu ileride açılacaksa bu
+    gerileme önce giderilir (YOL-HARITASI hoparlör maddesi).
+- Sonra v4.N: PR → testler yeşil → birleştir → imzalı APK + Türkçe sürüm notu.
+
+## K-077 — OMR bellek testi ENGEL ile uyumlu; ağır iş kilidi; Kontrol ritim ENGEL kabulü (Ekrem, 05.12.2026)
+
+- **OmrBellekTest:** test tepe PSS'i ölçüp 300 MB HEDEFİNİ raporlamaya devam eder (NU_TEST satırı); KALMA sınırı K-038'de
+  gerekçeli ENGEL olarak kabul edilen 544 MB'tır, aşılırsa test düşer. Gerekçe: yeni gevşetme değil, mevcut ENGEL (K-038) ile
+  testin uyumu; 3 Aralık'tan beri (K-035, 32 bit modeller) test 433–450 MB ile kırmızıydı ve PR #12'yi (v4.N) kilitliyordu.
+  Bellek 544'ü aşarsa gerileme olarak yakalanır.
+- **Ağır iş kilidi:** makine 4 çekirdekte yük 22–27 iken paralellik ters tepti (gönderimler 40 dk sınırında öldü). Gradle
+  testleri, gönderim öncesi kanca, ölçümler (kuyruk), tam ölçüm ve APK derlemesi `scripts/agir_is.sh` (flock semaforu)
+  içinde aynı anda EN FAZLA 2. Kod yazma, okuma ve belge işleri serbest. Gönderim öncesi kanca yalnız belge değişen
+  gönderimde (*.md, docs/, PROGRESS*) derleme/testleri atlar (uyum kontrolü koşar); kod değiştiyse testler aynen koşar; CI
+  aynen koşar.
+- **Kontrol ritim (K-075):** üç ayrı yöntemle (Y-54, Y-55, Y-57) gerekçeli ENGEL kabul. Kontrol şimdilik yalnız perde
+  değerlendirir; arayüzde ritimle ilgili yanıltıcı öğe kalmaz. Yeniden açma yolu K-076 referans tempo eğrisi.
+

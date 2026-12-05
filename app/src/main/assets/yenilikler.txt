@@ -1,3 +1,26 @@
+Sürüm 4
+
+Odada başka sesler varken
+Sen susarken televizyon, konuşma ya da başka bir şarkı sana ait sayılmaz ve puana girmez. Güvenle değerlendirilemeyen notalar kırmızı değil gri kalır.
+
+Bas partisinde daha doğru oktav
+Kalın seslerde notanın hangi oktavda söylendiği artık ikinci bir dinleme yöntemiyle karar veriliyor; oktav yüzünden haksız kırmızı azaldı.
+
+Uzun işler arka planda sürer
+Dinlemeye hazırlık, söyledikten sonraki puanlama, nota okuma ve parti kaydı ekleme, uygulamadan çıksan da arka planda tamamlanır.
+
+Akorlu yazılmış partiler
+Bir portede akor halinde yazılmış iki parti (ör. Soprano 1 ve 2) ayrı partiler olarak açılır; ortak notalar ikisine de yazılır.
+
+Kayıtları silme
+Kayıtları tek tek ya da toplu silebilirsin; silme onay ister, 10 saniye içinde Geri al ile geri getirilebilir.
+
+Sonuç yanlışsa
+Eseri hazırlayan kişi "Bu sonuç yanlış" düğmesiyle hatalı sonucu paylaşılabilir bir dosyaya kaydedebilir. Hiçbir şey otomatik gönderilmez.
+
+Bozuk dosyaya karşı
+Alakasız ya da bozuk bir dosya açıldığında uygulama kapanmaz; dosyayı neden açamadığını söyler.
+
 Sürüm 3.0
 
 Koristler için sade açılış

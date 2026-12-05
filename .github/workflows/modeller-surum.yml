@@ -1,6 +1,6 @@
 name: homr modellerini kalıcı sürüme yükle
 
-# homr 566 modellerinin kalıcı kaynağı: "homr-modelleri-566" GitHub sürümü (docs/KARARLAR.md K-010).
+# homr 566 modellerinin kalıcı kaynağı: "homr-modelleri-566" GitHub sürümü (docs/hafiza/KARARLAR.md K-010).
 # Sürüm yoksa oluşturur; varsa dokunmaz. Dosyalar SHA-256 ile doğrulanmadan yüklenmez.
 on:
   workflow_dispatch:

@@ -112,8 +112,14 @@ fun PieceScreen(vm: AppViewModel) {
     vm.partiSorusu?.let { PartiSorusuDialog(vm, it) }
     vm.importProgress?.let { (f, label) -> ImportProgressDialog(vm.importTitle, f, label, vm::cancelImport) }
     vm.kayitTaslagi?.let { KayitOzetiDialog(vm, it) }
+    vm.partiKaydiSorusu?.let { PartiKaydiSorusuDialog(vm, it) }
+    vm.altPartiKaydiSorusu?.let { AltPartiKaydiSorusuDialog(vm, it) } // EK3 X3
+    vm.altKayitOnerisi?.let { AltKayitOnayDialog(vm, it) } // EK3 X3 (c)
+    vm.altPartiSecimi?.let { AltPartiSecimDialog(vm, it) } // EK3 X3: korist bir kez alt parti seçer
 
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+    // EK2 E4: mikrofonla birlikte bildirim izni de istenir (Android 13+); "Kayıt yapılıyor" bildirimi ve "Kaydı durdur" görünsün
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { sonuc ->
+        val ok = sonuc[Manifest.permission.RECORD_AUDIO] == true
         if (ok) vm.startSession(Mode.SING) else vm.message = context.getString(mikrofonReddiMetni(context)) // GOREV-6 D5
     }
     val micPermissionLatency = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -125,7 +131,7 @@ fun PieceScreen(vm: AppViewModel) {
     }
     fun sing() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startSession(Mode.SING)
-        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        else micPermission.launch(if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(Manifest.permission.RECORD_AUDIO))
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -231,7 +237,8 @@ fun PieceScreen(vm: AppViewModel) {
                     )
                 }
             }
-            if (hazirlayan && partiVar) TextButton(onClick = vm::partiKayitlariniSil) { Text(stringResource(R.string.parti_kayitlarini_kaldir)) }
+            if (hazirlayan && partiVar) PartiKaydiSilmeDugmeleri(vm) // EK3 X1: her kaydın kendi düğmesi, toplu silme ayrı
+            if (hazirlayan) AltPartiBolumu(vm) // EK3 X3: tenoru (ya da S, A, B) ikiye bölme
             SectionLabel(stringResource(R.string.bolum_partin))
             // Görev 6 D2: parti kartları yerine kompakt seçici; seçili partinin aralığı ve en iyi sonucu tek satırda
             KompaktPartiSecici(score.voices, vm.lineId) { vm.selectLine(it) }
@@ -397,9 +404,50 @@ private fun SoyleSorusuDialog(vm: AppViewModel, soru: SoyleSorusu) {
  * Kayıt özeti (Ek görev 3 §1.5): uygulama kaydın hangi partiler olduğunu, notanın hangi bölümünü kapsadığını ve
  * ton farkını kendisi bulur; yanlışsa kullanıcı partileri ve ton farkını düzeltip yeniden eşletir.
  */
+/**
+ * EK2 E2 §4–5: parti kaydı tek parti olarak kesinleşmedi. Uygulama reddetmez, sorar: "Bu kayıt büyük ölçüde Bas (%97).
+ * Diğer partilerin izleri çok zayıf. Bas referansı olarak kullanılsın mı?" [Evet] [Hayır, çok partili]. Hazırlayan her
+ * zaman elle bir parti seçebilir ("Bu kayıt yalnız: Bas"); elle seçim kalite uyarısıyla kabul edilir, engellenmez.
+ */
+@Composable
+private fun PartiKaydiSorusuDialog(vm: AppViewModel, s: com.notauyumu.studio.data.Library.PartiKaydiSorusu) {
+    AlertDialog(
+        onDismissRequest = vm::partiKaydiSorusuKapat,
+        title = { Text(stringResource(R.string.parti_sorusu_baslik)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val soru = when {
+                    s.partiAdi == null -> stringResource(R.string.parti_sorusu_cok)
+                    s.kanitZayif || s.yuzde == null -> stringResource(R.string.kayit_tek_parti_sorusu_zayif, s.partiAdi)
+                    else -> stringResource(R.string.kayit_tek_parti_sorusu, s.partiAdi, s.yuzde)
+                }
+                Text(soru, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (s.diger.isNotEmpty()) Text(stringResource(R.string.parti_sorusu_diger, s.diger.joinToString()), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Text(stringResource(R.string.parti_sorusu_elle), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                s.adaylar.filter { it.first != s.parti }.forEach { (id, ad) ->
+                    OutlinedButton(onClick = { vm.partiKaydiSorusuSec(id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.bu_kayit_yalniz, ad))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (s.parti != null) Button(
+                onClick = vm::partiKaydiSorusuEvet, modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
+            ) { Text(stringResource(R.string.evet)) }
+        },
+        dismissButton = {
+            TextButton(onClick = vm::partiKaydiSorusuCokPartili, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hayir_cok_partili)) }
+        },
+    )
+}
+
 @Composable
 private fun KayitOzetiDialog(vm: AppViewModel, t: com.notauyumu.studio.data.Library.KayitTaslagi) {
-    val varsayilan = remember(t) { t.score.lines.filter { (t.ozet.uyum[it.id] ?: 0.0) >= com.notauyumu.core.align.KayitAnalizi.VAR }.map { it.id }.toSet() }
+    // EK2 E2: varsayılan seçim, harmonik farkındalıklı varlık kararıyla kayıtta var sayılan partiler (eskiden uyum ≥ %50:
+    // yalnız bas söyleyen kayıtta bas harmoniklerinden tenor da seçili geliyordu)
+    val varsayilan = remember(t) { t.ozet.duyulan.toSet() }
     val secili = remember(t) { androidx.compose.runtime.mutableStateListOf<String>().apply { addAll(varsayilan) } }
     var yarim by remember(t) { mutableStateOf(t.ozet.yarimSes) }
     val degisti = secili.toSet() != varsayilan || yarim != t.ozet.yarimSes
@@ -410,12 +458,29 @@ private fun KayitOzetiDialog(vm: AppViewModel, t: com.notauyumu.studio.data.Libr
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ozetEtiketi = stringResource(R.string.kayit_ozeti, t.metin)
                 Text(t.metin + ".", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { contentDescription = ozetEtiketi })
+                // EK2 E2 §4: tek parti kesinleşmediyse sor (reddetme); seçim aşağıda düzeltilebilir
+                if (t.ozet.sorulacak && !t.duzeltildi) {
+                    val ad = t.score.lines.firstOrNull { it.id == t.ozet.partiler.single() }?.name ?: ""
+                    val y = t.ozet.baskinYuzde
+                    val zayif = t.ozet.varlik?.kanitlar?.get(t.ozet.partiler.single())?.var_ != true
+                    Text(if (zayif || y == null) stringResource(R.string.kayit_tek_parti_sorusu_zayif, ad) else stringResource(R.string.kayit_tek_parti_sorusu, ad, y),
+                        style = MaterialTheme.typography.bodyLarge, color = Palette.Accent)
+                }
                 Text(stringResource(R.string.kayit_ozeti_duzelt), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                 t.score.lines.forEach { l ->
-                    val pct = ((t.ozet.uyum[l.id] ?: 0.0) * 100).roundToInt()
+                    // EK2 E2 §5: "kayıtta duyulan %56" yerine güven düzeyi (harmonik farkındalıklı kanıttan)
+                    val k = t.ozet.varlik?.kanitlar?.get(l.id)
+                    val etiket = when {
+                        k == null -> stringResource(if (l.id in varsayilan) R.string.kayitta_parti_var else R.string.kayitta_parti_yok, l.name)
+                        k.ozgu < com.notauyumu.core.align.PartiVarligi.EN_AZ_OZGU -> stringResource(if (l.id in varsayilan) R.string.kayitta_parti_var else R.string.kayitta_parti_bilinmiyor, l.name)
+                        k.duzey >= 3 -> stringResource(R.string.kayitta_parti_guclu, l.name)
+                        k.duzey == 2 || l.id in varsayilan -> stringResource(R.string.kayitta_parti_var, l.name)
+                        k.duzey == 1 -> stringResource(R.string.kayitta_parti_zayif, l.name)
+                        else -> stringResource(R.string.kayitta_parti_yok, l.name)
+                    }
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(l.id in secili, role = Role.Checkbox) { c -> if (c) secili.add(l.id) else secili.remove(l.id) }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(l.id in secili, null, colors = CheckboxDefaults.colors(checkedColor = Palette.Accent, checkmarkColor = Palette.OnAccent))
-                        Text(stringResource(R.string.kayitta_duyulan, l.name, pct), style = MaterialTheme.typography.bodyLarge)
+                        Text(etiket, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 Text(stringResource(R.string.ton_farki), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)

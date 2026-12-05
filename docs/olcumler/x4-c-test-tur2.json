@@ -1,0 +1,29 @@
+{
+ "aciklama": "EK3 X4 (C) tur 2 (tepe belirginliği, 6170cf0) E2 TEST kümesi, bir kez (kuyruk #44 yarım, #47 özet). Önce = tepe kanıtı kapalı (tur 1 kararı). Gerçek kayıtlar ölçüte katılmaz; ayrı satır.",
+ "once": {
+  "M-E2.3_cok_partili": 95.0,
+  "M-E2.4_ikili": 93.8,
+  "M-E2.1_tek": 100.0,
+  "M-E2.5_sahte": 0.0,
+  "sor_tek": 0.0,
+  "sor_cok": 0.0,
+  "n_cok": 40,
+  "n_ikili": 32,
+  "n_tek": 78
+ },
+ "sonra": {
+  "M-E2.3_cok_partili": 97.5,
+  "M-E2.4_ikili": 96.9,
+  "M-E2.1_tek": 100.0,
+  "M-E2.5_sahte": 0.0,
+  "sor_tek": 0.0,
+  "sor_cok": 0.0
+ },
+ "gercek_sonra": {
+  "M-E2.1_tek": 0.0,
+  "n_tek": 4,
+  "M-E2.5_sahte": 69.2,
+  "n_sahte": 13,
+  "M-E2.5_eski_iletisim": 0.0
+ }
+}

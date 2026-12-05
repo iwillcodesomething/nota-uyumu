@@ -59,6 +59,11 @@ import com.notauyumu.core.PerformanceReport
 import com.notauyumu.core.Score
 import com.notauyumu.core.EgilimYonu
 import com.notauyumu.core.Sonuc
+import com.notauyumu.core.PuanRengi
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import kotlin.math.roundToInt
 
 /** Bağlantı: görünüm modelinden durumu okur, olayları ona iletir. Çizim [ResultContent]'te. */
@@ -70,13 +75,15 @@ fun ResultScreen(vm: AppViewModel) {
         r = r, score = piece.score, newRecord = vm.newRecord, toleransCent = vm.prefs.toleranceCents.toDouble(),
         onBack = vm::back, onPracticeMeasures = vm::practiceMeasures, onShareResult = vm::shareResult,
         onExportCsv = vm::ayrintiyiPaylas, onSingAgain = { vm.startSession(Mode.SING) },
+        hazirlayan = vm.korist.hazirlayan,
+        hataGorunur = vm.korist.hataDugmesiGorunur, onHataPaketi = vm::hataPaketiPaylas,
     )
 }
 
 /** Sonuç ekranının çizimi: yalnız değişmez veri ve olay geri çağrıları alır (örnek veriyle çizilebilir, test edilebilir). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ResultContent(
+internal fun ResultContent(
     r: PerformanceReport,
     score: Score,
     newRecord: Boolean,
@@ -86,6 +93,11 @@ private fun ResultContent(
     onShareResult: () -> Unit,
     onExportCsv: () -> Unit,
     onSingAgain: () -> Unit,
+    /** K-030, G7 §4.3: geliştirici ve hazırlayan araçları (nota nota CSV) yalnız "Eser hazırlayan benim" açıkken. */
+    hazirlayan: Boolean = false,
+    /** EK3 X0: "Bu sonuç yanlış" (hazırlayan modu ya da Ayarlar → Geliştirici yardımı). */
+    hataGorunur: Boolean = false,
+    onHataPaketi: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -102,13 +114,14 @@ private fun ResultContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(200.dp).padding(top = 8.dp), contentAlignment = Alignment.Center) {
+            val genelRenk = PuanRengi.of(r.overall)
+            Box(Modifier.size(200.dp).padding(top = 8.dp).testTag(PUAN_GOSTERGESI).semantics { puanRengi = genelRenk }, contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val w = 14.dp.toPx()
                     val inset = w / 2
                     val sz = Size(size.width - w, size.height - w)
                     drawArc(Palette.Line, 135f, 270f, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
-                    drawArc(Palette.accuracy(r.overall), 135f, 270f * anim.value, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
+                    drawArc(Palette.puan(genelRenk), 135f, 270f * anim.value, false, Offset(inset, inset), sz, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.yuzde, pct), style = MaterialTheme.typography.displaySmall)
@@ -129,6 +142,19 @@ private fun ResultContent(
             // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
             if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
+            // Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri, sade
+            val nedenler = remember(r) { com.notauyumu.core.NedenKodu.degerlendirilemeyenOzeti(r.notes) }
+            if (nedenler.isNotEmpty()) {
+                val parcalar = nedenler.map { (k, n) ->
+                    when (k) {
+                        "kisa" -> stringResource(R.string.neden_kisa, n)
+                        "belirsiz" -> stringResource(R.string.neden_belirsiz, n)
+                        "hizalama" -> stringResource(R.string.neden_hizalama, n)
+                        else -> stringResource(R.string.neden_arkaplan, n)
+                    }
+                }
+                Insight(stringResource(R.string.neden_ozet_bas, parcalar.joinToString(", ")), Modifier.fillMaxWidth())
+            }
             if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
 
@@ -139,15 +165,20 @@ private fun ResultContent(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         r.measures.forEach { m ->
                             val calisEtiketi = stringResource(if (score.fromRecording) R.string.bu_bolumu_calis else R.string.bu_olcuyu_calis)
+                            // G7 §4.2: renk kutunun zemininde ve alt çizgisinde; sayı her renkte metin renginde (okunurluk)
+                            val pr = PuanRengi.of(m.accuracy)
+                            val renk = Palette.puan(pr)
                             Column(
                                 Modifier.widthIn(min = 48.dp).clip(MaterialTheme.shapes.small)
-                                    .background(Palette.accuracy(m.accuracy).copy(alpha = 0.10f).compositeOver(Palette.Surface))
+                                    .background(renk.copy(alpha = 0.22f).compositeOver(Palette.Surface))
+                                    .drawBehind { val h = 4.dp.toPx(); drawRect(renk, Offset(0f, size.height - h), Size(size.width, h)) }
+                                    .testTag(OLCU_KUTUSU).semantics { puanRengi = pr }
                                     .clickable(onClickLabel = calisEtiketi, role = Role.Button) { onPracticeMeasures(m.measureIndex..m.measureIndex) }
-                                    .padding(vertical = 6.dp),
+                                    .padding(top = 6.dp, bottom = 10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(m.label, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-                                Text("${(m.accuracy * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.accuracy(m.accuracy), maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 4.dp))
+                                Text("${(m.accuracy * 100).roundToInt()}", style = MaterialTheme.typography.titleMedium, color = Palette.Text, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                     }
@@ -179,7 +210,8 @@ private fun ResultContent(
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
             Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
-            TextButton(onClick = onExportCsv) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
+            if (hazirlayan) TextButton(onClick = onExportCsv, modifier = Modifier.testTag(CSV_DUGMESI)) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
+            if (hataGorunur) HataBildirDugmesi(onHataPaketi)
             Spacer(Modifier.height(8.dp))
         }
         Button(
@@ -189,6 +221,13 @@ private fun ResultContent(
         ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tekrar_soyle), style = MaterialTheme.typography.labelLarge) }
     }
 }
+
+/** Ekran testleri için: puan göstergesinin ve ölçü kutularının renk kararı (G7 §4.2). */
+val PuanRengiAnahtari = SemanticsPropertyKey<PuanRengi>("PuanRengi")
+var SemanticsPropertyReceiver.puanRengi by PuanRengiAnahtari
+const val PUAN_GOSTERGESI = "puan-gostergesi"
+const val OLCU_KUTUSU = "olcu-kutusu"
+const val CSV_DUGMESI = "csv-aktar"
 
 @StringRes
 private fun verdict(a: Double) = when {

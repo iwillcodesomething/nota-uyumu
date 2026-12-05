@@ -79,6 +79,10 @@ class DayaniklilikTest {
         return PaketZip.toBytes(PaketManifest("Deneme Paketi", listOf(e)), mapOf("eserler/1/nota.json" to ScoreCodec.encode(score).encodeToByteArray()))
     }
 
+    /** EK2 E1: "Dosya aç"ta yanlış türdeki dosyanın iletisi (ne seçildi, ne bekleniyor, ne yapmalı). */
+    private fun ret(t: com.notauyumu.core.ice.DosyaTuru) = com.notauyumu.studio.data.IceMesajlari.metin(app,
+        com.notauyumu.core.ice.IceHata(com.notauyumu.core.ice.IceHataKodu.YANLIS_TUR, t), com.notauyumu.core.ice.Amac.NOTA)
+
     private fun dosya(ad: String, b: ByteArray): Uri = Uri.fromFile(File(app.cacheDir, ad).apply { writeBytes(b) })
 
     /** İçe aktarma sonucu: ileti gelir, ekran kitaplıkta kalır, kitaplık değişmez. */
@@ -156,12 +160,12 @@ class DayaniklilikTest {
     // 3. Desteklenmeyen dosya
     @Test fun s3_desteklenmeyenDosya() {
         val vm = AppViewModel(app)
-        reddedilir(vm, dosya("sarki.mp3", byteArrayOf(0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0) + ByteArray(4000) { (it * 7).toByte() }), s(R.string.desteklenmeyen_dosya))
+        reddedilir(vm, dosya("sarki.mp3", byteArrayOf(0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 0) + ByteArray(4000) { (it * 7).toByte() }), ret(com.notauyumu.core.ice.DosyaTuru.MP3))
         // Belge (zip, ama ne Koro Paketi ne .mxl)
         val belge = java.io.ByteArrayOutputStream().also { o ->
             java.util.zip.ZipOutputStream(o).use { z -> z.putNextEntry(java.util.zip.ZipEntry("word/document.xml")); z.write("<w/>".toByteArray()); z.closeEntry() }
         }.toByteArray()
-        reddedilir(vm, dosya("belge.docx", belge), s(R.string.desteklenmeyen_dosya))
+        reddedilir(vm, dosya("belge.docx", belge), ret(com.notauyumu.core.ice.DosyaTuru.BELGE))
         ayakta(vm)
     }
 
@@ -206,12 +210,14 @@ class DayaniklilikTest {
         vm.startSession(Mode.LISTEN)
         bekle("dinleme başlar") { vm.screen == Screen.Practice }
         app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-        bekle("çalma durur") { vm.screen == Screen.Piece }
-        assertEquals(s(R.string.kesinti_kulaklik), vm.message)
-        assertNull(vm.motor)
+        // EK2 E4: Dinle kulaklık çıkınca hoparlöre geçmeden DURAKLAR (bitmez); bildirimden/kilit ekranından sürdürülür
+        bekle("çalma duraklar") { vm.motor?.duraklatildi == true }
+        assertEquals(Screen.Practice, vm.screen)
+        assertNull(vm.message)
+        vm.stopSession(abandon = true)
         // Yeniden başlatılabilir
         vm.startSession(Mode.LISTEN)
-        bekle("yeniden başlar") { vm.screen == Screen.Practice }
+        bekle("yeniden başlar") { vm.screen == Screen.Practice && vm.motor?.duraklatildi == false }
         vm.stopSession(abandon = true)
     }
 
@@ -225,8 +231,11 @@ class DayaniklilikTest {
         val istek = shadowOf(am).lastAudioFocusRequest
         assertNotNull("oturum ses odağı ister", istek)
         istek.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
-        bekle("çalışma durur") { vm.screen == Screen.Piece }
-        assertEquals(s(R.string.kesinti_arama), vm.message)
+        // EK2 E4: arama gelince Dinle DURAKLAR (bitmez); Söyle eskisi gibi puansız biter (kesintiAyrintilari, web 7. test)
+        bekle("çalma duraklar") { vm.motor?.duraklatildi == true }
+        assertEquals(Screen.Practice, vm.screen)
+        assertNull(vm.message)
+        vm.stopSession(abandon = true)
         am.mode = AudioManager.MODE_NORMAL
     }
 

@@ -69,7 +69,7 @@ class CommonCoreTest {
         assertFailsWith<PaketException> { KoroPaketi.safePath("../x") }
         assertFailsWith<PaketException> { KoroPaketi.safePath("/etc/x") }
         assertFailsWith<PaketException> { KoroPaketi.safePath("a\\b") }
-        assertFailsWith<PaketException> { KoroPaketi.decodeManifest(KoroPaketi.encodeManifest(m).replace("\"surum\":1", "\"surum\":2")) }
+        assertFailsWith<PaketException> { KoroPaketi.decodeManifest(KoroPaketi.encodeManifest(m).replace("\"surum\":1", "\"surum\":3")) }
         assertFailsWith<PaketException> { KoroPaketi.decodeManifest("{\"bicim\":\"baska\"}") }
     }
 

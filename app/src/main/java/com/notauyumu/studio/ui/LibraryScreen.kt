@@ -344,34 +344,6 @@ internal fun ImportProgressDialog(title: String, fraction: Float, label: String,
     )
 }
 
-@Composable
-internal fun CreditsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val text = remember(context) {
-        runCatching {
-            context.getString(R.string.hakkinda_metni, vm.surum) +
-                context.assets.open("basic-pitch/NOTICE.txt").bufferedReader().readText() +
-                context.getString(R.string.hakkinda_onnx) +
-                context.assets.open("basic-pitch/LICENSE.txt").bufferedReader().readText() +
-                context.getString(R.string.hakkinda_diger) +
-                context.assets.open("lisans/OFL-atkinson.txt").bufferedReader().readText()
-        }.getOrDefault(context.getString(R.string.hakkinda_okunamadi))
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.hakkinda)) },
-        text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(text, style = MaterialTheme.typography.bodyMedium) } },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.kapat)) } },
-        dismissButton = {
-            Row {
-                TextButton(onClick = { onDismiss(); vm.yenilikleriAc() }) { Text(stringResource(R.string.yenilikler)) }
-                TextButton(onClick = { onDismiss(); vm.sorunBildir() }) { Text(stringResource(R.string.sorun_bildir)) }
-            }
-        },
-        containerColor = Palette.SurfaceHigh,
-    )
-}
-
 /** Şef ya da hazırlayan kişi için: PDF → okuma → çalışma sesiyle hizalama → düzeltme → Koro Paketi. */
 @Composable
 private fun PrepareCard(onStart: () -> Unit) {

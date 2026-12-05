@@ -49,6 +49,44 @@ object PageLoader {
         return Uri.fromFile(f)
     }
 
+    /**
+     * G7 §4.4: sayfaları gerektikçe yükleyen kaynak (bütün sayfalar aynı anda bellekte durmaz). [sayfa] aynı iş
+     * parçacığından sırayla çağrılır; iş bitince [close].
+     */
+    interface SayfaKaynagi : java.io.Closeable {
+        val sayi: Int
+        fun sayfa(i: Int): GrayImage
+    }
+
+    /** PDF'in sayfaları, nota okuyucunun genişliğinde (StaffFinder.PAGE_WIDTH) ve yalnız istendiğinde çizilir. */
+    fun pdfKaynagi(context: Context, uri0: Uri): SayfaKaynagi {
+        val uri = localCopy(context, uri0, "import.pdf")
+        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw ScoreFormatException(context.getString(R.string.pdf_acilamadi))
+        val renderer = try { PdfRenderer(pfd) } catch (e: Exception) { pfd.close(); throw ScoreFormatException(context.getString(R.string.pdf_sifreli)) }
+        if (renderer.pageCount > MAX_PAGES) { renderer.close(); pfd.close(); throw ScoreFormatException(context.getString(R.string.pdf_cok_uzun, MAX_PAGES)) }
+        return object : SayfaKaynagi {
+            override val sayi = renderer.pageCount
+            override fun sayfa(i: Int): GrayImage = renderer.openPage(i).use { page -> cizPdfSayfasi(page) }
+            override fun close() { renderer.close(); pfd.close() }
+        }
+    }
+
+    /** Fotoğraflar: her biri sırası gelince açılır. */
+    fun fotografKaynagi(context: Context, uris: List<Uri>): SayfaKaynagi = object : SayfaKaynagi {
+        override val sayi = uris.size
+        override fun sayfa(i: Int): GrayImage = image(context, uris[i])
+        override fun close() {}
+    }
+
+    private fun cizPdfSayfasi(page: PdfRenderer.Page): GrayImage {
+        val w = StaffFinder.PAGE_WIDTH
+        val h = (page.height.toLong() * w / page.width).toInt()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.WHITE)
+        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        return toGray(bmp).also { bmp.recycle() }
+    }
+
     fun pdfPages(context: Context, uri0: Uri, progress: (Float) -> Unit = {}): List<GrayImage> {
         val uri = localCopy(context, uri0, "import.pdf")
         val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: throw ScoreFormatException(context.getString(R.string.pdf_acilamadi))
@@ -58,34 +96,31 @@ object PageLoader {
                 if (r.pageCount > MAX_PAGES) throw ScoreFormatException(context.getString(R.string.pdf_cok_uzun, MAX_PAGES))
                 (0 until r.pageCount).map { i ->
                     progress(i.toFloat() / r.pageCount)
-                    r.openPage(i).use { page ->
-                        val w = StaffFinder.PAGE_WIDTH
-                        val h = (page.height.toLong() * w / page.width).toInt()
-                        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                        bmp.eraseColor(Color.WHITE)
-                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        toGray(bmp).also { bmp.recycle() }
-                    }
+                    r.openPage(i).use { page -> cizPdfSayfasi(page) }
                 }
             }
         }
     }
 
-    /** Fotoğrafı (EXIF yönüne göre döndürülmüş) yaklaşık 2400 piksel genişliğe indirerek okur. */
+    /**
+     * Fotoğrafı (EXIF yönüne göre döndürülmüş) okur. G7 §4.4: nota okuyucu sayfayı StaffFinder.PAGE_WIDTH (1920 px)
+     * genişliğe indirir; fotoğraf da kısa kenarı bu genişliğe yakın (en çok %5 fazla) açılır, daha büyüğü bellekte tutulmaz.
+     * (Önce: uzun kenar 3360 px'e kadar, ARGB 45 MB.)
+     */
     fun image(context: Context, uri: Uri): GrayImage {
-        val target = 2400
+        val target = StaffFinder.PAGE_WIDTH * 105 / 100
         val bmp: Bitmap = if (Build.VERSION.SDK_INT >= 28) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
                 d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 val w = info.size.width; val h = info.size.height
-                val longSide = maxOf(w, h)
-                if (longSide > target * 1.4) { val k = target * 1.4 / longSide; d.setTargetSize((w * k).toInt(), (h * k).toInt()) }
+                val kisa = minOf(w, h)
+                if (kisa > target) { val k = target.toDouble() / kisa; d.setTargetSize((w * k).toInt(), (h * k).toInt()) }
             }
         } else {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2
+            while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2
             val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
                 ?: throw ScoreFormatException(context.getString(R.string.fotograf_acilamadi))
             val rotation = context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0

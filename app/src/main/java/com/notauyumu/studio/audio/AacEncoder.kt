@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 
 /**
  * Mono PCM'i telefonun kendi AAC kodlayıcısıyla .m4a dosyasına yazar. AAC, iPhone Safari dâhil her tarayıcıda
- * ve her Android'de çalar (bkz. docs/KARARLAR.md K-006). 22,05 kHz mono 48 kbit/sn: 4 dakikalık kayıt ≈ 1,4 MB.
+ * ve her Android'de çalar (bkz. docs/hafiza/KARARLAR.md K-006). 22,05 kHz mono 48 kbit/sn: 4 dakikalık kayıt ≈ 1,4 MB.
  */
 object AacEncoder {
     fun encode(pcm: FloatArray, sampleRate: Int, out: File, bitrate: Int = 48_000) {

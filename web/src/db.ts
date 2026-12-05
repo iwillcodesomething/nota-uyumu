@@ -76,6 +76,18 @@ export async function eserKaydet(e: EserKaydi): Promise<void> {
   await istek((await depo('eserler', 'readwrite')).put(e))
 }
 
+/** EK2 E1: paketin bütün eserleri tek işlemde (transaction) yazılır; biri yazılamazsa hiçbiri kalmaz (yarım veri yok). */
+export async function eserleriKaydet(liste: EserKaydi[]): Promise<void> {
+  const t = (await ac()).transaction('eserler', 'readwrite')
+  const s = t.objectStore('eserler')
+  await new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve()
+    t.onerror = () => reject(t.error)
+    t.onabort = () => reject(t.error ?? new DOMException('abort', 'AbortError'))
+    try { for (const e of liste) s.put(e) } catch (x) { try { t.abort() } catch { /* zaten bitti */ } reject(x) }
+  })
+}
+
 export async function eserSil(id: string): Promise<void> {
   await istek((await depo('eserler', 'readwrite')).delete(id))
 }

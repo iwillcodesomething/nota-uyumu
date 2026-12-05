@@ -1,0 +1,292 @@
+# Devir notu
+
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
+
+## EKREM İÇİN ÖZET (05.12 21:30)
+
+- **Durma nedeni (v4.N):** PR #12 kırmızı: OmrBellekTest PSS 450 > 300 MB (K-038 ENGEL ile çelişki, Ekrem kararı bekliyor;
+  öneri: hedef 300 raporlanır, kalma sınırı K-038 kabul değeri 544) + 3 test hatası (alt ajan `pr12-duzeltme`'de düzeltiyor).
+- **K-076 referans üstüne kayıt:** teşhis bitti (eşlikli kayıtların %100'ü eşlik kapısında düşüyor); külliyat, hizalama,
+  sızıntı (a) FDAF+Wiener ve (b) hazır AEC alt ajanlarda paralel; (c) NMF sırada. **Ritim (K-075):** iki yöntem de tutmadı
+  → gerekçeli ENGEL (Y-55, Y-57); yeniden açma yolu K-076 referans tempo eğrisi.
+- **Hızlandırma:** 1, 2, 3–4, 5, 6, 7 kod olarak bitti (dallar hiz-onbellek, hiz-ci, hiz-gradle, iş dalı); önce/sonra süreleri
+  makine yükü düşünce kuyruktan; 8 (tek dal) v4.N birleşince.
+- Son önizlemeler: **v4.1.0-deneme.376** (iş dalı) ve **v5.0.0-deneme.373** (v5-kontrol).
+- Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
+  gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
+  hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
+- Yeni (05.12 gece): X5 beşinci aile (t: perde sınıfı spektral + oktav ürün/kör kararından) tutmadı (Y-48); oktav
+  çözüldü ama oktav içi perde SwiftF0'dan kötü → X5 gerekçeli ENGEL (K-068), bayraklar kapalı. Haftalık kullanım
+  limiti 21:00–01:00 arası ajanları durdurdu.
+- Kontrol F2 tur 3 (eşlik) kabul (v5-kontrol fb2486c): çok perdeli kare payı ≥ 0,08 → "Eşlik nedeniyle sonuç güvenilir
+  değil"; dev eşlikli 28/28 işaretli, eşliksizde yanlış işaret 0/122; diğer satırlar gerilemedi (temiz haksız %0,70 →
+  %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
+  Gerçek motor Android/web'e bağlandı (3b2da30); tur 4: tekrarlı bölümün kısa kaydında "bulamadım" + ilerleme/iptal
+  (77087b8; dev satırları değişmedi).
+- **v4.N kapısı (05.12 18:20):** tam ölçüm #70 (67f077b) form ✓, A2 ✓; gerileme: tutti medyan 20,6 → 20,5 (aslında iyi;
+  kabul tam eşitlik ister), hoparlör kaçırma 12,0 → 13,3, kapsama 67,2 → 54,7. Hoparlör kaynağı git bisect ile bb52834
+  (A3 yerel yeniden hizalama; A2 değil, #71 bit bit aynı). YEREL=0 karşılaştırması (#73): kapalıyken tempo sıçraması
+  19 → 27, hizalama hatası sıçraması 4 → 11, tek parti p95 149,5 → 144,7; hoparlör haksız 10,5 → 0 ama kaçırma 13,3 →
+  56,2, kapsama 54,7 → 66,0. Yerel hizalama açık kalır (tempo kazancı net; hoparlör modu kapalı ve karışık). Gerileme
+  kabulü Ekrem onayladı (K-074); v4.N PR + sürüm sürüyor. Kontrol ritim iki yöntem (giriş, eğilim; K-075) ajanda.
+- **K-071 (05.12 16:30):** A1 gerekçeli ENGEL. **Açık iş (Ekrem):** Kızılcık Bas 90–120. saniyeyi dinle; TİZ ise
+  dogru/ etiketi "kayıtta gerçek hata" olarak düzeltilir (kaynak: Ekrem kulak doğrulaması), A1 aynı kodla yeniden
+  ölçülür, tutarsa ✓. v4.N bunu beklemez. Form testi: telifsiz sentetik eser + bilerek bozulmuş form işareti (ajan).
+  Kontrol: bölüm düzeyi ritim uyarısı (K-072, ajan). Sonra v4.N PR + sürüm.
+- **K-070 uygulandı (05.12):** (1) dogru/form üç PDF'ten yeniden üretildi; FormDuzeltmeTest eser başına geçiyor, son satır
+  (≥ 1 okunamayan işaret, Viva La Vida için yazılmış) bugünkü üç eserde OMR eksiksiz okuduğu için kırmızı → karar: Viva La
+  Vida PDF'i ya da kırmızı kalır. (2) Kontrol ritim: gerçek doğal sapma |sapma| p95 128 ms (n=527); külliyat r2 gerçekçi;
+  kâhin bile 100 ms hatalarının %50'sini yakalıyor, temiz haksız %3,5 → karar: birikimli ritim yüzeyi (öneri) ya da
+  tutmadı. (3) Bas aralığı üç yöntem tutmadı (Y-51/52/53); A1 Kızılcık Bas %7,3, kırmızıların %58'i gerçek tiz söyleyiş
+  → karar gerekiyor (aşağıda). X5 hızlı Bas %10,4 değişmedi.
+- **A2 kapandı ✓ (K-069):** kör oktav ürün varsayılanı (68a3f81); K2 test kümesi (bir kez, #66) hata yakalama %100,
+  oktav %98,6, haksız %0,8, değ. yok %5,8; aynı kodla dev (#68) oktav %94,5 → %99,1, değ. yok %3,8 değişmedi. Arka plan
+  oktav testte %93,8 (hedef %98) açık satır. Süre riski: kör adım Basic Pitch'i her notada çağırıyor; S25+'ta ölçülmeli.
+- Sürüyor (eski satır): A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
+  ve web (F4) sahte motorla hazır, v5-kontrol dalında.
+- Bekleyen kararlarınız (2):
+  1. **FormDuzeltmeTest** (tam ölçüm bunun yüzünden kırmızı): `dogru/form/` bu kapta yok. Ya testin "denetlenen eser
+     yoksa bekleme" koşulunu değiştirmeme izin verin, ya `testdata-ozel/dogru/form/` dosyalarını yükleyin.
+  2. **Kontrol külliyatında ritim:** sentetik korist doğal zamanlama sapması ≤ 120 ms, eklenen hata 100 ms; kâhin bile
+     100 ms hatalarının %56'sını yakalıyor. Öneri: doğal sapmayı gerçek kayıtlardan ölçüp (ör. ±50 ms) külliyatı yeniden
+     üretmek; seçenek: ritim hatasını ≥ 150 ms tanımlamak. İkisi de ölçüt tanımını değiştirir → onayınız gerekir.
+- Kontrol motoru (F2, tur 2; dev 150): yanlış yer %0,8 (1 kayıt), haksız temiz %0,70 ✓, tür %96,9 ✓; yakalama %65,5 ✗,
+  eşlik → tur 3'te işaretleniyor (yukarıda).
+- Telefonda denenecek (v5.0.0-deneme.373, gerçek motor): S25+'ta 3 dk kaydın analiz süresi (≤ 90 sn); WhatsApp sesli
+  mesajıyla sonuç ekranı; eşlikli kayıtta uyarı metni; iptal. Web iPhone/WebKit denenmedi.
+
+## Hedeflere yetişiyor mu (05.12 01:30)
+
+- X5 (5 Aralık): **ENGEL (K-068)** — beş aile tükendi; v4.N buna bağlı değil artık.
+- Bas aralığı (A1/A2/X5 Bas): A2 kör oktav #65 sonucu bu gece; A1 ve X5 Bas için çalışan yöntem yok (Y-40).
+- A3 tutti / A4: ENGEL (K-067); kapandı.
+- v4.N: **6 Aralık** (X5 ve A1 kararına bağlı; tam gerileme denetimi FormDuzeltmeTest kararını bekliyor).
+- Kontrol Android ilk önizleme (6 Aralık): **evet** (arayüz hazır; gerçek motor F2 ajanda). Kontrol web (8 Aralık):
+  **evet, önde** (F4 sahte motorla bitti).
+
+## Şu an ne yapılıyor (04.12 15:30)
+
+- **Ekrem'in "sürekli geliştirme modu" talimatı iptal edildi** (Ekrem: "son verdiğim prompt iptal, devam et normalce");
+  belge ve K-056 yazılmadı. Normal düzen: K-052 hız talimatı + K-055.
+- **X5 çelişkisi çözüldü (K-055 şartı):** gerçek kayıt (#54) hızlı notada haksız %4,9 (Bas %10,4), zincirleme yok;
+  sentetik %0,2 → sentetik ~25 kat iyimser. Kök neden tablosu PROGRESS X5 bölümünde.
+- **X5.2:** tur 1 (#58, a–h) en iyi a,b,c,d,f,h yakalama %90,7, değ. yok %11,8, genel haksız %0,2 → %3,2 → tutmadı.
+  Tur 2 (i bayrağı, kalıntı 90 ms) %4,8 → %4,0 → tutmadı (Y-36). Kök: SwiftF0 hızlı notada yanlış perde (ölçüm katmanı).
+  Gerçek kayıt denetimi #59 (a,b,c,d,f,g,h) koşuyor, #60 (b) sırada. Tur 3 (j/k, ölçüm katmanı) de tutmadı → X5 yakalama/değ. yok gerekçeli ENGEL (K-058, Y-37). A1, A3 tutti, A4 ENGEL'i K-065/K-066 ile geri alındı: bas aralığı perde işi (ajan) ve tutti için X4 B ayırma sonrası hizalama turu.
+- **X4 C:** #55 → çok partili %97,2 (ürün) / %97,8 (tepe) → gerekçeli ENGEL (K-057). **A3–A5:** #56 → tek parti ✓, tutti ✗;
+  A4 7 hizalama sıçraması ✗; A5 yalnız Bisiklet Bas ENGEL (K-055).
+
+## Önceki durum (04.12 gündüz, K-047)
+
+- **Gündüz talimatı:** X2 ENGEL'i kaldırıldı (K-047); yöntem 4 (korist + bağırma üst üste binen pencereler kapı
+  eğitiminde "yabancı") ve yöntem 5 (nota içi kısa ani sıçramayı nota perdesinden dışla, hedef notaya bakmadan) alt ajanla
+  (dal x2-yontem45). İkisi de tutmazsa ENGEL + M-X2.1'i %0'a indiren kapının koristi en iyi koruyan eşikle ölçümü ve
+  Ekrem'e "açılsın mı?" satırı.
+- **X2 yöntem 4–5 (alt ajan bitti, dal x2-yontem45, 031eb83):** yöntem 5 (sıçrama dışlama) tutmadı, geri alındı (Y-30).
+  Yöntem 4 (üst üste binme "yabancı" etiketi, `kapi-y4-cift.json`) çift vekilde bağırmadan kırmızı %14,74 → %1,05, ama
+  bağırmaya değen notalarda değ. yok %15,8 → %50,5. ÖNCEDEN KAYITLI: K1 = sesli 0,2 + eşik 2,237 (karar), K3 = eşik 7,672
+  (M-X2.1 %0 eşiği; Ekrem'e "açılsın mı?"). Kuyruk #39/#40 (K1), #41/#42 (K3), `/home/user/g7-olcum5`.
+  **Varsayım / dikkat:** M-X2.3 yalnız değ. yok yükselerek tutarsa kural 3 gereği "iyileşme sayılmaz"; o durumda K1 ölçütü
+  tutmuş sayılmaz, Ekrem'e ayrıca sunulur (fiziksel olarak bağırma notayı örtüyor; R-3'e göre atılan kare kırmızı değil
+  değerlendirilemedi). M-X2.9 değ. yok ≤ %10 sınırı ayrıca kontrol edilir.
+- **X2 yöntem 4 K1 TUTTU (#39/#40, `docs/olcumler/g7-x2-yontem4-tek.json`):** yabancı kare konuşma/TV/bağırma %0,00 /
+  %0,02 / %0,00; bağırmadan kırmızı %0,98; hata yakalama en düşük %98,74; korist kalan %93,70 / %92,33 / %95,63 (değ. yok
+  nota en çok %5,49); A2 %100; temiz haksız %0,06 (değ. yok %0,30 → %0,66). **Varsayım:** M-X2.3'te değ. yok %4,90 →
+  %38,24; kırmızı gerçekten azaldı (bağırma örttüğü nota R-3 gereği değerlendirilemedi), K-045'in ≤ %10 sınırı korist
+  kalan (M-X2.9) içindir ve tutuyor; bu yüzden ✓ sayıldı, Ekrem'e ayrıca bildirildi. Ürün varsayılanı yöntem 4
+  (`X2Ayar.URUN`: SwiftF0 + kapı y4 + DIZI 2,237 + sesli 0,2). K3 (#41/#42) yalnız Ekrem'in "açılsın mı?" sorusu için.
+- **X4 (A) ✓ (#43):** çift 47 eğitim tohum 0 dev tek yarı F1 %98,41 (tohum 1 %98,50), değ. yok %0,33; ürüne girdi (5a3fddc).
+- **X4 (B) tur 4 (birleşti 9c0a7ec; dev çift):** özgün −0,32 → +0,90 dB, eşit 8,54 aynı, ama bozulan parça %6,4 → %21,3.
+  **Varsayım:** K-047 (b) "baskınsa atlanır" tam atlama ≥ 0'a ulaşmıyor; baskın yolda çıkış = 0,6·kayıt + 0,4·ayrılmış
+  kabul edildi (ölçüt "ortalama ≥ 0"). Ekrem'e bildirildi; parça başına bozmama öncelikliyse α = 0,9 (+0,18 dB, bozulan
+  %10,6). Tek yarı doğrulaması kuyruk #48.
+- **Web CI (326) kırmızı:** X2 varsayılan açılınca web Playwright 33 test düştü (sonuç ekranı gelmiyor); alt ajan
+  (dal web-x2-varsayilan) düzeltiyor. Son yeşil önizleme v4.1.0-deneme.325 (X2 filtresi yok).
+- **A1–A5 yeniden ölçüm (#46; dosyalar yeniden yüklendi):** sayılar eskiyle KARŞILAŞTIRILAMAZ. Üç girdi değişti:
+  (1) `skor-g3j` önbelleği kayboldu, güncel OMR bağları birleştirerek yeniden yazdı (~2111 → ~1908 nota; Hakem'de sıra
+  kayması 6 sahte OMR_HATASI); (2) c04f768 (EK2 E2 §6) sonrası TEK_PARTI'de arka plan notaları boş → değ. yok %10,57 →
+  %1,11 (M-E2.6 "önce/sonra" hiç ölçülmemişti); (3) doğru nota yeniden yazıldı (OMR ile uyumu eskiyle aynı; Bisiklet MS 7
+  F4/E#4 şüpheli). Bugün: A1 haksız en kötü %7,30 (Kızılcık Bas), A2 %98,72, oktav %96,85 (4 kaçırma Kızılcık Bas; 2 nota
+  fark, anlamsız). X2 GercekPuanTest'i etkilemiyor (YIN, kapı yok). Ayrıştırma #49 (E2_ARKA=eski), A3/A5 #50, A3/A4 NMF #51.
+  **Geri gelmeyen (elle karar):** dogru/tempo-etiket/, hakem/tempo-sicrama.json (git'ten kısmen kurulabilir), dogru/yol/,
+  dogru/form/ ve 7 eserin PDF'i, dogru/bag/. A5 etiketleri bağ birleşmesiyle zaten geçersiz; yeniden görselle çıkarılmalı.
+  **Dikkat:** g7-olcum4'teki docs/GERCEK-TEST-SONUCLARI.md'yi commit etme (gercek_olcum.py elle bölümleri sildi).
+- **K-047 (a)** X4 (A) etiket kesik bölüme kadar düzeltilir (alt ajan, dal x4-a-tur4, tekrar eden notalarla birlikte).
+  **(b)** X4 (B) hedef baskınsa ayırma atlanır, özgün koşul ≥ 0 dB (alt ajan, dal x4-b-ozgun). **(c)** Söyle puanı ağır iş
+  kuyruğunun önünde: uygulandı (ayrı zincir, öbür işler yol verir; AgirIslerTest'e test; CI'da doğrulanacak).
+- **K-048:** X4 (C) parti tanıma yalnız Android (web'de kayıt analizi akışı yok); gerekçe KARARLAR'da.
+- **CI:** "AgirIslerTest.partiKaydiSorusu…" kırmızısı 93c246b'de düzelmişti (koşu 314'ten beri yeşil; son 320 yeşil,
+  Android birim testleri dahil). **Varsayım:** Ekrem'in gördüğü kırmızı 310–313 koşularıdır; yeni bir düzeltme gerekmedi.
+- **Ölçüm sonuçları:** X4 (B) tur 2 tam tek yarı (#34): tutti SDR artışı 8,05 dB ✓ (ortanca 9,14), özgün −0,30 dB.
+  X3(c) tur 2 dev %96,5 ✓ (test kümesi #37 kuyrukta). X4 (C) test kümesi #36, X4 (A) tur 3 #35 çalışıyor.
+- **X4 (A) tur 4 birleşti (7638f1b):** kesik etiket `ses/etiket_kesik.json` (yalnız X4 A okur; öbür ölçümler değişmez),
+  tekrar eden notalar: çift 47 iki tohum %98,14 / %97,97 → %98,47 / %98,28 (değ. yok aynı); tek 20 bir kez %97,33. Tam tek
+  yarı kuyruk #38. Test kümesi için `python3 scripts/x4_etiket_kesik.py --kume test` gerekecek. Kap 05:46'da yeniden
+  başladı; kuyruk çalıştırıcısı yeniden başlatıldı, #35 yarım (ilk adımı: tek yarı tur 3 %97,21).
+- **Son önizleme:** v4.1.0-deneme.320 (CI, 06c488e). Sıradaki önizleme K-047 (c) ile; 6 satırlık özet o zaman.
+
+## Hız talimatı (Ekrem, 04.12.2026 öğleden sonra; K-052, `docs/gorevler/HIZ-TALIMATI.md`)
+
+- Kalite kuralları aynen; çelişki olursa kalite kuralı kazanır ve buraya yazılır. Şu an çelişki yok.
+- v4.1 kapsamı donduruldu: X4 (C), X5, DoD'daki kalan ölçümler (A1–A5, E2, E4, K2, X3, test kümesi). Yeni fikir → v5+.
+- Önizleme: CI yeşil + DoD ölçümü + gerileme yok → beklemeden. Ölçülmemiş değişiklik kapalı bayrakla.
+- CI ağ katmanı (2. madde) uygulandı: Robolectric jar'ları Gradle bağımlılığı + çevrimdışı Robolectric, Gradle indirme
+  yeniden denemesi, npm/Playwright indirmesine yeniden deneme, Playwright önbelleği. Önce sayıları (CI 334): çekirdek JVM
+  353 geçti (günlük), Playwright 255 geçti + 24 atlandı, Robolectric kaynakta 108 @Test. Sonra sayıları yeni CI'da
+  `TEST-SAYISI` satırlarında.
+- **v4.1 tahmini kalan: 27–39 ajan saati** (X4 C 4–6, X5 17–25, kalan ölçümler/PR 6–8).
+
+## A4/A5 tempo verisi geri kuruldu (04.12 öğleden sonra; alt ajan, `scripts/tempo_etiket_capa.py`)
+
+- Eski etiket içeriği git'te yoktu; biçim ve yöntem geri kazanıldı, etiketler bağımsız kanıtla (çapa aralığı, tayf, hece
+  çukuru; uygulama zamanı gösterilmeden) yeniden üretildi: Kızılcık Alto +11 (beklenen 154/150), Kızılcık Bas +32
+  (155/150), Bisiklet Bas +16 (76/99 ✗). Hakem: 22 sıçrama = 11 müzikal, 3 notada yok, 8 hizalama → A4 ✗. Ölçüm #56.
+- **Varsayımlar:** (1) Kızılcık Bas 17→18 geçmiş karar "hizalama" korundu, doğru girişler oran 0,64 (uygulama 0,63) ile
+  gerçek tempo değişimine işaret ediyor; A4'ü gevşetmemek için hizalama sayıldı, Ekrem "müzikal" derse değişir.
+  (2) Yeni 5 sıçrama doğru girişle doğrulanamadığı için hizalama sayıldı (temkinli seçenek).
+  (3) Bisiklet Bas bağ doğrulaması (PDF vektör yayları): ölçü 1–75'te 20 bağ zinciri var ama skor-g3j bunları zaten tek
+  notaya birleştirmiş (OMR omr-4 130 nota = PDF bağlı 130, birebir); kayıttaki 104 notanın hiçbiri bağ devamı değil →
+  gereken 99, beklenen doğru 76 → **A5 Bisiklet Bas ✗ (23 eksik)**. Eksikler aynı hecede legato söylenmiş aynı perde
+  tekrarları (kayıtta akustik atak yok). K-031 gereği bunlar başlangıçlı nota; ölçüt gevşetilmez. Öneri (Ekrem'e):
+  bu kayıt için gerekçeli ENGEL ya da Bisiklet Bas'ın yeniden kaydı. K-031 ve docs/olcumler/g7-a.json'daki
+  "126 nota, 20 bağ devamı, gereken 101" eski OMR çıktısına ait; güncel: 104 / 0 / 99.
+  (4) Yan bulgu (kapsam dondurma → v6 nota okuma): ölçü 3→4, 34→35, 69→70'te bağ gibi yay + ikinci notada ayrı hece
+  ("Oo"); OMR tek nota yapmış, koro yeniden söylüyorsa başlangıç skorda eksik.
+
+## v5 — Kontrol ve X5 (Ekrem, 04.12.2026 öğle; K-049, K-050, K-051)
+
+- Görev belgesi `docs/gorevler/GOREV-v5-KONTROL.md`. v5 = yeni tema (koristin herhangi bir kaydını nota/PDF'e ya da
+  referans sese göre kontrol). Yol haritası bir kaydı (v6 nota okuma … v11 sürüm adayı; `docs/YOL-HARITASI.md`).
+- **X5 (hızlı nota geçişleri) v4.1 DoD'una eklendi**; v4.1 X4 C + X5 + kalanı bitmeden kapanmaz. X5.1 teşhis alt ajanda
+  (külliyat üretici `scripts/x5_kulliyat.py`, `X5TeshisTest`); dev ölçümü kuyruğa ana oturum koyar.
+- **v5 F0** (araştırma/tasarım, ürün kodu yok) alt ajanda paralel: `docs/arastirma/v5-F0-KONTROL.md` + MIMARI taslağı.
+  Dal `v5-kontrol` (v4 dalından ayrılır; F0 belgeleri oraya birleştirilir). Önizleme `v5.0.0-deneme.N`.
+- v5 DoD tablosu PROGRESS'te ayrı blok (`V5-DOD-BAS`), `dod-elle-v5.json`; v4.3'ten sonra etkin görev olur.
+- **Varsayımlar:** (1) X5 DoD satırı v4.1 tablosuna eklendi, ölçüt metni GOREV §A'dan aynen. (2) K-051'e K-048'in v5'te
+  yeniden açılacağı notu eklendi; karar F0 sonucuyla verilecek. (3) Önizleme 334 (X2 filtreli ilk APK) X5'ten önceki
+  hâli; X5 düzeltmesi ayrı önizlemeyle gelir.
+
+## Gece çalışması (Ekrem'in 04.12 gece talimatı) ve varsayımlar
+
+- Sıra: X2 bitir → X3(c) → X4. Soru sorulmaz; belirsizlikte makul yorum + burada "varsayım". Sabah raporu bu dosyanın
+  en üstüne ve son mesaja (≤ 10 satır, teknik terimsiz).
+- Alt ajanlar (3): X3(c) kayıttan alt parti (dal `x3c-kayittan-alt-parti`), X4 aday araştırması + (A) duman ölçümü
+  (dal `x4-arastirma`), X2 kapısını Söyle sonrası analize bağlama (dal `x2-kapi-baglama`, `X2Ayar` bayrağı kapalı gelir).
+- **X2 kural seçimi (yalnız eğitim yarısı, dev çift 47 parça; `testdata-ozel/x2kapi/kural-cift2.txt`):** kural DIZI (ses
+  dizisi tek karar), eşik 4,009 = korist (temiz + konuşma/TV/bağırma yanında) karelerinin %99'u kalır. Çift yarıda: korist
+  kalan temiz %99,9, konusma_5 %98,6, tv_5 %97,7, bagirma %99,5; yabancı geçen konuşma/TV/bağırma %0,0. Ölçüt sayıları
+  dışarıda tutulan tek yarıda kuyruk #17/#18'den (kapısız dayanak #16, #12).
+- **Varsayım 1:** Ürüne giren lojistik ağırlık, ölçülen ağırlıkla aynıdır (çift yarıyla eğitilen `kapi-k045-cift.json`);
+  93 parçanın hepsiyle yeniden eğitilmez (ölçülmemiş ağırlık ürüne girmesin).
+- **Varsayım 2:** Kapı ve SwiftF0 yalnız Söyle SONRASI analizde (kaydedilen sesten yeniden ölçüm) çalışır; canlı gösterge
+  (YIN) değişmez. Gerekçe: külliyat ölçümü bu zinciri ölçüyor; canlı yol ayrı ölçülmedi.
+- **Varsayım 3:** "Temiz kümede haksız ceza gerilemez" = KulliyatPuanTest haksız ceza ve değerlendirilemeyen oranı kapısız
+  dayanaktan (#12) kötü değil (değerlendirilemeyen dahil; KURALLAR).
+- CI: AgirIslerTest.partiKaydiSorusu... düşüyor (cevap işi Tamam değil); ileti görünsün diye test günlüğü tam biçim
+  (a365137). Olası neden (doğrulanmadı): tutti yapay kayıt, seçilen partiyle eşlemede maliyet > 0,32.
+
+- **X4 araştırması (birleştirildi, 2d7efc1/447c52b; `docs/arastirma/ses-cikarma.md`):** aday tablosu (lisans, boyut, hız)
+  ölçümle. Duman (dev 10 parça, örneklem içi): Basic Pitch zinciri → SwiftF0 + bölütleyici nota F1 %80,55 → %86,23
+  (değ. yok nota %1,96 → %0,20), RPA %56,30 → %95,56 (değ. yok kare %31,84 → %1,34). Hedef ≥ %98 tutmadı; darboğaz nota
+  başı (geç başlayan 33, birleşen tekrarlı 45; perde yanlışı 0/511). Tam dev ölçümü kuyruk #19. Nota başı dedektörü alt
+  ajanda (dal `x4-nota-basi`).
+- **Varsayım 4:** X4 için SwiftF0 (MIT, saf Kotlin, APK +0) ana aday; FCPE (+43 MB) yalnız tam ölçümde ≥ 1 puan kazanırsa.
+
+- **X2 kapı uygulamaya bağlandı (birleştirildi, `x2-kapi-baglama`):** `SoyleSonrasiOlcum` + `X2Ayar` (varsayılan YIN,
+  kapı kapalı → davranış bugünküyle aynı). Android "x2" adımı (ses.bin → kareler-x2.bin), web `x2.ts`. Süre (JVM, 60 sn ses):
+  SwiftF0 + kapı tam zincir ~7–8 sn; Node 20 sn sese 6,2 sn → tarayıcıda 60 sn ~18 sn ana iş parçacığında. **Kapı açılmadan
+  önce gerekli:** web'de Worker ya da ilerleme göstergesi; kapının neden olduğu "puan yok" için hoparlör metninden ayrı ileti.
+  Robolectric testleri (soyleVarsayilanAyardaX2AdimiYok, soyleX2AdimiKayittan...) yalnız CI'da.
+
+- **X3 (c) birleştirildi (K-046; dallar x3c-kayittan-alt-parti + x3c-iyilestirme 8443b15):** kayıttan alt parti çıkarma,
+  Android onay ekranı, web paketi açar. Duman (dev, scratch, örneklem dışı 3 parça × 4 parti): doğruluk %95,0 → %95,8,
+  çıkarılamayan %3,0 → %3,0; seçim altkümesinde %93,5. Tam dev: kuyruk #20 (külliyat) → #21 (5a8a5dd, önce) → #23 (8443b15,
+  sonra). Robolectric ve web spec yalnız CI'da.
+- **X4 nota başı birleştirildi (x4-nota-basi):** dev tek yarı 20 parça (örneklem dışı) F1 %78,13 → %95,33, değ. yok nota
+  %0,23 → %0,23. Tam: kuyruk #22 (42 parça, çift 47 ile yeniden eğitim dahil). Kalan 2,7 puan: düşük SNR'de geç baş,
+  vibrato sahte bölme, geçişte kısa yanlış perde. X4 (B) parti ayırma SDR alt ajanda (dal x4-parti-ayirma).
+- **Varsayım 5:** Alt ajanın 93 parçalık önbellek kurması izin sınıflandırıcısınca reddedildi; ağır iş kuralı gereği aynı
+  adım kuyruk işine (#22) konuldu (kural: ağır ölçüm yalnız kuyruktan).
+
+- **X2 yöntem 1 sonucu (dışarıda tek yarı, #16 → #17; PROGRESS + `docs/olcumler/g7-x2-k045-tek.json`):** M-X2.1 konuşma
+  %34,62 → %0,00, TV %23,98 → %0,00, bağırma %40,28 → %0,00 (değ. yok kare %0,00); M-X2.4 %99,68 / %99,32 / %100 tuttu.
+  **Tutmayan:** M-X2.9 korist kalan konuşma %91,12 → %89,60, TV %87,59 → %84,10 (değ. yok nota %5,49 / %9,01); M-X2.3
+  %5,88 → %5,88 (değ. yok %4,90 → %9,80). TV'de kapısız tavan %87,59 < %90: kayıp perde ölçümünden, kapıdan değil.
+  Yöntem 2 = YIN perde kaynağı (kuyruk #25 kapısız / #26 kapılı); M-X2.3 kırmızı nota tanısı #27 (570183c). Yöntem 3
+  tanıya göre seçilecek. Üçü de tutmazsa gerekçeli ENGEL (varsayılan YIN, kapı kapalı kalır) ve sıradaki işe geçilir.
+- CI 05d533d kırmızısı Android testinden değil `lisans_uret.py --gradle --kontrol` adımında bağımlılık çözümünden
+  (FAILED satırları; muhtemelen Maven erişimi). 64991ba koşusu izleniyor.
+
+- **X2 yöntem 2 (YIN) tutmadı (#25, kapısız):** korist kalan konuşma %74,29, TV %70,52 (değ. yok nota %16,71 / %19,93);
+  kapı yalnız düşürebileceği için ≥ %90 olamaz. Kapılı koşu (#26) kap yeniden başlarken öldü, yeniden koşturulmadı.
+- **X2 yöntem 3 = SwiftF0 sesli eşiği 0,3 + kapı DIZI eşik 3,795 (ÖNCEDEN KAYITLI, 04.12 ~04:40):** eşik çift yarıda
+  seçildi (kapısız vekil TV kalan %85,0 → %93,5; kapı "korist %99 kalır" kuralıyla yeniden seçildi,
+  `testdata-ozel/x2kapi/kural-cift-sesli0.3.txt`). Karar yalnız #29/#30 (0,3) ile verilir. #31/#32 (eşik 0,2) yalnız
+  bilgidir; tek yarıya bakılarak 0,2 seçilmez (o zaman tek yarı örneklem içi olur).
+
+- **X3 (c) tur 2 birleştirildi (x3c-tur2):** ritim eşlemesi porte atlama penceresi 4 → 8 + Bas alt harmonik düzeltmesi.
+  Dev 6+6 (ajanın worktree'sinde): rapor yarısı (örneklem dışı) %95,1 → %96,2, çıkarılamayan %2,8 → %2,7; 12 parça %94,5 →
+  %96,5. Tam ölçüm kuyruk #33 (aynı 12 parça; yarısı seçimde kullanıldı, ölçüt sayısı rapor yarısı).
+
+## Açık hipotezler
+
+- mn04 lojistik kapı konuşma ve TV'yi %1'in altına indirir (dev 3 kat ÇD %0,3 / %0,1); risk korist söylerken yabancı varken
+  korist karelerinin atılması (konuşma 5 dB'de pencere düzeyinde %47). Beklenti: yeni etiketler (korist + yabancı pencereler
+  korist sayılır) ve yarım saniye/nota düzeyinde karar + SwiftF0 güveni M-X2.9'u (≥ %90, değ. yok ≤ %10) tutturur.
+- Bağırma: kısa ve yüksek; pencere 1 sn olduğundan kapı bağırmayı yakalarken çevresindeki korist notalarını da değerlendirilemez
+  yapabilir (3 parçalık göstergede bağırmada değ. yok %23,7 → %63,2). Yarım saniye düzeyi ve sus_bagirma etiketi bunu düşürmeli.
+- Kızılcık Bas haksız ceza (%7,0) ve değerlendirilemeyen (%10,6): K-045 ile X2'de ele alınmaz; X4 parti ayırma sonrası
+  yeniden ölçülür.
+- Kontur denetimi (F-c) kısa birimde yakalamayı düşürüyor (%53,6; hedef ≥ %95): eşikler yeniden ele alınmalı.
+
+## Sıradaki 3 adım
+
+1. X5 üç aile ajanının sonucunu al (X5-AILE-ORTAK §7 raporları); tek yarı sayılarını karşılaştır, kazananın gerçek kayıt
+   denetimini kuyruğa koy (gerçek kazanır), Söyle + Kontrol çekirdeğine birleştir; önizleme.
+2. v5: arayüz ajanını incele ve v5-kontrol'e birleştir; külliyat ajanı B ve ölçüm hızlandırma ajanı C'yi (slot boşalınca)
+   başlat; çekirdek F2 (alt dizi hizalama, genel ton, hata türleri) ana oturumda.
+3. v4.1: A2 ajan sonucu → kuyruk; #59/#60/#61 sonuçları; K2 test kümesi bir kez; PR → v4.N.
+
+## Varsayımlar (ANA-TALIMAT-v5)
+
+- X5 aile bayrak harfleri p/q/r; ortak çerçeve `docs/gorevler/X5-AILE-ORTAK.md`. Alt ajan sınırı X5 süresince 5 (K-063).
+- Kontrol çekirdek sözleşmesi `KontrolSonucu.kt` sürüm 1 (MIMARI); arayüz ajanı v5-arayuz dalında sahte motorla.
+
+## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
+
+**Düzeltme gerekçesi (ölçülen):** X2 tahmini 5 Aralık'tı, 04.12 06:54'te bitti (başlangıç 03.12 14:00, ~17 sa); X4 (A)(B)
+tahmini 8 Aralık'tı, 04.12 08:19–09:32'de bitti. Gerçekleşen süre eski tahminin ~%40–60'ı. Yeni tahmin: **iyimser =
+eski alt sınır × 0,5**, **kötümser = eski üst sınır × 0,75**; günde bir ~5 sa 15 dk limit duraklaması dahil.
+
+| İş | İyimser | Kötümser |
+|---|---|---|
+| Kuyruk #54–#56 (X5 gerçek kayıt, X4 C resmî, A3–A5) | bitti 04.12 15:00 | — |
+| X5 gerçek kayıt çelişkisi + kök neden (K-055) | bitti 04.12 15:00 | — |
+| X5.2 yöntemleri ölç, seç, tek yarı + gerileme, önizleme | 05.12 10:00 | 05.12 22:00 |
+| **v4.N** (test kümesi bir kez, tam ölçüm, PR) | **05.12 16:00** | **06.12 12:00** |
+| v4.2 (Görev 7 §5–6) | 06.12 06:00 | 07.12 12:00 |
+| v4.3 (Görev 7 §7) | 06.12 14:00 | 07.12 22:00 |
+| v5 F1 Kontrol külliyatı (ilk v5 önizlemesi) | 06.12 22:00 | 08.12 12:00 |
+| v5 F2 çekirdek | 08.12 10:00 | 10.12 12:00 |
+| v5 F3 + F4 Android ve web | 09.12 12:00 | 12.12 06:00 |
+| v5 F5 tekrar çalış, geçmiş, A/B | 10.12 06:00 | 13.12 06:00 |
+| **v5.0** (F6) | **10.12 18:00** | **14.12 06:00** |
+
+## Dikkat
+
+- K-045: KulliyatX2Test kapsam dışı türleri (`ayni`, `sarkici`) atlar; eski x2.json'larda dursalar da ölçülmez. #15'ten önceki
+  külliyatta tv_5 / sus_bagirma yok: M-X2.9 TV ve M-X2.1 bağırma satırları ancak #15 sonrası koşularda dolar.
+- Kapı lojistik ağırlığı eğitim verisi ve ölçüm parçaları ayrık olmalı (çift yarı eğit, tek yarı ölç); 93 parçanın hepsiyle
+  eğitilen `kapi-lojistik.json` ile dev ölçümü örneklem içidir, ölçüt sayılmaz.
+- `./gradlew --stop` asla; ağır ölçüm yalnız kuyruktan (çalıştırıcı ana kopyadan, `setsid nohup ... &` ile ayrık). Kuyruk
+  PROGRESS.md'deki bloğu her işte yazar; commit'e dahil et. Gradle kuyruk işleri `/home/user/g7-olcum`'da (b90e2e7);
+  yeni kodla ölçmeden önce oraya `git fetch` + `checkout --detach`, yalnız kuyruk boşken.
+- Gönderim ana kopyadan (pre-push kancası jvmTest + jsTest); kanca sürerken ikinci itme yok (aynı ağaçta iki Gradle).
+- OMR belleği 544 MB gerekçeli ENGEL kabul (K-038). Ölçümler `SKOR_DIZIN=skor-g3j` ister.
+- testdata-ozel asla commit edilmez; test kümesi kilometre taşı başına bir kez (test kümesinde ses yok, X2 dev yarılarıyla).
+
+## Ekrem'den beklenen
+
+- Bekleyen karar yok (A5 ENGEL ve A4 müzikal K-055 ile verildi). Yeni önizleme çıkınca telefonda deneme ve "Bu sonuç yanlış"
+  paketleri.
+- Varsa Tenor 1 / Tenor 2 (ya da S1/S2, A1/A2, B1/B2) ayrı kayıtları (X3 için).

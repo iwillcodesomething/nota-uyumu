@@ -1,0 +1,327 @@
+{
+ "aciklama": "EK3 X2 yöntem 3 (K-045) dışarıda tutulan dev tek yarı (46 parça): SwiftF0 kapısız (#16) → SwiftF0 sesli eşik 0,3 + mn04 lojistik (kapi-k045-cift) + DIZI eşik 3,795 (#29/#30, 8a90865). Sesli eşik ve kapı eşiği yalnız çift yarıda seçildi. Puan: #12 / #30.",
+ "once": {
+  "x2.1_puanlanan_kare": {
+   "deger": 29.42,
+   "n": 218374
+  },
+  "x2.1_puanlanan_kare:konusma": {
+   "deger": 34.62,
+   "n": 107973
+  },
+  "x2.1_degerlendirilemeyen_kare": {
+   "deger": 0.01,
+   "n": 218374
+  },
+  "x2.1_puanlanan_kare:tv": {
+   "deger": 23.98,
+   "n": 107973
+  },
+  "x2.9_degerlendirilemeyen_nota:konusma": {
+   "deger": 3.04,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:konusma": {
+   "deger": 0.3,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:konusma": {
+   "deger": 91.12,
+   "n": 77336
+  },
+  "x2.9_korist_kapida_atilan:konusma": {
+   "deger": 0,
+   "n": 77336
+  },
+  "x2.2_degerlendirilemeyen:konusma_5": {
+   "deger": 3.04,
+   "n": 1676
+  },
+  "x2.2_degerlendirilemeyen_temiz:konusma_5": {
+   "deger": 0.3,
+   "n": 1676
+  },
+  "x2.2_haksiz:konusma_5": {
+   "deger": 1.97,
+   "n": 1625
+  },
+  "x2.2_haksiz_temiz:konusma_5": {
+   "deger": 0.06,
+   "n": 1623
+  },
+  "x2.4_degerlendirilemeyen_hatali:konusma_hatali_5": {
+   "deger": 22.65,
+   "n": 543
+  },
+  "x2.4_yakalama:konusma_hatali_5": {
+   "deger": 99.69,
+   "n": 322
+  },
+  "x2.4_yakalama_hepsi": {
+   "deger": 99.59,
+   "n": 969
+  },
+  "x2.9_degerlendirilemeyen_nota:bagirma": {
+   "deger": 0.66,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:bagirma": {
+   "deger": 0.3,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:bagirma": {
+   "deger": 98.79,
+   "n": 77336
+  },
+  "x2.9_korist_kapida_atilan:bagirma": {
+   "deger": 0,
+   "n": 77336
+  },
+  "x2.3_bagirmadan_kirmizi": {
+   "deger": 5.88,
+   "n": 102
+  },
+  "x2.3_bagirmada_degerlendirilemeyen": {
+   "deger": 4.9,
+   "n": 102
+  },
+  "x2.4_degerlendirilemeyen_hatali:bagirma_hatali": {
+   "deger": 19.52,
+   "n": 543
+  },
+  "x2.4_yakalama:bagirma_hatali": {
+   "deger": 100,
+   "n": 333
+  },
+  "x2.9_degerlendirilemeyen_nota:tv": {
+   "deger": 3.88,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:tv": {
+   "deger": 0.3,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:tv": {
+   "deger": 87.59,
+   "n": 77336
+  },
+  "x2.9_korist_kapida_atilan:tv": {
+   "deger": 0,
+   "n": 77336
+  },
+  "x2.2_degerlendirilemeyen:tv_5": {
+   "deger": 3.88,
+   "n": 1676
+  },
+  "x2.2_degerlendirilemeyen_temiz:tv_5": {
+   "deger": 0.3,
+   "n": 1676
+  },
+  "x2.2_haksiz:tv_5": {
+   "deger": 1.55,
+   "n": 1611
+  },
+  "x2.2_haksiz_temiz:tv_5": {
+   "deger": 0.06,
+   "n": 1610
+  },
+  "x2.4_degerlendirilemeyen_hatali:tv_hatali_5": {
+   "deger": 24.31,
+   "n": 543
+  },
+  "x2.4_yakalama:tv_hatali_5": {
+   "deger": 99.04,
+   "n": 314
+  },
+  "x2.1_puanlanan_kare:bagirma": {
+   "deger": 40.28,
+   "n": 2428
+  },
+  "puan:hata_yakalama": {
+   "deger": 100,
+   "n": 223
+  },
+  "puan:degerlendirilemeyen_hatali": {
+   "deger": 19.15,
+   "n": 543
+  },
+  "puan:haksiz_ceza": {
+   "deger": 0.06,
+   "n": 1671
+  },
+  "puan:degerlendirilemeyen": {
+   "deger": 0.3,
+   "n": 1676
+  },
+  "puan:arkaplan_haksiz_ceza": {
+   "deger": 1.3,
+   "n": 1611
+  },
+  "puan:arkaplan_degerlendirilemeyen": {
+   "deger": 3.88,
+   "n": 1676
+  }
+ },
+ "sonra": {
+  "x2.1_puanlanan_kare": {
+   "deger": 0,
+   "n": 218374
+  },
+  "x2.1_puanlanan_kare:konusma": {
+   "deger": 0,
+   "n": 107973
+  },
+  "x2.1_degerlendirilemeyen_kare": {
+   "deger": 0,
+   "n": 218374
+  },
+  "x2.1_puanlanan_kare:tv": {
+   "deger": 0,
+   "n": 107973
+  },
+  "x2.9_degerlendirilemeyen_nota:konusma": {
+   "deger": 4.65,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:konusma": {
+   "deger": 0.36,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:konusma": {
+   "deger": 92.68,
+   "n": 77932
+  },
+  "x2.9_korist_kapida_atilan:konusma": {
+   "deger": 1.49,
+   "n": 77932
+  },
+  "x2.2_degerlendirilemeyen:konusma_5": {
+   "deger": 4.65,
+   "n": 1676
+  },
+  "x2.2_degerlendirilemeyen_temiz:konusma_5": {
+   "deger": 0.36,
+   "n": 1676
+  },
+  "x2.2_haksiz:konusma_5": {
+   "deger": 1.81,
+   "n": 1598
+  },
+  "x2.2_haksiz_temiz:konusma_5": {
+   "deger": 0.06,
+   "n": 1594
+  },
+  "x2.4_degerlendirilemeyen_hatali:konusma_hatali_5": {
+   "deger": 24.68,
+   "n": 543
+  },
+  "x2.4_yakalama:konusma_hatali_5": {
+   "deger": 99.36,
+   "n": 311
+  },
+  "x2.4_yakalama_hepsi": {
+   "deger": 99.58,
+   "n": 944
+  },
+  "x2.9_degerlendirilemeyen_nota:bagirma": {
+   "deger": 1.61,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:bagirma": {
+   "deger": 0.36,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:bagirma": {
+   "deger": 98.03,
+   "n": 77932
+  },
+  "x2.9_korist_kapida_atilan:bagirma": {
+   "deger": 1.08,
+   "n": 77932
+  },
+  "x2.3_bagirmadan_kirmizi": {
+   "deger": 5.88,
+   "n": 102
+  },
+  "x2.3_bagirmada_degerlendirilemeyen": {
+   "deger": 8.82,
+   "n": 102
+  },
+  "x2.4_degerlendirilemeyen_hatali:bagirma_hatali": {
+   "deger": 20.44,
+   "n": 543
+  },
+  "x2.4_yakalama:bagirma_hatali": {
+   "deger": 100,
+   "n": 328
+  },
+  "x2.9_degerlendirilemeyen_nota:tv": {
+   "deger": 6.32,
+   "n": 1676
+  },
+  "x2.9_degerlendirilemeyen_nota_temiz:tv": {
+   "deger": 0.36,
+   "n": 1676
+  },
+  "x2.9_korist_kalan:tv": {
+   "deger": 89.91,
+   "n": 77932
+  },
+  "x2.9_korist_kapida_atilan:tv": {
+   "deger": 2.87,
+   "n": 77932
+  },
+  "x2.2_degerlendirilemeyen:tv_5": {
+   "deger": 6.32,
+   "n": 1676
+  },
+  "x2.2_degerlendirilemeyen_temiz:tv_5": {
+   "deger": 0.36,
+   "n": 1676
+  },
+  "x2.2_haksiz:tv_5": {
+   "deger": 0.89,
+   "n": 1570
+  },
+  "x2.2_haksiz_temiz:tv_5": {
+   "deger": 0.06,
+   "n": 1566
+  },
+  "x2.4_degerlendirilemeyen_hatali:tv_hatali_5": {
+   "deger": 25.97,
+   "n": 543
+  },
+  "x2.4_yakalama:tv_hatali_5": {
+   "deger": 99.34,
+   "n": 305
+  },
+  "x2.1_puanlanan_kare:bagirma": {
+   "deger": 0,
+   "n": 2428
+  },
+  "puan:hata_yakalama": {
+   "deger": 100,
+   "n": 224
+  },
+  "puan:degerlendirilemeyen_hatali": {
+   "deger": 19.15,
+   "n": 543
+  },
+  "puan:haksiz_ceza": {
+   "deger": 0.06,
+   "n": 1670
+  },
+  "puan:degerlendirilemeyen": {
+   "deger": 0.36,
+   "n": 1676
+  },
+  "puan:arkaplan_haksiz_ceza": {
+   "deger": 1.59,
+   "n": 1638
+  },
+  "puan:arkaplan_degerlendirilemeyen": {
+   "deger": 2.27,
+   "n": 1676
+  }
+ }
+}

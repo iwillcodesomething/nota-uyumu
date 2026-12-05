@@ -53,7 +53,12 @@ object ShareCard {
 
         // Yüzde halkası
         val pct = (report.overall * 100).roundToInt()
-        fun acc(a: Double) = (if (a >= 0.8) k.dogru else if (a >= 0.55) k.yakin else k.uzak).toArgb()
+        // G7 §4.2: tek kural çekirdekte (web kartıyla aynı)
+        fun acc(a: Double) = when (com.notauyumu.core.PuanRengi.of(a)) {
+            com.notauyumu.core.PuanRengi.YESIL -> k.dogru
+            com.notauyumu.core.PuanRengi.SARI -> k.sari
+            com.notauyumu.core.PuanRengi.KIRMIZI -> k.uzak
+        }.toArgb()
         val ringColor = acc(report.overall)
         val cx = W / 2f; val cy = 620f; val r = 210f
         p.style = Paint.Style.STROKE; p.strokeWidth = 34f; p.strokeCap = Paint.Cap.ROUND

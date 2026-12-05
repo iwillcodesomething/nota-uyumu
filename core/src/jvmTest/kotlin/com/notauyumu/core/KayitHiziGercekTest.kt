@@ -7,6 +7,7 @@ import com.notauyumu.core.align.ScoreAligner
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
+import org.junit.After
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
@@ -23,6 +24,7 @@ import kotlin.math.abs
  *    varsayılan 90); "sonra": ilk parti kaydı ekseni kaydın temposuna taşır ([ParcaKaydi.kayitTemposunaUydur]).
  */
 class KayitHiziGercekTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     private val ornekler = listOf(
         Triple("k_z_lc_klar_oldu_mu_1", "K_z_lc_klar_Bass_F_rat.mp3", "k_z_lc_klar_oldu_mu_1.pdf"),
         Triple("Bisiklet_SSATB", "Bisiklet_Bass_yeni.wav", "Bisiklet_SSATB.pdf"),
@@ -31,6 +33,7 @@ class KayitHiziGercekTest {
     @Test
     fun kayitSuresiIleCalmaSuresiEslesir() {
         if (System.getenv("GERCEK_SES") != "1") return
+        System.getenv("YEREL")?.let { com.notauyumu.core.align.ScoreAligner.yerelHizalama = it != "0" }
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
         val dizin = System.getenv("SKOR_DIZIN") ?: "skor-g3j"
         val hatalar = ArrayList<String>()

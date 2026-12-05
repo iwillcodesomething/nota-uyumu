@@ -77,12 +77,14 @@ class AppViewModelDavranisTest {
         assertEquals(Screen.Piece, vm.screen); assertNull(vm.formDuzen); assertNotNull(vm.message)
         vm.message = null
         // Örnek sonuç ve çalışma ekranları (ekran görüntüsü yolları)
-        vm.ornekSonucGoster()
+        OrnekVeri.sonucGoster(vm)
         bekle("sonuç") { vm.screen == Screen.Result }
         assertNotNull(vm.report)
+        // G7 §4.1: gerçek zincirden gelen puan ara değerler içerir (yalnız 0 ve 100 değil)
+        org.junit.Assert.assertTrue(vm.report!!.measures.any { it.accuracy in 0.05..0.95 })
         vm.back()
         assertEquals(Screen.Piece, vm.screen)
-        vm.ornekCalismaGoster(Mode.SING)
+        OrnekVeri.calismaGoster(vm, Mode.SING)
         bekle("çalışma") { vm.screen == Screen.Practice }
         assertEquals(Mode.SING, vm.mode); assertNotNull(vm.session)
         vm.back()

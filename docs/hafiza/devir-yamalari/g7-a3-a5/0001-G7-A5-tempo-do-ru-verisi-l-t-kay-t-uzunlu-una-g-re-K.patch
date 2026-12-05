@@ -1,0 +1,150 @@
+From c6ff619930579e748b5df5a23d7af90b9edd67c6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 06:31:48 +0000
+Subject: [PATCH 1/5] =?UTF-8?q?G7=20A5:=20tempo=20do=C4=9Fru=20verisi=20?=
+ =?UTF-8?q?=C3=B6l=C3=A7=C3=BCt=C3=BC=20kay=C4=B1t=20uzunlu=C4=9Funa=20g?=
+ =?UTF-8?q?=C3=B6re=20(K-031)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Yeni ölçüt tempo_dogru_veri_eksik (G7-A5): gereken doğru başlangıç = en çok
+150, kısa kayıtta başlangıcı olan notaların %95'i (bağ devamı düşülür).
+ölçüt: tempo_az_dogru_veri (2 kayıt) asıl ölçütten rapora → tempo_dogru_veri_eksik
+(gerçek ölçüm sırada; beklenen 2 kayıt, ENGEL). Test: scripts/test_olcum_topla.py.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AnLSuMaQqq8MHc58tgAtZR
+---
+ docs/KARARLAR.md            |  6 ++++++
+ scripts/durum_tablosu.py    |  1 +
+ scripts/olcum_topla.py      | 22 +++++++++++++++++--
+ scripts/test_olcum_topla.py | 43 +++++++++++++++++++++++++++++++++++++
+ 4 files changed, 70 insertions(+), 2 deletions(-)
+ create mode 100644 scripts/test_olcum_topla.py
+
+diff --git a/docs/KARARLAR.md b/docs/KARARLAR.md
+index b4cf372..fa5ae4f 100644
+--- a/docs/KARARLAR.md
++++ b/docs/KARARLAR.md
+@@ -178,3 +178,9 @@ Her karar: bağlam → karar → gerekçe / ölçüm. Yeni kararlar sona eklenir
+ 
+ - **Karar:** Uygulama korist modunda açılır: kitaplıkta eser listesi ve tek "Gruptan gelen eseri aç" düğmesi. PDF, fotoğraf, kayıttan parti, referans kaydı, düzeltme ve paketleme Ayarlar → "Eser hazırlayan benim" açıkken görünür. İlk açılışta "Partin ne?" sorulur; parti her eserde seçili açılır (`PartiTercihi.esle`, Android ve web aynı kod). Web'de parti sorusu KVKK onay penceresindedir; partiye dokunmak onay da sayılır.
+ - **Gerekçe:** 40 kişilik koroya gönderilecek sürümde koristin ilk 5 dakikası (Görev 6 §D1–D3).
++
++## K-031 — Tempo doğru verisi kayıt uzunluğuna göre: başlangıcı olan notaların %95'i, en çok 150 (03.12.2026)
++
++- **Karar:** "Her kayıtta ≥ 150 doğru başlangıç" ölçütü (`tempo_az_dogru_veri`) yalnız rapor olarak kalır. Asıl ölçüt `tempo_dogru_veri_eksik` (G7-A5): bir kayıtta gereken doğru başlangıç sayısı 150'dir; kayıtta başlangıcı olan notaların %95'i 150'den azsa o kadar (yukarı yuvarlanır). Başlangıcı olan nota: notadaki nota sayısından, notada bir önceki notaya bağlı olup kayıtta yeni atak almayan notalar (bağ devamı) düşülür. Bağ devamı yalnız notanın kendisinde (PDF) gözle doğrulanınca etiketlenir (`testdata-ozel/dogru/tempo-etiket/`, `neden: "bag"`). Kod: `scripts/olcum_topla.py` (`gereken_dogru`, `tempo_dogru_veri_olcutu`), test: `scripts/test_olcum_topla.py`.
++- **Gerekçe (fiziksel sınır, gevşetme değil):** Bir kayıtta içindeki notalardan çok nota başlangıcı olamaz. Bisiklet Bas kaydında notada 126 nota var, 150 başlangıç bu kayıtta olanaksız. Ayrıca bu 126 notanın 20'si bağ devamı: homr bağı (tie) okumadığı için uzun tutulan nota (ör. 5.–6. ölçüde bağlı iki birlik Re) iki nota olarak geliyor; kayıtta ikincisinin başlangıcı yok. Bunları "bulunamadı" saymak ölçütü hiçbir kayıtla sağlanamaz hale getirir. Uzun kayıtlarda (≥ 158 başlangıçlı nota) ölçüt eskisiyle aynıdır (150).
++- **Sınır:** Bağ devamı dışında kalan her nota sayılır. Aynı perdenin hece değişimiyle yeniden söylendiği notalar (ör. "duy-gu-la-rı") başlangıcı olan notadır; bulunamazlarsa eksik sayılır.
+diff --git a/scripts/durum_tablosu.py b/scripts/durum_tablosu.py
+index 5fd90c4..59bb1af 100644
+--- a/scripts/durum_tablosu.py
++++ b/scripts/durum_tablosu.py
+@@ -35,6 +35,7 @@ ADLAR = {
+     "tempo_tek_medyan": "Tek parti, ortanca hata", "tempo_tek_p95": "Tek parti, %95 hata", "tempo_tek_kacirma": "Tek parti, kaçırma",
+     "tempo_tutti_medyan": "Tutti, ortanca hata", "tempo_tutti_p95": "Tutti, %95 hata", "tempo_tutti_kacirma": "Tutti, kaçırma",
+     "tempo_az_dogru_veri": "150'den az doğru başlangıcı olan kayıt",
++    "tempo_dogru_veri_eksik": "Doğru başlangıcı 150'den (kısa kayıtta notalarının %95'inden) az olan kayıt",
+     "hoparlor_haksiz_en_kotu": "En kötü haksız ceza", "hoparlor_kacirma_en_kotu": "En kötü hata kaçırma",
+     "hoparlor_kapsama_en_dusuk": "En düşük kapsama", "hoparlor_puan_farki_en_kotu": "En büyük puan farkı",
+     "hizalama_guveni_yanlis_guvenilir": "Yanlış hizalanıp güvenilir sayılan ölçü", "hizalama_guveni_kapsama": "Güvenilir sayılan ölçü",
+diff --git a/scripts/olcum_topla.py b/scripts/olcum_topla.py
+index ef5412d..d8b6b50 100644
+--- a/scripts/olcum_topla.py
++++ b/scripts/olcum_topla.py
+@@ -10,7 +10,7 @@ En iyi: docs/olcumler/en-iyi.json. Bir ölçüt en iyiden toleransın ötesinde
+ Her ölçüt: {"deger", "hedef", "yon": "en_az"|"en_cok", "birim", "tolerans", "dod"}.
+   yon "en_az": değer en az hedef olmalı (büyük iyi); "en_cok": değer en çok hedef olmalı (küçük iyi).
+ """
+-import argparse, datetime, json, os, subprocess, sys
++import argparse, datetime, json, math, os, subprocess, sys
+ 
+ KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ CIKTI = os.environ.get("SES_CIKTI") or os.path.join(KOK, "testdata-ozel", "cikti")
+@@ -141,7 +141,9 @@ def topla():
+             for k in (f"tempo_{ad}_medyan", f"tempo_{ad}_p95"):
+                 o[k]["karar"] = "belirsiz: doğru veri yöntemi henüz güvenilir değil"
+         az = [k for k in t["kayitlar"] if k.get("dogru", 0) < 150]
+-        o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az])
++        # G7 A5 (K-031): eski ölçüt (150'den az) yalnız rapor; asıl ölçüt kayıt uzunluğuna göre (tempo_dogru_veri_eksik)
++        o["tempo_az_dogru_veri"] = olcut(len(az), 0, "en_cok", "kayıt", 0, "5", kayitlar=[k["kayit"] for k in az], rapor=True)
++        o["tempo_dogru_veri_eksik"] = tempo_dogru_veri_olcutu(t["kayitlar"])
+     h = oku("hoparlor-gercek.json")
+     if h and h.get("satirlar"):
+         pv = [r for r in h["satirlar"] if not r.get("puanYok")]
+@@ -175,6 +177,22 @@ def topla():
+     return o
+ 
+ 
++def gereken_dogru(nota):
++    """G7 A5 (K-031): bir kayıtta gereken doğru başlangıç sayısı. 150; kayıtta söylenen nota sayısının %95'i bundan azsa o
++    kadar (kayıtta içindeki notalardan çok başlangıç olamaz: fiziksel sınır)."""
++    return min(150, math.ceil(0.95 * nota - 1e-9))
++
++
++def tempo_dogru_veri_olcutu(kayitlar):
++    """G7 A5: doğru başlangıcı gerekenden az olan kayıt sayısı (hedef 0)."""
++    # Kayıtta başlangıcı olan notalar: notada önceki notaya bağlı (bağ devamı; OMR bağı okumuyor, kayıtta atak yok) notalar düşülür
++    gereken = {k["kayit"]: gereken_dogru(k.get("nota", 0) - k.get("bagDevam", 0)) for k in kayitlar}
++    eksik = [k["kayit"] for k in kayitlar if k.get("dogru", 0) < gereken[k["kayit"]]]
++    return olcut(len(eksik), 0, "en_cok", "kayıt", 0, "G7-A5", kayitlar=eksik, gereken=gereken,
++                 dogru={k["kayit"]: k.get("dogru", 0) for k in kayitlar}, nota={k["kayit"]: k.get("nota", 0) for k in kayitlar},
++                 bag_devami={k["kayit"]: k.get("bagDevam", 0) for k in kayitlar})
++
++
+ def hakem_sicrama():
+     """G6 T7: kayıt → {"a→b": {"sinif": ...}} (testdata-ozel/hakem/tempo-sicrama.json); yoksa None."""
+     p = os.path.join(KOK, "testdata-ozel", "hakem", "tempo-sicrama.json")
+diff --git a/scripts/test_olcum_topla.py b/scripts/test_olcum_topla.py
+new file mode 100644
+index 0000000..a27d1cd
+--- /dev/null
++++ b/scripts/test_olcum_topla.py
+@@ -0,0 +1,43 @@
++#!/usr/bin/env python3
++"""Görev 7 A5: tempo doğru verisi ölçütü kayıt uzunluğuna göre (K-031). Kayıt başına gereken doğru başlangıç sayısı
++150'dir; kayıtta söylenen nota sayısının %95'i 150'den azsa o kadar (bir kayıtta, içindeki notalardan çok başlangıç
++olamaz). Çalıştırma: python3 scripts/test_olcum_topla.py (uyum_kontrol.py surec da çalıştırır)."""
++import importlib.util, os, unittest
++
++KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++spec = importlib.util.spec_from_file_location("olcum_topla", os.path.join(KOK, "scripts", "olcum_topla.py"))
++ot = importlib.util.module_from_spec(spec); spec.loader.exec_module(ot)
++
++
++class TempoDogruVeriTest(unittest.TestCase):
++    def test_uzun_kayitta_150_gerekir(self):
++        self.assertEqual(ot.gereken_dogru(688), 150)
++        self.assertEqual(ot.gereken_dogru(410), 150)
++
++    def test_kisa_kayitta_notalarin_yuzde_95i_gerekir(self):
++        self.assertEqual(ot.gereken_dogru(126), 120)  # ceil(0,95 × 126) = 119,7 → 120
++        self.assertEqual(ot.gereken_dogru(100), 95)
++
++    def test_sinirda_150_asilmaz(self):
++        self.assertEqual(ot.gereken_dogru(158), 150)  # 0,95 × 158 = 150,1 → 150
++        self.assertEqual(ot.gereken_dogru(157), 150)  # ceil(149,15) = 150
++
++    def test_eksik_kayitlar_olcutu(self):
++        kayitlar = [{"kayit": "a", "dogru": 119, "nota": 126}, {"kayit": "b", "dogru": 120, "nota": 126},
++                    {"kayit": "c", "dogru": 149, "nota": 410}, {"kayit": "d", "dogru": 291, "nota": 688}]
++        m = ot.tempo_dogru_veri_olcutu(kayitlar)
++        self.assertEqual(m["deger"], 2)
++        self.assertEqual(m["hedef"], 0)
++        self.assertEqual(m["dod"], "G7-A5")
++        self.assertEqual(sorted(m["kayitlar"]), ["a", "c"])
++        self.assertEqual(m["gereken"]["a"], 120)
++
++    def test_bag_devami_notadan_dusulur(self):
++        # Notada önceki notaya bağlı (atak yok) 20 nota: kayıtta başlangıcı olan 106 nota, gereken ceil(0,95 × 106) = 101
++        m = ot.tempo_dogru_veri_olcutu([{"kayit": "a", "dogru": 100, "nota": 126, "bagDevam": 20}])
++        self.assertEqual(m["gereken"]["a"], 101)
++        self.assertEqual(m["deger"], 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.43.0
+

@@ -6,6 +6,7 @@ import com.notauyumu.core.dsp.Fft
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
 import com.notauyumu.core.transcribe.BasicPitch
+import org.junit.After
 import org.junit.Test
 import java.awt.Color
 import java.awt.image.BufferedImage
@@ -31,6 +32,7 @@ import kotlin.math.sqrt
  * Sonuç: testdata-ozel/cikti/tempo-gercek.json; görsel inceleme için bölüm başına spektrogram + işaretler (PNG).
  */
 class TempoGercekTest {
+    @After fun yerelHizalamaSifirla() { com.notauyumu.core.align.ScoreAligner.yerelHizalama = true }
     private val sr = BasicPitch.SAMPLE_RATE
     private val adim = 128
     private val CAPRAZ_TOL = 0.05
@@ -59,11 +61,35 @@ class TempoGercekTest {
             val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
             val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
             val es = KayitAnalizi.eslesme(score, act) ?: continue
-            val o = KayitAnalizi.analiz(score, act, es = es) ?: continue
-            val partiler = o.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }
+            val o0 = KayitAnalizi.analiz(score, act, es = es) ?: continue
+            val partiler = o0.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }
             // Öne çıkarılmış partili çalışma kaydında bütün partiler duyulur
-            val duyulan = if (o.tur == KayitAnalizi.Tur.TUTTI_VURGULU) score.lines.filter { (o.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet() else partiler
+            val duyulan = if (o0.tur == KayitAnalizi.Tur.TUTTI_VURGULU) score.lines.filter { (o0.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet() else partiler
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
+            // G7 A4 (NMF=1): tutti ve piyanolu kayıtta NMF ile ayrılmış partilerin başlangıçlarıyla ikinci inceltme; süre ölçülür
+            val tekParti0 = o0.tur == KayitAnalizi.Tur.TEK_PARTI || o0.tur == KayitAnalizi.Tur.BIRKAC_PARTI
+            val o = if (System.getenv("NMF") == "1" && !tekParti0) {
+                System.getenv("NMF_ESIK")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.nmfEsik = it }
+                System.getenv("NMF_TOLERANS")?.toDoubleOrNull()?.let { com.notauyumu.core.align.NmfAyirma.tolerans = it }
+                val t0 = System.nanoTime()
+                val b = com.notauyumu.core.align.NmfAyirma.baslangiclar(ses, sr, o0.eser.copy(lines = o0.eser.lines.filter { it.id in duyulan || it.accompaniment }))
+                val yeni = o0.copy(eser = com.notauyumu.core.align.ScoreAligner.nmfIncelt(o0.eser, b))
+                val sn = (System.nanoTime() - t0) / 1e9; val dk = ses.size.toDouble() / sr / 60
+                println("NMF-SURE $ad: %.1f sn, kayıt %.2f dk, 4 dk için %.1f sn (JVM)".format(sn, dk, sn / dk * 4))
+                yeni
+            } else if (System.getenv("AYIRMA_X4B") == "1" && !tekParti0) {
+                // K-066: X4 (B) ayırmasıyla parti başına ayrılmış sinyalde Basic Pitch + nota başı inceltme (AyirmaX4b)
+                val t0 = System.nanoTime()
+                val acik = score.formaGoreAc(es.donusteTekrar)
+                val serbest = com.notauyumu.core.align.ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() }
+                val model = listOf("../app/src/main/assets/basic-pitch/nmp.onnx", "app/src/main/assets/basic-pitch/nmp.onnx").map(::File).first { it.exists() }
+                val ay = com.notauyumu.core.transcribe.OrtBasicPitchModel(model.readBytes()).use { m ->
+                    AyirmaX4b.incelt(ses, sr, o0.eser, duyulan, serbest, { x -> OlcumOnbellek.varsayilan.basicPitch(x) { BasicPitch.run(m, x) } })
+                }
+                val sn = (System.nanoTime() - t0) / 1e9; val dk = ses.size.toDouble() / sr / 60
+                println("AYIRMA-SURE $ad: %.1f sn, kayıt %.2f dk, partiler ${ay.ayrilmis.entries.joinToString(" ") { (id, h) -> "$id(baskın=${h.atlandi}, dB=${h.baskinlikDb?.let { "%.2f".format(it) }}, boş=${h.bosNota}/${h.nota})" }}".format(sn, dk))
+                o0.copy(eser = ay.eser)
+            } else o0
             val (aki, akiTepe) = spektralAki(ses, 0.06)
             val zayifTepe = spektralAki(ses, 0.015).second.toDoubleArray()
             // B) Notaya özgü enerji yükselişi: notanın temel frekansı ve 3 harmoniğindeki enerjinin ani artışı.
@@ -88,7 +114,8 @@ class TempoGercekTest {
             val durum = LinkedHashMap<String, String>()
             val notaAnahtar = HashMap<Note, String>()
             val adayKayit = LinkedHashMap<String, Map<String, Any?>>()
-            val etiketDosya = File(ozel, "dogru/tempo-etiket/$ad.json")
+            // G7 A5: TEMPO_ETIKET_DIZIN ile başka etiket dizini (ortak testdata-ozel/dogru/ değişmeden denemek için)
+            val etiketDosya = File(System.getenv("TEMPO_ETIKET_DIZIN")?.let(::File) ?: File(ozel, "dogru/tempo-etiket"), "$ad.json")
             @Suppress("UNCHECKED_CAST")
             val etiketler: Map<String, Map<String, Any?>> = if (etiketDosya.exists()) ((Json.parse(etiketDosya.readText()) as Map<String, Any?>)["notalar"] as List<Map<String, Any?>>)
                 .associateBy { it["anahtar"] as String } else emptyMap()
@@ -158,12 +185,14 @@ class TempoGercekTest {
                 }
             }
             // G5 T9: elle (görselle) karara bağlanan notalar. Etiket: kayıttaki başlangıç (sn) ya da null (belirsiz, ölçüme girmez).
-            val elle = HashMap<Note, Double>(); val elleBaskin = HashMap<Note, Double>(); var elleBelirsiz = 0; var elleBaskinBelirsiz = 0
+            val elle = HashMap<Note, Double>(); val elleBaskin = HashMap<Note, Double>(); var elleBelirsiz = 0; var elleBaskinBelirsiz = 0; var bagDevam = 0
             for ((n, k) in notaAnahtar) {
                 val e = etiketler[k] ?: continue
                 if ((e["midi"] as? Number)?.toInt() != n.midi) continue
                 val t = (e["t"] as? Number)?.toDouble()
                 val bas = e["kaynak"] == "baskinlik"
+                // G7 A5: neden = "bag": notada önceki notaya bağlı (OMR bağı okumuyor), kayıtta atak yok; başlangıcı olmayan nota
+                if (t == null && e["neden"] == "bag") { bagDevam++; dogruNota.remove(n); continue }
                 if (t == null) { if (bas) elleBaskinBelirsiz++ else elleBelirsiz++; dogruNota.remove(n); continue }
                 (if (bas) elleBaskin else elle)[n] = t
                 dogruNota[n] = t
@@ -186,6 +215,14 @@ class TempoGercekTest {
                     val t0 = (dk["uyg"] as Double) - 1.0; val t1 = (dk["uyg"] as Double) + 1.0
                     val komsular = o.eser.lines.filter { it.id in duyulan }.flatMap { it.notes }.filter { it.endSec > t0 && it.startSec < t1 }.map { listOf(it.midi, it.startSec, it.durationSec) }
                     dk + mapOf("kaynak" to kay, "komsular" to komsular)
+                })))
+            }
+            // G7 A5: kayıttaki bütün notalar adaylarıyla ve son doğru başlangıçla (elle etiketleme için; git dışı)
+            System.getenv("TEMPO_TUM_DIZIN")?.let { d ->
+                File(d).mkdirs()
+                val anahtarNota = notaAnahtar.entries.associate { it.value to it.key }
+                File(d, "tum-$ad.json").writeText(Json.write(mapOf("kayit" to ad, "notalar" to adayKayit.values.map { dk ->
+                    dk + mapOf("dogru" to anahtarNota[dk["anahtar"]]?.let { dogruNota[it] }, "elle" to (etiketler[dk["anahtar"]] != null))
                 })))
             }
             val sayim = durum.values.groupingBy { it }.eachCount()
@@ -222,7 +259,7 @@ class TempoGercekTest {
             val belirsiz = 1.0 - dogruNota.size.toDouble() / maxOf(1, notaSayisi)
             println("TEMPO $ad doğru başlangıç ${dogruNota.size}/$notaSayisi nota (belirsiz %${"%.0f".format(belirsiz * 100)})")
             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "tur" to o.tur.ad, "tekParti" to tekParti,
-                "akiTepe" to akiTepe.size, "dogru" to dogruNota.size, "nota" to notaSayisi, "belirsizOran" to belirsiz, "bolumler" to bs,
+                "akiTepe" to akiTepe.size, "dogru" to dogruNota.size, "nota" to notaSayisi, "bagDevam" to bagDevam, "belirsizOran" to belirsiz, "bolumler" to bs,
                 "durumlar" to sayim, "baskinlikElenenOran" to (sayim["baskinlik"] ?: 0).toDouble() / maxOf(1, notaSayisi),
                 "elle" to linkedMapOf("uyusmazlik" to elle.size, "uyusmazlikBelirsiz" to elleBelirsiz, "baskinlik" to elleBaskin.size, "baskinlikBelirsiz" to elleBaskinBelirsiz),
                 "hataOtomatik" to hataIst(dogruNota.filterKeys { it !in elle && it !in elleBaskin }), "hataElleUyusmazlik" to hataIst(elle), "hataElleBaskinlik" to hataIst(elleBaskin))

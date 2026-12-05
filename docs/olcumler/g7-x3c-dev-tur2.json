@@ -1,0 +1,67 @@
+{
+ "aciklama": "EK3 X3 (c) tur 2 (porte atlama penceresi 8 + Bas alt harmonik; 20e2069, kuyruk #33), dev 12 parça × 4 parti, 96 kayıt. Önce: 8443b15 (#23). Tur 2 seçiminde 12 parçanın 6'sı kullanıldı; örneklem dışı rapor yarısı %95,1 → %96,2 (alt ajan ölçümü).",
+ "once": {
+  "Alto": {
+   "dogruluk": 96.3,
+   "n": 374,
+   "cikarilamayan": 3.2,
+   "n_cik": 370
+  },
+  "Bas": {
+   "dogruluk": 93.7,
+   "n": 415,
+   "cikarilamayan": 4.4,
+   "n_cik": 405
+  },
+  "Soprano": {
+   "dogruluk": 93.8,
+   "n": 356,
+   "cikarilamayan": 1.1,
+   "n_cik": 353
+  },
+  "Tenor": {
+   "dogruluk": 94.3,
+   "n": 334,
+   "cikarilamayan": 2.4,
+   "n_cik": 328
+  },
+  "TOPLAM": {
+   "dogruluk": 94.5,
+   "n": 1479,
+   "cikarilamayan": 2.9,
+   "n_cik": 1456
+  }
+ },
+ "sonra": {
+  "Alto": {
+   "dogruluk": 96.3,
+   "n": 374,
+   "dogru": 360,
+   "cikarilamayan": 3.2
+  },
+  "Bas": {
+   "dogruluk": 95.6,
+   "n": 413,
+   "dogru": 395,
+   "cikarilamayan": 4.5
+  },
+  "Soprano": {
+   "dogruluk": 97.2,
+   "n": 352,
+   "dogru": 342,
+   "cikarilamayan": 1.1
+  },
+  "Tenor": {
+   "dogruluk": 97.0,
+   "n": 329,
+   "dogru": 319,
+   "cikarilamayan": 1.9
+  },
+  "TOPLAM": {
+   "dogruluk": 96.5,
+   "n": 1468,
+   "dogru": 1416,
+   "cikarilamayan": 2.8
+  }
+ }
+}

@@ -1,0 +1,958 @@
+From 60fc304bc4743488f630b2362731b44df8b34514 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 06:31:48 +0000
+Subject: [PATCH 2/5] =?UTF-8?q?G7=20A3/A4:=20s=C4=B1=C3=A7ramada=20g=C3=BC?=
+ =?UTF-8?q?=C3=A7l=C3=BC=20=C3=A7apalar=20aras=C4=B1=20k=C4=B1s=C4=B1tl?=
+ =?UTF-8?q?=C4=B1=20yerel=20hizalama;=20nota=20bilgili=20NMF?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A3: ScoreAligner.yerelYenidenHizala (eğim 0,7–1,4, güçlü ve sızıntısız çapalar
+zorunlu, yalnız sıçrayan ölçülerin çevresinde). Üç deneme; tutulan deneme 3:
+hizalama hatası sıçraması 5 → 4, tek parti %95 150,3 → 150,3 ms, tutti %95
+226,9 → 226,5 ms, kaçırma %3,48 → %3,41 (yol örtüşmesi/güven ölçümü sırada).
+A4: NmfAyirma + ScoreAligner.nmfIncelt (TempoGercekTest NMF=1); gerçek ölçüm sırada.
+Testler: YerelHizalamaTest, NmfAyirmaTest; inceleme: SicramaYerelGorselTest.
+Ölçüm araçları: TEMPO_ETIKET_DIZIN, TEMPO_TUM_DIZIN, YEREL, puan-gercek SES_CIKTI'ya.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01AnLSuMaQqq8MHc58tgAtZR
+---
+ .../com/notauyumu/core/align/KayitAnalizi.kt  |   2 +-
+ .../com/notauyumu/core/align/NmfAyirma.kt     | 154 ++++++++++++
+ .../com/notauyumu/core/align/ScoreAligner.kt  | 232 +++++++++++++++++-
+ .../com/notauyumu/core/GercekPuanTest.kt      |   2 +-
+ .../com/notauyumu/core/GercekSesTest.kt       |   1 +
+ .../core/HizalamaGuveniGercekTest.kt          |   1 +
+ .../com/notauyumu/core/NmfAyirmaTest.kt       |  68 +++++
+ .../notauyumu/core/SicramaYerelGorselTest.kt  | 157 ++++++++++++
+ .../com/notauyumu/core/TempoGercekTest.kt     |  35 ++-
+ .../com/notauyumu/core/YerelHizalamaTest.kt   |  83 +++++++
+ scripts/tempo_karsilastir.py                  |  32 +++
+ 11 files changed, 747 insertions(+), 20 deletions(-)
+ create mode 100644 core/src/jvmMain/kotlin/com/notauyumu/core/align/NmfAyirma.kt
+ create mode 100644 core/src/jvmTest/kotlin/com/notauyumu/core/NmfAyirmaTest.kt
+ create mode 100644 core/src/jvmTest/kotlin/com/notauyumu/core/SicramaYerelGorselTest.kt
+ create mode 100644 core/src/jvmTest/kotlin/com/notauyumu/core/YerelHizalamaTest.kt
+ create mode 100644 scripts/tempo_karsilastir.py
+
+diff --git a/core/src/jvmMain/kotlin/com/notauyumu/core/align/KayitAnalizi.kt b/core/src/jvmMain/kotlin/com/notauyumu/core/align/KayitAnalizi.kt
+index bce5546..cf7a1ba 100644
+--- a/core/src/jvmMain/kotlin/com/notauyumu/core/align/KayitAnalizi.kt
++++ b/core/src/jvmMain/kotlin/com/notauyumu/core/align/KayitAnalizi.kt
+@@ -241,7 +241,7 @@ object KayitAnalizi {
+         // Eşleme formuna göre açılmış esere yapıldı; zamanlama da onun üstüne kurulur
+         val acik = score.formaGoreAc(e.donusteTekrar)
+         val eser = ScoreAligner.refineOnsets(ScoreAligner.retime(ScoreAligner.transpose(acik, match.semitones), match.alignment), act, time,
+-            capaPartileri = e.altKume.toSet())
++            capaPartileri = e.altKume.toSet(), serbestEtiket = ScoreAligner.tempoSerbest(acik).let { f -> acik.measures.filterIndexed { i, _ -> f[i] }.map { it.label }.toSet() })
+         val uyum = ScoreAligner.agreement(eser, act, time)
+         val guc = ScoreAligner.meanSupport(eser, act, time)
+         val varolan = if (zorlaPartiler != null) score.lines.filter { it.id in zorlaPartiler } else varolanPartiler(score, uyum, guc)
+diff --git a/core/src/jvmMain/kotlin/com/notauyumu/core/align/NmfAyirma.kt b/core/src/jvmMain/kotlin/com/notauyumu/core/align/NmfAyirma.kt
+new file mode 100644
+index 0000000..ec24a63
+--- /dev/null
++++ b/core/src/jvmMain/kotlin/com/notauyumu/core/align/NmfAyirma.kt
+@@ -0,0 +1,154 @@
++package com.notauyumu.core.align
++
++import com.notauyumu.core.Score
++import com.notauyumu.core.dsp.Fft
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.exp
++import kotlin.math.ln
++import kotlin.math.roundToInt
++import kotlin.math.sqrt
++
++/**
++ * G7 A4: nota bilgili kaynak ayırma (NMF). Kayıt, notadaki her (parti, perde) için bir bileşene ayrılır: şablon (W)
++ * perdenin harmonik tarağıyla başlatılır ve yalnız harmoniklerin çevresindeki kutularda yaşar; etkinlik (H) yalnız o
++ * partinin o perdedeki notalarının beklenen zamanlarının ±[tolerans] sn çevresinde sıfırdan farklıdır (çarpımsal
++ * güncellemede sıfır sıfır kalır: kısıt). Böylece aynı perdeyi söyleyen iki parti, notadaki zamanlarıyla ayrılır.
++ * Ayrıca bir düz (gürültü/ünsüz) bileşeni serbesttir. Güncelleme: KL ıraksaması, çarpımsal kurallar. Yalnız hazırlık
++ * aşamasında, cihazda; dış API yok.
++ *
++ * Her notanın başlangıcı: kendi bileşeninin etkinliğinin, beklenen başlangıcın ±[tolerans] sn içindeki en büyük artışı;
++ * güç = artış / notanın en büyük etkinliği.
++ */
++object NmfAyirma {
++    const val HOP = 256
++    const val PENCERE = 2048
++    private const val ALT = 33
++    private const val UST = 108
++    private const val BOLME = 2
++    private const val HARMONIK = 8
++    @JvmStatic var tolerans = 0.4
++    @JvmStatic var yineleme = 30
++
++    class Baslangic(val t: Double, val guc: Double)
++
++    /** Log-frekans büyüklük spektrogramı: [kare][kutu], kutu = (midi − ALT) × BOLME. */
++    fun spektrogram(ses: FloatArray, sr: Int): Array<FloatArray> {
++        val nb = (UST - ALT) * BOLME
++        val nf = if (ses.size < PENCERE) 0 else (ses.size - PENCERE) / HOP + 1
++        val fft = Fft(PENCERE)
++        val w = DoubleArray(PENCERE) { 0.5 - 0.5 * cos(2 * PI * it / PENCERE) }
++        val kutu = IntArray(PENCERE / 2) { k ->
++            if (k == 0) -1 else {
++                val m = 69 + 12 * ln(k.toDouble() * sr / PENCERE / 440.0) / ln(2.0)
++                val b = ((m - ALT) * BOLME).roundToInt()
++                if (b in 0 until nb) b else -1
++            }
++        }
++        val re = DoubleArray(PENCERE); val im = DoubleArray(PENCERE)
++        return Array(nf) { f ->
++            val o = f * HOP
++            for (i in 0 until PENCERE) { re[i] = ses[o + i] * w[i]; im[i] = 0.0 }
++            fft.transform(re, im)
++            val v = FloatArray(nb)
++            for (k in 1 until PENCERE / 2) { val b = kutu[k]; if (b >= 0) v[b] += sqrt(re[k] * re[k] + im[k] * im[k]).toFloat() }
++            v
++        }
++    }
++
++    /** [eser]: kayıt zamanında nota (KayitAnalizi çıktısı). Dönüş: parti id → (nota sırası → başlangıç). */
++    fun baslangiclar(ses: FloatArray, sr: Int, eser: Score, v: Array<FloatArray> = spektrogram(ses, sr)): Map<String, Map<Int, Baslangic>> {
++        val nf = v.size; if (nf == 0) return emptyMap()
++        val nb = v[0].size
++        fun kare(t: Double) = ((t * sr - PENCERE / 2) / HOP).roundToInt().coerceIn(0, nf - 1)
++        fun zaman(f: Int) = (f * HOP + PENCERE / 2).toDouble() / sr
++        // Bileşenler: (parti, perde)
++        val bilesen = LinkedHashMap<Pair<String, Int>, Int>()
++        for (l in eser.lines) for (n in l.notes) if (n.midi - ALT in 0 until UST - ALT) bilesen.getOrPut(l.id to n.midi) { bilesen.size }
++        val nc = bilesen.size + 1 // son: düz bileşen
++        val gurultu = nc - 1
++        // Şablonlar: harmonik tarak, seyrek (kutu listesi)
++        val wKutu = Array(nc) { IntArray(0) }; val wDeger = Array(nc) { FloatArray(0) }
++        for ((k, c) in bilesen) {
++            val kutular = ArrayList<Int>(); val degerler = ArrayList<Float>()
++            for (h in 1..HARMONIK) {
++                val m = k.second + 12 * ln(h.toDouble()) / ln(2.0)
++                val merkez = (m - ALT) * BOLME
++                for (b in (merkez - 1.5).roundToInt()..(merkez + 1.5).roundToInt()) {
++                    if (b !in 0 until nb || b in kutular) continue
++                    kutular += b; degerler += (exp(-(b - merkez) * (b - merkez) / 2.0) / h).toFloat()
++                }
++            }
++            wKutu[c] = kutular.toIntArray(); wDeger[c] = degerler.toFloatArray()
++        }
++        wKutu[gurultu] = IntArray(nb) { it }; wDeger[gurultu] = FloatArray(nb) { 1f }
++        for (c in 0 until nc) { val s = wDeger[c].sum(); for (i in wDeger[c].indices) wDeger[c][i] /= s }
++        // Etkinlik maskesi ve başlangıç değeri
++        val ort = (v.sumOf { r -> r.sum().toDouble() } / nf).toFloat()
++        val h = Array(nc) { FloatArray(nf) }
++        val etkin = Array(nf) { ArrayList<Int>(4) }
++        for (l in eser.lines) for (n in l.notes) {
++            val c = bilesen[l.id to n.midi] ?: continue
++            for (f in kare(n.startSec - tolerans)..kare(n.endSec + tolerans / 2)) if (h[c][f] == 0f) { h[c][f] = ort / 4; etkin[f] += c }
++        }
++        for (f in 0 until nf) { h[gurultu][f] = ort / 4; etkin[f] += gurultu }
++        val yaklasik = Array(nf) { FloatArray(nb) }
++        val eps = 1e-9f
++        fun carp() {
++            for (f in 0 until nf) {
++                val r = yaklasik[f]; java.util.Arrays.fill(r, eps)
++                for (c in etkin[f]) { val a = h[c][f]; if (a == 0f) continue; val kb = wKutu[c]; val wd = wDeger[c]; for (i in kb.indices) r[kb[i]] += wd[i] * a }
++            }
++        }
++        repeat(yineleme) {
++            carp()
++            // H ← H ⊙ (Wᵀ(V/WH)) / (Wᵀ1); Wᵀ1 = 1 (sütunlar normalize)
++            for (f in 0 until nf) {
++                val r = yaklasik[f]; val vv = v[f]
++                for (c in etkin[f]) {
++                    val a = h[c][f]; if (a == 0f) continue
++                    val kb = wKutu[c]; val wd = wDeger[c]; var s = 0f
++                    for (i in kb.indices) s += wd[i] * vv[kb[i]] / r[kb[i]]
++                    h[c][f] = a * s
++                }
++            }
++            carp()
++            // W ← W ⊙ ((V/WH)Hᵀ) / (1Hᵀ), yalnız taraktaki kutularda; sonra sütun toplamı 1, ölçek H'ye
++            for (c in 0 until nc) {
++                val kb = wKutu[c]; val wd = wDeger[c]; val pay = FloatArray(kb.size); var hs = 0f
++                for (f in 0 until nf) {
++                    val a = h[c][f]; if (a == 0f) continue
++                    hs += a; val r = yaklasik[f]; val vv = v[f]
++                    for (i in kb.indices) pay[i] += vv[kb[i]] / r[kb[i]] * a
++                }
++                if (hs <= 0f) continue
++                var top = 0f
++                for (i in kb.indices) { wd[i] *= pay[i] / hs; top += wd[i] }
++                if (top > 0f) { for (i in kb.indices) wd[i] /= top; for (f in 0 until nf) h[c][f] *= top }
++            }
++        }
++        // Başlangıçlar
++        val out = LinkedHashMap<String, MutableMap<Int, Baslangic>>()
++        val d = 3
++        for (l in eser.lines) {
++            val m = HashMap<Int, Baslangic>()
++            for ((i, n) in l.notes.withIndex()) {
++                val c = bilesen[l.id to n.midi] ?: continue
++                val e = h[c]
++                fun sm(f: Int): Float { var s = 0f; var k = 0; for (x in maxOf(0, f - 1)..minOf(nf - 1, f + 1)) { s += e[x]; k++ }; return s / k }
++                // Aynı bileşenin bir önceki notasının başlangıcından önceye bakılmaz
++                val once = l.notes.subList(0, i).lastOrNull { it.midi == n.midi }?.startSec
++                val a = kare(maxOf(n.startSec - tolerans, (once ?: -1e9) + 0.08)); val b = kare(n.startSec + tolerans)
++                var en = 0f; var ef = -1
++                for (f in maxOf(a, d)..b) { val x = sm(f) - sm(f - d); if (x > en) { en = x; ef = f } }
++                if (ef < 0) continue
++                var tepe = 0f
++                for (f in kare(n.startSec)..kare(n.endSec)) tepe = maxOf(tepe, sm(f))
++                if (tepe <= 0f) continue
++                m[i] = Baslangic(zaman(ef - d / 2), (en / tepe).toDouble())
++            }
++            out[l.id] = m
++        }
++        return out
++    }
++}
+diff --git a/core/src/jvmMain/kotlin/com/notauyumu/core/align/ScoreAligner.kt b/core/src/jvmMain/kotlin/com/notauyumu/core/align/ScoreAligner.kt
+index 9e87db2..00154c3 100644
+--- a/core/src/jvmMain/kotlin/com/notauyumu/core/align/ScoreAligner.kt
++++ b/core/src/jvmMain/kotlin/com/notauyumu/core/align/ScoreAligner.kt
+@@ -640,6 +640,8 @@ object ScoreAligner {
+         /** G5 T7: çapalar yalnız bu partilerin notalarından (kaydın eşlendiği partiler); null: hepsi. Kayıtta olmayan partinin
+          *  perdesindeki rastgele başlangıç tepeleri ölçü sınırlarını kaydırıyordu (Bisiklet Bas, tenor notaları). */
+         capaPartileri: Set<String>? = null,
++        /** G7 A3: notada tempo işareti olan ölçülerin etiketleri ([tempoSerbest]); oradaki sıçramaya yerel hizalama yapılmaz. */
++        serbestEtiket: Set<String> = emptySet(),
+     ): Score {
+         if (act.onset.isEmpty() || act.onset[0].isEmpty()) return retimed
+         val fi = frameIndex(act, time)
+@@ -700,19 +702,12 @@ object ScoreAligner {
+         // Çapalar: hem eser hem kayıt zamanında artan en uzun zincir (DP). Açgözlü seçimde yanlış tepeye oturmuş
+         // tek bir çapa sonraki doğru çapaları da düşürebiliyordu; zincir onu atlar, fermata gibi gerçek sıçramaları korur.
+         // Eşitlikte toplam düzeltmesi küçük olan zincir seçilir.
+-        val n = cand.size
+-        val len = IntArray(n) { 1 }; val prev = IntArray(n) { -1 }; val cost = DoubleArray(n) { abs(cand[it].second - cand[it].first) }
+-        for (j in 0 until n) for (i in 0 until j) {
+-            if (cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03) {
+-                val c = cost[i] + abs(cand[j].second - cand[j].first)
+-                if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
+-            }
+-        }
+-        var anchors = ArrayList<Pair<Double, Double>>()
+-        var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
+-        while (k >= 0) { anchors += cand[k]; k = prev[k] }
+-        anchors.reverse()
++        var anchors = enUzunZincir(cand)
+         if (capaCeza > 0) anchors = yumusakZincir(cand)
++        if (yerelHizalama && muzikalAraDeger && retimed.measures.size >= 3 && anchors.size >= 2) {
++            val akor = groups.filter { (_, cs) -> cs.size >= 2 && cs.last() - cs.first() <= 0.05 }.keys
++            anchors = yerelYenidenHizala(retimed, act, fi, time, fps, anchors, akor, capaPartileri, serbestEtiket)
++        }
+         capaDinleyici?.invoke(cand, anchors)
+         if (anchors.size < 2) return retimed
+         if (muzikalAraDeger && retimed.measures.size >= 2) return muzikalHaritala(retimed, anchors)
+@@ -801,9 +796,222 @@ object ScoreAligner {
+     /** G6 T7: başka bir notanın (aynı perde ya da oktav pes) beklenen başlangıcına daha yakın tepe çapa olmaz ([refineOnsets]). */
+     @JvmStatic var tepeSahibi = false // G6: varsayılan kapalı — hata yakalama %98,8 → %98,6, payla %99,1 → %98,8 geriletiyordu (TEPE_SAHIBI=1 açar)
+ 
++    /** G7 A3: tempo sıçramasında güçlü çapalar arasında kısıtlı yerel yeniden hizalama ([yerelYenidenHizala]). */
++    @JvmStatic var yerelHizalama = true
++
+     /** Aynı perdeli bitişik notanın devamında çapa için en küçük başlangıç olasılığı (G5 T7; ölçümle seçilir). */
+     @JvmStatic var ayniPerdeTepe = 0.75f
+ 
++    /** G7 A3: yerel hizalamada ardışık iki başlangıç arasındaki tempo, iki güçlü çapanın ortalamasının bu aralığında kalır. */
++    @JvmStatic var yerelEgimAlt = 0.7
++    @JvmStatic var yerelEgimUst = 1.4
++    /** Güçlü çapa sıçrayan ölçülerin en çok bu kadar ölçü ötesinde aranır; bir grubun yeni yeri şimdikinden en çok bu kadar sn uzakta. */
++    private const val YEREL_OLCU = 2
++    private const val YEREL_ARAMA = 0.5
++    private const val YEREL_KORU = 3.0
++    private const val YEREL_GUCLU = 0.75f
++    private const val YEREL_TITREME = 0.06
++    /** İnceleme kancası (yalnız testler): sıçrama, bölgenin uzunluğu (çeyrek), kabul edildi mi, oynayan çapalar. */
++    @JvmStatic var yerelDinleyici: ((String, Double, Boolean, String) -> Unit)? = null
++    /** Yerel hizalamada bir başlangıcın yeni çapa olması için en küçük başlangıç olasılığı. */
++    @JvmStatic var yerelTepe = 0.3f
++
++    /**
++     * G7 A3: çapalardan çıkan ölçü temposu ardışık iki ölçüde [KayitAnalizi.SICRAMA] katından fazla değişiyorsa (notada tempo
++     * işareti yoksa), sıçramanın iki yanındaki güçlü çapalar (akor başlangıcı: aynı anda başlayan notaların düzeltmeleri
++     * 50 ms içinde uyuşuyor; ya da ölçü başı) arasında çapalar yeniden seçilir. Arada kalan her başlangıç grubuna, kendi
++     * perdelerindeki Basic Pitch başlangıç olasılığının en büyük toplamını veren kayıt karesi dinamik programlamayla
++     * atanır; ardışık iki grup arasındaki tempo, iki güçlü çapanın ortalama temposunun [yerelEgimAlt]–[yerelEgimUst] katı
++     * içinde kalır (kısıtlı DTW). Olasılığı [yerelTepe] altındaki atamalar çapa olmaz. Sıçrama kalkmazsa eski çapalar
++     * kalır. Genel hizalama ve bölgenin dışı değişmez. Kök neden (G7 A3 görselleri, J'entends piyanolu 3→4): oktav
++     * sızıntısının güçlü tepesi ölçü başının çapasını yarım vuruş önceki notanın başlangıcına oturtuyor; o çapanın
++     * komşusuna eğimi ortalamanın 0,2 katı.
++     */
++    private fun yerelYenidenHizala(
++        retimed: Score, act: BasicPitch.Activations, fi: (Double) -> Int, time: (Int) -> Double, fps: Double, anchors0: List<Pair<Double, Double>>,
++        akor: Set<Long>, capaPartileri: Set<String>?, serbestEtiket: Set<String>,
++    ): ArrayList<Pair<Double, Double>> {
++        val ms = retimed.measures
++        val q0 = DoubleArray(ms.size + 1)
++        for (i in ms.indices) q0[i + 1] = q0[i] + (if (ms[i].quarters > 0) ms[i].quarters else (ms[i].endSec - ms[i].startSec).coerceAtLeast(1e-3))
++        fun q(t: Double): Double {
++            val i = ms.indexOfLast { it.startSec <= t + 1e-9 }.coerceAtLeast(0)
++            val m = ms[i]; val d = (m.endSec - m.startSec).coerceAtLeast(1e-6)
++            return q0[i] + (t - m.startSec) / d * (q0[i + 1] - q0[i])
++        }
++        val olcuBasi = q0.toHashSet()
++        // Başlangıç grupları (çapa partileri): nota zamanı → perdeler
++        val gruplar = java.util.TreeMap<Long, MutableSet<Int>>()
++        for (l in retimed.lines.filter { capaPartileri == null || it.id in capaPartileri }) for (n in l.notes) {
++            val p = n.midi - BasicPitch.MIDI_OFFSET
++            if (p in 0 until BasicPitch.N_PITCH) gruplar.getOrPut((n.startSec * 1000).roundToLong()) { HashSet() } += p
++        }
++        fun rec(anchors: List<Pair<Double, Double>>, x: Double): Double {
++            val aq = anchors.map { q(it.first) }
++            if (x <= aq.first()) return anchors.first().second + (x - aq.first()) * (anchors.getOrNull(1)?.let { (it.second - anchors[0].second) / (aq[1] - aq[0]).coerceAtLeast(1e-6) } ?: 0.5)
++            if (x >= aq.last()) { val k = aq.size - 1; return anchors[k].second + (x - aq[k]) * ((anchors[k].second - anchors[k - 1].second) / (aq[k] - aq[k - 1]).coerceAtLeast(1e-6)) }
++            var lo = 0; var hi = aq.size - 1
++            while (hi - lo > 1) { val mid = (lo + hi) / 2; if (aq[mid] <= x) lo = mid else hi = mid }
++            return anchors[lo].second + (x - aq[lo]) / (aq[hi] - aq[lo]).coerceAtLeast(1e-9) * (anchors[hi].second - anchors[lo].second)
++        }
++        fun sicramalar(anchors: List<Pair<Double, Double>>): List<Int> {
++            val b = DoubleArray(ms.size + 1) { rec(anchors, q0[it]) }
++            val out = ArrayList<Int>()
++            for (i in 1 until ms.size - 1) {
++                val a = ms[i - 1].label.toIntOrNull(); val c = ms[i].label.toIntOrNull()
++                if (a == null || c == null || c != a + 1 || ms[i].label in serbestEtiket || ms[i - 1].label in serbestEtiket) continue
++                val d0 = b[i] - b[i - 1]; val d1 = b[i + 1] - b[i]
++                if (d0 < 0.05 || d1 < 0.05) continue
++                val r = ((q0[i + 1] - q0[i]) / d1) / ((q0[i] - q0[i - 1]) / d0)
++                if (r > KayitAnalizi.SICRAMA || r < 1 / KayitAnalizi.SICRAMA) out += i
++            }
++            return out
++        }
++        var anchors = ArrayList(anchors0)
++        val denenen = HashSet<Int>()
++        while (true) {
++            val i = sicramalar(anchors).firstOrNull { it !in denenen } ?: break
++            denenen += i
++            val qa = q0[i - 1]; val qb = q0[i + 1]
++            // Güçlü çapa: akor başlangıcı ya da ölçü başı; en çok [YEREL_OLCU] ölçü öteye bakılır, yoksa en yakın çapa
++            fun guclu(a: Pair<Double, Double>): Boolean { val k = (a.first * 1000).roundToLong(); return k in akor || q(a.first) in olcuBasi }
++            val solSinir = q0[maxOf(0, i - 1 - YEREL_OLCU)]; val sagSinir = q0[minOf(ms.size, i + 1 + YEREL_OLCU)]
++            var li = anchors.indexOfLast { q(it.first) < qa - 1e-6 && q(it.first) >= solSinir - 1e-6 && guclu(it) }
++            if (li < 0) li = anchors.indexOfLast { q(it.first) < qa - 1e-6 }
++            var ri = anchors.indexOfFirst { q(it.first) > qb + 1e-6 && q(it.first) <= sagSinir + 1e-6 && guclu(it) }
++            if (ri < 0) ri = anchors.indexOfFirst { q(it.first) > qb + 1e-6 }
++            if (li < 0 || ri < 0) continue
++            val (sL, rL) = anchors[li]; val (sR, rR) = anchors[ri]
++            val qL = q(sL); val qR = q(sR)
++            val spq = (rR - rL) / (qR - qL)
++            if (spq <= 0) continue
++            val ara = gruplar.subMap((sL * 1000).roundToLong(), false, (sR * 1000).roundToLong(), false).entries.toList()
++            if (ara.isEmpty()) continue
++            val fL = fi(rL); val fR = fi(rR)
++            fun kanit(g: Int, f: Int): Float = ara[g].value.maxOf { p -> act.onset[f][p] }
++            // Her grubun adayları: şimdiki yerinin ±[YEREL_ARAMA] sn içindeki yerel başlangıç tepeleri (≥ [yerelTepe]) ve eski çapası
++            val eski = anchors.subList(li + 1, ri).associate { (it.first * 1000).roundToLong() to fi(it.second) }
++            // Korunan çapa: tepesi güçlü (≥ [YEREL_GUCLU]) ve oktav sızıntısı değil (bir oktav pesteki perdede aynı karede onun
++            // yarısından güçlü başlangıç yok). Bunlar yerinde kalır; yalnız zayıf ya da sızıntı çapaları düşebilir. Gerçek
++            // tempo değişimini (fermata, rit.) güçlü çapalar taşır; ilk iki denemede onlar da düşünce gerçek değişimler siliniyordu.
++            fun korunan(g: Int, f: Int): Boolean {
++                val v = kanit(g, f); if (v < YEREL_GUCLU) return false
++                return ara[g].value.none { p -> act.onset[f][p] >= 0.9f * v && p >= 12 && act.onset[f][p - 12] >= 0.5f * act.onset[f][p] }
++            }
++            val zorunlu = BooleanArray(ara.size) { g -> eski[ara[g].key]?.let { korunan(g, it) } ?: false }
++            val aday = ara.mapIndexed { g, (k, _) ->
++                if (zorunlu[g]) return@mapIndexed intArrayOf(eski.getValue(k))
++                val f0 = fi(rec(anchors, q(k / 1000.0)))
++                val a = maxOf(fL + 1, f0 - (YEREL_ARAMA * fps).toInt()); val b = minOf(fR - 1, f0 + (YEREL_ARAMA * fps).toInt())
++                val s = sortedSetOf<Int>()
++                for (f in a..b) { val v = kanit(g, f); if (v >= yerelTepe && v >= kanit(g, f - 1) && v >= kanit(g, f + 1)) s += f }
++                eski[k]?.let { s += it }
++                s.toIntArray()
++            }
++            val gq = ara.map { q(it.key / 1000.0) }
++            // Başlangıç titremesi payı: kısa aralıkta (sekizlik, onaltılık) birkaç on ms sapma eğimi aralığın dışına taşır
++            fun uygun(dq: Double, df: Int): Boolean { val e = dq * spq; val d = df / fps; return d >= yerelEgimAlt * e - YEREL_TITREME && d <= yerelEgimUst * e + YEREL_TITREME }
++            // Düğümler: L, (grup, aday)…, R. En çok kanıt toplayan, eğim kısıtına uyan zincir; grup atlanabilir (çapasız kalır).
++            // Eski çapa yerinde kalırsa [YEREL_KORU] puan alır: kısıtı sağlamak için en az sayıda eski çapa düşer, yenisi boşluğa girer.
++            class D(val g: Int, val f: Int, val q: Double, val v: Double)
++            val dug = ArrayList<D>()
++            dug += D(-1, fL, qL, 0.0)
++            for (g in ara.indices) for (f in aday[g]) dug += D(g, f, gq[g], kanit(g, f) + if (eski[ara[g].key] == f) YEREL_KORU else 0.0)
++            dug += D(ara.size, fR, qR, 0.0)
++            val en = DoubleArray(dug.size) { Double.NEGATIVE_INFINITY }; val geri = IntArray(dug.size) { -1 }
++            en[0] = 0.0
++            for (j in 1 until dug.size) for (k in 0 until j) {
++                if (en[k] == Double.NEGATIVE_INFINITY || dug[k].g >= dug[j].g || dug[j].f <= dug[k].f) continue
++                if ((dug[k].g + 1 until dug[j].g).any { zorunlu[it] }) continue
++                if (!uygun(dug[j].q - dug[k].q, dug[j].f - dug[k].f)) continue
++                val v = en[k] + dug[j].v
++                if (v > en[j]) { en[j] = v; geri[j] = k }
++            }
++            if (en.last() == Double.NEGATIVE_INFINITY) { yerelDinleyici?.invoke(ms[i - 1].label + "→" + ms[i].label, 0.0, false, "yol yok"); continue }
++            val secilen = ArrayList<D>(); var j = geri[dug.size - 1]
++            while (j > 0) { secilen += dug[j]; j = geri[j] }
++            secilen.reverse()
++            val yeni = ArrayList<Pair<Double, Double>>()
++            yeni.addAll(anchors.subList(0, li + 1))
++            val eskiCapa = anchors.subList(li + 1, ri).associateBy { (it.first * 1000).roundToLong() }
++            for (d in secilen) { val k = ara[d.g].key; yeni += if (eski[k] == d.f) eskiCapa.getValue(k) else k / 1000.0 to time(d.f) }
++            yeni.addAll(anchors.subList(ri, anchors.size))
++            val kabul = i !in sicramalar(yeni)
++            yerelDinleyici?.let { dl ->
++                // İnceleme: yerinden oynayan (30 ms) ya da düşen eski çapalar: müzik zamanı, kayma, tepe değeri
++                val oynayan = anchors.subList(li + 1, ri).filter { a -> yeni.none { abs(it.first - a.first) < 1e-6 && abs(it.second - a.second) < 0.03 } }.joinToString(" ") { a ->
++                    val ps = gruplar[(a.first * 1000).roundToLong()] ?: emptySet<Int>()
++                    val tp = ps.maxOfOrNull { act.onset[fi(a.second).coerceIn(0, act.nFrames - 1)][it] } ?: 0f
++                    val y = yeni.firstOrNull { abs(it.first - a.first) < 1e-6 }
++                    "q%.2f:%s/%.2f".format(q(a.first), if (y != null) "%+.0fms".format((y.second - a.second) * 1000) else "düştü", tp)
++                }
++                dl(ms[i - 1].label + "→" + ms[i].label, (qR - qL), kabul, oynayan)
++            }
++            if (kabul) anchors = yeni
++        }
++        return anchors
++    }
++
++    /**
++     * Çapalar: hem eser hem kayıt zamanında artan en uzun zincir (DP). Açgözlü seçimde yanlış tepeye oturmuş tek bir çapa
++     * sonraki doğru çapaları da düşürebiliyordu; zincir onu atlar, fermata gibi gerçek sıçramaları korur. Eşitlikte toplam
++     * düzeltmesi küçük olan zincir seçilir.
++     */
++    private fun enUzunZincir(cand: List<Pair<Double, Double>>): ArrayList<Pair<Double, Double>> {
++        val n = cand.size
++        val len = IntArray(n) { 1 }; val prev = IntArray(n) { -1 }; val cost = DoubleArray(n) { abs(cand[it].second - cand[it].first) }
++        for (j in 0 until n) for (i in 0 until j) {
++            if (cand[j].first > cand[i].first + 0.03 && cand[j].second > cand[i].second + 0.03) {
++                val c = cost[i] + abs(cand[j].second - cand[j].first)
++                if (len[i] + 1 > len[j] || (len[i] + 1 == len[j] && c < cost[j])) { len[j] = len[i] + 1; prev[j] = i; cost[j] = c }
++            }
++        }
++        val anchors = ArrayList<Pair<Double, Double>>()
++        var k = (0 until n).maxWithOrNull(compareBy<Int>({ len[it] }, { -cost[it] })) ?: -1
++        while (k >= 0) { anchors += cand[k]; k = prev[k] }
++        anchors.reverse()
++        return anchors
++    }
++
++    /** G7 A4: NMF başlangıcının çapaya katılması için en küçük güç ([NmfAyirma.Baslangic.guc]). */
++    @JvmStatic var nmfEsik = 0.3
++    /** Aynı anda başlayan partilerin NMF düzeltmeleri bu kadar sn içindeyse aynı kümede sayılır. */
++    private const val NMF_UZLASMA = 0.08
++
++    /**
++     * G7 A4: tutti kayıtta NMF ile ayrılmış partilerin başlangıçlarıyla ikinci inceltme ([eser]: [refineOnsets] çıktısı).
++     * Her başlangıç grubunda (aynı anda başlayan notalar) gücü [nmfEsik] ve üstündeki düzeltmeler toplanır. Birden çok parti
++     * varsa uzlaşma: düzeltmeler [NMF_UZLASMA] içinde kümelenir, güçleri toplamı en büyük kümenin ortancası çapa olur (grup
++     * düşmez; G6'da denenen "uzlaşmasız çapa yok" kuralı değil). Tek parti başlıyorsa o partinin kanıtı. Çapalar en uzun
++     * artan zincirle seçilir ve zamanlama müzik zamanında yeniden dağıtılır ([muzikalHaritala]).
++     */
++    fun nmfIncelt(eser: Score, bas: Map<String, Map<Int, NmfAyirma.Baslangic>>, esik: Double = nmfEsik): Score {
++        val gruplar = java.util.TreeMap<Long, MutableList<Triple<Double, Double, String>>>()
++        for (l in eser.lines) {
++            val m = bas[l.id] ?: continue
++            for ((i, n) in l.notes.withIndex()) {
++                val b = m[i] ?: continue
++                if (b.guc < esik) continue
++                gruplar.getOrPut((n.startSec * 1000).roundToLong()) { ArrayList() } += Triple(b.t - n.startSec, b.guc, l.id)
++            }
++        }
++        val cand = ArrayList<Pair<Double, Double>>()
++        for ((ms, cs) in gruplar) {
++            val sirali = cs.sortedBy { it.first }
++            var enKume: List<Triple<Double, Double, String>> = emptyList(); var enGuc = -1.0
++            for (a in sirali) {
++                val kume = sirali.filter { it.first >= a.first - 1e-9 && it.first <= a.first + NMF_UZLASMA }
++                val g = kume.sumOf { it.second }
++                if (g > enGuc) { enGuc = g; enKume = kume }
++            }
++            val d = enKume.map { it.first }
++            cand += ms / 1000.0 to ms / 1000.0 + d[d.size / 2]
++        }
++        val anchors = enUzunZincir(cand)
++        if (anchors.size < 2 || eser.measures.size < 2) return eser
++        return muzikalHaritala(eser, anchors)
++    }
++
+     private fun muzikalHaritala(retimed: Score, anchors: List<Pair<Double, Double>>): Score {
+         val ms = retimed.measures
+         val q0 = DoubleArray(ms.size + 1)
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/GercekPuanTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/GercekPuanTest.kt
+index 403c13c..b75327f 100644
+--- a/core/src/jvmTest/kotlin/com/notauyumu/core/GercekPuanTest.kt
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/GercekPuanTest.kt
+@@ -247,7 +247,7 @@ class GercekPuanTest {
+         if (tumBelirsizlik.size >= 5) tumBelirsizlik.average().let { o -> println("PUAN TOPLU G4 ölçer belirsizliği: std %.1f c (${tumBelirsizlik.size} birim)".format(kotlin.math.sqrt(tumBelirsizlik.sumOf { (it - o) * (it - o) } / (tumBelirsizlik.size - 1)))) }
+         println("PUAN TOPLU sınıfa göre: " + tumSiniflar.entries.joinToString { (t, a) -> "$t kırmızı ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))}), sarı/kırmızı ${a[2]}/${a[1]} (%${"%.1f".format(100.0 * a[2] / maxOf(1, a[1]))})" })
+         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
+-        File(ozel, "cikti/puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() })))
++        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() })))
+     }
+ 
+     private val bpModel by lazy {
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/GercekSesTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/GercekSesTest.kt
+index f6c151b..ddc7ea9 100644
+--- a/core/src/jvmTest/kotlin/com/notauyumu/core/GercekSesTest.kt
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/GercekSesTest.kt
+@@ -212,6 +212,7 @@ class GercekSesTest {
+             System.getenv("CAPA_CEZA")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaCeza = it }
+             System.getenv("CAPA_ORAN")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaOran = it }
+             System.getenv("CAPA_PAY")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.capaPay = it }
++            System.getenv("YEREL")?.let { com.notauyumu.core.align.ScoreAligner.yerelHizalama = it != "0" }
+         }
+ 
+         fun etkinlikler(ozel: File, kayit: File): BasicPitch.Activations {
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/HizalamaGuveniGercekTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/HizalamaGuveniGercekTest.kt
+index 766e228..be6d4a1 100644
+--- a/core/src/jvmTest/kotlin/com/notauyumu/core/HizalamaGuveniGercekTest.kt
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/HizalamaGuveniGercekTest.kt
+@@ -44,6 +44,7 @@ class HizalamaGuveniGercekTest {
+     fun esigiOlcumleSec() {
+         if (System.getenv("GERCEK_SES") != "1") return
+         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
++        GercekSesTest.ortamAyarlari()
+         val eserler = GercekSesTest().eserleriOku(ozel)
+         @Suppress("UNCHECKED_CAST")
+         val analiz = (Json.parse(File(GercekSesTest.cikti(ozel), "ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/NmfAyirmaTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/NmfAyirmaTest.kt
+new file mode 100644
+index 0000000..9f80d66
+--- /dev/null
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/NmfAyirmaTest.kt
+@@ -0,0 +1,68 @@
++package com.notauyumu.core
++
++import com.notauyumu.core.align.NmfAyirma
++import com.notauyumu.core.align.ScoreAligner
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.sin
++
++/**
++ * G7 A4: nota bilgili NMF. Sentetik: iki parti, harmonik sesler (8 harmonik, 1/h). Notadaki (hizalamadan gelen) zamanlar
++ * gerçekten 0,15–0,25 sn kaymış; her notanın başlangıcı kendi (parti, perde) bileşeninden bulunur. Aynı perdeyi iki parti
++ * farklı zamanlarda söylüyor: bileşenler notadaki zamanlarıyla ayrılır.
++ */
++class NmfAyirmaTest {
++    private val sr = 22050
++
++    private fun sentez(notalar: List<Triple<Int, Double, Double>>, sure: Double): FloatArray {
++        val x = FloatArray((sure * sr).toInt())
++        for ((midi, bas, bit) in notalar) {
++            val f0 = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
++            val a = (bas * sr).toInt(); val b = minOf(x.size, (bit * sr).toInt())
++            for (i in a until b) {
++                val t = (i - a).toDouble() / sr
++                val zarf = minOf(1.0, t / 0.01) * minOf(1.0, (b - i).toDouble() / sr / 0.02)
++                var s = 0.0
++                for (h in 1..8) s += sin(2 * PI * f0 * h * t) / h
++                x[i] += (0.1 * zarf * s).toFloat()
++            }
++        }
++        return x
++    }
++
++    private fun not(midi: Int, bas: Double, sure: Double, olcu: Int, grup: Int) = Note(midi, bas, sure, olcu, chordGroup = grup)
++
++    @Test
++    fun ayniPerdeIkiPartiAyriBulunur() {
++        // Gerçek: S: A4 0,50–1,00, E5 1,20–1,70; A: A4 1,60–2,10 (aynı perde, S'ninkinden sonra; ±0,4 sn pencereler örtüşmüyor), C#5 2,20–2,70
++        val ses = sentez(listOf(Triple(69, 0.50, 1.00), Triple(76, 1.20, 1.70), Triple(69, 1.60, 2.10), Triple(73, 2.20, 2.70)), 3.2)
++        // Notadaki zamanlar 0,2 sn geç
++        val s = VoiceLine("s", "S", "S", listOf(not(69, 0.70, 0.5, 1, 0), not(76, 1.40, 0.5, 1, 2)))
++        val a = VoiceLine("a", "A", "A", listOf(not(69, 1.80, 0.5, 1, 1), not(73, 2.40, 0.5, 1, 3)))
++        val eser = Score("t", null, listOf(s, a), listOf(Measure(1, "1", 0.0, 3.2, listOf(0.0), 4.0)), 120.0, fromRecording = true)
++        val b = NmfAyirma.baslangiclar(ses, sr, eser)
++        val beklenen = mapOf(("s" to 0) to 0.50, ("s" to 1) to 1.20, ("a" to 0) to 1.60, ("a" to 1) to 2.20)
++        for ((k, t) in beklenen) {
++            val x = b[k.first]?.get(k.second)
++            assertNotNull("$k bulunamadı", x)
++            assertEquals("$k", t, x!!.t, 0.03)
++            assertTrue("$k güç ${x.guc}", x.guc > 0.3)
++        }
++    }
++
++    @Test
++    fun nmfInceltmeNotalariBaslangiclaraOturtur() {
++        val ses = sentez(listOf(Triple(57, 0.50, 1.00), Triple(64, 0.50, 1.00), Triple(59, 1.30, 1.80), Triple(62, 1.30, 1.80),
++            Triple(57, 2.10, 2.60), Triple(64, 2.10, 2.60)), 3.2)
++        fun hat(id: String, m: List<Int>) = VoiceLine(id, id, id, listOf(not(m[0], 0.6, 0.5, 1, 0), not(m[1], 1.5, 0.5, 2, 1), not(m[2], 2.2, 0.5, 2, 2)))
++        val eser = Score("t", null, listOf(hat("b", listOf(57, 59, 57)), hat("t", listOf(64, 62, 64))),
++            listOf(Measure(1, "1", 0.0, 1.2, listOf(0.0), 2.0), Measure(2, "2", 1.2, 3.2, listOf(1.2), 2.0)), 120.0, fromRecording = true)
++        val yeni = ScoreAligner.nmfIncelt(eser, NmfAyirma.baslangiclar(ses, sr, eser))
++        val ger = listOf(0.50, 1.30, 2.10)
++        for (l in yeni.lines) for ((i, n) in l.notes.withIndex()) assertTrue("${l.id}#$i ${n.startSec}", abs(n.startSec - ger[i]) < 0.04)
++    }
++}
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/SicramaYerelGorselTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/SicramaYerelGorselTest.kt
+new file mode 100644
+index 0000000..c979a15
+--- /dev/null
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/SicramaYerelGorselTest.kt
+@@ -0,0 +1,157 @@
++package com.notauyumu.core
++
++import com.notauyumu.core.align.KayitAnalizi
++import com.notauyumu.core.align.ScoreAligner
++import com.notauyumu.core.paket.Json
++import com.notauyumu.core.paket.ScoreCodec
++import com.notauyumu.core.transcribe.BasicPitch
++import org.junit.Test
++import java.awt.Color
++import java.awt.image.BufferedImage
++import java.io.File
++import javax.imageio.ImageIO
++import kotlin.math.abs
++import kotlin.math.sqrt
++
++/**
++ * G7 A3 incelemesi (yerel; GERCEK_SES=1 ve SICRAMA_YEREL=1): hakemin "hizalama hatası" dediği her tempo sıçraması için üç
++ * panel: (1) Basic Pitch başlangıç olasılıkları (MIDI 36–84) ve uygulamanın nota başlangıçları, aday çapalar (gri), seçilen
++ * çapalar (yeşil), doğru başlangıçlar (beyaz); (2) kayıt zamanı – müzik zamanı (çeyrek) düzlemi: aday ve seçilen çapalar,
++ * doğru başlangıçlar, ölçü sınırları; (3) kroma benzerlik matrisi (nota × kayıt) üstünde genel DTW yolu (kırmızı) ve son
++ * eşleme (yeşil). Yalnız testdata-ozel/'e yazılır (git dışı). Dökümler TempoGercekTest'in TEMPO_DOKUM çıktısından.
++ */
++class SicramaYerelGorselTest {
++    @Test
++    fun ciz() {
++        if (System.getenv("GERCEK_SES") != "1" || System.getenv("SICRAMA_YEREL") != "1") return
++        val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: return
++        val cikti = GercekSesTest.cikti(ozel)
++        GercekSesTest.ortamAyarlari()
++        @Suppress("UNCHECKED_CAST")
++        val kayitlar = (Json.parse(File(cikti, "ses-analiz.json").readText()) as Map<String, Any?>)["kayitlar"] as List<Map<String, Any?>>
++        @Suppress("UNCHECKED_CAST")
++        val hakem = (Json.parse(File(ozel, "hakem/tempo-sicrama.json").readText()) as Map<String, Any?>)["kayitlar"] as Map<String, Map<String, Map<String, Any?>>>
++        val dokum = File(System.getenv("TEMPO_DOKUM") ?: File(cikti, "dokum").path)
++        val dizin = File(cikti, "a3").apply { mkdirs() }
++        val hepsi = System.getenv("SICRAMA_HEPSI") == "1"
++        for (k in kayitlar) {
++            val ad = k["kayit"] as String
++            val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/${k["eser"]}.json").readText())
++            val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
++            val es = KayitAnalizi.eslesme(score, act) ?: continue
++            var cand: List<Pair<Double, Double>> = emptyList(); var anchors: List<Pair<Double, Double>> = emptyList()
++            ScoreAligner.capaDinleyici = { c, a -> cand = c; anchors = a }
++            ScoreAligner.yerelDinleyici = { s, oran, kabul, oyn -> println("A3-YEREL $ad $s bölge=%.1f çeyrek kabul=$kabul oynayan: $oyn".format(oran)) }
++            val o = try { KayitAnalizi.analiz(score, act, es = es) } finally { ScoreAligner.capaDinleyici = null; ScoreAligner.yerelDinleyici = null } ?: continue
++            val hedef = o.sicramalar.filter { s -> hepsi || (hakem[ad]?.get("${s.olcuBas}→${s.olcuBit}")?.get("sinif") ?: "hizalama") == "hizalama" }
++            if (hedef.isEmpty()) continue
++            val acik = score.formaGoreAc(es.donusteTekrar)
++            val tr = ScoreAligner.transpose(acik, es.match.semitones)
++            val ret = ScoreAligner.retime(tr, es.match.alignment)
++            val q0 = DoubleArray(ret.measures.size + 1)
++            for (i in ret.measures.indices) q0[i + 1] = q0[i] + ret.measures[i].quarters
++            fun qOf(t: Double): Double {
++                val ms = ret.measures
++                val i = ms.indexOfLast { it.startSec <= t + 1e-9 }.coerceAtLeast(0)
++                val m = ms[i]
++                return q0[i] + (t - m.startSec) / (m.endSec - m.startSec).coerceAtLeast(1e-6) * m.quarters
++            }
++            @Suppress("UNCHECKED_CAST")
++            val dogru = File(dokum, "$ad.json").takeIf { it.exists() }?.let { (Json.parse(it.readText()) as Map<String, Any?>)["notalar"] as List<Map<String, Any?>> }
++                ?.map { Triple((it["q"] as Number).toDouble(), (it["dogru"] as Number).toDouble(), (it["midi"] as Number).toInt()) } ?: emptyList()
++            val capaPartileri = es.altKume.toSet()
++            val sc = ScoreAligner.scoreChroma(tr); val rc = ScoreAligner.recordingChroma(act)
++            val al = es.match.alignment
++            val m = o.eser.measures
++            for (s in hedef) {
++                val i = (1 until m.size).firstOrNull { m[it - 1].label == s.olcuBas && m[it].label == s.olcuBit && abs(tempo(m[it]) / tempo(m[it - 1]) - s.oran) < 0.02 } ?: continue
++                val t0 = m[maxOf(0, i - 3)].startSec - 0.3; val t1 = m[minOf(m.size - 1, i + 2)].endSec + 0.3
++                val gen = 1600; val satir = 49; val sy = 8
++                val h1 = satir * sy; val h2 = 320; val h3 = 320
++                val img = BufferedImage(gen, h1 + h2 + h3 + 60, BufferedImage.TYPE_INT_RGB)
++                val g = img.createGraphics()
++                g.color = Color.BLACK; g.fillRect(0, 0, img.width, img.height)
++                fun px(t: Double) = ((t - t0) / (t1 - t0) * gen).toInt()
++                // (1) başlangıç olasılıkları
++                for (f in 0 until act.nFrames) {
++                    val t = BasicPitch.frameToTime(f); if (t < t0 || t > t1) continue
++                    for (r in 0 until satir) {
++                        val p = 36 + r - BasicPitch.MIDI_OFFSET
++                        if (p !in 0 until BasicPitch.N_PITCH) continue
++                        val v = act.onset[f][p].coerceIn(0f, 1f); val w = (act.note[f][p].coerceIn(0f, 1f) * 90).toInt()
++                        g.color = Color((v * 255).toInt(), w, (v * 120).toInt())
++                        g.fillRect(px(t), (satir - 1 - r) * sy, 2, sy)
++                    }
++                }
++                for (l in o.eser.lines) {
++                    if (l.id !in capaPartileri) continue
++                    g.color = Color.CYAN
++                    for (nt in l.notes) {
++                        if (nt.endSec < t0 || nt.startSec > t1) continue
++                        val y = (satir - 1 - (nt.midi - 36)) * sy + sy / 2
++                        g.drawLine(px(nt.startSec), y, px(nt.endSec) - 2, y); g.drawLine(px(nt.startSec), y - 3, px(nt.startSec), y + 3)
++                    }
++                }
++                g.color = Color.WHITE
++                for ((_, t, midi) in dogru) if (t in t0..t1) { val y = (satir - 1 - (midi - 36)) * sy + sy / 2; g.fillRect(px(t) - 1, y - 5, 3, 10) }
++                g.color = Color.GRAY; for ((_, r) in cand) if (r in t0..t1) g.drawLine(px(r), h1 - 14, px(r), h1 - 8)
++                g.color = Color.GREEN; for ((_, r) in anchors) if (r in t0..t1) g.drawLine(px(r), h1 - 8, px(r), h1)
++                g.color = Color.YELLOW
++                for (q in maxOf(0, i - 3)..minOf(m.size - 1, i + 2)) {
++                    g.drawLine(px(m[q].startSec), 0, px(m[q].startSec), h1)
++                    g.drawString("${m[q].label} (${"%.0f".format(tempo(m[q]))})", px(m[q].startSec) + 3, 12)
++                }
++                // (2) kayıt zamanı – müzik zamanı
++                val qa = q0[maxOf(0, i - 3)] - 0.5
++                val qb = q0[minOf(ret.measures.size, i + 3)] + 0.5
++                fun py(q: Double) = h1 + h2 - ((q - qa) / (qb - qa) * h2).toInt()
++                g.color = Color(60, 60, 0)
++                for (q in maxOf(0, i - 3)..minOf(ret.measures.size, i + 3)) g.drawLine(0, py(q0[q]), gen, py(q0[q]))
++                g.color = Color.GRAY; for ((st, r) in cand) if (r in t0..t1) g.fillOval(px(r) - 2, py(qOf(st)) - 2, 5, 5)
++                g.color = Color.GREEN
++                var onceki: Pair<Int, Int>? = null
++                for ((st, r) in anchors) { if (r !in t0 - 3..t1 + 3) continue; val p = px(r) to py(qOf(st)); onceki?.let { g.drawLine(it.first, it.second, p.first, p.second) }; g.fillOval(p.first - 3, p.second - 3, 7, 7); onceki = p }
++                g.color = Color.WHITE; for ((q, t, _) in dogru) if (t in t0..t1) g.drawRect(px(t) - 3, py(q) - 3, 6, 6)
++                // (3) kroma benzerliği: x kayıt zamanı, y nota zamanı (genel hizalamanın bu kayıt aralığına düşen kısmı)
++                val sA = al.scoreSec.indices.filter { al.recSec[it] in t0..t1 }.minOfOrNull { al.scoreSec[it] } ?: 0.0
++                val sB = al.scoreSec.indices.filter { al.recSec[it] in t0..t1 }.maxOfOrNull { al.scoreSec[it] } ?: 1.0
++                val y3 = h1 + h2 + 10
++                fun py3(s: Double) = y3 + h3 - ((s - sA) / (sB - sA).coerceAtLeast(0.1) * h3).toInt()
++                for (x in 0 until gen step 2) {
++                    val rt = t0 + (t1 - t0) * x / gen
++                    val ri = (rt / ScoreAligner.STEP).toInt(); if (ri !in rc.indices) continue
++                    val rv = rc[ri]; val rn = sqrt(rv.sumOf { it * it })
++                    for (yy in 0 until h3 step 2) {
++                        val st = sA + (sB - sA) * (h3 - yy) / h3
++                        val si = (st / ScoreAligner.STEP).toInt(); if (si !in sc.indices) continue
++                        val d = if (rn < 1e-9) 0.0 else (0 until 12).sumOf { sc[si][it] * rv[it] } / rn
++                        val v = (d * 255).toInt().coerceIn(0, 255)
++                        g.color = Color(v, v, v); g.fillRect(x, y3 + yy, 2, 2)
++                    }
++                }
++                g.color = Color.RED
++                for (j in 1 until al.scoreSec.size) if (al.recSec[j] in t0..t1) g.drawLine(px(al.recSec[j - 1]), py3(al.scoreSec[j - 1]), px(al.recSec[j]), py3(al.scoreSec[j]))
++                // Son eşleme: tr notaları (nota zamanı) → o.eser notaları (kayıt zamanı)
++                g.color = Color.GREEN
++                for ((li, l) in tr.lines.withIndex()) {
++                    if (l.id !in capaPartileri) continue
++                    val son = o.eser.lines.getOrNull(li)?.notes ?: continue
++                    val bas = l.notes.filter { it.startSec >= (score.measures.firstOrNull()?.startSec ?: 0.0) }
++                    if (bas.size != son.size) continue
++                    for ((a, b) in bas.zip(son)) if (b.startSec in t0..t1) g.fillOval(px(b.startSec) - 2, py3(a.startSec) - 2, 5, 5)
++                }
++                g.color = Color.YELLOW
++                g.drawString("$ad ${s.olcuBas}→${s.olcuBit} ×%.2f; panel 2: kayıt–çeyrek; panel 3: kroma (kırmızı DTW, yeşil son)".format(s.oran), 5, h1 + h2 + h3 + 40)
++                g.dispose()
++                ImageIO.write(img, "png", File(dizin, "${ad.substringBeforeLast('.')}-${s.olcuBas}-${s.olcuBit}.png"))
++                // Sayısal döküm: bölgedeki aday ve seçilen çapalar (çeyrek, kayıt zamanı)
++                println("A3 $ad ${s.olcuBas}→${s.olcuBit}: adaylar " + cand.filter { it.second in t0..t1 }.joinToString(" ") { "%.2f@%.2f".format(qOf(it.first), it.second) })
++                println("A3 $ad ${s.olcuBas}→${s.olcuBit}: çapalar " + anchors.filter { it.second in t0..t1 }.joinToString(" ") { "%.2f@%.2f".format(qOf(it.first), it.second) })
++                println("A3 $ad ${s.olcuBas}→${s.olcuBit}: doğru " + dogru.filter { it.second in t0..t1 }.joinToString(" ") { "%.2f@%.2f".format(it.first, it.second) })
++                println("A3 $ad ${s.olcuBas}→${s.olcuBit}: ölçüler " + (maxOf(0, i - 3)..minOf(m.size - 1, i + 2)).joinToString(" ") { "${m[it].label}:q%.1f@%.2f".format(q0.getOrElse(it) { 0.0 }, m[it].startSec) })
++            }
++        }
++    }
++
++    private fun tempo(o: Measure) = o.quarters * 60 / (o.endSec - o.startSec)
++}
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/TempoGercekTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/TempoGercekTest.kt
+index 90fbed9..81388af 100644
+--- a/core/src/jvmTest/kotlin/com/notauyumu/core/TempoGercekTest.kt
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/TempoGercekTest.kt
+@@ -59,11 +59,23 @@ class TempoGercekTest {
+             val score = ScoreCodec.decode(File(ozel, "cikti/" + (System.getenv("SKOR_DIZIN") ?: "skor") + "/$eserAd.json").readText())
+             val act = GercekSesTest.etkinlikler(ozel, File(ozel, "ses/$ad"))
+             val es = KayitAnalizi.eslesme(score, act) ?: continue
+-            val o = KayitAnalizi.analiz(score, act, es = es) ?: continue
+-            val partiler = o.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }
++            val o0 = KayitAnalizi.analiz(score, act, es = es) ?: continue
++            val partiler = o0.partiler.toSet().ifEmpty { score.lines.map { it.id }.toSet() }
+             // Öne çıkarılmış partili çalışma kaydında bütün partiler duyulur
+-            val duyulan = if (o.tur == KayitAnalizi.Tur.TUTTI_VURGULU) score.lines.filter { (o.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet() else partiler
++            val duyulan = if (o0.tur == KayitAnalizi.Tur.TUTTI_VURGULU) score.lines.filter { (o0.uyum[it.id] ?: 0.0) >= KayitAnalizi.VAR }.map { it.id }.toSet() else partiler
+             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
++            // G7 A4 (NMF=1): tutti ve piyanolu kayıtta NMF ile ayrılmış partilerin başlangıçlarıyla ikinci inceltme; süre ölçülür
++            val tekParti0 = o0.tur == KayitAnalizi.Tur.TEK_PARTI || o0.tur == KayitAnalizi.Tur.BIRKAC_PARTI
++            val o = if (System.getenv("NMF") == "1" && !tekParti0) {
++                System.getenv("NMF_ESIK")?.toDoubleOrNull()?.let { com.notauyumu.core.align.ScoreAligner.nmfEsik = it }
++                System.getenv("NMF_TOLERANS")?.toDoubleOrNull()?.let { com.notauyumu.core.align.NmfAyirma.tolerans = it }
++                val t0 = System.nanoTime()
++                val b = com.notauyumu.core.align.NmfAyirma.baslangiclar(ses, sr, o0.eser.copy(lines = o0.eser.lines.filter { it.id in duyulan || it.accompaniment }))
++                val yeni = o0.copy(eser = com.notauyumu.core.align.ScoreAligner.nmfIncelt(o0.eser, b))
++                val sn = (System.nanoTime() - t0) / 1e9; val dk = ses.size.toDouble() / sr / 60
++                println("NMF-SURE $ad: %.1f sn, kayıt %.2f dk, 4 dk için %.1f sn (JVM)".format(sn, dk, sn / dk * 4))
++                yeni
++            } else o0
+             val (aki, akiTepe) = spektralAki(ses, 0.06)
+             val zayifTepe = spektralAki(ses, 0.015).second.toDoubleArray()
+             // B) Notaya özgü enerji yükselişi: notanın temel frekansı ve 3 harmoniğindeki enerjinin ani artışı.
+@@ -88,7 +100,8 @@ class TempoGercekTest {
+             val durum = LinkedHashMap<String, String>()
+             val notaAnahtar = HashMap<Note, String>()
+             val adayKayit = LinkedHashMap<String, Map<String, Any?>>()
+-            val etiketDosya = File(ozel, "dogru/tempo-etiket/$ad.json")
++            // G7 A5: TEMPO_ETIKET_DIZIN ile başka etiket dizini (ortak testdata-ozel/dogru/ değişmeden denemek için)
++            val etiketDosya = File(System.getenv("TEMPO_ETIKET_DIZIN")?.let(::File) ?: File(ozel, "dogru/tempo-etiket"), "$ad.json")
+             @Suppress("UNCHECKED_CAST")
+             val etiketler: Map<String, Map<String, Any?>> = if (etiketDosya.exists()) ((Json.parse(etiketDosya.readText()) as Map<String, Any?>)["notalar"] as List<Map<String, Any?>>)
+                 .associateBy { it["anahtar"] as String } else emptyMap()
+@@ -158,12 +171,14 @@ class TempoGercekTest {
+                 }
+             }
+             // G5 T9: elle (görselle) karara bağlanan notalar. Etiket: kayıttaki başlangıç (sn) ya da null (belirsiz, ölçüme girmez).
+-            val elle = HashMap<Note, Double>(); val elleBaskin = HashMap<Note, Double>(); var elleBelirsiz = 0; var elleBaskinBelirsiz = 0
++            val elle = HashMap<Note, Double>(); val elleBaskin = HashMap<Note, Double>(); var elleBelirsiz = 0; var elleBaskinBelirsiz = 0; var bagDevam = 0
+             for ((n, k) in notaAnahtar) {
+                 val e = etiketler[k] ?: continue
+                 if ((e["midi"] as? Number)?.toInt() != n.midi) continue
+                 val t = (e["t"] as? Number)?.toDouble()
+                 val bas = e["kaynak"] == "baskinlik"
++                // G7 A5: neden = "bag": notada önceki notaya bağlı (OMR bağı okumuyor), kayıtta atak yok; başlangıcı olmayan nota
++                if (t == null && e["neden"] == "bag") { bagDevam++; dogruNota.remove(n); continue }
+                 if (t == null) { if (bas) elleBaskinBelirsiz++ else elleBelirsiz++; dogruNota.remove(n); continue }
+                 (if (bas) elleBaskin else elle)[n] = t
+                 dogruNota[n] = t
+@@ -188,6 +203,14 @@ class TempoGercekTest {
+                     dk + mapOf("kaynak" to kay, "komsular" to komsular)
+                 })))
+             }
++            // G7 A5: kayıttaki bütün notalar adaylarıyla ve son doğru başlangıçla (elle etiketleme için; git dışı)
++            System.getenv("TEMPO_TUM_DIZIN")?.let { d ->
++                File(d).mkdirs()
++                val anahtarNota = notaAnahtar.entries.associate { it.value to it.key }
++                File(d, "tum-$ad.json").writeText(Json.write(mapOf("kayit" to ad, "notalar" to adayKayit.values.map { dk ->
++                    dk + mapOf("dogru" to anahtarNota[dk["anahtar"]]?.let { dogruNota[it] }, "elle" to (etiketler[dk["anahtar"]] != null))
++                })))
++            }
+             val sayim = durum.values.groupingBy { it }.eachCount()
+             println("TEMPO-DURUM $ad: $sayim; elle: uyuşmazlık ${elle.size} (+$elleBelirsiz belirsiz), baskınlık ${elleBaskin.size} (+$elleBaskinBelirsiz belirsiz)")
+             fun hataIst(m: Map<Note, Double>) = TempoOlcum.istatistik(m.map { (n, t) -> abs(n.startSec - t) * 1000 })
+@@ -222,7 +245,7 @@ class TempoGercekTest {
+             val belirsiz = 1.0 - dogruNota.size.toDouble() / maxOf(1, notaSayisi)
+             println("TEMPO $ad doğru başlangıç ${dogruNota.size}/$notaSayisi nota (belirsiz %${"%.0f".format(belirsiz * 100)})")
+             sonuc += linkedMapOf("kayit" to ad, "eser" to eserAd, "tur" to o.tur.ad, "tekParti" to tekParti,
+-                "akiTepe" to akiTepe.size, "dogru" to dogruNota.size, "nota" to notaSayisi, "belirsizOran" to belirsiz, "bolumler" to bs,
++                "akiTepe" to akiTepe.size, "dogru" to dogruNota.size, "nota" to notaSayisi, "bagDevam" to bagDevam, "belirsizOran" to belirsiz, "bolumler" to bs,
+                 "durumlar" to sayim, "baskinlikElenenOran" to (sayim["baskinlik"] ?: 0).toDouble() / maxOf(1, notaSayisi),
+                 "elle" to linkedMapOf("uyusmazlik" to elle.size, "uyusmazlikBelirsiz" to elleBelirsiz, "baskinlik" to elleBaskin.size, "baskinlikBelirsiz" to elleBaskinBelirsiz),
+                 "hataOtomatik" to hataIst(dogruNota.filterKeys { it !in elle && it !in elleBaskin }), "hataElleUyusmazlik" to hataIst(elle), "hataElleBaskinlik" to hataIst(elleBaskin))
+diff --git a/core/src/jvmTest/kotlin/com/notauyumu/core/YerelHizalamaTest.kt b/core/src/jvmTest/kotlin/com/notauyumu/core/YerelHizalamaTest.kt
+new file mode 100644
+index 0000000..6cc2eef
+--- /dev/null
++++ b/core/src/jvmTest/kotlin/com/notauyumu/core/YerelHizalamaTest.kt
+@@ -0,0 +1,83 @@
++package com.notauyumu.core
++
++import com.notauyumu.core.align.KayitAnalizi
++import com.notauyumu.core.align.ScoreAligner
++import com.notauyumu.core.transcribe.BasicPitch
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import kotlin.math.abs
++
++/**
++ * G7 A3: tempo sıçramasının olduğu ölçülerde, iki yandaki güçlü çapalar arasında kısıtlı (eğim 0,7–1,4) yerel yeniden
++ * hizalama. Sentetik: tek parti, çeyrekler (D3/D4 sırayla), notada ve kayıtta 0,5 sn/çeyrek. 4. ölçünün ilk notasında
++ * kayıttaki gerçek başlangıç zayıf (0,6), 0,4 sn önce aynı perdede güçlü sahte tepe var (0,9) ve aynı karede bir oktav pes
++ * perdede başlangıç (oktav sızıntısı): eski çapa zinciri sahte tepeye oturur, 3→4 temposu ×0,67 sıçrar.
++ */
++class YerelHizalamaTest {
++    private val fps = 1.0 / (BasicPitch.frameToTime(1) - BasicPitch.frameToTime(0))
++
++    @After fun sifirla() { ScoreAligner.yerelHizalama = true }
++
++    private fun eser(spq: (Double) -> Double): Score {
++        val olcu = 6
++        val notalar = (0 until olcu * 4).map { q -> Note(if (q % 2 == 0) 50 else 62, spq(q.toDouble()), spq(q + 1.0) - spq(q.toDouble()), q / 4 + 1, chordGroup = q) }
++        val m = (0 until olcu).map { i -> Measure(i + 1, "${i + 1}", spq(4.0 * i), spq(4.0 * i + 4), (0 until 4).map { spq(4.0 * i + it) }, 4.0) }
++        return Score("deneme", null, listOf(VoiceLine("b", "Bas", "Bas", notalar)), m, 120.0, fromRecording = true)
++    }
++
++    private fun etkinlik(tepeler: List<Triple<Double, Int, Float>>, sure: Double): BasicPitch.Activations {
++        val n = (sure * fps).toInt() + 10
++        val onset = Array(n) { FloatArray(BasicPitch.N_PITCH) }
++        val note = Array(n) { FloatArray(BasicPitch.N_PITCH) }
++        for ((t, midi, v) in tepeler) {
++            val f = (0 until n).minBy { abs(BasicPitch.frameToTime(it) - t) }
++            onset[f][midi - BasicPitch.MIDI_OFFSET] = v
++        }
++        return BasicPitch.Activations(n, note, onset)
++    }
++
++    private fun sahteTepeli(): Pair<Score, BasicPitch.Activations> {
++        val s = eser { it * 0.5 }
++        val tepeler = ArrayList<Triple<Double, Int, Float>>()
++        for (n in s.lines[0].notes) {
++            val q = (n.startSec / 0.5).toInt()
++            if (q == 12) {
++                // Gerçek başlangıç zayıf; 0,4 sn önce güçlü tepe ve aynı karede bir oktav pesteki perdede başlangıç (oktav sızıntısı)
++                tepeler += Triple(n.startSec, n.midi, 0.6f)
++                tepeler += Triple(n.startSec - 0.4, n.midi, 0.9f)
++                tepeler += Triple(n.startSec - 0.4, n.midi - 12, 0.6f)
++            } else tepeler += Triple(n.startSec, n.midi, 0.8f)
++        }
++        return s to etkinlik(tepeler, s.durationSec + 1)
++    }
++
++    @Test
++    fun sahteTepeSicramasiYereldeDuzelir() {
++        val (s, act) = sahteTepeli()
++        ScoreAligner.yerelHizalama = false
++        val eski = ScoreAligner.refineOnsets(s, act, window = 0.45)
++        assertTrue("ön koşul: eski zincir sıçrama üretir", KayitAnalizi.tempoSicramalari(eski).isNotEmpty())
++        ScoreAligner.yerelHizalama = true
++        val yeni = ScoreAligner.refineOnsets(s, act, window = 0.45)
++        assertEquals(emptyList<Any>(), KayitAnalizi.tempoSicramalari(yeni).map { "${it.olcuBas}→${it.olcuBit}" })
++        assertEquals(6.0, yeni.lines[0].notes[12].startSec, 0.03)
++        // Bölgenin dışındaki notalar değişmez
++        for (i in listOf(0, 4, 11, 13, 20, 23)) assertEquals(eski.lines[0].notes[i].startSec, yeni.lines[0].notes[i].startSec, 1e-9)
++    }
++
++    @Test
++    fun guclu_kanitli_gercek_tempo_degisimi_korunur() {
++        // 4. ölçüden sonra gerçekten yavaşlıyor (0,5 → 0,8 sn/çeyrek), bütün başlangıçlar güçlü: sıçrama kalmalı
++        val notaZ = eser { it * 0.5 }
++        fun kayitZ(q: Double) = if (q <= 12) q * 0.5 else 6.0 + (q - 12) * 0.8
++        val kayit = eser(::kayitZ)
++        val act = etkinlik(kayit.lines[0].notes.map { Triple(it.startSec, it.midi, 0.8f) }, kayit.durationSec + 1)
++        // Hizalamanın kaba sonucu kayda yakın (ölçü sınırları kayıttan), ince ayar çapaları gerçek başlangıçlara oturur
++        val yeni = ScoreAligner.refineOnsets(kayit, act)
++        assertTrue(KayitAnalizi.tempoSicramalari(yeni).any { it.olcuBas == "3" && it.olcuBit == "4" })
++        for ((a, b) in yeni.lines[0].notes.zip(kayit.lines[0].notes)) assertEquals(b.startSec, a.startSec, 0.03)
++        assertEquals(notaZ.lines[0].notes.size, yeni.lines[0].notes.size)
++    }
++}
+diff --git a/scripts/tempo_karsilastir.py b/scripts/tempo_karsilastir.py
+new file mode 100644
+index 0000000..c8c2662
+--- /dev/null
++++ b/scripts/tempo_karsilastir.py
+@@ -0,0 +1,32 @@
++#!/usr/bin/env python3
++"""G7 A3/A4: iki TempoGercekTest çıktısını (tempo-gercek.json) kayıt kayıt karşılaştırır: doğru başlangıç sayısı,
++ortanca, %95, kaçırma (> 300 ms) ve > 150 ms hata sayısı ("tum" bölümü). Yalnız sayılar yazar.
++Kullanım: tempo_karsilastir.py <önce/tempo-gercek.json> <sonra/tempo-gercek.json>"""
++import json
++import sys
++
++
++def ozet(p):
++    d = json.load(open(p, encoding="utf-8"))
++    out = {}
++    for k in d["kayitlar"]:
++        tum = next((b for b in k["bolumler"] if b["tur"] == "tum"), None)
++        h = sorted(tum["hatalar"]) if tum else []
++        n = len(h)
++        out[k["kayit"]] = (k["dogru"], k["nota"], h[n // 2] if n else 0, h[min(n - 1, int(n * 0.95))] if n else 0,
++                           sum(1 for x in h if x > 300), sum(1 for x in h if x > 150))
++    return out, d["gruplar"]
++
++
++a, ga = ozet(sys.argv[1])
++b, gb = ozet(sys.argv[2])
++print(f"{'kayıt':40s} {'doğru':>9s} {'ortanca':>13s} {'%95':>15s} {'>300':>9s} {'>150':>9s}")
++for k in a:
++    x, y = a[k], b.get(k)
++    if not y:
++        continue
++    print(f"{k[:40]:40s} {x[0]:4d}→{y[0]:<4d} {x[2]:5.0f}→{y[2]:<6.0f} {x[3]:6.0f}→{y[3]:<7.0f} {x[4]:3d}→{y[4]:<4d} {x[5]:3d}→{y[5]:<4d}")
++for g in ("tek parti", "tutti/piyanolu"):
++    x, y = ga[g], gb[g]
++    print(f"{g}: n {x['n']}→{y['n']}, ortanca {x['medyan']:.1f}→{y['medyan']:.1f}, %95 {x['p95']:.1f}→{y['p95']:.1f}, "
++          f"kaçırma %{100 * x['kacirma']:.2f}→%{100 * y['kacirma']:.2f}")
+-- 
+2.43.0
+

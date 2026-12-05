@@ -1,8 +1,30 @@
 [
- {"gorev": "Koro v1 (PR #4, #5; v2.2.38)", "ozet": "Koro Paketi, Eser Hazırla, düzeltme ekranı, KMP çekirdek, web oynatıcı."},
- {"gorev": "Görev 2 + Ek görev 1–2 (PR #6; v2.3.100)", "ozet": "piyanolu partisyonlar (koro doğruluğu ≥ %97,7, piyano karışması 0), tempo haritası, perde bozulmadan yavaşlatma, tasarım, `.notauyumu` uzantısı, hoparlörle puanlama (K-017)."},
- {"gorev": "Ek görev 3 (PR #7; v2.3.124)", "ozet": "kayıt tanıma ve özeti, ayrı parti kayıtları, gerçek kayıtla ölçümler (`docs/GERCEK-TEST-SONUCLARI.md`)."},
- {"gorev": "Görev 3 + EK (PR #8; v2.4.211)", "ozet": "12 DoD maddesinden 4'ü ✓ (form işaretleri, ölçü yolu, sınır gösterimi, hizalama güveni); kalanlar Görev 4–5'e devredildi. Son tablo: `git show 54cde5d:PROGRESS.md` (Görev 3 ölçüm tablosu)."},
- {"gorev": "Görev 4 (PR #9; v2.5.222)", "ozet": "±25 cent, birim düzeyinde merkez perde, Eşliksiz söyle (K-024), kayıttaki tempo %100, web KVKK onayı. Bisiklet haksız ceza %0; Kızılcıklar ENGEL (arka plan). Son tablo: `git show 54cde5d:PROGRESS.md`."},
- {"gorev": "Görev 5 (PR #10; v2.6.246)", "ozet": "16 maddeden 11'i ✓ (T3–T6, T8, T10, T12–T16), 5 ENGEL: T1 (haksız ceza Soprano %27,6 → %7,5, Bas %23,4 → %9,4), T2 (%98,8), T7 (93 → 20 sıçrama), T9 (kısmen), T11 (%88,1). Geçmiş temizlendi (T16). Son tablo: `git show 54cde5d:PROGRESS.md`."}
+ {
+  "gorev": "Koro v1 (PR #4, #5; v2.2.38)",
+  "ozet": "Koro Paketi, Eser Hazırla, düzeltme ekranı, KMP çekirdek, web oynatıcı."
+ },
+ {
+  "gorev": "Görev 2 + Ek görev 1–2 (PR #6; v2.3.100)",
+  "ozet": "piyanolu partisyonlar (koro doğruluğu ≥ %97,7, piyano karışması 0), tempo haritası, perde bozulmadan yavaşlatma, tasarım, `.notauyumu` uzantısı, hoparlörle puanlama (K-017)."
+ },
+ {
+  "gorev": "Ek görev 3 (PR #7; v2.3.124)",
+  "ozet": "kayıt tanıma ve özeti, ayrı parti kayıtları, gerçek kayıtla ölçümler (`docs/GERCEK-TEST-SONUCLARI.md`)."
+ },
+ {
+  "gorev": "Görev 3 + EK (PR #8; v2.4.211)",
+  "ozet": "12 DoD maddesinden 4'ü ✓ (form işaretleri, ölçü yolu, sınır gösterimi, hizalama güveni); kalanlar Görev 4–5'e devredildi. Son tablo: `git show 54cde5d:PROGRESS.md` (Görev 3 ölçüm tablosu)."
+ },
+ {
+  "gorev": "Görev 4 (PR #9; v2.5.222)",
+  "ozet": "±25 cent, birim düzeyinde merkez perde, Eşliksiz söyle (K-024), kayıttaki tempo %100, web KVKK onayı. Bisiklet haksız ceza %0; Kızılcıklar ENGEL (arka plan). Son tablo: `git show 54cde5d:PROGRESS.md`."
+ },
+ {
+  "gorev": "Görev 5 (PR #10; v2.6.246)",
+  "ozet": "16 maddeden 11'i ✓ (T3–T6, T8, T10, T12–T16), 5 ENGEL: T1 (haksız ceza Soprano %27,6 → %7,5, Bas %23,4 → %9,4), T2 (%98,8), T7 (93 → 20 sıçrama), T9 (kısmen), T11 (%88,1). Geçmiş temizlendi (T16). Son tablo: `git show 54cde5d:PROGRESS.md`."
+ },
+ {
+  "gorev": "Görev 6 (PR #11; v3.0.259)",
+  "ozet": "D1–D6 ✓ (korist modu, parti hatırlama, 2 dokunuşta ilk ses, güncelleme, dayanıklılık, performans); 4 ENGEL: T1 (Bas %7,8), T2 (%98,8), T7 (5 hizalama sıçraması), T9 (tutti %95 226,9 ms). Son tablo: `git show 67d861e:PROGRESS.md`."
+ }
 ]
