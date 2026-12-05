@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 16:35._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 18:39._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 1, çalışan 1.
 
 - #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81) (test_kumesi, ekleyen nota-uyumu): bitti, 25.2 dk; bütçe 90.0 dk
 - #67 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı): genelleme raporunun dev sütunu aynı koddan (diger, ekleyen nota-uyumu): başarısız; bütçe 60.0 dk; çalıştırıcı durdu (pid 3199), iş yarım kaldı; yeniden eklenmeli
@@ -630,6 +630,8 @@ Bekleyen 0, çalışan 0.
 - #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30) (tam_olcum, ekleyen nota-uyumu): başarısız, 57.4 dk; bütçe 45.0 dk, aşıldı; çıkış 1
 - #74 v5 referans-üstü teşhis: Kontrol dev 151 aşama dökümü (ae11511, eski motor) (diger, ekleyen nota-uyumu): bitti, 7.2 dk; bütçe 40.0 dk
 - #75 K-075a giris dev (r2 150 + kg 150; v5-ritim-iki) (tam_olcum, ekleyen agent-ae3471396c2b4c422): bitti, 15.7 dk; bütçe 60.0 dk
+- #76 K-076 referans üstü külliyat üretimi (dev 200, test 120; a9ca819) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
+- #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bekliyor; bütçe 90.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
