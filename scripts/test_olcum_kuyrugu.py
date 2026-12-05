@@ -2,6 +2,8 @@
 """GOREV-7 EK1 §5: ölçüm kuyruğunun birim testleri. Yalnız küçük sahte işler (echo, sleep) çalıştırır.
 uyum_kontrol.py (surec) bu testi çalıştırır."""
 import importlib.util, json, os, subprocess, sys, tempfile, threading, time, unittest
+# K-077: testler gerçek ağır iş kilidini (/tmp/agir-is) beklemesin: iç içe çağrı gibi davranılır (slot almaz).
+os.environ["AGIR_IS_SLOT"] = "test"
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BETIK = os.path.join(KOK, "scripts", "olcum_kuyrugu.py")
