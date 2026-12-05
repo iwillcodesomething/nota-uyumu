@@ -23,7 +23,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | X5 | Hızlı nota geçişleri (K-050; GOREV-v5-KONTROL §A) | < 150 ms notada haksız ceza ≤ %5; hızlı notada hata yakalama ≥ %95; değerlendirilemeyen ≤ %10; komşu 3 notada haksız ceza genelden ≤ 1 puan fazla; A1, A2, X2–X4 gerilemez | — | ENGEL (K-068): beş aile tutmadı (Y-38 r, Y-39 p, Y-41 q, Y-42 s, Y-48 t); en iyisi q hızlı yakalama %79,9 (değ. yok %12,1; hedef %95); t oktavı çözdü ama oktav içi perde SwiftF0'dan kötü (doğru hızlı notada > 100 c %6,0 → %16,1); ürün bayrakları kapalı | ENGEL |
 | E4 | Arka planda çalışma (M-E4, R-4) | Çalma ve kayıt uygulama arka plandayken sürer; kendiliğinden mikrofon yok | — | kısmen: Dinle, Söyle, OMR, parti kaydı ekleme, Söyle sonrası puan ve kayıttan alt parti ağır işleri arka planda (AgirIsler, K-044); Robolectric AgirIslerTest CI'da yeşil; S25+ adımları CIHAZ-KONTROL E1–E18 Ekrem'de bekliyor | açık |
 | A1 | Arka planlı kayıt (T1) | Haksız ceza ≤ %5; değerlendirilemeyen ≤ %10; Bisiklet gerilemez | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | Haksız ceza ±25, arka planlı kayıtta en kötü: 7,8 %; Değerlendirilemeyen nota, en kötü: 10,5 %; Haksız ceza ±25, Bisiklet: 0 % | ✗ açık (K-065: bas aralığı perde güveni işi; ENGEL kabul edilmez): Kızılcık Bas haksız %7,3 (hedef ≤ %5), değ. yok en kötü %1,23 |
-| A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ açık (ölçüt örneklem içinde tuttu, dışarıda doğrulama bekliyor): A2_KOR_OKTAV=1 (#65, ca8fba6) hata yakalama %98,72 → %99,1 ✓, oktav %96,85 → %100 ✓ (127/127), değ. yok %0,1; A1 haksız %7,3 değişmedi; parametreler gerçek kayıt teşhisinden kuruldu (örneklem içi); ürün yoluna alındı (K-069, ürün = #65 bit bit, A2UrunDenklikTest) → K2 test kümesinde bir kez doğrulama kuyrukta bekliyor |
+| A2 | Hata yakalama (T2) | ≥ %99; oktav ≥ %98 | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | Yakalanan hata: 98,8 %; Oktav hatası yakalama: 98,3 % | ✗ ✓ (K-069; ürün varsayılanı 68a3f81): gerçek #65 hata yakalama %99,1, oktav %100 (değ. yok %0,1; örneklem içi); K2 külliyat aynı kodla dev/test (#68/#66): hata yakalama %100/%100, oktav %99,1/%98,6 (önceki dev %94,5), değ. yok %3,8/%5,8 (dev'de değişmedi → iyileşme değ. yok artışından değil), haksız %0,6/%0,8; Bas değ. yok dev %5,1 → %6,8; açık kalan: arka plan oktav test %93,8 (dev %97,1, hedef %98) A2 ölçütü dışında, ayrı satır |
 | A3 | Tempo (yerel hizalama) | Tek parti ve tutti: %95 ≤ 150 ms, kaçırma ≤ %2 | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | Tek parti, %95 hata: 150,3 ms [güven aralığı 125–172] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tek parti, kaçırma: 1,27 % (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, %95 hata: 226,9 ms [güven aralığı 196–259] (belirsiz: doğru veri yöntemi henüz güvenilir değil); Tutti, kaçırma: 3,48 % (belirsiz: doğru veri yöntemi henüz güvenilir değil) | ✗ ENGEL (gerekçeli, yalnız tutti, K-067: X4 B ayırma sonrası hizalama turu #62 tutmadı): tek parti %95 149,5 ms ✓, kaçırma %1,81 ✓; tutti %95 255,8 → 255,2 ms ✗ (≤ 150), kaçırma %4,09 → %3,75 ✗ (≤ 2), ortanca 20,5 → 14,5 ms |
 | A4 | Tempo sıçraması | Hizalama hatası sınıfında 0 | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | Tempo sıçraması (hakeme göre hizalama hatası): 5 sıçrama | ✗ ENGEL (gerekçeli, K-067): #62 ayırma turunda hizalama sıçraması 7 → 4 (toplam 22 → 19; 12 müzikal, 3 notada yok ayrı); hedef 0 tutmadı |
 | A5 | Tempo doğru verisi | ≥ 150 başlangıç/kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | 150'den az doğru başlangıcı olan kayıt: 2 kayıt | ✗ ENGEL (gerekçeli, K-055) yalnız Bisiklet Bas 76/150; Kızılcık Alto 154 ✓, Kızılcık Bas 155 ✓, Soprano 229 ✓ (#56) |
@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 08:48._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 09:02._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #58 X5.2 dev ÇİFT yarı taraması: taban, a–h tek tek, birikimli birleşimler h dahil, kontur eşiği 3 (a410020; seçim yarısı) (diger, ekleyen nota-uyumu): bitti, 8.9 dk; bütçe 120.0 dk
 - #59 X5.2 gerçek kayıt denetimi: X5_YONTEM=a,b,c,d,f,g,h (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 89.3 dk; bütçe 120.0 dk
 - #60 X5.2 gerçek kayıt denetimi: X5_YONTEM=b (ürün zinciri; a410020; seçim değil, sentetik-gerçek çelişki denetimi) (diger, ekleyen nota-uyumu): bitti, 61.9 dk; bütçe 120.0 dk
 - #61 tam ölçüm (tam_olcum, ekleyen g7-olcum5): başarısız, 16.5 dk; bütçe 30 dk; çıkış 1
@@ -630,11 +629,11 @@ Bekleyen 0, çalışan 1.
 - #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi) (diger, ekleyen nota-uyumu): bitti, 46.3 dk; bütçe 150.0 dk
 - #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81) (test_kumesi, ekleyen nota-uyumu): bitti, 25.2 dk; bütçe 90.0 dk
 - #67 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı): genelleme raporunun dev sütunu aynı koddan (diger, ekleyen nota-uyumu): başarısız; bütçe 60.0 dk; çalıştırıcı durdu (pid 3199), iş yarım kaldı; yeniden eklenmeli
-- #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi) (diger, ekleyen nota-uyumu): çalışıyor, 0.3 sn; bütçe 60.0 dk
+- #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi) (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #65 A1+A2 gerçek: A2_KOR_OKTAV=1 KARE=0 (ca8fba6; önce #46 cikti-v41; parametreler gerçek kayıt teşhisinden — örneklem içi), 46.3 dk (bütçe 150.0 dk)
+- diger: #68 Külliyat dev (68a3f81, A2 kör oktav ürün varsayılanı; #67 konteyner yeniden başlayınca kesildi), 14.8 dk (bütçe 60.0 dk)
 - faktoriyel: #48 X4 (B) tur 4 dev TEK yarı (46 parça): baskın yolda kayıt + ayrılmış karışım α=0,6, eşik 1,5 dB (9c0a7ec; çift yarıda seçildi), 9.7 dk (bütçe 120.0 dk)
 - tam_olcum: #63 tam ölçüm (yeniden; #61 homr modeli eksikti), 38.2 dk (bütçe 45.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)

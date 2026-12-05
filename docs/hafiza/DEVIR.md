@@ -1,8 +1,8 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 01:30 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 12:20 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 01:30)
+## EKREM İÇİN ÖZET (05.12 12:20)
 
 - Son önizlemeler: **v5.0.0-deneme.362** (Kontrol, gerçek motor, v5-kontrol d2ca522) ve v4.1.0-deneme.361 (iş dalı).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
@@ -16,7 +16,10 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   %1,28 tek kayıt kd-0089'un artık değerlendirilmesinden, değ. yok %11,5 → %3,4). Eşik payı dar (0,077/0,102), test F6'da.
   Gerçek motor Android/web'e bağlandı (3b2da30); tur 4: tekrarlı bölümün kısa kaydında "bulamadım" + ilerleme/iptal
   (77087b8; dev satırları değişmedi).
-- Sürüyor: A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
+- **A2 kapandı ✓ (K-069):** kör oktav ürün varsayılanı (68a3f81); K2 test kümesi (bir kez, #66) hata yakalama %100,
+  oktav %98,6, haksız %0,8, değ. yok %5,8; aynı kodla dev (#68) oktav %94,5 → %99,1, değ. yok %3,8 değişmedi. Arka plan
+  oktav testte %93,8 (hedef %98) açık satır. Süre riski: kör adım Basic Pitch'i her notada çağırıyor; S25+'ta ölçülmeli.
+- Sürüyor (eski satır): A2 kör oktav kararı gerçek kayıtta (#65; örneklem içi); Kontrol gerçek motoru (F2); Kontrol Android (F3, F5)
   ve web (F4) sahte motorla hazır, v5-kontrol dalında.
 - Bekleyen kararlarınız (2):
   1. **FormDuzeltmeTest** (tam ölçüm bunun yüzünden kırmızı): `dogru/form/` bu kapta yok. Ya testin "denetlenen eser
