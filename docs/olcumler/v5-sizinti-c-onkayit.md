@@ -5,26 +5,29 @@ gevşetilmez; seçim yalnız `dev` yarısında, `test` kilometre taşında bir k
 
 ## 1. Yöntem (`KalintiTemizleyici`, commonMain, saf Kotlin, ağ yok)
 
+**Revizyon 1 (05.12.2026, HİÇBİR külliyat ölçümünden önce; birim test sonucu):** ilk commit'teki KL-NMF modeli (referans
+spektrogramı × durağan aktarım G + serbest korist harmonik tarakları + gürültü, Wiener maskesi, maskeli oran) sentetik birim
+testte tutmadı (susan koristte yazılı perdede oran en büyük +5,5 dB, 16 notadan 3'ü eşik üstü; SDR +2,6 dB): serbest taraklar
+büyüklük modelinin hatasını emiyor. YASAKLI Y-62. Yerine aşağıdaki yöntem; ızgara (§2) buna göre. Duman ve dev ölçümü bu
+revizyondan sonra.
+
 Girdi: kayıt — ham kayıt YA DA (a) uyarlamalı süzgeç/Wiener ya da (b) hazır AEC çıktısı (aynı arayüz, `FloatArray`); çalınan
 referans dosyası; referans ↔ kayıt hizası (parçalı: kayıt başı/sonu, referans başı, hız; üründe `ReferansHizalama`, ölçümde
 §3); referansın notadaki yeri (eser saniyesi = referans saniyesi − baş boşluğu); eser ve koristin partisi.
 
-Model (doğrusal STFT büyüklüğü, ~90 ms Hann, %75 örtüşme, 5 kHz'e kadar; KL ıraksaması, çarpımsal güncelleme):
-`V ≈ L + K + N`.
-- `L(k,t) = Σ_τ G(k,τ)·P(k,t−τ)`: P referansın kayıt zamanına hizalanmış spektrogramı; G frekansa ve kısa gecikmeye (−2…+12
-  kare, ≈ −0,1…+0,7 sn) bağlı aktarım işlevi (hoparlör + oda + mikrofon + kalan hizalama hatası). Bu "referans spektrogramı
-  aktarım işleviyle ölçeklenmiş" bileşendir: referanstaki bütün partiler + piyano (koristin kendi partisi dahil) şablonu
-  bilinen tek bileşende; G zamanla değişmez (yalnız kutu × gecikme parametre), bu yüzden korist enerjisini zamanla izleyemez.
-- `K = W·H`: koristin yazılı perde aralığı ± 13 yarım ses (oktav ve perde hatası dahil) için harmonik tarak şablonları; W ilk
-  10 yinelemede sabit, sonra uyarlanır. Nota bilgisi: perde kümesi koristin partisinden; nota başına oran penceresi
-  hiza + yazılı notadan / motorun ölçtüğü perdeden.
-- `N`: düz gürültü/ünsüz bileşeni (korist tarafında kalır, orana girmez).
-- Temizlenmiş kayıt: Wiener maskesi `M = (K+N)^p / ((K+N)^p + (β·L)^p)`, ISTFT. 5 kHz üstüne karenin üst bant maskesi.
-- **Nota başına kalıntı oranı (K-076 §4):** temizlenmiş sesteki korist kestirimi / kalan sızıntı, `Σ(M·K)² / Σ(M·L)²`, notanın
-  kayıt penceresinde, motorun temizlenmiş sesten ÖLÇTÜĞÜ perdenin ilk 6 harmoniğinde (yarım ses kutuları). Referansta koristin
-  kendi partisi varken: korist susuyorsa ölçülen perde hocanın kalıntısıdır, o kutularda K ≈ 0 → oran düşük → nota gri; korist
-  yanlış söylüyorsa ölçülen perde hocanınkinden farklı kutularda → oran yüksek → değerlendirilir. Oran < eşik: nota
-  `DEGERLENDIRILEMEDI` (`GriNeden.ESLIK`), asla yeşil.
+1. Doğrusal kalan: STFT (~90 ms Hann, %75 örtüşme, 8 kHz'e kadar) her kutuda çok gecikmeli (−2…+12 kare) karmaşık aktarım
+   işlevi, kaydın TAMAMI üzerinden toplu en küçük kareler (çevrimdışı; K-076 nedensel olmayan yöntemlere izin verir):
+   `Ŷ = Σ_τ A(k,τ)·P(k,t−τ)`, `E = X − Ŷ`. Korist referansla ilintisiz (ayrı perde izi, faz), aynı partiyi söylese de
+   kestirim sapmaz. Girdi (a)/(b) çıktısıysa bu adım yalnız kalan doğrusal payı alır.
+2. Doğrusal olmayan kalıntı (doyma, kodek, uzun yankı): kalıntı gücü `ρ(k)·|Ŷ|²`; ρ, ±2 yarım ses bantta "güçlü sızıntı"
+   hücrelerinde (|Ŷ|² > 30 × kutunun gürültü tabanı) `|E|²/|Ŷ|²` oranının q niceliği (korist hücrelerin yalnız bir kısmında:
+   öbür partiler, piyano, vibrato farkı; düşük nicelik koristi dışarıda bırakır).
+3. Çıkış: `E · sqrt(max(0,1; 1 − β·ρ|Ŷ|²/|E|²))`, ISTFT.
+4. **Nota başına kalıntı oranı (K-076 §4):** notanın kayıt penceresinde, motorun temizlenmiş sesten ÖLÇTÜĞÜ perdenin ilk 6
+   harmoniğinin yarım ses kutularında korist = max(Σ|E|² − Σβρ|Ŷ|² − Σ gürültü tabanı, 0), kalıntı = Σβρ|Ŷ|²; oran (dB) <
+   eşik → nota `DEGERLENDIRILEMEDI` (`GriNeden.ESLIK`), asla yeşil. Nota bilgisi: pencere hiza + yazılı nota / motorun
+   eşlemesinden, perde ölçülen perde (referansta koristin kendi partisi varken susan koristin ölçülen perdesi hocanınkidir:
+   orada kalıntı büyük, korist ≈ 0; yanlış söyleyen koristin perdesi başka kutularda: oran yüksek).
 
 Motor entegrasyonu (`SembolikKontrolMotoru.Ayar.kalinti`, varsayılan **null = KAPALI**; bayraksız davranış bit bit aynı):
 çalınan referans ve hiza varsa kayıt temizlenir → çıkarım temizlenmiş sesten → ölçülen her nota (ve FAZLA_NOTA adayı bölüt)
@@ -37,11 +40,10 @@ kapısı (eşlik puanı ≥ 0,08) yerine K-076 kuralı: kalıntı nedeniyle gri 
 | Parametre | Değerler |
 |---|---|
 | Girdi | ham kayıt; (a) çıktısı; (b) çıktısı (hazır oldukça; yoksa yalnız ham) |
-| Oran eşiği `oranEsikDb` | −3, 0, **3**, 6 dB (tek koşuda hepsi; temizleme ortak) |
-| Maske üssü `p` | 1, **2** |
-| Sızıntı çarpanı `β` | **1**, 2 |
-| Aktarım gecikmesi `gecikmeSonra` | 8, **12**, 16 kare |
-| Yineleme | 30 (sabit) |
+| Oran eşiği `oranEsikDb` | 3, **5**, 7, 9 dB (tek koşuda hepsi; temizleme ortak) |
+| ρ niceliği `quantil` | **0,25**, 0,4 |
+| Kalıntı çarpanı `β` | **1**, 2 |
+| Aktarım gecikmesi `gecikmeSonra` | **12**, 20 kare |
 
 Kalın: başlangıç (birim testlerde kullanılan) değerleri; seçim değildir.
 
@@ -64,10 +66,12 @@ Hizalama ayrı ajanda (`ReferansHizalama`). Bu ekin ölçümünde hiza `dogruluk
 
 Birim testler (sentetik, telifsiz; `KalintiTemizleyiciTest`): korist susarken (referansta kendi partisi var/yok) eşik üstü
 nota 0; aynı parti referanstayken doğru + yanlış söyleyen koristin notaları ile susan koristin kalıntısı arasında AUC ≥ 0,98 ve
-yanlış söylenen notaların hepsi eşik üstü; temizleme korist SDR'sini ≥ 3 dB artırır; ön temizlenmiş girdi aynı arayüzden.
+yanlış söylenen notaların hepsi eşik üstü, 0 dB düzeyde doğru notaların ≥ %75'i eşik üstü; temizleme korist SDR'sini
+≥ 5 dB artırır; ön temizlenmiş girdi aynı arayüzden. Bayrak kapalıyken motor sonucu bit bit aynı; açıkken susan koriste
+puanlanan 0, yanlış notalar yakalanır (`KalintiMotorTest`).
 
 ## 5. Koşu
 
 Duman (yalnız yol doğrulaması, seçim değil): `KONTROL_REFUSTU=1 KONTROL_REFUSTU_KUME=duman KONTROL_REFUSTU_KALINTI=1`.
-Dev (kuyruktan; ızgaranın her (p, β, gecikme) noktası bir iş, eşikler aynı işte):
+Dev (kuyruktan; ızgaranın her (q, β, gecikme) noktası bir iş, eşikler aynı işte):
 `python3 scripts/olcum_kuyrugu.py ekle ...` (komut DEVIR/rapor'da).
