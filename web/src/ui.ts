@@ -13,7 +13,7 @@ import { kesintiIzle } from './kesinti'
 import { iosNotuGosterilsinMi, medyaOturumuKur } from './medya-oturumu'
 import { lisanslarGoster } from './lisanslar'
 import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
-import { kontrolRozetleri, sekmeler, sekmeleriBagla } from './kontrol'
+import { kontrolHedefle, kontrolRozetleri, sekmeler, sekmeleriBagla } from './kontrol'
 import { soyleSonrasiGerekir, soyleSonrasiOlc, sonYol, x2KayitGerekir, type X2Girdi } from './x2'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
@@ -597,6 +597,12 @@ export async function eserAc(id: string) {
   else if (yeni && acilacak.otomatik) altPartiYonlendir(secim!)
 }
 
+/**
+ * v5 F5: Kontrol sonucundan "Bu bölümü çalış" ile çalışılan bölüm (Android KontrolDurumu.calisilan). Eser sayfasında
+ * başlık ve "Bu bölümü yeniden kontrol et" gösterilir; kapatılana ya da yeniden kontrole geçilene kadar kalır.
+ */
+let calisilan: { eserId: string; parti: string; partiAdi: string; ilk: number; son: number } | null = null
+
 /** v5 F4: Kontrol sonucundan "Bu bölümü çalış": eser sayfası parti ve ölçü aralığıyla açılır. */
 export async function eserBolumuAc(id: string, parti: string, ilk: number, son: number) {
   await eserAc(id)
@@ -605,6 +611,8 @@ export async function eserBolumuAc(id: string, parti: string, ilk: number, son: 
   if (secim.ozet.partiler.some((p) => p.id === parti && !p.eslik)) secim.parti = parti
   secim.ilk = Math.min(Math.max(1, ilk), n)
   secim.son = Math.min(Math.max(secim.ilk, son), n)
+  const p = secim.ozet.partiler.find((x) => x.id === secim!.parti)
+  calisilan = { eserId: id, parti: secim.parti, partiAdi: p?.ad ?? secim.parti, ilk: secim.ilk, son: secim.son }
   await eserEkrani()
 }
 
@@ -629,10 +637,16 @@ async function eserEkrani() {
   const F = M.form
   const form = JSON.parse(formOzeti(s.eser.nota, JSON.stringify(F.sablon))) as FormOzeti
   const seciliParti = s.parti
+  const calisilanBu = calisilan?.eserId === s.eser.id ? calisilan : null
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
     <p class="alt">${esc([o.besteci, E.olcuSayisi(o.olcuSayisi ?? o.olculer.length), o.tempo > 0 && !o.kayittan ? E.vurusDk(Math.round(o.tempo)) : null, sureMetni(o.sure)].filter(Boolean).join(', '))}</p>
+    ${calisilanBu ? `<section class="kontrol-kart" id="eser-bolum" aria-label="${esc(M.kontrol.bolumYeniden)}">
+      <p class="alt" id="eser-bolum-metni">${esc(M.kontrol.bolumBanner(calisilanBu.partiAdi, M.kontrol.calisAralik(calisilanBu.ilk, calisilanBu.son)))}</p>
+      <p class="kontrol-alt-dugmeler"><button type="button" class="dugme ikincil" id="eser-bolum-yeniden">${M.kontrol.bolumYeniden}</button>
+        <button type="button" class="dugme yalin" id="eser-bolum-kapat">${M.kontrol.bolumKapat}</button></p>
+    </section>` : ''}
     ${form.var ? `<section class="form" aria-labelledby="form-baslik">
       <h2 class="ara" id="form-baslik">${F.baslik}</h2>
       <div class="bolum">
@@ -653,6 +667,7 @@ async function eserEkrani() {
       const r = rekor[s.eser.id + '|' + s.parti]
       return p ? `<p class="alt" id="pbilgi">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}${r !== undefined ? `, ${E.enIyi} <span style="color:${renk(r)}">%${Math.round(r * 100)}</span>` : ''}</p>` : ''
     })()}
+    <p><button type="button" class="dugme ikincil" id="eser-kontrol">${M.kontrol.eserKontrol}</button></p>
     <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
       <label class="alan" for="tempo">${E.tempo} <span class="deger">${tempoYazisi(s)}</span></label>
@@ -699,6 +714,18 @@ async function eserEkrani() {
     </div></div>
   `)
   on('#geri', 'click', () => { secim = null; void kitaplik() })
+  // v5 F5: eser sayfasından Kontrol (eser ve parti seçili gelir, sorulmaz; kayıt seçimi ve kayıt kullanıcının elinde, R-4)
+  const partiAdi = (id: string) => o.partiler.find((x) => x.id === id)?.ad ?? id
+  on('#eser-kontrol', 'click', () => {
+    const b = calisilanBu && calisilanBu.parti === s.parti ? [calisilanBu.ilk, calisilanBu.son] as [number, number] : null
+    void kontrolHedefle({ eserId: s.eser.id, parti: s.parti, partiAdi: partiAdi(s.parti), bolum: b })
+  })
+  on('#eser-bolum-yeniden', 'click', () => {
+    const c = calisilanBu!
+    calisilan = null
+    void kontrolHedefle({ eserId: c.eserId, parti: c.parti, partiAdi: c.partiAdi, bolum: [c.ilk, c.son] })
+  })
+  on('#eser-bolum-kapat', 'click', () => { calisilan = null; void eserEkrani() })
   on('#sil', 'click', async () => {
     if (!confirm(E.silOnay(o.baslik))) return
     await eserSilGeriAlinir(s.eser)

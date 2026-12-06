@@ -4,8 +4,9 @@ import { KONTROL_BAS, kontrolPaketi, soylenmisKayit } from './yardimci'
 
 // v5 K10: GOREV-v5-KONTROL §B kullanıcı hikâyelerinin web kabul testleri (tarayıcıda, ÜRÜN motoru: gerçek çekirdek,
 // Web Worker). Kayıtlar sentetiktir (soylenmisKayit; gerçek kayıt yok). Web'de olmayan yetenekler (PDF'ten nota okuma ve
-// referans sesten nota çıkarma: K-048, yalnız Android; hataya dokununca A/B dinleme) burada sınanmaz; liste
-// docs/olcumler/v5-dod-envanter.md'de. Hikâye 1'in web karşılığı: eser telefonda (PDF'ten) hazırlanıp paketle gelir.
+// referans sesten nota çıkarma: K-048, yalnız Android) burada sınanmaz; liste docs/olcumler/v5-dod-envanter.md'de.
+// Hikâye 1'in web karşılığı: eser telefonda (PDF'ten) hazırlanıp paketle gelir. Hikâye 6 (A/B dinleme) ve analiz
+// sırasında "sekme açık kalmalı" iletisi tests/kontrol-ab.spec.ts'te.
 
 async function kontrolAc(page: Page) {
   await page.goto('./')
@@ -90,6 +91,43 @@ test.describe('Kontrol kullanıcı hikâyeleri (web)', () => {
     await expect(page.locator('#kontrol-once-sonra')).toContainText('Önceki kontrole göre')
     expect(await dogruYuzde(page)).toBeGreaterThan(once)
     await expect(page.locator('#kontrol-zaman .kontrol-zaman-satir')).toHaveCount(2)
+  })
+
+  // 7 (web, eser sayfası): "Bu bölümü çalış" ile gelinen eser sayfasında "Bu bölümü yeniden kontrol et": Kontrol eser ve
+  // parti sorulmadan açılır, yalnız o bölümün kaydı kontrol edilir, önce/sonra görünür (Android ESER_BOLUM_YENIDEN ile aynı).
+  test('hikâye 7: eser sayfasından "Bu bölümü yeniden kontrol et"; eser ve parti sorulmaz, önce/sonra görünür', async ({ page }) => {
+    await kontrolAc(page)
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(3, 6, 0, (k, m) => (k === 5 || k === 6 ? m - 2 : m)))
+    await sonucBekle(page)
+    const once = await dogruYuzde(page)
+    await page.locator('#kontrol-calis').click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+    await expect(page.locator('#eser-bolum-metni')).toHaveText('Kontrol sonucundan çalışıyorsun: Bas partisi, Ölçü 4')
+    await page.locator('#eser-bolum-yeniden').click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol')
+    await expect(page.locator('#kontrol-hedef')).toContainText('Hazır: Test Korali, Bas partisi')
+    await expect(page.locator('#kontrol-hedef')).toContainText('Ölçü 4 için bir kayıt seç ya da şimdi kaydet. Eser ve parti sorulmaz.')
+    await expect(page.locator('#kontrol-eser')).toBeHidden()
+    await expect(page.locator('#kontrol-parti')).toBeHidden()
+    // yalnız bölümden itibaren yeniden kaydedilir (ölçü 4–6), bu kez doğru
+    await page.locator('#kontrol-dosya').setInputFiles(basKaydi(4, 6))
+    await sonucBekle(page)
+    await expect(page.locator('#kontrol-ozet')).toContainText('Bas partisi, ölçü 4–6')
+    await expect(page.locator('#kontrol-once-sonra')).toContainText('Önceki kontrole göre')
+    expect(await dogruYuzde(page)).toBeGreaterThan(once)
+    // bölüm başlığı yeniden kontrolden sonra kalkar; "Kaydımı kontrol et" eser ve partiyi seçili açar, Vazgeç seçicileri geri getirir
+    await page.locator('#geri').click()
+    await page.locator('#sekme-calis').click()
+    await page.locator('.satir-btn.eser').filter({ hasText: 'Test Korali' }).first().click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+    await expect(page.locator('#eser-bolum')).toHaveCount(0)
+    await page.getByRole('radio', { name: /Bas/ }).click()
+    await page.locator('#eser-kontrol').click()
+    await expect(page.locator('#kontrol-hedef')).toContainText('Hazır: Test Korali, Bas partisi')
+    await expect(page.locator('#kontrol-hedef')).toContainText('Bir kayıt seç ya da şimdi kaydet. Eser ve parti sorulmaz.')
+    await page.locator('#kontrol-hedef-vazgec').click()
+    await expect(page.locator('#kontrol-hedef')).toHaveCount(0)
+    await expect(page.locator('#kontrol-parti')).toBeVisible()
   })
 
   // 8. "Uzun kaydın analizi ekran kapalıyken bitsin, bildirim gelsin." Web karşılığı: analiz Web Worker'da koşar, arayüz

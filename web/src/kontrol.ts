@@ -1,4 +1,5 @@
-// v5 F4: Kontrol sekmesi (kaydı esere göre denetleme). Ses cihazdan çıkmaz ve diske yazılmaz (yalnız sonuç saklanır, R-1);
+// v5 F4: Kontrol sekmesi (kaydı esere göre denetleme). Ses cihazdan çıkmaz (R-1): sonuç ve kontrol edilen ses dosyası yalnız
+// bu cihazın deposunda (kontrol-depo; A/B dinleme ve "Bu sonuç yanlış" için, kayıtla birlikte silinir);
 // mikrofon yalnız kullanıcı "Şimdi kaydet"e basınca açılır (R-4). Analiz bir Web Worker'da (kontrol-isci.ts) koşar; worker
 // kurulamazsa aynı işlev ana iş parçacığında koşar. Motor, çekirdeğin `kontrolEt` kapısıdır: ürün motoru (gerçek analiz,
 // `UrunKontrol`; Android ile aynı Kotlin kodu, perde izi çekirdeğin SwiftF0'ı). R-3: gri = değerlendirilemedi, asla kırmızı değil.
@@ -9,11 +10,13 @@ import { M } from './metinler'
 import { sesHazirla } from './ses'
 import { onayVar } from './onay'
 import { bildir, ekran, eserBolumuAc, esc, geriAlinabilirBildir, kitaplik, onayli } from './ui'
-import { kontrolGeriYukle, kontrolKaydet, kontrolSil, kontrolleriOku, ozetler, type KontrolKaydi } from './kontrol-depo'
+import { kontrolGeriYukle, kontrolKaydet, kontrolSesiOku, kontrolSil, kontrolleriOku, ozetler, type KontrolKaydi, type SilinenKontrol } from './kontrol-depo'
 import {
-  dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hucre, noktalar, oncekiyleKarsilastir, ozet, rozet, satirlar, secimAraligi, sonucOku,
+  dogruOrani, dogruNotalar, enHataliAralik, gecmisOzeti, griOrani, hucre, kayitAraligi, noktalar, oncekiyleKarsilastir, ozet, rozet, satirlar, secimAraligi, sonucOku,
   tarih, zamanSatiri, type GecmisNoktasi, type KSonuc, type Onceki, type Satir,
 } from './kontrol-tur'
+import { abCal, abDurdur, dilimle, dogruSentez, kayitCoz, parcaKur, type AbFaz } from './kontrol-ab'
+import { kontrolHataPenceresi } from './hata-paketi'
 
 const K = M.kontrol
 
@@ -135,6 +138,23 @@ export async function kontrolRozetleri(): Promise<Record<string, string>> {
 interface SecimDurumu { eserId: string; parti: string }
 let sonSecim: SecimDurumu | null = null
 
+/**
+ * v5 F5 (web): eser sayfasındaki "Kaydımı kontrol et" ve "Bu bölümü yeniden kontrol et" (Android KontrolDurumu.Hedef):
+ * Kontrol sekmesi eser ve parti seçili açılır, sorulmaz; kullanıcı dosya seçer ya da kaydeder (mikrofon kendiliğinden
+ * açılmaz, R-4). [bolum] varsa analiz o bölümün ilk ölçüsünden başlar (Android ile aynı).
+ */
+export interface KontrolHedefi { eserId: string; parti: string; partiAdi: string; bolum: [number, number] | null }
+let hedef: KontrolHedefi | null = null
+
+export async function kontrolHedefle(h: KontrolHedefi) {
+  hedef = h
+  sonSecim = { eserId: h.eserId, parti: h.parti }
+  await kontrolEkrani()
+}
+
+/** Gelen ses: baytlar ve özgün tür/ad (geçmişte saklanır; A/B ve hata dosyası için). */
+interface GelenSes { veri: ArrayBuffer; tur: string; ad: string }
+
 function eserParti(e: EserKaydi): Array<{ id: string; ad: string }> {
   try {
     const o = JSON.parse(notaOzeti(e.nota)) as { partiler: Array<{ id: string; ad: string; eslik?: boolean }> }
@@ -143,7 +163,7 @@ function eserParti(e: EserKaydi): Array<{ id: string; ad: string }> {
 }
 
 const alan = () => !!document.getElementById('kontrol-surukle')
-let surukleHedefi: (() => { eser: EserKaydi; parti: string } | null) | null = null
+let surukleHedefi: (() => { eser: EserKaydi; parti: string; baslangic: number } | null) | null = null
 let surukleKuruldu = false
 function surukleKur() {
   if (surukleKuruldu) return
@@ -154,14 +174,17 @@ function surukleKur() {
     e.preventDefault()
     const f = e.dataTransfer?.files?.[0]
     const h = surukleHedefi?.()
-    if (f && h) void dosyadanBaslat(f, h.eser, h.parti)
+    if (f && h) void dosyadanBaslat(f, h.eser, h.parti, h.baslangic)
   })
 }
 
 export async function kontrolEkrani() {
+  abDurdur()
   let eserler: EserKaydi[] = [], gecmis: KontrolKaydi[] = []
   try { eserler = await db.eserler() } catch { /* depo kapalı */ }
   try { gecmis = await kontrolleriOku() } catch { /* depo kapalı */ }
+  if (hedef && !eserler.some((e) => e.id === hedef!.eserId)) hedef = null // eser silinmiş
+  const h0 = hedef
   const secili = eserler.find((e) => e.id === sonSecim?.eserId) ?? eserler[0]
   const partiler = secili ? eserParti(secili) : []
   const sonParti = secili ? await db.oku<string | null>('son-parti|' + secili.id, null) : null
@@ -171,8 +194,14 @@ export async function kontrolEkrani() {
     ${sekmeler('kontrol')}
     <h2 class="ara" id="kontrol-baslik">${K.baslik}</h2>
     <p class="alt">${K.aciklama}</p>
+    ${secili && h0 ? `
+    <section class="kontrol-kart" id="kontrol-hedef" aria-labelledby="kontrol-hedef-baslik">
+      <h3 class="mini-baslik" id="kontrol-hedef-baslik">${esc(K.hedefBaslik(secili.baslik, h0.partiAdi))}</h3>
+      <p class="alt">${esc(h0.bolum ? K.hedefBolum(K.calisAralik(h0.bolum[0], h0.bolum[1])) : K.hedefGenel)}</p>
+      <button type="button" class="dugme yalin" id="kontrol-hedef-vazgec">${K.vazgec}</button>
+    </section>` : ''}
     ${secili ? `
-    <div class="kontrol-alanlar">
+    <div class="kontrol-alanlar"${h0 ? ' hidden' : ''}>
       <label class="alan" for="kontrol-eser">${K.eserEtiketi}</label>
       <select id="kontrol-eser" class="secici">${eserler.map((e) => `<option value="${esc(e.id)}"${e.id === secili.id ? ' selected' : ''}>${esc(e.baslik)}</option>`).join('')}</select>
       <label class="alan" for="kontrol-parti">${K.partiEtiketi}</label>
@@ -203,10 +232,15 @@ export async function kontrolEkrani() {
   const eserSelect = sel<HTMLSelectElement>('#kontrol-eser'), partiSelect = sel<HTMLSelectElement>('#kontrol-parti')
   eserSelect?.addEventListener('change', () => { sonSecim = { eserId: eserSelect.value, parti: '' }; void kontrolEkrani() })
   partiSelect?.addEventListener('change', () => { if (eserSelect) sonSecim = { eserId: eserSelect.value, parti: partiSelect.value } })
-  const hedef = (): { eser: EserKaydi; parti: string } | null => {
+  sel('#kontrol-hedef-vazgec')?.addEventListener('click', () => { hedef = null; void kontrolEkrani() })
+  const secim = (): { eser: EserKaydi; parti: string; baslangic: number } | null => {
+    if (h0) {
+      const e = eserler.find((x) => x.id === h0.eserId)
+      return e ? { eser: e, parti: h0.parti, baslangic: h0.bolum?.[0] ?? 0 } : null
+    }
     const e = eserler.find((x) => x.id === eserSelect?.value)
     const p = partiSelect?.value
-    return e && p ? { eser: e, parti: p } : null
+    return e && p ? { eser: e, parti: p, baslangic: 0 } : null
   }
   // dosya seç (KVKK onayı önce)
   sel('#kontrol-dosyadan')?.addEventListener('click', (e) => {
@@ -218,13 +252,13 @@ export async function kontrolEkrani() {
     const girdi = ev.target as HTMLInputElement
     const f = girdi.files?.[0]
     girdi.value = ''
-    const h = hedef()
-    if (f && h) await dosyadanBaslat(f, h.eser, h.parti)
+    const h = secim()
+    if (f && h) await dosyadanBaslat(f, h.eser, h.parti, h.baslangic)
   })
   // sürükle bırak (dinleyiciler bir kez kurulur; hedef her çizimde güncellenir)
-  surukleHedefi = alan() ? hedef : null
+  surukleHedefi = alan() ? secim : null
   surukleKur()
-  sel('#kontrol-kaydet')?.addEventListener('click', () => { const h = hedef(); if (h) void kayitAkisi(h.eser, h.parti) })
+  sel('#kontrol-kaydet')?.addEventListener('click', () => { const h = secim(); if (h) void kayitAkisi(h.eser, h.parti, h.baslangic) })
   document.querySelectorAll<HTMLButtonElement>('.kontrol-ac').forEach((b) => b.addEventListener('click', () => {
     const k = gecmis.find((x) => x.id === b.dataset.id)
     if (k) void sonucEkrani(k)
@@ -237,11 +271,12 @@ export async function kontrolEkrani() {
 
 async function silGeriAlinir(k: KontrolKaydi) {
   if (!confirm(K.silBaslik + '\n' + K.silMetni)) return
-  const kayit = await kontrolSil(k.id)
+  abDurdur()
+  const silinen: SilinenKontrol | null = await kontrolSil(k.id)
   await kontrolEkrani()
-  if (!kayit) return
+  if (!silinen) return
   geriAlinabilirBildir(K.silindi, async () => {
-    await kontrolGeriYukle(kayit)
+    await kontrolGeriYukle(silinen)
     if (document.body.dataset.ekran === 'kontrol') await kontrolEkrani()
     bildir(K.geriAlindi)
   })
@@ -249,7 +284,7 @@ async function silGeriAlinir(k: KontrolKaydi) {
 
 // ------------------------------------------------------------------ kayıt akışı (yalnız kullanıcı düğmesiyle)
 
-async function kayitAkisi(eser: EserKaydi, parti: string) {
+async function kayitAkisi(eser: EserKaydi, parti: string, baslangic: number) {
   if (!(await onayli())) return
   const kayitci = await kayitBaslat()
   if (!kayitci) { bildir(typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined' ? K.kayitAcilamadi : K.kayitYok); return }
@@ -265,15 +300,15 @@ async function kayitAkisi(eser: EserKaydi, parti: string) {
     clearInterval(sayac)
     const blob = await kayitci.bitir()
     if (!blob || Date.now() - t0 < 2000) { bildir(K.kayitKisa); await kontrolEkrani(); return }
-    await analizBaslat(await blob.arrayBuffer(), eser, parti)
+    await analizBaslat({ veri: await blob.arrayBuffer(), tur: blob.type, ad: '' }, eser, parti, baslangic)
   })
 }
 
 // ------------------------------------------------------------------ analiz
 
-async function dosyadanBaslat(f: File, eser: EserKaydi, parti: string) {
+async function dosyadanBaslat(f: File, eser: EserKaydi, parti: string, baslangic: number) {
   if (!(await onayli())) return
-  await analizBaslat(await f.arrayBuffer(), eser, parti)
+  await analizBaslat({ veri: await f.arrayBuffer(), tur: f.type, ad: f.name }, eser, parti, baslangic)
 }
 
 function ilerlemeEkrani() {
@@ -281,7 +316,7 @@ function ilerlemeEkrani() {
     <div class="ust kitaplik-ust"><h1 class="kucuk">${K.analiz}</h1></div>
     <div class="ilerleme" role="progressbar" aria-label="${K.analiz}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="kontrol-cubuk" style="height:100%;width:0;background:var(--vurgu)"></div></div>
     <p id="kontrol-adim" role="status" aria-live="polite" class="alt"></p>
-    <p class="alt">${K.sekmeKapatma}</p>
+    <p class="alt" id="kontrol-sekme-notu">${K.sekmeKapatma}</p>
   `)
 }
 const ilerle: Ilerleme = (adim, oran) => {
@@ -290,24 +325,25 @@ const ilerle: Ilerleme = (adim, oran) => {
   if (a) a.textContent = adim
 }
 
-async function analizBaslat(veri: ArrayBuffer, eser: EserKaydi, parti: string, baslangic = 0, cozulmus?: { ses: Float32Array; ornekleme: number }) {
+async function analizBaslat(gelen: GelenSes, eser: EserKaydi, parti: string, baslangic = 0, cozulmus?: { ses: Float32Array; ornekleme: number }) {
   ilerlemeEkrani()
-  const ses = cozulmus ?? await sesCozTek(veri)
+  const ses = cozulmus ?? await sesCozTek(gelen.veri)
   if (!ses) { bildir(K.sesAcilamadi); await kontrolEkrani(); return }
   let json: string
   try {
     json = await analizEt({ id: ++sonId, notaJson: eser.nota, eserId: eser.id, parti, kaynak: 'NOTA', ses: ses.ses, ornekleme: ses.ornekleme, baslangicOlcusu: baslangic }, ilerle)
   } catch { bildir(K.analizHata); await kontrolEkrani(); return }
   const sonuc = sonucOku(json)
-  if (sonuc.yer.tur === 'bulunamadi') { yerSorusu(veri, eser, parti, ses); return }
+  if (sonuc.yer.tur === 'bulunamadi') { yerSorusu(gelen, eser, parti, ses); return }
   const partiAdi = eserParti(eser).find((p) => p.id === parti)?.ad ?? parti
-  const kayit = await kontrolKaydet({ eserId: eser.id, baslik: eser.baslik, partiAdi, tarih: Date.now(), sonuc: json })
+  const kayit = await kontrolKaydet({ eserId: eser.id, baslik: eser.baslik, partiAdi, tarih: Date.now(), sonuc: json }, Date.now(), gelen)
   sonSecim = { eserId: eser.id, parti }
+  hedef = null
   await sonucEkrani(kayit)
 }
 
 /** YerSonucu.Bulunamadi: "Başlangıç ölçüsünü seç"; aynı ses bu ölçüden başlayarak yeniden çözümlenir. */
-function yerSorusu(veri: ArrayBuffer, eser: EserKaydi, parti: string, ses: { ses: Float32Array; ornekleme: number }) {
+function yerSorusu(gelen: GelenSes, eser: EserKaydi, parti: string, ses: { ses: Float32Array; ornekleme: number }) {
   const en = Math.max(1, (JSON.parse(notaOzeti(eser.nota)) as { olculer: string[] }).olculer.length)
   ekran('kontrol-soru', `
     <div class="ust kitaplik-ust"><h1 class="kucuk">${K.soruBaslik}</h1></div>
@@ -321,7 +357,7 @@ function yerSorusu(veri: ArrayBuffer, eser: EserKaydi, parti: string, ses: { ses
   document.getElementById('kontrol-soru-tamam')?.addEventListener('click', () => {
     const v = Number((document.getElementById('kontrol-olcu') as HTMLInputElement).value)
     if (!Number.isInteger(v) || v < 1 || v > en) { document.getElementById('kontrol-olcu-hata')!.textContent = K.soruGecersiz(en); return }
-    void analizBaslat(veri, eser, parti, v, ses)
+    void analizBaslat(gelen, eser, parti, v, ses)
   })
 }
 
@@ -433,17 +469,32 @@ export async function sonucEkrani(k: KontrolKaydi) {
       ${zaman.map((n) => `<p class="alt kontrol-zaman-satir">${esc(zamanSatiri(n))}</p>`).join('')}</section>` : ''}
     ${o.eslik ? `<p class="alt" id="kontrol-eslik-aciklama">${K.eslikAciklama}</p>` : `
     <h2 class="ara">${K.hatalarBaslik}</h2>
-    ${rows.length === 0 ? `<p class="alt" id="kontrol-hata-yok">${K.hataYok}</p>` : `<ul class="kontrol-liste" id="kontrol-liste">
+    ${rows.length === 0 ? `<p class="alt" id="kontrol-hata-yok">${K.hataYok}</p>` : `<p class="alt" id="kontrol-ab-ipucu">${K.abIpucu}</p><ul class="kontrol-liste" id="kontrol-liste">
       ${rows.map((r) => satirHtml(r)).join('')}</ul>`}`}
-    <p><button type="button" class="dugme yalin" id="kontrol-sil">${K.kaydiSil}</button></p>
-    <div class="alt-cubuk" id="kontrol-calis-cubuk"><div class="ic"></div></div>
+    <p class="kontrol-alt-dugmeler"><button type="button" class="dugme ikincil" id="kontrol-yanlis">${M.hata.dugme}</button>
+      <button type="button" class="dugme yalin" id="kontrol-sil">${K.kaydiSil}</button></p>
+    <div class="alt-cubuk" id="kontrol-calis-cubuk"><div class="ic">
+      <section id="kontrol-ab" class="kontrol-ab" aria-labelledby="kontrol-ab-durum" hidden>
+        <p class="alt" id="kontrol-ab-satir"></p>
+        <p class="kontrol-ab-durum" id="kontrol-ab-durum" role="status" aria-live="polite"></p>
+        <p class="alt" id="kontrol-ab-ileti" hidden></p>
+        <div class="iki"><button type="button" class="dugme ikincil" id="kontrol-ab-tekrar">${K.abTekrar}</button><button type="button" class="dugme yalin" id="kontrol-ab-durdur">${K.abDurdur}</button></div>
+      </section>
+      <div id="kontrol-calis-yer"></div>
+    </div></div>
+    <div id="kontrol-alt-bosluk" aria-hidden="true"></div>
   `)
+  // sabit alt çubuk (A/B paneli açılınca uzar) sayfanın sonunu örtmesin: sonda çubuk kadar boşluk
+  const altCubuk = document.getElementById('kontrol-calis-cubuk')!, bosluk = document.getElementById('kontrol-alt-bosluk')!
+  const boslukAyarla = () => { bosluk.style.height = `${altCubuk.offsetHeight}px` }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(boslukAyarla).observe(altCubuk)
   const cubuk = () => {
     const a = calisAraligi()
-    const ic = document.querySelector('#kontrol-calis-cubuk .ic')!
+    const ic = document.getElementById('kontrol-calis-yer')!
     if (!a || o.eslik) { ic.innerHTML = ''; return }
     ic.innerHTML = `<button type="button" class="dugme birincil tam" id="kontrol-calis">${K.calisBolum}: ${esc(K.calisAralik(a[0], a[1]))}</button><p class="alt">${K.calisIpucu}</p>`
-    document.getElementById('kontrol-calis')?.addEventListener('click', () => void eserBolumuAc(s.eserId, s.parti, a[0], a[1]))
+    document.getElementById('kontrol-calis')?.addEventListener('click', () => { abDurdur(); void eserBolumuAc(s.eserId, s.parti, a[0], a[1]) })
+    boslukAyarla()
   }
   cubuk()
   document.querySelectorAll<HTMLInputElement>('.kontrol-sec').forEach((c) => c.addEventListener('change', () => {
@@ -453,12 +504,73 @@ export async function sonucEkrani(k: KontrolKaydi) {
   }))
   document.getElementById('geri')?.addEventListener('click', () => void kontrolEkrani())
   document.getElementById('kontrol-sil')?.addEventListener('click', () => void silGeriAlinir(k))
+  document.getElementById('kontrol-yanlis')?.addEventListener('click', () => kontrolHataPenceresi(k, () => kontrolSesiOku(k.id), bildir))
+  // hikâye 6: satıra dokun → önce doğrusu, sonra kaydın (A/B); satır kimlikle seçilir (K-079)
+  let abSatir: Satir | null = null
+  let abNesil = 0
+  const panel = document.getElementById('kontrol-ab')!
+  const durumMetni: Record<AbFaz, string> = { hazirlaniyor: K.abHazirlaniyor, dogrusu: K.abDogrusu, senin: K.abSenin, bitti: K.abBaslik, olmadi: K.abOlmadi }
+  const fazYaz = (f: AbFaz) => {
+    panel.dataset.faz = f
+    document.getElementById('kontrol-ab-durum')!.textContent = durumMetni[f]
+  }
+  const abKapat = () => {
+    abNesil++
+    abDurdur()
+    abSatir = null
+    panel.hidden = true
+    delete document.body.dataset.ab
+    document.querySelectorAll('.kontrol-hata[data-secili]').forEach((e) => e.removeAttribute('data-secili'))
+  }
+  const abBaslat = async (r: Satir) => {
+    const benim = ++abNesil
+    abDurdur()
+    abSatir = r
+    document.querySelectorAll<HTMLElement>('.kontrol-hata').forEach((e) => { if (e.dataset.kimlik === r.kimlik) e.dataset.secili = '1'; else e.removeAttribute('data-secili') })
+    panel.hidden = false
+    document.body.dataset.ab = '1'
+    document.getElementById('kontrol-ab-satir')!.textContent = r.metin
+    const ileti = document.getElementById('kontrol-ab-ileti')!
+    ileti.hidden = true
+    fazYaz('hazirlaniyor')
+    let parca: ReturnType<typeof parcaKur>
+    let not: string | null = null
+    try {
+      const eser = await db.eser(s.eserId).catch(() => undefined)
+      const notalar = dogruNotalar(eser?.nota ?? null, s, r)
+      if (!notalar.length) throw new Error('nota')
+      const hiz = (await sesHazirla()).sampleRate
+      const dogru = dogruSentez(notalar, hiz)
+      const aralik = kayitAraligi(s, r)
+      let dilim: Float32Array | null = null
+      if (aralik) {
+        const kayitSes = await kontrolSesiOku(k.id)
+        const cozuk = kayitSes ? await kayitCoz(k.id, kayitSes.veri) : null
+        if (!cozuk) not = K.abSesYok
+        else if (!(dilim = dilimle(cozuk.ses, cozuk.hiz, aralik, hiz))) not = K.abKayitYok
+      } else not = K.abKayitYok
+      parca = parcaKur(dogru, dilim, hiz)
+    } catch {
+      if (benim === abNesil) { fazYaz('olmadi'); bildir(K.abOlmadi) }
+      return
+    }
+    if (benim !== abNesil) return
+    panel.dataset.kayit = parca.kayitBasi >= 0 ? 'var' : 'yok'
+    if (not) { ileti.textContent = not; ileti.hidden = false }
+    try { await abCal(parca, (f) => { if (benim === abNesil) fazYaz(f) }) } catch { if (benim === abNesil) { fazYaz('olmadi'); bildir(K.abOlmadi) } }
+  }
+  document.querySelectorAll<HTMLButtonElement>('.kontrol-dinle').forEach((b) => b.addEventListener('click', () => {
+    const r = rows.find((x) => x.kimlik === b.dataset.kimlik)
+    if (r) void abBaslat(r)
+  }))
+  document.getElementById('kontrol-ab-tekrar')?.addEventListener('click', () => { if (abSatir) void abBaslat(abSatir) })
+  document.getElementById('kontrol-ab-durdur')?.addEventListener('click', abKapat)
 }
 
 function satirHtml(r: Satir): string {
   const renk = r.gri ? 'var(--hedef)' : r.uyari ? 'var(--yakin)' : 'var(--uzak)'
   return `<li class="kontrol-hata" data-kimlik="${esc(r.kimlik)}" data-turler="${r.turler.join(' ')}" data-durum="${r.gri ? 'gri' : r.uyari ? 'uyari' : 'hata'}"><span class="kontrol-nokta" aria-hidden="true" style="background:${renk}"></span>
-    <span class="kontrol-metin"${r.gri ? ' style="color:var(--soluk)"' : ''}>${esc(r.metin)}</span>
+    <button type="button" class="kontrol-dinle" data-kimlik="${esc(r.kimlik)}" aria-label="${esc(K.abDinle(r.metin))}"><span class="kontrol-metin"${r.gri ? ' style="color:var(--soluk)"' : ''}>${esc(r.metin)}</span></button>
     ${r.gri ? '' : `<input type="checkbox" class="kontrol-sec" data-kimlik="${esc(r.kimlik)}" aria-label="${esc(r.metin + '. ' + K.sec)}">`}</li>`
 }
 

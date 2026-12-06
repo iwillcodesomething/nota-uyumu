@@ -1,8 +1,10 @@
 // EK3 X0: "Bu sonuç yanlış" hata dosyası. Paket çekirdekte kurulur (Calisma.hataPaketi; Android ile aynı şema,
 // docs/HATA-PAKETI.md). Ağ çağrısı yok (R-1): dosya paylaşım sayfasıyla ya da indirme olarak kullanıcıya verilir.
+import { zipSync, strToU8 } from 'fflate'
 import { hataDosyaAdi, type Calisma } from './core'
 import { M } from './metinler'
 import type { Oturum } from './ses'
+import type { KontrolKaydi, KontrolSesi } from './kontrol-depo'
 
 const ANAHTAR = 'nu-gelistirici'
 
@@ -50,6 +52,56 @@ export function hataPaketiKur(e: EserBilgisi, not: string, onay: boolean, simdi 
 
 /** "Bu sonuç yanlış" penceresi: not, "Ham kaydı ekle" (varsayılan kapalı), açıklama, Dosyayı hazırla. */
 export function hataPenceresi(e: EserBilgisi, bildir: (m: string) => void) {
+  hataPenceresiAc(e.eserBaslik, async (not, onay) => hataPaketiKur(e, not, onay), bildir)
+}
+
+/**
+ * v5 (web): Kontrol sonucunun hata dosyası; Android KontrolDurumu.hataPaketiKur ile aynı içerik: hata.json (aynı şema,
+ * ayarlar.ekran = "kontrol"), kontrol-sonuc.json (çekirdek KontrolSonucu JSON'u, olduğu gibi) ve yalnız kullanıcı "Ham
+ * kaydı ekle"yi işaretlediyse kontrol edilen ses dosyası (kayit.<uzantı>, özgün baytlar). Ağ yok (R-1).
+ */
+export function kontrolHataPaketiKur(k: KontrolKaydi, ses: KontrolSesi | null, not: string, onay: boolean, simdi = new Date()): File {
+  const tarih = yerelTarih(simdi)
+  const s = JSON.parse(k.sonuc) as { eserId: string; parti: string; kaynak: string; surum: number; yer: { tur: string; olcuBas?: number; olcuSon?: number } }
+  const bulundu = s.yer?.tur === 'bulundu'
+  const ham = onay && ses ? ses : null
+  const bilgi = {
+    bicim: 'nota-uyumu-hata', surum: 1,
+    uygulama: { surum: __SURUM__, kod: null }, platform: 'web', cihaz: navigator.userAgent, tarih,
+    eser: { baslik: k.baslik, id: s.eserId }, parti: { lineId: s.parti, ad: k.partiAdi },
+    olcuAraligi: { ilk: bulundu ? s.yer.olcuBas ?? 0 : 0, son: bulundu ? s.yer.olcuSon ?? 0 : 0, ilkEtiket: null, sonEtiket: null },
+    ayarlar: { ekran: 'kontrol', kaynak: s.kaynak, sonucSurumu: s.surum },
+    not: not.trim() ? not.trim() : null, hamKayitVar: ham !== null, onay: { hamKayit: onay }, kayit: null,
+  }
+  const dosyalar: Record<string, Uint8Array> = {
+    'hata.json': strToU8(JSON.stringify(bilgi)),
+    'kontrol-sonuc.json': strToU8(k.sonuc),
+  }
+  if (ham) dosyalar['kayit.' + sesUzantisi(ham)] = new Uint8Array(ham.veri)
+  const zip = zipSync(dosyalar, { level: 0 })
+  return new File([zip as Uint8Array<ArrayBuffer>], hataDosyaAdi(tarih), { type: 'application/zip' })
+}
+
+/** Ses dosyasının uzantısı: adından (güvenliyse), yoksa türünden; bilinmiyorsa "ses" (Android ile aynı). */
+export function sesUzantisi(s: { ad: string; tur: string }): string {
+  const ad = /\.([a-z0-9]{1,5})$/i.exec(s.ad)?.[1]?.toLowerCase()
+  if (ad) return ad
+  const t = s.tur.toLowerCase()
+  if (t.includes('ogg') || t.includes('opus')) return 'ogg'
+  if (t.includes('webm')) return 'webm'
+  if (t.includes('mp4') || t.includes('m4a') || t.includes('aac')) return 'm4a'
+  if (t.includes('mpeg') || t.includes('mp3')) return 'mp3'
+  if (t.includes('wav')) return 'wav'
+  if (t.includes('flac')) return 'flac'
+  return 'ses'
+}
+
+/** Kontrol sonucu için "Bu sonuç yanlış" penceresi. */
+export function kontrolHataPenceresi(k: KontrolKaydi, sesOku: () => Promise<KontrolSesi | null>, bildir: (m: string) => void) {
+  hataPenceresiAc(k.baslik || k.partiAdi, async (not, onay) => kontrolHataPaketiKur(k, onay ? await sesOku() : null, not, onay), bildir)
+}
+
+function hataPenceresiAc(baslik: string, kur: (not: string, onay: boolean) => Promise<File>, bildir: (m: string) => void) {
   const H = M.hata
   const d = document.createElement('dialog')
   d.setAttribute('aria-labelledby', 'hata-baslik')
@@ -67,8 +119,8 @@ export function hataPenceresi(e: EserBilgisi, bildir: (m: string) => void) {
     const onay = d.querySelector<HTMLInputElement>('#hata-kayit')!.checked
     d.close()
     let dosya: File
-    try { dosya = hataPaketiKur(e, not, onay) } catch { bildir(H.hazirlanamadi); return }
-    if (await paylas(dosya, H.paylasimMetni(e.eserBaslik)) === 'indirildi') bildir(H.indirildi)
+    try { dosya = await kur(not, onay) } catch { bildir(H.hazirlanamadi); return }
+    if (await paylas(dosya, H.paylasimMetni(baslik)) === 'indirildi') bildir(H.indirildi)
   })
   d.showModal()
 }
