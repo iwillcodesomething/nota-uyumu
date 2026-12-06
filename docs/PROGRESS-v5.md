@@ -12,9 +12,9 @@ K-049; görev `docs/gorevler/GOREV-v5-KONTROL.md` §E. v4.3'ten sonra etkin gör
 | K6 | Referans ses → nota uyumu | PDF'e göre raporlanır | — | açık | açık |
 | K7 | Değerlendirilemeyen | ≤ %10 (her koşul ayrı) | — | açık | açık |
 | K8 | Hızlı notalar | X5 ölçütleri Kontrol'de de tutar | — | açık | açık |
-| K9 | Süre | 3 dk kayıt S25+ sınıfında raporlu (hedef ≤ 90 sn); web ayrı | — | açık | açık |
-| K10 | Kullanıcı hikâyeleri | 8 hikâyenin 8'i kabul testiyle geçer | — | açık | açık |
-| K11 | Testler | commonTest, Robolectric, cihaz, Playwright; fuzz yeni giriş yolları; CIHAZ-KONTROL S25+ adımları | — | açık | açık |
+| K9 | Süre | 3 dk kayıt S25+ sınıfında raporlu (hedef ≤ 90 sn); web ayrı | — | açık; ölçülmedi: S25+ CIHAZ-KONTROL F9 (kronometre), web kontrol-sure.spec.ts (K9_OLCUM=1, kuyruk) | açık |
+| K10 | Kullanıcı hikâyeleri | 8 hikâyenin 8'i kabul testiyle geçer | — | açık; kabul testleri (dal v5-dod-kabul, docs/olcumler/v5-dod-envanter.md): Android 7/8 (KontrolHikayeTest; 6. A/B akışı kontrol-cokme-duzelt birleşmesinden sonra), web 5/8 (kontrol-hikaye.spec.ts; 1 ve 3 K-048 gereği yok, 6 A/B ürün eksiği) | açık |
+| K11 | Testler | commonTest, Robolectric, cihaz, Playwright; fuzz yeni giriş yolları; CIHAZ-KONTROL S25+ adımları | — | açık; commonTest, Robolectric, Playwright var; KontrolFuzzTest eklendi; CIHAZ-KONTROL §F eklendi; eksik: Kontrol cihaz testi (androidTest), Kontrol ekran görüntüleri | açık |
 | — | Gerileme | v4'ün bütün ölçütleri (A1, A2, X2–X5, E1–E4) gerilemez | — | açık | açık |
 | — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise v5.0: imzalı APK + web + Türkçe sürüm notu | — | açık | açık |
 
