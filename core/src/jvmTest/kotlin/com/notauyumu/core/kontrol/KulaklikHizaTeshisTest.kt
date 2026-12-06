@@ -32,6 +32,7 @@ class KulaklikHizaTeshisTest {
         val eserler = HashMap<String, Score>()
         fun eser(id: String): Score = synchronized(eserler) { eserler.getOrPut(id) { ScoreCodec.decode(File(kok, "eserler/$id/nota.json").readText()) } }
         val satirlar = ArrayList<String>()
+        val yk = System.getenv("KONTROL_KH_YUKARI")?.toDouble() ?: KulaklikHizalama.ATLAMA_CEZA
         KulliyatVeri.paralelSirali(dizinler, { dir ->
             @Suppress("UNCHECKED_CAST")
             val d = Json.parse(File(dir, "dogruluk.json").readText()) as Map<String, Any?>
@@ -48,9 +49,9 @@ class KulaklikHizaTeshisTest {
             val eu2 = ReferansNotaEslemesi.kur(ref, sr, e, false, 0.2)
             val yazili = SembolikKontrolMotoru.yaziliNotalar(e, parti)
             val L = ses.size.toDouble() / sr
-            val hK = KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, ek, yazili)
-            val hU2 = eu2?.let { KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, it, yazili) }
-            val hU = eu?.let { KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, it, yazili) }
+            val hK = KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, ek, yazili, yk)
+            val hU2 = eu2?.let { KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, it, yazili, yk) }
+            val hU = eu?.let { KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, it, yazili, yk) }
             // gerçek: söylenen notaların kayıt başlangıcı → yazılı zaman (kâhin)
             @Suppress("UNCHECKED_CAST")
             val notalar = (d["notalar"] as List<Map<String, Any?>>).filter { it["kayit_bas"] != null }

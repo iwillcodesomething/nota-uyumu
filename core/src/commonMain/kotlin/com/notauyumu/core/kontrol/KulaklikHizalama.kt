@@ -27,6 +27,8 @@ object KulaklikHizalama {
     const val ADIM = 0.05
     const val KAYMA_CEZA = 1.0
     const val ATLAMA_CEZA = 8.0
+    /** H3 (ek ön-kayıt §2.1): ötelemeyi artıran sıçramanın cezası. */
+    const val YUKARI_CEZA_H3 = 24.0
     /** Çerçeve maliyetleri. */
     const val SESSIZ_BEKLENEN = 0.4
     const val SESLI_SUS = 0.6
@@ -53,6 +55,8 @@ object KulaklikHizalama {
     fun hizala(
         kareSn: DoubleArray, kareMidi: DoubleArray, kayitSure: Double, refSure: Double,
         eslem: ReferansNotaEslemesi, yazili: List<SembolikKontrolMotoru.YNota>,
+        /** Ötelemeyi artıran sıçramanın cezası; [ATLAMA_CEZA] (H1/H2) simetrik, büyüğü (H3: [YUKARI_CEZA_H3]) yönlü. */
+        yukariCeza: Double = ATLAMA_CEZA,
     ): Sonuc? {
         if (yazili.isEmpty() || kayitSure <= 0 || refSure <= 0 || kareSn.isEmpty()) return null
         val K = ceil(kayitSure / ADIM).toInt()
@@ -108,15 +112,33 @@ object KulaklikHizalama {
         onc[dis] = em(0, -1)
         var eniyi = 0; for (s in 0..S) if (onc[s] < onc[eniyi]) eniyi = s
         enIyiS[0] = eniyi
+        // H3: ötelemeyi AZALTAN sıçrama (duraklatma, geri sarma) [ATLAMA_CEZA]; artıran (ileri sarma; tekrarlı müzikte sahte
+        // sıçrama) [yukariCeza]. Azaltan sıçramanın kaynağı s' > s'nin en iyisi: sağdan rekor konumları (çerçeve başına) saklanır.
+        val asimetrik = yukariCeza > ATLAMA_CEZA
+        val rekorlar = if (asimetrik) arrayOfNulls<IntArray>(K) else null
+        val sufDeger = if (asimetrik) DoubleArray(S + 1) else null
+        val sufKonum = if (asimetrik) IntArray(S + 1) else null
+        val rek = ArrayList<Int>()
         for (k in 1 until K) {
             val eb = onc[eniyi]
             val satir = k.toLong() * (S + 1)
+            if (asimetrik) {
+                sufDeger!![S - 1] = Double.POSITIVE_INFINITY; sufKonum!![S - 1] = -1
+                rek.clear()
+                var enD = Double.POSITIVE_INFINITY; var enK = -1
+                for (s in S - 1 downTo 1) {
+                    if (onc[s] < enD) { enD = onc[s]; enK = s; rek += s }
+                    sufDeger[s - 1] = enD; sufKonum[s - 1] = enK
+                }
+                rekorlar!![k] = rek.toIntArray()
+            }
             var yeniEn = 0
             for (s in 0 until S) {
                 var v = onc[s]; var b = 0
                 if (s > 0 && onc[s - 1] + KAYMA_CEZA < v) { v = onc[s - 1] + KAYMA_CEZA; b = 1 }
                 if (s + 1 < S && onc[s + 1] + KAYMA_CEZA < v) { v = onc[s + 1] + KAYMA_CEZA; b = 2 }
-                if (eb + ATLAMA_CEZA < v) { v = eb + ATLAMA_CEZA; b = 3 }
+                if (eb + yukariCeza < v) { v = eb + yukariCeza; b = 3 }
+                if (asimetrik && sufDeger!![s] + ATLAMA_CEZA < v) { v = sufDeger[s] + ATLAMA_CEZA; b = 5 }
                 if (onc[dis] + ATLAMA_CEZA < v) { v = onc[dis] + ATLAMA_CEZA; b = 4 }
                 yeni[s] = v + em(k, k + s - (K - 1))
                 iz[(satir + s).toInt()] = b.toByte()
@@ -144,6 +166,7 @@ object KulaklikHizalama {
                 1 -> s - 1
                 2 -> s + 1
                 3 -> enIyiS[k]
+                5 -> rekorlar!![k]!!.let { r -> r.last { it > s } }   // s'den büyük en küçük rekor konumu = (s, S) aralığının en iyisi
                 else -> dis
             }
         }

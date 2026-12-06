@@ -102,6 +102,27 @@ koşul ayrı; yer ≥ %98) her satırda ayrıca raporlanır; "tutar" için şart
   tutmayan seçilmez. Dış sonucu ayrıntılı incelenmez (dış teşhis yok).
 - Kazanan bayrak arkasında, varsayılan kapalı verilir; varsayılana geçiş ana oturumun kararı. Tutmayanlar YASAKLI Y-130'dan.
 
+## 2.1 Ek ön-kayıt (H1/H2 eğitim sonucundan sonra, H3/H4 ÖLÇÜLMEDEN önce yazıldı ve commit edildi)
+
+H1 ve H2 eğitimde dev-ek kulaklığı geriletti (§5.1: yakalama %89,6 → %80,6 / %82,1, yer %84,4 → %70,6 / %75,2): §3'e göre
+TUTMADI. Eğitimde yer'i bozulan 23 kaydın teşhisi (yalnız hiza parçaları ve yer; sonuç ölçütü değil): Viterbi tekrarlı
+müzikte ötelemeyi ileri-geri sıçratıyor (ör. re-0034: gerçek tek parça, tahmin 3 parça; ortadaki parça eşdeğer bir tekrara
+atlıyor), motorun "son geçiş kazanır" kuralı bu sahte sıçramayı geri sarma sayıp önceki bölümü atıyor (yer 1–16 → 1–8);
+ayrıca referans → nota eşlemesinin (kroma DTW) hatası (kayıt başı → yazılı ±0,25 sn %81,5) ince hizaya doğrudan giriyor.
+İki yeni aday (değerler sabit, tarama yok):
+
+- **H3 — yönlü sıçrama:** H1 + ötelemeyi ARTIRAN sıçramanın cezası 24 (= 3 × 8; azaltan sıçrama 8 kalır). Gerekçe: gerçek
+  duraklatma ve geri sarma ötelemeyi (referans − kayıt) yalnız azaltır; artıran sıçrama yalnız ileri sarmada olur.
+  (`KONTROL_KULAKLIK_HIZA=1 KONTROL_KH_YUKARI=24`; `Ayar.kulaklikYukariCeza`.)
+- **H4 — kaba hiza + sembolik ince eşleme:** H3 hizası yalnız iki kaba bilgi için: (i) geri sarmada önceki geçiş: parçalar
+  kayıt sırasının tersinden, yazılı aralığının yarıdan çoğu sonraki parçalarca kaplanan parçanın kayıt aralığındaki bölütler
+  düşer (K-079, son geçiş kazanır); (ii) yer araması (Smith–Waterman) tutulan parçaların yazılı aralığı ± 2 sn ile sınırlanır.
+  Yer, bükme, bölge ve nota eşlemesi eski sembolik yoldan (eşleme hatası ince hizaya girmez). Aralıkta yer bulunamazsa eski
+  arama (süzülmüş bölütlerle). (`KONTROL_KULAKLIK_KABA=1 KONTROL_KH_YUKARI=24`; `Ayar.kulaklikKaba`.)
+- Sonra (§2'deki gibi) tutan Hx (H3/H4; ikisi de tutarsa §4 seçimi) ile Hx + A1, Hx + A2, Hx + A1 + A2. A1 ve A2 tek başına
+  §2'deki gibi.
+- Ölçüt (§3), seçim ve dış yarı (§4) aynen. H1, H2 YASAKLI'ya (Y-130'dan).
+
 ## 5. Sonuçlar
 
 (ölçümden sonra eklenecek)

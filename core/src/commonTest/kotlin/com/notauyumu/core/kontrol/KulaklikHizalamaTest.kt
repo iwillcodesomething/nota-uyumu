@@ -25,7 +25,7 @@ class KulaklikHizalamaTest {
             val g = KontrolGirdisi(o.kayit, sr, o.eser, "kh", "Soprano", calinanReferans = if (ref) o.referans else null,
                 calinanReferansOrnekleme = if (ref) sr else 0)
             val x = SembolikKontrolMotoru(a).kontrolEt(g) { _, _ -> }
-            val y = SembolikKontrolMotoru(a.copy(kulaklikHiza = false)).kontrolEt(g) { _, _ -> }
+            val y = SembolikKontrolMotoru(a.copy(kulaklikHiza = false, kulaklikKaba = false, kulaklikYukariCeza = KulaklikHizalama.ATLAMA_CEZA)).kontrolEt(g) { _, _ -> }
             assertEquals(x.json(), y.json())
         }
         // ürün varsayılanında referans verilse de yok sayılır (bayrak kapalı): referanssız sonuçla aynı
@@ -80,5 +80,35 @@ class KulaklikHizalamaTest {
         val c = Cikarim.sesten(o.kayit, sr)
         val yz = SembolikKontrolMotoru.yaziliNotalar(o.eser, "Soprano")
         assertNull(KulaklikHizalama.hizala(c.kareSn, c.kareMidi, o.kayit.size.toDouble() / sr, o.referans.size.toDouble() / sr, eslem(o), yz))
+    }
+
+    /** H3: yönlü sıçrama (artıran sıçrama pahalı) geri sarmalı kayıtta da parçaları bulur. */
+    @Test fun yonlu_geriSarma_parcaParca() {
+        val plan = listOf(0.5 to 9.5, 3.5 to 12.5)
+        val o = KalintiSentez.geriSarmali(sr, plan, tohum = 47, ara = 1.5, sizintisiz = true)
+        val c = Cikarim.sesten(o.kayit, sr)
+        val yz = SembolikKontrolMotoru.yaziliNotalar(o.eser, "Soprano")
+        val h = assertNotNull(KulaklikHizalama.hizala(c.kareSn, c.kareMidi, o.kayit.size.toDouble() / sr, o.referans.size.toDouble() / sr, eslem(o), yz,
+            KulaklikHizalama.YUKARI_CEZA_H3))
+        var iyi = 0
+        for ((_, n) in o.soylenen) {
+            val g = o.hiza.parcalar.first { n.bas >= it.kayitBas - 0.05 && n.bas <= it.kayitSon }
+            val p = h.hizalama.parcalar.firstOrNull { n.bas >= it.kayitBas && n.bas <= it.kayitSon } ?: continue
+            if (abs(p.ref(n.bas) - (g.referansBas + (n.bas - g.kayitBas))) <= 0.15) iyi++
+        }
+        assertTrue(iyi >= o.soylenen.size - 2, "doğru hizalanan $iyi / ${o.soylenen.size}: ${h.hizalama.parcalar}")
+    }
+
+    /** H4: geri sarmalı kulaklık kaydında son geçişin yanlışları yakalanır (önceki geçişin bölütleri düşer). */
+    @Test fun kaba_geriSarma_sonGecisYakalanir() {
+        val plan = listOf(0.5 to 9.5, 3.5 to 12.5)
+        val yanlis = mapOf((1 to 8) to 2, (1 to 13) to -2)
+        val o = KalintiSentez.geriSarmali(sr, plan, yanlis = yanlis, tohum = 47, ara = 1.5, sizintisiz = true)
+        val m = SembolikKontrolMotoru(KontrolAyari().motorAyari().copy(kulaklikKaba = true, kulaklikYukariCeza = KulaklikHizalama.YUKARI_CEZA_H3))
+        val tani = HashMap<String, Double>()
+        val g = KontrolGirdisi(o.kayit, sr, o.eser, "kh", "Soprano", calinanReferans = o.referans, calinanReferansOrnekleme = sr)
+        val s = m.degerlendir(g, Cikarim.sesten(o.kayit, sr), { _, _ -> }, tani)
+        assertEquals(1.0, tani["h4"], "H4 yolu açılmadı: $tani")
+        for ((_, i) in yanlis.keys) assertTrue(s.hatalar.any { i in it.notaIndeksleri && it.tur == HataTuru.PERDE }, "nota $i yakalanmadı: ${s.hatalar}")
     }
 }

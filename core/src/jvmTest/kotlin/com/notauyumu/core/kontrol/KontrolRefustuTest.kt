@@ -60,10 +60,13 @@ class KontrolRefustuTest {
         // kapalı (KontrolAyari() = referansHizalama false); yoksa ölçüm motorunun eski varsayılanı (true)
         .let { a -> if (System.getenv("KONTROL_REF_HIZA") == "0") a.copy(referansHizalama = false) else a }
         // yöntem H: KONTROL_KULAKLIK_HIZA=1 → [SembolikKontrolMotoru.Ayar.kulaklikHiza]
-        .let { a -> if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") a.copy(kulaklikHiza = true) else a })
+        .let { a -> if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") a.copy(kulaklikHiza = true) else a }
+        .let { a -> if (System.getenv("KONTROL_KULAKLIK_KABA") == "1") a.copy(kulaklikKaba = true) else a }
+        .let { a -> System.getenv("KONTROL_KH_YUKARI")?.takeIf { it.isNotBlank() }?.let { a.copy(kulaklikYukariCeza = it.toDouble()) } ?: a })
     /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
     private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "") +
-        (if (System.getenv("KONTROL_REF_HIZA") == "0") "-rh0" else "") + (if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") "-kh" else "")
+        (if (System.getenv("KONTROL_REF_HIZA") == "0") "-rh0" else "") + (if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") "-kh" else "") + (if (System.getenv("KONTROL_KULAKLIK_KABA") == "1") "-kk" else "") +
+        (System.getenv("KONTROL_KH_YUKARI")?.takeIf { it.isNotBlank() }?.let { "-ky$it" } ?: "")
     // eğitim/dış yarı (geçici kural, ayrı bölme gelene dek): sha1(eser) çift = eğitim. KONTROL_REFUSTU_YARI=egitim|dis
     private val yari = System.getenv("KONTROL_REFUSTU_YARI")?.takeIf { it.isNotBlank() }
     private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") +
