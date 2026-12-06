@@ -70,10 +70,13 @@ class KontrolEkraniTest {
         rule.onNodeWithText("Genel olarak biraz pes söyledin. Notalar bu kayma düzeltilerek değerlendirildi.").assertIsDisplayed()
     }
 
+    /** K-081: "güvenilir değil" damgası yerine ne olduğunu ve ne yapılacağını söyleyen ileti; puan yok. */
     @Test fun eslikNedeniyleGuvenilmezsePuanYerineUyariGorunur() {
         rule.setContent { NotaUyumuTheme { OzetKarti(acik(sonuc(true))) } }
-        rule.onNodeWithText("Eşlik nedeniyle sonuç güvenilir değil").assertIsDisplayed()
+        rule.onNodeWithText("Bu kayıtta eşlik ya da başka sesler duyuluyor; sonuç verilemez. Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek yeniden kaydet.").assertIsDisplayed()
+        rule.onNodeWithText("Eşlik nedeniyle sonuç güvenilir değil").assertDoesNotExist()
         rule.onNodeWithText("Notaların %50 doğru").assertDoesNotExist()
+        rule.onNodeWithText("%33 değerlendirilemedi").assertDoesNotExist()
     }
 
     @Test fun porteCizilirVeNotayaDokunulunca() {

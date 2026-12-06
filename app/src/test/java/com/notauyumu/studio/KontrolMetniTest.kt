@@ -104,7 +104,9 @@ class KontrolMetniTest {
         assertNull(o.tonCumlesi)
         assertTrue(o.eslikGuvenilmez)
         assertTrue(KontrolMetni.satirlar(ctx, s, notalar).isEmpty())
-        assertEquals("Eşlik nedeniyle sonuç güvenilir değil", ctx.getString(R.string.kontrol_eslik_guvenilmez))
+        // K-081: "güvenilir değil" damgası yerine açıklayan ve ne yapılacağını söyleyen ileti
+        assertEquals("Bu kayıtta eşlik ya da başka sesler duyuluyor; sonuç verilemez. Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek yeniden kaydet.",
+            ctx.getString(R.string.kontrol_eslik_ileti))
     }
 
     @Test fun notaSirasiOlcuIcindeHesaplanir() {
