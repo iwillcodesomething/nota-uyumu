@@ -38,6 +38,9 @@ object SozOkuyucu {
     /** v4.3 S3 (DENEYSEL): eşlemede uzatma çizgisinden sonraki notalar melizma (atlama bedelsiz), tireden sonra ölçü kuralı. */
     var uzatmaMelizma = false
 
+    /** v4.3 S4 (DENEYSEL): iki sese ayrılan portede başlangıcın hecesi üst ve alt sese birlikte ([OmrScoreBuilder]). */
+    var kapaliIkiSes = false
+
     private val TR_HECE = Regex("^[^aeıioöuüâîû]?[aeıioöuüâîû][^aeıioöuüâîû]{0,2}$")
     private val TR_DISI = Regex("[qwxäßëœæ]")
 

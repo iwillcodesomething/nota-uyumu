@@ -71,3 +71,12 @@ başlayarak yazılır, sonraki adım bir önceki **kalan** yöntemin üstüne ku
 - Tempo ≥ %90 ve yanlış ≤ %5 tutarsa: Tesseract telefonda K-019'a aykırı olduğundan **öneri** olarak Ekrem'e
   (APK boyut etkisi ölçülür); masaüstü/test yolunda kalır.
 - Söz < %95 ise K-028 gereği deneysel kalır.
+
+## Değişiklik 1 (06.12.2026 21:50, S0 eğitim sonucuna bakıldıktan sonra; ölçümden önce commit)
+
+- **Yeni yöntem S4 (kapalı porte sözü):** S0 eğitim kırılımı: açık portede prosedürel temiz %98,9, kapalı portede
+  (S+A tek portede) %29,6. Neden: hece, aynı anda başlayan akor olayının yalnız homr'un ilk verdiği notasına yazılıyor;
+  ses ayırmada üst ses (en yüksek perde) çoğu zaman hecesiz kalıyor. S4: iki sese ayrılan portede o başlangıcın hecesi
+  **üst ve alt sese** birlikte verilir (koro düzeninde iki ses aynı sözü söyler). Puanlama değişmez (sözsüz doğru hat
+  ölçülmez). S4 en iyi S yönteminin üstüne eklenir; aynı seçim kuralı.
+- Hata ayıklama için `NOTA_PARCA`/`NOTA_SINIR` koşuları `-deneme` adıyla yazılır; ölçüt sayılmaz.

@@ -105,3 +105,9 @@ APK'ya bu oturumda hiçbir şey eklenmedi; uyum_kontrol "apk" etkilenmez. Telefo
 ## 4. İlerleme (günlük)
 
 - 21:00 worktree, Tesseract kurulumu, envanter.
+- 21:20 Kod (e9cdddf): `TempoIsaretOkuyucu` (T1/T2), `SozOkuyucu` S1–S3 bayrakları, `NotaOkumaKulliyatTest` (döküm),
+  `scripts/v43_olc.py` (puan). Tanı (yalnız eğitim yarısı, tam sayfa OCR, yöntem değil): 40 sayılı işaretin 24'ünde sayı
+  okunuyor; bant kırpma ve büyütmeyle artması bekleniyor.
+- 21:25 Eğitim koşusu başladı: T0:yok, T1:S0, T2:S1 (`kulliyat/sonuc/dev/v43/`). Devam komutu:
+  `scripts/agir_is.sh` altında `NOTA_OKUMA=1 KULLIYAT=1 KULLIYAT_KUME=dev NOTA_YARI=egitim NOTA_TEMPO=.. NOTA_SOZ=.. ./gradlew -q :core:jvmTest --tests '*NotaOkumaKulliyatTest*' --rerun`,
+  puan: `python3 scripts/v43_olc.py <döküm> [--taban T0-yok-egitim.json]`.

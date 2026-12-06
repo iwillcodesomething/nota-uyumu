@@ -440,7 +440,9 @@ object OmrScoreBuilder {
             if (chordShare >= 0.3) {
                 val upper = ArrayList<Pair<Note, Ev>>(); val lower = ArrayList<Pair<Note, Ev>>()
                 for ((q, g) in groups) {
-                    val hi = g.maxBy { it.second.midi }.second; val lo = g.minBy { it.second.midi }.second
+                    var hi = g.maxBy { it.second.midi }.second; var lo = g.minBy { it.second.midi }.second
+                    // v4.3 S4 (DENEYSEL): başlangıcın hecesi iki sese de (homr hece alan notayı akorda rastgele sırada verir)
+                    if (SozOkuyucu.kapaliIkiSes) g.firstNotNullOfOrNull { it.second.soz }?.let { h -> hi = hi.copy(soz = h); lo = lo.copy(soz = h) }
                     upper += not(q, hi, ++group)
                     lower += not(q, lo, ++group)
                 }

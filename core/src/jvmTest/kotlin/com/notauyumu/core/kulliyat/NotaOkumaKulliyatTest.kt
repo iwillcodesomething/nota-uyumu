@@ -28,6 +28,7 @@ class NotaOkumaKulliyatTest {
         if (System.getenv("NOTA_OKUMA") != "1") return
         val tempo = System.getenv("NOTA_TEMPO") ?: "T0"
         val soz = System.getenv("NOTA_SOZ") ?: "yok"
+        val sozEtiket = soz + (if (System.getenv("NOTA_S4") == "1") "+S4" else "")
         val yari = System.getenv("NOTA_YARI") ?: "egitim"
         val gercek = System.getenv("NOTA_GERCEK") == "1"
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).first { it.exists() }
@@ -35,6 +36,8 @@ class NotaOkumaKulliyatTest {
         val ocrOnbellek = File(ozel, "onbellek/v43-ocr").apply { mkdirs() }
         SozOkuyucu.heceDenetimi = soz == "S2" || soz == "S3"
         SozOkuyucu.uzatmaMelizma = soz == "S3"
+        // S4: NOTA_SOZ_TABAN (S0…S3) üstüne kapalı porte iki ses hecesi
+        SozOkuyucu.kapaliIkiSes = System.getenv("NOTA_S4") == "1"
         val sozOkuyucu: SozOkuyucu.HeceOkuyucu? = when (soz) {
             "S0" -> Hece(ocrOnbellek, "tur", satirKipi = false)
             "S1", "S2", "S3" -> Hece(ocrOnbellek, "tur+ita+lat+eng+fra", satirKipi = true)
@@ -49,17 +52,19 @@ class NotaOkumaKulliyatTest {
             girdiler = listOf("Bisiklet_SSATB", "k_z_lc_klar_oldu_mu_1").map { ad ->
                 ad to File(ozel, "cikti/sayfalar/$ad").listFiles { x -> x.extension == "png" }!!.sorted()
             }
-            cikis = File(ozel, "cikti/v43/$tempo-$soz-gercek.json")
+            cikis = File(ozel, "cikti/v43/$tempo-$sozEtiket-gercek.json")
         } else {
             val kok = KulliyatVeri.kok() ?: return
             val kume = KulliyatVeri.kume()
             val hepsi = KulliyatVeri.parcalar(kok, kume).filter { File(it, "gravur/sayfa-1.png").exists() }.sortedBy { it.name }
             val secili = when (yari) { "egitim" -> hepsi.filterIndexed { i, _ -> i % 2 == 0 }; "dis" -> hepsi.filterIndexed { i, _ -> i % 2 == 1 }; else -> hepsi }
                 .let { l -> System.getenv("NOTA_SINIR")?.toIntOrNull()?.let { l.take(it) } ?: l }
+                .let { l -> System.getenv("NOTA_PARCA")?.split(',')?.toSet()?.let { k -> l.filter { it.name in k } } ?: l }
             girdiler = secili.map { p -> p.name to File(p, "gravur").listFiles { x -> x.name.startsWith("sayfa-") }!!.sortedBy { it.name.filter(Char::isDigit).toInt() } }
-            cikis = File(kok, "sonuc/$kume/v43/$tempo-$soz-$yari.json")
+            cikis = File(kok, "sonuc/$kume/v43/$tempo-$sozEtiket-$yari" + (if (System.getenv("NOTA_PARCA") != null || System.getenv("NOTA_SINIR") != null) "-deneme" else "") + ".json")
         }
         cikis.parentFile.mkdirs()
+        if (System.getenv("NOTA_AYRINTI") == "1") { TempoIsaretOkuyucu.ayrinti = { println("TEMPO| $it") }; SozOkuyucu.ayrinti = { println("SOZ| $it") } }
         val t0 = System.nanoTime()
         val satirlar = ArrayList<Map<String, Any?>>()
         HomrModel(f("encoder.onnx"), f("decoder.onnx")).use { m ->
@@ -85,7 +90,7 @@ class NotaOkumaKulliyatTest {
                 println("V43 $ad tempo=${s.tempoIsaretleri.size} hece=${sc.lines.sumOf { l -> l.notes.count { it.lyric != null } }}")
             }
         }
-        cikis.writeText(Json.write(linkedMapOf("tempo" to tempo, "soz" to soz, "yari" to yari, "sure_sn" to (System.nanoTime() - t0) / 1e9, "parcalar" to satirlar)))
+        cikis.writeText(Json.write(linkedMapOf("tempo" to tempo, "soz" to sozEtiket, "yari" to yari, "sure_sn" to (System.nanoTime() - t0) / 1e9, "parcalar" to satirlar)))
         println("V43 bitti: ${satirlar.size} parça, ${"%.0f".format((System.nanoTime() - t0) / 1e9)} sn → $cikis")
     }
 
