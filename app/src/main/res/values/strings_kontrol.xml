@@ -104,6 +104,17 @@
     <string name="kontrol_h_surukleme">Ölçü %1$s: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama %2$s sn geride)</string>
     <string name="kontrol_h_eksik">Ölçü %1$d: %2$d. nota söylenmemiş</string>
     <string name="kontrol_h_fazla">Ölçü %1$d: fazladan bir nota söylenmiş</string>
+    <string name="kontrol_h_birlesik">%1$s + %2$s</string>
+    <string name="kontrol_ek_perde">%1$s %2$s</string>
+    <string name="kontrol_ek_oktav">bir oktav %1$s</string>
+    <string name="kontrol_ek_eksik">söylenmemiş</string>
+    <string name="kontrol_ek_fazla">fazladan nota</string>
+    <string name="kontrol_ek_fazla_cok">%1$d fazladan nota</string>
+    <string name="kontrol_ek_erken">erken giriş</string>
+    <string name="kontrol_ek_gec">geç giriş</string>
+    <string name="kontrol_ek_acele">acele</string>
+    <string name="kontrol_ek_surukleme">sürükleme</string>
+    <string name="kontrol_ek_gri">değerlendirilemedi (%1$s)</string>
     <string name="kontrol_h_gri">Ölçü %1$d: %2$d. nota değerlendirilemedi (%3$s)</string>
     <string name="kontrol_miktar_biraz">biraz</string>
     <string name="kontrol_miktar_yarim">yarım ses</string>

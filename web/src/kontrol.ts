@@ -334,7 +334,7 @@ export function porteSvg(s: KSonuc, gri: boolean): string {
   const notalar = [...s.notalar].sort((a, b) => a.olcu - b.olcu || a.i - b.i)
   const hataTuru = new Map<number, { tur: string; yon: number }>()
   // K-072: ERKEN/GEC bölüm uyarısıdır; notaya işaret konmaz (nota rengi perdeden)
-  for (const h of s.hatalar) if (h.tur !== 'ERKEN' && h.tur !== 'GEC') for (const i of h.notalar) hataTuru.set(i, { tur: h.tur, yon: h.yon })
+  for (const h of s.hatalar) if (h.tur !== 'ERKEN' && h.tur !== 'GEC') for (const i of h.notalar) { if (h.tur === 'FAZLA_NOTA' && hataTuru.has(i)) continue; hataTuru.set(i, { tur: h.tur, yon: h.yon }) }
   const midiler = notalar.map((n) => n.midi).sort((a, b) => a - b)
   const ortanca = midiler.length ? midiler[Math.floor(midiler.length / 2)] : 64
   const adim = 34, bosluk = 14, yukseklik = 150, yarim = 5
@@ -411,9 +411,9 @@ export async function sonucEkrani(k: KontrolKaydi) {
   const zaman = noktalar(liste, s.eserId, s.parti)
   const rows = satirlar(s)
   const aralik = enHataliAralik(s)
-  const isaretli = new Set<number>()
+  const isaretli = new Set<string>()
   const calisAraligi = (): [number, number] | null => {
-    const sec = rows.filter((r) => r.hata && isaretli.has(r.notaIndeksi))
+    const sec = rows.filter((r) => r.hata && isaretli.has(r.kimlik))
     if (sec.length) return secimAraligi(sec.flatMap((r) => { const l: number[] = []; for (let x = r.hata!.olcuBas; x <= Math.max(r.hata!.olcuSon, r.hata!.olcuBas); x++) l.push(x); return l }))
     return aralik
   }
@@ -447,7 +447,7 @@ export async function sonucEkrani(k: KontrolKaydi) {
   }
   cubuk()
   document.querySelectorAll<HTMLInputElement>('.kontrol-sec').forEach((c) => c.addEventListener('change', () => {
-    const i = Number(c.dataset.sira)
+    const i = c.dataset.kimlik ?? ''
     if (c.checked) isaretli.add(i); else isaretli.delete(i)
     cubuk()
   }))
@@ -457,9 +457,9 @@ export async function sonucEkrani(k: KontrolKaydi) {
 
 function satirHtml(r: Satir): string {
   const renk = r.gri ? 'var(--hedef)' : r.uyari ? 'var(--yakin)' : 'var(--uzak)'
-  return `<li class="kontrol-hata" data-durum="${r.gri ? 'gri' : r.uyari ? 'uyari' : 'hata'}"><span class="kontrol-nokta" aria-hidden="true" style="background:${renk}"></span>
+  return `<li class="kontrol-hata" data-kimlik="${esc(r.kimlik)}" data-turler="${r.turler.join(' ')}" data-durum="${r.gri ? 'gri' : r.uyari ? 'uyari' : 'hata'}"><span class="kontrol-nokta" aria-hidden="true" style="background:${renk}"></span>
     <span class="kontrol-metin"${r.gri ? ' style="color:var(--soluk)"' : ''}>${esc(r.metin)}</span>
-    ${r.gri ? '' : `<input type="checkbox" class="kontrol-sec" data-sira="${r.notaIndeksi}" aria-label="${esc(r.metin + '. ' + K.sec)}">`}</li>`
+    ${r.gri ? '' : `<input type="checkbox" class="kontrol-sec" data-kimlik="${esc(r.kimlik)}" aria-label="${esc(r.metin + '. ' + K.sec)}">`}</li>`
 }
 
 export type { KSonuc }

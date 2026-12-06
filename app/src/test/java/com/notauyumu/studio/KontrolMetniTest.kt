@@ -119,4 +119,66 @@ class KontrolMetniTest {
         val o = KontrolMetni.ozet(ctx, s)
         assertNull(o.dogruYuzde); assertNull(o.olcuBas)
     }
+
+    // ---------------------------------------------------------------- K-079: nota başına tek satır
+
+    /** Aynı notada PERDE + FAZLA + ritim uyarısı ve gri notada FAZLA: tek satır, bütün türler metinde (birincil önce). */
+    @Test fun ayniNotadakiHatalarTekSatirdaBirlesir() {
+        val s = sonuc().copy(hatalar = sonuc().hatalar + listOf(
+            KontrolHatasi(HataTuru.FAZLA_NOTA, 12, 12, listOf(22), 0, kayitBasSn = 2.3, kayitSonSn = 2.45),
+            KontrolHatasi(HataTuru.FAZLA_NOTA, 12, 12, listOf(23), 0, kayitBasSn = 2.6, kayitSonSn = 2.8),
+        ))
+        val satirlar = KontrolMetni.satirlar(ctx, s, notalar)
+        assertEquals(
+            listOf(
+                "Ölçü 12: 3. nota yarım ses pes + fazladan nota",
+                "Ölçü 12: fazladan bir nota söylenmiş + değerlendirilemedi (ortam sesi)",
+                "Ölçü 14: bu girişe erken başladın (bölümde ortalama 0,2 sn önde)",
+                "Ölçü 14: 2. nota değerlendirilemedi (çok kısa nota)",
+            ),
+            satirlar.map { it.metin },
+        )
+        assertEquals(listOf(HataTuru.PERDE, HataTuru.FAZLA_NOTA), satirlar[0].turler)
+        assertEquals(2.0 to 2.5, satirlar[0].kayitAraligi)
+        assertEquals(listOf("22:12", "23:12", "24:14", "25:14"), satirlar.map { it.kimlik })
+    }
+
+    /**
+     * Fuzz (satır düzeyi değişmezi): rastgele ham sonuçlarda (aynı notaya 1–4 hata, gri notalar, tekrar işaretli formda aynı
+     * yazılı nota iki ölçüde) satır kimliği ve (nota, ölçü) tekil; satırlardaki hata türleri hamdakilerle aynı çoklu küme
+     * (hiçbir tür kaybolmaz); her gri nota bir satırda görünür.
+     */
+    @Test fun rastgeleSonuclardaSatirTekilVeTurKaybolmaz() {
+        val turler = HataTuru.values()
+        repeat(300) { t ->
+            val r = kotlin.random.Random(t)
+            val ns = (0 until 24).map { i ->
+                val olcu = 10 + i / 4 + (if (i >= 12) 4 else 0)
+                val gri = r.nextDouble() < 0.2
+                KontrolNotasi(i % 12, olcu, 60, 1.0 + i, 1.4 + i, if (gri) NotaDurumu.DEGERLENDIRILEMEDI else NotaDurumu.DOGRU, griNeden = if (gri) GriNeden.GURULTU else null)
+            }
+            val hs = ArrayList<KontrolHatasi>()
+            for (n in ns) repeat(if (r.nextDouble() < 0.4) r.nextInt(1, 5) else 0) {
+                val tur = turler[r.nextInt(turler.size)]
+                val son = (ns.indexOf(n) + r.nextInt(0, 3)).coerceAtMost(ns.size - 1)
+                hs += KontrolHatasi(tur, n.olcu, ns[son].olcu.coerceAtLeast(n.olcu), (ns.indexOf(n)..son).map { ns[it].notaIndeksi }, listOf(-1, 1)[r.nextInt(2)],
+                    miktarCent = 120.0, miktarMs = 150.0, kayitBasSn = n.kayitBasSn!! + r.nextDouble(0.0, 0.3), kayitSonSn = n.kayitSonSn!! + 0.3)
+            }
+            val ham = KontrolSonucu("e", "a", KaynakTuru.NOTA, YerSonucu.Bulundu(10, 20, 1.0), ns, hs.sortedBy { it.kayitBasSn }, null)
+            val satirlar = KontrolMetni.satirlar(ctx, ham, null)
+            assertEquals("tohum $t kimlik", satirlar.size, satirlar.map { it.kimlik }.toSet().size)
+            assertEquals("tohum $t konum", satirlar.size, satirlar.map { it.notaIndeksi to it.olcu }.toSet().size)
+            assertEquals("tohum $t tür", ham.hatalar.map { it.tur }.sorted(), satirlar.flatMap { it.turler }.sorted())
+            val yonlu = satirlar.mapNotNull { it.hata }.flatMap { listOf(it) + it.ekler }.map { it.tur to it.yon }.sortedBy { it.toString() }
+            assertEquals("tohum $t yön", ham.hatalar.map { it.tur to it.yon }.sortedBy { it.toString() }, yonlu)
+            for (n in ns.filter { it.durum == NotaDurumu.DEGERLENDIRILEMEDI })
+                assertTrue("tohum $t gri nota ${n.notaIndeksi}@${n.olcu} satırda yok", satirlar.any { it.notaIndeksi == n.notaIndeksi && it.olcu == n.olcu })
+            // birleşik satır metni her türü taşır (ek sayısı kadar " + ")
+            for (st in satirlar.filter { it.hata != null }) {
+                val ekMetinSayisi = st.hata!!.ekler.map { KontrolMetni.ekMetni(ctx, ham, it) }.distinct().size
+                val gri = if (st.nota?.durum == NotaDurumu.DEGERLENDIRILEMEDI) 1 else 0
+                assertEquals("tohum $t metin: ${st.metin}", ekMetinSayisi + gri, st.metin.split(" + ").size - 1)
+            }
+        }
+    }
 }

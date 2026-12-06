@@ -61,7 +61,7 @@ object KontrolGecmisi {
     fun hataliAraliklar(s: KontrolSonucu): List<IntRange> {
         if (s.eslikNedeniyleGuvenilmez) return emptyList()
         val olcular = mutableSetOf<Int>()
-        s.hatalar.forEach { h -> for (o in h.olcuBas..h.olcuSon.coerceAtLeast(h.olcuBas)) olcular += o }
+        s.hatalarAcik().forEach { h -> for (o in h.olcuBas..h.olcuSon.coerceAtLeast(h.olcuBas)) olcular += o }
         s.notalar.filter { it.durum == NotaDurumu.HATALI }.forEach { olcular += it.olcu }
         val sonuc = ArrayList<IntRange>()
         var bas = -1; var onceki = -1

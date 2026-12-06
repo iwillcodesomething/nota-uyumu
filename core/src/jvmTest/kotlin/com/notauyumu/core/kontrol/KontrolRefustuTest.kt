@@ -380,7 +380,7 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
         val bulundu = s.yer is YerSonucu.Bulundu
         ss.forEach { it.kayit++; if (s.eslikNedeniyleGuvenilmez) it.guvenilmez++; if (!bulundu) it.kayitBulamadi++ }
         val benim = s.notalar.groupBy { it.notaIndeksi }
-        fun hataOf(n: KontrolNotasi): KontrolHatasi? = s.hatalar.firstOrNull { h ->
+        fun hataOf(n: KontrolNotasi): KontrolHatasi? = s.hatalarAcik().firstOrNull { h ->
             h.tur != HataTuru.FAZLA_NOTA && !(bolumModu && (h.tur == HataTuru.ERKEN || h.tur == HataTuru.GEC)) &&
                 n.notaIndeksi in h.notaIndeksleri && n.olcu in h.olcuBas..h.olcuSon
         }
@@ -427,7 +427,7 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
                     val yak = if (h["tur"] == "FAZLA_NOTA") {
                         val f = fazlalar.firstOrNull { it["ardindan_nota"].i() == n["nota_indeksi"].i() &&
                             it["kayit_bas"].d()!! >= (n["kayit_bas"].d() ?: 0.0) - 0.05 && it["kayit_bas"].d()!! <= (n["kayit_son"].d() ?: 0.0) + 0.3 }
-                        f != null && s.hatalar.any { it.kayitSonSn > f["kayit_bas"].d()!! && it.kayitBasSn < f["kayit_son"].d()!! }
+                        f != null && s.hatalarAcik().any { it.kayitSonSn > f["kayit_bas"].d()!! && it.kayitBasSn < f["kayit_son"].d()!! }
                     } else bn != null && hataOf(bn) != null
                     hataN++; if (yak) yakalanan++
                     ss.forEach { it.hata++; if (g) it.hataGri++; if (yak) it.hataYak++ }

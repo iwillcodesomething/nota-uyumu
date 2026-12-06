@@ -94,7 +94,7 @@ class OrnekKontrol(
             notalar = notalar, hatalar = hatalar,
             ton = GenelTon(kaymaCent = -15.0, egimCentDk = 1.5),
             eslikNedeniyleGuvenilmez = mod == Mod.ESLIKLI,
-        )
+        ).tekillestir()
     }
 
     private fun hatBul(eser: Score, parti: String): VoiceLine =

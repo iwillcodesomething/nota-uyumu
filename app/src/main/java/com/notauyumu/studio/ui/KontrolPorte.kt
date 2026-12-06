@@ -27,6 +27,9 @@ import com.notauyumu.core.kontrol.KontrolNotasi
 import com.notauyumu.core.kontrol.KontrolSonucu
 import com.notauyumu.core.kontrol.NotaDurumu
 
+/** Notanın konum kimliği (nota + ölçü); aynı konumdaki satırın [HataSatiri.kimlik]'i ile aynıdır (K-079). */
+internal fun notaKimligi(n: KontrolNotasi): String = "${n.notaIndeksi}:${n.olcu}"
+
 /** Porte çizimindeki bir notanın yeri (testler ve dokunma için). */
 internal class PorteNotasi(val nota: KontrolNotasi, val x: Float, val sira: Int)
 
@@ -38,13 +41,14 @@ internal class PorteNotasi(val nota: KontrolNotasi, val x: Float, val sira: Int)
  */
 @Composable
 internal fun KontrolPorte(
-    sonuc: KontrolSonucu, gri: Boolean, secili: Int?, onNota: (Int) -> Unit, aciklama: String, modifier: Modifier = Modifier,
+    sonuc: KontrolSonucu, gri: Boolean, secili: String?, onNota: (KontrolNotasi) -> Unit, aciklama: String, modifier: Modifier = Modifier,
 ) {
     val tm = rememberTextMeasurer()
     val notalar = sonuc.notalar.sortedWith(compareBy({ it.olcu }, { it.notaIndeksi }))
     // K-072: ERKEN/GEC bölüm uyarısıdır (notaya işaret konmaz; nota rengi perdeden)
     val hataTuru = remember(sonuc) {
-        sonuc.hatalar.filter { it.tur != HataTuru.ERKEN && it.tur != HataTuru.GEC }.flatMap { h -> h.notaIndeksleri.map { it to h } }.toMap()
+        // FAZLA notaya işaret koymaz; birleşik hatalar açılır (K-079), aynı notada FAZLA nota hatasının üzerine yazmaz
+        sonuc.hatalarAcik().filter { it.tur != HataTuru.ERKEN && it.tur != HataTuru.GEC && it.tur != HataTuru.FAZLA_NOTA }.flatMap { h -> h.notaIndeksleri.map { it to h } }.toMap()
     }
     val ortanca = remember(sonuc) { notalar.map { it.yaziliMidi }.sorted().let { if (it.isEmpty()) 64.0 else it[it.size / 2].toDouble() } }
     val kayma = 34f // dp: nota aralığı
@@ -67,7 +71,7 @@ internal fun KontrolPorte(
             Modifier.width(maxOf(genislik, 200f).dp).height(150.dp).pointerInput(yerler) {
                 detectTapGestures { o ->
                     val px = density
-                    yerler.minByOrNull { kotlin.math.abs(it.x * px - o.x) }?.takeIf { kotlin.math.abs(it.x * px - o.x) < 24 * px }?.let { onNota(it.nota.notaIndeksi) }
+                    yerler.minByOrNull { kotlin.math.abs(it.x * px - o.x) }?.takeIf { kotlin.math.abs(it.x * px - o.x) < 24 * px }?.let { onNota(it.nota) }
                 }
             },
         ) {
@@ -100,7 +104,7 @@ internal fun KontrolPorte(
                 val r = 7.dp.toPx()
                 val eksik = !gri && n.durum == NotaDurumu.HATALI && hataTuru[n.notaIndeksi]?.tur == HataTuru.EKSIK_NOTA
                 if (eksik) drawCircle(renk, r, Offset(cx, cy), style = Stroke(2.dp.toPx())) else drawCircle(renk, r, Offset(cx, cy))
-                if (n.notaIndeksi == secili) drawCircle(vurgu, r + 5.dp.toPx(), Offset(cx, cy), style = Stroke(2.dp.toPx()))
+                if (notaKimligi(n) == secili) drawCircle(vurgu, r + 5.dp.toPx(), Offset(cx, cy), style = Stroke(2.dp.toPx()))
                 if (!gri && n.durum == NotaDurumu.HATALI) {
                     val m = 5.dp.toPx(); val ust = cy - r - 9.dp.toPx(); val alt = cy + r + 9.dp.toPx()
                     when (hataTuru[n.notaIndeksi]?.tur) {

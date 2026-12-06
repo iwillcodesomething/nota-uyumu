@@ -30,10 +30,15 @@ internal data class HataSatiri(
     val hata: KontrolHatasi?,
     val nota: KontrolNotasi?,
     val uyari: Boolean = false,
+    /** Listede benzersiz satır kimliği (K-079): LazyColumn anahtarı, seçim, işaret, A/B ve porte dokunuşu bununla. */
+    val kimlik: String = "$notaIndeksi:$olcu",
+    /** Satırdaki bütün hata türleri (birincil önce, sonra [KontrolHatasi.ekler]); gri satırda boş. */
+    val turler: List<HataTuru> = listOfNotNull(hata?.tur) + hata?.ekTurler.orEmpty(),
 ) {
-    /** A/B dinlemede kayıttan alınacak dilim (sn); yoksa null. */
+    /** A/B dinlemede kayıttan alınacak dilim (sn; birleşik satırda bütün hataları kapsar); yoksa null. */
     val kayitAraligi: Pair<Double, Double>?
-        get() = hata?.takeIf { it.tur != HataTuru.EKSIK_NOTA }?.let { it.kayitBasSn to it.kayitSonSn }
+        get() = hata?.let { listOf(it) + it.ekler }?.filter { it.tur != HataTuru.EKSIK_NOTA }?.takeIf { it.isNotEmpty() }
+            ?.let { l -> l.minOf { it.kayitBasSn } to l.maxOf { it.kayitSonSn } }
             ?: nota?.let { n -> if (n.kayitBasSn != null && n.kayitSonSn != null) n.kayitBasSn!! to n.kayitSonSn!! else null }
 }
 
@@ -114,20 +119,54 @@ internal object KontrolMetni {
         HataTuru.FAZLA_NOTA -> ctx.getString(R.string.kontrol_h_fazla, h.olcuBas)
     }
 
-    /** Ölçü sırasına dizili hata ve gri satırlar. Eşlik nedeniyle güvenilmezse liste yoktur (puan da yok). */
-    fun satirlar(ctx: Context, s: KontrolSonucu, hatNotalari: List<Note>?): List<HataSatiri> {
-        if (s.eslikNedeniyleGuvenilmez) return emptyList()
-        val notaBilgi = s.notalar.associateBy { it.notaIndeksi }
-        val hatalar = s.hatalar.map { h ->
+    /** Birleşik satırda ek hatanın kısa metni ("fazladan nota", "yarım ses pes" …). Web: kontrol-tur.ts ekMetni. */
+    fun ekMetni(ctx: Context, s: KontrolSonucu, h: KontrolHatasi): String = when (h.tur) {
+        HataTuru.PERDE -> ctx.getString(R.string.kontrol_ek_perde, miktar(ctx, h.miktarCent ?: 0.0), yon(ctx, h.yon))
+        HataTuru.OKTAV -> ctx.getString(R.string.kontrol_ek_oktav, yon(ctx, h.yon))
+        HataTuru.EKSIK_NOTA -> ctx.getString(R.string.kontrol_ek_eksik)
+        HataTuru.ERKEN, HataTuru.GEC -> ctx.getString(when (BolumRitim.tur(s, h)) {
+            BolumRitim.Tur.ACELE -> R.string.kontrol_ek_acele
+            BolumRitim.Tur.SURUKLEME -> R.string.kontrol_ek_surukleme
+            BolumRitim.Tur.ERKEN_GIRIS -> R.string.kontrol_ek_erken
+            BolumRitim.Tur.GEC_GIRIS -> R.string.kontrol_ek_gec
+        })
+        HataTuru.FAZLA_NOTA -> ctx.getString(R.string.kontrol_ek_fazla)
+    }
+
+    /**
+     * Ölçü sırasına dizili hata ve gri satırlar. K-079: bir nota konumu (nota + ölçü) listede EN FAZLA bir satır; aynı
+     * notaya düşen hatalar ([KontrolSonucu.tekillestir]) ve gri tek satırda birleşir (hata birincil, ek türler metne " + "
+     * ile; hiçbir tür kaybolmaz). Her satırın [HataSatiri.kimlik]'i benzersizdir. Eşlik nedeniyle güvenilmezse liste yoktur.
+     */
+    fun satirlar(ctx: Context, s0: KontrolSonucu, hatNotalari: List<Note>?): List<HataSatiri> {
+        if (s0.eslikNedeniyleGuvenilmez) return emptyList()
+        val s = s0.tekillestir()
+        val notaBilgi = s.notalar.associateBy { it.notaIndeksi to it.olcu }
+        val out = LinkedHashMap<String, HataSatiri>()
+        fun yeniKimlik(k: String): String { var x = k; while (x in out) x += "'"; return x }
+        for (h in s.hatalar) {
             val ilk = h.notaIndeksleri.firstOrNull() ?: -1
             val ritim = h.tur == HataTuru.ERKEN || h.tur == HataTuru.GEC
-            HataSatiri(h.olcuBas, ilk, hataMetni(ctx, h, siraOlcude(hatNotalari, ilk, h.olcuBas), if (ritim) BolumRitim.tur(s, h) else null),
-                false, h, notaBilgi[ilk], uyari = ritim)
+            var metin = hataMetni(ctx, h, siraOlcude(hatNotalari, ilk, h.olcuBas), if (ritim) BolumRitim.tur(s, h) else null)
+            val fazla = h.ekler.count { it.tur == HataTuru.FAZLA_NOTA }
+            val fazlaMetni = ctx.getString(R.string.kontrol_ek_fazla)
+            for (m in h.ekler.map { ekMetni(ctx, s, it) }.distinct())
+                metin = ctx.getString(R.string.kontrol_h_birlesik, metin, if (m == fazlaMetni && fazla > 1) ctx.getString(R.string.kontrol_ek_fazla_cok, fazla) else m)
+            val kimlik = yeniKimlik("$ilk:${h.olcuBas}")
+            out[kimlik] = HataSatiri(h.olcuBas, ilk, metin, false, h, notaBilgi[ilk to h.olcuBas], uyari = ritim, kimlik = kimlik)
         }
-        val griler = s.notalar.filter { it.durum == NotaDurumu.DEGERLENDIRILEMEDI }.map { n ->
-            HataSatiri(n.olcu, n.notaIndeksi, ctx.getString(R.string.kontrol_h_gri, n.olcu, siraOlcude(hatNotalari, n.notaIndeksi, n.olcu), griNeden(ctx, n.griNeden)), true, null, n)
+        for (n in s.notalar.filter { it.durum == NotaDurumu.DEGERLENDIRILEMEDI }) {
+            val k = "${n.notaIndeksi}:${n.olcu}"
+            val var0 = out[k]
+            if (var0 != null) {
+                out[k] = var0.copy(metin = ctx.getString(R.string.kontrol_h_birlesik, var0.metin, ctx.getString(R.string.kontrol_ek_gri, griNeden(ctx, n.griNeden))), nota = n)
+                continue
+            }
+            val kimlik = yeniKimlik(k)
+            out[kimlik] = HataSatiri(n.olcu, n.notaIndeksi, ctx.getString(R.string.kontrol_h_gri, n.olcu, siraOlcude(hatNotalari, n.notaIndeksi, n.olcu), griNeden(ctx, n.griNeden)),
+                true, null, n, kimlik = kimlik)
         }
-        return (hatalar + griler).sortedWith(compareBy({ it.olcu }, { it.notaIndeksi }))
+        return out.values.sortedWith(compareBy({ it.olcu }, { it.notaIndeksi }))
     }
 
     fun tonCumlesi(ctx: Context, ton: GenelTon?): String? {

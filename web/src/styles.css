@@ -66,6 +66,10 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 .alt-cubuk .ic { max-width: 600px; margin: 0 auto; display: flex; gap: var(--b2); }
 .alt-cubuk .dugme { flex: 1; }
 .alt-cubuk .birincil { flex: 1.6; }
+/* Kontrol "Bu bölümü çalış" çubuğu: düğme ve ipucu alt alta (yan yana iken ipucu dar sütunda uzayıp çubuğu ~365 px yapıyor,
+   son hata satırlarını örtüyordu; K-079 Playwright testi) */
+#kontrol-calis-cubuk .ic { flex-direction: column; gap: var(--b1); }
+#kontrol-calis-cubuk .ic .alt { margin: 0; }
 
 /* Söyleme ekranı: kayan porte (tek cesur öğe) */
 .serit { width: 100%; height: 50vh; max-height: 440px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); display: block; touch-action: none; }

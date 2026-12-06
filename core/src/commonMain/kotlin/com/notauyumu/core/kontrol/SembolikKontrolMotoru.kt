@@ -209,7 +209,11 @@ class SembolikKontrolMotoru(
         return degerlendir(girdi, c, ilerleme)
     }
 
-    /** Çıkarım elde iken zincirin kalanı (test ve önbellek için). */
+    /**
+     * Çıkarım elde iken zincirin kalanı (test ve önbellek için). K-079: çıktı [KontrolSonucu.tekillestir]'den geçer (bir nota
+     * konumu hata listesinde en fazla bir kez; FAZLA bölütü önceki notaya bağlandığından o notanın kendi hatası ya da ikinci
+     * bir fazla bölüt aynı konuma düşerdi → arayüzde yinelenen satır). Yinelenme yoksa bit bit aynı.
+     */
     fun degerlendir(
         girdi: KontrolGirdisi, c: Cikarim, ilerleme: (adim: String, oran: Double) -> Unit = { _, _ -> },
         /** Tanı (ölçüm/test): bölge eşleşme oranı "q", sahipsiz kayıt bölütü oranı "u". */
@@ -217,6 +221,14 @@ class SembolikKontrolMotoru(
         /** K-076 3(c): [c] bu temizlenmiş sesten çıkarıldıysa sonucu (nota başına kalıntı oranı); null → eski yol, bit bit aynı. */
         kalinti: KalintiTemizleyici.Sonuc? = null,
         /** K-076: önceden hesaplanmış referans hizası ([referansOnHizala]; temizleme ile yer aynı hizayı kullansın diye). */
+        onHiza: ReferansOnHizasi? = null,
+    ): KontrolSonucu = degerlendirHam(girdi, c, ilerleme, tani, kalinti, onHiza).tekillestir()
+
+    /** [degerlendir] tekilleştirmeden önce (yalnız değişmez testleri: birleştirme öncesi/sonrası tür kümesi). */
+    internal fun degerlendirHam(
+        girdi: KontrolGirdisi, c: Cikarim, ilerleme: (adim: String, oran: Double) -> Unit = { _, _ -> },
+        tani: MutableMap<String, Double>? = null,
+        kalinti: KalintiTemizleyici.Sonuc? = null,
         onHiza: ReferansOnHizasi? = null,
     ): KontrolSonucu {
         // K-051: eşlik kaydın özelliği; yer bulunamasa da işaretlenir (tur 3, varsayım: kullanıcı başlangıç ölçüsünü seçse de uyarı gelir)
