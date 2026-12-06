@@ -84,3 +84,19 @@ Y3 ayrıca pro-07134 kuyruğunu (rd-0059). pro-07090 kuyruğu (rd-0011, 0044, 01
 
 **Tutmazsa:** ANA yer'i artıran ve hiçbir ölçütü geriletmeyen aday "kısmi", varsayılan kapalı kalır (ürüne alma kararı ana
 oturumda); ölçüt gerileten ya da yer'i artırmayan aday geri alınır, YASAKLI'ya Y-95'ten başlayarak yazılır.
+
+## 3. Eğitim sonucu (ön-kayıt 8a7bbf9'dan sonra; e3, parantez içi değerlendirilemedi)
+
+| Aday | ANA yer | dur. yer | yakalama (değ. yok) | haksız (değ. yok) | gri | güvenilmez | kulaklık yer (değ. yok) | eşliksiz yer (değ. yok) | susar puanlanan / yeşil |
+|---|---|---|---|---|---|---|---|---|---|
+| C0 | %84,1 (%0) | %81,8 | %73,6 (%25,3) | %1,6 (%26,0) | %25,9 | %12,7 | %88,9 (%0) | %70,0 (%30,0) | %4,2 / 0 |
+| Y1 | %95,2 (%0) | %100 | %73,6 (%25,3) | %1,6 (%26,0) | %25,9 | %12,7 | %88,9 (%0) | %70,0 (%30,0) | %4,2 / 0 |
+| **Y2** | **%96,8** (%0) | **%100** | %73,6 (%25,3) | %1,6 (%26,0) | %25,9 | %12,7 | %88,9 (%0) | %70,0 (%30,0) | %4,2 / 0 |
+| Y3 | %95,2 (%0) | %100 | %73,6 (%25,3) | %1,6 (%26,0) | %25,9 | %12,7 | %88,9 (%0) | %70,0 (%30,0) | %4,2 / 0 |
+
+- Yer dışındaki bütün alanlar (91 kayıt × nota/gri/hata/yakalanan/haksız/yeşil/güvenilmez) üç adayda da C0 ile bit bit aynı
+  (e3 ve e5). e5'te ANA yer C0 %84,1 → Y1 %95,2, Y2 %96,8, Y3 %95,2; duraklatmalı %72,7 → %100.
+- Kalan hatalar Y2: rd-0044 (2–14, gerçek 2–16; pro-07090 kuyruğu, eşleme −2,2 sn), rd-0077 (6–14, gerçek 8–14; hiza 0,6 sn
+  erken, C2), kulaklık rd-0112 (eski yol). Y1 ayrıca rd-0090 (1–17, gerçek 1–19; pro-07087 kuyruğu, tutuş düzeltiyor).
+  Y3 rd-0064'ü bozdu (4–9 → 6–9; durgun tutuşta eşleme 11 sn kaydı, teşhiste de görüldü).
+- **Seçim: Y2** (en yüksek ANA yer, öbür ölçütler aynı). Eğitimde ANA %99 hedefi tutmadı (61/63). Dışta bir kez koşulur.
