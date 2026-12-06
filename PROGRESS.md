@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 09:29._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 09:32._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #92 K-076 tur 3 ayrım A: yalnız ton tavanı (sınama yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 4.1 dk; bütçe 60.0 dk
 - #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 5.9 dk; bütçe 60.0 dk
 - #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir) (diger, ekleyen nota-uyumu): bitti, 125.7 dk; bütçe 360.0 dk
 - #95 K-076 tur 4 (i) sınama + eşlik koşulu (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 3.3 dk; bütçe 60.0 dk
@@ -630,12 +629,12 @@ Bekleyen 0, çalışan 1.
 - #99 K-076 tur 4 taban denetimi: yeni varsayılanlar = R2-A bit bit (0997718; R2-A yedeği -c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 4.6 dk; bütçe 60.0 dk
 - #100 Ayrıştırma: bayraklı TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bitti, 15.8 dk; bütçe 60.0 dk
 - #101 Ayrıştırma: bayraksız TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bitti, 10.7 dk; bütçe 60.0 dk
-- #102 Ayrıştırma: bayraksız ÜRÜN hiza, aynı kod (d21ae6c; önceki refustu.md yedeklendi) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #102 Ayrıştırma: bayraksız ÜRÜN hiza, aynı kod (d21ae6c; önceki refustu.md yedeklendi) (faktoriyel, ekleyen nota-uyumu): bitti, 3.4 dk; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir), 125.7 dk (bütçe 360.0 dk)
-- faktoriyel: #101 Ayrıştırma: bayraksız TAM KÂHİN hiza (d21ae6c), 10.7 dk (bütçe 60.0 dk)
+- faktoriyel: #102 Ayrıştırma: bayraksız ÜRÜN hiza, aynı kod (d21ae6c; önceki refustu.md yedeklendi), 3.4 dk (bütçe 60.0 dk)
 - tam_olcum: #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c), 3.7 dk (bütçe 60.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
 
