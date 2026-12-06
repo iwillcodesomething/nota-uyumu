@@ -216,3 +216,18 @@ bit bit aynı (dumanda ANA'da ton geçersiz olmadı). Susar, e3: `duman` bayrak 
 bayrak öncesi %3,2 (5) → %2,8 (2), bayrak sonrası puanlanan %0,6 (1 yeşil) → (ii) ile %0,1 (1 yeşil), değ. yok %40 → %70.
 e5: `sus` bayrak sonrası %0,0 (0), bayrak öncesi %1,8 (1). Kalan yeşil: `yalniz_piyano` susarında piyanonun koristin yazılı
 perdesindeki kısa (0,22 sn) kalıntı notası, ton ≈ 0, oran +4,6 dB (eşik 3 üstü, 5 altı). Kulaklık/eşliksiz aynı.
+
+### 7.4 Hedef 4 — yer: duraklatmada süreklilik önceliği (tur 3-D)
+
+Teşhis (eski 10'luk duman `rd-004`, `yalniz_piyano`, eserde 5–8. ölçüler tekrarlı, bir duraklatma): `ReferansHizalama`
+ilk parçayı (kayıt 16,1–24,7 sn) tekrarın ÖBÜR geçişine oturtuyor (referans 18,25 yerine 9,6 sn; fark tekrar boyu 8,6 sn) ve
+yalnız 2,75 sn'sini buluyor; duraklatmadan sonraki parça doğru (referans 12,32 = ilk parçanın gerçek sonu). Sentetik
+referansta tekrar bit bit aynı olduğundan iki aday kaba ve ince ilintide eşit; zincir rastgele seçiyor. Motor yeri 7–18
+(gerçek 2–19).
+
+Yöntem (ölçümden önce): kaba zincirde (`zincir`) uyumsuz geçiş normalde `atlamaCezasi`; geçiş "duraklatma sürekliliği"ne
+uyuyorsa (referans arada durmuş: d_yeni ∈ [d_eski − Δmerkez − tol, d_eski + tol], d = referans − kayıt) ceza
+`atlamaCezasi × 0,25`; bu tür geçiş için geriye bakış 8 yerine 20 pencere. Geri sarma (d, Δmerkez'den çok azalır) ve ileri
+atlama değişmez. `ReferansHizalama.Ayar.sureklilikKat` (null kapalı, bayraksız yol bit bit aynı); yalnız kalıntı yolu açar
+(`KalintiTemizleyici.Ayar.hizaSureklilik`); sızıntı sınaması "yok" derse (§7.1) yer varsayılan hizadan yeniden kurulur
+(bayraksızla bit bit aynı kalsın). Başarı (dev): ANA yer ve duraklatmalı satırda yer artar, öbür satırlar gerilemez.
