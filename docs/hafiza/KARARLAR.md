@@ -732,3 +732,22 @@ her adayı reddediyordu (Y-70, Y-71, Y-80'in bir bölümü). Bu bir gevşetme de
 iyileşme sayılmaz" kuralı yakalama ve yer için aynen geçerlidir. Açık K-076 ön-kayıtlarına (v5-sizinti-c-onkayit,
 v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş kararlar (Y-70, Y-71, Y-80) yeni şartla yeniden
 ölçülür, eski ölçümle seçilmez.
+
+## K-081 — Kontrol kapsamı: yalnız koristin kendi sesi; referans hoparlördeyken kayıt kapsam dışı (Ekrem, 06.12.2026)
+
+- **Karar:** Kontrol yalnız koristin kendi sesinin olduğu kayıtlar içindir: eşliksiz kayıt ya da referansı kulaklıktan
+  dinleyerek alınmış kayıt. Referans hoparlörden çalarken alınan kayıt KAPSAM DIŞI. K-076'nın "ana kullanım durumu"
+  hükmü kaldırılır; K-076 "kapsam dışı (K-081)" olarak kapanır.
+- **Gerekçe (ölçüm):** v3 + K-079 dev eğitim yarısında referans üstü (ANA) yakalama %74,4 (değ. yok %24,4), gri %25,9;
+  kâhin hizada bile yakalama %83,3, gri %15,7 (hedef ≥ %98, gri ≤ %10). Tur 1–6'da 20'yi aşkın yöntem (Y-62…Y-92)
+  ölçüldü; tutan aday kalmadı (tur 6: C3, 9-A, A1, A2 tutmadı). Sızıntı/hizalama/öğrenilmiş model turları durur.
+- **Ürün:** Android'de "Deneysel: referans üstüne kayıt" anahtarı arayüzden kaldırılır; `KontrolAyari.deneyselRefustu`
+  ve bayraklı yöntemler kodda varsayılan kapalı kalır (bayrak kapalıyken motor bit bit aynı; RefustuEsitlikTest).
+  Android + web Kontrol ekranında kayıt seçmeden önce not: "Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır.
+  Referansı kulaklıktan dinleyerek kaydet; hoparlörden çalan eşlik ya da başka sesler varsa sonuç verilemez."
+  Eşlik kapısı eşlik algılarsa "güvenilir değil" damgası yerine aynı açıklama + ne yapılacağı gösterilir (R-3).
+- **v5 DoD:** kulaklıklı ve eşliksiz kayıt için (GOREV-v5-KONTROL §E ölçütleri aynen; gevşetme yok); v3 külliyatıyla
+  ölçüm, kabul testleri, test kümesi bir kez, tam gerileme → v5.0; sonra v4.2 → v4.3. K-076 DoD satırları (yer ≥ %99,
+  susar ≤ %1, ANA yakalama ≥ %98 …) v5 DoD'dan çıkar.
+- **Yeniden açma yolu:** referans üstü kayıt ancak yeni bir Ekrem kararıyla ve Y-62…Y-92'den farkı yazılmış bir yöntemle
+  yeniden açılır. K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır.

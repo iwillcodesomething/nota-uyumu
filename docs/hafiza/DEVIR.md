@@ -1,6 +1,17 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 06.12.2026 15:00 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 06.12.2026 20:30 (İstanbul).
+
+## EKREM İÇİN ÖZET (06.12 20:30)
+
+- **K-081:** Kontrol yalnız eşliksiz ve kulaklıklı kayıt; K-076 kapsam dışı (KARARLAR K-081, YASAKLI Y-93). Tur 7, 8a,
+  8b durduruldu, sonuçları kendi dallarında belgeleniyor. Arayüz ajanı: Android anahtarı kaldırılır, not + eşlik iletisi
+  (Android + web).
+- **Çökme düzeltmesi** (kontrol-cokme-duzelt d1a88f2) ve **v5 DoD kabul testleri** (v5-dod-kabul 29d6bd7) iş dalına
+  birleşti; gönderim + CI önizlemesi sürüyor (yeni sürüm adı 5.0.0-deneme.N, kod 1000+N).
+- **Tur 6:** C3, 9-A, A1, A2 tutmadı (Y-92); deneysel yol değişmedi.
+- **Yeni yakalama turu:** kulaklık + eşliksiz (dal v5-dod-yakalama); açık ~9–10 puan; karar noktası 09.12 18:00.
+- **Ekrem'den beklenen:** önizleme gelince eski kaydı yeniden açma; CIHAZ-KONTROL §F (30–40 dk).
 
 ## EKREM İÇİN ÖZET (06.12 15:00)
 
@@ -327,35 +338,31 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - X5 aile bayrak harfleri p/q/r; ortak çerçeve `docs/gorevler/X5-AILE-ORTAK.md`. Alt ajan sınırı X5 süresince 5 (K-063).
 - Kontrol çekirdek sözleşmesi `KontrolSonucu.kt` sürüm 1 (MIMARI); arayüz ajanı v5-arayuz dalında sahte motorla.
 
-## Takvim (İstanbul saati; 06.12 18:00 güncel; Ekrem'in "Ocak kabul edilmedi" talimatıyla yeniden kuruldu)
+## Takvim (İstanbul saati; 06.12 20:30 güncel; K-081 kapsamıyla yeniden kuruldu)
 
-**Çelişkinin açıklaması:** 04.12 takvimi (K-062) Kontrol Android 6.12, web 8.12, v5.0 10–14.12 diyordu. 05.12'de K-076
-ana kullanım durumunu "referans üstüne kayıt"a çevirdi (hizalama + sızıntı yeni sorun; bugün yakalama %79,8, hedef %98)
-ve takvim bundan sonra güncellenmedi. 06.12'de verilen "Ocak" ölçüme dayanmıyordu: web/F5/F6 motor araştırmasının ARDINA
-sıralanmıştı (oysa motordan bağımsızlar, web Kontrol kodu zaten var) — hata; geri alındı.
+**Kapsam (K-081):** Kontrol yalnız eşliksiz ve kulaklıklı kayıt; referans hoparlördeyken kayıt kapsam dışı. K-076
+hizalama/sızıntı/puanlama turları (tur 7, 8a, 8b) durduruldu; bu satırlar takvimden çıktı (~14–20 iş saati).
 
-**Dayanak (gerçek süreler, 06.12):** alt ajan turu duvar saati: hizalama 4,2 sa, puanlama 2,5 sa, sızıntı 1,8 sa, külliyat
-1,3 + 0,6 sa, deneysel entegrasyon (40 dosya) 1,4 sa; kuyruk refüstü ölçümü 3–16 dk; tam sentetik 126 dk (CI 21–23 dk).
-Limit duraklaması günde bir ~5 sa 15 dk (devam zamanlayıcısı). Paralel alt ajan en çok 5.
+**Dayanak (gerçek süreler, 06.12):** alt ajan turu duvar saati: hizalama 4,2 sa, puanlama 2,5 sa, sızıntı 1,8 sa, tur 6
+2,3 sa, çökme düzeltmesi 2,2 sa, DoD envanteri + kabul testleri 2,0 sa; kuyruk ölçümü 3–16 dk; tam sentetik 126 dk
+(CI 21–23 dk). Limit duraklaması günde bir ~5 sa 15 dk (her bitiş tarihine dahil). Paralel alt ajan en çok 5.
 
 | İş | Tahmini iş saati | Dayanak | Bitiş iyimser | Bitiş kötümser |
 |---|---|---|---|---|
-| Çökme düzeltmesi (+web, Playwright) + önizleme | 3–4 | entegrasyon 1,4 sa + web; CI 0,75 sa | 06.12 21:00 | 06.12 23:00 |
-| K-076 tur 6 (K-079 etiketi; C3, 9-A, A1/A2) + önizleme | 4–6 | tur 4 ~3 sa, hizalama turu 4,2 sa | 07.12 14:00 | 07.12 22:00 |
-| Hizalama tur 7 (yer ≥ %99; DTW 7 + kenar 4 kayıt) | 6–8 (2 tur) | hizalama turu 4,2 sa | 08.12 12:00 | 09.12 12:00 |
-| Puanlama/motor A (kısa nota, aynı perde ardışık) | 5–8 (2–3 tur) | puanlama turu 2,5 sa | 08.12 18:00 | 09.12 18:00 |
-| Sızıntı (9-A K-080 ile, EKSİK kalıntı) | 4 (2 tur) | sızıntı turu 1,8 sa | 08.12 12:00 | 09.12 12:00 |
-| Web + geçmiş + A/B + 8 kabul testi (paralel, başladı) | 6–10 | web Kontrol mevcut; envanter ajanı | 08.12 12:00 | 09.12 22:00 |
-| **Yakalama ≥ %98 karar noktası** (tutmazsa gerekçeli ENGEL önerisi) | — | — | **10.12 12:00** | **10.12 12:00** |
-| v5 tam ölçüm (test kümesi bir kez, v4 gerileme, DoD, sürüm notu) | 4–5 | tam sentetik 126 dk + belge | 11.12 12:00 | 12.12 12:00 |
-| S25+ cihaz denetimi (Ekrem) | Ekrem | — | 11.12 | 12.12 |
-| **v5.0** | — | — | **11.12 18:00** | **13.12 12:00** |
-| v4.2 (Görev 7 §5–6 çalışma ekranı) | 8–12 | X2 17 sa / X4 1,5 sa aralığı | 13.12 | 15.12 |
-| v4.3 (Görev 7 §7 nota okuma) | 8–12 | aynı | 14.12 | 16.12 |
+| Çökme düzeltmesi + DoD kabul testleri birleşti → önizleme | CI 0,75 | CI 440: 45 dk | 06.12 21:30 | 06.12 23:00 |
+| K-081 arayüz (anahtar kaldır, not, eşlik iletisi; Android + web) → önizleme | 2–3 | çökme ajanı 2,2 sa | 07.12 10:00 | 07.12 16:00 |
+| Yakalama/değ. yok, kulaklık + eşliksiz (teşhis + 2–3 yöntem) | 4–6 + 1 tur | puanlama turu 2,5 sa, tur 6 2,3 sa | 08.12 18:00 | 09.12 18:00 |
+| DoD eksikleri (web A/B, mutlak anahtar, kayma grafiği, piyanolu referans, web yeniden kontrol, ekran görüntüleri, hikâye 6) | 20–24 (2 ajan paralel) | envanter ajanının süre tablosu | 08.12 22:00 | 09.12 22:00 |
+| **Yakalama karar noktası** (tutmazsa gerekçeli ENGEL önerisi) | — | — | **09.12 18:00** | **09.12 18:00** |
+| v5 tam ölçüm (v3, test kümesi bir kez, v4 gerileme, DoD, sürüm notu) | 4–5 | tam sentetik 126 dk + belge | 10.12 12:00 | 11.12 12:00 |
+| S25+ cihaz denetimi (Ekrem; CIHAZ-KONTROL §F 30–40 dk) | Ekrem | — | 10.12 | 11.12 |
+| **v5.0** | — | — | **10.12 18:00** | **12.12 12:00** |
+| v4.2 (Görev 7 §5–6 çalışma ekranı) | 8–12 | X2 17 sa / X4 1,5 sa aralığı | 12.12 | 14.12 |
+| v4.3 (Görev 7 §7 nota okuma) | 8–12 | aynı | 13.12 | 15.12 |
 
-Kayma koşulu: v5.0 yalnız yakalama ≥ %98 (M-RU.4 / K1) yüzünden kayabilir; 10.12'de kalan açık ve denenen yöntem sayısıyla
-ENGEL önerisi Ekrem'e gider (DoD: "hepsi ✓ ya da gerekçeli ENGEL"). Öne çekmek için: üç kaynak (hizalama, motor, sızıntı)
-eşzamanlı alt ajanlarda (5 sınırı), ölçümler CI matrisinde (refüstü ölçümü CI'a taşınırsa tur başına ~1 sa kazanç).
+Kayma koşulu: yakalama. Kapsam daralınca açık 18 puandan ~9–10 puana indi (kulaklık %89,6, eşliksiz %88,8; hedef
+referans ses ≥ %98, nota ≥ %99; değ. yok kulaklıkta %10,4 > %10). 09.12 18:00'de kalan açık ve denenen yöntem sayısıyla
+ENGEL önerisi Ekrem'e gider (DoD: "hepsi ✓ ya da gerekçeli ENGEL").
 
 ## Dikkat
 
