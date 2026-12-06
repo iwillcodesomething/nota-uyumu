@@ -125,3 +125,20 @@ APK'ya bu oturumda hiçbir şey eklenmedi; uyum_kontrol "apk" etkilenmez. Telefo
   | T4:yok | %75,0 / %2,27 (T1 ile aynı) | – | T4 geri (Y-144) |
 
   Nota akışı gerilemesi: hiçbir koşuda yok. Seçilen: T1 + S1+S4+S5. Hedefler (tempo ≥ %90, söz ≥ %95) eğitimde tutmuyor.
+- 22:45–23:00 Dış yarı (dev dış, 36 parça, 4 okunamayan; her yöntem bir kez, ayar yok). Değerlendirilemedi: tempo %11,9, söz %23,18 (hepsinde aynı):
+
+  | Yöntem | Tempo okuma / yanlış | Söz eşleme |
+  |---|---|---|
+  | T0:yok | %0 / %0 (eski ölçü ±%10: %28,2) | – |
+  | T1:S0 | %56,76 / %0 (eski ölçü %53,9) | %71,50 |
+  | T2:S1 | %56,76 / %0 | %70,94 |
+  | T3:S2 | %51,35 / %0 | %65,13 |
+  | T4:S3 | %56,76 / %0 | %70,94 |
+  | T1:S1+S4 | – | %70,87 |
+  | T1:S1+S4+S5 (seçilen) | – | %68,28 |
+
+  Sonuç: tempo T1 dışta da tabanın açık üstünde (%0 → %56,8, yanlış %0) ama hedefin (%90) çok altında; eğitim–dış farkı
+  büyük (%75,0 / %56,8). Söz seçimi dışa **genellenmedi**: S1+S4+S5 dışta S0'dan 3,2 puan düşük (eğitimde 1,3 puan
+  yüksekti). Örneklem küçük (36 parça, ~1400 hece); dışa göre ayar yapılmadı. İki ölçüt de hedefin altında → K-028
+  gereği deneysel; bayraklar varsayılan kapalı, ürün yolu değişmedi. **test kümesi koşulmadı** (tek atımlık;
+  koordinatör/Ekrem kararı: hedef tutmadan kilometre taşı kapatılsın mı).

@@ -102,3 +102,7 @@ başlayarak yazılır, sonraki adım bir önceki **kalan** yöntemin üstüne ku
 
 - Eğitim: S1+S4+S5 %61,76 (S1+S4 %61,36) → S5 kalır. T4 = T1 (okuma %75,0, yanlış %2,27) → geri (Y-144).
 - Eğitimde seçilen: **tempo T1**, **söz S1+S4+S5**. Dış yarı her yöntem için bir kez koşulur (ayar yok).
+
+## Değişiklik 5 (06.12.2026 23:05; dış sonuçtan sonra, yalnız kayıt)
+
+- Dış sonuçlar envanter §4'te. Yöntem seçimi değişmedi (dışa göre ayar yok). test kümesi koşulmadı; karar bekliyor.
