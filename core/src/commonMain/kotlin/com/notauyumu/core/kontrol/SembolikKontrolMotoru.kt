@@ -153,8 +153,14 @@ class SembolikKontrolMotoru(
                     ilerleme("notalar", 0.05 + 0.15 * o.coerceIn(0.0, 1.0))
                 }
                 // tur 3 (§7.1): sızıntı yoksa (kulaklık) bayraksız yol: ham sesten çıkarım, kalıntı grisi yok
-                val c = cikarici(if (t.sizintiYok) girdi.ses else t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
-                return degerlendir(girdi, c, ilerleme, kalinti = t.takeUnless { it.sizintiYok }, onHiza = on)
+                if (t.sizintiYok) {
+                    val cHam = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
+                    // tur 4 (§8.1): ham seste eşlik duyuluyorsa (K-051 kapısı) "sızıntı yok" kararı geçersiz: kalıntı yolu sürer
+                    if (!(ka.sinamaEslikKosulu && !cHam.eslikPuani.isNaN() && cHam.eslikPuani >= ayar.eslikEsik))
+                        return degerlendir(girdi, cHam, ilerleme, kalinti = null, onHiza = on)
+                }
+                val c = cikarici(t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
+                return degerlendir(girdi, c, ilerleme, kalinti = t, onHiza = on)
             }
             val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
             return degerlendir(girdi, c, ilerleme, onHiza = on)
@@ -179,17 +185,21 @@ class SembolikKontrolMotoru(
         tani?.put("eslikPuani", c.eslikPuani)
         val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar) }
         val L = if (girdi.ornekleme > 0) girdi.ses.size.toDouble() / girdi.ornekleme else c.kareSn.lastOrNull() ?: 0.0
-        val yazili = yaziliNotalar(girdi.eser, girdi.parti)
-        if (yazili.size < 4) return bos("notada yeterli nota yok")
+        val yazili0 = yaziliNotalar(girdi.eser, girdi.parti)
+        if (yazili0.size < 4) return bos("notada yeterli nota yok")
         val R0 = c.notalar.sortedBy { it.basSn }.map { RNota(it.basSn, it.sonSn, kareOrtanca(c, it.basSn, it.sonSn, 0.0), it.midi) }
         // K-076 3(c): kalıntı temizlendiyse yer referans hizasından gelir, koristin söyleyip söylemediğinden bağımsızdır (korist
         // susarken temizlenmiş seste bölüt az ya da yok; notalar puanlama yolunda SESSIZ/ESLIK gri olur). Temizleme yoksa eski kural.
         val refBagimsiz = kalinti != null && ayar.referansHizalama && girdi.calinanReferans != null
         if (R0.size < 4 && !refBagimsiz) return bos("kayıtta yeterli nota yok")
         // K-076: çalınan referans verildiyse yer hizalamadan (kayıt referansı içermiyorsa null: eski yol)
-        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, onHiza ?: referansOnHizala(girdi), R0, yazili, L, tani, refBagimsiz) else null
+        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, onHiza ?: referansOnHizala(girdi), R0, yazili0, L, tani, refBagimsiz,
+            gecisBirlestir = kalinti?.ayar?.gecisBirlestir == true) else null
         if (R0.size < 4 && ry == null) return bos("kayıtta yeterli nota yok")
         val R = ry?.R ?: R0
+        // K-076 tur 4 (§8.3): geri sarmada geçişler birleştirildiyse yazılı notalar çalınma sırasına (geçiş geçiş) açılmış sanal listedir
+        val yazili = ry?.yaziliSanal ?: yazili0
+        val sanal = ry?.yaziliSanal != null
 
         // ---------- 1. yer
         ilerleme("yer", 0.4)
@@ -348,8 +358,11 @@ class SembolikKontrolMotoru(
         // K-076 tur 3-C (ön-kayıt §7.3): referans üstünde korist çalanla birlikte söyler, genel ton ≈ 0; tavanı aşan ton
         // kalıntı çöpünden kestirilmiştir: ton düzeltmesi yok (mutlak), raporda ton yok
         val tonTavan = kalinti?.ayar?.tonTavanCent
-        val tonGecersiz = tonTavan != null && tonHam != null && tonT.any { abs(tonHam.deger(it)) > tonTavan }
+        // tur 4 (§8.2): tavan yalnız sızıntı kanıtlıyken (çapraz doğrulanmış açıklama oranı ≥ eşik; ölçü yoksa eskisi gibi)
+        val sizintiKanitli = kalinti?.ayar?.tonTavanSizintiR?.let { r -> kalinti.cvAciklamaR.isNaN() || kalinti.cvAciklamaR >= r } ?: true
+        val tonGecersiz = tonTavan != null && tonHam != null && sizintiKanitli && tonT.any { abs(tonHam.deger(it)) > tonTavan }
         tani?.put("ton_gecersiz", if (tonGecersiz) 1.0 else 0.0)
+        if (tani != null && tonHam != null) { tani["ton_ham_a"] = tonHam.tam[0]; tani["ton_ham_b"] = tonHam.tam[1]; tani["ton_ham_en_buyuk"] = tonT.maxOfOrNull { abs(tonHam.deger(it)) } ?: 0.0; tani["ton_n"] = tonT.size.toDouble() }
         val ton = if (tonGecersiz) null else tonHam
         val tonLoo = HashMap<Int, Double>().apply { tonIdx.forEachIndexed { k, j -> put(j, if (ayar.mutlak || ton == null) 0.0 else ton.loo(k)) } }
 
@@ -500,7 +513,8 @@ class SembolikKontrolMotoru(
                 val kesik = ayar.kesikSonSn > 0 && W.isNotEmpty() && esle[W.size - 1]?.let { R[it].son >= L - ayar.kesikSonSn } == true
                 val tam = W.indices.filter { bukme.kayit(W[it].basSn) >= -0.1 && bukme.kayit(W[it].basSn + W[it].sureSn) <= L + 0.1 && !(kesik && it == W.size - 1) }
                     .ifEmpty { W.indices.toList() }
-                YerSonucu.Bulundu(W[tam.first()].olcu, W[tam.last()].olcu, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
+                if (sanal) YerSonucu.Bulundu(tam.minOf { W[it].olcu }, tam.maxOf { W[it].olcu }, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
+                else YerSonucu.Bulundu(W[tam.first()].olcu, W[tam.last()].olcu, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
             }
             else -> yer
         }
@@ -534,6 +548,8 @@ class SembolikKontrolMotoru(
         val R: List<RNota>, val bukme: Bukme, val capalar: List<Pair<Int, Int>>, val yer: YerSonucu.Bulundu,
         /** Referansın kayıtta çaldığı yazılı aralık (sn). */
         val yaziliBas: Double, val yaziliSon: Double,
+        /** Tur 4 (§8.3): geçişler birleştirildiyse sanal yazılı liste (geçiş başına kaydırılmış basSn); yoksa null. */
+        val yaziliSanal: List<YNota>? = null,
     )
 
     /**
@@ -546,12 +562,19 @@ class SembolikKontrolMotoru(
         girdi: KontrolGirdisi, on: ReferansOnHizasi?, R0: List<RNota>, yazili: List<YNota>, L: Double, tani: MutableMap<String, Double>?,
         /** K-076 3(c): korist bölütü az/yok olsa da (susar) yer hizadan; çapa gerekmez. Yalnız kalıntı temizlendiyse. */
         bolutsuz: Boolean = false,
+        /**
+         * Tur 4 (§8.3): geri sarmada son geçiş kazanmaz; geçişler (yazılıda geriye gidilen her parça yeni geçiş) sanal bir yazılı
+         * zaman çizgisinde ardışık dizilir (geçiş başına kaydırma), yazılı notalar geçiş geçiş açılır: her geçişin notaları
+         * kendi kayıt zamanında değerlendirilir. Geri sarma yoksa eski yol, bit bit aynı.
+         */
+        gecisBirlestir: Boolean = false,
     ): RefYol? {
         val h = on?.hizalama ?: return null
         tani?.apply { put("ref_z", h.enIyiZ); put("ref_parca", h.parcalar.size.toDouble()); put("ref_hiz", h.hiz) }
         if (!h.icerir) return null
         val e = on.eslem ?: return null
         tani?.put("ref_nota_benzerlik", e.benzerlik)
+        if (gecisBirlestir) gecisliYol(h, e, R0, yazili, L, bolutsuz)?.let { tani?.put("ref_gecis", it.yaziliSanal?.let { 1.0 } ?: 0.0); return it }
         // örnek noktalar (kayıt sn, yazılı sn); son geçiş kazanır
         val adim = 0.1
         val kapali = ArrayList<Pair<Double, Double>>()
@@ -597,6 +620,74 @@ class SembolikKontrolMotoru(
         tani?.put("ref_yol", 1.0)
         val ilk = yazili[icerde.first()]
         return RefYol(R, bukme, capalar, YerSonucu.Bulundu(ilk.olcu, yazili[icerde.last()].olcu, max(0.0, min(L, bukme.kayit(ilk.basSn)))), ws.first(), ws.last())
+    }
+
+    /**
+     * Tur 4 (§8.3) geçiş birleştirme: parçalar kayıt sırasıyla; bir parçanın yazılı başı o ana dek çalınan yazılı en büyük
+     * zamandan [GERI_SARMA_PAYI_SN]'den fazla gerideyse yeni geçiş. Geçiş k'nin noktaları w + o_k (o_k = o_{k−1} + w_max(k−1) −
+     * w_min(k) + [GECIS_ARASI_SN]); yazılı notalar geçiş geçiş kopyalanır (ilk geçiş baştan, son geçiş sona açık). Tek geçişte null
+     * (çağıran eski yolu sürdürür).
+     */
+    private fun gecisliYol(h: ReferansHizalama.Sonuc, e: ReferansNotaEslemesi, R0: List<RNota>, yazili: List<YNota>, L: Double, bolutsuz: Boolean): RefYol? {
+        val adim = 0.1
+        class Gecis(val noktalar: ArrayList<Pair<Double, Double>> = ArrayList(), var wMin: Double = Double.POSITIVE_INFINITY, var wMax: Double = Double.NEGATIVE_INFINITY)
+        val gecisler = ArrayList<Gecis>()
+        var enBuyukW = Double.NEGATIVE_INFINITY
+        for (p in h.parcalar.sortedBy { it.kayitBas }) {
+            val bu = ArrayList<Pair<Double, Double>>()
+            var t = p.kayitBas
+            while (t <= p.kayitSon + 1e-9) { bu += t to e.notaSn(p.ref(t)); t += adim }
+            if (bu.isEmpty()) continue
+            val w0 = bu.minOf { it.second }
+            if (gecisler.isEmpty() || w0 < enBuyukW - GERI_SARMA_PAYI_SN) gecisler += Gecis()
+            val g = gecisler.last()
+            g.noktalar += bu; g.wMin = min(g.wMin, w0); g.wMax = max(g.wMax, bu.maxOf { it.second })
+            enBuyukW = max(enBuyukW, g.wMax)
+        }
+        if (gecisler.size < 2) return null
+        val ofset = DoubleArray(gecisler.size)
+        for (k in 1 until gecisler.size) ofset[k] = ofset[k - 1] + gecisler[k - 1].wMax - gecisler[k].wMin + GECIS_ARASI_SN
+        val noktalar = gecisler.flatMapIndexed { k, g -> g.noktalar.map { (t, w) -> t to w + ofset[k] } }
+        val sanal = ArrayList<YNota>()
+        for ((k, g) in gecisler.withIndex()) {
+            val alt = if (k == 0) Double.NEGATIVE_INFINITY else g.wMin - 0.05
+            val ust = if (k == gecisler.size - 1) Double.POSITIVE_INFINITY else g.wMax
+            for (y in yazili) if (y.basSn >= alt && y.basSn <= ust) sanal += YNota(y.indeks, y.olcu, y.midi, y.basSn + ofset[k], y.sureSn, y.yaziliOlcu)
+        }
+        val s = noktalar.sortedWith(compareBy({ it.second }, { it.first }))
+        if (s.size < 4) return null
+        val uc = ArrayList<Int>(); val onceki = IntArray(s.size) { -1 }
+        for (i in s.indices) {
+            var lo = 0; var hi = uc.size
+            while (lo < hi) { val m = (lo + hi) / 2; if (s[uc[m]].first < s[i].first) lo = m + 1 else hi = m }
+            if (lo > 0) onceki[i] = uc[lo - 1]
+            if (lo == uc.size) uc += i else uc[lo] = i
+        }
+        val zincir = ArrayList<Pair<Double, Double>>()
+        var k = uc.last()
+        while (k >= 0) { zincir += s[k]; k = onceki[k] }
+        zincir.reverse()
+        val ws = ArrayList<Double>(); val rs = ArrayList<Double>()
+        for ((t, w) in zincir) if (ws.isEmpty() || (w > ws.last() + 1e-4 && t > rs.last() + 1e-4)) { ws += w; rs += t }
+        if (ws.size < 2) return null
+        val araliklar = ArrayList<DoubleArray>()
+        for (t in rs) { val a = araliklar.lastOrNull(); if (a != null && t - a[1] <= 0.15 + 1e-9) a[1] = t else araliklar += doubleArrayOf(t, t) }
+        val R = R0.filter { r -> val m = (r.bas + r.son) / 2; araliklar.any { m >= it[0] - 0.2 && m <= it[1] + 0.2 } }
+        if (R.size < 4 && !bolutsuz) return null
+        // eğim yalnız geçiş içi ardışık noktalardan (geçiş arası sanal boşluk tempoyu bozmasın)
+        val egim = TonKestirimi.ortanca((1 until ws.size).filter { ws[it] - ws[it - 1] < GECIS_ARASI_SN / 2 }
+            .map { (rs[it] - rs[it - 1]) / (ws[it] - ws[it - 1]) }.ifEmpty { listOf(1.0) }).coerceIn(0.2, 5.0)
+        val bukme = Bukme(ws.toDoubleArray(), rs.toDoubleArray(), egim)
+        val icerde = sanal.indices.filter { j -> sanal[j].basSn >= ws.first() - 0.05 && sanal[j].basSn <= ws.last() }
+        if (icerde.size < 4) return null
+        val capalar = icerde.mapNotNull { j ->
+            val pk = bukme.kayit(sanal[j].basSn)
+            R.indices.minByOrNull { abs(R[it].bas - pk) }?.takeIf { abs(R[it].bas - pk) <= 0.25 }?.let { j to it }
+        }
+        if (capalar.isEmpty() && !bolutsuz) return null
+        val ilk = sanal[icerde.first()]
+        return RefYol(R, bukme, capalar, YerSonucu.Bulundu(icerde.minOf { sanal[it].olcu }, icerde.maxOf { sanal[it].olcu },
+            max(0.0, min(L, bukme.kayit(ilk.basSn)))), ws.first(), ws.last(), sanal)
     }
 
     private fun cekirdekPay(sure: Double) = min(ayar.gecisEnCokSn, sure * ayar.gecisOrani)
@@ -717,6 +808,9 @@ class SembolikKontrolMotoru(
 
     companion object {
         const val KISA_SN = 0.15
+        /** Tur 4 (§8.3): yazılıda bu kadar (sn) geri gidilirse yeni geçiş; geçişler sanal çizgide bu kadar aralıkla dizilir. */
+        const val GERI_SARMA_PAYI_SN = 1.0
+        const val GECIS_ARASI_SN = 4.0
         /** Geliştirme bayrağı: aynı perdeli bitişik notada ritim ölçme (dev'de kapalı/açık karşılaştırıldı). */
         var AYNI_PERDE_RITIM_YOK = false
 

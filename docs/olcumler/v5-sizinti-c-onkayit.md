@@ -278,3 +278,102 @@ değiştirmedi, ama kendi başarı ölçütünün "bayrak öncesi yeşil 0" kıs
 (M-RU.7 gerilemesi; yön muhafazakâr, kırmızı yok). Bu yüzden §7.3 de SEÇİLMEDİ; aday olarak dalda kalır. K-076 için genel seçim
 zaten yok (M-RU.4 zorunlusu %74,9, hedef %98). Tur 4 adayları: (1) rd-0032 kulaklık kaydında ton tavanının neden tetiklendiği
 (yanlış hiza üstünde kalıntı yolu), (2) rd-0136'da sınamanın yanlış "yok"u, (3) geri sarmada geçiş birleştirme (gri ve yer).
+
+## 8. Tur 4 (06.12.2026; dal `v5-refustu-tur4`, taban e77d913). Her yöntem ölçümden ÖNCE buraya yazılır
+
+Ölçüt değişmez (ana ön-kayıt §2, bu ek §4). Duman yalnız yol doğrulaması; seçim dev'de (kuyruk). Teşhis yalnız tek kayıt
+koşularıyla (dev'den yalnız rd-0032, rd-0136, rd-0142; duman 10) yapıldı; dev 200 koşusu yok.
+
+### 8.0 Varsayılanlar
+
+Tur 3 ayrımında seçilmeyen iki ayar varsayılan KAPALI: `sizintiSinamaDb` (§7.1, Y-65) ve `tonTavanCent` (§7.3) null. Bayraksız
+ve R2-A davranışı değişmez; ikisi env ile açılır (`KONTROL_KALINTI_SINAMA=0.5`, `KONTROL_KALINTI_TON=100`). Varsayılana bağlı
+iki birim test bayrağı açıkça verir, beklentileri aynı (commit 8af0498).
+
+### 8.1 (i) Sızıntı sınamasına eşlik koşulu (tur 4-A)
+
+Teşhis (rd-0136: `tek_parti_piyano`, telefon hoparlörü 323 Hz / doyma 2,21, opus 32/31 kbps, korist sızıntıdan +11,8 dB):
+- Ürün hizası doğru (kâhinle aynı: kayıt 4,875 sn ↔ referans 0, hız 1,0004705). Kâhin hizayla da `disErleGucluDb` 0,5 dB.
+- ERLE düşüklüğü bantta ve zamanda yaygın: kutu bandı ortancaları 0,2–0,4 dB, 5 sn bloklar 0,0–2,1 dB; koristin yazılı
+  partisinin hiç çalmadığı 8,2 sn'lik karelerde bile 0,3 dB.
+- Kodek ve doyma neden değil: kayıt dışı deney (rd-0136 referansı aynı hoparlör modelinden, bağımsız bir müzik sinyaliyle
+  karışım; opus 32k / aac 128k / kodeksiz) ERLE'yi değiştirmiyor; korist +11,8 dB'de toplam ERLE 0,3–0,4 dB iken sızıntının
+  baskın olduğu hücrelerde 8–10 dB. ERLE bir oran olarak korist / sızıntı düzeyine bağlı (≈ 10·log10(1 + L/K)); yüksek korist
+  düzeyinde aynı hücrelere korist taşması (ve hoca ile koristin aynı perdedeki hücrelerinde aktarım kestiriminin korist ile
+  bozulması) sınamayı kulaklıktan ayırt edilemez kılıyor. Eşiği oynatmak çözmez (kulaklık 0,6 dB'ye çıkıyor: rd-0032 kısa yanlış
+  hizada aşırı uyum).
+- Ayırıcı: ham kaydın K-051 eşlik puanı (bayraksız yolun KENDİ algısı). rd-0136 0,215 (≥ 0,08: bayraksız yolda kayıt
+  "güvenilir değil", dev'de gri 7 → 32); kulaklık rd-0032 / rd-0142 / duman rd-005: 0,013 / 0,004 / 0,015; dumanın
+  referans üstü ve susar kayıtları 0,48–0,97.
+
+Kural (eşik yeni değil: ürünün K-051 eşiği `eslikEsik` 0,08): §7.1 sınaması "sızıntı yok" dese de ham kayıtta eşlik puanı
+≥ `eslikEsik` ise sızıntı VAR sayılır, kalıntı yolu sürer. Gerekçe tutarlılık: bayraksız yola gönderilen kaydı o yolun kendi
+algısı "eşlikli" sayıyorsa "sızıntı yok" kararı kendi içinde çelişkilidir. `KalintiTemizleyici.Ayar.sinamaEslikKosulu`
+(false kapalı), env `KONTROL_KALINTI_SINAMA=0.5 KONTROL_KALINTI_SINAMA_ESLIK=1`. Y-65'ten farkı: ERLE eşiği aynı, karar
+ikinci ve bağımsız bir kanıta bağlandı. Önce denenip bırakılan: çapraz doğrulanmış açıklama oranı (Y-66, birim testte yüksek
+korist düzeyinde yanlış "yok").
+
+Başarı (dev, e3; hepsi birlikte): kulaklık satırı bayraksız tabanla aynı (yakalama %76,9, gri %25,6, güvenilmez %0,0; M-RU.7);
+ANA R2-A'ya göre hiçbir sütunda gerilemez (yer %88,6, yakalama %74,9, haksız %1,5, gri %25,1, güvenilmez %20,0); susar R2-A'dan
+kötü değil (puanlanan %1,9, yeşil 0). Tutmazsa geri, Y-67.
+
+### 8.2 (ii) Ton tavanı yalnız sızıntı kanıtlıyken (tur 4-B)
+
+Teşhis (rd-0032: kulaklık, `diger_partiler_piyano`, referansta koristin partisi yok): ürün hizası yanlış (tek GCC parçası kayıt
+20,11–24,82 sn → referans 24,37; gerçek 12,44, 11,9 sn kayık; artı kroma yedek parça), yer ölçü 2–9 (gerçek 4–15). Kalıntı grisi
+0. Temizlenmiş seste tavan öncesi genel ton −113 c, sabit (eğim 0), 11 notadan: yanlış yere oturmuş KORİSTİN kendi notaları
+(yarım ses kayık), kalıntı çöpü değil. Tavan (100 c) bunu "kalıntı çöpü" sayıp kaydı güvenilmez yapıyor (M-RU.7 gerilemesi).
+Sızıntı ölçüsü: çapraz doğrulanmış açıklama oranı R (`Sonuc.cvAciklamaR`; aktarım 1 sn'lik tek/çift blokların öbüründen,
+dışlama dışı hücrelerde R = (Σ|X|² − Σ|X − Ŷcv|²)/Σ|Ŷcv|²; sızıntısız kayıtta beklenen −1, doğrusal sızıntı kestirim
+gürültüsünü aştıkça > 0). rd-0032 −1,01, rd-0142 −1,00, duman kulaklık rd-005 −1,00; duman susar 0,99 / 0,98; referans üstü
+−0,27…0,97 (rd-0136 −0,16).
+
+Kural (ölçümden önce): §7.3 tavanı yalnız R ≥ −0,8 iken (ölçü yoksa eskisi gibi) uygulanır. −0,8 teşhisten değil modelden:
+sızıntısız kayıtta R = −1; −0,8 doğrusal sızıntı gücünün kestirim gürültüsünün ~%11'i olduğu noktadır. Yön muhafazakâr: R
+yüksek korist düzeyinde −1'e yaklaşabilir (Y-66), o zaman tavan kalkar ve ton koristin baskın sesinden kestirilir.
+`tonTavanSizintiR` (null kapalı), env `KONTROL_KALINTI_TON=100 KONTROL_KALINTI_TON_BAYRAK=1 KONTROL_KALINTI_TON_SIZINTI=-0.8`.
+
+Başarı (dev, e3): §7.3'ün ölçütü AYNEN (susar bayrak öncesi yeşil 0; bayrak sonrası puanlanan ≤ %1, yeşil 0; ANA yakalama /
+haksız / gri gerilemez) VE kulaklık satırı R2-A'dan kötü değil (güvenilmez ≤ %5, rd-0032 güvenilmez olmaz). Bayrak öncesi yeşil
+tur 3'te 2 idi ve bu değişiklik onu hedeflemez; o kısım tutmazsa §7.3 + §8.2 yine seçilmez (gevşetilmez). Tutmazsa geri, Y-68.
+
+### 8.3 (iii) Geri sarmada geçişlerin birleştirilmesi (tur 4-C)
+
+Teşhis: `referansYolu` geri sarmada aynı yazılı bölümün SON geçişini tutar; ilk geçişin notaları çıktıda yok, ölçümde gri sayılır
+(§7.5: ANA grisinin ~%7,8'i). Dev'deki 19 geri sarmalı kaydın R2-A ayrıntısında beklenen / motor notası ör. rd-0040 48 / 35,
+rd-0063 31 / 19, rd-0114 24 / 17, rd-0116 30 / 24.
+
+Yöntem (yalnız kalıntı yolu): parçalar kayıt sırasıyla; bir parçanın yazılı başı o ana dek çalınan en büyük yazılı zamandan
+> 1 sn gerideyse yeni geçiş. Geçişler sanal yazılı çizgide ardışık dizilir (geçiş k'nin kaydırması o_k = o_{k−1} +
+w_max(k−1) − w_min(k) + 4 sn), yazılı notalar geçiş geçiş kopyalanır (ilk geçiş baştan, son geçiş sona açık); bükme, bölge,
+DP, ton ve sınıflama bu sanal listede eskisi gibi; yer ölçüleri geçişlerin en küçük / en büyük ölçüsü. Tek geçişte eski yol
+(bit bit aynı). Sözleşme değişmez (nota indeksi tekrarlı formdaki gibi yinelenir). `KalintiTemizleyici.Ayar.gecisBirlestir`
+(false kapalı), env `KONTROL_KALINTI_GECIS=1`. Y-64'ten farkı: hiza zinciri değişmez; yalnız hizanın parçaları motorda nasıl
+kullanılıyor.
+
+Başarı (dev, e3): ANA gri R2-A'dan (%25,1) düşük; ANA yer, yakalama, haksız ve güvenilmez gerilemez; `ANA:geri_sarmali`
+satırında gri düşer; susar (puanlanan %1,9, yeşil 0) ve kulaklık R2-A'dan kötü değil. Tutmazsa geri, Y-69.
+
+### 8.4 Birleşim ve seçim
+
+Her aday ayrı dev koşusu (R2-A tabanına göre kayıt kayıt fark), sonra tutanların birleşimi. Seçim §4 kuralıyla: zorunlu M-RU.4
+(yakalama ≥ %98) R2-A'da %74,9; tur 4 adaylarının hiçbiri bunu kapatmayı hedeflemiyor → genel seçim yok, K-076 ENGEL sürer;
+tutan adaylar dalda "aday" kalır, tutmayanlar geri alınıp Y-67…Y-69'a yazılır.
+
+### 8.5 Duman (yol doğrulaması, seçim DEĞİL; 06.12.2026)
+
+Küme: `duman` 10 + teşhis kayıtları rd-0032 / rd-0136 / rd-0142 (dev'den; yalnız yol için), e3, ürün hizası. ANA 7, kulaklık 3,
+susar 2. Parantez değ. yok.
+
+| Koşu | ANA yakalama / haksız / gri / güvenilmez | kulaklık yakalama / gri / güvenilmez | susar puanlanan (yeşil), değ. yok | not |
+|---|---|---|---|---|
+| bayraksız | %0 (%100) / — / %100 / %100 | %50,0 / %66,1 / %0 | %0 (0), %100 | |
+| R2-A | %62,5 / %1,3 / %39,7 / %14,3 | %16,7 / %80,4 / %33,3 | %0 (0), %50 | |
+| (i) sınama + eşlik koşulu | R2-A ile aynı | **bayraksızla aynı** | %0 (0), %50 | rd-0136 kalıntı yolunda kalır (gri 7, yeşil 30) |
+| tur 3 tavanı (§7.3) | R2-A ile aynı | %16,7 / %80,4 / %66,7 | %0 (0), %100 | rd-0032 güvenilmez (dev'deki gibi) |
+| (ii) tavan + sızıntı koşulu | R2-A ile aynı | R2-A ile aynı (%33,3) | %0 (0), %100 | rd-0032 güvenilir kalır |
+| (iii) geçiş birleştirme | %50,0 / %0,0 / %36,8 / %28,6 | R2-A ile aynı | %0 (0), %0 | rd-001 gri 20→12, rd-003 4→0; rd-000 güvenilmez olur, 1 yakalama kayıp |
+| (i)+(ii)+(iii) | (iii) ile aynı | bayraksızla aynı | %0 (0), %50 | |
+
+Duman n küçük; (iii)'te iki yönlü değişim (geri sarmalı rd-001 / rd-003 iyileşir, rd-000 güvenilmez olur; rd-004'te yanlış
+hizanın sahte geri sarması da yeni geçiş sayılıyor). Karar dev'de §8.1–§8.3 ölçütleriyle.

@@ -118,6 +118,30 @@ object KalintiTemizleyici {
          */
         val sizintiSinamaDb: Double? = null,
         val sinamaEnAzRefPay: Double = 0.05,
+        /** Tur 4 (§8.1) sessiz kare penceresi: yazılı notanın kayıttaki çalınışı −önce / +süre+sonra (sn). */
+        val sessizOnceSn: Double = 0.2,
+        val sessizSonraSn: Double = 0.6,
+        /**
+         * Tur 4 (§8.1): sızıntı sınaması ([sizintiSinamaDb]) "yok" dese de ham kayıtta K-051 eşlik puanı ≥
+         * [SembolikKontrolMotoru.Ayar.eslikEsik] ise (bayraksız yolun kendi algısı duyulur eşlik görüyor) sızıntı VAR sayılır,
+         * kalıntı yolu sürer. false → tur 3 kuralı (Y-65).
+         */
+        val sinamaEslikKosulu: Boolean = false,
+        /**
+         * Tur 4 (§8.2): [tonTavanCent] yalnız sızıntı kanıtlıyken ([Sonuc.cvAciklamaR] ≥ bu) uygulanır; sızıntısız kayıtta
+         * (kulaklık, yanlış hiza) ton sapması kalıntı çöpünden olamaz. Ölçü yoksa (NaN) tavan eskisi gibi uygulanır. null kapalı;
+         * aday −0,8 (sızıntısız kayıtta beklenen R = −1; −0,8 ⇔ doğrusal sızıntı gücü kestirim gürültüsünün ~%11'i).
+         * [cvOlc] yalnız tanı için ölçer. Bloklar [cvBlokSn]; kutunun iki kümesinden biri referans gücünün < [cvDengeEnAz]'ını taşırsa kutu ölçüye girmez.
+         */
+        val tonTavanSizintiR: Double? = null,
+        /**
+         * Tur 4 (§8.3): geri sarmada geçişler birleştirilir (motorun referans yolu; [SembolikKontrolMotoru] sanal yazılı liste).
+         * false → son geçiş kazanır (eski).
+         */
+        val gecisBirlestir: Boolean = false,
+        val cvOlc: Boolean = false,
+        val cvBlokSn: Double = 1.0,
+        val cvDengeEnAz: Double = 0.25,
     )
 
     /** Bir yazılı notanın bir çalınışı: kayıt penceresi ve yazılı perdedeki kalıntı oranı (dB). */
@@ -149,6 +173,32 @@ object KalintiTemizleyici {
         val disErleGucluDb: Double = Double.NaN,
         /** Tanı: düzey dilimi (|Ŷ|²/taban, 5 dB adım, 15 dB'den) başına dışlama dışı güçlü hücrelerde log10(|E|²/|Ŷ|²) çeyrek ve ortanca, hücre sayısı. */
         val duzeyOran: List<DoubleArray> = emptyList(),
+        /**
+         * Tur 4 tanısı: [disErleGucluDb]'nin STFT kutusu başına hâli (dB; kutuda dışlama dışı güçlü hücre yoksa NaN) ve
+         * kutu genişliği [kutuHz]. Toplam oran, koristin gücünün büyük olduğu kutularca (ör. hoparlörün geçirmediği bas)
+         * baskılanabilir; kutu başına dağılım sızıntının hangi bantta olduğunu gösterir.
+         */
+        val disErleKutuDb: DoubleArray = DoubleArray(0),
+        val kutuHz: Double = Double.NaN,
+        /**
+         * Tur 4 (§8.1): koristin yazılı partisinin hiç çalmadığı parça karelerinde ERLE (dB; bütün hücreler ve kutu başına
+         * referans gücü üst %20 hücreler), o karelerin toplam süresi (sn) ve en küçük karelerin aşırı uyum payı
+         * −10·log10(1 − gecikme sayısı / parça kare sayısı) (sızıntısız kayıtta beklenen ERLE).
+         */
+        val sessizErleDb: Double = Double.NaN,
+        val sessizErleGucluDb: Double = Double.NaN,
+        val sessizSn: Double = 0.0,
+        val asiriUyumDb: Double = Double.NaN,
+        /** Tur 4 tanısı: dışlama dışı hücrelerde 5 sn'lik kayıt blokları başına ERLE (dB; blokta parça yoksa NaN). */
+        val disErleBlokDb: DoubleArray = DoubleArray(0),
+        /**
+         * Tur 4 (§8.1) çapraz doğrulanmış açıklama oranı, dışlama dışı parça hücrelerinde: R = (Σ|X|² − Σ|X − Ŷcv|²) / Σ|Ŷcv|²,
+         * Ŷcv karenin kendi kümesi dışından kestirilmiş aktarımla. X = L + K (K korist, L sızıntı, ilintisiz) ve Ŷcv = L_doğrusal + N
+         * (N kestirim gürültüsü) için beklenen R = (|L_d|² − |N|²) / (|L_d|² + |N|²): korist düzeyi paydan düşer; sızıntı yoksa ≈ −1,
+         * doğrusal sızıntı kestirim gürültüsünden güçlüyse > 0. Kısa / dar bantlı uyarımlı kayıtta kestirim gürültüsü büyür, R −1'e
+         * yaklaşır (yüksek korist düzeyinde sızıntıyı "yok" sayabilir): yalnız muhafazakâr yönde kullanılır (§8.2).
+         */
+        val cvAciklamaR: Double = Double.NaN,
     ) {
         /**
          * Kayıt penceresi [bas, son] içinde, [midi] perdesinin ilk [Ayar.oranHarmonik] harmoniğinde korist / kalıntı (dB).
@@ -198,7 +248,7 @@ object KalintiTemizleyici {
         }
 
         /** Aynı temizleme, başka karar ayarı (yalnız [Ayar.oranEsikDb], [Ayar.kayitGriEsik], oranın β'sı; ölçüm ızgarası için). */
-        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb, duzeyOran)
+        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb, duzeyOran, disErleKutuDb, kutuHz, sessizErleDb, sessizErleGucluDb, sessizSn, asiriUyumDb, disErleBlokDb, cvAciklamaR)
     }
 
     /** Oran kutuları: yarım ses, MIDI [ALT, ALT + NB). */
@@ -284,44 +334,93 @@ object KalintiTemizleyici {
         // tur 3 (sızıntı sınaması): koristin yazılı partisi DIŞINDAKİ hücrelerde kayıt / kalan gücü (ERLE) ve referansın oradaki payı
         var dX = 0.0; var dE = 0.0; var dP = 0.0; var tP = 0.0
         var gX = 0.0; var gE = 0.0
+        val kgX = DoubleArray(kmax); val kgE = DoubleArray(kmax)
+        // tur 4 (§8.1): koristin yazılı partisinin HİÇBİR notasının çalmadığı parça kareleri (giriş öncesi, aralar, sonrası);
+        // pencere −[Ayar.sessizOnceSn] / +[Ayar.sessizSonraSn] (zamanlama payı + yankı kuyruğu). Orada korist yok: ERLE korist
+        // düzeyinden bağımsız sızıntı kanıtı.
+        val sessizKare: BooleanArray? = if (!hiza.notaYeriBilinir) null else BooleanArray(nf) { parcaKare[it] }.also { m ->
+            val hiz0 = hiza.parcalar.firstOrNull()?.hiz ?: 1.0
+            for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
+                val f0 = max(0, floor((t - ayar.sessizOnceSn) / kareSn).toInt())
+                val f1 = min(nf - 1, ((t + y.sureSn / hiz0 + ayar.sessizSonraSn) / kareSn).toInt() + 1)
+                for (f in f0..f1) m[f] = false
+            }
+        }
+        val nSessiz = sessizKare?.count { it } ?: 0
+        val nParca = parcaKare.count { it }
+        var sX = 0.0; var sE = 0.0; var sgX = 0.0; var sgE = 0.0
+        val blokKare = max(1, (5.0 / kareSn).roundToInt())
+        val bX = DoubleArray(nf / blokKare + 1); val bE = DoubleArray(nf / blokKare + 1)
         val ppTam = FloatArray(nf)
         val gr = DoubleArray(nt * nt); val gi = DoubleArray(nt * nt); val br = DoubleArray(nt); val bi = DoubleArray(nt)
         val ar = DoubleArray(nt); val ai = DoubleArray(nt)
+        // tur 4 (§8.1) çapraz doğrulama: kareler [Ayar.cvBlokSn]'lik bloklarla iki kümeye (tek/çift); her kümenin aktarımı öbüründen
+        // kestirilir. Tam kestirim (çıkış) eskisiyle aynı toplamlardan; çift küme kısmi toplamları ayrıca, tek = tam − çift.
+        val cv = ayar.cvOlc || ayar.tonTavanSizintiR != null
+        val cift = BooleanArray(nf) { ((it * kareSn) / ayar.cvBlokSn).toInt() % 2 == 0 }
+        val gr0 = DoubleArray(nt * nt); val gi0 = DoubleArray(nt * nt); val br0 = DoubleArray(nt); val bi0 = DoubleArray(nt)
+        val gr1 = DoubleArray(nt * nt); val gi1 = DoubleArray(nt * nt); val br1 = DoubleArray(nt); val bi1 = DoubleArray(nt)
+        val ar0 = DoubleArray(nt); val ai0 = DoubleArray(nt); val ar1 = DoubleArray(nt); val ai1 = DoubleArray(nt)
+        var cvX = 0.0; var cvE = 0.0; var cvY = 0.0
         for (k in 0 until kmax) {
             val p = Pm[k]; val x = X[k]
             gr.fill(0.0); gi.fill(0.0); br.fill(0.0); bi.fill(0.0)
+            if (cv) { gr0.fill(0.0); gi0.fill(0.0); br0.fill(0.0); bi0.fill(0.0) }
             // Gram: G[a][b] = Σ_t conj(P(t−τa))·P(t−τb); b[a] = Σ_t conj(P(t−τa))·X(t)
             for (a in 0 until nt) {
                 val ta = a - tOnce
                 for (b in a until nt) {
                     val tb = b - tOnce
-                    var sr0 = 0.0; var si0 = 0.0
+                    var sr0 = 0.0; var si0 = 0.0; var cr0 = 0.0; var ci0 = 0.0
                     val lo = max(0, max(ta, tb)); val hi = min(nf, min(nf + ta, nf + tb))
                     for (t in lo until hi) {
                         val ia = 2 * (t - ta); val ib = 2 * (t - tb)
                         val pr = p[ia].toDouble(); val pi = -p[ia + 1].toDouble(); val qr = p[ib].toDouble(); val qi = p[ib + 1].toDouble()
                         sr0 += pr * qr - pi * qi; si0 += pr * qi + pi * qr
+                        if (cv && cift[t]) { cr0 += pr * qr - pi * qi; ci0 += pr * qi + pi * qr }
                     }
                     gr[a * nt + b] = sr0; gi[a * nt + b] = si0; gr[b * nt + a] = sr0; gi[b * nt + a] = -si0
+                    if (cv) {
+                        gr0[a * nt + b] = cr0; gi0[a * nt + b] = ci0; gr0[b * nt + a] = cr0; gi0[b * nt + a] = -ci0
+                        gr1[a * nt + b] = sr0 - cr0; gi1[a * nt + b] = si0 - ci0; gr1[b * nt + a] = sr0 - cr0; gi1[b * nt + a] = -(si0 - ci0)
+                    }
                 }
-                var sr0 = 0.0; var si0 = 0.0
+                var sr0 = 0.0; var si0 = 0.0; var cr0 = 0.0; var ci0 = 0.0
                 for (t in max(0, ta) until min(nf, nf + ta)) {
                     val ia = 2 * (t - ta)
                     val pr = p[ia].toDouble(); val pi = -p[ia + 1].toDouble(); val xr = x[2 * t].toDouble(); val xi = x[2 * t + 1].toDouble()
                     sr0 += pr * xr - pi * xi; si0 += pr * xi + pi * xr
+                    if (cv && cift[t]) { cr0 += pr * xr - pi * xi; ci0 += pr * xi + pi * xr }
                 }
                 br[a] = sr0; bi[a] = si0
+                if (cv) { br0[a] = cr0; bi0[a] = ci0; br1[a] = sr0 - cr0; bi1[a] = si0 - ci0 }
             }
             var iz = 0.0; for (a in 0 until nt) iz += gr[a * nt + a]
             if (iz <= 1e-24) continue
             val s = ayar.sirt * iz / nt
             for (a in 0 until nt) gr[a * nt + a] += s
             karmasikCoz(gr, gi, br, bi, nt, ar, ai)
+            // çapraz doğrulama aktarımları: çift kümeden (ar0) ve tek kümeden (ar1); kümede referans gücü yoksa sıfır
+            var cvTamam = false
+            if (cv) {
+                var iz0 = 0.0; var iz1 = 0.0; for (a in 0 until nt) { iz0 += gr0[a * nt + a]; iz1 += gr1[a * nt + a] }
+                // kutu dar bantlı: uyarım birkaç notada toplanabilir; iki küme de referans gücünün ≥ [Ayar.cvDengeEnAz] payını
+                // taşımıyorsa (bir küme uyarımsız: aktarım gürültüden) kutu ölçüye girmez
+                if (iz0 > 1e-24 && iz1 > 1e-24 && min(iz0, iz1) >= ayar.cvDengeEnAz * (iz0 + iz1)) {
+                    for (a in 0 until nt) { gr0[a * nt + a] += ayar.sirt * iz0 / nt; gr1[a * nt + a] += ayar.sirt * iz1 / nt }
+                    karmasikCoz(gr0, gi0, br0, bi0, nt, ar0, ai0); karmasikCoz(gr1, gi1, br1, bi1, nt, ar1, ai1)
+                    cvTamam = true
+                }
+            }
+
             val yk = y2[k]
             // güçlü referans hücreleri: bu kutuda, parça kareleri ve dışlama dışı |P|² dağılımının üst %20'si
             var nPP = 0
             for (t in 0 until nf) if (parcaKare[t] && (disla == null || !disla[k * nf + t])) { ppTam[nPP++] = p[2 * t] * p[2 * t] + p[2 * t + 1] * p[2 * t + 1] }
             val ppEsik = if (nPP == 0) Double.POSITIVE_INFINITY else { val c = ppTam.copyOf(nPP); c.sort(); max(1e-20, c[((nPP - 1) * 0.8).roundToInt()].toDouble()) }
+            var nPS = 0
+            if (sessizKare != null) for (t in 0 until nf) if (sessizKare[t]) { ppTam[nPS++] = p[2 * t] * p[2 * t] + p[2 * t + 1] * p[2 * t + 1] }
+            val ppEsikS = if (nPS == 0) Double.POSITIVE_INFINITY else { val c = ppTam.copyOf(nPS); c.sort(); max(1e-20, c[((nPS - 1) * 0.8).roundToInt()].toDouble()) }
             for (t in 0 until nf) {
                 var yr = 0.0; var yi = 0.0
                 for (a in 0 until nt) {
@@ -332,11 +431,29 @@ object KalintiTemizleyici {
                 if (parcaKare[t]) {
                     val xx = x[2 * t].toDouble() * x[2 * t] + x[2 * t + 1].toDouble() * x[2 * t + 1]
                     val pp = p[2 * t].toDouble() * p[2 * t] + p[2 * t + 1].toDouble() * p[2 * t + 1]
+                    if (cvTamam && (disla == null || !disla[k * nf + t])) {
+                        // bu karenin kümesi DIŞINDAN kestirilmiş aktarımla öngörü
+                        val cr = if (cift[t]) ar1 else ar0; val ci = if (cift[t]) ai1 else ai0
+                        var vr = 0.0; var vi = 0.0
+                        for (a in 0 until nt) {
+                            val u = t - (a - tOnce); if (u < 0 || u >= nf) continue
+                            val pr = p[2 * u].toDouble(); val pi = p[2 * u + 1].toDouble()
+                            vr += cr[a] * pr - ci[a] * pi; vi += cr[a] * pi + ci[a] * pr
+                        }
+                        val er = x[2 * t] - vr; val ei = x[2 * t + 1] - vi
+                        cvX += xx; cvE += er * er + ei * ei; cvY += vr * vr + vi * vi
+                    }
                     topY += yr * yr + yi * yi; topX += xx; tP += pp
                     if (disla == null || !disla[k * nf + t]) {
                         val er = x[2 * t] - yr; val ei = x[2 * t + 1] - yi
                         dX += xx; dE += er * er + ei * ei; dP += pp
-                        if (pp >= ppEsik) { gX += xx; gE += er * er + ei * ei }
+                        bX[t / blokKare] += xx; bE[t / blokKare] += er * er + ei * ei
+                        if (pp >= ppEsik) { gX += xx; gE += er * er + ei * ei; kgX[k] += xx; kgE[k] += er * er + ei * ei }
+                    }
+                    if (sessizKare != null && sessizKare[t]) {
+                        val er = x[2 * t] - yr; val ei = x[2 * t + 1] - yi
+                        sX += xx; sE += er * er + ei * ei
+                        if (pp >= ppEsikS) { sgX += xx; sgE += er * er + ei * ei }
                     }
                 }
                 x[2 * t] = (x[2 * t] - yr).toFloat(); x[2 * t + 1] = (x[2 * t + 1] - yi).toFloat()
@@ -423,7 +540,12 @@ object KalintiTemizleyici {
         ilerleme?.invoke(1.0)
         return Sonuc(ses, ayar, kareSn, nf, oe, ok, og, oranlar.sortedBy { it.kayitBas }, if (topX > 0) topY / topX else Double.NaN,
             if (dX > 0 && dE > 0) 10 * log10(dX / dE) else Double.NaN, if (tP > 0) dP / tP else Double.NaN,
-            if (gX > 0 && gE > 0) 10 * log10(gX / gE) else Double.NaN, duzeyOran)
+            if (gX > 0 && gE > 0) 10 * log10(gX / gE) else Double.NaN, duzeyOran,
+            DoubleArray(kmax) { k -> if (kgX[k] > 0 && kgE[k] > 0) 10 * log10(kgX[k] / kgE[k]) else Double.NaN }, df,
+            if (sX > 0 && sE > 0) 10 * log10(sX / sE) else Double.NaN, if (sgX > 0 && sgE > 0) 10 * log10(sgX / sgE) else Double.NaN,
+            nSessiz * kareSn, if (nParca > 0) -10 * log10(max(1e-3, 1 - nt.toDouble() / nParca)) else Double.NaN,
+            DoubleArray(bX.size) { i -> if (bX[i] > 0 && bE[i] > 0) 10 * log10(bX[i] / bE[i]) else Double.NaN },
+            if (cvY > 0) (cvX - cvE) / cvY else Double.NaN)
     }
 
     /** [x] sıralanır (yerinde); [q] niceliği. */

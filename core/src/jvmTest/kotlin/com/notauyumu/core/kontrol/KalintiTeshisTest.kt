@@ -22,7 +22,9 @@ class KalintiTeshisTest {
         val kume = System.getenv("KONTROL_REFUSTU_KUME") ?: "duman"
         val dizinler = File(kok, kume).listFiles { f -> f.isDirectory && File(f, "dogruluk.json").exists() }?.sortedBy { it.name } ?: emptyList()
         assumeTrue(dizinler.isNotEmpty())
-        val ka = KalintiTemizleyici.Ayar(oranEsikDb = 3.0)
+        // tur 4: KALINTI_TESHIS_TON (cent) ton tavanı adayı, KALINTI_TESHIS_SINAMA (dB) sınama adayı (varsayılan ikisi kapalı)
+        val ka = KalintiTemizleyici.Ayar(oranEsikDb = 3.0, tonTavanCent = System.getenv("KALINTI_TESHIS_TON")?.toDouble(),
+            sizintiSinamaDb = System.getenv("KALINTI_TESHIS_SINAMA")?.toDouble(), cvOlc = true)
         val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar(kalinti = ka))
         val eserler = HashMap<String, Score>()
         val satirlar = sortedMapOf<String, String>()
@@ -37,25 +39,45 @@ class KalintiTeshisTest {
             val parti = d["parti"] as String
             val g = KontrolGirdisi(ses, sr, e, d["eser"] as String, parti, calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0)
             val on = motor.referansOnHizala(g)
-            val h = on?.kalintiHizasi
+            // KALINTI_TESHIS_KAHIN=1: hiza dogruluk.json'dan (bilinen; teşhis karşılaştırması)
+            val h = if (System.getenv("KALINTI_TESHIS_KAHIN") == "1") {
+                @Suppress("UNCHECKED_CAST") val ry = r["referans_yeri"] as Map<String, Any?>
+                @Suppress("UNCHECKED_CAST") val pl = ry["parcalar"] as List<Map<String, Any?>>
+                KalintiTemizleyici.ReferansHizasi(pl.map { q -> KalintiTemizleyici.HizaParcasi((q["kayit_bas"] as Number).toDouble(), (q["kayit_son"] as Number).toDouble(),
+                    (q["referans_bas"] as Number).toDouble(), (q["hiz"] as Number?)?.toDouble() ?: 1.0) }, (ry["bas_bosluk_sn"] as Number).toDouble())
+            } else on?.kalintiHizasi
             val sb = StringBuilder("${dir.name} ${d["kosul"]} ${r["tur"]} duzey=${"%.1f".format((r["duzey_db"] as Number?)?.toDouble() ?: Double.NaN)} " +
                 "hop=${(r["hoparlor"] as Map<*, *>?)?.get("tur")} hatali=${d["hatali"]}")
             if (on != null) sb.append(" icerir=${on.hizalama.icerir} z=${"%.1f".format(on.hizalama.enIyiZ)} parca=${on.hizalama.parcalar.count { !it.kromaYedek }} kapsanan=${"%.1f".format(on.hizalama.kapsananSn)}/${"%.1f".format(ses.size.toDouble() / sr)} eslem=${on.eslem != null}")
             if (on != null && System.getenv("KALINTI_TESHIS_HIZA") == "1") {
-                for (p in on.hizalama.parcalar) sb.append("\n    parça kayıt ${"%.2f".format(p.kayitBas)}-${"%.2f".format(p.kayitSon)} ref ${"%.2f".format(p.refBas)}-${"%.2f".format(p.refSon)} kroma=${p.kromaYedek}" +
+                for (p in on.hizalama.parcalar) sb.append("\n    parça kayıt ${"%.3f".format(p.kayitBas)}-${"%.3f".format(p.kayitSon)} ref ${"%.3f".format(p.refBas)}-${"%.3f".format(p.refSon)} hiz ${"%.7f".format(p.hiz)} kroma=${p.kromaYedek}" +
                     (on.eslem?.let { e -> " nota ${"%.2f".format(e.notaSn(p.refBas))}-${"%.2f".format(e.notaSn(p.refSon))}" } ?: ""))
                 @Suppress("UNCHECKED_CAST") val ry = r["referans_yeri"] as Map<String, Any?>?
                 @Suppress("UNCHECKED_CAST") (ry?.get("parcalar") as List<Map<String, Any?>>?)?.forEach { q ->
-                    sb.append("\n    GERÇEK kayıt ${"%.2f".format((q["kayit_bas"] as Number).toDouble())}-${"%.2f".format((q["kayit_son"] as Number).toDouble())} ref ${"%.2f".format((q["referans_bas"] as Number).toDouble())} bosluk ${ry["bas_bosluk_sn"]}")
+                    sb.append("\n    GERÇEK kayıt ${"%.3f".format((q["kayit_bas"] as Number).toDouble())}-${"%.3f".format((q["kayit_son"] as Number).toDouble())} ref ${"%.3f".format((q["referans_bas"] as Number).toDouble())} hiz ${q["hiz"]} bosluk ${ry["bas_bosluk_sn"]}")
                 }
             }
             if (ref != null && h != null) {
                 val t = KalintiTemizleyici.temizle(ses, sr, ref, sr, h, e, parti, ka)
                 sb.append(" pay=${"%.1f".format(10 * log10(t.aciklananPay))}dB disErle=${"%.1f".format(t.disErleDb)}dB disRef=${"%.2f".format(t.disRefPay)} disGuclu=${"%.1f".format(t.disErleGucluDb)}dB")
+                // tur 4: kutu başına dış ERLE (güçlü hücreler); bant ortancaları ve kutular üstünde nicelikler
+                sb.append(" sessiz=${"%.1f".format(t.sessizSn)}sn sessizErle=${"%.1f".format(t.sessizErleDb)}dB sessizGuclu=${"%.1f".format(t.sessizErleGucluDb)}dB asiriUyum=${"%.2f".format(t.asiriUyumDb)}dB cvR=${"%.2f".format(t.cvAciklamaR)}")
+                sb.append("\n    blokERLE(5sn) " + t.disErleBlokDb.joinToString(" ") { if (it.isNaN()) "-" else "%.1f".format(it) })
+                val ke = t.disErleKutuDb
+                fun ort(x: List<Double>) = if (x.isEmpty()) Double.NaN else x.sorted()[x.size / 2]
+                val bantlar = listOf(0.0 to 350.0, 350.0 to 1000.0, 1000.0 to 3000.0, 3000.0 to 8000.0)
+                sb.append("\n    kutuERLE bant(ortanca) " + bantlar.joinToString(" ") { (a, b) ->
+                    val v = ke.indices.filter { it * t.kutuHz >= a && it * t.kutuHz < b && !ke[it].isNaN() }.map { ke[it] }
+                    "${a.toInt()}-${b.toInt()}:${"%.1f".format(ort(v))}(${v.size})" })
+                val tum = ke.filter { !it.isNaN() }.sorted()
+                if (tum.isNotEmpty()) sb.append(" kutular q50/q75/q90 ${"%.1f".format(tum[tum.size / 2])}/${"%.1f".format(tum[(tum.size * 3) / 4])}/${"%.1f".format(tum[(tum.size * 9) / 10])} >3dB pay ${"%.2f".format(tum.count { it > 3 }.toDouble() / tum.size)}")
+                // tur 4: ham sesin K-051 eşlik puanı (bayraksız yolun kayıt düzeyi kapısı)
+                if (System.getenv("KALINTI_TESHIS_HAM") == "1") sb.append(" hamEslik=${"%.3f".format(Cikarim.sesten(ses, sr).eslikPuani)}")
                 val c = Cikarim.sesten(t.ses, sr)
                 val tani = HashMap<String, Double>()
                 val s = motor.degerlendir(g, c, { _, _ -> }, tani, t, on)
-                sb.append(" kgri=${"%.2f".format(tani["kalinti_gri"] ?: Double.NaN)} guvenilmez=${s.eslikNedeniyleGuvenilmez}")
+                sb.append(" kgri=${"%.2f".format(tani["kalinti_gri"] ?: Double.NaN)} guvenilmez=${s.eslikNedeniyleGuvenilmez} sizintiYok=${t.sizintiYok}" +
+                    " yer=${s.yer} tonHam a=${"%.0f".format(tani["ton_ham_a"] ?: Double.NaN)} b=${"%.2f".format(tani["ton_ham_b"] ?: Double.NaN)} enBuyuk=${"%.0f".format(tani["ton_ham_en_buyuk"] ?: Double.NaN)} n=${tani["ton_n"]?.toInt()} gecersiz=${tani["ton_gecersiz"]}")
                 sb.append("\n    düzey(dB:q25/q50 dB,n) " + t.duzeyOran.withIndex().filter { it.value[2] > 0 }.joinToString(" ") { (j, v) -> "${15 + 5 * j}:${"%.1f".format(10 * v[0])}/${"%.1f".format(10 * v[1])},${v[2].toInt()}" })
                 if (d["kosul"] == "susar" || System.getenv("KALINTI_TESHIS_NOTA") == "1") {
                     // bayrak öncesi: kayıt düzeyi "güvenilir değil" hiç tetiklenmesin

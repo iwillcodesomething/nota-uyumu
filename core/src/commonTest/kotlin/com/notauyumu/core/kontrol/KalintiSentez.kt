@@ -165,6 +165,55 @@ object KalintiSentez {
         return Ornek(kayit, korist, ref, hiza, soylenen, e)
     }
 
+    /**
+     * Tur 4 (§8.3): geri sarmalı referans üstü kayıt. [plan]: çalınan parçalar (referans başı, referans sonu) sırayla; parçalar
+     * arasında [ara] sn sessizlik (oynatıcı geri sarılırken korist de susar). Korist her parçada referansla birlikte yazılı partiyi
+     * söyler ([yanlis]: (geçiş, nota sırası) → yarım ses). Hiza parça parça bilinir. Sızıntı düzeyi [duzeyDb].
+     */
+    fun geriSarmali(
+        sr: Int, plan: List<Pair<Double, Double>>, yanlis: Map<Pair<Int, Int>, Int> = emptyMap(), duzeyDb: Double = 0.0, tohum: Int = 1,
+        ara: Double = 0.8, sizintisiz: Boolean = false,
+    ): Ornek {
+        val e = eser()
+        val bosluk = 0.5
+        val refN = ((e.durationSec + bosluk + 1.0) * sr).toInt()
+        fun hat(id: String) = e.lines.single { it.id == id }.notes
+        fun yay(ns: List<Note>) = ns.map { SesNota(it.startSec + bosluk, it.endSec + bosluk - 0.02, it.midi.toDouble()) }
+        val ref = FloatArray(refN)
+        fun ekle(x: FloatArray, db: Double) { val k = sqrt(10.0.pow(db / 10) / guc(x).coerceAtLeast(1e-12)) * 0.05; for (i in x.indices) ref[i] += (x[i] * k).toFloat() }
+        ekle(ses(sr, refN, yay(hat("s")), 5.1, 45.0, 0.7, 0.3), 0.0)
+        ekle(ses(sr, refN, yay(hat("a")), 5.7, 35.0, 0.9, 1.1), -1.0)
+        ekle(piyano(sr, refN, yay(hat("p"))), -5.0)
+        val kBas = 1.2
+        val parcalar = ArrayList<KalintiTemizleyici.HizaParcasi>()
+        var t = kBas
+        for ((rb, rs) in plan) { parcalar += KalintiTemizleyici.HizaParcasi(t, t + (rs - rb), rb, 1.0); t += rs - rb + ara }
+        val kayN = ((t + 0.5) * sr).toInt()
+        val calan = FloatArray(kayN)
+        for (p in parcalar) {
+            val i0 = (p.kayitBas * sr).toInt(); val i1 = (p.kayitSon * sr).toInt()
+            for (i in i0 until min(i1, kayN)) { val j = ((i.toDouble() / sr - p.kayitBas) + p.referansBas) * sr; val jj = j.toInt(); if (jj in 0 until refN) calan[i] = ref[jj] }
+        }
+        var sizinti = oda(hoparlor(calan, sr, 220.0, 7000.0, 1.8), sr, 0.45, 1.0, tohum + 7)
+        val r = Random(tohum)
+        val soylenen = ArrayList<Pair<Int, SesNota>>()
+        for ((g, p) in parcalar.withIndex()) for ((i, n) in hat("s").withIndex()) {
+            val rb = n.startSec + bosluk; val rs = n.endSec + bosluk
+            if (rb < p.referansBas - 1e-6 || rs > p.referansBas + (p.kayitSon - p.kayitBas) + 1e-6) continue
+            val b = p.kayitBas + rb - p.referansBas + r.nextDouble(-0.03, 0.03)
+            val s = p.kayitBas + rs - p.referansBas - 0.04
+            soylenen += i to SesNota(b, s, n.midi + (yanlis[g to i] ?: 0) + r.nextDouble(-0.08, 0.08))
+        }
+        val korist = oda(ses(sr, kayN, soylenen.map { it.second }, 5.9, 55.0, 0.8, 2.0), sr, 0.45, 6.0, tohum + 11)
+        val gk = guc(korist)
+        val ks = sqrt(gk / 10.0.pow(duzeyDb / 10) / guc(sizinti).coerceAtLeast(1e-12))
+        sizinti = FloatArray(kayN) { if (sizintisiz) 0f else (sizinti[it] * ks).toFloat() }
+        val rn = Random(tohum + 3)
+        val gA = sqrt(gk) * 10.0.pow(-35.0 / 20) * sqrt(3.0)
+        val kayit = FloatArray(kayN) { (korist[it] + sizinti[it] + gA * (rn.nextDouble() * 2 - 1)).toFloat() }
+        return Ornek(kayit, korist, ref, KalintiTemizleyici.ReferansHizasi(parcalar, bosluk), soylenen, e)
+    }
+
     /** ROC eğrisi altı alan: P(pozitif > negatif). */
     fun auc(poz: List<Double>, neg: List<Double>): Double {
         var s = 0.0
