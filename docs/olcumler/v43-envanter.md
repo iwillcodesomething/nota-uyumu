@@ -111,3 +111,17 @@ APK'ya bu oturumda hiçbir şey eklenmedi; uyum_kontrol "apk" etkilenmez. Telefo
 - 21:25 Eğitim koşusu başladı: T0:yok, T1:S0, T2:S1 (`kulliyat/sonuc/dev/v43/`). Devam komutu:
   `scripts/agir_is.sh` altında `NOTA_OKUMA=1 KULLIYAT=1 KULLIYAT_KUME=dev NOTA_YARI=egitim NOTA_TEMPO=.. NOTA_SOZ=.. ./gradlew -q :core:jvmTest --tests '*NotaOkumaKulliyatTest*' --rerun`,
   puan: `python3 scripts/v43_olc.py <döküm> [--taban T0-yok-egitim.json]`.
+- 21:45–22:20 Eğitim sonuçları (dev eğitim, 36 parça, 2 okunamayan; tempo değerlendirilemedi %6,38, söz %13,14 hepsinde aynı):
+
+  | Yöntem | Tempo okuma / yanlış | Söz eşleme | Karar |
+  |---|---|---|---|
+  | T0:yok | (taban) | – | – |
+  | T1:S0 | %75,0 / %2,27 | S0 (kırılım: kapalı porte %29,6) | T1 kalır |
+  | T2:S1 | %75,0 / %2,27 (T1 ile aynı) | S1 %60,49 | T2 geri (Y-140), S1 kalır |
+  | T3:S2 | %70,45 / %2,27 | S2 %58,56 | T3 geri (Y-141), S2 geri (Y-142) |
+  | T1:S3 (S1 üstüne) | – | %60,49 (S1 ile aynı) | S3 geri (Y-143) |
+  | T1:S1+S4 | – | %61,36 | S4 kalır |
+  | T1:S1+S4+S5 | – | %61,76 | S5 kalır |
+  | T4:yok | %75,0 / %2,27 (T1 ile aynı) | – | T4 geri (Y-144) |
+
+  Nota akışı gerilemesi: hiçbir koşuda yok. Seçilen: T1 + S1+S4+S5. Hedefler (tempo ≥ %90, söz ≥ %95) eğitimde tutmuyor.

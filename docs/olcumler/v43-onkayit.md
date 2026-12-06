@@ -97,3 +97,8 @@ başlayarak yazılır, sonraki adım bir önceki **kalan** yöntemin üstüne ku
   portenin altına sarkan sap uçları 8 bileşenlik bir "satır" oluşturuyor ve sözden önce kıta satırı seçiliyor (gerçek
   söz satırı 19 bileşen). S5: kıta satırı adayında bileşen eni ortancası ≥ 0,25 aralık olmalı (harf; sap ucu ≈ 0,1).
 - **Yeni yöntem T4 (T1 üstüne):** T3'ün iki parçası ayrıştırılır: yalnız (b) bitişik sayı kalıbı, büyütme yok.
+
+## Değişiklik 4 (06.12.2026 22:20; eğitim sonuçlarından sonra, dış koşudan önce commit)
+
+- Eğitim: S1+S4+S5 %61,76 (S1+S4 %61,36) → S5 kalır. T4 = T1 (okuma %75,0, yanlış %2,27) → geri (Y-144).
+- Eğitimde seçilen: **tempo T1**, **söz S1+S4+S5**. Dış yarı her yöntem için bir kez koşulur (ayar yok).
