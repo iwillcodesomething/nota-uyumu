@@ -14,9 +14,10 @@ Kullanım: python3 scripts/ci_yerel_kiyas.py --ci INDIRILEN --yerel YEREL/sonuc 
 Artifact indirilemediğinde (ağ politikası): CI "--ozet DIZIN" ile süre alanları (yukarıdaki tanım) null yapılmış JSON'un
 sha256'sını günlüğe yazar ("NORMAL_SHA256 <özet>  <dosya>" satırları); yerelde "--ci-ozet GUNLUK --yerel YEREL/sonuc"
 aynı özetleri hesaplayıp kıyaslar. Normal özet eşitse süre dışındaki bütün alanlar (anahtar sırası ve sayı türü dahil)
-aynıdır; farklıysa hangi alanın değiştiği için artifact gerekir.
+aynıdır. --ozet ayrıca 2 MB'tan küçük dosyaların içeriğini ("ICERIK <dosya> <gzip+base64>") yazar; --ci-ozet bunları
+geri açıp olağan alan alan kıyası yapar (yalnız sentetik çıktı; gerçek kayıt bu iş akışına girmez).
 """
-import argparse, hashlib, json, math, os, re, sys
+import argparse, base64, gzip, hashlib, json, math, os, re, sys, tempfile
 
 SURE_ANAHTAR = {"sure_sn"}
 SURE_YOL = re.compile(r"(^|\.)olcutler\.omr_sayfa_sure_[^.]+\.(deger|makine_yuku)$")
@@ -86,12 +87,24 @@ def normal_sha(p):
     return hashlib.sha256(json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
-def ozet_kiyas(gunluk, yerel):
-    ci = {}
+def ozet_kiyas(gunluk, yerel, en_cok=20):
+    ci, icerik = {}, {}
     for satir in open(gunluk, encoding="utf-8", errors="replace"):
         m = re.search(r"NORMAL_SHA256 ([0-9a-f]{64})  (\S+)", satir)
         if m:
             ci[m.group(2).removeprefix("./")] = m.group(1)
+        m = re.search(r"ICERIK (\S+) ([A-Za-z0-9+/=]+)", satir)
+        if m:
+            icerik[m.group(1).removeprefix("./")] = gzip.decompress(base64.b64decode(m.group(2)))
+    if icerik and set(icerik) >= set(ci):  # içerik tam: olağan alan alan kıyas
+        kok = tempfile.mkdtemp(prefix="ci-icerik-")
+        for ad, b in icerik.items():
+            os.makedirs(os.path.dirname(os.path.join(kok, ad)), exist_ok=True)
+            open(os.path.join(kok, ad), "wb").write(b)
+            if normal_sha(os.path.join(kok, ad)) != ci.get(ad):
+                print(f"UYARI: {ad} günlükteki içerik normal özetle tutmuyor")
+        sys.argv = [sys.argv[0], "--ci", kok, "--yerel", yerel, "--en-cok", str(en_cok)]
+        return main()
     yr = jsonlar(yerel)
     kotu = 0
     for ad in sorted(set(ci) | set(yr)):
@@ -127,9 +140,11 @@ def main():
     if g.ozet:
         for ad, p in sorted(jsonlar(g.ozet).items()):
             print(f"NORMAL_SHA256 {normal_sha(p)}  ./{ad}")
+            if os.path.getsize(p) < 2_000_000:
+                print(f"ICERIK ./{ad} {base64.b64encode(gzip.compress(open(p, 'rb').read(), mtime=0)).decode()}")
         return 0
     if g.ci_ozet:
-        return ozet_kiyas(g.ci_ozet, g.yerel) if g.yerel and os.path.isdir(g.yerel) else 2
+        return ozet_kiyas(g.ci_ozet, g.yerel, g.en_cok) if g.yerel and os.path.isdir(g.yerel) else 2
     if not g.ci or not g.yerel or not os.path.isdir(g.ci) or not os.path.isdir(g.yerel):
         print("dizin yok", file=sys.stderr)
         return 2
