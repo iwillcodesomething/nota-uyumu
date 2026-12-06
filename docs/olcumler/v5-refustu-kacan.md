@@ -103,3 +103,42 @@ bölütleme/eşleme). Kulaklıkta yeni ses rd-0052'de bir kaçak doğurur: aynı
 denetimi yok; eski seste rastlantıyla yakalanıyordu). (2) Motor bayrağı haksızı düşürür, yakalama ve hatalı notada değ. yok
 aynı; ama mevcut dev kulaklıkta gri %9,6 → %11,1 (+1,5 puan): ön-kayıt §4 ölçüt (3) bu teşhiste TUTMUYOR. Bayrak
 kapalı kalır; dev-ek eğitimde bir kez ölçülür, tutmazsa Y-70.
+
+## 8. dev-ek EĞİTİM yarısı (kulaklık 109 kayıt / 141 hatalı nota, eşliksiz 108 / 125; tam kâhin bayraksız; sayılar bölmeyle tutuyor)
+
+Taban: kulaklık yakalama %90,8 (değ. yok %6,4), haksız %1,6 (%6,5), gri %6,5; eşliksiz yakalama %87,2 (%8,0), haksız
+%1,4 (%3,2), gri %3,6. Kaçan 13 + 16 nota tek tek (`py/kacan.py` dökümü; sınıf):
+
+| Sınıf | Kulaklık | Eşliksiz | Kök neden |
+|---|---|---|---|
+| C üreteç: FAZLA perdesi sonraki notanın perdesi (6) ya da ≤ 100 c yakını (1) | 2 (re-0028, 0142) | 5 (0145, 0179, 0277, 0285, 0329) | `_hata_ekle` FAZLA'da "komşu notada yok" yorumu kodda uygulanmıyor (`k ∈ {±2, ±3}` rastgele): fazla, sonraki notanın 0,03–0,12 sn ERKEN girişiyle ayırt edilemez (ritim bu külliyatta yok) |
+| C üreteç: etiketsiz kesik baş parçası, kâhin yer dizisi kayar | 0 | 5 (0235, 0245, 0301, 0377 ×2) | §1 ile aynı (`--giris-tam-nota`) |
+| D geri sarma: 1. geçiş değerlendirilmez ("son geçiş kazanır") | 6 (0060, 0178, 0302, 0318, 0344; 0334 2. geçiş + duraklatma, motor o bölgede nota üretmedi) | — | ürün varsayımı ↔ ölçüt tanımı; Y-69 |
+| A motor | 5: eşlik kapısı yanlış alarm (re-0236 ×2, eşlik puanı 0,0803 ≥ 0,08, bütün kayıt gri); pencere çöküşü (0200: hata perdesi önceki notanın perdesi, bölüt birleşir); aynı perdeli EKSIK'ta önceki notanın bölütü/kuyruğu DOĞRU (0186); 5 sn'lik fazla eşlenmedi (0150) | 5: aynı perdeli dizide eşleme kayması (0053 i8, 0351), eşleşmeyen uzun nota (0227, 0337), EKSIK penceresinde oktav ötesi çöp → gri (0095) | eşleme/pencere; eşlik kapısı eşik kenarı |
+| B tanım: 50 c PERDE, doğal sapmayla gerçek 38 c, ölçülen 24 c (< 30 eşik) | 0 | 1 (0053 i5) | eklenen 50 c doğal ±20 c ile eşik altına düşebiliyor |
+
+Haksız 49 (kulaklık 27, eşliksiz 22): 30'u < 0,35 sn kısa nota (EKSIK 22, PERDE 8; legato/kısa; §2 ile aynı A), 19'u uzun
+notada pencere kayması / ölçüm (oktav ötesi çöp −515, +392, +1196 c; eşik kenarı 30–51 c): A. Kayan kayıtlarda (re-0235,
+re-0155) haksız C kökenli.
+
+Tavan (eğitim, kâhin): C düzelirse kulaklık %90,8 → %92,2, eşliksiz %87,2 → %95,2; D (bütün geçişler) kulaklıkta +4,3 →
+%96,5; A 5 + 5 nota motor işiyle → kulaklık ~%100, eşliksiz ~%99,2; B (1) kalır. Yani %98 ancak C + D + A birlikte.
+
+### 8.1 Ön-kayıt §4 ölçümü (eğitim; `eksikKomsuKisaSn` 0,3)
+
+| Koşul | Haksız (değ. yok) | Yakalama (değ. yok) | Gri |
+|---|---|---|---|
+| kulaklık taban → bayrak | %1,6 (%6,5) → %0,9 (%7,1) | %90,8 (%6,4) → %90,8 (%6,4) | %6,5 → %7,1 |
+| eşliksiz taban → bayrak | %1,4 (%3,2) → %1,2 (%3,4) | %87,2 (%8,0) → %87,2 (%8,0) | %3,6 → %3,8 |
+
+Ölçüt (1) ✓, (2) ✓, (3) ✓ (gri ≤ %10, artış ≤ 1 puan); (4) ANA: §8.2.
+
+## 9. Üreteç düzeltmesi 2 (sınıf C, FAZLA): `--fazla-komsu-uzak`
+
+`kontrol_kulliyat._hata_ekle(..., fazla_komsu_uzak=True)`: FAZLA perdesi önceki ve sonraki notadan ≥ 2 yarım ses (≥ 200 c >
+`fazlaUzakCent` 150) uzak; çekilen k uymazsa −k, sonra ±3/±2; hiçbiri uymazsa nota atlanır (RNG tüketimi aynı). Kapalıyken
+bayt bayt eskisi (dev-ek re-0028/0053/0142/0329 `cmp` ile; mevcut `testdata-ozel/kontrol` üreteci parametreyi geçmez).
+Açıkken (dogruluk.json komşularından, en az) değişecek kayıtlar: dev 9 (rd-0020, 0030, 0092, 0096, 0120, 0137, 0156,
+0179, 0180), dev-ek 25 (re-0028, 0035, 0045, 0076, 0077, 0111, 0134, 0137, 0142, 0145, 0150, 0161, 0179, 0235, 0252, 0260,
+0277, 0285, 0302, 0326, 0329, 0335, 0379, 0386, 0392), test 5 (rt-0055, 0091, 0095, 0096, 0107). `--giris-tam-nota` ile
+birlikte kısmi kapsamlı neredeyse her kayıt değişir. Yeniden üretim kararı ürün sahibinin.

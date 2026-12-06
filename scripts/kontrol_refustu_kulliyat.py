@@ -314,6 +314,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
     # --giris-tam-nota (K-076 teşhis, docs/olcumler/v5-refustu-kacan.md): korist parçanın başlangıcından ÖNCE başlamış notayı
     # söylemez, ilk tam notadan girer (kesik baş parçası etiketsiz ve yer dışında kalıyordu). Kapalıyken bayt bayt eskisi.
     giris_tam = bool(tr.get("giris_tam"))
+    # --fazla-komsu-uzak (aynı belge §8): FAZLA perdesi komşu notalardan ≥ 2 yarım ses uzak. Kapalıyken bayt bayt eskisi.
+    fazla_uzak = bool(tr.get("fazla_uzak"))
     rnd = random.Random(tohum)
     nrng = np.random.default_rng(tohum)
     rh = random.Random(tohum ^ HOCA_TOHUM)
@@ -374,7 +376,7 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
     e0 = min(p["referans_bas"] for p in parcalar) - lead
     e1 = max(p["referans_son"] for p in parcalar) - lead
     if hatali:
-        kk._hata_ekle(nl, rnd, hata_kaydir, e0, e1, turler=HATA_TURLERI)
+        kk._hata_ekle(nl, rnd, hata_kaydir, e0, e1, turler=HATA_TURLERI, fazla_komsu_uzak=fazla_uzak)
     notalar_s, notalar_d, fazla = [], [], []
     for k, p in enumerate(parcalar):
         eb, es = p["referans_bas"] - lead, p["referans_son"] - lead
@@ -468,6 +470,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
     }
     if giris_tam:
         refustu["giris_tam_nota"] = True
+    if fazla_uzak:
+        refustu["fazla_komsu_uzak"] = True
     d = {
         "surum": SURUM, "ornek": ornek_id, "kume": kume, "eser": eser.p.kimlik, "parti": hedef["ad"], "parti_id": hedef["id"],
         "kosul": kosul, "kapsam": kapsam, "hatali": bool(hatali), "tohum": tohum, "sr": SR, "sure_sn": round(Lrec, 3), "yer": yer,
@@ -512,9 +516,11 @@ def _is(is_):
 def is_listesi(g, kaynaklar):
     isler = []
     giris_tam = bool(getattr(g, "giris_tam_nota", False))
+    fazla_uzak = bool(getattr(g, "fazla_komsu_uzak", False))
 
     def tr_of(tr):
-        return dict(tr, giris_tam=True) if giris_tam else tr
+        ek = {**({"giris_tam": True} if giris_tam else {}), **({"fazla_uzak": True} if fazla_uzak else {})}
+        return dict(tr, **ek) if ek else tr
     per = {"dev": [k for k in kaynaklar if kn.kume(k[0]) == "dev"], "test": [k for k in kaynaklar if kn.kume(k[0]) == "test"]}
     duzey = (g.duzey_min, g.duzey_max)
     if g.kume == "duman":
@@ -532,7 +538,7 @@ def is_listesi(g, kaynaklar):
             raise SystemExit(f"dev-ek kümesi için eser yok (Bach dizini: {g.bach_dizin})")
         for i in range(g.dev_ek):
             j = i // 2
-            isler.append((f"re-{i:04d}", "dev-ek", eserler[(j * 7 + 3 * (i % 2)) % len(eserler)], tarif_ek(i),
+            isler.append((f"re-{i:04d}", "dev-ek", eserler[(j * 7 + 3 * (i % 2)) % len(eserler)], tr_of(tarif_ek(i)),
                           g.tohum + EK_TOHUM + i, i * 5, g.tohum, g.cikti, duzey))
         return isler
     for kume, sayi in (("dev", g.dev if g.kume in ("dev", "hepsi") else 0), ("test", g.test if g.kume in ("test", "hepsi") else 0)):
@@ -563,6 +569,8 @@ def main():
     a.add_argument("--giris-tam-nota", action="store_true",
                    help="korist parça başından önce başlamış (kesik) notayı söylemez, ilk tam notadan girer (K-076 teşhisi; "
                         "varsayılan kapalı: mevcut kümeler bayt bayt aynı)")
+    a.add_argument("--fazla-komsu-uzak", action="store_true",
+                   help="FAZLA perdesi komşu notalardan >= 2 yarım ses uzak (K-076 teşhisi; varsayılan kapalı: bayt bayt aynı)")
     g = a.parse_args()
     if g.yalniz_bolme:
         for kume in (BOLMELI if g.kume == "hepsi" else (g.kume,)):
@@ -592,7 +600,8 @@ def main():
         kk._yaz_json(os.path.join(g.cikti, kume, "manifest.json"),
                      {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "duzey_araligi_db": [g.duzey_min, g.duzey_max],
                       "ornekler": ss, "dagilim": dag, "eser_sayisi": len({s["eser"] for s in ss}),
-                      **({"giris_tam_nota": True} if g.giris_tam_nota else {})})
+                      **({"giris_tam_nota": True} if g.giris_tam_nota else {}),
+                      **({"fazla_komsu_uzak": True} if g.fazla_komsu_uzak else {})})
         print(f"kontrol-refustu {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}")
         for k, v in dag.items():
             print(f"  {k}: " + ", ".join(f"{a_} {b}" for a_, b in v.items()))
