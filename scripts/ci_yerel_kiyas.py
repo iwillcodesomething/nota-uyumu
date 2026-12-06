@@ -10,6 +10,11 @@ deger/makine_yuku alanları): bunlar her koşuda değişir, ölçüm sonucu değ
 Çıkış kodu: 0 = bütün dosyalar AYNI (sha256 ya da yalnız süre alanları farklı), 1 = fark ya da eksik dosya, 2 = kullanım.
 
 Kullanım: python3 scripts/ci_yerel_kiyas.py --ci INDIRILEN --yerel YEREL/sonuc [--en-cok 20] [--json rapor.json]
+
+Artifact indirilemediğinde (ağ politikası): CI "--ozet DIZIN" ile süre alanları (yukarıdaki tanım) null yapılmış JSON'un
+sha256'sını günlüğe yazar ("NORMAL_SHA256 <özet>  <dosya>" satırları); yerelde "--ci-ozet GUNLUK --yerel YEREL/sonuc"
+aynı özetleri hesaplayıp kıyaslar. Normal özet eşitse süre dışındaki bütün alanlar (anahtar sırası ve sayı türü dahil)
+aynıdır; farklıysa hangi alanın değiştiği için artifact gerekir.
 """
 import argparse, hashlib, json, math, os, re, sys
 
@@ -67,6 +72,44 @@ def fark(a, b, yol, sonuc):
         sonuc.append((yol, a, b))
 
 
+def normallestir(v, yol=""):
+    """Süre alanlarını (sure_mi) null yapar; yol biçimi fark() ile aynı."""
+    if isinstance(v, dict):
+        return {k: (None if sure_mi(f"{yol}.{k}" if yol else k) else normallestir(x, f"{yol}.{k}" if yol else k)) for k, x in v.items()}
+    if isinstance(v, list):
+        return [normallestir(x, f"{yol}[{i}]") for i, x in enumerate(v)]
+    return v
+
+
+def normal_sha(p):
+    v = normallestir(json.load(open(p, encoding="utf-8")))
+    return hashlib.sha256(json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def ozet_kiyas(gunluk, yerel):
+    ci = {}
+    for satir in open(gunluk, encoding="utf-8", errors="replace"):
+        m = re.search(r"NORMAL_SHA256 ([0-9a-f]{64})  (\S+)", satir)
+        if m:
+            ci[m.group(2).removeprefix("./")] = m.group(1)
+    yr = jsonlar(yerel)
+    kotu = 0
+    for ad in sorted(set(ci) | set(yr)):
+        if ad not in ci or ad not in yr:
+            kotu += 1
+            print(f"EKSIK  {ad}: {'yerelde' if ad not in yr else 'CI özetinde'} yok")
+            continue
+        h = normal_sha(yr[ad])
+        if h == ci[ad]:
+            print(f"AYNI   {ad} (normal sha256 {h[:16]}; süre alanları hariç)")
+        else:
+            kotu += 1
+            print(f"FARK   {ad}: normal sha256 ci={ci[ad][:16]} yerel={h[:16]}")
+    n = len(set(ci) | set(yr))
+    print(f"SONUÇ: {'AYNI' if kotu == 0 and n else 'FARKLI'} ({n - kotu}/{n} dosya aynı; süre alanları hariç)")
+    return 0 if kotu == 0 and n else 1
+
+
 def kisalt(v, n=80):
     s = json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v
     return s if len(s) <= n else s[: n - 1] + "…"
@@ -74,12 +117,20 @@ def kisalt(v, n=80):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--ci", required=True)
-    ap.add_argument("--yerel", required=True)
+    ap.add_argument("--ci")
+    ap.add_argument("--yerel")
+    ap.add_argument("--ozet", help="yalnız bu dizindeki JSON'ların normal sha256'larını yaz (CI tarafı)")
+    ap.add_argument("--ci-ozet", help="CI günlüğü (NORMAL_SHA256 satırları) ile --yerel'i kıyasla")
     ap.add_argument("--en-cok", type=int, default=20, help="dosya başına yazılacak en çok fark")
     ap.add_argument("--json", help="ayrıntılı raporu bu dosyaya yaz")
     g = ap.parse_args()
-    if not os.path.isdir(g.ci) or not os.path.isdir(g.yerel):
+    if g.ozet:
+        for ad, p in sorted(jsonlar(g.ozet).items()):
+            print(f"NORMAL_SHA256 {normal_sha(p)}  ./{ad}")
+        return 0
+    if g.ci_ozet:
+        return ozet_kiyas(g.ci_ozet, g.yerel) if g.yerel and os.path.isdir(g.yerel) else 2
+    if not g.ci or not g.yerel or not os.path.isdir(g.ci) or not os.path.isdir(g.yerel):
         print("dizin yok", file=sys.stderr)
         return 2
     ci, yr = jsonlar(g.ci), jsonlar(g.yerel)

@@ -162,6 +162,7 @@ jobs:
           test "$n" = 14 || { echo "14 ölçüm dosyası bekleniyordu, $n var"; cat SHA256SUMS; exit 1; }
           { echo '### Sentetik tam ölçüm (sha256)'; echo '```'; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cat SHA256SUMS
+          python3 "$GITHUB_WORKSPACE/scripts/ci_yerel_kiyas.py" --ozet .  # artifact indirilemezse yerel kıyas için (NORMAL_SHA256)
       - uses: actions/upload-artifact@v4
         with:
           name: sentetik-tam
