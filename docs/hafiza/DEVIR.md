@@ -2,7 +2,7 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 23:15)
+## EKREM İÇİN ÖZET (06.12 01:00)
 
 - **v4.N YAYINDA: v4.416** (Releases "Latest", NotaUyumu.apk 138,7 MB, Türkçe notlar). PR #12 birleşti (caa1fa7); son
   commit'te build, emulator ×2, emulator-2gb ×2, deneysel, uyum, sentetik yeşil. Test beklentisi değişen 4 test (commit
@@ -15,7 +15,8 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
   **(c) kalıntı (kâhin hiza, eşik 3 dB): yer %86,4 (%4,3), yakalama %71,0 (%27,3), haksız %1,5, gri %27,5, güvenilmez
   %21,4** — DoD uzak. Birleşik dal `v5-refustu-birlesik` (hizalama tur 2 + (c) + R2-A ρ: koristin partisini ρ'dan dışla;
   ön-kayıt birim ölçütü AUC 0,90 → 1,00 ✓; susar kayıtlar artık puanlama yolunda, puanlanan %0 yeşil 0). Dev #81–#83
-  hizalamadaki çökmeyle düştü (düzeltildi c5949b0/14b361c), yeniden kuyrukta #84–#86. **Ritim (K-075):** gerekçeli ENGEL.
+  hizalamadaki çökmeyle düştü (düzeltildi c5949b0/14b361c). **#84–#86 (06.12 gece):** hizalama tur 2 ANA yer %85,0 (değ. yok %0; a1 %73,6). Birleşik R2-A eşik 3: ANA yer %88,6, yakalama %74,9 (%24,0), haksız %1,5, gri %25,1, güvenilmez %20,0; susar puanlanan %1,9 yeşil 0 (bayrak öncesi %5,0, 2 yeşil) → M-RU.2 tutmadı; kulaklık yakalama %76,9 → %69,2, güvenilmez %0 → %5 → M-RU.7 geriledi; eşliksiz aynı. Seçim (dev): R2-A > eski ρ (eski ρ susar yeşil 4). Tur 3 alt ajanda (dal v5-refustu-tur3): kulaklık, susar, gri, tekrar. **Ritim (K-075):** gerekçeli ENGEL.
+- **Tek dal (hızlandırma 8) ✓:** v5-kontrol iş dalına birleşti (acf68a5; K-076 dalları hariç); KARARLAR K-001…K-077 tekil, YASAKLI Y-39 çifti ayıklandı; core jvm 514/5 atlanan/0 hata, js 281, Robolectric 135, androidTest derleme ✓. Açık karar (Ekrem): iş dalı önizlemeleri artık v5 içeriyor ama adı "v4.1.0-deneme.N"; öneri v5.0.0-deneme.N.
 - **Hızlandırma:** 1, 2, 3–4, 5, 6, 7 kod olarak bitti (dallar hiz-onbellek, hiz-ci, hiz-gradle, iş dalı); önce/sonra süreleri
   makine yükü düşünce kuyruktan; 8 (tek dal) v4.N birleşince.
 - Son sürüm **v4.416**; son önizlemeler **v4.1.0-deneme.418** (iş dalı) ve **v5.0.0-deneme.387** (v5-kontrol).
