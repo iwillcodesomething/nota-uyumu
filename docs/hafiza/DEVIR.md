@@ -2,7 +2,14 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (06.12 03:30)
+## EKREM İÇİN ÖZET (06.12 06:15)
+
+- **Hızlandırma 1 KAPANDI (#91):** tek gerçek kayıt önce 44,8 dk → soğuk 26,6 dk (−%40,6), ılık 17,9 sn (150×), çekirdek
+  bayat 11,0 dk (−%75,5); dört koşu bit bit aynı; mevcut test beklentisi değişmedi. İş dalına birleşti (6fb661e);
+  belge `docs/olcumler/hizlandirma.md`.
+- **K-076 tur 3 ayrımı (#92/#93):** sızıntı sınaması kulaklığı tabana döndürüyor ama ANA'yı geriletiyor → Y-65;
+  ton tavanı susar M-RU.2'yi karşılıyor, ANA aynı, kulaklıkta 1 kayıt yeni "güvenilmez" → seçilmedi. Tur 4 alt ajanda
+  (dal v5-refustu-tur4): ikisini varsayılan kapalı yapma, rd-0136 / rd-0032 teşhisi, geri sarmada geçiş birleştirme.
 
 - **K-076 tur 3 dev (#89, 39d743f, e3; ANA 140):** susar puanlanan %1,9 → **%0,0, yeşil 0 (M-RU.2 ✓, ton tavanı)**;
   kulaklık yakalama %69,2 → %76,9 (tabanla aynı) ama 1 kayıt (rd-0032) yeni "güvenilmez" → M-RU.7 tam değil; ANA yer
