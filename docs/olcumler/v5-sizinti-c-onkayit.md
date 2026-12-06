@@ -377,3 +377,19 @@ susar 2. Parantez değ. yok.
 
 Duman n küçük; (iii)'te iki yönlü değişim (geri sarmalı rd-001 / rd-003 iyileşir, rd-000 güvenilmez olur; rd-004'te yanlış
 hizanın sahte geri sarması da yeni geçiş sayılıyor). Karar dev'de §8.1–§8.3 ölçütleriyle.
+
+### 8.6 Tur 4 dev sonucu (kuyruk #95–#99, 0997718, 06.12.2026; dev 200, e3; ölçütler §8.1–§8.3 aynen)
+
+| Koşu | ANA yer / yakalama / haksız (adet) / gri / güvenilmez | kulaklık yakalama / gri / güvenilmez | susar puanlanan (yeşil); bayrak öncesi | Karar |
+|---|---|---|---|---|
+| R2-A (c5949b0) | %88,6 / %74,9 / %1,5 (29) / %25,1 / %20,0 | %69,2 / %27,7 / %5,0 | %1,9 (0); %5,0 (2) | — |
+| taban (yeni varsayılanlar) | R2-A ile kayıt kayıt aynı | aynı | aynı | ✓ bit bit |
+| (i) sınama + eşlik ≥ 0,08 | R2-A ile aynı | **%76,9 / %25,6 / %0,0** (bayraksızla aynı) | %1,9 (0) | **TUTTU** (§8.1) |
+| (ii) ton tavanı, R ≥ −0,8 | R2-A ile aynı | R2-A ile aynı | **%0,0 (0)**; %4,4 (2) | tutmadı → Y-68 (bayrak öncesi 2 yeşil) |
+| (iii) geri sarmada geçiş birleştirme | %88,6 / %76,5 / %1,6 (31) / **%22,9** / %20,0; geri_sarmali gri %38,4 → %15,1 | R2-A ile aynı | %1,7 (0) | tutmadı → Y-69 (haksız 29 → 31) |
+| birleşim | (iii) ile aynı | (i) ile aynı | %0,0 (0); %4,4 (2) | seçilmez (bileşenleri) |
+
+(i) ön-kayıt ölçütünü tuttu: kulaklık M-RU.7 gerilemesini ANA ve susarı değiştirmeden giderir; K-076 için aday kalır.
+K-076 genel seçimi yine yok: M-RU.4 (yakalama ≥ %98) en iyi %76,5. Moderatör denetimi (06.12): kulaklıkta (sızıntı yok)
+yakalama %76,9, eşliksizde %88,0 — darboğaz sızıntı değil; sonraki tur kâhin/ürün hiza × sızıntı yok/var ayrıştırma
+tablosuna göre seçilecek (dal v5-refustu-kahin) ve yer kayıpları tek tek sınıflanıyor (dal v5-refustu-yer).
