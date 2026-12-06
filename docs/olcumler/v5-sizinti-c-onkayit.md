@@ -172,3 +172,23 @@ Kural (ölçümden önce, eşik dumandan): `disErleGucluDb < 0,5 dB` VE çalına
 hizadan) — bayraksız yolla bit bit aynı. Pay < %5 (referansta yalnız koristin partisi) ya da ölçü yoksa sınama yapılmaz
 (kalıntı yolu, M-RU.2 yönü güvenli). `KalintiTemizleyici.Ayar.sizintiSinamaDb` (null kapalı). Başarı: kulaklık satırı
 bayraksızla aynı (M-RU.7), ANA ve susar satırları gerilemez. Tutmazsa geri alınır, Y-63.
+
+### 7.2 Hedef 2 ve 3 — susar puanlanan ve kalıntı grisi: düzey dilimli ρ (tur 3-B)
+
+Teşhis (duman, 20 susar örneği `sus` + 40 `duman`; `KalintiTeshisTest`): susarda puanlanan notalar eşikten bağımsız
+(dev e3 → e9: bayrak öncesi %5,0 → %4,4; `yalniz_piyano` %15,9 → %17,5). Susar kaydında |E|²/|Ŷ|² oranı sızıntı düzeyiyle
+düşüyor: düzey (|Ŷ|²/taban) her 5 dB arttıkça oranın çeyreği ve ortancası ~4 dB azalıyor (kalan güç ≈ |Ŷ|^0,2; doğrusal
+olmayan kalıntı hücrenin kendi düzeyiyle orantılı DEĞİL). Tek ρ(k) (bütün düzeylerin 0,25 niceliği, sayıca düşük düzeyli
+hücreler baskın) düşük düzeyli hücrelerde kalıntıyı 5–13 dB eksik, yüksek düzeyli hücrelerde 10 dB'ye kadar fazla kestiriyor.
+Sonuç: (i) susar kaydında öbür partilerin / piyanonun orta düzeyli hücrelerindeki kalıntı "korist" sayılıyor (oran +3…+15 dB;
+PERDE/OKTAV kırmızı, bunların komşusunda EKSIK_NOTA; ton kestirimi bu çöpten ±2–35 yarım ses); (ii) hocanın koristle aynı
+perdeyi söylediği güçlü hücrelerde kalıntı fazla kestirilip doğru korist notası gri (dev `tek_parti_piyano` gri %43,7).
+
+Yöntem (ölçümden önce): ρ(k, d) düzey dilimli. Düzey d = 10·log10(|Ŷ|²/taban) 15 dB'den 5 dB adımla 8 dilim (son dilim
+açık); her (kutu ± `bantYariYs`, dilim) için R2-A dışlamasıyla aynı güçlü hücrelerde |E|²/|Ŷ|² oranının `duzeyQuantil`
+niceliği; dilimde < `enAzHucre` hücre varsa en yakın dolu dilim, kutuda hiç yoksa en yakın kutu (önceki kural). Güçlü eşik
+altındaki hücreler ilk dilimin ρ'sunu alır. Kalıntı `β·ρ(k, d(k,t))·|Ŷ|²` hem çıkış kazancında hem nota oranında. Nicelik
+dilim içi dağılımın üst tarafından seçilir (dilim içinde korist kirlenmesi R2-A ile dışlanır; susar güvenliği oranın
+ortalamaya göre kestirilmesini ister): ızgara `duzeyQuantil` ∈ {0,5; **0,75**; 0,9} (dumanda 0,75), eşik 3/5 dB.
+`KalintiTemizleyici.Ayar.duzeyDilimli` (false → eski tek ρ, bit bit aynı). Başarı (dev): susar puanlanan ≤ %1, bayrak öncesi
+yeşil 0; ANA gri ve haksız gerilemez, yakalama gerilemez (M-RU.4). Tutmazsa geri alınır, Y-63/64.
