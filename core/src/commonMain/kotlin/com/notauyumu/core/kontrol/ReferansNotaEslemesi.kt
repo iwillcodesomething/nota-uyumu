@@ -79,7 +79,7 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
          * [sessizTutus] (yer7 ön-kayıt; varsayılan kapalı): referans çerçevesi sessizken (nefes boşluğu) tutuş adımı cezasız.
          * [durgunTutus] (yer7 ön-kayıt; varsayılan kapalı): tutuş cezası referansın değişimiyle ölçeklenir, ceza ·
          * min(1, (1 − kos(R[i], R[i−1])) / [DURGUN_OLCEK]); sessiz çerçevede 0. Fermata tutuşu ve sönüm durgundur (ucuz tutuş);
-         * referans değişirken tutuş tam cezalı.
+         * referans değişirken tutuş tam cezalı. Geri alındı (YASAKLI Y-96).
          */
         internal fun dtw(kr: Array<FloatArray?>, kn: Array<FloatArray?>, tutusCezasi: Double? = null, sessizTutus: Boolean = false,
                          durgunTutus: Boolean = false): ReferansNotaEslemesi? {

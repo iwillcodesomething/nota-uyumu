@@ -100,3 +100,33 @@ oturumda); ölçüt gerileten ya da yer'i artırmayan aday geri alınır, YASAKL
   erken, C2), kulaklık rd-0112 (eski yol). Y1 ayrıca rd-0090 (1–17, gerçek 1–19; pro-07087 kuyruğu, tutuş düzeltiyor).
   Y3 rd-0064'ü bozdu (4–9 → 6–9; durgun tutuşta eşleme 11 sn kaydı, teşhiste de görüldü).
 - **Seçim: Y2** (en yüksek ANA yer, öbür ölçütler aynı). Eğitimde ANA %99 hedefi tutmadı (61/63). Dışta bir kez koşulur.
+
+## 4. Dış sonucu (Y2 bir kez; C0 taban; e3, parantez içi değerlendirilemedi)
+
+| Küme | Aday | ANA yer | dur. yer | yakalama (değ. yok) | haksız (değ. yok) | gri | güvenilmez | kulaklık yer (değ. yok) | eşliksiz yer (değ. yok) | susar puanlanan / yeşil |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dev dış (109) | C0 | %92,2 (%0) | %83,3 | %85,9 (%15,2) | %1,6 (%17,8) | %17,7 | %15,6 | %81,8 (%9,1) | %90,0 (%0) | %0,5 / 0 |
+| dev dış (109) | Y2 | **%96,1** (%0) | %88,9 | %85,9 (%15,2) | %1,6 (%17,8) | %17,7 | %15,6 | %81,8 (%9,1) | %90,0 (%0) | %0,5 / 0 |
+| dev-ek eğitim (217) | C0 | – | – | – | – | – | – | %84,4 (%9,2) | %82,4 (%11,1) | – |
+| dev-ek eğitim (217) | Y2 | – | – | – | – | – | – | %84,4 (%9,2) | %82,4 (%11,1) | – |
+| dev-ek dış (183) | C0 | – | – | – | – | – | – | %90,1 (%5,5) | %91,3 (%2,2) | – |
+| dev-ek dış (183) | Y2 | – | – | – | – | – | – | **%89,0** (%5,5) | %91,3 (%2,2) | – |
+
+- dev dış: yer dışı bütün alanlar C0 ile bit bit aynı (e3, e5). ANA'da düzelen: rd-0096, rd-0146, rd-0150, rd-0157; yeni hata
+  rd-0067 (pro-07101; 2–16, gerçek 2–9); kalan rd-0003, rd-0140.
+- dev-ek eğitim: 217 kayıtta bütün alanlar bit bit aynı. dev-ek dış: tek fark kulaklık **re-0320** (C0 1–16 doğru → Y2 1–13):
+  kulaklık kaydında hiza parça buluyor (referans duyulmuyor; önceki turun rd-0032 sahte GCC parçası türü) ve Y2 yer'i o
+  parçalardan alıyor. Dış ayrıntısı ön-kayıt kuralı gereği incelenmedi (dış teşhis yok).
+
+## 5. Karar
+
+- **Hedef tutmadı** (ANA yer eğitim %96,8, dış %96,1; ≥ %99 değil). Duraklatmalı yer eğitimde %100 (≥ %98), dışta %88,9.
+- **Y2 geri alındı → Y-95.** Ön-kayıtlı "kulaklık yer gerilemez" ölçütü dev-ek dışta tutmadı (%90,1 → %89,0, re-0320). Öbür
+  bütün ölçütler bit bit aynı; ANA yer +12,7 (eğitim) / +3,9 (dış) puan. Kod varsayılan kapalı bayrak arkasında kalır
+  (`refYerYazili`, `refYerTutus`).
+- **Y3 (durgun tutuş) geri alındı → Y-96**: eğitimde Y2'den kötü (rd-0064'te eşleme 11 sn kayıyor), dışa çıkmadı.
+- Y1 (tutuşsuz) seçilmedi, dışta koşulmadı (Y2'nin alt kümesi; kulaklık riski aynı).
+- **Sıradaki için öneri:** Y2'nin kulaklık riski sahte parça reddiyle (kulaklıkta referans yolunu açan zayıf GCC parçası)
+  birlikte yeniden ön-kayıtlanmalı; eğitimde örnek bulunmalı (dev-ek eğitimde Y2 ile C0 bit bit aynı, yani eğitimde sahte
+  parça yer'i etkilemiyor: önce eğitimde ref_yol açılan kulaklık kayıtlarını say). Kalan ANA hataları: pro-07090 kuyruğu
+  (rd-0044; tutuş/durgun düzeltmiyor), hiza sınırı rd-0077, dış rd-0067 / rd-0003 / rd-0140.

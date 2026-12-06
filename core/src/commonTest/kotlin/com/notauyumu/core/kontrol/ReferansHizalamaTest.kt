@@ -247,6 +247,13 @@ class ReferansHizalamaTest {
         assertTrue(yeni != null, "eşleme yok")
         println("fermata: eski en büyük hata ${eski?.let { fmt(hata(it)) }} sn, tutuşlu ${fmt(hata(yeni!!))} sn")
         assertTrue(hata(yeni!!) < 0.5, "tutuşlu eşleme hatası ${hata(yeni)} sn")
+        // yer7: durgun tutuş (fermata tutuşu durgun → ucuz tutuş) aynı sınırda; bayraklar kapalıyken tutuşlu yol bit bit aynı
+        val durgun = ReferansNotaEslemesi.kur(ref, SR, e, notaZamaninda = false, tutusCezasi = 0.2, durgunTutus = true)
+        assertTrue(durgun != null, "durgun eşleme yok")
+        println("fermata: durgun tutuşlu ${fmt(hata(durgun!!))} sn")
+        assertTrue(hata(durgun) < 0.5, "durgun tutuşlu eşleme hatası ${hata(durgun)} sn")
+        val ayni = ReferansNotaEslemesi.kur(ref, SR, e, notaZamaninda = false, tutusCezasi = 0.2, sessizTutus = false, durgunTutus = false)!!
+        for (t in 0 until (sure * 10).toInt()) assertEquals(yeni.notaSn(t / 10.0), ayni.notaSn(t / 10.0))
     }
 
     /** Çok ölçülü iki hatlı eser; ardışık notalar farklı perdede. */
@@ -316,6 +323,16 @@ class ReferansHizalamaTest {
         val yeni = SembolikKontrolMotoru(motor.ayar.copy(refNotaTutusCezasi = 0.2, refYerKurali = 1, refYerPay = 1.0)).degerlendir(gk, c)
         val y2 = assertIs<YerSonucu.Bulundu>(yeni.yer)
         assertTrue(abs(y2.olcuBas - 5) <= 1 && abs(y2.olcuSon - 12) <= 1, "bayraklı yer $y2")
+        // yer7: yer yalnız hizadan (Y1–Y3); açıkça kapalı = varsayılan; açıkken notalar ve hatalar bit bit aynı, yer 5–12 (±1)
+        assertEquals(s.json(), SembolikKontrolMotoru(motor.ayar.copy(refYerYazili = false, refYerTutus = null, refYerDurgun = false)).degerlendir(gk, c).json())
+        for (a in listOf(motor.ayar.copy(refYerYazili = true), motor.ayar.copy(refYerYazili = true, refYerTutus = 0.2),
+            motor.ayar.copy(refYerYazili = true, refYerTutus = 0.2, refYerDurgun = true))) {
+            val m = SembolikKontrolMotoru(a)
+            val sy = m.degerlendir(gk, c)
+            assertEquals(s.notalar, sy.notalar); assertEquals(s.hatalar, sy.hatalar)
+            val y3 = assertIs<YerSonucu.Bulundu>(sy.yer)
+            assertTrue(abs(y3.olcuBas - 5) <= 1 && abs(y3.olcuSon - 12) <= 1, "yer7 yer $y3 ($a)")
+        }
     }
 
     /** Sentetik şarkıcı: sabit tını (8 harmonik, rastgele genlik), nota başına ±15 sent sapma, rastgele faz ve vibrato fazı, nefes. */
