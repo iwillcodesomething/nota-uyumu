@@ -52,6 +52,11 @@ HOPARLOR = {"telefon": ((300, 450), (6000, 8000), (2.0, 3.0)), "bluetooth": ((70
 KAYIT_KODEK = [("m4a", 0.45), ("ogg", 0.30), ("wav", 0.25)]
 TAM_SINIR_SN = kk.TAM_SINIR_SN
 HOCA_TOHUM = 0x40CA
+# Yer doğruluğu (M-RU.1): notanın en az bu kadarı çalınan bir parçanın içindeyse o notanın ölçüsü yere girer. Eskiden yalnız
+# parçaya tümüyle sığan notalar (notalar[] kuralı: bb ≥ eb, ss ≤ es − 0,05) sayılıyordu; korist parçanın kenarına kadar
+# söylediği için %80–95'i söylenen kenar notası yerden düşüyor, aradaki es/uzun nota ile fark 2 ölçüye çıkıyordu
+# (docs/olcumler/v5-refustu-yer-siniflama.md). notalar[] (nota puanlaması) değişmez.
+YER_SOYLENEN_ORAN = 0.5
 # duman: her koşul/tür ve duraklatma/geri sarma en az bir kez (zorla)
 DUMAN = [
     {"kosul": "refustu", "tur": "tek_parti_piyano", "hatali": True, "duraklat": 1},
@@ -183,6 +188,22 @@ def referans_uret(eser, korist_lid, tur, rh, lead):
                        "koristin_partisi": korist_lid in pi})
     ref *= 0.8 / (np.max(np.abs(ref)) or 1.0)
     return ref, icerik, hoca
+
+
+def yer_secimi(adaylar, esik=YER_SOYLENEN_ORAN):
+    """adaylar: [(oran, nota sözlüğü)] (oran: notanın bir parçanın içinde kalan payı). Payı ≥ esik olan notalardan en küçük
+    ve en büyük ölçülü iki nota (ilk, son); hiçbiri yoksa None."""
+    secilen = [c for o, c in adaylar if o >= esik - 1e-9]
+    if not secilen:
+        return None
+    return min(secilen, key=lambda c: c["olcu"]), max(secilen, key=lambda c: c["olcu"])
+
+
+def parca_payi(bb, ss, eb, es):
+    """[bb, ss] notasının [eb, es] parçası içinde kalan payı (0–1)."""
+    if ss <= bb:
+        return 1.0 if eb <= bb <= es else 0.0
+    return max(0.0, min(ss, es) - max(bb, eb)) / (ss - bb)
 
 
 # ------------------------------------------------------------------ çalma planı
@@ -332,7 +353,7 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
     e1 = max(p["referans_son"] for p in parcalar) - lead
     if hatali:
         kk._hata_ekle(nl, rnd, hata_kaydir, e0, e1, turler=HATA_TURLERI)
-    notalar_s, notalar_d, fazla = [], [], []
+    notalar_s, notalar_d, fazla, yer_aday = [], [], [], []
     for k, p in enumerate(parcalar):
         eb, es = p["referans_bas"] - lead, p["referans_son"] - lead
 
@@ -341,6 +362,9 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
         ilk = True
         for c in nl:
             bb, ss = (c["bas"], c["son"]) if c["var"] else (c["plan_bas"], c["plan_son"])
+            pay = parca_payi(bb, ss, eb, es)
+            if pay > 0:
+                yer_aday.append((pay, {"olcu": c["olcu"], "yazili_olcu": c["yazili_olcu"], "nota_indeksi": c["yazili_nota"]}))
             if c["var"] and ss > eb + 0.02 and bb < es - 0.02 and not susar:
                 b, s = max(m(c["bas"]), p["kayit_bas"]), min(m(c["son"]), p["kayit_son"])
                 hc = c["hata"].get("cent", 0.0) if c["hata"] else 0.0
@@ -390,13 +414,12 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
 
     # ---- doğruluk
     if notalar_d:
-        ilk_n = min(notalar_d, key=lambda c: c["olcu"])
-        son_n = max(notalar_d, key=lambda c: c["olcu"])
+        ilk_n, son_n = yer_secimi(yer_aday) or (min(notalar_d, key=lambda c: c["olcu"]), max(notalar_d, key=lambda c: c["olcu"]))
         p0 = parcalar[0]
         yer = {"var": True, "olcu_bas": ilk_n["olcu"], "olcu_son": son_n["olcu"], "yazili_olcu_bas": ilk_n["yazili_olcu"],
                "yazili_olcu_son": son_n["yazili_olcu"], "olcu_eslemesi": eser.yazili_olcu,
                "kayit_basi_calinan_sn": round(p0["referans_bas"] - lead - p0["kayit_bas"] * hiz, 3),
-               "ilk_nota": ilk_n["nota_indeksi"], "son_nota": son_n["nota_indeksi"]}
+               "ilk_nota": ilk_n["nota_indeksi"], "son_nota": son_n["nota_indeksi"], "kural": f"pay>={YER_SOYLENEN_ORAN}"}
     else:
         yer = {"var": False, "kaynak_eser": eser.p.kimlik, "kaynak_parti": hedef["ad"]}
     tur_say = {}

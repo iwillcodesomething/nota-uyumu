@@ -219,6 +219,35 @@ class ReferansHizalamaTest {
         assertTrue(ReferansNotaEslemesi.kur(baska, SR, e, notaZamaninda = false) == null, "yanlış eser kabul edildi")
     }
 
+    /**
+     * K-076 yer sınıflaması: referansta sondan bir önceki nota fermata (×2,2 tutuş) ve ardından 1 sn nefes boşluğu; tutuş
+     * adımıyla (1,0) bütün notalar 0,3 sn içinde eşlenir. Bu yapay örnekte eski yol da sınırda geçiyor (0,26 sn); asıl başarısızlık
+     * (son ölçülerde 0,8 sn/ölçü biriken gecikme) dev kayıtlarında ölçüldü (docs/olcumler/v5-refustu-yer-siniflama.md).
+     */
+    @Test fun referansNotaEslemesiFermataTutusu() {
+        val e = eser(8)
+        val notalar = e.lines[0].notes
+        val f = notalar.size - 2                      // fermatalı notanın sırası (aynı anda alt hatta da)
+        val tut = 2.2; val nefes = 1.0; val bosluk = 0.5
+        fun refSn(t: Double): Double {               // nota saniyesi → referans saniyesi
+            val fb = notalar[f].startSec; val fs = fb + notalar[f].durationSec
+            return bosluk + when {
+                t <= fb -> t
+                t <= fs -> fb + (t - fb) * tut
+                else -> fb + (fs - fb) * tut + nefes + (t - fs)
+            }
+        }
+        val nl = e.lines.flatMap { l -> l.notes.map { X4Sentez.Nota(refSn(it.startSec), refSn(it.startSec + it.durationSec) - 0.03, it.midi) } }
+        val sure = refSn(e.durationSec) + 0.5
+        val ref = X4Sentez.ses(X4Sentez.uret(SR, sure, nl, -45.0, 25.0, 5))
+        fun hata(m: ReferansNotaEslemesi) = notalar.maxOf { abs(m.notaSn(refSn(it.startSec)) - it.startSec) }
+        val eski = ReferansNotaEslemesi.kur(ref, SR, e, notaZamaninda = false)
+        val yeni = ReferansNotaEslemesi.kur(ref, SR, e, notaZamaninda = false, tutusCezasi = 0.2)
+        assertTrue(yeni != null, "eşleme yok")
+        println("fermata: eski en büyük hata ${eski?.let { fmt(hata(it)) }} sn, tutuşlu ${fmt(hata(yeni!!))} sn")
+        assertTrue(hata(yeni!!) < 0.3, "tutuşlu eşleme hatası ${hata(yeni)} sn")
+    }
+
     /** Çok ölçülü iki hatlı eser; ardışık notalar farklı perdede. */
     private fun eser(olcu: Int, sure: Double = 0.5): Score {
         val r = Random(21); var p = 67; var q = 55

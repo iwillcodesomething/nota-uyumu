@@ -35,7 +35,13 @@ import kotlin.math.floor
  * aynı (±1 ölçü, çalınma ya da yazılı ölçüde).
  */
 class KontrolRefustuTest {
-    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
+    // K-076 yer sınıflaması (docs/olcumler/v5-refustu-yer-siniflama.md): KONTROL_REFUSTU_TUTUS=<ceza> referans → nota DTW tutuş
+    // adımı, KONTROL_REFUSTU_YER_KURALI=<0|1|2> yer kenar kuralı (varsayılan ikisi de kapalı = eski yol)
+    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a ->
+        a.copy(refNotaTutusCezasi = System.getenv("KONTROL_REFUSTU_TUTUS")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refNotaTutusCezasi,
+            refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali)
+    })
+    private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") + (if (motor.ayar.refYerKurali != 0) "-yk${motor.ayar.refYerKurali}" else "")
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
 
@@ -111,10 +117,11 @@ class KontrolRefustuTest {
         val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
         val kahin = env("KONTROL_KALINTI_KAHIN") == "1"
         // önbellek anahtarı yalnız temizlenmiş sesi belirleyen ayarlardan (karar ayarları çıkarımı değiştirmez)
-        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + (if (kahin) "-kahin" else "")
+        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + (if (kahin) "-kahin" else "") +
+            (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "")   // temizleme hizası nota eşlemesini de kullanır
         val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" +
             (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (ka0.tonTavanCent?.let { "-t$it" + (if (ka0.tonTavanBayrak) "b" else "") } ?: "") +
-            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + (if (kahin) "-kahin" else "")
+            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + (if (kahin) "-kahin" else "") + yerEtiket
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()

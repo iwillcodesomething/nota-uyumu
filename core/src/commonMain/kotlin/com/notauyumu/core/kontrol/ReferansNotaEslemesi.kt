@@ -54,13 +54,13 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
          * [notaZamaninda]: referans eserin kitaplıktaki kendi kaydı (nota onun zamanında). Yine de doğrulanır: özdeş yolun
          * kroma benzerliği DTW'ninkinden belirgin düşükse (tempo ayarı vb.) DTW kullanılır. Kabul edilmezse null.
          */
-        fun kur(ses: FloatArray, sr: Int, eser: Score, notaZamaninda: Boolean): ReferansNotaEslemesi? {
+        fun kur(ses: FloatArray, sr: Int, eser: Score, notaZamaninda: Boolean, tutusCezasi: Double? = null): ReferansNotaEslemesi? {
             val acik = eser.formaGoreAc()
             val x = YenidenOrnekleyici.donustur(ses, sr, ReferansHizalama.FS)
             val kr = Kroma.sesten(x, ReferansHizalama.FS, HOP)
             val sonNota = acik.lines.flatMap { it.notes }.maxOfOrNull { it.startSec + it.durationSec } ?: return null
             val kn = Kroma.notadan(acik, HOP, sonNota)
-            val dtw = dtw(kr, kn)
+            val dtw = dtw(kr, kn, tutusCezasi)
             if (notaZamaninda) {
                 var s = 0.0; var say = 0
                 for (i in kr.indices) { val a = kr[i] ?: continue; val b = kn.getOrNull(i) ?: continue; s += Kroma.kos(a, b); say++ }
@@ -70,7 +70,11 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
             return dtw
         }
 
-        internal fun dtw(kr: Array<FloatArray?>, kn: Array<FloatArray?>): ReferansNotaEslemesi? {
+        /**
+         * [tutusCezasi]: null → adımlar (1,1), (1,2), (2,1) (eski, bit bit aynı). Doluyken ayrıca (1,0) "tutuş" adımı (referans
+         * ilerler, nota durur; fermata tutuşu, nefes/duraklama boşluğu) çerçeve maliyetine bu ceza eklenerek.
+         */
+        internal fun dtw(kr: Array<FloatArray?>, kn: Array<FloatArray?>, tutusCezasi: Double? = null): ReferansNotaEslemesi? {
             val i0 = kr.indexOfFirst { it != null }; val i1 = kr.indexOfLast { it != null }
             if (i0 < 0 || i1 - i0 < 20 || kn.size < 10) return null
             val n = i1 - i0 + 1
@@ -98,6 +102,7 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
                 var en = D[(i - 1) * b + j - 1] + cc; var k: Byte = 1
                 if (j >= 2) { val v = D[(i - 1) * b + j - 2] + cc; if (v < en) { en = v; k = 2 } }
                 if (i >= 2) { val v = D[(i - 2) * b + j - 1] + c(i - 1, j) + cc; if (v < en) { en = v; k = 3 } }
+                if (tutusCezasi != null) { val v = D[(i - 1) * b + j] + cc + tutusCezasi.toFloat(); if (v < en) { en = v; k = 4 } }
                 D[i * b + j] = en; iz[i * b + j] = k
             }
             var jSon = 0
@@ -111,6 +116,7 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
                     1 -> { i--; j-- }
                     2 -> { i--; j -= 2 }
                     3 -> { yol[i - 1] = j; i -= 2; j -= 1 }
+                    4 -> { i-- }
                     else -> break
                 }
                 if (i >= 0) yol[i] = j
