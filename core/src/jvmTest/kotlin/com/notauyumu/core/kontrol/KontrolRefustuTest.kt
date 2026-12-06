@@ -30,7 +30,8 @@ import kotlin.math.floor
  *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
  *   KULLIYAT_IS            iş parçacığı
  *   KONTROL_REFUSTU_KALINTI=1  K-076 3(c) kalıntı temizleme (hiza ReferansHizalama'dan, ürün yolu); KONTROL_KALINTI_KAHIN=1
- *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA,SINAMA_ESLIK,TON,TON_BAYRAK,TON_SIZINTI,GECIS,PUAN_KOSUL}
+ *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA,SINAMA_ESLIK,TON,TON_BAYRAK,TON_SIZINTI,GECIS,PUAN_KOSUL,
+ *                          YESIL_KORU,BOLUT,NOTA_ESIK}
  *   KONTROL_KAHIN_TAM=1    TAM kâhin ([KontrolKahini], ayrıştırma tablosu): yer, hiza (yer bükmesi/bölge) ve kalıntı temizleme hizası
  *                          dogruluk.json'dan ([kahinTam]); bütün koşullar (eşliksizde yalnız yer). Bayraklı ve bayraksız yolda;
  *                          çıktı bayraksızda sonuc/<küme>/kahintam/, bayraklıda etiketin sonunda "-kahintam" (eski çıktıların üstüne yazmaz).
@@ -159,7 +160,11 @@ class KontrolRefustuTest {
                 tonTavanSizintiR = env("KONTROL_KALINTI_TON_SIZINTI").let { v -> if (v == null) a.tonTavanSizintiR else if (v == "yok") null else v.toDouble() },
                 gecisBirlestir = env("KONTROL_KALINTI_GECIS")?.let { it == "1" } ?: a.gecisBirlestir,
                 // tur 5 (§9.2 9-A): kayıt bayrağında puanlanan koşulu
-                kayitPuanKosulu = env("KONTROL_KALINTI_PUAN_KOSUL")?.let { it == "1" } ?: a.kayitPuanKosulu)
+                kayitPuanKosulu = env("KONTROL_KALINTI_PUAN_KOSUL")?.let { it == "1" } ?: a.kayitPuanKosulu,
+                // tur 8b (ön-kayıt v5-refustu-tur8b-onkayit §3): Y-A yeşil korunur, Y-B bölüt bayrağı, Y-C nota eşiği
+                bayrakYesilKorur = env("KONTROL_KALINTI_YESIL_KORU")?.let { it == "1" } ?: a.bayrakYesilKorur,
+                bolutOlcu = env("KONTROL_KALINTI_BOLUT")?.toInt() ?: a.bolutOlcu,
+                notaEsikDb = env("KONTROL_KALINTI_NOTA_ESIK")?.toDouble() ?: a.notaEsikDb)
         }
         val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
         // KONTROL_KAHIN_TAM: yer + hiza + temizleme hizası kâhin (öncelikli); KONTROL_KALINTI_KAHIN: yalnız temizleme hizası (eski)
@@ -172,7 +177,8 @@ class KontrolRefustuTest {
         val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" +
             (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (ka0.tonTavanCent?.let { "-t$it" + (if (ka0.tonTavanBayrak) "b" else "") } ?: "") +
             (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") +
-            (if (ka0.kayitPuanKosulu) "-pk" else "") + bayrakEk + kahinEk + yerEtiket
+            (if (ka0.kayitPuanKosulu) "-pk" else "") + (if (ka0.bayrakYesilKorur) "-yk" else "") + (ka0.bolutOlcu?.let { "-bo$it" } ?: "") +
+            (ka0.notaEsikDb?.let { "-ne$it" } ?: "") + bayrakEk + kahinEk + yerEtiket
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()

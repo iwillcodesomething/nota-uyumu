@@ -388,9 +388,17 @@ class SembolikKontrolMotoru(
             }
         }
         // K-076 3(c): ölçülen perdede kalıntı baskınsa (ölçülen ses koristin değil sızıntının olabilir) gri, asla yeşil
-        if (kalinti != null) for (o in olcumler) {
+        // tur 8b Y-C: nota eşiği ayrıysa kayıt bayrağı sayımı yine ürün eşiğiyle (kGriBayrak); ayrı değilse ikisi aynı sayı
+        var kGriBayrak = 0
+        val bayrakBolut = IntArray(W.size)   // tur 8b Y-B: bölüt başına ürün eşiğiyle kalıntı grisi (nota indeksine göre işaret)
+        if (kalinti != null) for ((jj, o) in olcumler.withIndex()) {
             if (o.eksik || o.midi.isNaN() || o.griNeden != null || o.bas == null || o.son == null) continue
-            if (kalinti.kalintiBaskin(o.bas, o.son, o.midi)) o.griNeden = GriNeden.ESLIK
+            if (kalinti.ayar.notaEsikDb == null) {
+                if (kalinti.kalintiBaskin(o.bas, o.son, o.midi)) { o.griNeden = GriNeden.ESLIK; kGriBayrak++; bayrakBolut[jj] = 1 }
+            } else {
+                if (kalinti.kalintiBaskin(o.bas, o.son, o.midi)) { kGriBayrak++; bayrakBolut[jj] = 1 }
+                if (kalinti.notaKalintiBaskin(o.bas, o.son, o.midi)) o.griNeden = GriNeden.ESLIK
+            }
         }
         // eksik notada komşuların en az biri sesli olmalı (bölüm hiç söylenmediyse hata değil, gri)
         for (j in W.indices) if (olcumler[j].eksik) {
@@ -595,8 +603,9 @@ class SembolikKontrolMotoru(
             tani["u"] = if (bolgeR.isEmpty()) 0.0 else bolgeR.count { it !in kullanilanR && R[it].sure >= ayar.fazlaEnAzSn }.toDouble() / bolgeR.size
         }
 
+        var bayrakYerel = false
         if (kalinti != null) {
-            val kGri = notalar.count { it.griNeden == GriNeden.ESLIK }
+            val kGri = if (kalinti.ayar.notaEsikDb == null) notalar.count { it.griNeden == GriNeden.ESLIK } else kGriBayrak
             tani?.put("kalinti_gri", if (notalar.isEmpty()) 0.0 else kGri.toDouble() / notalar.size)
             // M-RU.2 tanısı: kayıt düzeyi bayraktan önce nota düzeyi karar (susar kaydında da puanlama yolu ölçülsün)
             tani?.put("puanlanan_bayrak_oncesi", notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }.toDouble())
@@ -606,9 +615,26 @@ class SembolikKontrolMotoru(
             val puanlanan = notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }
             val griBayrak = kGri > kalinti.ayar.kayitGriEsik * notalar.size && (!kalinti.ayar.kayitPuanKosulu || kGri >= puanlanan)
             eslikVar = notalar.isNotEmpty() && (griBayrak || tonGecersiz && kalinti.ayar.tonTavanBayrak)
+            // tur 8b (Y-A / Y-B): bayrak yalnız kalıntı grisinden geliyorsa (ton tavanı değil) ve korist açıkça ölçülüyorsa
+            // (bayrak öncesi puanlanan > kalıntı grisi; 9-A'nın ayrımı) kayıt "güvenilir değil" kalır ama notalar yerelde griye döner
+            val yerel = eslikVar && notalar.isNotEmpty() && !(tonGecersiz && kalinti.ayar.tonTavanBayrak) && puanlanan > kGri
+            if (yerel && kalinti.ayar.bolutOlcu != null) {
+                val bo = kalinti.ayar.bolutOlcu.coerceAtLeast(1)
+                val blok = W.indices.map { (W[it].olcu - 1).coerceAtLeast(0) / bo }
+                val griBlok = blok.indices.groupBy { blok[it] }.filter { (_, js) ->
+                    js.count { bayrakBolut[it] == 1 } > kalinti.ayar.kayitGriEsik * js.size
+                }.keys
+                for (k in notalar.indices) if (blok[k] in griBlok) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)
+                hatalar.removeAll { h -> griBlok.any { b -> ((h.olcuBas - 1).coerceAtLeast(0) / bo..(h.olcuSon - 1).coerceAtLeast(0) / bo).contains(b) } }
+                bayrakYerel = true
+            } else if (yerel && kalinti.ayar.bayrakYesilKorur) {
+                for (k in notalar.indices) if (notalar[k].durum == NotaDurumu.HATALI) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)
+                hatalar.clear()
+                bayrakYerel = true
+            }
         }
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
-        if (eslikVar) {
+        if (eslikVar && !bayrakYerel) {
             for (k in notalar.indices) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)
             hatalar.clear()
         }

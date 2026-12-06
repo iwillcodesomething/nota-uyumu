@@ -144,6 +144,24 @@ object KalintiTemizleyici {
          * sayısı bayrak öncesi puanlanan nota sayısından az değilse. false → eski kural (bit bit aynı).
          */
         val kayitPuanKosulu: Boolean = false,
+        /**
+         * Tur 8b (ön-kayıt docs/olcumler/v5-refustu-tur8b-onkayit.md §3, aday Y-A): kayıt bayrağı (kalıntı grisi >
+         * [kayitGriEsik]) konduğunda, bayrak öncesi puanlanan nota kalıntı grisinden çoksa yalnız KIRMIZI notalar griye döner
+         * ve hata listesi boşalır; kalıntı sınamasından geçmiş yeşiller kalır. Kayıt yine "eşlik nedeniyle güvenilir değil".
+         * false → eski kural (bütün notalar gri; bit bit aynı).
+         */
+        val bayrakYesilKorur: Boolean = false,
+        /**
+         * Tur 8b aday Y-B: kayıt bayrağı konduğunda (puanlanan > kalıntı grisi koşuluyla) notalar kayıt düzeyinde değil
+         * [bolutOlcu] yazılı ölçülük bölütlerde griye döner: bölütte kalıntı grisi > [kayitGriEsik] × bölüt notası ise o bölüt
+         * gri (ve ona değen hatalar düşer), öbür bölütlerin kararı (yeşil ve kırmızı) kalır. null → eski kural (bit bit aynı).
+         */
+        val bolutOlcu: Int? = null,
+        /**
+         * Tur 8b aday Y-C: nota düzeyi kalıntı grisi eşiği (dB); null → [oranEsikDb]. Kayıt bayrağı sayımı, yer kırpması ve
+         * FAZLA süzgeci [oranEsikDb] ile kalır (yalnız notanın kendi gri kararı değişir).
+         */
+        val notaEsikDb: Double? = null,
         val cvOlc: Boolean = false,
         val cvBlokSn: Double = 1.0,
         val cvDengeEnAz: Double = 0.25,
@@ -240,6 +258,9 @@ object KalintiTemizleyici {
         }
 
         fun kalintiBaskin(bas: Double, son: Double, midi: Double): Boolean = oranDb(bas, son, midi) < ayar.oranEsikDb
+
+        /** Tur 8b Y-C: notanın kendi gri kararı ([Ayar.notaEsikDb]; null → [kalintiBaskin] ile aynı). */
+        fun notaKalintiBaskin(bas: Double, son: Double, midi: Double): Boolean = oranDb(bas, son, midi) < (ayar.notaEsikDb ?: ayar.oranEsikDb)
 
         /** Aynı hücrelerde Σ|E|² (tanı/test: pencerede hangi perdenin baskın olduğu). */
         fun enerji(bas: Double, son: Double, midi: Double): Double {
