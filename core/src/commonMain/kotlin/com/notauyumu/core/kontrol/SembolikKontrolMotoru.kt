@@ -601,7 +601,11 @@ class SembolikKontrolMotoru(
             // M-RU.2 tanısı: kayıt düzeyi bayraktan önce nota düzeyi karar (susar kaydında da puanlama yolu ölçülsün)
             tani?.put("puanlanan_bayrak_oncesi", notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }.toDouble())
             tani?.put("yesil_bayrak_oncesi", notalar.count { it.durum == NotaDurumu.DOGRU }.toDouble())
-            eslikVar = notalar.isNotEmpty() && (kGri > kalinti.ayar.kayitGriEsik * notalar.size || tonGecersiz && kalinti.ayar.tonTavanBayrak)
+            // tur 5 (§9.1): kalıntı grisi eşiği aşsa da puanlanan nota kalıntı grisinden çoksa (korist açıkça duyuluyor) kayıt
+            // bayraklanmaz; yalnız kalıntı baskın notalar gri kalır (susar benzeri kayıtta puanlanan az: bayrak sürer)
+            val puanlanan = notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }
+            val griBayrak = kGri > kalinti.ayar.kayitGriEsik * notalar.size && (!kalinti.ayar.kayitPuanKosulu || kGri >= puanlanan)
+            eslikVar = notalar.isNotEmpty() && (griBayrak || tonGecersiz && kalinti.ayar.tonTavanBayrak)
         }
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
         if (eslikVar) {

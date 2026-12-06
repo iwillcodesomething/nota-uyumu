@@ -139,6 +139,11 @@ object KalintiTemizleyici {
          * false → son geçiş kazanır (eski).
          */
         val gecisBirlestir: Boolean = false,
+        /**
+         * Tur 5 (§9.1): kayıt düzeyi "eşlik nedeniyle güvenilir değil" (kalıntı grisi > [kayitGriEsik]) ancak kalıntı grisi nota
+         * sayısı bayrak öncesi puanlanan nota sayısından az değilse. false → eski kural (bit bit aynı).
+         */
+        val kayitPuanKosulu: Boolean = false,
         val cvOlc: Boolean = false,
         val cvBlokSn: Double = 1.0,
         val cvDengeEnAz: Double = 0.25,
