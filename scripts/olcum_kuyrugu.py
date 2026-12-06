@@ -126,6 +126,8 @@ class Kuyruk:
     def ekle(self, ad, komut, dizin, tur="diger", butce_dk=None):
         if tur not in TURLER:
             raise ValueError(f"tür şunlardan biri olmalı: {', '.join(TURLER)}")
+        if not os.path.isdir(dizin):
+            raise ValueError(f"dizin yok: {dizin}")
         with self.durum_kilidi() as d:
             d["son_no"] += 1
             d["isler"].append({
@@ -203,8 +205,14 @@ class Kuyruk:
             # K-077: iş ağır iş kilidinin (scripts/agir_is.sh, en fazla 2 eş zamanlı) içinde koşar; iç içe Gradle slot almaz
             agir = os.path.join(KOK, "scripts", "agir_is.sh")
             argv = [agir, "bash", "-c", i["komut"]] if os.access(agir, os.X_OK) else ["bash", "-c", i["komut"]]
-            p = subprocess.Popen(argv, cwd=i["dizin"], env=ortam, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+            try:
+                p = subprocess.Popen(argv, cwd=i["dizin"], env=ortam, stdout=subprocess.PIPE,
+                                     stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+            except OSError as e:  # dizin silinmiş vb.: iş başarısız, çalıştırıcı sürer
+                g.write(f"iş başlatılamadı: {e}\n")
+                return {"durum": "basarisiz", "cikis_kodu": -1, "baslama": bas, "bitis": time.time(),
+                        "sure_sn": round(time.time() - bas, 3), "asamalar": [], "tepe_bellek_mb": None,
+                        "butce_asildi": False, "not": f"başlatılamadı: {e}"}
             dur = threading.Event()
             if perf:
                 def ornekle():
