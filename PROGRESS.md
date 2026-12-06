@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 01:12._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 02:04._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 1, çalışan 1.
 
-- #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 90.0 dk
 - #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB) (faktoriyel, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 90.0 dk
 - #79 K-076 M-RU.1 dev hizalama a1 (62b4d40) (tam_olcum, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 90.0 dk
 - #80 K-076 sızıntı (c) dev q0.25 b1 g12 (4bf4ad0; eşik 3,5,7,9) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 90.0 dk
@@ -630,7 +629,9 @@ Bekleyen 0, çalışan 1.
 - #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c) (tam_olcum, ekleyen nota-uyumu): bitti, 3.7 dk; bütçe 60.0 dk
 - #85 K-076 birleşik dev R2-A ürün hizası (c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.9 dk; bütçe 150.0 dk
 - #86 K-076 birleşik dev eski ρ (DISLA=0, c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.0 dk; bütçe 150.0 dk
-- #87 Hızlandırma 1: önbellek önce/sonra (ace7295, tek gerçek kayıt; bit bit aynılık) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
+- #87 Hızlandırma 1: önbellek önce/sonra (ace7295, tek gerçek kayıt; bit bit aynılık) (diger, ekleyen nota-uyumu): başarısız; bütçe 90.0 dk; çalıştırıcı durdu (pid 257), iş yarım kaldı; yeniden eklenmeli
+- #88 Hızlandırma 1: önbellek önce/sonra (ace7295, tek gerçek kayıt; bit bit aynılık) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 90.0 dk
+- #89 K-076 tur 3 dev (sızıntı sınaması + ton tavanı, 39d743f) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 150.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
