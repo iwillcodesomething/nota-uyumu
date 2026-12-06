@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.notauyumu.core.kontrol.KontrolNotasi
 import com.notauyumu.core.kontrol.KaynakTuru
 import com.notauyumu.studio.R
 import com.notauyumu.studio.arkaplan.KontrolTuru
@@ -372,7 +374,7 @@ fun KontrolSonucScreen(vm: AppViewModel) {
     var menu by remember { mutableStateOf(false) }
     var silSorusu by remember { mutableStateOf(false) }
     var hataAcik by remember { mutableStateOf(false) }
-    val seciliNota = k.ab?.satir?.notaIndeksi
+    val seciliKimlik = k.ab?.satir?.kimlik
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -395,15 +397,17 @@ fun KontrolSonucScreen(vm: AppViewModel) {
             }
             item { OzetKarti(a) }
             a.onceki?.let { o -> item { OnceSonraKarti(a, o) } }
-            item { PorteKarti(a, seciliNota) { idx -> a.satirlar.firstOrNull { it.notaIndeksi == idx }?.let(k::abDinle) } }
+            // K-079: porte dokunuşu notanın konumuyla (nota + ölçü) satırı bulur; satır kimliği aynı konumdan kurulur
+            item { PorteKarti(a, seciliKimlik) { n -> a.satirlar.firstOrNull { it.kimlik == notaKimligi(n) }?.let(k::abDinle) } }
             if (a.zaman.size > 1) item { ZamanKarti(a) }
             if (a.ozet.eslikGuvenilmez) {
                 item { Text(stringResource(R.string.kontrol_eslik_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
             } else {
                 item { Text(stringResource(R.string.kontrol_hatalar_baslik), style = MaterialTheme.typography.titleMedium, color = Palette.Text, modifier = Modifier.semantics { heading() }) }
                 if (a.satirlar.isEmpty()) item { Text(stringResource(R.string.kontrol_hata_yok), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
-                items(a.satirlar, key = { "${it.notaIndeksi}-${it.gri}-${it.olcu}" }) { s ->
-                    SatirKarti(s, secili = s.notaIndeksi == seciliNota, isaretli = s.notaIndeksi in k.secim, onClick = { k.abDinle(s) }, onIsaret = { k.secimDegistir(s) })
+                // K-079: anahtar benzersiz satır kimliği; savunma: yine de yinelenirse sıra eki (LazyColumn yinelenen anahtarda çöker)
+                itemsIndexed(a.satirlar, key = { i, s -> if (a.kimlikTekil) s.kimlik else "${s.kimlik}#$i" }) { _, s ->
+                    SatirKarti(s, secili = s.kimlik == seciliKimlik, isaretli = s.kimlik in k.secim, onClick = { k.abDinle(s) }, onIsaret = { k.secimDegistir(s) })
                 }
             }
         }
@@ -445,7 +449,7 @@ internal fun OzetKarti(a: KontrolDurumu.Acik) {
 }
 
 @Composable
-private fun PorteKarti(a: KontrolDurumu.Acik, secili: Int?, onNota: (Int) -> Unit) {
+private fun PorteKarti(a: KontrolDurumu.Acik, secili: String?, onNota: (KontrolNotasi) -> Unit) {
     val o = a.ozet
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.kontrol_porte_baslik), style = MaterialTheme.typography.titleSmall, color = Palette.Text, modifier = Modifier.semantics { heading() })

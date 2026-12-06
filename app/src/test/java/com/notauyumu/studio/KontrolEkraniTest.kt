@@ -79,7 +79,7 @@ class KontrolEkraniTest {
     @Test fun porteCizilirVeNotayaDokunulunca() {
         val dokunulan = ArrayList<Int>()
         rule.setContent {
-            NotaUyumuTheme { KontrolPorte(sonuc(false), gri = false, secili = null, onNota = { dokunulan += it }, aciklama = "Notalar: 1 doğru, 1 hatalı, 1 değerlendirilemedi", modifier = androidx.compose.ui.Modifier.testTag(KONTROL_PORTE)) }
+            NotaUyumuTheme { KontrolPorte(sonuc(false), gri = false, secili = null, onNota = { dokunulan += it.notaIndeksi }, aciklama = "Notalar: 1 doğru, 1 hatalı, 1 değerlendirilemedi", modifier = androidx.compose.ui.Modifier.testTag(KONTROL_PORTE)) }
         }
         rule.onNodeWithTag(KONTROL_PORTE).assertIsDisplayed()
         rule.onNodeWithTag(KONTROL_PORTE).performTouchInput { click(Offset(29f * density, 86f * density)) }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { bolum, dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hataliAraliklar, hataMetni, hucre, miktar, noktalar, oncekiyleKarsilastir, ozet, ritimTuru, rozet, satirlar, secimAraligi, zamanSatiri, type KNota, type KSonuc, type KayitOzeti } from '../src/kontrol-tur'
+import { bolum, dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hataliAraliklar, hataMetni, hucre, miktar, noktalar, oncekiyleKarsilastir, ozet, ritimTuru, rozet, satirlar, secimAraligi, sonucOku, tekillestir, hatalarAcik, zamanSatiri, type KHata, type KNota, type KSonuc, type KayitOzeti } from '../src/kontrol-tur'
 import { KONTROL_BAS, kontrolPaketi, soylenmisKayit } from './yardimci'
 
 // v5 F4 (web Kontrol sekmesi). İlk bölüm Node'da (DOM yok): Kotlin KontrolGecmisi/KontrolMetni ile aynı kurallar, aynı örnekler.
@@ -91,6 +91,76 @@ test.describe('Kontrol hesapları (Node)', () => {
     expect(hataMetni(acele, 1, 'ACELE')).toBe('Ölçü 4–5: acele ediyorsun, tempo hızlanıyor (bölümde ortalama 0,4 sn önde)')
     expect(hataMetni({ ...giris, olcuSon: 4 }, 1)).toBe('Ölçü 4: sürüklüyorsun, tempo yavaşlıyor (bölümde ortalama 0,3 sn geride)')
     expect(satirlar(s).map((r) => r.uyari)).toEqual([true, true])
+  })
+})
+
+// K-079: motor aynı notaya birden çok hata koyduğunda (PERDE + iki FAZLA, gri notada FAZLA) liste nota başına tek satır.
+const YINELENEN: KSonuc = sonuc({
+  yer: { tur: 'bulundu', olcuBas: 2, olcuSon: 3, kayitBasSn: 1 },
+  notalar: [
+    { i: 4, olcu: 2, midi: 60, bas: 1, son: 1.45, durum: 'DOGRU', cent: 3, ms: null, gri: null },
+    { i: 5, olcu: 2, midi: 62, bas: 1.5, son: 1.7, durum: 'HATALI', cent: 100, ms: null, gri: null },
+    { i: 6, olcu: 2, midi: 64, bas: null, son: null, durum: 'DEGERLENDIRILEMEDI', cent: null, ms: null, gri: 'SESSIZ' },
+    { i: 9, olcu: 3, midi: 62, bas: 3.5, son: 3.95, durum: 'HATALI', cent: 1200, ms: null, gri: null },
+  ],
+  hatalar: [
+    { tur: 'PERDE', olcuBas: 2, olcuSon: 2, notalar: [5], yon: 1, cent: 100, ms: null, bas: 1.5, son: 1.7 },
+    { tur: 'FAZLA_NOTA', olcuBas: 2, olcuSon: 2, notalar: [5], yon: 0, cent: null, ms: null, bas: 1.72, son: 1.85 },
+    { tur: 'FAZLA_NOTA', olcuBas: 2, olcuSon: 2, notalar: [5], yon: 0, cent: null, ms: null, bas: 1.86, son: 1.98 },
+    { tur: 'FAZLA_NOTA', olcuBas: 2, olcuSon: 2, notalar: [6], yon: 0, cent: null, ms: null, bas: 2.1, son: 2.3 },
+    { tur: 'OKTAV', olcuBas: 3, olcuSon: 3, notalar: [9], yon: 1, cent: 1200, ms: null, bas: 3.5, son: 3.95 },
+  ],
+})
+const YINELENEN_METIN = [
+  'Ölçü 2: 2. nota yarım ses tiz + 2 fazladan nota',
+  'Ölçü 2: fazladan bir nota söylenmiş + değerlendirilemedi (ses duyulmadı)',
+  'Ölçü 3: 1. nota bir oktav tiz',
+]
+
+test.describe('Kontrol K-079: nota başına tek satır (Node)', () => {
+  test.beforeEach(({}, info) => { test.skip(info.project.name !== 'masaustu', 'Node denetimi; bir kez koşması yeter') })
+
+  test('aynı notadaki hatalar tek satırda; bütün türler metinde; kimlik tekil; eski kayıt birleşir, hata kaybolmaz', () => {
+    const r = satirlar(YINELENEN)
+    expect(r.map((x) => x.metin)).toEqual(YINELENEN_METIN)
+    expect(r.map((x) => x.kimlik)).toEqual(['5:2', '6:2', '9:3'])
+    expect(r[0].turler).toEqual(['PERDE', 'FAZLA_NOTA', 'FAZLA_NOTA'])
+    const y = sonucOku(JSON.stringify(YINELENEN))
+    expect(y.hatalar.length).toBe(3)
+    expect(hatalarAcik(y)).toEqual(YINELENEN.hatalar)
+    // yinelenme yoksa aynı nesne (Kotlin tekillestir ile aynı)
+    expect(tekillestir(ORNEK)).toBe(ORNEK)
+  })
+
+  test('fuzz: rastgele sonuçlarda satır kimliği ve (nota, ölçü) tekil, tür/yön çoklu kümesi korunur', () => {
+    const turler: KHata['tur'][] = ['PERDE', 'OKTAV', 'ERKEN', 'GEC', 'EKSIK_NOTA', 'FAZLA_NOTA']
+    let tohum = 1
+    const rnd = () => { tohum = (tohum * 1103515245 + 12345) % 2147483648; return tohum / 2147483648 }
+    const anahtar = (h: { tur: string; yon: number }) => `${h.tur}/${h.yon}`
+    for (let t = 0; t < 300; t++) {
+      const ns: KNota[] = Array.from({ length: 24 }, (_, i) => {
+        const gri = rnd() < 0.2
+        return { i: i % 12, olcu: 10 + Math.floor(i / 4) + (i >= 12 ? 4 : 0), midi: 60, bas: 1 + i, son: 1.4 + i, durum: gri ? 'DEGERLENDIRILEMEDI' : 'DOGRU', cent: null, ms: null, gri: gri ? 'GURULTU' : null }
+      })
+      const hs: KHata[] = []
+      ns.forEach((n, k) => {
+        const adet = rnd() < 0.4 ? 1 + Math.floor(rnd() * 4) : 0
+        for (let a = 0; a < adet; a++) {
+          const son = Math.min(ns.length - 1, k + Math.floor(rnd() * 3))
+          hs.push({ tur: turler[Math.floor(rnd() * turler.length)], olcuBas: n.olcu, olcuSon: Math.max(n.olcu, ns[son].olcu),
+            notalar: ns.slice(k, son + 1).map((x) => x.i), yon: rnd() < 0.5 ? -1 : 1, cent: 120, ms: 150, bas: (n.bas as number) + rnd() * 0.3, son: (n.son as number) + 0.3 })
+        }
+      })
+      const ham = sonuc({ notalar: ns, hatalar: hs.sort((a, b) => a.bas - b.bas) })
+      const r = satirlar(ham)
+      expect(new Set(r.map((x) => x.kimlik)).size).toBe(r.length)
+      expect(new Set(r.map((x) => `${x.notaIndeksi}:${x.olcu}`)).size).toBe(r.length)
+      expect(r.flatMap((x) => x.turler).sort()).toEqual(ham.hatalar.map((h) => h.tur).sort())
+      const tekil = tekillestir(ham)
+      expect(tekil.hatalar.flatMap((h) => [h, ...(h.ekler ?? [])]).map(anahtar).sort()).toEqual(ham.hatalar.map(anahtar).sort())
+      expect(hatalarAcik(tekil).length).toBe(ham.hatalar.length)
+      for (const n of ns.filter((x) => x.durum === 'DEGERLENDIRILEMEDI')) expect(r.some((x) => x.notaIndeksi === n.i && x.olcu === n.olcu)).toBe(true)
+    }
   })
 })
 
@@ -200,6 +270,46 @@ test.describe('Kontrol sekmesi', () => {
     await page.locator('#kontrol-soru-tamam').click()
     await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 60_000 })
     await expect(page.locator('#kontrol-ozet')).toContainText('Bas partisi, ölçü 5–7')
+  })
+
+  test('K-079: aynı notaya PERDE + FAZLA düşen eski kayıt açılır; liste nota başına tek satır, iki tür yazar; işaret satır kimliğiyle', async ({ page }) => {
+    await page.goto('./')
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', /.+/)
+    // K-079 öncesi biçimde kayıt (ekler alanı yok, aynı notaya beş hata satırı) doğrudan cihaz deposuna
+    await page.evaluate(async (json) => {
+      const db: IDBDatabase = await new Promise((ok, red) => { const r = indexedDB.open('nota-uyumu', 1); r.onsuccess = () => ok(r.result); r.onerror = () => red(r.error)
+        r.onupgradeneeded = () => { r.result.createObjectStore('eserler', { keyPath: 'id' }); r.result.createObjectStore('kv') } })
+      const kayit = { id: 'k1-eski', eserId: 'e', baslik: 'Yinelenen', partiAdi: 'Alto', tarih: 1_765_000_000_000, sonuc: json }
+      await new Promise<void>((ok, red) => {
+        const tx = db.transaction('kv', 'readwrite'); const st = tx.objectStore('kv')
+        st.put(kayit, 'kontrol|k1-eski'); st.put(['k1-eski'], 'kontrol-dizin')
+        tx.oncomplete = () => ok(); tx.onerror = () => red(tx.error)
+      })
+      db.close()
+    }, JSON.stringify(YINELENEN))
+    await page.reload()
+    await page.locator('#sekme-kontrol').click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol')
+    await page.locator('.kontrol-ac').first().click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc')
+    await expect(page.locator('#kontrol-liste .kontrol-hata')).toHaveCount(3)
+    expect(await page.locator('.kontrol-metin').allTextContents()).toEqual(YINELENEN_METIN)
+    await expect(page.locator('.kontrol-hata[data-kimlik="5:2"]')).toHaveAttribute('data-turler', 'PERDE FAZLA_NOTA FAZLA_NOTA')
+    // kimlikler tekil
+    const kimlikler = await page.locator('.kontrol-hata').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.kimlik))
+    expect(new Set(kimlikler).size).toBe(3)
+    // işaret (seçim) satır kimliğiyle: yalnız 5:2 satırı → "Bu bölümü çalış: Ölçü 2"
+    await expect(page.locator('#kontrol-calis')).toContainText('Ölçü 2–3')
+    await page.locator('.kontrol-hata[data-kimlik="5:2"]').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await page.locator('.kontrol-hata[data-kimlik="5:2"] .kontrol-sec').check()
+    await expect(page.locator('#kontrol-calis')).toHaveText(/Ölçü 2$/)
+    await page.locator('.kontrol-hata[data-kimlik="5:2"] .kontrol-sec').uncheck()
+    await expect(page.locator('#kontrol-calis')).toContainText('Ölçü 2–3')
+    // gri notadaki FAZLA satırı (6:2) işaretlenebilir hata satırıdır
+    // alt çubuk (sabit) görünür alandaki son satırı örter; kullanıcı gibi satırı ortaya kaydır
+    await page.locator('.kontrol-hata[data-kimlik="6:2"]').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await page.locator('.kontrol-hata[data-kimlik="6:2"] .kontrol-sec').check()
+    await expect(page.locator('#kontrol-calis')).toHaveText(/Ölçü 2$/)
   })
 
   test('eser yokken dürüst ileti; çözülemeyen dosya iletiyle reddedilir', async ({ page }) => {

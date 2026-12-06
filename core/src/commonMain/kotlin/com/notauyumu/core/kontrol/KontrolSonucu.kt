@@ -54,7 +54,30 @@ data class KontrolHatasi(
     val miktarMs: Double? = null,
     val kayitBasSn: Double,
     val kayitSonSn: Double,
-)
+    /**
+     * K-079: aynı nota konumuna ([konum]) düşen öbür hatalar (bu, birincil olandır; [KontrolSonucu.tekillestir]). Her biri
+     * kendi tür/aralık/miktar alanlarıyla; kendi [ekler]'i boştur. Boşsa JSON'a yazılmaz (eski biçim bit bit aynı).
+     */
+    val ekler: List<KontrolHatasi> = emptyList(),
+) {
+    /** Birincil türden sonra aynı notaya düşen öbür türler (sırayla). */
+    val ekTurler: List<HataTuru> get() = ekler.map { it.tur }
+
+    /**
+     * Nota konumu: (ilk nota indeksi, ölçü). Forma göre açılmış eserde aynı yazılı nota iki geçişte (tekrar işareti) farklı
+     * ölçü numarasıyla iki ayrı konumdur; geri sarmada ise son geçiş kazandığı için konum bir kez görünür (K-079).
+     */
+    val konum: Pair<Int, Int>? get() = notaIndeksleri.firstOrNull()?.let { it to olcuBas }
+
+    companion object {
+        /** Birincil tür önceliği (küçük önce): nota hatası (OKTAV/PERDE/EKSIK) > ritim uyarısı (ERKEN/GEC) > FAZLA. */
+        fun oncelik(t: HataTuru): Int = when (t) {
+            HataTuru.OKTAV, HataTuru.PERDE, HataTuru.EKSIK_NOTA -> 0
+            HataTuru.ERKEN, HataTuru.GEC -> 1
+            HataTuru.FAZLA_NOTA -> 2
+        }
+    }
+}
 
 /** Genel ton: notalar topluca kırmızı olmaz (DoD); kayma kaydın başından sonuna doğrusal parçalarla. */
 data class GenelTon(val kaymaCent: Double, val egimCentDk: Double)
@@ -78,9 +101,38 @@ data class KontrolSonucu(
 
     fun json(): String = Json.write(KontrolJson.yaz(this))
 
+    /**
+     * K-079 değişmezi: bir nota konumu ([KontrolHatasi.konum]) [hatalar]'da EN FAZLA bir kez. Aynı konuma düşen hatalar tek
+     * kayıtta birleşir: birincil [KontrolHatasi.oncelik]'e göre (eşitlikte listedeki ilk), öbürleri [KontrolHatasi.ekler]'de
+     * (alanları korunur; [hatalarAcik] geri açar). Birleşik kayıt grubun ilk elemanının yerinde durur (liste kayıt zamanına
+     * göre sıralı kalır). Yinelenme yoksa aynı nesne döner (çıktı bit bit aynı). Saf; motor ve eski kayıt yüklemesi çağırır.
+     */
+    fun tekillestir(): KontrolSonucu {
+        val konumlar = hatalar.mapNotNull { it.konum }
+        if (konumlar.size == konumlar.toSet().size && hatalar.none { it.ekler.isNotEmpty() }) return this
+        val gruplar = LinkedHashMap<Any, MutableList<KontrolHatasi>>()
+        for ((i, h) in hatalar.withIndex()) {
+            val g = gruplar.getOrPut(h.konum ?: "konumsuz-$i") { ArrayList() }
+            g += h.copy(ekler = emptyList()); g += h.ekler.map { it.copy(ekler = emptyList()) }
+        }
+        val yeni = gruplar.values.map { g ->
+            if (g.size == 1) g[0] else {
+                val b = g.minByOrNull { KontrolHatasi.oncelik(it.tur) }!!
+                b.copy(ekler = g.filter { it !== b })
+            }
+        }
+        return copy(hatalar = yeni)
+    }
+
+    /** Birleşmiş hataları geri açar (ölçüm/tanı: her hata kendi aralığıyla), kayıt zamanına göre sıralı. */
+    fun hatalarAcik(): List<KontrolHatasi> =
+        if (hatalar.none { it.ekler.isNotEmpty() }) hatalar
+        else hatalar.flatMap { listOf(it.copy(ekler = emptyList())) + it.ekler }.sortedBy { it.kayitBasSn }
+
     companion object {
         const val SURUM = 1
-        fun json(metin: String): KontrolSonucu = KontrolJson.oku(Json.parse(metin))
+        /** JSON'dan okur; eski (K-079 öncesi) kayıtlarda yinelenen nota konumu varsa birleştirir ([tekillestir]). */
+        fun json(metin: String): KontrolSonucu = KontrolJson.oku(Json.parse(metin)).tekillestir()
     }
 }
 
@@ -148,13 +200,27 @@ internal object KontrolJson {
             mapOf("i" to it.notaIndeksi, "olcu" to it.olcu, "midi" to it.yaziliMidi, "bas" to it.kayitBasSn, "son" to it.kayitSonSn,
                 "durum" to it.durum.name, "cent" to it.sapmaCent, "ms" to it.zamanSapmaMs, "gri" to it.griNeden?.name)
         },
-        "hatalar" to s.hatalar.map {
-            mapOf("tur" to it.tur.name, "olcuBas" to it.olcuBas, "olcuSon" to it.olcuSon, "notalar" to it.notaIndeksleri,
-                "yon" to it.yon, "cent" to it.miktarCent, "ms" to it.miktarMs, "bas" to it.kayitBasSn, "son" to it.kayitSonSn)
-        },
+        "hatalar" to s.hatalar.map(::hata),
         "ton" to s.ton?.let { mapOf("kaymaCent" to it.kaymaCent, "egimCentDk" to it.egimCentDk) },
         "eslikGuvenilmez" to s.eslikNedeniyleGuvenilmez,
     )
+
+    /** "ekler" yalnız doluysa (K-079): eski kayıtların ve altınların JSON'u bit bit aynı kalır. */
+    private fun hata(h: KontrolHatasi): Map<String, Any?> {
+        val m = linkedMapOf<String, Any?>("tur" to h.tur.name, "olcuBas" to h.olcuBas, "olcuSon" to h.olcuSon, "notalar" to h.notaIndeksleri,
+            "yon" to h.yon, "cent" to h.miktarCent, "ms" to h.miktarMs, "bas" to h.kayitBasSn, "son" to h.kayitSonSn)
+        if (h.ekler.isNotEmpty()) m["ekler"] = h.ekler.map(::hata)
+        return m
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun hataOku(it: Map<String, Any?>): KontrolHatasi {
+        fun Any?.d() = (this as Number?)?.toDouble()
+        fun Any?.i() = (this as Number).toInt()
+        return KontrolHatasi(HataTuru.valueOf(it["tur"] as String), it["olcuBas"].i(), it["olcuSon"].i(), (it["notalar"] as List<Any?>).map { n -> n.i() },
+            it["yon"].i(), it["cent"].d(), it["ms"].d(), it["bas"].d()!!, it["son"].d()!!,
+            (it["ekler"] as List<Map<String, Any?>>?)?.map(::hataOku).orEmpty())
+    }
 
     @Suppress("UNCHECKED_CAST")
     fun oku(v: Any?): KontrolSonucu {
@@ -170,10 +236,7 @@ internal object KontrolJson {
                 KontrolNotasi(it["i"].i(), it["olcu"].i(), it["midi"].i(), it["bas"].d(), it["son"].d(), NotaDurumu.valueOf(it["durum"] as String),
                     it["cent"].d(), it["ms"].d(), (it["gri"] as String?)?.let(GriNeden::valueOf))
             },
-            hatalar = (m["hatalar"] as List<Map<String, Any?>>).map {
-                KontrolHatasi(HataTuru.valueOf(it["tur"] as String), it["olcuBas"].i(), it["olcuSon"].i(), (it["notalar"] as List<Any?>).map { n -> n.i() },
-                    it["yon"].i(), it["cent"].d(), it["ms"].d(), it["bas"].d()!!, it["son"].d()!!)
-            },
+            hatalar = (m["hatalar"] as List<Map<String, Any?>>).map(::hataOku),
             ton = (m["ton"] as Map<String, Any?>?)?.let { GenelTon(it["kaymaCent"].d()!!, it["egimCentDk"].d()!!) },
             eslikNedeniyleGuvenilmez = m["eslikGuvenilmez"] as Boolean? ?: false,
             surum = m["surum"].i(),

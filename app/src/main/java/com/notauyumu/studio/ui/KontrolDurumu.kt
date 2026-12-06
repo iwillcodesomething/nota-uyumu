@@ -66,7 +66,10 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         val onceki: Onceki? = null,
         /** v5 F5: aynı eser ve parti için kontrol geçmişi, eskiden yeniye (bu kontrol dahil). */
         val zaman: List<GecmisNoktasi> = emptyList(),
-    )
+    ) {
+        /** K-079: satır kimlikleri tekil mi (KontrolMetni.satirlar garanti eder; değilse liste anahtarına sıra eklenir). */
+        val kimlikTekil: Boolean = satirlar.map { it.kimlik }.toSet().size == satirlar.size
+    }
 
     /** "Önce / sonra": aynı bölümde önceki kontrol ile bu kontrol. Doğru oranı null: puan yok (gri ya da eşlik). */
     internal class Onceki(val tarih: Long, val aralik: IntRange, val once: BolumOlcusu, val simdi: BolumOlcusu)
@@ -99,8 +102,8 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     var hedef by mutableStateOf<Hedef?>(null); private set
     /** v5 F5: "Bu bölümü çalış" ile eser sayfasında çalışılan bölüm (yeniden kontrol önerisi gösterilir). */
     var calisilan by mutableStateOf<Hedef?>(null); private set
-    /** v5 F5: sonuç ekranında işaretlenen hatalı satırlar (nota dizinleri). */
-    var secim by mutableStateOf<Set<Int>>(emptySet()); private set
+    /** v5 F5: sonuç ekranında işaretlenen hatalı satırlar (satır kimlikleri, [HataSatiri.kimlik]; K-079). */
+    var secim by mutableStateOf<Set<String>>(emptySet()); private set
     var kaydediyor by mutableStateOf(false); private set
     var kayitSuresiSn by mutableIntStateOf(0); private set
 
@@ -372,13 +375,13 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     /** Satırın seçimi (yalnız hatalı satır); ikinci dokunuş kaldırır. */
     internal fun secimDegistir(s: HataSatiri) {
         if (s.hata == null) return
-        secim = if (s.notaIndeksi in secim) secim - s.notaIndeksi else secim + s.notaIndeksi
+        secim = if (s.kimlik in secim) secim - s.kimlik else secim + s.kimlik
     }
 
     /** Seçili satırların ölçü aralığı; seçim yoksa en çok hata olan bölüm; hata yoksa null. */
     internal fun calisAraligi(a: Acik): IntRange? {
-        val secili = a.satirlar.filter { it.hata != null && it.notaIndeksi in secim }
-        if (secili.isNotEmpty()) return KontrolGecmisi.secimAraligi(secili.flatMap { it.hata!!.olcuBas..it.hata.olcuSon.coerceAtLeast(it.hata.olcuBas) })
+        val secili = a.satirlar.filter { it.hata != null && it.kimlik in secim }
+        if (secili.isNotEmpty()) return KontrolGecmisi.secimAraligi(secili.flatMap { s -> (listOf(s.hata!!) + s.hata.ekler).flatMap { it.olcuBas..it.olcuSon.coerceAtLeast(it.olcuBas) } })
         return KontrolGecmisi.enHataliAralik(a.kayit.sonuc)
     }
 
@@ -453,7 +456,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         val idx = s.hata?.notaIndeksleri?.takeIf { it.isNotEmpty() } ?: listOf(s.notaIndeksi)
         a.hatNotalari?.let { n -> return idx.mapNotNull { n.getOrNull(it) }.ifEmpty { listOfNotNull(n.firstOrNull()) } }
         var t = 0.0
-        return idx.mapNotNull { i -> a.kayit.sonuc.notalar.firstOrNull { it.notaIndeksi == i } }.map { n ->
+        return idx.mapNotNull { i -> a.kayit.sonuc.notalar.firstOrNull { it.notaIndeksi == i && it.olcu >= s.olcu } ?: a.kayit.sonuc.notalar.firstOrNull { it.notaIndeksi == i } }.map { n ->
             val d = if (n.kayitBasSn != null && n.kayitSonSn != null) (n.kayitSonSn!! - n.kayitBasSn!!).coerceAtLeast(0.45) else 0.6
             Note(n.yaziliMidi, t, d, n.olcu, null, n.notaIndeksi).also { t += d }
         }

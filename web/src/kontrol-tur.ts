@@ -14,6 +14,8 @@ export interface KNota {
 export interface KHata {
   tur: HataTuru; olcuBas: number; olcuSon: number; notalar: number[]; yon: number
   cent: number | null; ms: number | null; bas: number; son: number
+  /** K-079: aynı nota konumuna düşen öbür hatalar (bu birincil); yalnız doluysa JSON'da bulunur. */
+  ekler?: KHata[]
 }
 export type KYer = { tur: 'bulundu'; olcuBas: number; olcuSon: number; kayitBasSn: number } | { tur: 'bulunamadi'; neden: string }
 export interface KSonuc {
@@ -22,7 +24,44 @@ export interface KSonuc {
   eslikGuvenilmez?: boolean
 }
 
-export function sonucOku(json: string): KSonuc { return JSON.parse(json) as KSonuc }
+/** Kotlin KontrolHatasi.oncelik birebir: nota hatası > ritim uyarısı > fazla nota. */
+export function hataOnceligi(t: HataTuru): number {
+  return t === 'OKTAV' || t === 'PERDE' || t === 'EKSIK_NOTA' ? 0 : t === 'ERKEN' || t === 'GEC' ? 1 : 2
+}
+
+/**
+ * K-079 (Kotlin KontrolSonucu.tekillestir birebir): bir nota konumu (ilk nota indeksi + ölçü) hata listesinde en fazla bir
+ * kez; aynı konumdakiler birincil (önceliğe göre, eşitlikte ilk) altında `ekler`'de birleşir, hiçbir hata kaybolmaz.
+ * Yinelenme yoksa aynı nesne döner. Eski (K-079 öncesi) kayıtlar yüklenirken de uygulanır.
+ */
+export function tekillestir(s: KSonuc): KSonuc {
+  const konum = (h: KHata) => (h.notalar.length ? `${h.notalar[0]}:${h.olcuBas}` : null)
+  const ks = s.hatalar.map(konum).filter((k): k is string => k !== null)
+  if (new Set(ks).size === ks.length && s.hatalar.every((h) => !h.ekler?.length)) return s
+  const gruplar = new Map<string, KHata[]>()
+  s.hatalar.forEach((h, i) => {
+    const k = konum(h) ?? `konumsuz-${i}`
+    const g = gruplar.get(k) ?? []
+    const { ekler, ...yalin } = h
+    g.push(yalin, ...(ekler ?? []).map(({ ekler: _e, ...e }) => e))
+    gruplar.set(k, g)
+  })
+  const hatalar = [...gruplar.values()].map((g) => {
+    if (g.length === 1) return g[0]
+    let b = g[0]
+    for (const h of g) if (hataOnceligi(h.tur) < hataOnceligi(b.tur)) b = h
+    return { ...b, ekler: g.filter((h) => h !== b) }
+  })
+  return { ...s, hatalar }
+}
+
+/** Birleşmiş hataları geri açar (her hata kendi aralığıyla), kayıt zamanına göre sıralı. */
+export function hatalarAcik(s: KSonuc): KHata[] {
+  if (s.hatalar.every((h) => !h.ekler?.length)) return s.hatalar
+  return s.hatalar.flatMap((h) => { const { ekler, ...y } = h; return [y as KHata, ...(ekler ?? [])] }).sort((a, b) => a.bas - b.bas)
+}
+
+export function sonucOku(json: string): KSonuc { return tekillestir(JSON.parse(json) as KSonuc) }
 
 /** Geçmişte saklanan bir kontrol: kimlik, tarih (ms), eser başlığı ve sonuç JSON'u. */
 export interface KayitOzeti { id: string; tarih: number; sonuc: KSonuc }
@@ -79,7 +118,7 @@ export function oncekiyleKarsilastir(liste: KayitOzeti[], k: KayitOzeti): Onceki
 export function hataliAraliklar(s: KSonuc): Array<[number, number]> {
   if (s.eslikGuvenilmez) return []
   const olcular = new Set<number>()
-  for (const h of s.hatalar) for (let o = h.olcuBas; o <= Math.max(h.olcuSon, h.olcuBas); o++) olcular.add(o)
+  for (const h of hatalarAcik(s)) for (let o = h.olcuBas; o <= Math.max(h.olcuSon, h.olcuBas); o++) olcular.add(o)
   for (const n of s.notalar) if (n.durum === 'HATALI') olcular.add(n.olcu)
   const sirali = [...olcular].sort((a, b) => a - b)
   const out: Array<[number, number]> = []
@@ -178,21 +217,57 @@ export function hataMetni(h: KHata, sira: number, tur?: RitimTuru): string {
   }
 }
 
-/** [uyari]: K-072 bölüm ritim uyarısı (ERKEN/GEC): turuncu, kırmızı değil (R-3). */
-export interface Satir { olcu: number; notaIndeksi: number; metin: string; gri: boolean; hata: KHata | null; uyari?: boolean }
+/** Birleşik satırda ek hatanın kısa metni (Android KontrolMetni.ekMetni ile aynı). */
+export function ekMetni(s: KSonuc, h: KHata): string {
+  switch (h.tur) {
+    case 'PERDE': return K.ekPerde(miktar(h.cent ?? 0), yon(h.yon))
+    case 'OKTAV': return K.ekOktav(yon(h.yon))
+    case 'EKSIK_NOTA': return K.ekEksik
+    case 'ERKEN':
+    case 'GEC': {
+      const t = ritimTuru(s, h)
+      return t === 'ACELE' ? K.ekAcele : t === 'SURUKLEME' ? K.ekSurukleme : t === 'ERKEN_GIRIS' ? K.ekErken : K.ekGec
+    }
+    default: return K.ekFazla
+  }
+}
 
-/** Ölçü sırasına dizili hata ve gri satırlar. Eşlik nedeniyle güvenilmezse liste yoktur (puan da yok). */
-export function satirlar(s: KSonuc): Satir[] {
-  if (s.eslikGuvenilmez) return []
-  const hatalar: Satir[] = s.hatalar.map((h) => {
+/**
+ * [uyari]: K-072 bölüm ritim uyarısı (ERKEN/GEC): turuncu, kırmızı değil (R-3). [kimlik]: satırın benzersiz kimliği (seçim,
+ * işaret bununla). [turler]: satırdaki bütün hata türleri (birincil önce; K-079 birleşik satır).
+ */
+export interface Satir { kimlik: string; olcu: number; notaIndeksi: number; metin: string; gri: boolean; hata: KHata | null; uyari?: boolean; turler: HataTuru[] }
+
+/**
+ * Ölçü sırasına dizili hata ve gri satırlar; bir nota konumu (nota + ölçü) EN FAZLA bir satır (K-079): hata ve gri aynı
+ * notadaysa tek satır (hata birincil), ek türler metne " + " ile eklenir. Eşlik nedeniyle güvenilmezse liste yoktur.
+ */
+export function satirlar(s0: KSonuc): Satir[] {
+  if (s0.eslikGuvenilmez) return []
+  const s = tekillestir(s0)
+  const out = new Map<string, Satir>()
+  for (const h of s.hatalar) {
     const ilk = h.notalar[0] ?? -1
     const ritim = h.tur === 'ERKEN' || h.tur === 'GEC'
-    return { olcu: h.olcuBas, notaIndeksi: ilk, metin: hataMetni(h, siraOlcude(s, ilk, h.olcuBas), ritim ? ritimTuru(s, h) : undefined), gri: false, hata: h, uyari: ritim }
-  })
-  const griler: Satir[] = s.notalar.filter((n) => n.durum === 'DEGERLENDIRILEMEDI').map((n) => ({
-    olcu: n.olcu, notaIndeksi: n.i, metin: K.hGri(n.olcu, siraOlcude(s, n.i, n.olcu), griNeden(n.gri)), gri: true, hata: null,
-  }))
-  return [...hatalar, ...griler].sort((a, b) => a.olcu - b.olcu || a.notaIndeksi - b.notaIndeksi)
+    const ekler = h.ekler ?? []
+    let metin = hataMetni(h, siraOlcude(s, ilk, h.olcuBas), ritim ? ritimTuru(s, h) : undefined)
+    const kisa: string[] = []
+    for (const e of ekler) { const m = ekMetni(s, e); if (!kisa.includes(m)) kisa.push(m) }
+    const fazla = ekler.filter((e) => e.tur === 'FAZLA_NOTA').length
+    for (const m of kisa) metin = K.birlesik(metin, m === K.ekFazla && fazla > 1 ? K.ekFazlaCok(fazla) : m)
+    let kimlik = `${ilk}:${h.olcuBas}`
+    while (out.has(kimlik)) kimlik += "'"
+    out.set(kimlik, { kimlik, olcu: h.olcuBas, notaIndeksi: ilk, metin, gri: false, hata: h, uyari: ritim, turler: [h.tur, ...ekler.map((e) => e.tur)] })
+  }
+  for (const n of s.notalar.filter((x) => x.durum === 'DEGERLENDIRILEMEDI')) {
+    const k = `${n.i}:${n.olcu}`
+    const var_ = out.get(k)
+    if (var_) { var_.metin = K.birlesik(var_.metin, K.ekGri(griNeden(n.gri))); continue }
+    let kimlik = k
+    while (out.has(kimlik)) kimlik += "'"
+    out.set(kimlik, { kimlik, olcu: n.olcu, notaIndeksi: n.i, metin: K.hGri(n.olcu, siraOlcude(s, n.i, n.olcu), griNeden(n.gri)), gri: true, hata: null, turler: [] })
+  }
+  return [...out.values()].sort((a, b) => a.olcu - b.olcu || a.notaIndeksi - b.notaIndeksi)
 }
 
 export function tonCumlesi(ton: KSonuc['ton']): string | null {

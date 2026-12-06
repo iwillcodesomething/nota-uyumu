@@ -121,7 +121,7 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
         fun olcuIcinde(h: KontrolHatasi, yaziliOlcu: Int) = (h.olcuBas..h.olcuSon).any { esl.getOrNull(it - 1) == yaziliOlcu }
         val fazlalar = d.l("fazla_notalar")
         // motor notası → onu kapsayan hata
-        fun hataOf(n: KontrolNotasi): KontrolHatasi? = s.hatalar.firstOrNull { h ->
+        fun hataOf(n: KontrolNotasi): KontrolHatasi? = s.hatalarAcik().firstOrNull { h ->
             h.tur != HataTuru.FAZLA_NOTA && !(bolumModu && (h.tur == HataTuru.ERKEN || h.tur == HataTuru.GEC)) &&
                 n.notaIndeksi in h.notaIndeksleri && n.olcu in h.olcuBas..h.olcuSon
         }
@@ -146,7 +146,7 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
                         it["kayit_bas"].d()!! >= (n["kayit_bas"].d() ?: 0.0) - 0.05 && it["kayit_bas"].d()!! <= (n["kayit_son"].d() ?: 0.0) + 0.3 }
                     val fb = f?.get("kayit_bas").d(); val fs = f?.get("kayit_son").d()
                     if (fb != null && fs != null) gercekFazla += fb to fs
-                    val yakalayan = if (fb == null || fs == null) null else s.hatalar.filter { it.kayitSonSn > fb && it.kayitBasSn < fs }
+                    val yakalayan = if (fb == null || fs == null) null else s.hatalarAcik().filter { it.kayitSonSn > fb && it.kayitBasSn < fs }
                         .maxByOrNull { if (it.tur == HataTuru.FAZLA_NOTA) 1 else 0 }
                     for (k in satirlar) hata.getOrPut(k) { Satir() }.apply {
                         this.n++
@@ -183,7 +183,7 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
             }
         }
         // sahte fazladan nota: gerçek fazla aralığına değmeyen FAZLA_NOTA hatası
-        val sahte = s.hatalar.count { h -> h.tur == HataTuru.FAZLA_NOTA && gercekFazla.none { (a, b) -> h.kayitSonSn > a && h.kayitBasSn < b } }
+        val sahte = s.hatalarAcik().count { h -> h.tur == HataTuru.FAZLA_NOTA && gercekFazla.none { (a, b) -> h.kayitSonSn > a && h.kayitBasSn < b } }
         sahteFazla.getOrPut(kosul) { IntArray(2) }.let { it[0] += sahte; it[1]++ }
         // ton: kayıt boyunca ortalama |ô(t) − o(t)|
         val gt = d.m("ton") ?: return
@@ -196,7 +196,7 @@ class NotaDegerlendirme(private val ornekler: List<Pair<Map<String, Any?>, Kontr
 
     /** Bölüm ritim: haksız uyarı (ritim hatası eklenmemiş kayıtlar, 4 ölçülük blok ve kayıt birimi) ve yakalama. */
     private fun bolumTopla(d: Map<String, Any?>, s: KontrolSonucu, kosul: String) {
-        val uyarilar = s.hatalar.filter { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
+        val uyarilar = s.hatalarAcik().filter { it.tur == HataTuru.ERKEN || it.tur == HataTuru.GEC }
         val notalarD = d.l("notalar")
         val bolumH = d.l("bolum_hatalari")
         val ritimHatasi = bolumH.isNotEmpty() || notalarD.any { (it.m("hata")?.get("tur") as String?) in setOf("ERKEN", "GEC") }

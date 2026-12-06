@@ -50,6 +50,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Sürüm adı/kodu (Ekrem 06.12): build.gradle.kts'de sabit 300 / "3.0.0"; her yapı kendi etiketini ve artan kodu taşır
+      # (bu işteki bütün Gradle çağrıları ORG_GRADLE_PROJECT_* ile -PsurumAdi/-PsurumKodu alır). Kod = 1000 + run_number:
+      # kurulu 300'ün üstünde ve bu iş akışının her koşusunda (bütün dallar ortak sayaç) artar; ad: KAYNAK_ETIKETI "v"siz.
+      - name: Sürüm adı ve kodu (Gradle özellikleri)
+        run: |
+          echo "ORG_GRADLE_PROJECT_surumAdi=${KAYNAK_ETIKETI#v}" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_surumKodu=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
       # GOREV-7 B1: APK'ya giren bütün Maven paketleri (Gradle ağacı) lisans bildiriminde mi; yeni paket varsa kırmızı
       - name: Lisans bildirimi Gradle bağımlılıklarıyla tutarlı mı
         run: python3 scripts/lisans_uret.py --gradle --kontrol
