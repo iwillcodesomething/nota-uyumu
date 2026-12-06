@@ -158,3 +158,9 @@ Tek aday, ayar yok. §4 ile birleşik aday: `eksikKomsuKisaSn` 0,3 + `oktavYalni
 **Ölçüm.** Resmî bölme eğitim yarısı: dev-ek (kulaklık, eşliksiz) ve dev ANA (bayraklı R2-A yolu), tam kâhin bayraksız /
 ürün hizası, taban ile aynı kod. **Başarı ölçütü** §4 (1)–(4) aynen; ek olarak (5) yakalamada OKTAV yakalanan nota sayısı
 düşmez. Tutmazsa Y-70'ten itibaren.
+
+### 8.2 ANA (dev eğitim 63 kayıt, bayraklı R2-A, ürün hizası; e3)
+
+Taban → bayrak: haksız %1,9 (%28,6) → %1,7 (%28,7); yakalama %72,5 (%26,4) → %72,5 (%26,4); gri %28,4 → %28,6; güvenilmez
+%19,0 → %19,0. Ölçüt (4) TUTMADI (gri +0,2 puan). §4 yöntemi seçilmedi → YASAKLI Y-70; bayrak kapalı kalır; dış yarıda
+ölçülmez.
