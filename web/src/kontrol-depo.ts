@@ -15,6 +15,8 @@ export interface KontrolKaydi {
   tarih: number
   /** KontrolSonucu JSON'u (çekirdek sözleşmesi). */
   sonuc: string
+  /** "Mutlak değerlendirme" açıkken yapıldı (ton düzeltmesi yok); eski kayıtlarda yok = kapalı. */
+  mutlak?: boolean
 }
 
 const DIZIN = 'kontrol-dizin'

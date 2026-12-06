@@ -70,7 +70,7 @@ export function kontrolHataPaketiKur(k: KontrolKaydi, ses: KontrolSesi | null, n
     uygulama: { surum: __SURUM__, kod: null }, platform: 'web', cihaz: navigator.userAgent, tarih,
     eser: { baslik: k.baslik, id: s.eserId }, parti: { lineId: s.parti, ad: k.partiAdi },
     olcuAraligi: { ilk: bulundu ? s.yer.olcuBas ?? 0 : 0, son: bulundu ? s.yer.olcuSon ?? 0 : 0, ilkEtiket: null, sonEtiket: null },
-    ayarlar: { ekran: 'kontrol', kaynak: s.kaynak, sonucSurumu: s.surum },
+    ayarlar: { ekran: 'kontrol', kaynak: s.kaynak, sonucSurumu: s.surum, mutlak: !!k.mutlak },
     not: not.trim() ? not.trim() : null, hamKayitVar: ham !== null, onay: { hamKayit: onay }, kayit: null,
   }
   const dosyalar: Record<string, Uint8Array> = {

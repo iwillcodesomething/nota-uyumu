@@ -12,6 +12,7 @@ import { onayVar } from './onay'
 import { bildir, ekran, eserBolumuAc, esc, geriAlinabilirBildir, kitaplik, onayli } from './ui'
 import { kontrolGeriYukle, kontrolKaydet, kontrolSesiOku, kontrolSil, kontrolleriOku, ozetler, type KontrolKaydi, type SilinenKontrol } from './kontrol-depo'
 import {
+  kayma, kaymaCumlesi, tonCumlesiAyarli, type Kayma,
   dogruOrani, dogruNotalar, enHataliAralik, gecmisOzeti, griOrani, hucre, kayitAraligi, noktalar, oncekiyleKarsilastir, ozet, rozet, satirlar, secimAraligi, sonucOku,
   tarih, zamanSatiri, type GecmisNoktasi, type KSonuc, type Onceki, type Satir,
 } from './kontrol-tur'
@@ -25,6 +26,8 @@ const K = M.kontrol
 export interface KontrolIstegi {
   id: number; notaJson: string; eserId: string; parti: string; kaynak: string
   ses: Float32Array; ornekleme: number; baslangicOlcusu: number
+  /** "Mutlak değerlendirme": ton düzeltmesi yok (çekirdek KontrolAyari.mutlak). */
+  mutlak: boolean
 }
 export interface KontrolYaniti { id: number; adim?: string; oran?: number; sonuc?: string; hata?: string }
 type Ilerleme = (adim: string, oran: number) => void
@@ -69,7 +72,7 @@ async function analizEt(istek: KontrolIstegi, ilerle: Ilerleme): Promise<string>
     return s
   } catch {
     await new Promise<void>((r) => setTimeout(r, 50)) // gösterge boyansın
-    const s = kontrolEt(istek.notaJson, istek.eserId, istek.parti, istek.kaynak, istek.ses, istek.ornekleme, istek.baslangicOlcusu, ilerle)
+    const s = kontrolEt(istek.notaJson, istek.eserId, istek.parti, istek.kaynak, istek.ses, istek.ornekleme, istek.baslangicOlcusu, istek.mutlak, ilerle)
     sonYol = 'ana'
     document.body.dataset.kontrol = sonYol
     return s
@@ -146,6 +149,10 @@ let sonSecim: SecimDurumu | null = null
 export interface KontrolHedefi { eserId: string; parti: string; partiAdi: string; bolum: [number, number] | null }
 let hedef: KontrolHedefi | null = null
 
+/** "Mutlak değerlendirme" anahtarı (bu cihazda kalıcı; varsayılan kapalı: genel ton düzeltilir). */
+const MUTLAK = 'kontrol-mutlak'
+let mutlakAcik = false
+
 export async function kontrolHedefle(h: KontrolHedefi) {
   hedef = h
   sonSecim = { eserId: h.eserId, parti: h.parti }
@@ -185,6 +192,7 @@ export async function kontrolEkrani() {
   try { gecmis = await kontrolleriOku() } catch { /* depo kapalı */ }
   if (hedef && !eserler.some((e) => e.id === hedef!.eserId)) hedef = null // eser silinmiş
   const h0 = hedef
+  mutlakAcik = await db.oku<boolean>(MUTLAK, false).catch(() => false)
   const secili = eserler.find((e) => e.id === sonSecim?.eserId) ?? eserler[0]
   const partiler = secili ? eserParti(secili) : []
   const sonParti = secili ? await db.oku<string | null>('son-parti|' + secili.id, null) : null
@@ -207,6 +215,8 @@ export async function kontrolEkrani() {
       <label class="alan" for="kontrol-parti">${K.partiEtiketi}</label>
       <select id="kontrol-parti" class="secici">${partiler.map((p) => `<option value="${esc(p.id)}"${p.id === sParti ? ' selected' : ''}>${esc(p.ad)}</option>`).join('')}</select>
     </div>
+    <label class="anahtar" for="kontrol-mutlak"><span>${K.mutlak}</span><input type="checkbox" role="switch" id="kontrol-mutlak" aria-describedby="kontrol-mutlak-aciklama"${mutlakAcik ? ' checked' : ''}></label>
+    <p class="alt" id="kontrol-mutlak-aciklama">${K.mutlakAciklama}</p>
     <div class="kontrol-dugmeler" id="kontrol-surukle">
       <label class="dugme birincil tam" id="kontrol-dosyadan" for="kontrol-dosya">${K.dosyadanSec}</label>
       <button type="button" class="dugme ikincil tam" id="kontrol-kaydet">${K.simdiKaydet}</button>
@@ -232,6 +242,7 @@ export async function kontrolEkrani() {
   const eserSelect = sel<HTMLSelectElement>('#kontrol-eser'), partiSelect = sel<HTMLSelectElement>('#kontrol-parti')
   eserSelect?.addEventListener('change', () => { sonSecim = { eserId: eserSelect.value, parti: '' }; void kontrolEkrani() })
   partiSelect?.addEventListener('change', () => { if (eserSelect) sonSecim = { eserId: eserSelect.value, parti: partiSelect.value } })
+  sel<HTMLInputElement>('#kontrol-mutlak')?.addEventListener('change', (e) => { mutlakAcik = (e.target as HTMLInputElement).checked; void db.yaz(MUTLAK, mutlakAcik).catch(() => undefined) })
   sel('#kontrol-hedef-vazgec')?.addEventListener('click', () => { hedef = null; void kontrolEkrani() })
   const secim = (): { eser: EserKaydi; parti: string; baslangic: number } | null => {
     if (h0) {
@@ -326,17 +337,18 @@ const ilerle: Ilerleme = (adim, oran) => {
 }
 
 async function analizBaslat(gelen: GelenSes, eser: EserKaydi, parti: string, baslangic = 0, cozulmus?: { ses: Float32Array; ornekleme: number }) {
+  const mutlak = mutlakAcik
   ilerlemeEkrani()
   const ses = cozulmus ?? await sesCozTek(gelen.veri)
   if (!ses) { bildir(K.sesAcilamadi); await kontrolEkrani(); return }
   let json: string
   try {
-    json = await analizEt({ id: ++sonId, notaJson: eser.nota, eserId: eser.id, parti, kaynak: 'NOTA', ses: ses.ses, ornekleme: ses.ornekleme, baslangicOlcusu: baslangic }, ilerle)
+    json = await analizEt({ id: ++sonId, notaJson: eser.nota, eserId: eser.id, parti, kaynak: 'NOTA', ses: ses.ses, ornekleme: ses.ornekleme, baslangicOlcusu: baslangic, mutlak }, ilerle)
   } catch { bildir(K.analizHata); await kontrolEkrani(); return }
   const sonuc = sonucOku(json)
   if (sonuc.yer.tur === 'bulunamadi') { yerSorusu(gelen, eser, parti, ses); return }
   const partiAdi = eserParti(eser).find((p) => p.id === parti)?.ad ?? parti
-  const kayit = await kontrolKaydet({ eserId: eser.id, baslik: eser.baslik, partiAdi, tarih: Date.now(), sonuc: json }, Date.now(), gelen)
+  const kayit = await kontrolKaydet({ eserId: eser.id, baslik: eser.baslik, partiAdi, tarih: Date.now(), sonuc: json, ...(mutlak ? { mutlak: true } : {}) }, Date.now(), gelen)
   sonSecim = { eserId: eser.id, parti }
   hedef = null
   await sonucEkrani(kayit)
@@ -430,6 +442,22 @@ export function zamanSvg(n: GecmisNoktasi[]): string {
     ${seri('var(--hedef)', (p) => griOrani(p.olcu))}${seri('var(--dogru)', (p) => dogruOrani(p.olcu))}</svg>`
 }
 
+/**
+ * Yavaş kayma grafiği: yatay eksen kayıt zamanı, dikey eksen yazılı perdeden sapma (cent, ±150 ile sınırlı). Orta çizgi
+ * yazılı perde; noktalar notalar (yeşil doğru, kırmızı hatalı), kalın çizgi genel ton (çekirdek kestirimi).
+ */
+export function kaymaSvg(k: Kayma): string {
+  const g = 300, h = 120, pay = 6
+  const sure = Math.max(1, k.son - k.bas)
+  const enB = Math.max(50, ...k.noktalar.map((p) => Math.abs(p.cent)), Math.abs(k.tonBas), Math.abs(k.tonSon))
+  const x = (t: number) => (pay + ((t - k.bas) / sure) * (g - 2 * pay)).toFixed(1)
+  const y = (c: number) => (h / 2 - (Math.max(-enB, Math.min(enB, c)) / enB) * (h / 2 - pay)).toFixed(1)
+  const noktalar = k.noktalar.map((p) => `<circle class="kayma-nokta" cx="${x(p.t)}" cy="${y(p.cent)}" r="3" fill="${p.durum === 'HATALI' ? 'var(--uzak)' : 'var(--dogru)'}"/>`).join('')
+  return `<svg id="kontrol-kayma-grafik" viewBox="0 0 ${g} ${h}" width="100%" height="${h}" role="img" aria-label="${esc(K.kaymaGrafik(kaymaCumlesi(k)))}">
+    <line x1="0" x2="${g}" y1="${h / 2}" y2="${h / 2}" stroke="var(--porte)" stroke-dasharray="4 4"/>
+    ${noktalar}<line id="kontrol-kayma-ton" x1="${x(k.bas)}" x2="${x(k.son)}" y1="${y(k.tonBas)}" y2="${y(k.tonSon)}" stroke="var(--vurgu)" stroke-width="3" stroke-linecap="round"/></svg>`
+}
+
 function onceSonraHtml(o: Onceki): string {
   const sut = (baslik: string, satirlar: string[]) => `<div class="onceki-sutun"><div class="mini-baslik">${esc(baslik)}</div>${satirlar.map((s) => `<div class="alt">${esc(s)}</div>`).join('')}</div>`
   return `<section class="kontrol-kart" id="kontrol-once-sonra" aria-labelledby="kontrol-os-baslik">
@@ -454,17 +482,21 @@ export async function sonucEkrani(k: KontrolKaydi) {
     return aralik
   }
   const eserAdi = k.baslik || k.partiAdi
+  const tonMetni = o.eslik ? null : tonCumlesiAyarli(s.ton, !!k.mutlak)
+  const ky = kayma(s, !!k.mutlak)
   ekran('kontrol-sonuc', `
     <div class="ust"><button class="geri" id="geri" aria-label="${K.geri}">${GERI}</button><h1 class="bosluk ust-baslik">${esc(eserAdi)}</h1></div>
     <section class="kontrol-kart" id="kontrol-ozet" aria-label="${K.sonucBaslik}">
       ${o.eslik ? `<p class="altbaslik" id="kontrol-eslik">${K.eslikGuvenilmez}</p>`
         : o.dogruYuzde !== null ? `<p class="yuzde" id="kontrol-dogru">${K.ozetDogru(o.dogruYuzde)}</p>` : `<p id="kontrol-yok">${K.ozetYok}</p>`}
       ${!o.eslik && o.degerlendirilemeyenYuzde > 0 ? `<p class="alt" id="kontrol-gri-oran">${K.ozetDegerlendirilemeyen(o.degerlendirilemeyenYuzde)}</p>` : ''}
-      ${o.ton ? `<p id="kontrol-ton">${esc(o.ton)}</p>` : ''}
+      ${tonMetni ? `<p id="kontrol-ton">${esc(tonMetni)}</p>` : ''}
       ${o.bas !== null ? `<p class="alt">${esc(K.ozetBolum(k.partiAdi, o.bas, o.son ?? o.bas))}</p>` : ''}
     </section>
     ${onceki ? onceSonraHtml(onceki) : ''}
     <section class="kontrol-kart"><h2 class="ara">${K.porteBaslik}</h2>${porteSvg(s, o.eslik)}<p class="alt">${K.porteRenkler}</p></section>
+    ${ky ? `<section class="kontrol-kart" id="kontrol-kayma"><h2 class="ara">${K.kaymaBaslik}</h2>${kaymaSvg(ky)}
+      <p class="alt" id="kontrol-kayma-ozet">${esc(kaymaCumlesi(ky))}</p><p class="alt">${K.kaymaRenkler}</p></section>` : ''}
     ${zaman.length > 1 ? `<section class="kontrol-kart" id="kontrol-zaman"><h2 class="ara">${K.zamanBaslik}</h2>${zamanSvg(zaman)}
       ${zaman.map((n) => `<p class="alt kontrol-zaman-satir">${esc(zamanSatiri(n))}</p>`).join('')}</section>` : ''}
     ${o.eslik ? `<p class="alt" id="kontrol-eslik-aciklama">${K.eslikAciklama}</p>` : `

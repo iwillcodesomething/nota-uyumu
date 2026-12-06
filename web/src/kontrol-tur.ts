@@ -395,3 +395,51 @@ export function abNotaJson(notalar: AbNota[]): string {
     partiler: [{ id: 'ab', ad: 'ab', parti: 'ab', notalar: satirlar }],
   })
 }
+
+// ---------------------------------------------------------------- genel ton ve yavaş kayma (hikâye 5)
+
+/** Çekirdek TonKestirimi: ton(t) = kaymaCent + egimCentDk / 60 · t (t kayıt saniyesi, cent). */
+export function tonDegeri(ton: NonNullable<KSonuc['ton']>, t: number): number { return ton.kaymaCent + (ton.egimCentDk / 60) * t }
+
+/** Grafikte bir nota: kayıt ortası (sn) ve yazılı perdeden sapması (cent; ton düzeltmesi geri eklenmiş). */
+export interface KaymaNoktasi { t: number; cent: number; durum: NotaDurumu }
+export interface Kayma { noktalar: KaymaNoktasi[]; bas: number; son: number; tonBas: number; tonSon: number }
+
+/** Kaba hata (yanlış nota, oktav) grafiği ezmesin: çekirdek TonKestirimi.KABA_CENT ile aynı sınır. */
+export const KAYMA_KABA_CENT = 150
+
+/**
+ * Yavaş kayma grafiğinin verisi. Sonuçtaki nota sapmaları ton düzeltmesinden SONRADIR (göreli); grafik ham sapmayı
+ * gösterir: sapma + ton(t). [mutlak] değerlendirmede düzeltme yapılmadığı için sapma olduğu gibidir. Ton yoksa, eşlik
+ * nedeniyle güvenilmezse ya da 3'ten az ölçülmüş nota varsa null.
+ */
+export function kayma(s: KSonuc, mutlak = false): Kayma | null {
+  if (!s.ton || s.eslikGuvenilmez) return null
+  const ton = s.ton
+  const noktalar = s.notalar
+    .filter((n) => n.durum !== 'DEGERLENDIRILEMEDI' && n.cent !== null && n.bas !== null && n.son !== null)
+    .map((n) => { const t = ((n.bas as number) + (n.son as number)) / 2; return { t, cent: (n.cent as number) + (mutlak ? 0 : tonDegeri(ton, t)), durum: n.durum } })
+    .filter((p) => Math.abs(p.cent) <= KAYMA_KABA_CENT)
+    .sort((a, b) => a.t - b.t)
+  if (noktalar.length < 3) return null
+  const bas = noktalar[0].t, son = noktalar[noktalar.length - 1].t
+  return { noktalar, bas, son, tonBas: tonDegeri(ton, bas), tonSon: tonDegeri(ton, son) }
+}
+
+/** "perden doğru" ya da "yarım ses pes" gibi (10 centten az sapma doğru sayılır, tonCumlesi ile aynı). */
+export function tonDurumu(cent: number): string {
+  return Math.abs(cent) < 10 ? K.kaymaDogru : `${miktar(cent)} ${yon(cent)}`
+}
+
+/** Grafiğin altındaki cümle: başta/sonda ton; kayıt boyunca ≥ 15 cent değiştiyse yön. */
+export function kaymaCumlesi(k: Kayma): string {
+  const fark = k.tonSon - k.tonBas
+  const ek = fark <= -15 ? K.kaymaPeslesti : fark >= 15 ? K.kaymaTizlesti : K.kaymaSabit
+  return K.kaymaOzet(tonDurumu(k.tonBas), tonDurumu(k.tonSon), ek)
+}
+
+/** Ton cümlesi; mutlak değerlendirmede notalar düzeltilmediği için başka cümle. */
+export function tonCumlesiAyarli(ton: KSonuc['ton'], mutlak: boolean): string | null {
+  if (!mutlak || !ton || Math.abs(ton.kaymaCent) < 10) return tonCumlesi(ton)
+  return ton.kaymaCent < 0 ? K.tonPesMutlak(miktar(ton.kaymaCent)) : K.tonTizMutlak(miktar(ton.kaymaCent))
+}

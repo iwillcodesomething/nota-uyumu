@@ -11,10 +11,17 @@ package com.notauyumu.core.kontrol
  *   ([KalintiTemizleyici]) dev ölçümlerindeki e3 eşikle (oranEsikDb 3,0) ve tur 4 (i) sızıntı sınaması (sizintiSinamaDb 0,5 +
  *   sinamaEslikKosulu). Ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md §8.1. Sonuç ekranında "Deneysel – doğrulama sürüyor".
  */
-data class KontrolAyari(val deneyselRefustu: Boolean = false) {
+data class KontrolAyari(
+    val deneyselRefustu: Boolean = false,
+    /**
+     * Hikâye 5, "Mutlak değerlendirme" anahtarı (varsayılan KAPALI): açıkken notalar genel ton düzeltilmeden yazılı perdeye
+     * göre değerlendirilir; ton yine raporlanır ([SembolikKontrolMotoru.Ayar.mutlak]). Kapalıyken motor ayarı öncekiyle aynı.
+     */
+    val mutlak: Boolean = false,
+) {
     fun motorAyari(): SembolikKontrolMotoru.Ayar =
-        if (deneyselRefustu) SembolikKontrolMotoru.Ayar(referansHizalama = true, kalinti = DENEYSEL_KALINTI)
-        else SembolikKontrolMotoru.Ayar(referansHizalama = false, kalinti = null)
+        (if (deneyselRefustu) SembolikKontrolMotoru.Ayar(referansHizalama = true, kalinti = DENEYSEL_KALINTI)
+        else SembolikKontrolMotoru.Ayar(referansHizalama = false, kalinti = null)).let { if (mutlak) it.copy(mutlak = true) else it }
 
     companion object {
         /** Dev ölçümündeki (e3, R2-A + tur 4 (i)) kalıntı ayarı. */

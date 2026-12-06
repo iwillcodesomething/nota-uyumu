@@ -3,6 +3,7 @@
 package com.notauyumu.core.web
 
 import com.notauyumu.core.kontrol.KaynakTuru
+import com.notauyumu.core.kontrol.KontrolAyari
 import com.notauyumu.core.kontrol.KontrolGirdisi
 import com.notauyumu.core.kontrol.KontrolMotoru
 import com.notauyumu.core.kontrol.ReferansHizalama
@@ -17,24 +18,25 @@ import com.notauyumu.core.paket.ScoreCodec
  * Sahte motor (OrnekKontrol) yalnız çekirdek testlerinde kalır.
  */
 
-/** Web'in kullandığı motor: ürün motoru (Android `KontrolMotorlari.varsayilan` ile aynı). */
-internal fun webKontrolMotoru(): KontrolMotoru = UrunKontrol.urun() // web'de deneysel anahtar yok (kapalı)
+/** Web'in kullandığı motor: ürün motoru (Android `KontrolMotorlari.varsayilan` ile aynı). [mutlak]: "Mutlak değerlendirme". */
+internal fun webKontrolMotoru(mutlak: Boolean = false): KontrolMotoru = UrunKontrol.urun(KontrolAyari(mutlak = mutlak)) // web'de deneysel anahtar yok (kapalı)
 
 /**
  * Kaydı eserin bir partisine göre denetler; [KontrolSonucu] JSON'u döner. [kaynak] "NOTA" ya da "REFERANS".
- * [baslangicOlcusu] <= 0: yok. [ilerleme] (adım metni, 0..1) sık çağrılır; worker onu ana iş parçacığına iletir.
+ * [baslangicOlcusu] <= 0: yok. [mutlak]: "Mutlak değerlendirme" (ton düzeltmesi yok). [ilerleme] (adım metni, 0..1) sık
+ * çağrılır; worker onu ana iş parçacığına iletir.
  */
 @JsExport
 fun kontrolEt(
     notaJson: String, eserId: String, parti: String, kaynak: String, ses: FloatArray, ornekleme: Int, baslangicOlcusu: Int,
-    ilerleme: (String, Double) -> Unit,
+    mutlak: Boolean, ilerleme: (String, Double) -> Unit,
 ): String {
     val girdi = KontrolGirdisi(
         ses = ses, ornekleme = ornekleme, eser = ScoreCodec.decode(notaJson), eserId = eserId, parti = parti,
         kaynak = if (kaynak == "REFERANS") KaynakTuru.REFERANS else KaynakTuru.NOTA,
         baslangicOlcusu = baslangicOlcusu.takeIf { it > 0 },
     )
-    return webKontrolMotoru().kontrolEt(girdi) { adim, oran -> ilerleme(adim, oran) }.json()
+    return webKontrolMotoru(mutlak).kontrolEt(girdi) { adim, oran -> ilerleme(adim, oran) }.json()
 }
 
 /**
