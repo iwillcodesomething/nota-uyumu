@@ -43,7 +43,8 @@ class NotaOkumaKulliyatTest {
             "S1", "S2", "S3" -> Hece(ocrOnbellek, "tur+ita+lat+eng+fra", satirKipi = true)
             else -> null
         }
-        val tempoMetin = if (tempo == "T1" || tempo == "T2") Tsv(ocrOnbellek, "eng+ita", "11") else null
+        TempoIsaretOkuyucu.bitisikSayi = tempo == "T3"
+        val tempoMetin = when (tempo) { "T1", "T2" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
         val rakam = if (tempo == "T2") Rakam(ocrOnbellek) else null
 
         val girdiler: List<Pair<String, List<File>>>
@@ -135,9 +136,9 @@ class NotaOkumaKulliyatTest {
     }
 
     /** Tempo bandı: seyrek metin kipi (psm 11) TSV. */
-    class Tsv(private val onbellek: File, private val dil: String, private val psm: String) : FormIsaretBulucu.MetinOkuyucu {
+    class Tsv(private val onbellek: File, private val dil: String, private val psm: String, private val hedefBoy: Int = 0) : FormIsaretBulucu.MetinOkuyucu {
         override fun oku(img: GrayImage): List<FormIsaretBulucu.Kelime> {
-            val (o, k) = tesseract(onbellek, img, listOf("-l", dil, "--psm", psm, "tsv"))
+            val (o, k) = tesseract(onbellek, img, listOf("-l", dil, "--psm", psm, "tsv"), hedefBoy = hedefBoy)
             return kelimeler(o, k)
         }
     }

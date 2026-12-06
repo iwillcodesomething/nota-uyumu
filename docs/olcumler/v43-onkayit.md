@@ -80,3 +80,11 @@ başlayarak yazılır, sonraki adım bir önceki **kalan** yöntemin üstüne ku
   **üst ve alt sese** birlikte verilir (koro düzeninde iki ses aynı sözü söyler). Puanlama değişmez (sözsüz doğru hat
   ölçülmez). S4 en iyi S yönteminin üstüne eklenir; aynı seçim kuralı.
 - Hata ayıklama için `NOTA_PARCA`/`NOTA_SINIR` koşuları `-deneme` adıyla yazılır; ölçüt sayılmaz.
+
+## Değişiklik 2 (06.12.2026 21:55; T1/T2 eğitim sonucundan sonra, ölçümden önce commit)
+
+- T2 eğitimde T1 ile birebir aynı (okuma %75,0, yanlış %2,27): rakam kipi hiçbir işareti değiştirmedi → geri alınır (Y-140).
+- **Yeni yöntem T3 (T1 üstüne):** (a) bant, aralık 24 piksel olacak biçimde büyütülerek okunur (bant yüksekliği 168 px'ten
+  küçükse); (b) "=" okunamayıp nota simgesiyle birleşen sözcük ("1374", "J374", "d=74" gibi): satırdaki **ilk** sözcük
+  `^[1Jjdl|4♩][=3:](\d{2,3})$` kalıbına uyarsa sayılı işaret (sayı 30–250). Kalıp, ölçü numarasını (önek yok) almaz.
+  Tanı (yalnız eğitim, ayrıntı koşusu): bwv396 bandı "1374" okunuyor.

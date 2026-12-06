@@ -27,6 +27,10 @@ object TempoIsaretOkuyucu {
 
     var ayrinti: ((String) -> Unit)? = null
 
+    /** v4.3 T3 (DENEYSEL): "=" okunamayıp nota simgesiyle birleşen ilk sözcük ("1374" → 74). */
+    var bitisikSayi = false
+    private val BITISIK = Regex("^[1Jjdl|4♩][=3:](\\d{2,3})$")
+
     private val YAVAS = Regex("^(rit|ritard|ritardando|rall|rallentando|riten|ritenuto|allarg|allargando)\\b")
     private val SAYI = Regex("(\\d{2,3})")
 
@@ -72,6 +76,10 @@ object TempoIsaretOkuyucu {
                 val n = m.groupValues[1].toInt()
                 if (n in 30..250) {
                     out += Isaret(Tur.SAYILI, 0, n.toDouble(), ortak) to s.first().x0
+                }
+            } else if (bitisikSayi) {
+                BITISIK.find(metinler.first())?.groupValues?.get(1)?.toInt()?.takeIf { it in 30..250 }?.let {
+                    out += Isaret(Tur.SAYILI, 0, it.toDouble(), ortak) to s.first().x0
                 }
             }
             for ((i, k) in s.withIndex()) {

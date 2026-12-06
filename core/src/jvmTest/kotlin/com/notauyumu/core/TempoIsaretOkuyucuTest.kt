@@ -32,6 +32,18 @@ class TempoIsaretOkuyucuTest {
     }
 
     @Test
+    fun bitisikSayiYalnizBayrakla() {
+        val l = listOf(k("1374", 40, w = 40), k("oN", 300))
+        assertTrue(TempoIsaretOkuyucu.ayristir(l, 10.0).isEmpty())
+        try {
+            TempoIsaretOkuyucu.bitisikSayi = true
+            assertEquals(74.0, TempoIsaretOkuyucu.ayristir(l, 10.0).single().first.bpm!!, 1e-9)
+            // Ölçü numarası (önek yok) sayılı işaret değildir
+            assertTrue(TempoIsaretOkuyucu.ayristir(listOf(k("45", 40)), 10.0).isEmpty())
+        } finally { TempoIsaretOkuyucu.bitisikSayi = false }
+    }
+
+    @Test
     fun ritVeATempo() {
         val r = TempoIsaretOkuyucu.ayristir(listOf(k("rit.", 40, w = 30), k("a", 400, w = 8), k("tempo", 412, w = 50)), 10.0).map { it.first.tur }
         assertEquals(listOf(Tur.YAVASLAMA, Tur.DONUS), r)
