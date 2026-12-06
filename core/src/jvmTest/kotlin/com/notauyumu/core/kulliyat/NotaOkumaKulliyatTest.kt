@@ -34,7 +34,7 @@ class NotaOkumaKulliyatTest {
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).first { it.exists() }
         fun f(n: String) = listOf("../app/src/main/assets/homr/$n", "app/src/main/assets/homr/$n").map(::File).first { it.exists() }.path
         val ocrOnbellek = File(ozel, "onbellek/v43-ocr").apply { mkdirs() }
-        SozOkuyucu.heceDenetimi = soz == "S2" || soz == "S3"
+        SozOkuyucu.heceDenetimi = soz == "S2" // S2 eğitimde tutmadı (Y-142); S3 S1 üstüne
         SozOkuyucu.uzatmaMelizma = soz == "S3"
         // S4: NOTA_SOZ_TABAN (S0…S3) üstüne kapalı porte iki ses hecesi
         SozOkuyucu.kapaliIkiSes = System.getenv("NOTA_S4") == "1"
