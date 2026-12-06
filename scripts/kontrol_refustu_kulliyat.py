@@ -28,8 +28,27 @@ eşlemesi (referans_sn = referans_bas + (kayit_sn − kayit_bas) · hiz).
 Belirlenimci (tohum; ffmpeg -bitexact). Kullanım:
   python3 scripts/kontrol_refustu_kulliyat.py --kume duman                       # 10 örnek (hızlı doğrulama)
   python3 scripts/kontrol_refustu_kulliyat.py --kume hepsi --dev 200 --test 120 --is 4   # tam (ağır; ölçüm kuyruğundan)
+  python3 scripts/kontrol_refustu_kulliyat.py --kume dev-ek --dev-ek 400 --is 2           # kulaklık + eşliksiz ek dev
+
+dev-ek (K-076, moderatör): yalnız kulaklık ve eşliksiz örnekler (dönüşümlü, %50/%50); dev ile aynı eser havuzu ve dev/test
+ayrımı (test eserleri kullanılmaz; dev'in 33 eserinin hepsi döner), ayrı tohum (taban + 200 000 + i). Koşul içi tür, hatalı
+oranı (%40) ve koşul dışı rastgele dağılımlar `tarif`/`ornek_uret` ile aynı. Mevcut kümelerin üretimi değişmez.
+
+Eğitim / dışarıda tutulan bölmesi (dev ve dev-ek): ESER bazında, `bolme(eser)` = sha1("k076-bolme:" + eser) çift → egitim,
+tek → dis. Küme kökünde bolme.json {örnek: "egitim"|"dis"} (dogruluk.json'a dokunulmaz); üretimden sonra yazılır, var olan
+küme için yalnız bölme: `--yalniz-bolme --kume dev` (ses üretmez).
+
+v3 külliyatı (`--surum 3`): üç üreteç düzeltmesi birlikte — giriş ilk tam notadan (`--giris-tam-nota`), FAZLA komşulardan
+≥ 2 yarım ses (`--fazla-komsu-uzak`), yer doğruluğu payı ≥ %50 (`--yer-pay`); tohumlar, eserler ve bölme aynı. Varsayılan
+(`--surum 1`) eski külliyatı bayt bayt üretir (manifest'te yalnız uretim_sn farkı). Ayrı dizine:
+  python3 scripts/kontrol_refustu_kulliyat.py --surum 3 --cikti testdata-ozel/kontrol-refustu-v3 --kume hepsi --is 4
+
+K-079 "son geçiş kazanır" (`--son-gecis`; `--surum 3` bunu da açar): geri sarmada aynı yazılı nota (nota_indeksi, olcu)
+sonraki bir geçişte yeniden söylendiyse önceki geçişteki söyleyişi `onceki_gecis: true` ile işaretlenir; ölçüm
+(KontrolRefustuTest) bu söyleyişlerin hatalarını yakalama paydasından çıkarır (ürün yalnız son geçişi değerlendirir).
+Yalnız dogruluk.json değişir (refustu.son_gecis_kazanir + not bayrağı); ses ve öbür alanlar bayt bayt aynı.
 """
-import argparse, json, math, os, random, subprocess, sys, tempfile, time
+import argparse, hashlib, json, math, os, random, subprocess, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -52,6 +71,11 @@ HOPARLOR = {"telefon": ((300, 450), (6000, 8000), (2.0, 3.0)), "bluetooth": ((70
 KAYIT_KODEK = [("m4a", 0.45), ("ogg", 0.30), ("wav", 0.25)]
 TAM_SINIR_SN = kk.TAM_SINIR_SN
 HOCA_TOHUM = 0x40CA
+# Yer doğruluğu (M-RU.1): notanın en az bu kadarı çalınan bir parçanın içindeyse o notanın ölçüsü yere girer. Eskiden yalnız
+# parçaya tümüyle sığan notalar (notalar[] kuralı: bb ≥ eb, ss ≤ es − 0,05) sayılıyordu; korist parçanın kenarına kadar
+# söylediği için %80–95'i söylenen kenar notası yerden düşüyor, aradaki es/uzun nota ile fark 2 ölçüye çıkıyordu
+# (docs/olcumler/v5-refustu-yer-siniflama.md). notalar[] (nota puanlaması) değişmez.
+YER_SOYLENEN_ORAN = 0.5
 # duman: her koşul/tür ve duraklatma/geri sarma en az bir kez (zorla)
 DUMAN = [
     {"kosul": "refustu", "tur": "tek_parti_piyano", "hatali": True, "duraklat": 1},
@@ -79,6 +103,37 @@ def tarif(i):
         return {"kosul": kosul, "tur": REF_TURLERI[r % 5], "hatali": (r + r // 5) % 5 < 2}
     tur = None if kosul == "esliksiz" else REF_TURLERI[blok % 5]
     return {"kosul": kosul, "tur": tur, "hatali": kosul != "susar" and (blok + blok // 5) % 5 < 2}
+
+
+EK_KOSULLAR = ["kulaklik", "esliksiz"]
+EK_TOHUM = 200_000
+BOLME_TUZ = "k076-bolme:"
+BOLMELI = ("dev", "dev-ek")
+
+
+def tarif_ek(i):
+    """dev-ek: i çift → kulaklık, tek → eşliksiz; koşul içi sıra j için tür ve hatalı `tarif`teki blok kuralıyla aynı."""
+    kosul, j = EK_KOSULLAR[i % 2], i // 2
+    return {"kosul": kosul, "tur": None if kosul == "esliksiz" else REF_TURLERI[j % 5], "hatali": (j + j // 5) % 5 < 2}
+
+
+def bolme(eser):
+    """Eser bazında belirlenimci eğitim / dışarıda tutulan bölmesi."""
+    return "dis" if int(hashlib.sha1((BOLME_TUZ + eser).encode("utf-8")).hexdigest(), 16) % 2 else "egitim"
+
+
+def bolme_yaz(cikti, kume):
+    """<küme>/bolme.json: {örnek: "egitim"|"dis"} (dogruluk.json'lardan; sıralı)."""
+    kd = os.path.join(cikti, kume)
+    b = {}
+    for o in sorted(os.listdir(kd)):
+        dy = os.path.join(kd, o, "dogruluk.json")
+        if os.path.isfile(dy):
+            with open(dy, encoding="utf-8") as f:
+                b[o] = bolme(json.load(f)["eser"])
+    kk._yaz_json(os.path.join(kd, "bolme.json"), b)
+    print(f"bolme {kume}: egitim {sum(v == 'egitim' for v in b.values())}, dis {sum(v == 'dis' for v in b.values())}")
+    return b
 
 
 # ------------------------------------------------------------------ ses yardımcıları
@@ -185,6 +240,22 @@ def referans_uret(eser, korist_lid, tur, rh, lead):
     return ref, icerik, hoca
 
 
+def yer_secimi(adaylar, esik=YER_SOYLENEN_ORAN):
+    """adaylar: [(oran, nota sözlüğü)] (oran: notanın bir parçanın içinde kalan payı). Payı ≥ esik olan notalardan en küçük
+    ve en büyük ölçülü iki nota (ilk, son); hiçbiri yoksa None."""
+    secilen = [c for o, c in adaylar if o >= esik - 1e-9]
+    if not secilen:
+        return None
+    return min(secilen, key=lambda c: c["olcu"]), max(secilen, key=lambda c: c["olcu"])
+
+
+def parca_payi(bb, ss, eb, es):
+    """[bb, ss] notasının [eb, es] parçası içinde kalan payı (0–1)."""
+    if ss <= bb:
+        return 1.0 if eb <= bb <= es else 0.0
+    return max(0.0, min(ss, es) - max(bb, eb)) / (ss - bb)
+
+
 # ------------------------------------------------------------------ çalma planı
 
 def calma_plani(r, eser_sure, lead, ref_len, kapsam, duraklat, geri, oynatici):
@@ -266,11 +337,36 @@ def calinan_sinyal(ref, parcalar, hiz, N):
 
 # ------------------------------------------------------------------ örnek
 
+def son_gecis_isaretle(notalar):
+    """K-079: aynı (nota_indeksi, olcu) daha sonraki bir geçişte de varsa önceki söyleyişe `onceki_gecis: true`.
+    İşaretlenen söyleyiş sayısını döndürür; listeyi yerinde değiştirir (başka alana dokunmaz)."""
+    son = {}
+    for n in notalar:
+        k = (n["nota_indeksi"], n["olcu"])
+        son[k] = max(son.get(k, -1), n["gecis"])
+    say = 0
+    for n in notalar:
+        if n["gecis"] < son[(n["nota_indeksi"], n["olcu"])]:
+            n["onceki_gecis"] = True
+            say += 1
+    return say
+
+
 def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=None):
     """Bir örnek: (dogruluk dict, kayıt float, kayıt (biçim, kbps), referans (biçim, kbps)). Referans dosyası [od]'a yazılır;
     hoparlörden çalınan sinyal o dosyanın çözülmüş halidir (opus referansta kodek izi sızıntıda da var)."""
     zorla = zorla or {}
     kosul, tur, hatali = tr["kosul"], tr["tur"], tr["hatali"]
+    # --giris-tam-nota (K-076 teşhis, docs/olcumler/v5-refustu-kacan.md): korist parçanın başlangıcından ÖNCE başlamış notayı
+    # söylemez, ilk tam notadan girer (kesik baş parçası etiketsiz ve yer dışında kalıyordu). Kapalıyken bayt bayt eskisi.
+    giris_tam = bool(tr.get("giris_tam"))
+    # --fazla-komsu-uzak (aynı belge §8): FAZLA perdesi komşu notalardan ≥ 2 yarım ses uzak. Kapalıyken bayt bayt eskisi.
+    fazla_uzak = bool(tr.get("fazla_uzak"))
+    # yer kuralı (docs/olcumler/v5-refustu-yer-siniflama.md B1): yer, payının ≥ YER_SOYLENEN_ORAN'ı bir parçada kalan notalardan.
+    # Kapalıyken eski kural (yalnız parçaya tümüyle sığan notalar), bayt bayt eskisi.
+    yer_pay = bool(tr.get("yer_pay"))
+    # K-079 (--son-gecis): geri sarmada önceki geçişin söyleyişi işaretlenir (yalnız etiket; ses değişmez)
+    son_gecis = bool(tr.get("son_gecis"))
     rnd = random.Random(tohum)
     nrng = np.random.default_rng(tohum)
     rh = random.Random(tohum ^ HOCA_TOHUM)
@@ -331,8 +427,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
     e0 = min(p["referans_bas"] for p in parcalar) - lead
     e1 = max(p["referans_son"] for p in parcalar) - lead
     if hatali:
-        kk._hata_ekle(nl, rnd, hata_kaydir, e0, e1, turler=HATA_TURLERI)
-    notalar_s, notalar_d, fazla = [], [], []
+        kk._hata_ekle(nl, rnd, hata_kaydir, e0, e1, turler=HATA_TURLERI, fazla_komsu_uzak=fazla_uzak)
+    notalar_s, notalar_d, fazla, yer_aday = [], [], [], []
     for k, p in enumerate(parcalar):
         eb, es = p["referans_bas"] - lead, p["referans_son"] - lead
 
@@ -341,7 +437,10 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
         ilk = True
         for c in nl:
             bb, ss = (c["bas"], c["son"]) if c["var"] else (c["plan_bas"], c["plan_son"])
-            if c["var"] and ss > eb + 0.02 and bb < es - 0.02 and not susar:
+            pay = parca_payi(bb, ss, eb, es)
+            if pay > 0:
+                yer_aday.append((pay, {"olcu": c["olcu"], "yazili_olcu": c["yazili_olcu"], "nota_indeksi": c["yazili_nota"]}))
+            if c["var"] and ss > eb + 0.02 and bb < es - 0.02 and not susar and not (giris_tam and bb < eb):
                 b, s = max(m(c["bas"]), p["kayit_bas"]), min(m(c["son"]), p["kayit_son"])
                 hc = c["hata"].get("cent", 0.0) if c["hata"] else 0.0
                 notalar_s.append(ks.SesNota(c["midi"], b, s, c["sesli"], c["dogal"] + hc, c["legato"] and not ilk, c["sozlu"]))
@@ -367,6 +466,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
                     "kisa": bool(sung and (c["son"] - c["bas"]) < 0.12), "bag": bool(c["bag"] or c["legato"]), "gecis": k,
                     "tekrar": any(q["nota_indeksi"] == c["yazili_nota"] and q["olcu"] == c["olcu"] for q in notalar_d)})
     notalar_s.sort(key=lambda n: n.bas)
+    if son_gecis:
+        son_gecis_isaretle(notalar_d)
     xk = np.zeros(N)
     if notalar_s:
         xk = ks.sentezle(notalar_s, sar, SR, np.random.default_rng(sar.tohum), Lrec)[:N]
@@ -390,13 +491,15 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
 
     # ---- doğruluk
     if notalar_d:
-        ilk_n = min(notalar_d, key=lambda c: c["olcu"])
-        son_n = max(notalar_d, key=lambda c: c["olcu"])
+        eski = (min(notalar_d, key=lambda c: c["olcu"]), max(notalar_d, key=lambda c: c["olcu"]))
+        ilk_n, son_n = (yer_secimi(yer_aday) or eski) if yer_pay else eski
         p0 = parcalar[0]
         yer = {"var": True, "olcu_bas": ilk_n["olcu"], "olcu_son": son_n["olcu"], "yazili_olcu_bas": ilk_n["yazili_olcu"],
                "yazili_olcu_son": son_n["yazili_olcu"], "olcu_eslemesi": eser.yazili_olcu,
                "kayit_basi_calinan_sn": round(p0["referans_bas"] - lead - p0["kayit_bas"] * hiz, 3),
                "ilk_nota": ilk_n["nota_indeksi"], "son_nota": son_n["nota_indeksi"]}
+        if yer_pay:
+            yer["kural"] = f"pay>={YER_SOYLENEN_ORAN}"
     else:
         yer = {"var": False, "kaynak_eser": eser.p.kimlik, "kaynak_parti": hedef["ad"]}
     tur_say = {}
@@ -423,8 +526,16 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
                          for p in parcalar]},
         "hoca": hoca,
     }
+    if giris_tam:
+        refustu["giris_tam_nota"] = True
+    if fazla_uzak:
+        refustu["fazla_komsu_uzak"] = True
+    if yer_pay:
+        refustu["yer_pay"] = YER_SOYLENEN_ORAN
+    if son_gecis:
+        refustu["son_gecis_kazanir"] = True
     d = {
-        "surum": SURUM, "ornek": ornek_id, "kume": kume, "eser": eser.p.kimlik, "parti": hedef["ad"], "parti_id": hedef["id"],
+        "surum": tr.get("surum", SURUM), "ornek": ornek_id, "kume": kume, "eser": eser.p.kimlik, "parti": hedef["ad"], "parti_id": hedef["id"],
         "kosul": kosul, "kapsam": kapsam, "hatali": bool(hatali), "tohum": tohum, "sr": SR, "sure_sn": round(Lrec, 3), "yer": yer,
         "ton": {"kayma_cent": 0.0, "egim_cent_dk": 0.0}, "eslik": None, "gurultu": None, "ortam": ortam.sozluk(),
         "sarkici": sar.sozluk(), "zaman_modeli": {"ad": kk.ZAMAN_MODELI, "sigma_ms": round(kk._zaman_sigma_sn(sar) * 1000, 1)},
@@ -466,6 +577,17 @@ def _is(is_):
 
 def is_listesi(g, kaynaklar):
     isler = []
+    giris_tam = bool(getattr(g, "giris_tam_nota", False))
+    fazla_uzak = bool(getattr(g, "fazla_komsu_uzak", False))
+    yer_pay = bool(getattr(g, "yer_pay", False))
+    son_gecis = bool(getattr(g, "son_gecis", False))
+    surum = getattr(g, "surum", SURUM)
+
+    def tr_of(tr):
+        ek = {**({"giris_tam": True} if giris_tam else {}), **({"fazla_uzak": True} if fazla_uzak else {}),
+              **({"yer_pay": True} if yer_pay else {}), **({"son_gecis": True} if son_gecis else {}),
+              **({"surum": surum} if surum != SURUM else {})}
+        return dict(tr, **ek) if ek else tr
     per = {"dev": [k for k in kaynaklar if kn.kume(k[0]) == "dev"], "test": [k for k in kaynaklar if kn.kume(k[0]) == "test"]}
     duzey = (g.duzey_min, g.duzey_max)
     if g.kume == "duman":
@@ -474,15 +596,24 @@ def is_listesi(g, kaynaklar):
         for i in range(g.duman):
             z = dict(DUMAN[i % len(DUMAN)])
             tr = {"kosul": z.pop("kosul"), "tur": z.pop("tur"), "hatali": z.pop("hatali"), "zorla": z}
-            isler.append((f"rd-{i:03d}", "duman", havuz_d[(i * 2 + 1) % len(havuz_d)], tr, g.tohum + 90_000 + i, i * 3, g.tohum,
+            isler.append((f"rd-{i:03d}", "duman", havuz_d[(i * 2 + 1) % len(havuz_d)], tr_of(tr), g.tohum + 90_000 + i, i * 3, g.tohum,
                           g.cikti, duzey))
+        return isler
+    if g.kume == "dev-ek":
+        eserler = per["dev"]
+        if not eserler:
+            raise SystemExit(f"dev-ek kümesi için eser yok (Bach dizini: {g.bach_dizin})")
+        for i in range(g.dev_ek):
+            j = i // 2
+            isler.append((f"re-{i:04d}", "dev-ek", eserler[(j * 7 + 3 * (i % 2)) % len(eserler)], tr_of(tarif_ek(i)),
+                          g.tohum + EK_TOHUM + i, i * 5, g.tohum, g.cikti, duzey))
         return isler
     for kume, sayi in (("dev", g.dev if g.kume in ("dev", "hepsi") else 0), ("test", g.test if g.kume in ("test", "hepsi") else 0)):
         eserler = per[kume]
         if sayi and not eserler:
             raise SystemExit(f"{kume} kümesi için eser yok (Bach dizini: {g.bach_dizin})")
         for i in range(sayi):
-            isler.append((f"r{kume[0]}-{i:04d}", kume, eserler[(i * 3 + 1) % len(eserler)], tarif(i),
+            isler.append((f"r{kume[0]}-{i:04d}", kume, eserler[(i * 3 + 1) % len(eserler)], tr_of(tarif(i)),
                           g.tohum + 1000 * (kume == "test") + i, i * 5, g.tohum, g.cikti, duzey))
     return isler
 
@@ -492,15 +623,38 @@ def main():
     a.add_argument("--cikti", default=VARSAYILAN)
     a.add_argument("--bach-dizin", default=kk.BACH)
     a.add_argument("--pro", type=int, default=60)
-    a.add_argument("--kume", default="duman", choices=["dev", "test", "hepsi", "duman"])
+    a.add_argument("--kume", default="duman", choices=["dev", "test", "hepsi", "duman", "dev-ek"])
     a.add_argument("--dev", type=int, default=200)
     a.add_argument("--test", type=int, default=120)
     a.add_argument("--duman", type=int, default=10)
+    a.add_argument("--dev-ek", dest="dev_ek", type=int, default=400, help="dev-ek örnek sayısı (yarısı kulaklık, yarısı eşliksiz)")
+    a.add_argument("--yalniz-bolme", action="store_true", help="ses üretme; var olan dev / dev-ek için bolme.json yaz")
     a.add_argument("--tohum", type=int, default=7076)
     a.add_argument("--is", dest="is_sayisi", type=int, default=2)
     a.add_argument("--duzey-min", type=float, default=-6.0, help="korist/referans düzeyi alt sınır dB (GEÇİCİ; ön-kayıt §1)")
     a.add_argument("--duzey-max", type=float, default=12.0, help="korist/referans düzeyi üst sınır dB (GEÇİCİ)")
+    a.add_argument("--giris-tam-nota", action="store_true",
+                   help="korist parça başından önce başlamış (kesik) notayı söylemez, ilk tam notadan girer (K-076 teşhisi; "
+                        "varsayılan kapalı: mevcut kümeler bayt bayt aynı)")
+    a.add_argument("--fazla-komsu-uzak", action="store_true",
+                   help="FAZLA perdesi komşu notalardan >= 2 yarım ses uzak (K-076 teşhisi; varsayılan kapalı: bayt bayt aynı)")
+    a.add_argument("--yer-pay", action="store_true",
+                   help="yer doğruluğu payı >= %%50 parçada kalan notalardan (K-076 yer B1; varsayılan kapalı: bayt bayt aynı)")
+    a.add_argument("--son-gecis", action="store_true",
+                   help="K-079: geri sarmada önceki geçişin söyleyişini onceki_gecis ile işaretle (yalnız etiket; varsayılan "
+                        "kapalı: bayt bayt aynı)")
+    a.add_argument("--surum", type=int, default=SURUM, choices=[SURUM, 3],
+                   help="3: v3 külliyatı = --giris-tam-nota + --fazla-komsu-uzak + --yer-pay + --son-gecis (dogruluk/manifest surum 3); "
+                        f"varsayılan {SURUM}: eski külliyat bayt bayt")
     g = a.parse_args()
+    if g.surum == 3:
+        g.giris_tam_nota = g.fazla_komsu_uzak = g.yer_pay = g.son_gecis = True
+    if g.yalniz_bolme:
+        for kume in (BOLMELI if g.kume == "hepsi" else (g.kume,)):
+            if kume not in BOLMELI:
+                raise SystemExit(f"bölme yalnız {BOLMELI}")
+            bolme_yaz(g.cikti, kume)
+        return
     kaynaklar = kk.havuz(g.bach_dizin, g.tohum, g.pro)
     isler = is_listesi(g, kaynaklar)
     t0 = time.time()
@@ -521,11 +675,17 @@ def main():
         dag = {k: say(k) for k in ("kosul", "tur", "hatali", "kapsam", "kayit_kodek", "referans_kodek", "hoparlor", "duraklatma",
                                    "geri_sarma", "koristin_partisi_var")}
         kk._yaz_json(os.path.join(g.cikti, kume, "manifest.json"),
-                     {"surum": SURUM, "taban_tohum": g.tohum, "kume": kume, "duzey_araligi_db": [g.duzey_min, g.duzey_max],
-                      "ornekler": ss, "dagilim": dag, "eser_sayisi": len({s["eser"] for s in ss})})
+                     {"surum": g.surum, "taban_tohum": g.tohum, "kume": kume, "duzey_araligi_db": [g.duzey_min, g.duzey_max],
+                      "ornekler": ss, "dagilim": dag, "eser_sayisi": len({s["eser"] for s in ss}),
+                      **({"giris_tam_nota": True} if g.giris_tam_nota else {}),
+                      **({"fazla_komsu_uzak": True} if g.fazla_komsu_uzak else {}),
+                      **({"yer_pay": YER_SOYLENEN_ORAN} if g.yer_pay else {}),
+                      **({"son_gecis_kazanir": True} if g.son_gecis else {})})
         print(f"kontrol-refustu {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}")
         for k, v in dag.items():
             print(f"  {k}: " + ", ".join(f"{a_} {b}" for a_, b in v.items()))
+        if kume in BOLMELI:
+            bolme_yaz(g.cikti, kume)
     print(f"süre {time.time() - t0:.1f} sn")
 
 

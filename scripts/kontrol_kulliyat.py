@@ -165,10 +165,12 @@ def _notalar_uret(eser, lid, sar, rnd_tohum):
     return out
 
 
-def _hata_ekle(nl, rnd, tur_kaydir, t0, t1, turler=None):
+def _hata_ekle(nl, rnd, tur_kaydir, t0, t1, turler=None, fazla_komsu_uzak=False):
     """Kayıt penceresi [t0, t1] içindeki notalara hata ekler (yerinde; hata pencereye girer). İki hata arası ≥ 3 hatasız
     nota; ilk/son 2 nota ve bağlı (legato) notalar dışarıda. [turler]: PERDE_TURLERI yerine kullanılacak alt liste
-    (K-076 referans üstü külliyatı ritimsiz); None = eski davranış (bayt bayt aynı)."""
+    (K-076 referans üstü külliyatı ritimsiz); None = eski davranış (bayt bayt aynı). [fazla_komsu_uzak] (K-076 teşhisi,
+    docs/olcumler/v5-refustu-kacan.md §8): FAZLA perdesi önceki ve sonraki notadan ≥ 2 yarım ses uzak (yoksa −k, sonra ±3/±2
+    denenir; hiçbiri olmazsa nota atlanır); yorumdaki "komşu notada yok" kuralı. False = eski davranış (bayt bayt aynı)."""
     n = len(nl)
     adaylar = [j for j in range(2, n - 2) if not nl[j]["legato"] and not nl[j]["bag"] and not nl[j - 1]["bag"]
                and nl[j]["son"] - nl[j]["bas"] >= 0.30 and nl[j - 1]["bas"] >= t0 + 0.4 and nl[j]["son"] <= t1 - 0.5]
@@ -218,6 +220,14 @@ def _hata_ekle(nl, rnd, tur_kaydir, t0, t1, turler=None):
                 continue
             kes = c["bas"] + 0.62 * sure
             k = rnd.choice([2, 3, -2, -3])
+            if fazla_komsu_uzak:
+                komsu = [nl[x]["midi"] for x in (j - 1, j + 1) if 0 <= x < n]
+                uygun = [a for a in (k, -k, 3 if abs(k) == 2 else 2, -3 if abs(k) == 2 else -2)
+                         if all(abs(c["midi"] + a - m) >= 2 for m in komsu)]
+                if not uygun:
+                    ti += 1
+                    continue
+                k = uygun[0]
             c["fazla"] = {"bas": kes + 0.03, "son": c["son"], "midi": c["midi"] + k}
             c["son"] = kes
             c["etkilenen"] = True

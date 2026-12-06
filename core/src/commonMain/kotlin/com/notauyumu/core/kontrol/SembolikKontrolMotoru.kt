@@ -142,6 +142,33 @@ class SembolikKontrolMotoru(
          * kayıt düzeyi eşlik kapısı yerine kalıntı gri oranı > [KalintiTemizleyici.Ayar.kayitGriEsik].
          */
         val kalinti: KalintiTemizleyici.Ayar? = null,
+        // ---- K-076 kaçan/haksız teşhisi (ön-kayıt docs/olcumler/v5-refustu-kacan.md §4)
+        /**
+         * Eşleşmeyen yazılı notanın penceresi sesli ve ses KOMŞU notanın bölütündense (perdesi bu notaya uzak) eski kural EKSİK
+         * der. Notanın kayıttaki süresi bundan kısaysa (legato/melisma kısa nota komşunun bölütüne karışmış: söylenmedi mi,
+         * kaydı mı belirsiz) gri (KISA_NOTA). 0 KAPALI (varsayılan; davranış bit bit aynı). Ön-kayıt adayı 0,30 sn.
+         */
+        val eksikKomsuKisaSn: Double = 0.0,
+        /**
+         * Ön-kayıt v5-refustu-kacan §10: |k| ≥ 2 oktavlık sapma (s ≈ ±2400 c) OKTAV hatası değil, çıkarım hatası (oktav ötesi) → gri.
+         * false (varsayılan): eski kural (her k ≠ 0 OKTAV), bit bit aynı.
+         */
+        val oktavYalnizBir: Boolean = false,
+        // ---- K-076 yer sınıflaması (docs/olcumler/v5-refustu-yer-siniflama.md); ikisi de varsayılan KAPALI (bit bit eski yol)
+        /**
+         * Referans → nota kroma DTW'sinde "tutuş" adımı (referans ilerler, nota durur) ve cezası ([ReferansNotaEslemesi.dtw]);
+         * null kapalı. Eğim sınırı 0,5–2 fermata tutuşunu (×1,6–2,2) ve ardındaki nefes boşluğunu izleyemiyor: yol fermatadan
+         * birkaç ölçü önce yavaşlayıp eserin son ölçülerinde 0,8 sn/ölçü gecikme biriktiriyor.
+         */
+        val refNotaTutusCezasi: Double? = null,
+        /**
+         * Referans yolunda yer aralığının kenar kuralı. 0 (eski): bölgenin kayda ([0, L]) düşen notaları. 1: ayrıca notanın en az
+         * [refYerPay]'ı referansın çaldığı yazılı aralıkta (külliyat yer kuralıyla aynı; kayıt referanstan önce başlayıp sonra
+         * bittiği için yarısı çalınmadan kalan kenar notası yere girmesin). Başka değerler 0 gibi (2 ve 3 denendi, geri alındı:
+         * YASAKLI Y-90, Y-91).
+         */
+        val refYerKurali: Int = 0,
+        val refYerPay: Double = 0.5,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -353,6 +380,8 @@ class SembolikKontrolMotoru(
                     val komsu = ortusen.firstOrNull { it in kullanilanR }
                     val yakin = !m.isNaN() && abs((m - y.midi) * 100 - ton0) < 100
                     if (yakin) olcumler += Olcum(pb, ps, m, true)
+                    else if (komsu != null && ayar.eksikKomsuKisaSn > 0 && ps - pb < ayar.eksikKomsuKisaSn)
+                        olcumler += Olcum(pb, ps, Double.NaN, false, griNeden = GriNeden.KISA_NOTA)
                     else if (komsu != null) olcumler += Olcum(pb, ps, Double.NaN, false, eksik = true)
                     else olcumler += Olcum(pb, ps, m, true, griNeden = if (m.isNaN()) GriNeden.OLCULEMEDI else null)
                 }
@@ -440,7 +469,7 @@ class SembolikKontrolMotoru(
             val s = (o.midi - y.midi) * 100 - (tonLoo[j] ?: 0.0)
             val zms = zmsOf[j]
             val k = (s / 1200).roundToInt()
-            val oktav = k != 0 && abs(s - 1200 * k) < ayar.oktavPayCent
+            val oktav = k != 0 && abs(s - 1200 * k) < ayar.oktavPayCent && !(ayar.oktavYalnizBir && abs(k) >= 2)
             // R-3: belirsiz → gri. Oktav ötesi sapma çıkarım hatası; ritimde tavan üstü (başlangıç başka notanın olabilir) ve eşik bandı
             val gri = when {
                 oktav -> false
@@ -572,7 +601,11 @@ class SembolikKontrolMotoru(
             // M-RU.2 tanısı: kayıt düzeyi bayraktan önce nota düzeyi karar (susar kaydında da puanlama yolu ölçülsün)
             tani?.put("puanlanan_bayrak_oncesi", notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }.toDouble())
             tani?.put("yesil_bayrak_oncesi", notalar.count { it.durum == NotaDurumu.DOGRU }.toDouble())
-            eslikVar = notalar.isNotEmpty() && (kGri > kalinti.ayar.kayitGriEsik * notalar.size || tonGecersiz && kalinti.ayar.tonTavanBayrak)
+            // tur 5 (§9.1): kalıntı grisi eşiği aşsa da puanlanan nota kalıntı grisinden çoksa (korist açıkça duyuluyor) kayıt
+            // bayraklanmaz; yalnız kalıntı baskın notalar gri kalır (susar benzeri kayıtta puanlanan az: bayrak sürer)
+            val puanlanan = notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }
+            val griBayrak = kGri > kalinti.ayar.kayitGriEsik * notalar.size && (!kalinti.ayar.kayitPuanKosulu || kGri >= puanlanan)
+            eslikVar = notalar.isNotEmpty() && (griBayrak || tonGecersiz && kalinti.ayar.tonTavanBayrak)
         }
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
         if (eslikVar) {
@@ -585,8 +618,15 @@ class SembolikKontrolMotoru(
             is YerSonucu.Bulundu -> {
                 // tur 2: bölütü kaydın sonuna dayanan son nota kesiktir (kayıt notanın içinde bitti): aralığa girmez
                 val kesik = ayar.kesikSonSn > 0 && W.isNotEmpty() && esle[W.size - 1]?.let { R[it].son >= L - ayar.kesikSonSn } == true
-                val tam = W.indices.filter { bukme.kayit(W[it].basSn) >= -0.1 && bukme.kayit(W[it].basSn + W[it].sureSn) <= L + 0.1 && !(kesik && it == W.size - 1) }
-                    .ifEmpty { W.indices.toList() }
+                val tam0 = W.indices.filter { bukme.kayit(W[it].basSn) >= -0.1 && bukme.kayit(W[it].basSn + W[it].sureSn) <= L + 0.1 && !(kesik && it == W.size - 1) }
+                // K-076 yer sınıflaması: referansın çaldığı yazılı aralıkta payı [Ayar.refYerPay]'dan az kalan kenar notası yere girmez
+                fun pay(y: YNota): Double {
+                    val a = ry!!.yaziliBas; val b = ry.yaziliSon
+                    if (y.sureSn <= 1e-9) return if (y.basSn >= a && y.basSn <= b) 1.0 else 0.0
+                    return max(0.0, min(y.basSn + y.sureSn, b) - max(y.basSn, a)) / y.sureSn
+                }
+                val tam = if (ry != null && ayar.refYerKurali == 1) tam0.filter { pay(W[it]) >= ayar.refYerPay - 1e-9 }.ifEmpty { tam0 }.ifEmpty { W.indices.toList() }
+                    else tam0.ifEmpty { W.indices.toList() }
                 if (sanal) YerSonucu.Bulundu(tam.minOf { W[it].olcu }, tam.maxOf { W[it].olcu }, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
                 else YerSonucu.Bulundu(W[tam.first()].olcu, W[tam.last()].olcu, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
             }
@@ -620,7 +660,7 @@ class SembolikKontrolMotoru(
         val srR = girdi.calinanReferansOrnekleme.takeIf { it > 0 } ?: girdi.ornekleme
         if (ref.size < srR) return null
         val h = ReferansHizalama.hizala(girdi.ses, girdi.ornekleme, ref, srR, ayar.referansAyar)
-        val e = if (h.icerir) ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda) else null
+        val e = if (h.icerir) ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda, ayar.refNotaTutusCezasi) else null
         return ReferansOnHizasi(h, e)
     }
 

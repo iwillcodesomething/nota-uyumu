@@ -20,13 +20,17 @@ import kotlin.math.floor
  * ürün yolu değil), çalınan referans [KontrolGirdisi.calinanReferans]'a verilir (doluyken motor yeri referans hizalamasından bulur, K-076 aşama 1).
  *
  * Yalnız KONTROL_REFUSTU=1 ile koşar (ağır; ölçüm kuyruğundan). Ortam:
- *   KONTROL_REFUSTU_KUME   dev | test | duman (varsayılan dev; test yarısı yalnız kilometre taşında bir kez)
+ *   KONTROL_REFUSTU_KUME   dev | dev-ek | test | duman (varsayılan dev; test yarısı yalnız kilometre taşında bir kez;
+ *                          dev-ek: yalnız kulaklık + eşliksiz, büyük örneklem)
+ *   KONTROL_REFUSTU_BOLME  egitim | dis: yalnız <küme>/bolme.json'da o yarıya düşen örnekler (eser bazında bölme, dev ve
+ *                          dev-ek); sonuç dizini sonuc/<küme>-<bölme>/ (bölmesiz sonuçların üstüne yazmaz)
  *   KONTROL_REFUSTU_DIZIN  külliyat kökü (varsayılan ../testdata-ozel/kontrol-refustu)
  *   KONTROL_REFUSTU_SINIR  ilk N örnek
+ *   KONTROL_REFUSTU_SONUC_KOK  sonuç kökü (varsayılan <kök>/sonuc)
  *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
  *   KULLIYAT_IS            iş parçacığı
  *   KONTROL_REFUSTU_KALINTI=1  K-076 3(c) kalıntı temizleme (hiza ReferansHizalama'dan, ürün yolu); KONTROL_KALINTI_KAHIN=1
- *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA,SINAMA_ESLIK,TON,TON_BAYRAK,TON_SIZINTI,GECIS}
+ *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA,SINAMA_ESLIK,TON,TON_BAYRAK,TON_SIZINTI,GECIS,PUAN_KOSUL}
  *   KONTROL_KAHIN_TAM=1    TAM kâhin ([KontrolKahini], ayrıştırma tablosu): yer, hiza (yer bükmesi/bölge) ve kalıntı temizleme hizası
  *                          dogruluk.json'dan ([kahinTam]); bütün koşullar (eşliksizde yalnız yer). Bayraklı ve bayraksız yolda;
  *                          çıktı bayraksızda sonuc/<küme>/kahintam/, bayraklıda etiketin sonunda "-kahintam" (eski çıktıların üstüne yazmaz).
@@ -39,7 +43,26 @@ import kotlin.math.floor
  * aynı (±1 ölçü, çalınma ya da yazılı ölçüde).
  */
 class KontrolRefustuTest {
-    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
+    /** Ön-kayıt v5-refustu-kacan §4: KONTROL_EKSIK_KOMSU_KISA=<sn> → [SembolikKontrolMotoru.Ayar.eksikKomsuKisaSn] (yoksa kapalı). */
+    private val eksikKomsu = System.getenv("KONTROL_EKSIK_KOMSU_KISA")?.takeIf { it.isNotBlank() }?.toDouble()
+    /** Ön-kayıt v5-refustu-kacan §10: KONTROL_OKTAV_BIR=1 → [SembolikKontrolMotoru.Ayar.oktavYalnizBir]. */
+    private val oktavBir = System.getenv("KONTROL_OKTAV_BIR") == "1"
+    // K-076 yer sınıflaması (docs/olcumler/v5-refustu-yer-siniflama.md): KONTROL_REFUSTU_TUTUS=<ceza> referans → nota DTW tutuş
+    // adımı, KONTROL_REFUSTU_YER_KURALI=<0|1> yer kenar kuralı (varsayılan ikisi de kapalı = eski yol)
+    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a -> eksikKomsu?.let { a.copy(eksikKomsuKisaSn = it) } ?: a }
+        .let { a -> if (oktavBir) a.copy(oktavYalnizBir = true) else a }
+        .let { a ->
+            a.copy(refNotaTutusCezasi = System.getenv("KONTROL_REFUSTU_TUTUS")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refNotaTutusCezasi,
+                refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali,
+                refYerPay = System.getenv("KONTROL_REFUSTU_YER_PAY")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refYerPay)
+        })
+    /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
+    private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "")
+    // eğitim/dış yarı (geçici kural, ayrı bölme gelene dek): sha1(eser) çift = eğitim. KONTROL_REFUSTU_YARI=egitim|dis
+    private val yari = System.getenv("KONTROL_REFUSTU_YARI")?.takeIf { it.isNotBlank() }
+    private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") +
+        (if (motor.ayar.refYerKurali != 0) "-yk${motor.ayar.refYerKurali}" + (if (motor.ayar.refYerPay != 0.5) "p${motor.ayar.refYerPay}" else "") else "") +
+        (yari?.let { "-$it" } ?: "")
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
 
@@ -53,8 +76,27 @@ class KontrolRefustuTest {
         kok!!
         val kume = System.getenv("KONTROL_REFUSTU_KUME") ?: "dev"
         var dizinler = File(kok, kume).listFiles { f -> f.isDirectory && File(f, "dogruluk.json").exists() }?.sortedBy { it.name } ?: emptyList()
+        val bolme = System.getenv("KONTROL_REFUSTU_BOLME")?.takeIf { it.isNotBlank() }
+        if (bolme != null) {
+            require(bolme == "egitim" || bolme == "dis") { "KONTROL_REFUSTU_BOLME egitim|dis olmalı: $bolme" }
+            val bf = File(kok, "$kume/bolme.json")
+            require(bf.isFile) { "bolme.json yok: $bf (python3 scripts/kontrol_refustu_kulliyat.py --yalniz-bolme --kume $kume)" }
+            @Suppress("UNCHECKED_CAST")
+            val b = Json.parse(bf.readText()) as Map<String, Any?>
+            dizinler = dizinler.filter { b[it.name] == bolme }
+        }
+        // sonuç dizini adı (bölmeliyse "-egitim"/"-dis" eki); çıkarım önbelleği anahtarı küme adıyla kalır (aynı örnekler)
+        val sonucAd = if (bolme == null) kume else "$kume-$bolme"
         System.getenv("KONTROL_REFUSTU_SINIR")?.toIntOrNull()?.let { dizinler = dizinler.take(it) }
-        assumeTrue("küme boş: $kume", dizinler.isNotEmpty())
+        yari?.let { y ->
+            require(y == "egitim" || y == "dis") { "KONTROL_REFUSTU_YARI: egitim | dis" }
+            dizinler = dizinler.filter { dir ->
+                @Suppress("UNCHECKED_CAST")
+                val es = (Json.parse(File(dir, "dogruluk.json").readText()) as Map<String, Any?>)["eser"] as String
+                (egitimYarisi(es)) == (y == "egitim")
+            }
+        }
+        assumeTrue("küme boş: $sonucAd", dizinler.isNotEmpty())
         val eserler = HashMap<String, Score>()
         fun eser(id: String): Score = synchronized(eserler) {
             eserler.getOrPut(id) { ScoreCodec.decode(File(kok, "eserler/$id/nota.json").readText()) }
@@ -63,7 +105,7 @@ class KontrolRefustuTest {
         // K-076 3(c) (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md): KONTROL_REFUSTU_KALINTI=1 → kalıntı temizleme; hiza ürün
         // yolundaki gibi ReferansHizalama'dan (KONTROL_KALINTI_KAHIN=1 ise dogruluk.json'dan, bilinen: üst sınır). Eşikler aynı
         // koşuda (temizleme ve çıkarım ortak).
-        if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, dizinler, ::eser)
+        if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, sonucAd, dizinler, ::eser)
 
         val tam = System.getenv("KONTROL_KAHIN_TAM") == "1"
         val ornekler = ArrayList<Ornek>()
@@ -89,20 +131,21 @@ class KontrolRefustuTest {
 
         val olcum = RefustuOlcum(ornekler, !motor.ayar.notaRitim)
         val json = linkedMapOf<String, Any?>(
-            "surum" to 1, "kume" to kume, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
+            "surum" to 1, "kume" to sonucAd, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
             "ayar" to motor.ayar.toString(), "calinan_referans_motora_verildi" to true,
             "hiza" to if (tam) "TAM kâhin: yer, hiza dogruluk.json'dan (KONTROL_KAHIN_TAM)" else "ReferansHizalama (ürün)",
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume").apply { mkdirs() }
+        val out = File(sonucKok(kok), (if (tam) "$sonucAd/kahintam" else sonucAd) + (if (bayrakEk.isEmpty()) "" else "/" + bayrakEk.drop(1)) +
+            (if (yerEtiket.isNotEmpty()) "/bayraksiz$yerEtiket" else "")).apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
-        val md = olcum.markdown(kume)
+        val md = olcum.markdown(sonucAd)
         File(out, "refustu.md").writeText(md)
-        println("KONTROL_REFUSTU $kume n=${ornekler.size}${if (tam) " kahintam" else ""} → $out\n$md")
+        println("KONTROL_REFUSTU $sonucAd n=${ornekler.size}${if (tam) " kahintam" else ""} → $out\n$md")
     }
 
-    private fun kalintiKosusu(kok: File, kume: String, dizinler: List<File>, eser: (String) -> Score) {
+    private fun kalintiKosusu(kok: File, kume: String, sonucAd: String, dizinler: List<File>, eser: (String) -> Score) {
         fun env(ad: String) = System.getenv(ad)?.takeIf { it.isNotBlank() }
         val ka0 = KalintiTemizleyici.Ayar().let { a ->
             a.copy(quantil = env("KONTROL_KALINTI_Q")?.toDouble() ?: a.quantil, beta = env("KONTROL_KALINTI_BETA")?.toDouble() ?: a.beta,
@@ -114,7 +157,9 @@ class KontrolRefustuTest {
                 // tur 4 (§8): çapraz doğrulamalı sınama eşiği, ton tavanı sızıntı koşulu, geçiş birleştirme
                 sinamaEslikKosulu = env("KONTROL_KALINTI_SINAMA_ESLIK")?.let { it == "1" } ?: a.sinamaEslikKosulu,
                 tonTavanSizintiR = env("KONTROL_KALINTI_TON_SIZINTI").let { v -> if (v == null) a.tonTavanSizintiR else if (v == "yok") null else v.toDouble() },
-                gecisBirlestir = env("KONTROL_KALINTI_GECIS")?.let { it == "1" } ?: a.gecisBirlestir)
+                gecisBirlestir = env("KONTROL_KALINTI_GECIS")?.let { it == "1" } ?: a.gecisBirlestir,
+                // tur 5 (§9.2 9-A): kayıt bayrağında puanlanan koşulu
+                kayitPuanKosulu = env("KONTROL_KALINTI_PUAN_KOSUL")?.let { it == "1" } ?: a.kayitPuanKosulu)
         }
         val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
         // KONTROL_KAHIN_TAM: yer + hiza + temizleme hizası kâhin (öncelikli); KONTROL_KALINTI_KAHIN: yalnız temizleme hizası (eski)
@@ -122,10 +167,12 @@ class KontrolRefustuTest {
         val kahin = !tam && env("KONTROL_KALINTI_KAHIN") == "1"
         val kahinEk = if (tam) "-kahintam" else if (kahin) "-kahin" else ""
         // önbellek anahtarı yalnız temizlenmiş sesi belirleyen ayarlardan (karar ayarları çıkarımı değiştirmez)
-        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + kahinEk
+        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + kahinEk +
+            (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "")   // temizleme hizası nota eşlemesini de kullanır
         val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" +
             (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (ka0.tonTavanCent?.let { "-t$it" + (if (ka0.tonTavanBayrak) "b" else "") } ?: "") +
-            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + kahinEk
+            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") +
+            (if (ka0.kayitPuanKosulu) "-pk" else "") + bayrakEk + kahinEk + yerEtiket
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()
@@ -176,16 +223,16 @@ class KontrolRefustuTest {
             System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.$etiket.json").writeText(out.last().s.json()) }
             out to tsn
         }) { _, (out, tsn) -> out.forEachIndexed { i, o -> sonuclar[i] += o }; temizSn += tsn }
-        val ozet = StringBuilder("KONTROL_REFUSTU_KALINTI $kume n=${dizinler.size} $etiket temizleme ort ${"%.2f".format(temizSn.average())} sn\n")
+        val ozet = StringBuilder("KONTROL_REFUSTU_KALINTI $sonucAd n=${dizinler.size} $etiket temizleme ort ${"%.2f".format(temizSn.average())} sn\n")
         for ((i, e) in esikler.withIndex()) {
             val olcum = RefustuOlcum(sonuclar[i], !motor.ayar.notaRitim)
-            val out = File(kok, "sonuc/$kume/$etiket/e$e").apply { mkdirs() }
+            val out = File(sonucKok(kok), "$sonucAd/$etiket/e$e").apply { mkdirs() }
             File(out, "refustu.json").writeText(Json.write(linkedMapOf<String, Any?>(
-                "surum" to 1, "kume" to kume, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
+                "surum" to 1, "kume" to sonucAd, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
                 "ayar" to motorlar[i].ayar.toString(), "hiza" to if (tam) "TAM kâhin: yer, hiza ve temizleme hizası dogruluk.json'dan (KONTROL_KAHIN_TAM)" else if (kahin) "dogruluk.json (bilinen, kâhin; yalnız temizleme)" else "ReferansHizalama (ürün)", "olcutler" to olcum.json(),
                 "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM, "temizleme_sn_ortalama" to temizSn.average(),
                 "ayrinti" to olcum.ayrinti)))
-            val md = olcum.markdown(kume)
+            val md = olcum.markdown(sonucAd)
             File(out, "refustu.md").writeText(md)
             ozet.append("\n### eşik $e dB\n").append(md)
         }
@@ -193,6 +240,14 @@ class KontrolRefustuTest {
     }
 
     companion object {
+        /** Sonuç kökü: KONTROL_REFUSTU_SONUC_KOK (aynı külliyatı koşan başka işlerin üstüne yazmamak için) ya da <kök>/sonuc. */
+        fun sonucKok(kok: File): File =
+            System.getenv("KONTROL_REFUSTU_SONUC_KOK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(kok, "sonuc")
+
+        /** Geçici eğitim/dış bölmesi: sha1(eser kimliği) tamsayı olarak çiftse eğitim. */
+        fun egitimYarisi(eser: String): Boolean =
+            (java.security.MessageDigest.getInstance("SHA-1").digest(eser.toByteArray()).last().toInt() and 1) == 0
+
         /**
          * TAM kâhin (KONTROL_KAHIN_TAM): yer = dogruluk.json `yer` (açılmış ölçü aralığı); hiza = `refustu.referans_yeri` parçaları
          * (kayıt sn ↔ referans sn) + referans sn ↔ nota sn eşlemesi. Eşleme noktaları üreticinin tempo eğrisinin (eser sn =
@@ -365,6 +420,9 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
                 ss.forEach { it.nota++; if (g) it.notaGri++ }
                 if (g) gri++
                 val h = n.m("hata")
+                // K-079 "son geçiş kazanır": geri sarmada sonraki geçişte yeniden söylenen notanın önceki söyleyişindeki hata
+                // yakalama paydasından çıkar (üreteç `onceki_gecis`; v3 + K-079 etiketi; eski külliyatta alan yok → eski sayım)
+                if (h != null && n["onceki_gecis"] == true) continue
                 if (h != null) {
                     val yak = if (h["tur"] == "FAZLA_NOTA") {
                         val f = fazlalar.firstOrNull { it["ardindan_nota"].i() == n["nota_indeksi"].i() &&
@@ -423,7 +481,7 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
             "M-RU.1" to "korist söyleyen kayıtta (susar hariç, yer var) bulunan yer ±1 ölçü; değ. yok = bulamadım",
             "M-RU.2" to "susar kayıtlarında motorun DOGRU/HATALI dediği nota / referansta çalınan korist partisi notası; yeşil = DOGRU sayısı; değ. yok = yer bulunamayan ya da güvenilmez kayıt",
             "M-RU.3" to "hatasız, etkilenmemiş korist notasından değerlendirilenlerde HATALI oranı; değ. yok = gri",
-            "M-RU.4" to "PERDE/OKTAV/EKSIK_NOTA: eşlenen notayı kapsayan hata; FAZLA_NOTA: fazla aralığına değen hata; değ. yok = gri",
+            "M-RU.4" to "PERDE/OKTAV/EKSIK_NOTA: eşlenen notayı kapsayan hata; FAZLA_NOTA: fazla aralığına değen hata; değ. yok = gri; K-079: geri sarmada sonraki geçişte yeniden söylenen notanın önceki söyleyişi (onceki_gecis) paydada değil",
             "M-RU.5" to "korist notalarından eşleşmeyen ya da DEGERLENDIRILEMEDI oranı (susar hariç)",
             "M-RU.6" to "eslikNedeniyleGuvenilmez kayıt oranı; değ. yok = yer bulunamayan kayıt",
         )
