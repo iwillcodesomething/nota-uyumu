@@ -2,6 +2,20 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 06.12.2026 20:30 (İstanbul).
 
+## GECE PLANI (Ekrem, 06.12 ~21:00 → 07.12 08:00; durum 06.12 21:15)
+
+- **Ana yol: yakalama, kulaklık + eşliksiz** (dal v5-dod-yakalama). Ön-kayıtlar 26acf56, 9947908, c981405, a8812b9.
+  H1–H6 (hizalama, kroma) ve A1/A2 kulaklıkta TUTMADI (en iyi H4 %82,8 < taban %89,6). Kök neden: koristin sesinden
+  kulaklık hizası tekrarlı müzikte sahte sıçrıyor; referans→nota eşlemesi %81,5. Şimdi A1E/A2E (A1/A2 yalnız eşliksizde;
+  eşliksizde K-080 takası tutuyor) eğitimde. Tutan çıkarsa dış yarı bir kez → v5 tam ölçüm.
+- **Alt ajan 1 K-081 arayüz** (dal k081-kapsam) → birleştir + önizleme gece yarısından önce.
+- **Alt ajan 2 v4.2** (dal v42-calisma, envanter docs/olcumler/v42-envanter.md).
+- **Alt ajan 3 v4.3** (dal v43-nota-okuma, envanter docs/olcumler/v43-envanter.md).
+- **Alt ajan 4 Kontrol DoD** (dal v5-dod-web): web A/B, yeniden kontrol, "Bu sonuç yanlış", sekme iletisi; sonra mutlak
+  anahtar, kayma grafiği, ekran görüntüleri (Android kısmı K-081 birleşince).
+- Son önizleme: v5.0.0-deneme.447 (çökme düzeltmesi, sürüm 5.0.0-deneme.447 / 1447 APK'dan doğrulandı).
+- Sabah 08:00: bu bölümün yerine "ne bitti / ne kaldı / hangi önizlemede ne var / v5.0 yeni tarih".
+
 ## EKREM İÇİN ÖZET (06.12 20:30)
 
 - **K-081:** Kontrol yalnız eşliksiz ve kulaklıklı kayıt; K-076 kapsam dışı (KARARLAR K-081, YASAKLI Y-93). Tur 7, 8a,
