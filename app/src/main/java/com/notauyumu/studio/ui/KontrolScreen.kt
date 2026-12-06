@@ -44,8 +44,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,17 +58,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.notauyumu.core.kontrol.KontrolNotasi
 import com.notauyumu.core.kontrol.KaynakTuru
 import com.notauyumu.studio.R
-import com.notauyumu.studio.arkaplan.KontrolTuru
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -88,7 +85,8 @@ const val KONTROL_CALIS = "kontrol-calis"
 const val KONTROL_SEC = "kontrol-sec"
 const val KONTROL_ONCE_SONRA = "kontrol-once-sonra"
 const val KONTROL_ZAMAN = "kontrol-zaman"
-const val KONTROL_DENEYSEL_ANAHTAR = "kontrol-deneysel-anahtar"
+const val KONTROL_KAPSAM_NOTU = "kontrol-kapsam-notu"
+const val KONTROL_ESLIK_ILETI = "kontrol-eslik-ileti"
 const val KONTROL_DENEYSEL_ETIKET = "kontrol-deneysel-etiket"
 const val ESER_KONTROL = "eser-kontrol"
 const val ESER_BOLUM_YENIDEN = "eser-bolum-yeniden"
@@ -124,7 +122,6 @@ fun KontrolScreen(vm: AppViewModel) {
     val context = LocalContext.current
     val secici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) k.sesGeldi(uri) }
     val referansSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) k.referansEkle(uri) }
-    val calinanSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) k.calinanDosya(uri) }
     val notaSecici = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) k.notaEkle(uris, pdf = context.contentResolver.getType(uris.first()) == "application/pdf")
     }
@@ -149,6 +146,7 @@ fun KontrolScreen(vm: AppViewModel) {
                 modifier = Modifier.semantics { heading() })
         }
         item { Text(stringResource(R.string.kontrol_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
+        item { KapsamNotu() }
         k.hedef?.let { h -> item { HedefKarti(h, onVazgec = k::hedefiBirak) } }
         item {
             if (k.kaydediyor) {
@@ -177,11 +175,6 @@ fun KontrolScreen(vm: AppViewModel) {
         }
         if (k.gecmis.isEmpty()) item { Text(stringResource(R.string.kontrol_gecmis_bos), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
         items(k.gecmis, key = { it.id }) { g -> GecmisKarti(g, onAc = { k.ac(g) }, onSil = { silinecek = g }) }
-        item {
-            Text(stringResource(R.string.kontrol_ayarlar_baslik), style = MaterialTheme.typography.titleMedium, color = Palette.Text,
-                modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-        }
-        item { DeneyselRefustuAnahtari(k.deneyselRefustu, k::deneyselRefustuAyarla) }
         item { Spacer(Modifier.height(8.dp)) }
     }
 
@@ -200,11 +193,6 @@ fun KontrolScreen(vm: AppViewModel) {
                 onNota = { notaSecici.launch(arrayOf("application/pdf", "image/*")) },
                 onReferans = { referansSecici.launch(arrayOf("audio/*", "application/ogg")) })
             else PartiSecimi(k)
-        }
-    }
-    if (k.asama == KontrolDurumu.Asama.CALINAN) k.bekleyen?.let { b ->
-        ModalBottomSheet(onDismissRequest = k::akisiIptal, containerColor = Palette.SurfaceHigh) {
-            CalinanSecimi(b.eserKaydiVar, onSec = k::calinanSecildi, onDosya = { calinanSecici.launch(arrayOf("audio/*", "application/ogg")) })
         }
     }
     k.soru?.let { q -> YerSorusu(q.olcuSayisi, onYanit = k::soruYanit, onVazgec = k::soruVazgec) }
@@ -297,25 +285,6 @@ private fun PartiSecimi(k: KontrolDurumu) {
     }
 }
 
-/**
- * K-076 "Kaydı alırken hangi kaydı çaldın?": eserin kendi kaydı (varsa en üstte, önerilen), başka bir ses dosyası
- * (WhatsApp'tan, dosyalardan), hiçbir şey. Yanıt yalnız kaydın notadaki yerini bulmaya yardım eder.
- */
-@Composable
-internal fun CalinanSecimi(eserKaydiVar: Boolean, onSec: (String) -> Unit, onDosya: () -> Unit) {
-    Column(Modifier.padding(bottom = 24.dp)) {
-        Text(stringResource(R.string.kontrol_calinan_baslik), style = MaterialTheme.typography.titleLarge, color = Palette.Text,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() })
-        Text(stringResource(R.string.kontrol_calinan_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
-            modifier = Modifier.padding(horizontal = 24.dp))
-        if (eserKaydiVar) SatirSecenegi(stringResource(R.string.kontrol_calinan_eser), stringResource(R.string.kontrol_calinan_eser_acik),
-            { onSec(KontrolTuru.CALINAN_ESER) }, Modifier.testTag("kontrol-calinan-eser"))
-        SatirSecenegi(stringResource(R.string.kontrol_calinan_dosya), stringResource(R.string.kontrol_calinan_dosya_acik), onDosya, Modifier.testTag("kontrol-calinan-dosya"))
-        SatirSecenegi(stringResource(R.string.kontrol_calinan_yok), stringResource(R.string.kontrol_calinan_yok_acik),
-            { onSec(KontrolTuru.CALINAN_YOK) }, Modifier.testTag("kontrol-calinan-yok"))
-    }
-}
-
 /** Yazılan metin 1..[olcuSayisi] aralığında bir ölçü numarasıysa o numara, değilse null. */
 internal fun baslangicOlcusu(metin: String, olcuSayisi: Int): Int? = metin.trim().toIntOrNull()?.takeIf { it in 1..olcuSayisi.coerceAtLeast(1) }
 
@@ -347,21 +316,17 @@ internal fun YerSorusu(olcuSayisi: Int, onYanit: (Int) -> Unit, onVazgec: () -> 
     )
 }
 
-/** K-076 Kontrol ayarı "Deneysel: referans üstüne kayıt" (varsayılan kapalı; kalıcı). Satırın tamamı dokunulabilir. */
+/**
+ * K-081 kapsam notu: Kontrol yalnız koristin kendi sesinin olduğu kayıtlar içindir. Kayıt seçmeden önce görünür; yüzey
+ * zemininde ana metin rengi (yüksek kontrast), ekran okuyucu tek parça okur.
+ */
 @Composable
-internal fun DeneyselRefustuAnahtari(acik: Boolean, onDegis: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface)
-            .toggleable(value = acik, role = Role.Switch, onValueChange = onDegis)
-            .padding(horizontal = 16.dp, vertical = 12.dp).testTag(KONTROL_DENEYSEL_ANAHTAR),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.kontrol_deneysel_refustu), style = MaterialTheme.typography.titleSmall, color = Palette.Text)
-            Text(stringResource(R.string.kontrol_deneysel_refustu_acik), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-        }
-        Switch(acik, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
-    }
+internal fun KapsamNotu() {
+    Text(
+        stringResource(R.string.kontrol_kapsam_notu), style = MaterialTheme.typography.bodyMedium, color = Palette.Text,
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp).testTag(KONTROL_KAPSAM_NOTU),
+    )
 }
 
 // ---------------------------------------------------------------- sonuç ekranı
@@ -398,11 +363,10 @@ fun KontrolSonucScreen(vm: AppViewModel) {
             item { OzetKarti(a) }
             a.onceki?.let { o -> item { OnceSonraKarti(a, o) } }
             // K-079: porte dokunuşu notanın konumuyla (nota + ölçü) satırı bulur; satır kimliği aynı konumdan kurulur
-            item { PorteKarti(a, seciliKimlik) { n -> a.satirlar.firstOrNull { it.kimlik == notaKimligi(n) }?.let(k::abDinle) } }
+            // K-081: eşlik algılandıysa porte (renkli nota) ve ölçü ölçü liste yok; özet kartında yalnız ileti (R-3)
+            if (!a.ozet.eslikGuvenilmez) item { PorteKarti(a, seciliKimlik) { n -> a.satirlar.firstOrNull { it.kimlik == notaKimligi(n) }?.let(k::abDinle) } }
             if (a.zaman.size > 1) item { ZamanKarti(a) }
-            if (a.ozet.eslikGuvenilmez) {
-                item { Text(stringResource(R.string.kontrol_eslik_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
-            } else {
+            if (!a.ozet.eslikGuvenilmez) {
                 item { Text(stringResource(R.string.kontrol_hatalar_baslik), style = MaterialTheme.typography.titleMedium, color = Palette.Text, modifier = Modifier.semantics { heading() }) }
                 if (a.satirlar.isEmpty()) item { Text(stringResource(R.string.kontrol_hata_yok), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
                 // K-079: anahtar benzersiz satır kimliği; savunma: yine de yinelenirse sıra eki (LazyColumn yinelenen anahtarda çöker)
@@ -434,7 +398,9 @@ internal fun OzetKarti(a: KontrolDurumu.Acik) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (o.eslikGuvenilmez) {
-            Text(stringResource(R.string.kontrol_eslik_guvenilmez), style = MaterialTheme.typography.titleLarge, color = Palette.Near)
+            // K-081: "güvenilir değil" damgası ya da puan yerine ne olduğunu ve ne yapılacağını söyleyen ileti
+            Text(stringResource(R.string.kontrol_eslik_ileti), style = MaterialTheme.typography.bodyLarge, color = Palette.Text,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag(KONTROL_ESLIK_ILETI))
         } else if (o.dogruYuzde != null) {
             Text(stringResource(R.string.kontrol_ozet_dogru, o.dogruYuzde), style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
         } else {
@@ -454,8 +420,8 @@ private fun PorteKarti(a: KontrolDurumu.Acik, secili: String?, onNota: (KontrolN
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.kontrol_porte_baslik), style = MaterialTheme.typography.titleSmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
         KontrolPorte(
-            a.kayit.sonuc, gri = o.eslikGuvenilmez, secili = secili, onNota = onNota,
-            aciklama = if (o.eslikGuvenilmez) stringResource(R.string.kontrol_porte_gri_aciklama) else stringResource(R.string.kontrol_porte_aciklama, o.dogru, o.hatali, o.gri),
+            a.kayit.sonuc, gri = false, secili = secili, onNota = onNota,
+            aciklama = stringResource(R.string.kontrol_porte_aciklama, o.dogru, o.hatali, o.gri),
             modifier = Modifier.fillMaxWidth().testTag(KONTROL_PORTE),
         )
         Text(stringResource(R.string.kontrol_porte_renkler), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)

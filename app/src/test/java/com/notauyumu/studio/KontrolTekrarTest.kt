@@ -24,19 +24,15 @@ import com.notauyumu.core.kontrol.NotaDurumu
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.arkaplan.AgirIsler
 import com.notauyumu.studio.arkaplan.KontrolMotorlari
-import com.notauyumu.studio.arkaplan.KontrolTuru
 import com.notauyumu.studio.data.KontrolDeposu
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.ui.AppViewModel
-import com.notauyumu.studio.ui.DeneyselRefustuAnahtari
-import com.notauyumu.studio.ui.KONTROL_DENEYSEL_ANAHTAR
 import com.notauyumu.studio.ui.KONTROL_DENEYSEL_ETIKET
 import com.notauyumu.studio.ui.KONTROL_HEDEF
 import com.notauyumu.studio.ui.KONTROL_MENU
 import com.notauyumu.studio.ui.KontrolSonucScreen
 import com.notauyumu.studio.ui.KONTROL_ONCE_SONRA
 import com.notauyumu.studio.ui.KONTROL_ZAMAN
-import com.notauyumu.studio.ui.CalinanSecimi
 import com.notauyumu.studio.ui.KontrolDurumu
 import com.notauyumu.studio.ui.KontrolMetni
 import com.notauyumu.studio.ui.NotaUyumuTheme
@@ -252,59 +248,64 @@ class KontrolTekrarTest {
         rule.onNodeWithText("Hazır: Eser, Alto partisi").assertIsDisplayed()
     }
 
-    /** K-076 seçim sayfası: eserin kaydı varsa en üstte; seçenekler doğru yanıtı verir; kayıt yoksa o seçenek yok. */
-    @Test fun calinanSecimiSecenekleri() {
-        var secilen: String? = null; var dosya = 0
-        var kayitVar by androidx.compose.runtime.mutableStateOf(true)
-        rule.setContent { NotaUyumuTheme { CalinanSecimi(kayitVar, onSec = { secilen = it }, onDosya = { dosya++ }) } }
-        rule.onNodeWithText("Kaydı alırken hangi kaydı çaldın?").assertIsDisplayed()
-        rule.onNodeWithTag("kontrol-calinan-eser").performClick()
-        assertEquals(KontrolTuru.CALINAN_ESER, secilen)
-        rule.onNodeWithTag("kontrol-calinan-dosya").performClick()
-        assertEquals(1, dosya)
-        rule.onNodeWithTag("kontrol-calinan-yok").performClick()
-        assertEquals(KontrolTuru.CALINAN_YOK, secilen)
-        kayitVar = false
-        rule.waitForIdle()
-        rule.onNodeWithTag("kontrol-calinan-eser").assertDoesNotExist()
-        rule.onNodeWithTag("kontrol-calinan-dosya").assertIsDisplayed()
-    }
-
     /**
-     * K-076 Kontrol ayarı "Deneysel: referans üstüne kayıt": anahtar satırı dokununca değişir; açıkken yapılan kontrolün sonuç
-     * ekranında "Deneysel – doğrulama sürüyor" etiketi ve menüde "Bu sonuç yanlış" var. Kapalıyken yapılan kontrolde etiket yok.
+     * K-081 (eski calinanSecimiSecenekleri yerine): "Kaydı alırken hangi kaydı çaldın?" sayfası kaldırıldı. Eski tercih açık
+     * olsa da Kontrol ekranında parti seçilince bu soru görünmez, seçenekleri yoktur; analiz doğrudan başlar.
      */
-    @Test fun deneyselAnahtarVeSonucEtiketi() {
-        var acik by androidx.compose.runtime.mutableStateOf(false)
+    @Test fun calinanKayitSorusuGorunmez() {
+        app.getSharedPreferences("kontrol", 0).edit().putBoolean("deneysel_refustu", true).commit()
         val vm = AppViewModel(app)
         val id = eserAc(vm)
-        kontrolEt(vm, id, 0)
-        rule.setContent {
-            NotaUyumuTheme {
-                androidx.compose.foundation.layout.Column {
-                    DeneyselRefustuAnahtari(acik) { acik = it; vm.kontrol.deneyselRefustuAyarla(it) }
-                    KontrolSonucScreen(vm)
-                }
-            }
-        }
-        rule.onNodeWithText("Deneysel: referans üstüne kayıt").assertIsDisplayed()
-        rule.onNodeWithTag(KONTROL_DENEYSEL_ETIKET).assertDoesNotExist()
-        rule.onNodeWithTag(KONTROL_DENEYSEL_ANAHTAR).performClick()
-        rule.waitForIdle()
-        assertTrue(acik); assertTrue(vm.kontrol.deneyselRefustu)
-        // açıkken yeni kontrol: "Kaydı alırken hangi kaydı çaldın?" → hiçbir şey
-        Thread.sleep(5)
+        rule.setContent { NotaUyumuTheme { com.notauyumu.studio.ui.KontrolScreen(vm) } }
         vm.kontrol.gelenHazir(ses(vm))
+        if (vm.kontrol.asama == KontrolDurumu.Asama.ONAY) vm.kontrol.onayla()
         vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
         bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
         vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
-        bekle("çalınan kayıt sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.CALINAN }
-        vm.kontrol.calinanSecildi(KontrolTuru.CALINAN_YOK)
-        bekle("deneysel sonuç") { vm.kontrol.depo.liste().size == 2 && vm.kontrol.acik?.kayit?.deneysel == true }
+        assertEquals(KontrolDurumu.Asama.YOK, vm.kontrol.asama)
+        rule.waitForIdle()
+        rule.onNodeWithText("Kaydı alırken hangi kaydı çaldın?").assertDoesNotExist()
+        rule.onNodeWithTag("kontrol-calinan-eser").assertDoesNotExist()
+        rule.onNodeWithTag("kontrol-calinan-dosya").assertDoesNotExist()
+        rule.onNodeWithTag("kontrol-calinan-yok").assertDoesNotExist()
+        bekle("analiz bitti") { vm.kontrol.depo.liste().size == 1 }
+        assertTrue("sonuç deneysel değil", !vm.kontrol.depo.liste().single().deneysel)
+    }
+
+    /**
+     * K-081 (eski deneyselAnahtarVeSonucEtiketi yerine): Kontrol ekranında "Deneysel: referans üstüne kayıt" anahtarı ve
+     * "Kontrol ayarları" başlığı yok; kapsam notu var. Eski "deneysel" işaretli kayıtlı sonuç açılınca "Deneysel – doğrulama
+     * sürüyor" etiketi ve menüde "Bu sonuç yanlış" görünür; yeni kontrolün sonucunda etiket yok.
+     */
+    @Test fun deneyselAnahtarYokEskiDeneyselSonucEtiketiyleAcilir() {
+        val vm = AppViewModel(app)
+        val id = eserAc(vm)
+        var sonucEkrani by androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { NotaUyumuTheme { if (sonucEkrani) KontrolSonucScreen(vm) else com.notauyumu.studio.ui.KontrolScreen(vm) } }
+        rule.onNodeWithText("Deneysel: referans üstüne kayıt").assertDoesNotExist()
+        rule.onNodeWithTag("kontrol-deneysel-anahtar").assertDoesNotExist()
+        rule.onNodeWithText("Kontrol ayarları").assertDoesNotExist()
+        rule.onNodeWithTag(com.notauyumu.studio.ui.KONTROL_KAPSAM_NOTU).assertExists()
+        // eski (K-076 döneminden) deneysel işaretli kayıt
+        val parti = vm.piece!!.score.lines.first().id
+        val eskiSonuc = KontrolSonucu(id, parti, KaynakTuru.NOTA, YerSonucu.Bulundu(1, 1, 0.0),
+            listOf(KontrolNotasi(0, 1, 60, 0.0, 1.0, NotaDurumu.DOGRU)), emptyList(), GenelTon(0.0, 0.0))
+        val eski = vm.kontrol.depo.kaydet(id, "Eski deneysel", eskiSonuc, null, simdi = 1L, deneysel = true)
+        vm.kontrol.gecmisiYenile()
+        bekle("geçmişte") { vm.kontrol.gecmis.any { it.id == eski.id } }
+        vm.kontrol.ac(vm.kontrol.depo.liste().single { it.id == eski.id })
+        bekle("eski sonuç açılır") { vm.kontrol.acik?.kayit?.id == eski.id }
+        sonucEkrani = true
         rule.waitForIdle()
         rule.onNodeWithTag(KONTROL_DENEYSEL_ETIKET).assertIsDisplayed()
         rule.onNodeWithText("Deneysel – doğrulama sürüyor").assertIsDisplayed()
         rule.onNodeWithTag(KONTROL_MENU).performClick()
         rule.onNodeWithText("Bu sonuç yanlış").assertIsDisplayed()
+        // yeni kontrol: etiket yok
+        Thread.sleep(5)
+        kontrolEt(vm, id, 1)
+        rule.waitForIdle()
+        assertTrue(!vm.kontrol.acik!!.kayit.deneysel)
+        rule.onNodeWithTag(KONTROL_DENEYSEL_ETIKET).assertDoesNotExist()
     }
 }

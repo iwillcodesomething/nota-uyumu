@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { bolum, dogruOrani, enHataliAralik, gecmisOzeti, griOrani, hataliAraliklar, hataMetni, hucre, miktar, noktalar, oncekiyleKarsilastir, ozet, ritimTuru, rozet, satirlar, secimAraligi, sonucOku, tekillestir, hatalarAcik, zamanSatiri, type KHata, type KNota, type KSonuc, type KayitOzeti } from '../src/kontrol-tur'
 import { KONTROL_BAS, kontrolPaketi, soylenmisKayit } from './yardimci'
@@ -310,6 +311,72 @@ test.describe('Kontrol sekmesi', () => {
     await page.locator('.kontrol-hata[data-kimlik="6:2"]').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await page.locator('.kontrol-hata[data-kimlik="6:2"] .kontrol-sec').check()
     await expect(page.locator('#kontrol-calis')).toHaveText(/Ölçü 2$/)
+  })
+
+  // K-081: Kontrol yalnız koristin kendi sesinin olduğu kayıtlar içindir.
+  const KAPSAM_NOTU = 'Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek kaydet; hoparlörden çalan eşlik ya da başka sesler varsa sonuç verilemez.'
+  const ESLIK_ILETI = 'Bu kayıtta eşlik ya da başka sesler duyuluyor; sonuç verilemez. Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek yeniden kaydet.'
+
+  /** axe (WCAG 2.2 AA) aydınlık ve karanlık temada: ciddi ya da kritik ihlal yok (kontrast dahil). */
+  async function axeTemiz(page: Page) {
+    const ihlal: string[] = []
+    for (const tema of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: tema })
+      await page.waitForTimeout(400)
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      for (const v of r.violations) if (v.impact === 'serious' || v.impact === 'critical') ihlal.push(`${tema}: ${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
+    }
+    await page.emulateMedia({ colorScheme: 'light' })
+    expect(ihlal).toEqual([])
+  }
+
+  test('K-081: kapsam notu kayıt seçmeden önce görünür (eser varken ve yokken), erişilebilir', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('#sekme-kontrol').click()
+    await expect(page.locator('#kontrol-kapsam-notu')).toHaveText(KAPSAM_NOTU)
+    await kontrolAc(page)
+    const not = page.locator('#kontrol-kapsam-notu')
+    await expect(not).toBeVisible()
+    await expect(not).toHaveText(KAPSAM_NOTU)
+    // ekran okuyucu: düz metin paragrafı, gizli değil
+    expect(await not.evaluate((e) => e.tagName + '|' + (e.getAttribute('aria-hidden') ?? ''))).toBe('P|')
+    // kayıt seçme düğmelerinden önce
+    const notAlt = (await not.boundingBox())!.y + (await not.boundingBox())!.height
+    expect(notAlt).toBeLessThanOrEqual((await page.locator('#kontrol-dosyadan').boundingBox())!.y)
+    await axeTemiz(page)
+  })
+
+  test('K-081: eşlikli kayıt: puan ve "güvenilir değil" damgası yerine ileti; renkli nota ve ölçü ölçü liste yok', async ({ page }) => {
+    await page.goto('./')
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', /.+/)
+    // eşlik kapısının "güvenilir değil" dediği sonuç (doğru ve hatalı notalar olsa da) doğrudan cihaz deposuna
+    await page.evaluate(async (json) => {
+      const db: IDBDatabase = await new Promise((ok, red) => { const r = indexedDB.open('nota-uyumu', 1); r.onsuccess = () => ok(r.result); r.onerror = () => red(r.error)
+        r.onupgradeneeded = () => { r.result.createObjectStore('eserler', { keyPath: 'id' }); r.result.createObjectStore('kv') } })
+      const kayit = { id: 'k-eslik', eserId: 'e', baslik: 'Eşlikli', partiAdi: 'Alto', tarih: 1_765_000_000_000, sonuc: json }
+      await new Promise<void>((ok, red) => {
+        const tx = db.transaction('kv', 'readwrite'); const st = tx.objectStore('kv')
+        st.put(kayit, 'kontrol|k-eslik'); st.put(['k-eslik'], 'kontrol-dizin')
+        tx.oncomplete = () => ok(); tx.onerror = () => red(tx.error)
+      })
+      db.close()
+    }, JSON.stringify({ ...YINELENEN, eslikGuvenilmez: true }))
+    await page.reload()
+    await page.locator('#sekme-kontrol').click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol')
+    await page.locator('.kontrol-ac').first().click()
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc')
+    await expect(page.locator('#kontrol-eslik')).toHaveText(ESLIK_ILETI)
+    await expect(page.locator('#kontrol-eslik')).toHaveAttribute('role', 'status')
+    await expect(page.locator('body')).not.toContainText('Eşlik nedeniyle sonuç güvenilir değil')
+    await expect(page.locator('#kontrol-dogru')).toHaveCount(0)
+    await expect(page.locator('#kontrol-ozet')).not.toContainText('doğru')
+    // R-3: renkli (yeşil/kırmızı) nota yok; porte, ölçü ölçü liste ve "Bu bölümü çalış" yok
+    await expect(page.locator('#kontrol-porte')).toHaveCount(0)
+    await expect(page.locator('.porte-daire')).toHaveCount(0)
+    await expect(page.locator('.kontrol-hata')).toHaveCount(0)
+    await expect(page.locator('#kontrol-calis')).toHaveCount(0)
+    await axeTemiz(page)
   })
 
   test('eser yokken dürüst ileti; çözülemeyen dosya iletiyle reddedilir', async ({ page }) => {
