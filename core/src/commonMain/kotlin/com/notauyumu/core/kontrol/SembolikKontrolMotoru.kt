@@ -4,6 +4,7 @@ import com.notauyumu.core.Pitch
 import com.notauyumu.core.Score
 import com.notauyumu.core.cikarma.CikanNota
 import com.notauyumu.core.cikarma.SestenNotaCikarma
+import com.notauyumu.core.dsp.YenidenOrnekleyici
 import com.notauyumu.core.formaGoreAc
 import kotlin.math.abs
 import kotlin.math.max
@@ -185,6 +186,14 @@ class SembolikKontrolMotoru(
          * birlikte açılmaz (o önceliklidir). false: bit bit eski yol.
          */
         val kulaklikKaba: Boolean = false,
+        /**
+         * H5/H6 (ek ön-kayıt §2.2): [kulaklikKaba] gibi kaba yol, ama hiza referans → nota eşlemesi KULLANMADAN koristin perdesi ↔
+         * referans sesinin kroması ([KulaklikHizalama.hizalaKroma]); önceki geçiş referans zamanında örtüşmeyle düşer. Yer araması
+         * tam yazılıda (H5, [kulaklikKromaPay] null) ya da eşlemenin verdiği yazılı aralık ± pay sn içinde (H6). [kulaklikHiza] ve
+         * [kulaklikKaba] öncelikli. false: bit bit eski yol.
+         */
+        val kulaklikKroma: Boolean = false,
+        val kulaklikKromaPay: Double? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -270,8 +279,8 @@ class SembolikKontrolMotoru(
                 kulaklikOnHiza(girdi, c, L, yazili0, tani)?.let { referansYolu(girdi, it, R0, yazili0, L, tani) } else null
         if (R0.size < 4 && ry == null) return bos("kayıtta yeterli nota yok")
         // H4: kulaklık hizası kaba bilgi (önceki geçiş düşer, yer aralığı); referans yolu yoksa
-        val h4 = if (ry == null && ayar.kulaklikKaba && kalinti == null && girdi.calinanReferans != null && girdi.kahin == null &&
-            girdi.baslangicOlcusu == null) kulaklikKaba(girdi, c, L, yazili0, R0, tani) else null
+        val h4 = if (ry == null && (ayar.kulaklikKaba || ayar.kulaklikKroma) && kalinti == null && girdi.calinanReferans != null && girdi.kahin == null &&
+            girdi.baslangicOlcusu == null) (if (ayar.kulaklikKaba) kulaklikKaba(girdi, c, L, yazili0, R0, tani) else kulaklikKromaYol(girdi, c, L, yazili0, R0, tani)) else null
         val R = ry?.R ?: h4?.R ?: R0
         // K-076 tur 4 (§8.3): geri sarmada geçişler birleştirildiyse yazılı notalar çalınma sırasına (geçiş geçiş) açılmış sanal listedir
         val yazili = ry?.yaziliSanal ?: yazili0
@@ -745,6 +754,43 @@ class SembolikKontrolMotoru(
         val ilk = yazili.indexOfFirst { it.basSn >= wmin }; val son = yazili.indexOfLast { it.basSn <= wmax }
         if (ilk < 0 || son - ilk < 3) return null
         tani?.apply { put("h4_dusen", dusen.size.toDouble()); put("h4_kalan", kalan.size.toDouble()) }
+        return KabaYol(R, ilk, son)
+    }
+
+    /**
+     * H5/H6 ([Ayar.kulaklikKroma]): [KulaklikHizalama.hizalaKroma] parçaları kayıt sırasının tersinden; referans zamanı aralığının
+     * yarıdan çoğu daha sonraki parçalarca kaplanan parça önceki geçiştir, onun bölütleri düşer. Yazılı arama aralığı H5'te tam,
+     * H6'da eşlemeyle (± pay). Hiza kabul edilmezse ya da az bölüt kalırsa null (eski yol).
+     */
+    private fun kulaklikKromaYol(girdi: KontrolGirdisi, c: Cikarim, L: Double, yazili: List<YNota>, R0: List<RNota>, tani: MutableMap<String, Double>?): KabaYol? {
+        val ref = girdi.calinanReferans ?: return null
+        val srR = girdi.calinanReferansOrnekleme.takeIf { it > 0 } ?: girdi.ornekleme
+        if (ref.size < srR || yazili.isEmpty()) return null
+        val x = YenidenOrnekleyici.donustur(ref, srR, ReferansHizalama.FS)
+        val kr = Kroma.sesten(x, ReferansHizalama.FS, KulaklikHizalama.ADIM)
+        val h = KulaklikHizalama.hizalaKroma(c.kareSn, c.kareMidi, L, kr, ref.size.toDouble() / srR, ayar.kulaklikYukariCeza)
+        tani?.apply { put("kh_uyum", h?.uyum ?: -1.0); put("kh_sesli_sn", h?.sesliSn ?: 0.0); put("kh_parca", h?.hizalama?.parcalar?.size?.toDouble() ?: 0.0) }
+        if (h == null) return null
+        val tut = ArrayList<Pair<Double, Double>>()
+        val kalan = ArrayList<ReferansHizalama.Parca>(); val dusen = ArrayList<ReferansHizalama.Parca>()
+        for (p in h.hizalama.parcalar.sortedByDescending { it.kayitBas }) {
+            val w0 = p.ref(p.kayitBas); val w1 = p.ref(p.kayitSon)
+            val uz = max(1e-6, w1 - w0)
+            val ortusen = tut.sumOf { (a, b) -> max(0.0, min(b, w1) - max(a, w0)) }
+            if (ortusen > 0.5 * uz) dusen += p else { kalan += p; tut += w0 to w1 }
+        }
+        if (kalan.isEmpty()) return null
+        val R = R0.filter { r ->
+            val m = (r.bas + r.son) / 2
+            kalan.any { m >= it.kayitBas && m <= it.kayitSon } || dusen.none { m >= it.kayitBas - 0.2 && m <= it.kayitSon + 0.2 }
+        }
+        if (R.size < 4) return null
+        tani?.apply { put("h4_dusen", dusen.size.toDouble()); put("h4_kalan", kalan.size.toDouble()) }
+        val pay = ayar.kulaklikKromaPay ?: return KabaYol(R, 0, yazili.size - 1)
+        val e = ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda, ayar.refNotaTutusCezasi) ?: return KabaYol(R, 0, yazili.size - 1)
+        val ws = tut.flatMap { (a, b) -> listOf(e.notaSn(a), e.notaSn(b)) }
+        val ilk = yazili.indexOfFirst { it.basSn >= ws.min() - pay }; val son = yazili.indexOfLast { it.basSn <= ws.max() + pay }
+        if (ilk < 0 || son - ilk < 3) return KabaYol(R, 0, yazili.size - 1)
         return KabaYol(R, ilk, son)
     }
 

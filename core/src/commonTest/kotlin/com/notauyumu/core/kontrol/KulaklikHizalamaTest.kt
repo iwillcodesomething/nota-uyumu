@@ -25,7 +25,8 @@ class KulaklikHizalamaTest {
             val g = KontrolGirdisi(o.kayit, sr, o.eser, "kh", "Soprano", calinanReferans = if (ref) o.referans else null,
                 calinanReferansOrnekleme = if (ref) sr else 0)
             val x = SembolikKontrolMotoru(a).kontrolEt(g) { _, _ -> }
-            val y = SembolikKontrolMotoru(a.copy(kulaklikHiza = false, kulaklikKaba = false, kulaklikYukariCeza = KulaklikHizalama.ATLAMA_CEZA)).kontrolEt(g) { _, _ -> }
+            val y = SembolikKontrolMotoru(a.copy(kulaklikHiza = false, kulaklikKaba = false, kulaklikYukariCeza = KulaklikHizalama.ATLAMA_CEZA,
+                kulaklikKroma = false, kulaklikKromaPay = null)).kontrolEt(g) { _, _ -> }
             assertEquals(x.json(), y.json())
         }
         // ürün varsayılanında referans verilse de yok sayılır (bayrak kapalı): referanssız sonuçla aynı
@@ -110,5 +111,42 @@ class KulaklikHizalamaTest {
         val s = m.degerlendir(g, Cikarim.sesten(o.kayit, sr), { _, _ -> }, tani)
         assertEquals(1.0, tani["h4"], "H4 yolu açılmadı: $tani")
         for ((_, i) in yanlis.keys) assertTrue(s.hatalar.any { i in it.notaIndeksleri && it.tur == HataTuru.PERDE }, "nota $i yakalanmadı: ${s.hatalar}")
+    }
+
+    private fun kroma(o: KalintiSentez.Ornek) =
+        Kroma.sesten(com.notauyumu.core.dsp.YenidenOrnekleyici.donustur(o.referans, sr, ReferansHizalama.FS), ReferansHizalama.FS, KulaklikHizalama.ADIM)
+
+    /** H5 (§2.2): eşlemesiz kroma hizası geri sarmalı kayıtta referans zamanını parça parça bulur. */
+    @Test fun kroma_geriSarma_parcaParca() {
+        val plan = listOf(0.5 to 9.5, 3.5 to 12.5)
+        val o = KalintiSentez.geriSarmali(sr, plan, tohum = 47, ara = 1.5, sizintisiz = true)
+        val c = Cikarim.sesten(o.kayit, sr)
+        val h = assertNotNull(KulaklikHizalama.hizalaKroma(c.kareSn, c.kareMidi, o.kayit.size.toDouble() / sr, kroma(o), o.referans.size.toDouble() / sr))
+        var iyi = 0
+        for ((_, n) in o.soylenen) {
+            val g = o.hiza.parcalar.first { n.bas >= it.kayitBas - 0.05 && n.bas <= it.kayitSon }
+            val p = h.hizalama.parcalar.firstOrNull { n.bas >= it.kayitBas && n.bas <= it.kayitSon } ?: continue
+            if (abs(p.ref(n.bas) - (g.referansBas + (n.bas - g.kayitBas))) <= 0.15) iyi++
+        }
+        assertTrue(iyi >= o.soylenen.size - 2, "doğru hizalanan $iyi / ${o.soylenen.size}: ${h.hizalama.parcalar}")
+    }
+
+    /** H5: geri sarmalı kulaklık kaydında son geçişin yanlışları yakalanır. */
+    @Test fun kroma_geriSarma_sonGecisYakalanir() {
+        val plan = listOf(0.5 to 9.5, 3.5 to 12.5)
+        val yanlis = mapOf((1 to 8) to 2, (1 to 13) to -2)
+        val o = KalintiSentez.geriSarmali(sr, plan, yanlis = yanlis, tohum = 47, ara = 1.5, sizintisiz = true)
+        val m = SembolikKontrolMotoru(KontrolAyari().motorAyari().copy(kulaklikKroma = true, kulaklikYukariCeza = KulaklikHizalama.YUKARI_CEZA_H3))
+        val tani = HashMap<String, Double>()
+        val g = KontrolGirdisi(o.kayit, sr, o.eser, "kh", "Soprano", calinanReferans = o.referans, calinanReferansOrnekleme = sr)
+        val s = m.degerlendir(g, Cikarim.sesten(o.kayit, sr), { _, _ -> }, tani)
+        assertEquals(1.0, tani["h4"], "H5 yolu açılmadı: $tani")
+        for ((_, i) in yanlis.keys) assertTrue(s.hatalar.any { i in it.notaIndeksleri && it.tur == HataTuru.PERDE }, "nota $i yakalanmadı: ${s.hatalar}")
+    }
+
+    @Test fun kroma_sesYoksa_hizaYok() {
+        val o = KalintiSentez.ornek(sr, koristPartisi = true, susar = true, tohum = 5, sizintisiz = true)
+        val c = Cikarim.sesten(o.kayit, sr)
+        assertNull(KulaklikHizalama.hizalaKroma(c.kareSn, c.kareMidi, o.kayit.size.toDouble() / sr, kroma(o), o.referans.size.toDouble() / sr))
     }
 }

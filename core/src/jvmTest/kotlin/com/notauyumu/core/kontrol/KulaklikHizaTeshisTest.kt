@@ -1,6 +1,7 @@
 package com.notauyumu.core.kontrol
 
 import com.notauyumu.core.Score
+import com.notauyumu.core.dsp.YenidenOrnekleyici
 import com.notauyumu.core.kulliyat.KulliyatVeri
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
@@ -52,6 +53,9 @@ class KulaklikHizaTeshisTest {
             val hK = KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, ek, yazili, yk)
             val hU2 = eu2?.let { KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, it, yazili, yk) }
             val hU = eu?.let { KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / sr, it, yazili, yk) }
+            // H5/H6 (§2.2): eşlemesiz kroma hizası
+            val kr = Kroma.sesten(YenidenOrnekleyici.donustur(ref, sr, ReferansHizalama.FS), ReferansHizalama.FS, KulaklikHizalama.ADIM)
+            val hKr = KulaklikHizalama.hizalaKroma(c.kareSn, c.kareMidi, L, kr, ref.size.toDouble() / sr, KulaklikHizalama.YUKARI_CEZA_H3)
             // gerçek: söylenen notaların kayıt başlangıcı → yazılı zaman (kâhin)
             @Suppress("UNCHECKED_CAST")
             val notalar = (d["notalar"] as List<Map<String, Any?>>).filter { it["kayit_bas"] != null }
@@ -76,10 +80,19 @@ class KulaklikHizaTeshisTest {
                 eN++; if (eu != null && abs(eu.notaSn(r) - w) <= 0.25) eIyi++
                 if (eu2 != null && abs(eu2.notaSn(r) - w) <= 0.25) eIyi2++
             }
+            // kroma hizasının referans zamanı doğruluğu (eşlemesiz; gerçek referans anına ±0,25 sn)
+            var krR = 0
+            for (n in notalar) {
+                val t = (n["kayit_bas"] as Number).toDouble()
+                val r = kt.parcalar.firstOrNull { t >= it.kayitBas - 0.05 && t <= it.kayitSon + 0.05 }?.let { it.referansBas + (t - it.kayitBas) * it.hiz } ?: continue
+                val p = hKr?.hizalama?.parcalar?.firstOrNull { t >= it.kayitBas - 0.05 && t <= it.kayitSon + 0.05 } ?: continue
+                if (abs(p.ref(t) - r) <= 0.25) krR++
+            }
+            val (a4, _) = hata(hKr, ek)
             val (a1, n1) = hata(hK, ek); val (a2, n2) = hata(hU, eu); val (a3, _) = hata(hU2, eu2)
             val gp = kt.parcalar.joinToString(" ") { "[%.1f-%.1f→%.1f]".format(it.kayitBas, it.kayitSon, it.referansBas) }
             val hp = hU?.hizalama?.parcalar?.joinToString(" ") { "[%.1f-%.1f→%.1f]".format(it.kayitBas, it.kayitSon, it.refBas) } ?: "yok"
-            "KH ${dir.name} n=$n1 hizaK=$a1 tumU=$a2 eslemU=$eIyi/$eN tumU2=$a3 eslemU2=$eIyi2 uyumK=${"%.2f".format(hK?.uyum ?: -1.0)} uyumU=${"%.2f".format(hU?.uyum ?: -1.0)} gercek=$gp tahmin=$hp"
+            "KH ${dir.name} n=$n1 hizaK=$a1 tumU=$a2 eslemU=$eIyi/$eN tumU2=$a3 eslemU2=$eIyi2 kromaR=$krR kromaK=$a4 uyumK=${"%.2f".format(hK?.uyum ?: -1.0)} uyumU=${"%.2f".format(hU?.uyum ?: -1.0)} gercek=$gp tahmin=$hp"
         }) { _, s -> satirlar += s }
         val f = File(System.getenv("KONTROL_KH_CIKTI") ?: "build/kh-teshis.txt")
         f.writeText(satirlar.joinToString("\n") + "\n")

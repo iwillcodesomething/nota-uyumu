@@ -62,11 +62,15 @@ class KontrolRefustuTest {
         // yöntem H: KONTROL_KULAKLIK_HIZA=1 → [SembolikKontrolMotoru.Ayar.kulaklikHiza]
         .let { a -> if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") a.copy(kulaklikHiza = true) else a }
         .let { a -> if (System.getenv("KONTROL_KULAKLIK_KABA") == "1") a.copy(kulaklikKaba = true) else a }
+        // H5/H6: KONTROL_KULAKLIK_KROMA=1 → kulaklikKroma; KONTROL_KH_KROMA_PAY=<sn> → kulaklikKromaPay (H6)
+        .let { a -> if (System.getenv("KONTROL_KULAKLIK_KROMA") == "1") a.copy(kulaklikKroma = true) else a }
+        .let { a -> System.getenv("KONTROL_KH_KROMA_PAY")?.takeIf { it.isNotBlank() }?.let { a.copy(kulaklikKromaPay = it.toDouble()) } ?: a }
         .let { a -> System.getenv("KONTROL_KH_YUKARI")?.takeIf { it.isNotBlank() }?.let { a.copy(kulaklikYukariCeza = it.toDouble()) } ?: a })
     /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
     private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "") +
         (if (System.getenv("KONTROL_REF_HIZA") == "0") "-rh0" else "") + (if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") "-kh" else "") + (if (System.getenv("KONTROL_KULAKLIK_KABA") == "1") "-kk" else "") +
-        (System.getenv("KONTROL_KH_YUKARI")?.takeIf { it.isNotBlank() }?.let { "-ky$it" } ?: "")
+        (System.getenv("KONTROL_KH_YUKARI")?.takeIf { it.isNotBlank() }?.let { "-ky$it" } ?: "") +
+        (if (System.getenv("KONTROL_KULAKLIK_KROMA") == "1") "-kr" else "") + (System.getenv("KONTROL_KH_KROMA_PAY")?.takeIf { it.isNotBlank() }?.let { "-kp$it" } ?: "")
     // eğitim/dış yarı (geçici kural, ayrı bölme gelene dek): sha1(eser) çift = eğitim. KONTROL_REFUSTU_YARI=egitim|dis
     private val yari = System.getenv("KONTROL_REFUSTU_YARI")?.takeIf { it.isNotBlank() }
     private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") +

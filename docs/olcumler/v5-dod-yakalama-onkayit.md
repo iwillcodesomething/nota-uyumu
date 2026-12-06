@@ -123,6 +123,26 @@ ayrıca referans → nota eşlemesinin (kroma DTW) hatası (kayıt başı → ya
   §2'deki gibi.
 - Ölçüt (§3), seçim ve dış yarı (§4) aynen. H1, H2 YASAKLI'ya (Y-130'dan).
 
+## 2.2 Ek ön-kayıt (H3/H4 eğitim sonucundan sonra, H5/H6 ÖLÇÜLMEDEN önce yazıldı ve commit edildi)
+
+H3 ve H4 eğitimde dev-ek kulaklığı geriletti (H3: yakalama %89,6 → %76,1, gri %11,1 → %18,5, yer %84,4 → %67,9; H4: %82,8,
+gri %15,6, yer %73,4; dev kulaklıkta H3 yer %88,9 → %77,8, H4 gri %16,0 → %18,1): §3'e göre TUTMADI. H1–H4'ün ortak noktası,
+Viterbi'nin beklenen perdeyi referans → nota eşlemesinden (kroma DTW; teşhiste doğru %81,5) almasıydı. İki yeni aday (değerler
+sabit, tarama yok):
+
+- **H5 — eşlemesiz kroma hizası + kaba yol:** aynı Viterbi (50 ms ızgara, sıçrama cezaları H3'teki gibi: artıran 24, azaltan 8),
+  ama çerçeve maliyeti koristin perde sınıfı ↔ referans SESİNİN kroması (8 kHz, 50 ms adım): sesli korist ve çalan referans
+  1 − kroma[sınıf] / en büyük kroma; referans susarken korist sesli 0,6; referans çalarken korist sessiz 0,15; ikisi sessiz 0.
+  Parça kabulü H2'deki gibi (uyum: kroma[sınıf] / en büyük ≥ 0,5). Kaba yol H4'teki gibi, ama önceki geçiş REFERANS zamanında
+  (eşlemesiz) örtüşmeyle (> %50) düşer; yer araması bütün yazılıda (süzülmüş bölütlerle). (`KONTROL_KULAKLIK_KROMA=1
+  KONTROL_KH_YUKARI=24`; `Ayar.kulaklikKroma`.)
+- **H6 — H5 + eşlemeyle sınırlı yer araması:** tutulan parçaların referans aralığı eşlemeyle yazılıya çevrilir, yer araması
+  ± 4 sn ile sınırlanır (eşleme yoksa ya da aralık 4 notadan kısaysa bütün yazılı). (`... KONTROL_KH_KROMA_PAY=4`;
+  `Ayar.kulaklikKromaPay`.)
+- Teşhis (ölçüt değil): `KulaklikHizaTeshisTest` kroma hizasının referans zamanı doğruluğunu (`kromaR`, gerçek referans anına
+  ±0,25 sn) ve kâhin eşlemesiyle not doğruluğunu (`kromaK`, hizaK ile karşılaştırılabilir) yazar.
+- Sonra (§2'deki gibi) tutan Hx ile A1/A2 birleşimleri. Ölçüt (§3), seçim ve dış yarı (§4) aynen. H3, H4 YASAKLI'ya.
+
 ## 5. Sonuçlar
 
 (ölçümden sonra eklenecek)
