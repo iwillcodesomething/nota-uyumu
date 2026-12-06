@@ -155,6 +155,11 @@ class SembolikKontrolMotoru(
          * false (varsayılan): eski kural (her k ≠ 0 OKTAV), bit bit aynı.
          */
         val oktavYalnizBir: Boolean = false,
+        /**
+         * Ek ön-kayıt v5-dod-yakalama §2.3 (A1E/A2E): [eksikKomsuKisaSn] ve [oktavYalnizBir] yalnız çalınan referans VERİLMEMİŞ
+         * kayıtta (eşliksiz) uygulanır; referans verildiyse ikisi de kapalı sayılır. false (varsayılan): eski davranış, bit bit aynı.
+         */
+        val ayrimYalnizEsliksiz: Boolean = false,
         // ---- K-076 yer sınıflaması (docs/olcumler/v5-refustu-yer-siniflama.md); ikisi de varsayılan KAPALI (bit bit eski yol)
         /**
          * Referans → nota kroma DTW'sinde "tutuş" adımı (referans ilerler, nota durur) ve cezası ([ReferansNotaEslemesi.dtw]);
@@ -256,6 +261,9 @@ class SembolikKontrolMotoru(
         kalinti: KalintiTemizleyici.Sonuc? = null,
         onHiza: ReferansOnHizasi? = null,
     ): KontrolSonucu {
+        if (ayar.ayrimYalnizEsliksiz && girdi.calinanReferans != null)
+            return SembolikKontrolMotoru(ayar.copy(eksikKomsuKisaSn = 0.0, oktavYalnizBir = false, ayrimYalnizEsliksiz = false), cikarici)
+                .degerlendirHam(girdi, c, ilerleme, tani, kalinti, onHiza)
         // K-051: eşlik kaydın özelliği; yer bulunamasa da işaretlenir (tur 3, varsayım: kullanıcı başlangıç ölçüsünü seçse de uyarı gelir)
         // K-076 3(c): kalıntı temizlendiyse kayıt düzeyi karar eşlik puanından değil, kalıntı gri oranından (aşağıda)
         var eslikVar = kalinti == null && !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik

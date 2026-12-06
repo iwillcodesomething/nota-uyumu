@@ -149,4 +149,19 @@ class KulaklikHizalamaTest {
         val c = Cikarim.sesten(o.kayit, sr)
         assertNull(KulaklikHizalama.hizalaKroma(c.kareSn, c.kareMidi, o.kayit.size.toDouble() / sr, kroma(o), o.referans.size.toDouble() / sr))
     }
+
+    /** §2.3 A1E/A2E: ayrım bayrağıyla A1/A2 yalnız referanssız kayıtta; referans verildiyse A1/A2 kapalıyla bit bit aynı. */
+    @Test fun ayrimYalnizEsliksiz_kosulaGore() {
+        val o = KalintiSentez.ornek(sr, koristPartisi = true, susar = false, yanlis = yanlis, tohum = 41, sizintisiz = true)
+        val c = Cikarim.sesten(o.kayit, sr)
+        val taban = KontrolAyari().motorAyari()
+        val a = taban.copy(eksikKomsuKisaSn = 0.3, oktavYalnizBir = true)
+        for (ref in listOf(true, false)) {
+            val g = KontrolGirdisi(o.kayit, sr, o.eser, "kh", "Soprano", calinanReferans = if (ref) o.referans else null,
+                calinanReferansOrnekleme = if (ref) sr else 0)
+            val x = SembolikKontrolMotoru(a.copy(ayrimYalnizEsliksiz = true)).degerlendir(g, c)
+            val y = SembolikKontrolMotoru(if (ref) taban else a).degerlendir(g, c)
+            assertEquals(y.json(), x.json())
+        }
+    }
 }

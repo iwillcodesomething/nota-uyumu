@@ -143,6 +143,21 @@ sabit, tarama yok):
   ±0,25 sn) ve kâhin eşlemesiyle not doğruluğunu (`kromaK`, hizaK ile karşılaştırılabilir) yazar.
 - Sonra (§2'deki gibi) tutan Hx ile A1/A2 birleşimleri. Ölçüt (§3), seçim ve dış yarı (§4) aynen. H3, H4 YASAKLI'ya.
 
+## 2.3 Ek ön-kayıt (A1/A2 eğitim sonucundan sonra, A1E/A2E ÖLÇÜLMEDEN önce yazıldı ve commit edildi)
+
+A1 ve A2 eğitimde (§5): eşliksiz satırlarında K-080'in üç şartı tuttu (dev-ek eşliksiz haksız 19 → 15 / 18, gri %7,7 → %7,9 /
+%7,7, yakalama aynı; dev eşliksiz değişmedi), ama dev-ek kulaklıkta gri %11,1 → %11,6 / %11,2 (> %10, K-080 şart 2 yok):
+TUTMADI. "K-080 koşul bazında" görevini ürünün bilebileceği bir koşulla uygulayan aday: ürün kaydın eşliksiz mi kulaklıklı mı
+olduğunu çalınan referansın verilip verilmediğinden bilir (külliyatta eşliksiz ⇔ referans dosyası yok; 220/220 kayıt).
+
+- **A1E:** A1 (`eksikKomsuKisaSn` 0,3) yalnız referanssız kayıtta; referans verildiyse kapalı. (`KONTROL_EKSIK_KOMSU_KISA=0.3
+  KONTROL_A_ESLIKSIZ=1`; `Ayar.ayrimYalnizEsliksiz`.)
+- **A2E:** A2 (`oktavYalnizBir`) aynı kapıyla. (`KONTROL_OKTAV_BIR=1 KONTROL_A_ESLIKSIZ=1`.)
+- **A1E + A2E:** ikisi birlikte.
+- Dürüstlük notu: kapı, A1/A2'nin EĞİTİM sonucunda kulaklık satırını geriletip eşliksizi iyileştirdiği görüldükten sonra
+  seçildi; bu yüzden dış yarı (yöntem başına bir kez, §4) asıl sınavdır. Değerler sabit (önceki ön-kayıtların tek adayı).
+- Ölçüt (§3), seçim ve dış yarı (§4) aynen; taban U (ürün yolu, `KONTROL_REF_HIZA=0`).
+
 ## 5. Sonuçlar
 
 (ölçümden sonra eklenecek)
