@@ -2,7 +2,15 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (06.12 06:15)
+## EKREM İÇİN ÖZET (06.12 07:45)
+
+- **K-076 tur 4 (dal v5-refustu-tur4, 0997718):** sınama ve ton tavanı varsayılan kapalı (2 test bayrağı açıkça vererek,
+  beklenti aynı). Teşhis: rd-0136'da yüksek korist düzeyi (+11,8 dB) ERLE'yi her yerde ~0,3 dB'de tutuyor, ayırt eden ham
+  eşlik puanı (0,215); rd-0032'de ton −113 c koristin yanlış yere oturan kendi notalarından (sızıntı yok, R = −1,01).
+  Ön-kayıt §8: (i) sınama + eşlik ≥ 0,08 koşulu, (ii) ton tavanı yalnız R ≥ −0,8, (iii) geri sarmada geçiş birleştirme;
+  Y-66 (R'yi sınama kuralı yapmak sentetikte tutmadı). Dev koşuları kuyrukta #95–#99 (üç aday, birleşim, taban denetimi).
+- **CI kıyası:** blob deposu ağ politikasında kapalı → artifact yerine süre alanları hariç normal sha256 günlükten
+  (hiz-ci 44cdb0c); CI yeniden koşuyor, yerel #94 sürüyor.
 
 - **Hızlandırma 1 KAPANDI (#91):** tek gerçek kayıt önce 44,8 dk → soğuk 26,6 dk (−%40,6), ılık 17,9 sn (150×), çekirdek
   bayat 11,0 dk (−%75,5); dört koşu bit bit aynı; mevcut test beklentisi değişmedi. İş dalına birleşti (6fb661e);
