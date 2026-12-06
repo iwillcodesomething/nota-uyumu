@@ -264,3 +264,17 @@ Değerlendirme: §7.3 dev'de M-RU.2'yi karşıladı (susar puanlanan ≤ %1, ye�
 §7.1'in başarı ölçütü dev'de KARŞILANMADI: kulaklık satırı bayraksızla aynı değil (rd-0032) ve ANA geriledi (rd-0136).
 Hangi değişikliğin hangi farkı getirdiği ayrık koşularla ölçülüyor (kuyruk #92 yalnız ton tavanı, #93 yalnız sınama);
 karar onlardan sonra. Zorunlu M-RU.4 (yakalama ≥ %98) hâlâ çok uzakta: genel seçim yok, K-076 ENGEL sürer.
+
+**Ayrım (kuyruk #92 yalnız ton tavanı, #93 yalnız sınama; e3; R2-A'ya göre susar dışı kayıt farkları):**
+
+| Koşu | ANA | kulaklık yakalama / güvenilmez | susar puanlanan (yeşil) | değişen kayıt |
+|---|---|---|---|---|
+| yalnız ton tavanı (§7.3) | R2-A ile bit bit aynı | %69,2 / %10,0 | **%0,0 (0)**, bayrak öncesi %4,4 (2) | rd-0032 güvenilmez olur |
+| yalnız sınama (§7.1) | gri %26,0, güvenilmez %20,7 (rd-0136) | **%76,9 / %0,0 (tabanla aynı)** | %1,9 (0) | rd-0136 temizlenmez; rd-0142 tabana döner |
+| ikisi (tur 3) | gri %26,0, güvenilmez %20,7 | %76,9 / %5,0 | %0,0 (0) | rd-0032, rd-0136, rd-0142 |
+
+Karar (ön-kayıt ölçütleriyle): §7.1 TUTMADI (ANA geriledi) → YASAKLI Y-65, seçilmez. §7.3 M-RU.2'yi dev'de karşıladı ve ANA'yı
+değiştirmedi, ama kendi başarı ölçütünün "bayrak öncesi yeşil 0" kısmı tutmadı (2) ve kulaklıkta 1 kayıt yeni "güvenilmez"
+(M-RU.7 gerilemesi; yön muhafazakâr, kırmızı yok). Bu yüzden §7.3 de SEÇİLMEDİ; aday olarak dalda kalır. K-076 için genel seçim
+zaten yok (M-RU.4 zorunlusu %74,9, hedef %98). Tur 4 adayları: (1) rd-0032 kulaklık kaydında ton tavanının neden tetiklendiği
+(yanlış hiza üstünde kalıntı yolu), (2) rd-0136'da sınamanın yanlış "yok"u, (3) geri sarmada geçiş birleştirme (gri ve yer).
