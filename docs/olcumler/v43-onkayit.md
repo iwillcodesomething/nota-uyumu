@@ -96,3 +96,4 @@ başlayarak yazılır, sonraki adım bir önceki **kalan** yöntemin üstüne ku
 - **Yeni yöntem S5 (S1+S4 üstüne), kıta satırı seçimi:** tanı (pro-02057, eğitim, ayrıntı koşusu): kapalı portede
   portenin altına sarkan sap uçları 8 bileşenlik bir "satır" oluşturuyor ve sözden önce kıta satırı seçiliyor (gerçek
   söz satırı 19 bileşen). S5: kıta satırı adayında bileşen eni ortancası ≥ 0,25 aralık olmalı (harf; sap ucu ≈ 0,1).
+- **Yeni yöntem T4 (T1 üstüne):** T3'ün iki parçası ayrıştırılır: yalnız (b) bitişik sayı kalıbı, büyütme yok.

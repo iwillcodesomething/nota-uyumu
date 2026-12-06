@@ -44,8 +44,8 @@ class NotaOkumaKulliyatTest {
             "S1", "S2", "S3" -> Hece(ocrOnbellek, "tur+ita+lat+eng+fra", satirKipi = true)
             else -> null
         }
-        TempoIsaretOkuyucu.bitisikSayi = tempo == "T3"
-        val tempoMetin = when (tempo) { "T1", "T2" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
+        TempoIsaretOkuyucu.bitisikSayi = tempo == "T3" || tempo == "T4"
+        val tempoMetin = when (tempo) { "T1", "T2", "T4" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
         val rakam = if (tempo == "T2") Rakam(ocrOnbellek) else null
 
         val girdiler: List<Pair<String, List<File>>>
