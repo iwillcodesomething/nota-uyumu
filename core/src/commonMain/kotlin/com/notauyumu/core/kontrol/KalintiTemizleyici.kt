@@ -147,6 +147,13 @@ object KalintiTemizleyici {
         val cvOlc: Boolean = false,
         val cvBlokSn: Double = 1.0,
         val cvDengeEnAz: Double = 0.25,
+        /**
+         * Tur 8a (ön-kayıt docs/olcumler/v5-refustu-tur8a-onkayit.md): yeşil kanıtı. Doluyken ρ'nun bu (yüksek) niceliği de
+         * kestirilir (aynı histogram, aynı dışlama ve doldurma) ve DOGRU karar ancak ölçülen perdede bu kötümser kalıntıya göre de
+         * oran ≥ [oranEsikDb] ise verilir ([Sonuc.yesilKalintiBaskin]); değilse gri (kırmızı kararlar değişmez). null KAPALI
+         * (varsayılan; bit bit aynı).
+         */
+        val yesilQuantil: Double? = null,
     )
 
     /** Bir yazılı notanın bir çalınışı: kayıt penceresi ve yazılı perdedeki kalıntı oranı (dB). */
@@ -204,6 +211,12 @@ object KalintiTemizleyici {
          * yaklaşır (yüksek korist düzeyinde sızıntıyı "yok" sayabilir): yalnız muhafazakâr yönde kullanılır (§8.2).
          */
         val cvAciklamaR: Double = Double.NaN,
+        /** Tur 8a: [Ayar.yesilQuantil] doluyken kare × kutu Σρ_y|Ŷ|² (β'sız); yoksa null. */
+        private val k2y: FloatArray? = null,
+        /** Tur 8a tanısı ([Ayar.yesilQuantil] doluyken): kare × kutu Σ|Ŷ|²; STFT kutusu başına ρ ve ρ_y, doldurulmuş mu, hücre sayısı. */
+        internal val y2b: FloatArray? = null,
+        internal val rhoTani: Array<DoubleArray>? = null,
+        internal val kutuHzTani: Double = Double.NaN,
     ) {
         /**
          * Kayıt penceresi [bas, son] içinde, [midi] perdesinin ilk [Ayar.oranHarmonik] harmoniğinde korist / kalıntı (dB).
@@ -241,6 +254,37 @@ object KalintiTemizleyici {
 
         fun kalintiBaskin(bas: Double, son: Double, midi: Double): Boolean = oranDb(bas, son, midi) < ayar.oranEsikDb
 
+        /** Tur 8a: [oranDb], kalıntı ρ yerine kötümser ρ_y ([Ayar.yesilQuantil]) ile; kapalıysa [oranDb]. */
+        fun yesilOranDb(bas: Double, son: Double, midi: Double): Double {
+            val ky = k2y ?: return oranDb(bas, son, midi)
+            if (midi.isNaN()) return 0.0
+            val f0 = max(0, (bas / kareSn).roundToInt()); val f1 = min(nf - 1, (son / kareSn).roundToInt())
+            if (f1 < f0) return 0.0
+            val kutular = (1..ayar.oranHarmonik).mapNotNull { h ->
+                ((midi + 12 * ln(h.toDouble()) / ln(2.0)).roundToInt() - ALT).takeIf { it in 0 until NB }
+            }.distinct()
+            var e = 0.0; var k = 0.0; var g = 0.0
+            for (f in f0..f1) for (b in kutular) { val i = f * NB + b; e += e2[i]; k += ky[i]; g += g2[i] }
+            k *= ayar.beta
+            val kor = max(e - k - g, 0.0)
+            if (k <= 1e-30) return if (kor > 0) 60.0 else 0.0
+            return (10 * log10((kor + 1e-6 * k) / k)).coerceIn(-60.0, 60.0)
+        }
+
+        /** Tur 8a: yeşil için kanıt yetersiz (kötümser kalıntıya göre oran eşik altında). [Ayar.yesilQuantil] null ise hep false. */
+        fun yesilKalintiBaskin(bas: Double, son: Double, midi: Double): Boolean =
+            k2y != null && ayar.yesilQuantil != null && yesilOranDb(bas, son, midi) < ayar.oranEsikDb
+
+        /** Tanı: pencerede Σ|Ŷ|² (yarım ses kutuları, [oranDb] ile aynı hücreler); [Ayar.yesilQuantil] kapalıysa NaN. */
+        internal fun sizintiGucu(bas: Double, son: Double, midi: Double): Double {
+            val y = y2b ?: return Double.NaN
+            val f0 = max(0, (bas / kareSn).roundToInt()); val f1 = min(nf - 1, (son / kareSn).roundToInt())
+            val kutular = (1..ayar.oranHarmonik).mapNotNull { h -> ((midi + 12 * ln(h.toDouble()) / ln(2.0)).roundToInt() - ALT).takeIf { it in 0 until NB } }.distinct()
+            var t = 0.0
+            if (f1 >= f0) for (f in f0..f1) for (b in kutular) t += y[f * NB + b]
+            return t
+        }
+
         /** Aynı hücrelerde Σ|E|² (tanı/test: pencerede hangi perdenin baskın olduğu). */
         fun enerji(bas: Double, son: Double, midi: Double): Double {
             val f0 = max(0, (bas / kareSn).roundToInt()); val f1 = min(nf - 1, (son / kareSn).roundToInt())
@@ -253,7 +297,7 @@ object KalintiTemizleyici {
         }
 
         /** Aynı temizleme, başka karar ayarı (yalnız [Ayar.oranEsikDb], [Ayar.kayitGriEsik], oranın β'sı; ölçüm ızgarası için). */
-        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb, duzeyOran, disErleKutuDb, kutuHz, sessizErleDb, sessizErleGucluDb, sessizSn, asiriUyumDb, disErleBlokDb, cvAciklamaR)
+        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb, duzeyOran, disErleKutuDb, kutuHz, sessizErleDb, sessizErleGucluDb, sessizSn, asiriUyumDb, disErleBlokDb, cvAciklamaR, k2y, y2b, rhoTani, kutuHzTani)
     }
 
     /** Oran kutuları: yarım ses, MIDI [ALT, ALT + NB). */
@@ -497,25 +541,38 @@ object KalintiTemizleyici {
             doubleArrayOf(q(0.25), q(0.5), say.toDouble())
         }
         val rho = DoubleArray(kmax) { Double.NaN }
+        // tur 8a: kötümser nicelik (yalnız [Ayar.yesilQuantil] doluyken)
+        val rhoY: DoubleArray? = ayar.yesilQuantil?.let { DoubleArray(kmax) { Double.NaN } }
+        val hucre = IntArray(kmax)
         val top = IntArray(H_N)
         for (k in 1 until kmax) {
             top.fill(0)
             var say = 0
             for (j in 1 until kmax) if (abs(midiK[j] - midiK[k]) <= ayar.bantYariYs) { val h = hist[j]; for (i in 0 until H_N) { top[i] += h[i]; say += h[i] } }
+            hucre[k] = say
             if (say < ayar.enAzHucre) continue
             val hedef = ayar.quantil * say
             var c = 0; var i = 0
             while (i < H_N - 1 && c + top[i] < hedef) { c += top[i]; i++ }
             rho[k] = 10.0.pow(H_ALT + (i + 0.5) * H_ADIM)
+            if (rhoY != null) {
+                val hy = ayar.yesilQuantil!! * say
+                var cy = 0; var iy = 0
+                while (iy < H_N - 1 && cy + top[iy] < hy) { cy += top[iy]; iy++ }
+                rhoY[k] = 10.0.pow(H_ALT + (iy + 0.5) * H_ADIM)
+            }
         }
         // boşlukları en yakın kestirimle doldur; hiç yoksa 1 (temkinli: kalıntı = sızıntının kendisi)
         val dolu = rho.indices.filter { !rho[it].isNaN() }
+        val doldurulan = BooleanArray(kmax) { rho[it].isNaN() }
         for (k in 0 until kmax) if (rho[k].isNaN()) rho[k] = if (dolu.isEmpty()) 1.0 else rho[dolu.minBy { abs(it - k) }]
+        if (rhoY != null) for (k in 0 until kmax) if (rhoY[k].isNaN()) rhoY[k] = if (dolu.isEmpty()) 1.0 else rhoY[dolu.minBy { abs(it - k) }]
         ilerleme?.invoke(0.8)
 
         // ---- 3. çıkış ve oran kutuları
         val kutuMidi = IntArray(kmax) { k -> if (k == 0) -1 else (midiK[k].roundToInt() - ALT).takeIf { it in 0 until NB } ?: -1 }
         val oe = FloatArray(nf * NB); val ok = FloatArray(nf * NB); val og = FloatArray(nf * NB)
+        val oky = rhoY?.let { FloatArray(nf * NB) }; val oy = rhoY?.let { FloatArray(nf * NB) }
         val cikis = DoubleArray(N + 2 * n); val ws = DoubleArray(N + 2 * n)
         val mr = DoubleArray(n); val mi = DoubleArray(n)
         for (f in 0 until nf) {
@@ -528,6 +585,7 @@ object KalintiTemizleyici {
                     mr[k] = X[k][2 * f] * sg; mi[k] = X[k][2 * f + 1] * sg
                     val b = kutuMidi[k]
                     if (b >= 0) { val i = f * NB + b; oe[i] += e.toFloat(); ok[i] += kal.toFloat(); og[i] += gur[k].toFloat() }
+                    if (b >= 0 && oky != null) { val i = f * NB + b; oky[i] += (rhoY!![k] * y2[k][f]).toFloat(); oy!![i] += y2[k][f] }
                 } else { mr[k] = re[k]; mi[k] = im[k] }
                 if (k in 1 until n / 2) { mr[n - k] = mr[k]; mi[n - k] = -mi[k] }
             }
@@ -550,7 +608,8 @@ object KalintiTemizleyici {
             if (sX > 0 && sE > 0) 10 * log10(sX / sE) else Double.NaN, if (sgX > 0 && sgE > 0) 10 * log10(sgX / sgE) else Double.NaN,
             nSessiz * kareSn, if (nParca > 0) -10 * log10(max(1e-3, 1 - nt.toDouble() / nParca)) else Double.NaN,
             DoubleArray(bX.size) { i -> if (bX[i] > 0 && bE[i] > 0) 10 * log10(bX[i] / bE[i]) else Double.NaN },
-            if (cvY > 0) (cvX - cvE) / cvY else Double.NaN)
+            if (cvY > 0) (cvX - cvE) / cvY else Double.NaN, oky, oy,
+            rhoY?.let { ry -> Array(kmax) { k -> doubleArrayOf(rho[k], ry[k], if (doldurulan[k]) 1.0 else 0.0, hucre[k].toDouble()) } }, df)
     }
 
     /** [x] sıralanır (yerinde); [q] niceliği. */

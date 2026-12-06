@@ -456,6 +456,8 @@ class SembolikKontrolMotoru(
         tani?.put("ritim_sigma_ms", sigmaMs)
         class Karar(val tur: HataTuru?, val yon: Int, val cent: Double?, val ms: Double?)
         val notalar = ArrayList<KontrolNotasi>(); val kararlar = ArrayList<Karar?>()
+        // tur 8a (yeşil kanıtı): kötümser kalıntıya göre griye çevrilen DOGRU notalar; kayıt düzeyi kalıntı grisi sayımına girmez
+        val yesilKanitsiz = HashSet<Int>()
         for (j in W.indices) {
             val y = W[j]; val o = olcumler[j]
             if (o.eksik) {
@@ -489,6 +491,12 @@ class SembolikKontrolMotoru(
                 abs(s) >= ayar.perdeEsikCent -> Karar(HataTuru.PERDE, sign(s).toInt(), s, null)
                 ayar.notaRitim && zms != null && abs(zms) >= ritimEsik + ayar.ritimBantMs -> Karar(if (zms < 0) HataTuru.ERKEN else HataTuru.GEC, sign(zms).toInt(), null, zms)
                 else -> null
+            }
+            // tur 8a: yeşil yalnız kötümser kalıntıya göre de korist baskınsa ([KalintiTemizleyici.Ayar.yesilQuantil]; kapalıyken hep false)
+            if (karar == null && kalinti != null && o.bas != null && o.son != null && kalinti.yesilKalintiBaskin(o.bas, o.son, o.midi)) {
+                yesilKanitsiz += notalar.size
+                notalar += KontrolNotasi(y.indeks, y.olcu, y.midi, o.bas, o.son, NotaDurumu.DEGERLENDIRILEMEDI, s, zms, GriNeden.ESLIK)
+                kararlar += null; continue
             }
             notalar += KontrolNotasi(y.indeks, y.olcu, y.midi, o.bas, o.son, if (karar == null) NotaDurumu.DOGRU else NotaDurumu.HATALI, s, zms)
             kararlar += karar
@@ -596,7 +604,7 @@ class SembolikKontrolMotoru(
         }
 
         if (kalinti != null) {
-            val kGri = notalar.count { it.griNeden == GriNeden.ESLIK }
+            val kGri = notalar.indices.count { notalar[it].griNeden == GriNeden.ESLIK && it !in yesilKanitsiz }
             tani?.put("kalinti_gri", if (notalar.isEmpty()) 0.0 else kGri.toDouble() / notalar.size)
             // M-RU.2 tanısı: kayıt düzeyi bayraktan önce nota düzeyi karar (susar kaydında da puanlama yolu ölçülsün)
             tani?.put("puanlanan_bayrak_oncesi", notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }.toDouble())
