@@ -113,6 +113,23 @@ class KontrolGirdisi(
      * yalnız temizlemeye girer (yer kararı motorun kendi hizalamasından).
      */
     val calinanHiza: KalintiTemizleyici.ReferansHizasi? = null,
+    /**
+     * K-076 ayrıştırma tablosu: YALNIZ ölçüm kâhini (`KONTROL_KAHIN_TAM=1`). Ürün null bırakır; null iken motor bit bit aynı.
+     * Doluyken yer ve hiza motorun kendi bulduğu değil, verilen ([KontrolKahini]); çıkarım, puanlama ve bayraklar aynı.
+     */
+    val kahin: KontrolKahini? = null,
+)
+
+/**
+ * YALNIZ ölçüm/test kâhini (K-076): darboğaz hizalamada mı, puanlama/motor/külliyatta mı ayırmak için bilinen yer ve hiza.
+ * [yer]: çalınma sırasına açılmış ölçü aralığı (1 tabanlı); doluyken sonucun yeri tam bu aralıktır (bulamadım yok) ve referans
+ * yolu yoksa yer araması bu aralıkla sınırlanır. [hiza]: kayıt sn ↔ referans sn parçaları + referans sn ↔ nota sn eşlemesi
+ * ([KalintiTemizleyici.ReferansHizasi.eslem] dolu olmalı); doluyken motor [ReferansHizalama] + [ReferansNotaEslemesi] yerine
+ * bunu kullanır (yer bükmesi, bölge ve kalıntı temizleme aynı hizadan). Yalnız [KontrolGirdisi.calinanReferans] doluyken okunur.
+ */
+class KontrolKahini(
+    val yer: IntRange? = null,
+    val hiza: KalintiTemizleyici.ReferansHizasi? = null,
 )
 
 /** Çekirdek giriş noktası. Uygulama E4 ağır işinin içinden çağırır; ilerleme adımı Türkçe kısa metin, oran 0..1. */
