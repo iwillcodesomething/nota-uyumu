@@ -415,6 +415,9 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
                 ss.forEach { it.nota++; if (g) it.notaGri++ }
                 if (g) gri++
                 val h = n.m("hata")
+                // K-079 "son geçiş kazanır": geri sarmada sonraki geçişte yeniden söylenen notanın önceki söyleyişindeki hata
+                // yakalama paydasından çıkar (üreteç `onceki_gecis`; v3 + K-079 etiketi; eski külliyatta alan yok → eski sayım)
+                if (h != null && n["onceki_gecis"] == true) continue
                 if (h != null) {
                     val yak = if (h["tur"] == "FAZLA_NOTA") {
                         val f = fazlalar.firstOrNull { it["ardindan_nota"].i() == n["nota_indeksi"].i() &&
@@ -473,7 +476,7 @@ class RefustuOlcum(private val ornekler: List<KontrolRefustuTest.Ornek>, private
             "M-RU.1" to "korist söyleyen kayıtta (susar hariç, yer var) bulunan yer ±1 ölçü; değ. yok = bulamadım",
             "M-RU.2" to "susar kayıtlarında motorun DOGRU/HATALI dediği nota / referansta çalınan korist partisi notası; yeşil = DOGRU sayısı; değ. yok = yer bulunamayan ya da güvenilmez kayıt",
             "M-RU.3" to "hatasız, etkilenmemiş korist notasından değerlendirilenlerde HATALI oranı; değ. yok = gri",
-            "M-RU.4" to "PERDE/OKTAV/EKSIK_NOTA: eşlenen notayı kapsayan hata; FAZLA_NOTA: fazla aralığına değen hata; değ. yok = gri",
+            "M-RU.4" to "PERDE/OKTAV/EKSIK_NOTA: eşlenen notayı kapsayan hata; FAZLA_NOTA: fazla aralığına değen hata; değ. yok = gri; K-079: geri sarmada sonraki geçişte yeniden söylenen notanın önceki söyleyişi (onceki_gecis) paydada değil",
             "M-RU.5" to "korist notalarından eşleşmeyen ya da DEGERLENDIRILEMEDI oranı (susar hariç)",
             "M-RU.6" to "eslikNedeniyleGuvenilmez kayıt oranı; değ. yok = yer bulunamayan kayıt",
         )

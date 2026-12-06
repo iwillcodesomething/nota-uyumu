@@ -42,6 +42,11 @@ v3 külliyatı (`--surum 3`): üç üreteç düzeltmesi birlikte — giriş ilk 
 ≥ 2 yarım ses (`--fazla-komsu-uzak`), yer doğruluğu payı ≥ %50 (`--yer-pay`); tohumlar, eserler ve bölme aynı. Varsayılan
 (`--surum 1`) eski külliyatı bayt bayt üretir (manifest'te yalnız uretim_sn farkı). Ayrı dizine:
   python3 scripts/kontrol_refustu_kulliyat.py --surum 3 --cikti testdata-ozel/kontrol-refustu-v3 --kume hepsi --is 4
+
+K-079 "son geçiş kazanır" (`--son-gecis`; `--surum 3` bunu da açar): geri sarmada aynı yazılı nota (nota_indeksi, olcu)
+sonraki bir geçişte yeniden söylendiyse önceki geçişteki söyleyişi `onceki_gecis: true` ile işaretlenir; ölçüm
+(KontrolRefustuTest) bu söyleyişlerin hatalarını yakalama paydasından çıkarır (ürün yalnız son geçişi değerlendirir).
+Yalnız dogruluk.json değişir (refustu.son_gecis_kazanir + not bayrağı); ses ve öbür alanlar bayt bayt aynı.
 """
 import argparse, hashlib, json, math, os, random, subprocess, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor
@@ -332,6 +337,21 @@ def calinan_sinyal(ref, parcalar, hiz, N):
 
 # ------------------------------------------------------------------ örnek
 
+def son_gecis_isaretle(notalar):
+    """K-079: aynı (nota_indeksi, olcu) daha sonraki bir geçişte de varsa önceki söyleyişe `onceki_gecis: true`.
+    İşaretlenen söyleyiş sayısını döndürür; listeyi yerinde değiştirir (başka alana dokunmaz)."""
+    son = {}
+    for n in notalar:
+        k = (n["nota_indeksi"], n["olcu"])
+        son[k] = max(son.get(k, -1), n["gecis"])
+    say = 0
+    for n in notalar:
+        if n["gecis"] < son[(n["nota_indeksi"], n["olcu"])]:
+            n["onceki_gecis"] = True
+            say += 1
+    return say
+
+
 def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=None):
     """Bir örnek: (dogruluk dict, kayıt float, kayıt (biçim, kbps), referans (biçim, kbps)). Referans dosyası [od]'a yazılır;
     hoparlörden çalınan sinyal o dosyanın çözülmüş halidir (opus referansta kodek izi sızıntıda da var)."""
@@ -345,6 +365,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
     # yer kuralı (docs/olcumler/v5-refustu-yer-siniflama.md B1): yer, payının ≥ YER_SOYLENEN_ORAN'ı bir parçada kalan notalardan.
     # Kapalıyken eski kural (yalnız parçaya tümüyle sığan notalar), bayt bayt eskisi.
     yer_pay = bool(tr.get("yer_pay"))
+    # K-079 (--son-gecis): geri sarmada önceki geçişin söyleyişi işaretlenir (yalnız etiket; ses değişmez)
+    son_gecis = bool(tr.get("son_gecis"))
     rnd = random.Random(tohum)
     nrng = np.random.default_rng(tohum)
     rh = random.Random(tohum ^ HOCA_TOHUM)
@@ -444,6 +466,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
                     "kisa": bool(sung and (c["son"] - c["bas"]) < 0.12), "bag": bool(c["bag"] or c["legato"]), "gecis": k,
                     "tekrar": any(q["nota_indeksi"] == c["yazili_nota"] and q["olcu"] == c["olcu"] for q in notalar_d)})
     notalar_s.sort(key=lambda n: n.bas)
+    if son_gecis:
+        son_gecis_isaretle(notalar_d)
     xk = np.zeros(N)
     if notalar_s:
         xk = ks.sentezle(notalar_s, sar, SR, np.random.default_rng(sar.tohum), Lrec)[:N]
@@ -508,6 +532,8 @@ def ornek_uret(eser, ornek_id, kume, tr, tohum, hata_kaydir, duzey, od, zorla=No
         refustu["fazla_komsu_uzak"] = True
     if yer_pay:
         refustu["yer_pay"] = YER_SOYLENEN_ORAN
+    if son_gecis:
+        refustu["son_gecis_kazanir"] = True
     d = {
         "surum": tr.get("surum", SURUM), "ornek": ornek_id, "kume": kume, "eser": eser.p.kimlik, "parti": hedef["ad"], "parti_id": hedef["id"],
         "kosul": kosul, "kapsam": kapsam, "hatali": bool(hatali), "tohum": tohum, "sr": SR, "sure_sn": round(Lrec, 3), "yer": yer,
@@ -554,11 +580,13 @@ def is_listesi(g, kaynaklar):
     giris_tam = bool(getattr(g, "giris_tam_nota", False))
     fazla_uzak = bool(getattr(g, "fazla_komsu_uzak", False))
     yer_pay = bool(getattr(g, "yer_pay", False))
+    son_gecis = bool(getattr(g, "son_gecis", False))
     surum = getattr(g, "surum", SURUM)
 
     def tr_of(tr):
         ek = {**({"giris_tam": True} if giris_tam else {}), **({"fazla_uzak": True} if fazla_uzak else {}),
-              **({"yer_pay": True} if yer_pay else {}), **({"surum": surum} if surum != SURUM else {})}
+              **({"yer_pay": True} if yer_pay else {}), **({"son_gecis": True} if son_gecis else {}),
+              **({"surum": surum} if surum != SURUM else {})}
         return dict(tr, **ek) if ek else tr
     per = {"dev": [k for k in kaynaklar if kn.kume(k[0]) == "dev"], "test": [k for k in kaynaklar if kn.kume(k[0]) == "test"]}
     duzey = (g.duzey_min, g.duzey_max)
@@ -612,12 +640,15 @@ def main():
                    help="FAZLA perdesi komşu notalardan >= 2 yarım ses uzak (K-076 teşhisi; varsayılan kapalı: bayt bayt aynı)")
     a.add_argument("--yer-pay", action="store_true",
                    help="yer doğruluğu payı >= %%50 parçada kalan notalardan (K-076 yer B1; varsayılan kapalı: bayt bayt aynı)")
+    a.add_argument("--son-gecis", action="store_true",
+                   help="K-079: geri sarmada önceki geçişin söyleyişini onceki_gecis ile işaretle (yalnız etiket; varsayılan "
+                        "kapalı: bayt bayt aynı)")
     a.add_argument("--surum", type=int, default=SURUM, choices=[SURUM, 3],
-                   help="3: v3 külliyatı = --giris-tam-nota + --fazla-komsu-uzak + --yer-pay (dogruluk/manifest surum 3); "
+                   help="3: v3 külliyatı = --giris-tam-nota + --fazla-komsu-uzak + --yer-pay + --son-gecis (dogruluk/manifest surum 3); "
                         f"varsayılan {SURUM}: eski külliyat bayt bayt")
     g = a.parse_args()
     if g.surum == 3:
-        g.giris_tam_nota = g.fazla_komsu_uzak = g.yer_pay = True
+        g.giris_tam_nota = g.fazla_komsu_uzak = g.yer_pay = g.son_gecis = True
     if g.yalniz_bolme:
         for kume in (BOLMELI if g.kume == "hepsi" else (g.kume,)):
             if kume not in BOLMELI:
@@ -648,7 +679,8 @@ def main():
                       "ornekler": ss, "dagilim": dag, "eser_sayisi": len({s["eser"] for s in ss}),
                       **({"giris_tam_nota": True} if g.giris_tam_nota else {}),
                       **({"fazla_komsu_uzak": True} if g.fazla_komsu_uzak else {}),
-                      **({"yer_pay": YER_SOYLENEN_ORAN} if g.yer_pay else {})})
+                      **({"yer_pay": YER_SOYLENEN_ORAN} if g.yer_pay else {}),
+                      **({"son_gecis_kazanir": True} if g.son_gecis else {})})
         print(f"kontrol-refustu {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}")
         for k, v in dag.items():
             print(f"  {k}: " + ", ".join(f"{a_} {b}" for a_, b in v.items()))

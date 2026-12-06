@@ -55,5 +55,26 @@ class Surum3(unittest.TestCase):
             self.assertEqual(e[:3] + e[4:], y[:3] + y[4:])   # aynı örnek adı, eser, tohum
 
 
+class SonGecis(unittest.TestCase):
+    """K-079: geri sarmada yalnız son geçiş sayılır; önceki geçişteki söyleyiş işaretlenir."""
+
+    def test_onceki_gecis_isaretlenir(self):
+        ns = [{"nota_indeksi": 1, "olcu": 2, "gecis": 0, "hata": {"tur": "PERDE"}},
+              {"nota_indeksi": 2, "olcu": 2, "gecis": 0, "hata": None},
+              {"nota_indeksi": 1, "olcu": 2, "gecis": 1, "hata": {"tur": "PERDE"}},
+              {"nota_indeksi": 1, "olcu": 5, "gecis": 0, "hata": None}]   # aynı indeks başka ölçüde (forma tekrarı): ayrı nota
+        self.assertEqual(R.son_gecis_isaretle(ns), 1)
+        self.assertEqual([n.get("onceki_gecis") for n in ns], [True, None, None, None])
+
+    def test_varsayilan_bayrak_yok_surum3_acar(self):
+        from types import SimpleNamespace
+        g = SimpleNamespace(kume="duman", duman=2, tohum=7076, cikti="/yok", duzey_min=-6.0, duzey_max=12.0)
+        for i in R.is_listesi(g, [("pro-a", "pro")]):
+            self.assertNotIn("son_gecis", i[3])
+        g.son_gecis, g.surum = True, 3
+        for i in R.is_listesi(g, [("pro-a", "pro")]):
+            self.assertTrue(i[3]["son_gecis"])
+
+
 if __name__ == "__main__":
     unittest.main()
