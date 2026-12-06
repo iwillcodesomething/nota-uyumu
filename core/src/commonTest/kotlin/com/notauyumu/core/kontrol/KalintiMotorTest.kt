@@ -27,6 +27,14 @@ class KalintiMotorTest {
         assertEquals(b.json(), a.json())
     }
 
+    /** Tur 3 (§7.1): kulaklıkta (sızıntı yok) bayrak açık motor bayraksız yolla bit bit aynı (M-RU.7). */
+    @Test fun kulaklik_sizintiYok_bayraksizlaBitBitAyni() {
+        val o = KalintiSentez.ornek(sr, koristPartisi = true, susar = false, yanlis = yanlis, tohum = 34, sizintisiz = true)
+        val a = acik.kontrolEt(girdi(o)) { _, _ -> }
+        val b = UrunKontrol.motor().kontrolEt(girdi(o)) { _, _ -> }
+        assertEquals(b.json(), a.json())
+    }
+
     @Test fun bayrakAcik_ayniPartiReferanstayken_susanKoristeYesilYok() {
         val o = KalintiSentez.ornek(sr, koristPartisi = true, susar = true, tohum = 22)
         val s = acik.kontrolEt(girdi(o)) { _, _ -> }

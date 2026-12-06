@@ -118,10 +118,11 @@ object KalintiSentez {
     /**
      * [koristPartisi]: referansta Soprano hoca sesiyle var mı. [susar]: korist söylemez. [yanlis]: nota sırası → yarım ses
      * kayması. [duzeyDb]: korist / sızıntı güç oranı (mikrofonda). [tekrar]: notalar kaç kez tekrarlanır (hız testi).
+     * [sizintisiz]: kulaklık (kayıtta sızıntı yok; referans ve hiza yine verilir).
      */
     fun ornek(
         sr: Int, koristPartisi: Boolean, susar: Boolean, yanlis: Map<Int, Int> = emptyMap(), duzeyDb: Double = 0.0,
-        tohum: Int = 1, tekrar: Int = 1, eser0: Score? = null,
+        tohum: Int = 1, tekrar: Int = 1, eser0: Score? = null, sizintisiz: Boolean = false,
     ): Ornek {
         val e = eser0 ?: eser()
         val bosluk = 0.5
@@ -157,7 +158,7 @@ object KalintiSentez {
         val korist = if (susar) FloatArray(kayN) else oda(koristKuru, sr, 0.45, 6.0, tohum + 11)
         val gk = if (susar) 1e-4 else guc(korist)
         val ks = sqrt(gk / 10.0.pow(duzeyDb / 10) / guc(sizinti).coerceAtLeast(1e-12))
-        sizinti = FloatArray(kayN) { (sizinti[it] * ks).toFloat() }
+        sizinti = FloatArray(kayN) { if (sizintisiz) 0f else (sizinti[it] * ks).toFloat() }
         val rn = Random(tohum + 3)
         val gA = sqrt(gk) * 10.0.pow(-35.0 / 20) * sqrt(3.0)
         val kayit = FloatArray(kayN) { (korist[it] + sizinti[it] + gA * (rn.nextDouble() * 2 - 1)).toFloat() }

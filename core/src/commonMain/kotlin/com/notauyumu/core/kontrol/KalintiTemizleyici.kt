@@ -104,6 +104,13 @@ object KalintiTemizleyici {
         val fmax: Double = 8000.0,
         /** Oranın bakıldığı harmonik sayısı. */
         val oranHarmonik: Int = 6,
+        /**
+         * Tur 3 sızıntı sınaması (ön-kayıt §7.1): [Sonuc.disErleGucluDb] bunun altındaysa ve [Sonuc.disRefPay] ≥
+         * [sinamaEnAzRefPay] ise kayıtta sızıntı yok sayılır (kulaklık; hiza koristin kendi partisini referans sanmış):
+         * motor bayraksız yoldan değerlendirir. null kapalı.
+         */
+        val sizintiSinamaDb: Double? = 0.5,
+        val sinamaEnAzRefPay: Double = 0.05,
     )
 
     /** Bir yazılı notanın bir çalınışı: kayıt penceresi ve yazılı perdedeki kalıntı oranı (dB). */
@@ -121,6 +128,18 @@ object KalintiTemizleyici {
         private val g2: FloatArray,
         /** Koristin yazılı notalarının kayıttaki çalınışları (hiza ile) ve kalıntı oranları. */
         val notalar: List<NotaOrani>,
+        /** Tanı: hiza parçalarının karelerinde Σ|Ŷ|² / Σ|X|² (doğrusal kestirimin açıkladığı güç payı, ≤ fmax). */
+        val aciklananPay: Double = Double.NaN,
+        /**
+         * Tur 3 sızıntı sınaması: hiza parçalarında, koristin yazılı partisinin dışlama hücreleri ([Ayar.koristDisla]) DIŞINDA
+         * 10·log10(Σ|X|² / Σ|E|²) (dB; kalanın kayda göre azalması, ERLE). Sızıntı yoksa (kulaklık) doğrusal kestirim orada bir
+         * şey açıklamaz (≈ 0 dB ya da eksi); sızıntı varsa öbür partiler / piyano çıkarılır (artı). Dışlama yoksa bütün hücreler.
+         */
+        val disErleDb: Double = Double.NaN,
+        /** Çalınan referans gücünün aynı hücrelerdeki payı (0..1); küçükse (referansta yalnız koristin partisi) sınama yapılamaz. */
+        val disRefPay: Double = Double.NaN,
+        /** [disErleDb]'nin kutu başına referans gücü üst %20 hücrelerdeki hâli (sızıntının en belirgin olacağı yer). */
+        val disErleGucluDb: Double = Double.NaN,
     ) {
         /**
          * Kayıt penceresi [bas, son] içinde, [midi] perdesinin ilk [Ayar.oranHarmonik] harmoniğinde korist / kalıntı (dB).
@@ -141,6 +160,12 @@ object KalintiTemizleyici {
             return (10 * log10((kor + 1e-6 * k) / k)).coerceIn(-60.0, 60.0)
         }
 
+        /** Tur 3 (§7.1): doğrusal kestirim koristin partisi dışında bir şey açıklamıyor → sızıntı yok; kalıntı yolu uygulanmaz. */
+        val sizintiYok: Boolean get() {
+            val e = ayar.sizintiSinamaDb ?: return false
+            return !disErleGucluDb.isNaN() && !disRefPay.isNaN() && disRefPay >= ayar.sinamaEnAzRefPay && disErleGucluDb < e
+        }
+
         fun kalintiBaskin(bas: Double, son: Double, midi: Double): Boolean = oranDb(bas, son, midi) < ayar.oranEsikDb
 
         /** Aynı hücrelerde Σ|E|² (tanı/test: pencerede hangi perdenin baskın olduğu). */
@@ -155,7 +180,7 @@ object KalintiTemizleyici {
         }
 
         /** Aynı temizleme, başka karar ayarı (yalnız [Ayar.oranEsikDb], [Ayar.kayitGriEsik], oranın β'sı; ölçüm ızgarası için). */
-        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar)
+        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb)
     }
 
     /** Oran kutuları: yarım ses, MIDI [ALT, ALT + NB). */
@@ -209,9 +234,39 @@ object KalintiTemizleyici {
         val Pm = stft(calan)
         ilerleme?.invoke(0.15)
 
+        val midiK = DoubleArray(kmax) { k -> if (k == 0) -100.0 else 69 + 12 * ln(k * df / 440.0) / ln(2.0) }
+        val kareSn = hop.toDouble() / sr
+        val yazili = SembolikKontrolMotoru.yaziliNotalar(eser, parti)
+        // R2: koristin yazılı partisinin harmonik hücreleri (kare × kutu) ρ kestiriminden dışlanır
+        val disla: BooleanArray? = if (!ayar.koristDisla || !hiza.notaYeriBilinir) null else BooleanArray(kmax * nf).also { m ->
+            val hiz0 = hiza.parcalar.firstOrNull()?.hiz ?: 1.0
+            for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
+                val f0 = max(0, floor((t - ayar.dislaOnceSn) / kareSn).toInt())
+                val f1 = min(nf - 1, ((t + y.sureSn / hiz0 + ayar.dislaSonraSn) / kareSn).toInt() + 1)
+                if (f1 < f0) continue
+                var h = 1
+                while (true) {
+                    val mh = y.midi + 12 * ln(h.toDouble()) / ln(2.0)
+                    val fh = 440.0 * 2.0.pow((mh - 69) / 12.0)
+                    if (fh > ayar.fmax) break
+                    val k0 = max(1, floor(440.0 * 2.0.pow((mh - ayar.dislaYs - 69) / 12.0) / df).toInt())
+                    val k1 = min(kmax - 1, (440.0 * 2.0.pow((mh + ayar.dislaYs - 69) / 12.0) / df).toInt() + 1)
+                    for (k in k0..k1) if (abs(midiK[k] - mh) <= ayar.dislaYs) for (f in f0..f1) m[k * nf + f] = true
+                    h++
+                }
+            }
+        }
         // ---- 1. kutu başına çok gecikmeli karmaşık en küçük kareler; X ← E, y2 = |Ŷ|²
         val tOnce = ayar.gecikmeOnce; val nt = tOnce + ayar.gecikmeSonra + 1
         val y2 = Array(kmax) { FloatArray(nf) }
+        val parcaKare = BooleanArray(nf).also { m ->
+            for (p in hiza.parcalar) for (f in max(0, (p.kayitBas / (hop.toDouble() / sr)).roundToInt())..min(nf - 1, (p.kayitSon / (hop.toDouble() / sr)).roundToInt())) m[f] = true
+        }
+        var topY = 0.0; var topX = 0.0
+        // tur 3 (sızıntı sınaması): koristin yazılı partisi DIŞINDAKİ hücrelerde kayıt / kalan gücü (ERLE) ve referansın oradaki payı
+        var dX = 0.0; var dE = 0.0; var dP = 0.0; var tP = 0.0
+        var gX = 0.0; var gE = 0.0
+        val ppTam = FloatArray(nf)
         val gr = DoubleArray(nt * nt); val gi = DoubleArray(nt * nt); val br = DoubleArray(nt); val bi = DoubleArray(nt)
         val ar = DoubleArray(nt); val ai = DoubleArray(nt)
         for (k in 0 until kmax) {
@@ -245,12 +300,26 @@ object KalintiTemizleyici {
             for (a in 0 until nt) gr[a * nt + a] += s
             karmasikCoz(gr, gi, br, bi, nt, ar, ai)
             val yk = y2[k]
+            // güçlü referans hücreleri: bu kutuda, parça kareleri ve dışlama dışı |P|² dağılımının üst %20'si
+            var nPP = 0
+            for (t in 0 until nf) if (parcaKare[t] && (disla == null || !disla[k * nf + t])) { ppTam[nPP++] = p[2 * t] * p[2 * t] + p[2 * t + 1] * p[2 * t + 1] }
+            val ppEsik = if (nPP == 0) Double.POSITIVE_INFINITY else { val c = ppTam.copyOf(nPP); c.sort(); max(1e-20, c[((nPP - 1) * 0.8).roundToInt()].toDouble()) }
             for (t in 0 until nf) {
                 var yr = 0.0; var yi = 0.0
                 for (a in 0 until nt) {
                     val u = t - (a - tOnce); if (u < 0 || u >= nf) continue
                     val pr = p[2 * u].toDouble(); val pi = p[2 * u + 1].toDouble()
                     yr += ar[a] * pr - ai[a] * pi; yi += ar[a] * pi + ai[a] * pr
+                }
+                if (parcaKare[t]) {
+                    val xx = x[2 * t].toDouble() * x[2 * t] + x[2 * t + 1].toDouble() * x[2 * t + 1]
+                    val pp = p[2 * t].toDouble() * p[2 * t] + p[2 * t + 1].toDouble() * p[2 * t + 1]
+                    topY += yr * yr + yi * yi; topX += xx; tP += pp
+                    if (disla == null || !disla[k * nf + t]) {
+                        val er = x[2 * t] - yr; val ei = x[2 * t + 1] - yi
+                        dX += xx; dE += er * er + ei * ei; dP += pp
+                        if (pp >= ppEsik) { gX += xx; gE += er * er + ei * ei }
+                    }
                 }
                 x[2 * t] = (x[2 * t] - yr).toFloat(); x[2 * t + 1] = (x[2 * t + 1] - yi).toFloat()
                 yk[t] = (yr * yr + yi * yi).toFloat()
@@ -262,28 +331,6 @@ object KalintiTemizleyici {
         // ---- 2. gürültü tabanı ve ρ(k)
         val e2 = Array(kmax) { k -> FloatArray(nf) { t -> val a = X[k][2 * t]; val b = X[k][2 * t + 1]; a * a + b * b } }
         val gur = DoubleArray(kmax) { k -> nicelik(e2[k].copyOf(), 0.10) }
-        val midiK = DoubleArray(kmax) { k -> if (k == 0) -100.0 else 69 + 12 * ln(k * df / 440.0) / ln(2.0) }
-        val kareSn = hop.toDouble() / sr
-        val yazili = SembolikKontrolMotoru.yaziliNotalar(eser, parti)
-        // R2: koristin yazılı partisinin harmonik hücreleri (kare × kutu) ρ kestiriminden dışlanır
-        val disla: BooleanArray? = if (!ayar.koristDisla || !hiza.notaYeriBilinir) null else BooleanArray(kmax * nf).also { m ->
-            val hiz0 = hiza.parcalar.firstOrNull()?.hiz ?: 1.0
-            for (y in yazili) for (t in hiza.kayitSn(y.basSn)) {
-                val f0 = max(0, floor((t - ayar.dislaOnceSn) / kareSn).toInt())
-                val f1 = min(nf - 1, ((t + y.sureSn / hiz0 + ayar.dislaSonraSn) / kareSn).toInt() + 1)
-                if (f1 < f0) continue
-                var h = 1
-                while (true) {
-                    val mh = y.midi + 12 * ln(h.toDouble()) / ln(2.0)
-                    val fh = 440.0 * 2.0.pow((mh - 69) / 12.0)
-                    if (fh > ayar.fmax) break
-                    val k0 = max(1, floor(440.0 * 2.0.pow((mh - ayar.dislaYs - 69) / 12.0) / df).toInt())
-                    val k1 = min(kmax - 1, (440.0 * 2.0.pow((mh + ayar.dislaYs - 69) / 12.0) / df).toInt() + 1)
-                    for (k in k0..k1) if (abs(midiK[k] - mh) <= ayar.dislaYs) for (f in f0..f1) m[k * nf + f] = true
-                    h++
-                }
-            }
-        }
         val hist = Array(kmax) { IntArray(H_N) }
         for (k in 0 until kmax) {
             val esik = ayar.gucluKat * max(gur[k], 1e-30)
@@ -341,7 +388,9 @@ object KalintiTemizleyici {
             oranlar += NotaOrani(y.indeks, y.olcu, y.midi, t, s, tmp.oranDb(t, s, y.midi.toDouble()))
         }
         ilerleme?.invoke(1.0)
-        return Sonuc(ses, ayar, kareSn, nf, oe, ok, og, oranlar.sortedBy { it.kayitBas })
+        return Sonuc(ses, ayar, kareSn, nf, oe, ok, og, oranlar.sortedBy { it.kayitBas }, if (topX > 0) topY / topX else Double.NaN,
+            if (dX > 0 && dE > 0) 10 * log10(dX / dE) else Double.NaN, if (tP > 0) dP / tP else Double.NaN,
+            if (gX > 0 && gE > 0) 10 * log10(gX / gE) else Double.NaN)
     }
 
     /** [x] sıralanır (yerinde); [q] niceliği. */

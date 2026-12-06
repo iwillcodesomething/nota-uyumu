@@ -86,5 +86,25 @@ class KalintiTemizleyiciTest {
         assertTrue(susanOran(o, s).all { it < s.ayar.oranEsikDb })
     }
 
+    /**
+     * Tur 3 (ön-kayıt §7.1): sızıntı sınaması. Kulaklıkta (sızıntı yok; hiza verilse de) koristin partisi dışında doğrusal
+     * kestirim bir şey açıklamaz → [KalintiTemizleyici.Sonuc.sizintiYok]; sızıntılı kayıtta (korist +12 dB'ye kadar, parti
+     * var/yok) ve susarken değil.
+     */
+    @Test fun sizintiSinamasi_kulaklikVeSizintiAyrilir() {
+        for (partili in listOf(true, false)) {
+            val k = temizle(KalintiSentez.ornek(sr, koristPartisi = partili, susar = false, yanlis = yanlis, tohum = 31, sizintisiz = true))
+            println("KALINTI sınama kulaklık partili=$partili ERLE ${k.disErleGucluDb.f()} dB pay ${k.disRefPay.f()}")
+            assertTrue(k.sizintiYok, "kulaklık sızıntısız sayılmalı: ${k.disErleGucluDb} dB")
+            for (duzey in listOf(0.0, 6.0, 12.0)) {
+                val r = temizle(KalintiSentez.ornek(sr, koristPartisi = partili, susar = false, yanlis = yanlis, duzeyDb = duzey, tohum = 32))
+                println("KALINTI sınama sızıntı partili=$partili düzey=$duzey ERLE ${r.disErleGucluDb.f()} dB pay ${r.disRefPay.f()}")
+                assertTrue(!r.sizintiYok, "sızıntılı kayıt (düzey $duzey) sızıntısız sayıldı: ${r.disErleGucluDb} dB")
+            }
+            val su = temizle(KalintiSentez.ornek(sr, koristPartisi = partili, susar = true, tohum = 33))
+            assertTrue(!su.sizintiYok, "susar kayıt sızıntısız sayıldı: ${su.disErleGucluDb} dB")
+        }
+    }
+
     private fun Double.f() = ((this * 10).toLong() / 10.0).toString()
 }

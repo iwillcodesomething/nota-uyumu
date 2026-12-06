@@ -152,8 +152,9 @@ class SembolikKontrolMotoru(
                 val t = KalintiTemizleyici.temizle(girdi.ses, girdi.ornekleme, ref, girdi.calinanReferansOrnekleme, hiza, girdi.eser, girdi.parti, ka) { o ->
                     ilerleme("notalar", 0.05 + 0.15 * o.coerceIn(0.0, 1.0))
                 }
-                val c = cikarici(t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
-                return degerlendir(girdi, c, ilerleme, kalinti = t, onHiza = on)
+                // tur 3 (§7.1): sızıntı yoksa (kulaklık) bayraksız yol: ham sesten çıkarım, kalıntı grisi yok
+                val c = cikarici(if (t.sizintiYok) girdi.ses else t.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.2 + 0.2 * o.coerceIn(0.0, 1.0)) }
+                return degerlendir(girdi, c, ilerleme, kalinti = t.takeUnless { it.sizintiYok }, onHiza = on)
             }
             val c = cikarici(girdi.ses, girdi.ornekleme) { o -> ilerleme("notalar", 0.05 + 0.35 * o.coerceIn(0.0, 1.0)) }
             return degerlendir(girdi, c, ilerleme, onHiza = on)
