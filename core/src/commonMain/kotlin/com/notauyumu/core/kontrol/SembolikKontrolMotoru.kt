@@ -169,6 +169,13 @@ class SembolikKontrolMotoru(
          */
         val refYerKurali: Int = 0,
         val refYerPay: Double = 0.5,
+        // ---- v5 DoD yakalama (ön-kayıt docs/olcumler/v5-dod-yakalama-onkayit.md); varsayılan KAPALI (bit bit eski yol)
+        /**
+         * Yöntem H, kulaklık hizası: çalınan referans verildiyse ve dalga biçimi hizası yoksa (referans kayda sızmadı: kulaklık;
+         * ya da [referansHizalama] kapalı) kayıt ↔ referans hizası koristin perde izinden ([KulaklikHizalama]); yer, bükme ve bölge
+         * referans yolundan (son geçiş kazanır, K-079). Hiza kabul edilmezse eski yol. Kalıntı temizleme yolunu değiştirmez.
+         */
+        val kulaklikHiza: Boolean = false,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -248,8 +255,10 @@ class SembolikKontrolMotoru(
         val refBagimsiz = kalinti != null && ayar.referansHizalama && girdi.calinanReferans != null
         if (R0.size < 4 && !refBagimsiz) return bos("kayıtta yeterli nota yok")
         // K-076: çalınan referans verildiyse yer hizalamadan (kayıt referansı içermiyorsa null: eski yol)
-        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, onHiza ?: referansOnHizala(girdi), R0, yazili0, L, tani, refBagimsiz,
-            gecisBirlestir = kalinti?.ayar?.gecisBirlestir == true) else null
+        val ry = (if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, onHiza ?: referansOnHizala(girdi), R0, yazili0, L, tani, refBagimsiz,
+            gecisBirlestir = kalinti?.ayar?.gecisBirlestir == true) else null)
+            ?: if (ayar.kulaklikHiza && kalinti == null && girdi.calinanReferans != null && girdi.kahin?.hiza == null)
+                kulaklikOnHiza(girdi, c, L, yazili0, tani)?.let { referansYolu(girdi, it, R0, yazili0, L, tani) } else null
         if (R0.size < 4 && ry == null) return bos("kayıtta yeterli nota yok")
         val R = ry?.R ?: R0
         // K-076 tur 4 (§8.3): geri sarmada geçişler birleştirildiyse yazılı notalar çalınma sırasına (geçiş geçiş) açılmış sanal listedir
@@ -674,6 +683,20 @@ class SembolikKontrolMotoru(
         val h = ReferansHizalama.hizala(girdi.ses, girdi.ornekleme, ref, srR, ayar.referansAyar)
         val e = if (h.icerir) ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda, ayar.refNotaTutusCezasi) else null
         return ReferansOnHizasi(h, e)
+    }
+
+    /**
+     * Yöntem H ([Ayar.kulaklikHiza]): kayıt ↔ çalınan referans hizası koristin perde izinden ([KulaklikHizalama]) ve referansın
+     * notadaki yeri ([ReferansNotaEslemesi]); kabul edilmezse null.
+     */
+    private fun kulaklikOnHiza(girdi: KontrolGirdisi, c: Cikarim, L: Double, yazili: List<YNota>, tani: MutableMap<String, Double>?): ReferansOnHizasi? {
+        val ref = girdi.calinanReferans ?: return null
+        val srR = girdi.calinanReferansOrnekleme.takeIf { it > 0 } ?: girdi.ornekleme
+        if (ref.size < srR) return null
+        val e = ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda, ayar.refNotaTutusCezasi) ?: return null
+        val h = KulaklikHizalama.hizala(c.kareSn, c.kareMidi, L, ref.size.toDouble() / srR, e, yazili)
+        tani?.apply { put("kh_uyum", h?.uyum ?: -1.0); put("kh_sesli_sn", h?.sesliSn ?: 0.0); put("kh_parca", h?.hizalama?.parcalar?.size?.toDouble() ?: 0.0) }
+        return h?.let { ReferansOnHizasi(it.hizalama, e) }
     }
 
     /** K-076 referans yolu: hizalanmış kayıt bölütleri, bükme (yazılı sn → kayıt sn), ton çapaları ve yer. */

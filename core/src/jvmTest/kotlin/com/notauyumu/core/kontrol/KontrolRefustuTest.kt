@@ -55,9 +55,15 @@ class KontrolRefustuTest {
             a.copy(refNotaTutusCezasi = System.getenv("KONTROL_REFUSTU_TUTUS")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refNotaTutusCezasi,
                 refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali,
                 refYerPay = System.getenv("KONTROL_REFUSTU_YER_PAY")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refYerPay)
-        })
+        }
+        // v5 DoD yakalama (docs/olcumler/v5-dod-yakalama-onkayit.md): KONTROL_REF_HIZA=0 → ürün varsayılanı gibi referans hizalaması
+        // kapalı (KontrolAyari() = referansHizalama false); yoksa ölçüm motorunun eski varsayılanı (true)
+        .let { a -> if (System.getenv("KONTROL_REF_HIZA") == "0") a.copy(referansHizalama = false) else a }
+        // yöntem H: KONTROL_KULAKLIK_HIZA=1 → [SembolikKontrolMotoru.Ayar.kulaklikHiza]
+        .let { a -> if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") a.copy(kulaklikHiza = true) else a })
     /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
-    private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "")
+    private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "") +
+        (if (System.getenv("KONTROL_REF_HIZA") == "0") "-rh0" else "") + (if (System.getenv("KONTROL_KULAKLIK_HIZA") == "1") "-kh" else "")
     // eğitim/dış yarı (geçici kural, ayrı bölme gelene dek): sha1(eser) çift = eğitim. KONTROL_REFUSTU_YARI=egitim|dis
     private val yari = System.getenv("KONTROL_REFUSTU_YARI")?.takeIf { it.isNotBlank() }
     private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") +
