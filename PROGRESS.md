@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 13:42._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 18:59._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 0, çalışan 1.
 
 - #98 K-076 tur 4 birleşim (i)+(ii)+(iii) (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 4.4 dk; bütçe 60.0 dk
 - #99 K-076 tur 4 taban denetimi: yeni varsayılanlar = R2-A bit bit (0997718; R2-A yedeği -c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 4.6 dk; bütçe 60.0 dk
@@ -630,6 +630,7 @@ Bekleyen 0, çalışan 0.
 - #105 K-076 v3 taban: dev bayraklı TAM KÂHİN (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.4 dk; bütçe 60.0 dk
 - #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 4.8 dk; bütçe 60.0 dk
 - #107 K-076 v3 C3 (tutuş 0,2 + kural 1 pay 1,0): dev eğitim bayraklı (28402a3) (faktoriyel, ekleyen v5-kulliyat3): iptal; bütçe 60.0 dk
+- #108 v4.2 §5.1 porte çizici karşılaştırması (OSMD 3.0.0 / Verovio 6.4.1; 5 tekrar, 1× ve 4× CPU) (performans, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 20.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
