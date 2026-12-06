@@ -60,7 +60,7 @@ kos() { # $1 = koşu adı, $2 = worktree adı, sonra ortam atamaları
     || { echo "$ad başarısız: $KOK/kosu-$ad.log"; SAKLA=1; exit 1; }
   son=$(date +%s.%N)
   cp -r "$wt/testdata-ozel/hakem" "$cikti/hakem"
-  local girdi=""; for a in swiftf0 oktavkanit cekirdek; do girdi+=" $a=$(find "$KOK/onbellek/$a" -type f -name '*.bin' 2>/dev/null | wc -l)"; done
+  local girdi=""; for a in swiftf0 oktavkanit cekirdek; do girdi+=" $a=$({ find "$KOK/onbellek/$a" -type f -name '*.bin' 2>/dev/null || true; } | wc -l)"; done  # önbelleksiz koşuda dizin yoktur: set -e + pipefail sessizce düşürmesin
   printf '%-22s %8.1f sn   önbellek dosyaları:%s\n' "$ad" "$(awk -v a="$bas" -v b="$son" 'BEGIN{print b-a}')" "$girdi" | tee -a "$KOK/sureler.txt"
   grep -h "^PUAN " "$KOK/kosu-$ad.log" | grep -v "süresi" > "$KOK/puan-satirlari-$ad.txt" || true  # bilgi; kıyas JSON'larda
 }
