@@ -2,6 +2,17 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
+## EKREM İÇİN ÖZET (06.12 13:20)
+
+- **Bu akşam deneysel önizleme (Ekrem kararı; 19:00–21:00):** dal v5-deneysel-refustu (alt ajan): iş dalı +
+  v5-refustu-kahin birleşimi; Kontrol ayarlarında "Deneysel: referans üstüne kayıt" (varsayılan KAPALI; kapalıyken
+  bit bit bugünkü gibi, altın eşitlik testi), açıkken R2-A + tur 4 (i), sonuçta "Deneysel — doğrulama sürüyor".
+  Önizleme notu docs/onizleme-notu.md (dev sayıları + 5 adım + kesintisiz alt küme: 111 kayıt, yer %88,3, yakalama
+  %76,3, haksız %1,6, gri %22,3, güvenilmez %20,7). Birleştirme ve CI benden; hizalama (a) yetişirse eklenir.
+- **Paralel alt ajanlar (moderatör):** (a) hizalama (v5-refustu-yer; Y-90…), (b) puanlama/külliyat (v5-refustu-puan;
+  Y-70…), (c) sızıntı (v5-refustu-sizinti-d; Y-80…), külliyat büyütme dev-ek ≥ 150 hatalı nota/koşul + eser bazında
+  eğitim/dış bölmesi (v5-refustu-kulliyat2). Ağır işler agir_is.sh kilidi altında (en çok 2).
+
 ## EKREM İÇİN ÖZET (06.12 07:45)
 
 - **K-076 tur 4 (dal v5-refustu-tur4, 0997718):** sınama ve ton tavanı varsayılan kapalı (2 test bayrağı açıkça vererek,
