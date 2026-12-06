@@ -26,6 +26,7 @@ import kotlin.math.floor
  *                          dev-ek); sonuç dizini sonuc/<küme>-<bölme>/ (bölmesiz sonuçların üstüne yazmaz)
  *   KONTROL_REFUSTU_DIZIN  külliyat kökü (varsayılan ../testdata-ozel/kontrol-refustu)
  *   KONTROL_REFUSTU_SINIR  ilk N örnek
+ *   KONTROL_REFUSTU_SONUC_KOK  sonuç kökü (varsayılan <kök>/sonuc)
  *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
  *   KULLIYAT_IS            iş parçacığı
  *   KONTROL_REFUSTU_KALINTI=1  K-076 3(c) kalıntı temizleme (hiza ReferansHizalama'dan, ürün yolu); KONTROL_KALINTI_KAHIN=1
@@ -136,7 +137,7 @@ class KontrolRefustuTest {
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, (if (tam) "sonuc/$sonucAd/kahintam" else "sonuc/$sonucAd") + (if (bayrakEk.isEmpty()) "" else "/" + bayrakEk.drop(1)) +
+        val out = File(sonucKok(kok), (if (tam) "$sonucAd/kahintam" else sonucAd) + (if (bayrakEk.isEmpty()) "" else "/" + bayrakEk.drop(1)) +
             (if (yerEtiket.isNotEmpty()) "/bayraksiz$yerEtiket" else "")).apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
         val md = olcum.markdown(sonucAd)
@@ -225,7 +226,7 @@ class KontrolRefustuTest {
         val ozet = StringBuilder("KONTROL_REFUSTU_KALINTI $sonucAd n=${dizinler.size} $etiket temizleme ort ${"%.2f".format(temizSn.average())} sn\n")
         for ((i, e) in esikler.withIndex()) {
             val olcum = RefustuOlcum(sonuclar[i], !motor.ayar.notaRitim)
-            val out = File(kok, "sonuc/$sonucAd/$etiket/e$e").apply { mkdirs() }
+            val out = File(sonucKok(kok), "$sonucAd/$etiket/e$e").apply { mkdirs() }
             File(out, "refustu.json").writeText(Json.write(linkedMapOf<String, Any?>(
                 "surum" to 1, "kume" to sonucAd, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
                 "ayar" to motorlar[i].ayar.toString(), "hiza" to if (tam) "TAM kâhin: yer, hiza ve temizleme hizası dogruluk.json'dan (KONTROL_KAHIN_TAM)" else if (kahin) "dogruluk.json (bilinen, kâhin; yalnız temizleme)" else "ReferansHizalama (ürün)", "olcutler" to olcum.json(),
@@ -239,6 +240,10 @@ class KontrolRefustuTest {
     }
 
     companion object {
+        /** Sonuç kökü: KONTROL_REFUSTU_SONUC_KOK (aynı külliyatı koşan başka işlerin üstüne yazmamak için) ya da <kök>/sonuc. */
+        fun sonucKok(kok: File): File =
+            System.getenv("KONTROL_REFUSTU_SONUC_KOK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(kok, "sonuc")
+
         /** Geçici eğitim/dış bölmesi: sha1(eser kimliği) tamsayı olarak çiftse eğitim. */
         fun egitimYarisi(eser: String): Boolean =
             (java.security.MessageDigest.getInstance("SHA-1").digest(eser.toByteArray()).last().toInt() and 1) == 0
