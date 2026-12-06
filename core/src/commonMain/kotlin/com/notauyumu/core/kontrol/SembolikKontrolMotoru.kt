@@ -147,7 +147,7 @@ class SembolikKontrolMotoru(
             // K-076 3(c): hiza tek kaynaktan — ham kayıt ↔ çalınan referans ([ReferansHizalama]); yer de aynı hizayı kullanır.
             // girdi.calinanHiza yalnız ölçüm kâhini (KONTROL_KALINTI_KAHIN). Temizleme 0,05 → 0,2; çıkarım 0,2 → 0,4.
             val on = referansOnHizala(girdi)
-            val hiza = girdi.calinanHiza ?: on?.kalintiHizasi
+            val hiza = girdi.calinanHiza ?: girdi.kahin?.hiza ?: on?.kalintiHizasi
             if (hiza != null) {
                 val t = KalintiTemizleyici.temizle(girdi.ses, girdi.ornekleme, ref, girdi.calinanReferansOrnekleme, hiza, girdi.eser, girdi.parti, ka) { o ->
                     ilerleme("notalar", 0.05 + 0.15 * o.coerceIn(0.0, 1.0))
@@ -183,7 +183,10 @@ class SembolikKontrolMotoru(
         // K-076 3(c): kalıntı temizlendiyse kayıt düzeyi karar eşlik puanından değil, kalıntı gri oranından (aşağıda)
         var eslikVar = kalinti == null && !c.eslikPuani.isNaN() && c.eslikPuani >= ayar.eslikEsik
         tani?.put("eslikPuani", c.eslikPuani)
-        val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar) }
+        // ölçüm kâhini (KontrolKahini.yer): yer verilmişse sonuç yeri o (bulamadım yok); null → eski yol, bit bit aynı
+        val kahinYer = girdi.kahin?.yer
+        val bos = { neden: String -> KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak,
+            kahinYer?.let { YerSonucu.Bulundu(it.first, it.last, 0.0) } ?: YerSonucu.Bulunamadi(neden), emptyList(), emptyList(), null, eslikNedeniyleGuvenilmez = eslikVar) }
         val L = if (girdi.ornekleme > 0) girdi.ses.size.toDouble() / girdi.ornekleme else c.kareSn.lastOrNull() ?: 0.0
         val yazili0 = yaziliNotalar(girdi.eser, girdi.parti)
         if (yazili0.size < 4) return bos("notada yeterli nota yok")
@@ -216,6 +219,13 @@ class SembolikKontrolMotoru(
         if (ry != null) {
             capalar = ry.capalar
             yer = ry.yer
+        } else if (kahinYer != null) {
+            // ölçüm kâhini, referans yolu yok (eşliksiz): yer araması bilinen ölçü aralığında; oturmazsa ilk notadan (başlangıç ölçüsü gibi)
+            val ilk = yazili.indexOfFirst { it.olcu >= kahinYer.first }.takeIf { it >= 0 } ?: return bos("kâhin yeri notada yok")
+            val son = yazili.indexOfLast { it.olcu <= kahinYer.last }.takeIf { it >= ilk } ?: return bos("kâhin yeri notada yok")
+            val s = SembolikHizalama.bul(kayitSw, swYazili(yazili.subList(ilk, son + 1)))
+            capalar = if (s.yer is YerSonucu.Bulundu) s.eslesmeler.map { (ilk + it.yazili) to yerR[it.kayit] } else listOf(ilk to 0)
+            yer = YerSonucu.Bulundu(kahinYer.first, kahinYer.last, R[capalar.first().second].bas)
         } else if (bo != null) {
             val ilk = yazili.indexOfFirst { it.olcu >= bo }.takeIf { it >= 0 } ?: return bos("başlangıç ölçüsü notada yok")
             val alt = yazili.subList(ilk, yazili.size)
@@ -505,7 +515,7 @@ class SembolikKontrolMotoru(
             for (k in notalar.indices) notalar[k] = notalar[k].copy(durum = NotaDurumu.DEGERLENDIRILEMEDI, griNeden = GriNeden.ESLIK)
             hatalar.clear()
         }
-        val yerSon = when (yer) {
+        val yerSon0 = when (yer) {
             // yer, SW'nin yerel eşleşme aralığı değil bölgenin tamamı (bükmeyle kayda düşen yazılı notalar)
             // ölçü aralığı yalnız kayda tamamı düşen notalardan (kenarda yarım kalan nota aralığı uzatmaz)
             is YerSonucu.Bulundu -> {
@@ -518,6 +528,8 @@ class SembolikKontrolMotoru(
             }
             else -> yer
         }
+        val yerSon = if (kahinYer == null) yerSon0
+            else YerSonucu.Bulundu(kahinYer.first, kahinYer.last, (yerSon0 as? YerSonucu.Bulundu)?.kayitBasSn ?: 0.0)
         ilerleme("bitti", 1.0)
         return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, yerSon, notalar, hatalar,
             ton?.let { GenelTon(it.tam[0], it.tam[1] * 60) }, eslikNedeniyleGuvenilmez = eslikVar)
@@ -536,6 +548,11 @@ class SembolikKontrolMotoru(
     fun referansOnHizala(girdi: KontrolGirdisi): ReferansOnHizasi? {
         if (!ayar.referansHizalama) return null
         val ref = girdi.calinanReferans ?: return null
+        // ölçüm kâhini (KontrolKahini.hiza): hizalama ve nota eşlemesi verilen hizadan (yer, bölge ve temizleme aynı hizayı kullanır)
+        girdi.kahin?.hiza?.takeIf { it.eslem != null && it.parcalar.isNotEmpty() }?.let { k ->
+            val p = k.parcalar.map { ReferansHizalama.Parca(it.kayitBas, it.kayitSon, it.referansBas, it.hiz, 1.0) }
+            return ReferansOnHizasi(ReferansHizalama.Sonuc(p, k.parcalar.first().hiz, KAHIN_Z), k.eslem)
+        }
         val srR = girdi.calinanReferansOrnekleme.takeIf { it > 0 } ?: girdi.ornekleme
         if (ref.size < srR) return null
         val h = ReferansHizalama.hizala(girdi.ses, girdi.ornekleme, ref, srR, ayar.referansAyar)
@@ -811,6 +828,8 @@ class SembolikKontrolMotoru(
         /** Tur 4 (§8.3): yazılıda bu kadar (sn) geri gidilirse yeni geçiş; geçişler sanal çizgide bu kadar aralıkla dizilir. */
         const val GERI_SARMA_PAYI_SN = 1.0
         const val GECIS_ARASI_SN = 4.0
+        /** Kâhin hizasında [ReferansHizalama.Sonuc.enIyiZ] yerine yazılan işaret (tanı `ref_z`; ölçüm kâhini). */
+        const val KAHIN_Z = -1.0
         /** Geliştirme bayrağı: aynı perdeli bitişik notada ritim ölçme (dev'de kapalı/açık karşılaştırıldı). */
         var AYNI_PERDE_RITIM_YOK = false
 

@@ -1,6 +1,7 @@
 package com.notauyumu.core.kontrol
 
 import com.notauyumu.core.Score
+import com.notauyumu.core.formaGoreAc
 import com.notauyumu.core.kulliyat.KulliyatVeri
 import com.notauyumu.core.paket.Json
 import com.notauyumu.core.paket.ScoreCodec
@@ -26,6 +27,9 @@ import kotlin.math.floor
  *   KULLIYAT_IS            iş parçacığı
  *   KONTROL_REFUSTU_KALINTI=1  K-076 3(c) kalıntı temizleme (hiza ReferansHizalama'dan, ürün yolu); KONTROL_KALINTI_KAHIN=1
  *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA,SINAMA_ESLIK,TON,TON_BAYRAK,TON_SIZINTI,GECIS}
+ *   KONTROL_KAHIN_TAM=1    TAM kâhin ([KontrolKahini], ayrıştırma tablosu): yer, hiza (yer bükmesi/bölge) ve kalıntı temizleme hizası
+ *                          dogruluk.json'dan ([kahinTam]); bütün koşullar (eşliksizde yalnız yer). Bayraklı ve bayraksız yolda;
+ *                          çıktı bayraksızda sonuc/<küme>/kahintam/, bayraklıda etiketin sonunda "-kahintam" (eski çıktıların üstüne yazmaz).
  * Motor: varsayılan ayarlı [SembolikKontrolMotoru] (taban çizgisi = ae11511 motoru). Çıktı <kök>/sonuc/<küme>/refustu.json ve
  * refustu.md. Her satırda ölçütün yanında "değerlendirilemedi" oranı (kural 3).
  *
@@ -61,6 +65,7 @@ class KontrolRefustuTest {
         // koşuda (temizleme ve çıkarım ortak).
         if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, dizinler, ::eser)
 
+        val tam = System.getenv("KONTROL_KAHIN_TAM") == "1"
         val ornekler = ArrayList<Ornek>()
         KulliyatVeri.paralelSirali(dizinler, { dir ->
             @Suppress("UNCHECKED_CAST")
@@ -69,8 +74,10 @@ class KontrolRefustuTest {
             val kayitF = File(dir, d["kayit_dosyasi"] as String)
             val ses = sesOku(kayitF, sr)
             val ref = (d["referans_dosyasi"] as String?)?.let { sesOku(File(dir, it), sr) }
-            val girdi = KontrolGirdisi(ses, sr, eser(d["eser"] as String), d["eser"] as String, d["parti"] as String,
-                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0)
+            val e = eser(d["eser"] as String)
+            val girdi = KontrolGirdisi(ses, sr, e, d["eser"] as String, d["parti"] as String,
+                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0,
+                kahin = if (tam) kahinTam(d, e, d["parti"] as String) else null)
             val t0 = System.nanoTime()
             val tani = HashMap<String, Double>()
             val c = CikarimOnbellek.al(kayitF, "refustu-$kume", dir.name) { Cikarim.sesten(ses, sr) }
@@ -84,14 +91,15 @@ class KontrolRefustuTest {
         val json = linkedMapOf<String, Any?>(
             "surum" to 1, "kume" to kume, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
             "ayar" to motor.ayar.toString(), "calinan_referans_motora_verildi" to true,
+            "hiza" to if (tam) "TAM kâhin: yer, hiza dogruluk.json'dan (KONTROL_KAHIN_TAM)" else "ReferansHizalama (ürün)",
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, "sonuc/$kume").apply { mkdirs() }
+        val out = File(kok, if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume").apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
         val md = olcum.markdown(kume)
         File(out, "refustu.md").writeText(md)
-        println("KONTROL_REFUSTU $kume n=${ornekler.size}\n$md")
+        println("KONTROL_REFUSTU $kume n=${ornekler.size}${if (tam) " kahintam" else ""} → $out\n$md")
     }
 
     private fun kalintiKosusu(kok: File, kume: String, dizinler: List<File>, eser: (String) -> Score) {
@@ -109,12 +117,15 @@ class KontrolRefustuTest {
                 gecisBirlestir = env("KONTROL_KALINTI_GECIS")?.let { it == "1" } ?: a.gecisBirlestir)
         }
         val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
-        val kahin = env("KONTROL_KALINTI_KAHIN") == "1"
+        // KONTROL_KAHIN_TAM: yer + hiza + temizleme hizası kâhin (öncelikli); KONTROL_KALINTI_KAHIN: yalnız temizleme hizası (eski)
+        val tam = env("KONTROL_KAHIN_TAM") == "1"
+        val kahin = !tam && env("KONTROL_KALINTI_KAHIN") == "1"
+        val kahinEk = if (tam) "-kahintam" else if (kahin) "-kahin" else ""
         // önbellek anahtarı yalnız temizlenmiş sesi belirleyen ayarlardan (karar ayarları çıkarımı değiştirmez)
-        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + (if (kahin) "-kahin" else "")
+        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + kahinEk
         val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" +
             (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (ka0.tonTavanCent?.let { "-t$it" + (if (ka0.tonTavanBayrak) "b" else "") } ?: "") +
-            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + (if (kahin) "-kahin" else "")
+            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + kahinEk
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()
@@ -135,12 +146,13 @@ class KontrolRefustuTest {
                 }, (y["bas_bosluk_sn"] as Number).toDouble())
             }
             val e = eser(d["eser"] as String)
+            val kt = if (tam) kahinTam(d, e, d["parti"] as String) else null
             val girdi = KontrolGirdisi(ses, sr, e, d["eser"] as String, d["parti"] as String,
-                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0, calinanHiza = hizaK)
+                calinanReferans = ref, calinanReferansOrnekleme = if (ref != null) sr else 0, calinanHiza = kt?.hiza ?: hizaK, kahin = kt)
             val t0 = System.nanoTime()
-            // ürün yolu: SembolikKontrolMotoru.kontrolEt ile aynı (hiza ham kayıttan, yer de aynı hizayı kullanır)
+            // ürün yolu: SembolikKontrolMotoru.kontrolEt ile aynı (hiza ham kayıttan, yer de aynı hizayı kullanır; tam kâhinde verilen hiza)
             val on = motor.referansOnHizala(girdi)
-            val hiza = hizaK ?: on?.kalintiHizasi
+            val hiza = girdi.calinanHiza ?: on?.kalintiHizasi
             val t = if (ref != null && hiza != null) KalintiTemizleyici.temizle(ses, sr, ref, sr, hiza, e, d["parti"] as String, ka0) else null
             val tsn = (System.nanoTime() - t0) / 1e9
             // tur 3 (§7.1): sızıntı yoksa ürün yolu gibi bayraksız (ham sesten çıkarım, bayraksız koşunun önbelleği)
@@ -170,7 +182,7 @@ class KontrolRefustuTest {
             val out = File(kok, "sonuc/$kume/$etiket/e$e").apply { mkdirs() }
             File(out, "refustu.json").writeText(Json.write(linkedMapOf<String, Any?>(
                 "surum" to 1, "kume" to kume, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
-                "ayar" to motorlar[i].ayar.toString(), "hiza" to if (kahin) "dogruluk.json (bilinen, kâhin)" else "ReferansHizalama (ürün)", "olcutler" to olcum.json(),
+                "ayar" to motorlar[i].ayar.toString(), "hiza" to if (tam) "TAM kâhin: yer, hiza ve temizleme hizası dogruluk.json'dan (KONTROL_KAHIN_TAM)" else if (kahin) "dogruluk.json (bilinen, kâhin; yalnız temizleme)" else "ReferansHizalama (ürün)", "olcutler" to olcum.json(),
                 "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM, "temizleme_sn_ortalama" to temizSn.average(),
                 "ayrinti" to olcum.ayrinti)))
             val md = olcum.markdown(kume)
@@ -181,6 +193,40 @@ class KontrolRefustuTest {
     }
 
     companion object {
+        /**
+         * TAM kâhin (KONTROL_KAHIN_TAM): yer = dogruluk.json `yer` (açılmış ölçü aralığı); hiza = `refustu.referans_yeri` parçaları
+         * (kayıt sn ↔ referans sn) + referans sn ↔ nota sn eşlemesi. Eşleme noktaları üreticinin tempo eğrisinin (eser sn =
+         * esle(yazılı sn)) örnekleri: ölçü başları (`olcu_basi_referans_sn` ↔ açılmış ölçü başı) ve her nota (`plan_bas` kayıt sn →
+         * kendi geçişinin parçasıyla referans sn ↔ yazılı sn). Eski kâhin (basBosluk, eşlemesiz) tempo eğrisini yok sayıyordu.
+         * Referans yoksa (eşliksiz) yalnız yer.
+         */
+        @Suppress("UNCHECKED_CAST")
+        fun kahinTam(d: Map<String, Any?>, e: Score, parti: String): KontrolKahini {
+            val y = d["yer"] as Map<String, Any?>
+            val yer = if (y["var"] == true) (y["olcu_bas"] as Number).toInt()..(y["olcu_son"] as Number).toInt() else null
+            val ry = (d["refustu"] as Map<String, Any?>?)?.get("referans_yeri") as Map<String, Any?>? ?: return KontrolKahini(yer, null)
+            val parcalar = (ry["parcalar"] as List<Map<String, Any?>>).map {
+                KalintiTemizleyici.HizaParcasi((it["kayit_bas"] as Number).toDouble(), (it["kayit_son"] as Number).toDouble(),
+                    (it["referans_bas"] as Number).toDouble(), (it["hiz"] as Number).toDouble())
+            }
+            val nk = ArrayList<Pair<Double, Double>>()   // (nota sn, referans sn)
+            val acik = e.formaGoreAc()
+            val ob = (ry["olcu_basi_referans_sn"] as List<Any?>).map { (it as Number).toDouble() }
+            if (ob.size == acik.measures.size) ob.forEachIndexed { k, r -> nk += acik.measures[k].startSec to r }
+            val yz = SembolikKontrolMotoru.yaziliNotalar(e, parti).associateBy { it.indeks to it.olcu }
+            for (n in d["notalar"] as List<Map<String, Any?>>) {
+                val w = yz[(n["nota_indeksi"] as Number).toInt() to (n["olcu"] as Number).toInt()] ?: continue
+                val p = parcalar.getOrNull((n["gecis"] as Number).toInt()) ?: continue
+                val pb = (n["plan_bas"] as Number?)?.toDouble() ?: continue
+                nk += w.basSn to p.referansBas + (pb - p.kayitBas) * p.hiz
+            }
+            val sirali = nk.sortedWith(compareBy({ it.first }, { it.second }))
+            val tut = ArrayList<Pair<Double, Double>>()
+            for (q in sirali) if (tut.isEmpty() || (q.first > tut.last().first + 1e-6 && q.second > tut.last().second + 1e-6)) tut += q
+            val eslem = ReferansNotaEslemesi(DoubleArray(tut.size) { tut[it].second }, DoubleArray(tut.size) { tut[it].first }, 1.0)
+            return KontrolKahini(yer, KalintiTemizleyici.ReferansHizasi(parcalar, (ry["bas_bosluk_sn"] as Number).toDouble(), eslem))
+        }
+
         /** wav (üreticinin 16 bit tek kanal yazdığı) doğrudan; öbürü ffmpeg ile [sr] Hz tek kanal float (yalnız JVM ölçümü). */
         fun sesOku(f: File, sr: Int): FloatArray {
             if (f.name.endsWith(".wav")) return KulliyatVeri.wav(f)
