@@ -231,3 +231,9 @@ uyuyorsa (referans arada durmuş: d_yeni ∈ [d_eski − Δmerkez − tol, d_esk
 atlama değişmez. `ReferansHizalama.Ayar.sureklilikKat` (null kapalı, bayraksız yol bit bit aynı); yalnız kalıntı yolu açar
 (`KalintiTemizleyici.Ayar.hizaSureklilik`); sızıntı sınaması "yok" derse (§7.1) yer varsayılan hizadan yeniden kurulur
 (bayraksızla bit bit aynı kalsın). Başarı (dev): ANA yer ve duraklatmalı satırda yer artar, öbür satırlar gerilemez.
+
+Sonuç (duman; seçim değil): TUTMADI, geri alındı (YASAKLI Y-64). `rd-004` yer 7–18 → 10–17; 40'lık duman ANA aynı;
+eski 10'luk duman ANA gri %45,2 → %47,1; kulaklıkta yer/haksız değişti (bayraksız eşdeğerliği bozuldu). Kaba aday dökümü
+(`KalintiTeshisTest`, `ReferansHizalama.Teshis`): `rd-004`'ün ilk parçasında doğru gecikme (−12,40 sn) kaba adaylarda HİÇ
+yok (pencere z'leri 6–10, adaylar 19,78 / −14,38 / −9,28 / −3,78 …); sorun eşit adaylar arasında seçim değil, aday üretimi.
+Süreklilik d'nin azalmasını ucuzlattığından zincir sahte adaylar üzerinden atlıyor.

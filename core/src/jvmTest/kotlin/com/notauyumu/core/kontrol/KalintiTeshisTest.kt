@@ -41,6 +41,14 @@ class KalintiTeshisTest {
             val sb = StringBuilder("${dir.name} ${d["kosul"]} ${r["tur"]} duzey=${"%.1f".format((r["duzey_db"] as Number?)?.toDouble() ?: Double.NaN)} " +
                 "hop=${(r["hoparlor"] as Map<*, *>?)?.get("tur")} hatali=${d["hatali"]}")
             if (on != null) sb.append(" icerir=${on.hizalama.icerir} z=${"%.1f".format(on.hizalama.enIyiZ)} parca=${on.hizalama.parcalar.count { !it.kromaYedek }} kapsanan=${"%.1f".format(on.hizalama.kapsananSn)}/${"%.1f".format(ses.size.toDouble() / sr)} eslem=${on.eslem != null}")
+            if (on != null && System.getenv("KALINTI_TESHIS_HIZA") == "1") {
+                for (p in on.hizalama.parcalar) sb.append("\n    parça kayıt ${"%.2f".format(p.kayitBas)}-${"%.2f".format(p.kayitSon)} ref ${"%.2f".format(p.refBas)}-${"%.2f".format(p.refSon)} kroma=${p.kromaYedek}" +
+                    (on.eslem?.let { e -> " nota ${"%.2f".format(e.notaSn(p.refBas))}-${"%.2f".format(e.notaSn(p.refSon))}" } ?: ""))
+                @Suppress("UNCHECKED_CAST") val ry = r["referans_yeri"] as Map<String, Any?>?
+                @Suppress("UNCHECKED_CAST") (ry?.get("parcalar") as List<Map<String, Any?>>?)?.forEach { q ->
+                    sb.append("\n    GERÇEK kayıt ${"%.2f".format((q["kayit_bas"] as Number).toDouble())}-${"%.2f".format((q["kayit_son"] as Number).toDouble())} ref ${"%.2f".format((q["referans_bas"] as Number).toDouble())} bosluk ${ry["bas_bosluk_sn"]}")
+                }
+            }
             if (ref != null && h != null) {
                 val t = KalintiTemizleyici.temizle(ses, sr, ref, sr, h, e, parti, ka)
                 sb.append(" pay=${"%.1f".format(10 * log10(t.aciklananPay))}dB disErle=${"%.1f".format(t.disErleDb)}dB disRef=${"%.2f".format(t.disRefPay)} disGuclu=${"%.1f".format(t.disErleGucluDb)}dB")
