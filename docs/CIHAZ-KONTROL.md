@@ -120,3 +120,27 @@ Samsung'un pil yönetimi ve kilit ekranı içindir.
 | E16 | **Paylaş** → 2 eser, **Çalışma sesi** açık → paket hazırlanırken ekranı kilitle → sonra uygulamayı kaydırıp kapat | Bildirimde "Koro Paketi hazırlanıyor"; bitince "Koro Paketi hazır". Dokununca paylaşım penceresi açılır, paket bir kez hazırlanmıştır | |
 | E17 | Kitaplık → **Ses kaydından parti çıkar** → kayıt seçilince ekranı kilitle, sonra **Durmaya zorla** → uygulamayı aç | Çözümleme kaldığı adımdan sürer (bitmiş adım yeniden yapılmaz); bitince eser kitaplıkta bir kez | |
 | E18 | Android 13+: Ayarlar → Uygulamalar → Nota Uyumu → Bildirimler kapalı → E13'ü tekrarla → uygulamayı aç | Bildirim gelmez ama iş biter; uygulama açılınca sonuç ("Parti kaydı hazır" iletisi ya da soru) görünür | |
+
+## F. Kontrol (v5) — S25+ ve Tab S10+
+
+Otomatik karşılığı: `KontrolHikayeTest`, `KontrolAkisTest`, `KontrolTekrarTest` (Robolectric), `web/tests/kontrol*.spec.ts`
+(Playwright). Bu adımlar gerçek WhatsApp, gerçek mikrofon ve Samsung'un pil yönetimi içindir. Her adımı önce S25+'ta,
+sonra Tab S10+'ta dene; iki cihazda farklıysa iki sonucu da yaz. Hazırlık: kitaplıkta bir eser (PDF'ten), o eserin
+hocadan gelen tek partili kaydı (ör. bas), aynı eserin piyanolu ya da tutti kaydı, kronometre.
+
+| # | Adım | Beklenen | Sonuç |
+|---|------|----------|-------|
+| F1 | WhatsApp'ta kendine eserin 30–60 sn'lik bir yerini sesli mesaj olarak at → mesaja uzun bas → **Paylaş** → **Nota Uyumu** | Uygulama **Kontrol** sekmesinde açılır; ilk kez "Ses kaydı kullanılsın mı?" sorulur → **Kabul ediyorum** → "Hangi esere göre kontrol edilsin?" | |
+| F2 | F1'in devamı: **PDF ya da fotoğraf ekle** → hocanın PDF'ini seç → partini seç | "Nota okunuyor" sonra "Kayıt kontrol ediliyor"; eser sayfası açılmaz, doğrudan sonuç: "Notaların %… doğru", "… partisi, ölçü A–B" (A–B söylediğin yer) | |
+| F3 | F1'i tekrarla → **Referans ses ekle** → hocanın bas kaydını seç → çıkan partiyi seç | Sonuç gelir; bulunan ölçüler söylediğin yerle aynı. Referansta hocanın notadan farklı söylediği yer varsa not et | |
+| F4 | Piyanolu/tutti referans: Ayarlar → **Eser hazırlayan benim** açık → Kitaplık → **Ses kaydından parti çıkar** → **Tutti** → piyanolu kaydı seç → bitince **Kontrol** → F1'deki sesli mesaj → **Kitaplıktan seç** → bu eser → kendi partin | Partiler listelenir (piyano parti olarak çıkmamalı); yalnız seçtiğin partiye göre sonuç. Kontrol ekranındaki **Referans ses ekle** piyanolu kayıtta henüz tek parti çıkarır (bilinen eksik; F4'ü bu yoldan dene) | |
+| F5 | Sonuçta kırmızı bir satıra dokun | Önce "Önce doğrusu çalıyor" (doğru nota), sonra "Şimdi senin kaydın çalıyor" (aynı yer, senin sesin); **Tekrar dinle** ve **Durdur** çalışır. Hoparlörden ve kulaklıktan ayrı dene | |
+| F6 | Bir ya da iki hatalı satırı işaretle → **Bu bölümü çalış** | Eser sayfası o ölçülerle, senin partinle açılır; üstte "Kontrol sonucundan çalışıyorsun" bandı. Tempo **%60** → **Dinle**: o bölüm yavaş çalar | |
+| F7 | F6'nın devamı: bantta **Bu bölümü yeniden kontrol et** → **Şimdi kaydet** → yalnız o bölümü söyle → **Kaydı bitir** | Eser ve parti sorulmaz; sonuçta "Önceki kontrole göre" önce/sonra yan yana; Geçmiş'te iki kayıt | |
+| F8 | Eşliksiz, bilerek bütün eseri biraz pes söyle (ya da telefonun akordunu düşük bir piyanoyla söyle) → kontrol et | Notalar topluca kırmızı değil; özette "Genel olarak … pes söyledin" | |
+| F9 | Ekran kapalı analiz: 3 dakikalık kayıt seç → eser ve parti seç → "Kayıt kontrol ediliyor" görünür görünmez yan tuşla ekranı kilitle, kronometreyi başlat | Kilit ekranında ilerleme bildirimi; bitince "Kontrol bitti: <eser>" bildirimi. Süreyi yaz (K9: hedef ≤ 90 sn) | |
+| F10 | F9'u tekrarla; analiz sürerken uygulamayı son uygulamalardan kaydırıp kapat → bildirimi bekle → bildirime dokun | Sonuç ekranı açılır; Geçmiş'te bu kontrol **bir kez** görünür (iki kez çıkıyorsa ✘) | |
+| F11 | F9'u tekrarla; analiz sürerken Ayarlar → Uygulamalar → Nota Uyumu → **Durmaya zorla** → uygulamayı aç | Analiz kaldığı adımdan sürer ya da yeniden başlar; sonuç bir kez yazılır | |
+| F12 | Uçak modunda F1–F2 | Hepsi internetsiz çalışır | |
+| F13 | Geçmiş'te bir kontrolü sil → 10 sn içinde **Geri al**; bir kez daha sil ve bekle | Geri al çalışır; ikincisinde kayıt ve ses telefondan kalkar | |
+| F14 | iPhone Safari (web): Kontrol → **Dosyadan seç** → WhatsApp'tan kaydedilmiş sesli mesaj (.opus) | Açılırsa sonuç gelir; açılmazsa Türkçe "Bu ses dosyası açılamadı" iletisi (çökme yok). Hangisi olduğunu ve iOS sürümünü yaz | |

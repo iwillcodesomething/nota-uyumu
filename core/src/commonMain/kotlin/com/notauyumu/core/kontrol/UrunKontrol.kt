@@ -16,8 +16,16 @@ object UrunKontrol {
     /** Ham motor ayarıyla (ölçüm/test; ürün yolu [urun]). */
     fun motor(ayar: SembolikKontrolMotoru.Ayar = SembolikKontrolMotoru.Ayar()): KontrolMotoru {
         val m = SembolikKontrolMotoru(ayar)
-        return KontrolMotoru { girdi, ilerleme -> m.kontrolEt(girdi) { adim, oran -> ilerleme(adimMetni(adim), oran) } }
+        return KontrolMotoru { girdi, ilerleme ->
+            // K11 fuzz: anlamsız örnekleme hızı (Android ve web her zaman yeniden örnekler; buraya ancak hatayla gelir)
+            // motorun içinde dizi boyutu taşmasına (NegativeArraySizeException) yol açıyordu; sözleşme ihlali açıkça reddedilir
+            require(girdi.ornekleme >= EN_AZ_ORNEKLEME) { "örnekleme hızı çok düşük: ${girdi.ornekleme}" }
+            m.kontrolEt(girdi) { adim, oran -> ilerleme(adimMetni(adim), oran) }
+        }
     }
+
+    /** Kabul edilen en düşük örnekleme hızı (telefon kaydı 8 kHz'in altına inmez). */
+    const val EN_AZ_ORNEKLEME = 4000
 
     /** Motor adım anahtarının ekranda görünen metni; bilinmeyen anahtar olduğu gibi döner. */
     fun adimMetni(anahtar: String): String = when (anahtar) {

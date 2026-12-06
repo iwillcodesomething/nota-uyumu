@@ -1475,6 +1475,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val islenenIsler = HashMap<String, String?>()
     /** Bildirimden açılmak istenen, henüz süren işler: bitince sonuç açılır. */
     private val acilacakIsler = HashSet<String>()
+
+    /**
+     * v5 K10 hikâye 8: sonucu işlenmekte olan Kontrol işleri. Uygulama "Kontrol bitti" bildirimiyle açılınca iş önce açılış
+     * denetiminde ([agirIsleriDenetle], "açma") işlenmeye başlar; hemen ardından gelen bildirim isteği ([agirIsSonucunaGit])
+     * eskiden yok sayılıyordu (sonuç ekranı açılmıyordu). Şimdi istek bırakılır, sonuç işlenince açılır.
+     */
+    private val kontrolIslenen = HashSet<String>()
+    private val kontrolAcilacak = HashSet<String>()
+
+    private fun kontrolIsSonucu(id: String, ac: Boolean) {
+        if (!kontrolIslenen.add(id)) { if (ac) kontrolAcilacak += id; return }
+        val onceki = kontrol.gecmis.firstOrNull()?.id
+        viewModelScope.launch {
+            try { kontrol.isSonucu(id, ac) } finally { kontrolIslenen -= id }
+            if (kontrolAcilacak.remove(id) && !ac) {
+                // yer bulunamadıysa soru zaten Kontrol ekranında açıktır; bulunduysa yeni kayıt geçmişin başındadır
+                if (kontrol.soru == null) kontrol.gecmis.firstOrNull()?.takeIf { it.id != onceki }?.let(kontrol::ac)
+            }
+        }
+    }
     private val arkaPlanAyar get() = getApplication<Application>().getSharedPreferences("arka_plan", android.content.Context.MODE_PRIVATE)
 
     /** Süreç ölümünden ya da uygulama kapatılmasından kalan Söyle kaydı (açılışta sorulur). */
@@ -1693,7 +1713,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun agirIsSonucunaGit(id: String) {
         val ctx = getApplication<Application>()
-        if (islenenIsler.containsKey(id)) { islenenIsler[id]?.let { e -> entries.firstOrNull { it.id == e }?.let(::openPiece) }; return }
+        if (islenenIsler.containsKey(id)) {
+            // v5 hikâye 8: sonucu açılışta işlenmeye başlamış Kontrol işi, işlenince açılır
+            if (id in kontrolIslenen) kontrolAcilacak += id
+            islenenIsler[id]?.let { e -> entries.firstOrNull { it.id == e }?.let(::openPiece) }; return
+        }
         val son = com.notauyumu.studio.arkaplan.AgirIsler.sonuc(ctx, id)
         if (son != null) agirIsSonucu(id, son, ac = true)
         else if (com.notauyumu.studio.arkaplan.AgirIsler.klasor(ctx, id).isDirectory) acilacakIsler += id
@@ -1763,7 +1787,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.notauyumu.studio.arkaplan.PartiTuru.ad -> viewModelScope.launch { partiSonucu(id, son) }
             com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> viewModelScope.launch { altKayitSonucu(id, son) }
             com.notauyumu.studio.arkaplan.PaketTuru.ad -> viewModelScope.launch { paketSonucu(id, son) }
-            com.notauyumu.studio.arkaplan.KontrolTuru.ad -> viewModelScope.launch { kontrol.isSonucu(id, ac) }
+            com.notauyumu.studio.arkaplan.KontrolTuru.ad -> kontrolIsSonucu(id, ac)
             else -> {
                 // v5 F3: "PDF ya da fotoğraf ekle" / "Referans ses ekle" ile gelen eser Kontrol akışını sürdürür (eser açılmaz)
                 if (kontrol.eserBekleniyor && son.eserId != null) {
