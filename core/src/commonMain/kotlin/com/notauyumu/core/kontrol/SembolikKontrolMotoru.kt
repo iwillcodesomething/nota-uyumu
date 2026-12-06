@@ -129,6 +129,13 @@ class SembolikKontrolMotoru(
          * kayıt düzeyi eşlik kapısı yerine kalıntı gri oranı > [KalintiTemizleyici.Ayar.kayitGriEsik].
          */
         val kalinti: KalintiTemizleyici.Ayar? = null,
+        // ---- K-076 kaçan/haksız teşhisi (ön-kayıt docs/olcumler/v5-refustu-kacan.md §4)
+        /**
+         * Eşleşmeyen yazılı notanın penceresi sesli ve ses KOMŞU notanın bölütündense (perdesi bu notaya uzak) eski kural EKSİK
+         * der. Notanın kayıttaki süresi bundan kısaysa (legato/melisma kısa nota komşunun bölütüne karışmış: söylenmedi mi,
+         * kaydı mı belirsiz) gri (KISA_NOTA). 0 KAPALI (varsayılan; davranış bit bit aynı). Ön-kayıt adayı 0,30 sn.
+         */
+        val eksikKomsuKisaSn: Double = 0.0,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -340,6 +347,8 @@ class SembolikKontrolMotoru(
                     val komsu = ortusen.firstOrNull { it in kullanilanR }
                     val yakin = !m.isNaN() && abs((m - y.midi) * 100 - ton0) < 100
                     if (yakin) olcumler += Olcum(pb, ps, m, true)
+                    else if (komsu != null && ayar.eksikKomsuKisaSn > 0 && ps - pb < ayar.eksikKomsuKisaSn)
+                        olcumler += Olcum(pb, ps, Double.NaN, false, griNeden = GriNeden.KISA_NOTA)
                     else if (komsu != null) olcumler += Olcum(pb, ps, Double.NaN, false, eksik = true)
                     else olcumler += Olcum(pb, ps, m, true, griNeden = if (m.isNaN()) GriNeden.OLCULEMEDI else null)
                 }

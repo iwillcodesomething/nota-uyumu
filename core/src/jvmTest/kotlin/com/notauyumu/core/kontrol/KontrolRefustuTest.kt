@@ -39,7 +39,11 @@ import kotlin.math.floor
  * aynı (±1 ölçü, çalınma ya da yazılı ölçüde).
  */
 class KontrolRefustuTest {
-    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar())
+    /** Ön-kayıt v5-refustu-kacan §4: KONTROL_EKSIK_KOMSU_KISA=<sn> → [SembolikKontrolMotoru.Ayar.eksikKomsuKisaSn] (yoksa kapalı). */
+    private val eksikKomsu = System.getenv("KONTROL_EKSIK_KOMSU_KISA")?.takeIf { it.isNotBlank() }?.toDouble()
+    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a -> eksikKomsu?.let { a.copy(eksikKomsuKisaSn = it) } ?: a })
+    /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
+    private val bayrakEk = eksikKomsu?.let { "-ek$it" } ?: ""
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
 
@@ -95,7 +99,7 @@ class KontrolRefustuTest {
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume").apply { mkdirs() }
+        val out = File(kok, (if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume") + (if (bayrakEk.isEmpty()) "" else "/" + bayrakEk.drop(1))).apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
         val md = olcum.markdown(kume)
         File(out, "refustu.md").writeText(md)
@@ -125,7 +129,7 @@ class KontrolRefustuTest {
         val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + kahinEk
         val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" +
             (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (ka0.tonTavanCent?.let { "-t$it" + (if (ka0.tonTavanBayrak) "b" else "") } ?: "") +
-            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + kahinEk
+            (if (ka0.sinamaEslikKosulu) "-se" else "") + (ka0.tonTavanSizintiR?.let { "-ts$it" } ?: "") + (if (ka0.gecisBirlestir) "-gb" else "") + bayrakEk + kahinEk
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()
