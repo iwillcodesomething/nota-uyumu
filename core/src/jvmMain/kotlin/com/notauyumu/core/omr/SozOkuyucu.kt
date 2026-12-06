@@ -38,6 +38,9 @@ object SozOkuyucu {
     /** v4.3 S3 (DENEYSEL): eşlemede uzatma çizgisinden sonraki notalar melizma (atlama bedelsiz), tireden sonra ölçü kuralı. */
     var uzatmaMelizma = false
 
+    /** v4.3 S5 (DENEYSEL): kıta satırı adayında bileşen eni ortancası ≥ 0,25 aralık (sap uçlarından oluşan satır elenir). */
+    var kitaEnSecimi = false
+
     /** v4.3 S4 (DENEYSEL): iki sese ayrılan portede başlangıcın hecesi üst ve alt sese birlikte ([OmrScoreBuilder]). */
     var kapaliIkiSes = false
 
@@ -117,7 +120,8 @@ object SozOkuyucu {
         val ilk = satirlar.firstOrNull { s -> s.size >= enAz && run {
             val lo = s.first() - 0.25 * u; val hi = s.last() + 0.25 * u
             val xs = harf.filter { it[3] in lo.toInt()..hi.toInt() }
-            (xs.maxOf { it[2] } - xs.minOf { it[0] }) >= 0.25 * W
+            (xs.maxOf { it[2] } - xs.minOf { it[0] }) >= 0.25 * W &&
+                (!kitaEnSecimi || xs.map { it[2] - it[0] + 1 }.sorted()[xs.size / 2] >= 0.25 * u)
         } } ?: return emptyList()
         // Taban çizgisi: satırın harflerinin alt kenarlarına doğru (sayfa ya da baskı hafif eğik olabilir), aykırılar atılarak
         val lo = ilk.first() - 0.25 * u; val hi = ilk.last() + 0.25 * u

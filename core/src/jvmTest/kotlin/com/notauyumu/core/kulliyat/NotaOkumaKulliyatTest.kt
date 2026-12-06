@@ -28,7 +28,7 @@ class NotaOkumaKulliyatTest {
         if (System.getenv("NOTA_OKUMA") != "1") return
         val tempo = System.getenv("NOTA_TEMPO") ?: "T0"
         val soz = System.getenv("NOTA_SOZ") ?: "yok"
-        val sozEtiket = soz + (if (System.getenv("NOTA_S4") == "1") "+S4" else "")
+        val sozEtiket = soz + (if (System.getenv("NOTA_S4") == "1") "+S4" else "") + (if (System.getenv("NOTA_S5") == "1") "+S5" else "")
         val yari = System.getenv("NOTA_YARI") ?: "egitim"
         val gercek = System.getenv("NOTA_GERCEK") == "1"
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).first { it.exists() }
@@ -38,6 +38,7 @@ class NotaOkumaKulliyatTest {
         SozOkuyucu.uzatmaMelizma = soz == "S3"
         // S4: NOTA_SOZ_TABAN (S0…S3) üstüne kapalı porte iki ses hecesi
         SozOkuyucu.kapaliIkiSes = System.getenv("NOTA_S4") == "1"
+        SozOkuyucu.kitaEnSecimi = System.getenv("NOTA_S5") == "1"
         val sozOkuyucu: SozOkuyucu.HeceOkuyucu? = when (soz) {
             "S0" -> Hece(ocrOnbellek, "tur", satirKipi = false)
             "S1", "S2", "S3" -> Hece(ocrOnbellek, "tur+ita+lat+eng+fra", satirKipi = true)

@@ -88,3 +88,11 @@ başlayarak yazılır, sonraki adım bir önceki **kalan** yöntemin üstüne ku
   küçükse); (b) "=" okunamayıp nota simgesiyle birleşen sözcük ("1374", "J374", "d=74" gibi): satırdaki **ilk** sözcük
   `^[1Jjdl|4♩][=3:](\d{2,3})$` kalıbına uyarsa sayılı işaret (sayı 30–250). Kalıp, ölçü numarasını (önek yok) almaz.
   Tanı (yalnız eğitim, ayrıntı koşusu): bwv396 bandı "1374" okunuyor.
+
+## Değişiklik 3 (06.12.2026 22:05; S2–S4 eğitim sonuçlarından sonra, ölçümden önce commit)
+
+- Eğitim: S2 %58,56 < S1 %60,49 → geri (Y-142). S3 (S1 üstüne) S1 ile birebir aynı → geri (Y-143). S1+S4 %61,36 → kalır.
+  T3 %70,45 < T1 %75,0 → geri (Y-141).
+- **Yeni yöntem S5 (S1+S4 üstüne), kıta satırı seçimi:** tanı (pro-02057, eğitim, ayrıntı koşusu): kapalı portede
+  portenin altına sarkan sap uçları 8 bileşenlik bir "satır" oluşturuyor ve sözden önce kıta satırı seçiliyor (gerçek
+  söz satırı 19 bileşen). S5: kıta satırı adayında bileşen eni ortancası ≥ 0,25 aralık olmalı (harf; sap ucu ≈ 0,1).
