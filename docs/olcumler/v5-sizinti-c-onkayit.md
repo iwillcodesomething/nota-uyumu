@@ -192,3 +192,21 @@ dilim içi dağılımın üst tarafından seçilir (dilim içinde korist kirlenm
 ortalamaya göre kestirilmesini ister): ızgara `duzeyQuantil` ∈ {0,5; **0,75**; 0,9} (dumanda 0,75), eşik 3/5 dB.
 `KalintiTemizleyici.Ayar.duzeyDilimli` (false → eski tek ρ, bit bit aynı). Başarı (dev): susar puanlanan ≤ %1, bayrak öncesi
 yeşil 0; ANA gri ve haksız gerilemez, yakalama gerilemez (M-RU.4). Tutmazsa geri alınır, Y-63/64.
+
+Sonuç (duman; seçim değil): TUTMADI, geri alındı (YASAKLI Y-63). e3, R2-A + §7.1 tabanına göre: ANA gri %17,9 → %23,1 /
+%44,5 / %71,9 (q 0,5 / 0,75 / 0,9), yer %91,7 → %83,3 / %70,8 / %70,8, yakalama %87,8 → %75,5 / %59,2 / %38,8; susar (20)
+bayrak öncesi puanlanan %3,2 (5 yeşil) → %8,8 (9) / %1,6 (0) / %0,3 (1). Tek ρ'nun yüksek düzeyde fazla kestirimi susarı
+koruyan paymış; dilim içi yüksek nicelik koristi de griye atıyor.
+
+### 7.3 Hedef 2 — susar: ton tavanı (tur 3-C)
+
+Teşhis (aynı duman): susarda puanlanan notaların yeşilleri çoğunlukla kalıntı çöpünden kestirilen saçma genel tondan
+(dumanda +1,96 / −4,6 / ±7 / −16 / +19 / +35 yarım ses): ton düzeltmesinden sonra rastgele perdeli kalıntı notası yazılı
+perdeye "oturuyor". Referans üstü kayıtta korist çalan referansla birlikte söyler; genel ton ≈ 0 olmalı (külliyatta ton
+kayması hep 0; gerçek kayıtta referansın kendi akordu ± birkaç on cent).
+
+Yöntem (ölçümden önce; yalnız kalıntı yolu, `KalintiTemizleyici.Ayar.tonTavanCent`, null kapalı): kalıntı temizlenmiş
+kayıtta kestirilen genel ton (bir-dışarıda kestirimden önce, bütün nota zamanlarında) |ton| > 100 cent ise ton geçersiz:
+ton düzeltmesi yapılmaz (mutlak; raporda ton yok). (ii) `tonTavanBayrak`: aynı durumda kayıt düzeyi "eşlik nedeniyle
+güvenilir değil" (kalıntı çöpü ölçülmüş). Dumanda (i) tek başına ve (i)+(ii) ayrı satır. Başarı: susar bayrak öncesi yeşil
+0'a iner, puanlanan (ii ile) ≤ %1; ANA yakalama/haksız/gri gerilemez, güvenilmez artışı raporlanır. Tutmazsa geri, Y-64.
