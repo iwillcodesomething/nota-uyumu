@@ -2,7 +2,15 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
 
-## EKREM İÇİN ÖZET (06.12 01:00)
+## EKREM İÇİN ÖZET (06.12 03:30)
+
+- **K-076 tur 3 dev (#89, 39d743f, e3; ANA 140):** susar puanlanan %1,9 → **%0,0, yeşil 0 (M-RU.2 ✓, ton tavanı)**;
+  kulaklık yakalama %69,2 → %76,9 (tabanla aynı) ama 1 kayıt (rd-0032) yeni "güvenilmez" → M-RU.7 tam değil; ANA yer
+  %88,6 / yakalama %74,9 / haksız %1,5 aynı, gri %25,1 → %26,0 ve güvenilmez %20,0 → %20,7 (rd-0136: sınama +11,8 dB'lik
+  referans üstü kaydı "sızıntı yok" saydı). Ayrım koşuları kuyrukta (#92 yalnız ton tavanı, #93 yalnız sınama).
+  Zorunlu yakalama ≥ %98 hâlâ uzak → K-076 ENGEL sürer. Ayrıntı: ön-kayıt §7.6 (dal v5-refustu-tur3).
+- **Hızlandırma 1 ölçümü #88 düştü (betik hatası, ürün değil):** önbelleksiz "önce" koşusu ~45 dk sürdü, sayım satırı
+  set -e + pipefail ile sessizce çıktı. Düzeltildi (hiz-onbellek f814113), #91 olarak 240 dk bütçeyle koşuyor.
 
 - **v4.N YAYINDA: v4.416** (Releases "Latest", NotaUyumu.apk 138,7 MB, Türkçe notlar). PR #12 birleşti (caa1fa7); son
   commit'te build, emulator ×2, emulator-2gb ×2, deneysel, uyum, sentetik yeşil. Test beklentisi değişen 4 test (commit
