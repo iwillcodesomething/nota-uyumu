@@ -169,8 +169,8 @@ class SembolikKontrolMotoru(
          */
         val refYerKurali: Int = 0,
         val refYerPay: Double = 0.5,
-        // ---- K-076 yer7 (docs/olcumler/v5-refustu-yer7-onkayit.md); hepsi varsayılan KAPALI (bit bit eski yol). Ölçüldü, geri
-        // alındı: YASAKLI Y-95 (yer yalnız hizadan + tutuş; dışta kulaklık geriledi), Y-96 (durgun tutuş)
+        // ---- K-076 yer7 (docs/olcumler/v5-refustu-yer7-onkayit.md); hepsi varsayılan KAPALI (bit bit eski yol). K-081 ile
+        // durduruldu (06.12.2026); sonuçlar ön-kayıt belgesinde, YASAKLI kaydı K-081 altında toplu
         /**
          * Referans yolunda yer yalnız hizadan: referansın çaldığı yazılı aralıklar (hiza parçası başına [yer eşlemesiyle]
          * notaSn(refBas)–notaSn(refSon)) içinde payı ≥ [refYerPay] olan yazılı notaların ölçü aralığı (külliyat v3 yer kuralıyla

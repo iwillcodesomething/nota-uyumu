@@ -121,12 +121,30 @@ oturumda); ölçüt gerileten ya da yer'i artırmayan aday geri alınır, YASAKL
 ## 5. Karar
 
 - **Hedef tutmadı** (ANA yer eğitim %96,8, dış %96,1; ≥ %99 değil). Duraklatmalı yer eğitimde %100 (≥ %98), dışta %88,9.
-- **Y2 geri alındı → Y-95.** Ön-kayıtlı "kulaklık yer gerilemez" ölçütü dev-ek dışta tutmadı (%90,1 → %89,0, re-0320). Öbür
+- **Y2 geri alınmalı (ön-kayıt kuralı).** Ön-kayıtlı "kulaklık yer gerilemez" ölçütü dev-ek dışta tutmadı (%90,1 → %89,0, re-0320). Öbür
   bütün ölçütler bit bit aynı; ANA yer +12,7 (eğitim) / +3,9 (dış) puan. Kod varsayılan kapalı bayrak arkasında kalır
   (`refYerYazili`, `refYerTutus`).
-- **Y3 (durgun tutuş) geri alındı → Y-96**: eğitimde Y2'den kötü (rd-0064'te eşleme 11 sn kayıyor), dışa çıkmadı.
+- **Y3 (durgun tutuş) eğitimde elendi**: eğitimde Y2'den kötü (rd-0064'te eşleme 11 sn kayıyor), dışa çıkmadı.
 - Y1 (tutuşsuz) seçilmedi, dışta koşulmadı (Y2'nin alt kümesi; kulaklık riski aynı).
 - **Sıradaki için öneri:** Y2'nin kulaklık riski sahte parça reddiyle (kulaklıkta referans yolunu açan zayıf GCC parçası)
   birlikte yeniden ön-kayıtlanmalı; eğitimde örnek bulunmalı (dev-ek eğitimde Y2 ile C0 bit bit aynı, yani eğitimde sahte
   parça yer'i etkilemiyor: önce eğitimde ref_yol açılan kulaklık kayıtlarını say). Kalan ANA hataları: pro-07090 kuyruğu
   (rd-0044; tutuş/durgun düzeltmiyor), hiza sınırı rd-0077, dış rd-0067 / rd-0003 / rd-0140.
+
+## 6. K-081 ile durduruldu (06.12.2026)
+
+Ekrem kararı K-081: referans hoparlördeyken alınan kayıt kapsam dışı, K-076 kapandı. Bu tur durduruldu; YASAKLI kaydı
+yapılmadı (K-081 altında toplu işlenecek). Bayraklar varsayılan kapalı; kapalıyken bit bit aynı (ReferansHizalamaTest,
+eğitim/dış koşularında yer dışı bütün alanlar C0 ile aynı). Ham sonuçlar §3–§4'te.
+
+| Yöntem | Durum |
+|---|---|
+| Y1 yer yalnız hizadan (tutuşsuz) | eğitimde ölçüldü (ANA yer %84,1 → %95,2); dışta koşulmadı |
+| Y2 Y1 + yer eşlemesinde tutuş 0,2 | eğitimde ölçüldü ve seçildi (%96,8); dışta bir kez ölçüldü: ANA %92,2 → %96,1, dev-ek dış kulaklık %90,1 → %89,0 (re-0320) → ön-kayıt ölçütüne göre geri alınmalı |
+| Y3 Y1 + durgun tutuş | eğitimde ölçüldü (%95,2, rd-0064 bozuldu); elendi |
+| Sahte GCC parçası reddi | başlamadı (v3 eğitiminde hedef kayıt yok) |
+
+Ürüne alınacak bir seçim yapılmadı. Kulaklık bulgusu (yeni kapsam için): kulaklık kayıtlarında (sızıntı yok) hiza bazen
+parça buluyor (re-0320, önceki turda rd-0032); bu parçalardan yer almak kulaklıkta yer'i bozabilir. Kulaklıkta yer ve
+yakalama Y'lerden etkilenmedi (dev-ek eğitim 217 kayıt bit bit aynı); kulaklık yer hataları eski sembolik yoldan
+(rd-0112 7–16 / 5–16, tekrarlı formda bulamadım).
