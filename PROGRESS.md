@@ -616,12 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 04:21._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 04:31._
 
-Bekleyen 1, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #82 K-076 birleşik dev R2-A ürün hizası (d5d986c) (faktoriyel, ekleyen nota-uyumu): başarısız, 10.6 dk; bütçe 150.0 dk; çıkış 1
-- #83 K-076 birleşik dev eski ρ (DISLA=0, d5d986c) (faktoriyel, ekleyen nota-uyumu): başarısız, 9.2 dk; bütçe 150.0 dk; çıkış 1
 - #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c) (tam_olcum, ekleyen nota-uyumu): bitti, 3.7 dk; bütçe 60.0 dk
 - #85 K-076 birleşik dev R2-A ürün hizası (c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.9 dk; bütçe 150.0 dk
 - #86 K-076 birleşik dev eski ρ (DISLA=0, c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.0 dk; bütçe 150.0 dk
@@ -630,13 +628,13 @@ Bekleyen 1, çalışan 1.
 - #89 K-076 tur 3 dev (sızıntı sınaması + ton tavanı, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 6.7 dk; bütçe 150.0 dk
 - #90 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
 - #91 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (f814113) (diger, ekleyen nota-uyumu): bitti, 83.5 dk; bütçe 240.0 dk
-- #92 K-076 tur 3 ayrım A: yalnız ton tavanı (sınama yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
-- #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
+- #92 K-076 tur 3 ayrım A: yalnız ton tavanı (sınama yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 4.1 dk; bütçe 60.0 dk
+- #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 5.9 dk; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #91 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (f814113), 83.5 dk (bütçe 240.0 dk)
-- faktoriyel: #89 K-076 tur 3 dev (sızıntı sınaması + ton tavanı, 39d743f), 6.7 dk (bütçe 150.0 dk)
+- faktoriyel: #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f), 5.9 dk (bütçe 60.0 dk)
 - tam_olcum: #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c), 3.7 dk (bütçe 60.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
 
