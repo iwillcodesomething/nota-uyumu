@@ -84,7 +84,13 @@ data class KontrolSonucu(
     }
 }
 
-/** Analiz girdisi. Ses tek kanal, örnekler [-1, 1]. Referans yalnız [KaynakTuru.REFERANS] için. */
+/**
+ * Analiz girdisi. Ses tek kanal, örnekler [-1, 1]. [referansSes] = "neye göre kontrol" (yalnız [KaynakTuru.REFERANS]).
+ * [calinanReferans] (K-076) = kayıt alınırken hoparlörden/kulaklıktan ÇALINAN dosyanın kendisi ("Kaydı alırken hangi kaydı
+ * çaldın?"); kaynak NOTA iken de dolu olabilir, "hiçbir şey" ise null. Doluyken motor yeri kayıt ↔ referans hizalamasından
+ * bulur ([ReferansHizalama]); kayıt referansı içermiyorsa eski yol. [calinanReferansNotaZamaninda]: çalınan dosya eserin
+ * kitaplıktaki kendi kaydı (nota o kaydın zamanında); değilse referans notaya kroma DTW ile eşlenir ([ReferansNotaEslemesi]).
+ */
 class KontrolGirdisi(
     val ses: FloatArray,
     val ornekleme: Int,
@@ -96,6 +102,34 @@ class KontrolGirdisi(
     val referansOrnekleme: Int = 0,
     /** Kullanıcı "başlangıç ölçüsünü seç" sorusunu yanıtladıysa (YerSonucu.Bulunamadi sonrası). */
     val baslangicOlcusu: Int? = null,
+    val calinanReferans: FloatArray? = null,
+    val calinanReferansOrnekleme: Int = 0,
+    val calinanReferansNotaZamaninda: Boolean = false,
+    /**
+     * K-076 3(c): YALNIZ ölçüm/test kâhini — kayda hizası bilinen çalınan referans (külliyatın `refustu.referans_yeri`;
+     * ölçümde `KONTROL_KALINTI_KAHIN=1`). Ürün null bırakır: motor hizayı [ReferansHizalama] + [ReferansNotaEslemesi]'nden
+     * kurar ve AYNI hizayı yer ve kalıntı temizleme için kullanır (tek kavram: kayıt sn ↔ referans sn parçaları + referans ↔
+     * nota; ayrı bir "hizalamanın hizası" alanı yoktur). Yalnız [SembolikKontrolMotoru.Ayar.kalinti] açıkken okunur ve
+     * yalnız temizlemeye girer (yer kararı motorun kendi hizalamasından).
+     */
+    val calinanHiza: KalintiTemizleyici.ReferansHizasi? = null,
+    /**
+     * K-076 ayrıştırma tablosu: YALNIZ ölçüm kâhini (`KONTROL_KAHIN_TAM=1`). Ürün null bırakır; null iken motor bit bit aynı.
+     * Doluyken yer ve hiza motorun kendi bulduğu değil, verilen ([KontrolKahini]); çıkarım, puanlama ve bayraklar aynı.
+     */
+    val kahin: KontrolKahini? = null,
+)
+
+/**
+ * YALNIZ ölçüm/test kâhini (K-076): darboğaz hizalamada mı, puanlama/motor/külliyatta mı ayırmak için bilinen yer ve hiza.
+ * [yer]: çalınma sırasına açılmış ölçü aralığı (1 tabanlı); doluyken sonucun yeri tam bu aralıktır (bulamadım yok) ve referans
+ * yolu yoksa yer araması bu aralıkla sınırlanır. [hiza]: kayıt sn ↔ referans sn parçaları + referans sn ↔ nota sn eşlemesi
+ * ([KalintiTemizleyici.ReferansHizasi.eslem] dolu olmalı); doluyken motor [ReferansHizalama] + [ReferansNotaEslemesi] yerine
+ * bunu kullanır (yer bükmesi, bölge ve kalıntı temizleme aynı hizadan). Yalnız [KontrolGirdisi.calinanReferans] doluyken okunur.
+ */
+class KontrolKahini(
+    val yer: IntRange? = null,
+    val hiza: KalintiTemizleyici.ReferansHizasi? = null,
 )
 
 /** Çekirdek giriş noktası. Uygulama E4 ağır işinin içinden çağırır; ilerleme adımı Türkçe kısa metin, oran 0..1. */

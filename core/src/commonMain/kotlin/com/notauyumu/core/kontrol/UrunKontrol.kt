@@ -10,6 +10,10 @@ package com.notauyumu.core.kontrol
  * (sözleşme: "ilerleme adımı Türkçe kısa metin"); motor ve ayarı değişmez (ölçülen yol).
  */
 object UrunKontrol {
+    /** Ürün motoru: Android ve web yalnız bunu çağırır. [ayar] varsayılanı (deneysel anahtarlar kapalı) bugünkü ürün. */
+    fun urun(ayar: KontrolAyari = KontrolAyari()): KontrolMotoru = motor(ayar.motorAyari())
+
+    /** Ham motor ayarıyla (ölçüm/test; ürün yolu [urun]). */
     fun motor(ayar: SembolikKontrolMotoru.Ayar = SembolikKontrolMotoru.Ayar()): KontrolMotoru {
         val m = SembolikKontrolMotoru(ayar)
         return KontrolMotoru { girdi, ilerleme -> m.kontrolEt(girdi) { adim, oran -> ilerleme(adimMetni(adim), oran) } }

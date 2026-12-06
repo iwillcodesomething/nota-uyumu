@@ -54,7 +54,10 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     private val sp get() = app.getSharedPreferences("kontrol", Context.MODE_PRIVATE)
     private val scope get() = vm.viewModelScope
 
-    enum class Asama { YOK, ONAY, ESER, PARTI }
+    enum class Asama { YOK, ONAY, ESER, PARTI, CALINAN }
+
+    /** K-076: "Kaydı alırken hangi kaydı çaldın?" sorusu yanıtlanınca başlayacak analiz. */
+    class Bekleyen(val eser: PieceEntry, val parti: String, val kaynak: KaynakTuru, val ses: File, val baslangic: Int?, val eserKaydiVar: Boolean)
 
     /** Ölçü ölçü listenin açık sonucu: kayıt, parti notaları (varsa) ve hazır metinler. */
     internal class Acik(
@@ -72,7 +75,9 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     class Hedef(val eser: PieceEntry, val parti: String, val partiAdi: String, val bolum: IntRange?)
 
     /** "Başlangıç ölçüsünü seç" sorusu: [ses] yanıt gelene kadar saklanır. */
-    class Soru(val eserId: String, val eserBasligi: String, val parti: String, val kaynak: KaynakTuru, val ses: File, val olcuSayisi: Int)
+    class Soru(val eserId: String, val eserBasligi: String, val parti: String, val kaynak: KaynakTuru, val ses: File, val olcuSayisi: Int, val calinan: String = KontrolTuru.CALINAN_YOK,
+        /** K-076: analiz deneysel referans üstü motorla mı başlatılmıştı (yeniden çalıştırma aynı motorla). */
+        val deneysel: Boolean = false)
 
     enum class AbFaz { HAZIRLANIYOR, DOGRUSU, SENIN, BITTI, OLMADI }
     internal class Ab(val satir: HataSatiri, val faz: AbFaz, val kayitVar: Boolean)
@@ -87,6 +92,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     var partiler by mutableStateOf<List<VoiceLine>>(emptyList()); private set
     var oneriParti by mutableStateOf<String?>(null); private set
     var soru by mutableStateOf<Soru?>(null); private set
+    var bekleyen by mutableStateOf<Bekleyen?>(null); private set
     internal var acik by mutableStateOf<Acik?>(null); private set
     internal var ab by mutableStateOf<Ab?>(null); private set
     /** v5 F5: eser sayfasından ya da "Bu bölümü yeniden kontrol et"ten gelindi: eser ve parti seçili, gelen ses doğrudan analiz edilir. */
@@ -99,6 +105,15 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     var kayitSuresiSn by mutableIntStateOf(0); private set
 
     val onayVar: Boolean get() = sp.getBoolean(ONAY, false)
+
+    /**
+     * K-076 Kontrol ayarı "Deneysel: referans üstüne kayıt" (kalıcı; varsayılan KAPALI). Kapalıyken akış ve motor K-076 öncesiyle
+     * aynı ("Kaydı alırken hangi kaydı çaldın?" sorulmaz, çalınan kayıt motora gitmez). Açıkken soru sorulur, motor
+     * [com.notauyumu.core.kontrol.KontrolAyari.deneyselRefustu] ile kurulur, sonuç "Deneysel – doğrulama sürüyor" diye işaretlenir.
+     */
+    var deneyselRefustu by mutableStateOf(sp.getBoolean(DENEYSEL_REFUSTU, false)); private set
+
+    fun deneyselRefustuAyarla(acik: Boolean) { sp.edit().putBoolean(DENEYSEL_REFUSTU, acik).apply(); deneyselRefustu = acik }
 
     init {
         scope.launch(Dispatchers.IO) {
@@ -157,9 +172,8 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     private fun hedefVarsaBaslat() {
         val h = hedef ?: return
         val ses = gelen ?: return
-        asama = Asama.YOK
         secilenEser = h.eser; kaynak = KaynakTuru.NOTA
-        calistir(h.eser, h.parti, KaynakTuru.NOTA, ses, h.bolum?.first)
+        calinanSor(h.eser, h.parti, KaynakTuru.NOTA, ses, h.bolum?.first)
     }
 
     /**
@@ -179,7 +193,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     /** Onay ya da eser seçimi kapatıldı: gelen ses atılır (uygulama alanında kalmaz). */
     fun akisiIptal() {
         gelen?.delete(); gelen = null
-        asama = Asama.YOK; secilenEser = null; eserBekleniyor = false
+        asama = Asama.YOK; secilenEser = null; eserBekleniyor = false; bekleyen = null
     }
 
     // ------------------------------------------------------------ eser ve parti
@@ -225,12 +239,54 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         val e = secilenEser ?: return
         val ses = gelen ?: return
         vm.library.setLastLine(e.id, hat.id)
-        asama = Asama.YOK
-        calistir(e, hat.id, kaynak, ses, null)
+        calinanSor(e, hat.id, kaynak, ses, null)
     }
 
-    private fun calistir(e: PieceEntry, parti: String, k: KaynakTuru, ses: File, baslangic: Int?) {
-        vm.kontrolIsiBaslat { ctx -> KontrolTuru.hazirla(ctx, ses, e.id, parti, k, e.title, baslangic, gelen = ses) }
+    /** K-076: analizden önce "Kaydı alırken hangi kaydı çaldın?" sorulur; eserin kendi kaydı varsa o önerilir. */
+    private fun calinanSor(e: PieceEntry, parti: String, k: KaynakTuru, ses: File, baslangic: Int?) {
+        asama = Asama.YOK
+        // anahtar kapalı: K-076 öncesi akış (soru yok, doğrudan analiz)
+        if (!deneyselRefustu) { calistir(e, parti, k, ses, baslangic, KontrolTuru.CALINAN_YOK, deneysel = false); return }
+        scope.launch {
+            val kayitVar = withContext(Dispatchers.IO) { runCatching { vm.library.calinabilirKayitVar(e.id) }.getOrDefault(false) }
+            bekleyen = Bekleyen(e, parti, k, ses, baslangic, kayitVar)
+            asama = Asama.CALINAN
+        }
+    }
+
+    /** "Eserin kendi kaydı" ([KontrolTuru.CALINAN_ESER]) ya da "Hiçbir şey çalmadım" ([KontrolTuru.CALINAN_YOK]). */
+    fun calinanSecildi(secim: String) {
+        val b = bekleyen ?: return
+        bekleyen = null; asama = Asama.YOK
+        calistir(b.eser, b.parti, b.kaynak, b.ses, b.baslangic, secim, deneysel = true)
+    }
+
+    /** "Başka bir ses dosyası" (WhatsApp'tan, dosyalardan): uygulama alanına kopyalanır, yolu işe verilir. */
+    fun calinanDosya(uri: Uri) {
+        if (bekleyen == null) return
+        scope.launch {
+            val f = try {
+                withContext(Dispatchers.IO) {
+                    when (val s = IceGirisi.al(app, uri, Amac.SES_KAYDI)) {
+                        is IceSonuc.Ret -> throw IceRetHatasi(s.hata, Amac.SES_KAYDI)
+                        is IceSonuc.Tamam -> s.deger.let { g -> try { depo.gelenDosya(g.dosya.extension).also { g.dosya.copyTo(it, overwrite = true) } } finally { g.sil() } }
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+                vm.iceReddet(e, Amac.SES_KAYDI); return@launch
+            }
+            calinanDosyaHazir(f)
+        }
+    }
+
+    internal fun calinanDosyaHazir(f: File) {
+        val b = bekleyen ?: run { f.delete(); return }
+        bekleyen = null; asama = Asama.YOK
+        calistir(b.eser, b.parti, b.kaynak, b.ses, b.baslangic, f.absolutePath, deneysel = true)
+    }
+
+    private fun calistir(e: PieceEntry, parti: String, k: KaynakTuru, ses: File, baslangic: Int?, calinan: String, deneysel: Boolean) {
+        vm.kontrolIsiBaslat { ctx -> KontrolTuru.hazirla(ctx, ses, e.id, parti, k, e.title, baslangic, gelen = ses, calinan = calinan, deneysel = deneysel) }
     }
 
     // ------------------------------------------------------------ sonuç ve yer sorusu
@@ -241,6 +297,9 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         val bilgi = AgirIsler.bilgi(app, id)
         val baslik = bilgi?.optString("baslik").orEmpty()
         val gelenYol = bilgi?.optString("gelen")?.takeIf { it.isNotEmpty() }?.let(::File)
+        val calinan = bilgi?.optString("calinan")?.takeIf { it.isNotEmpty() } ?: KontrolTuru.CALINAN_YOK
+        val calinanIleti = withContext(Dispatchers.IO) { KontrolTuru.calinanIletisi(app, id) }
+        val deneysel = bilgi?.optBoolean(KontrolTuru.DENEYSEL, false) == true
         if (s == null) {
             vm.message = app.getString(R.string.kontrol_sonuc_acilamadi)
             withContext(Dispatchers.IO) { AgirIsler.temizle(app, id) }
@@ -250,12 +309,16 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             is YerSonucu.Bulundu -> {
                 val k = withContext(Dispatchers.IO) {
                     val ses = File(AgirIsler.klasor(app, id), "girdi-0")
-                    depo.kaydet(s.eserId, baslik, s, ses).also { gelenYol?.delete(); AgirIsler.temizle(app, id) }
+                    depo.kaydet(s.eserId, baslik, s, ses, deneysel = deneysel).also {
+                        gelenYol?.delete(); AgirIsler.temizle(app, id)
+                        if (calinan != KontrolTuru.CALINAN_ESER && calinan != KontrolTuru.CALINAN_YOK) File(calinan).takeIf { f -> f.parentFile == depo.gelenKlasoru() }?.delete()
+                    }
                 }
                 gecmisiYenile()
                 gecmis = listOf(k) + gecmis.filter { it.id != k.id }
                 hedef = null
                 if (ac) ac(k) else vm.message = app.getString(R.string.kontrol_bitti_ileti, y.olcuBas, y.olcuSon, s.hatalar.size)
+                calinanIleti?.let { vm.message = if (ac) it else vm.message + "\n" + it }
             }
             is YerSonucu.Bulunamadi -> {
                 val ses = withContext(Dispatchers.IO) {
@@ -264,7 +327,8 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
                     AgirIsler.temizle(app, id)
                     f to olcuSayisi
                 }
-                soru = Soru(s.eserId, baslik, s.parti, s.kaynak, ses.first, ses.second)
+                soru = Soru(s.eserId, baslik, s.parti, s.kaynak, ses.first, ses.second, calinan.takeIf { it == KontrolTuru.CALINAN_ESER || it == KontrolTuru.CALINAN_YOK || File(it).isFile } ?: KontrolTuru.CALINAN_YOK, deneysel)
+                calinanIleti?.let { vm.message = it }
                 vm.ekranaGit(Screen.Kontrol)
             }
         }
@@ -276,7 +340,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         if (olcu !in 1..q.olcuSayisi.coerceAtLeast(1)) return
         soru = null
         val e = vm.entries.firstOrNull { it.id == q.eserId } ?: vm.library.entries().firstOrNull { it.id == q.eserId } ?: run { q.ses.delete(); return }
-        calistir(e, q.parti, q.kaynak, q.ses, olcu)
+        calistir(e, q.parti, q.kaynak, q.ses, olcu, q.calinan, q.deneysel)
     }
 
     fun soruVazgec() { soru?.ses?.delete(); soru = null }
@@ -463,7 +527,8 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             cihaz = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
             tarih = tarih, eserBaslik = a.kayit.baslik, eserId = s.eserId, lineId = s.parti, partiAdi = a.partiAdi,
             ilkOlcu = y?.olcuBas ?: 0, sonOlcu = y?.olcuSon ?: 0, ilkOlcuEtiketi = null, sonOlcuEtiketi = null,
-            ayarlar = linkedMapOf("ekran" to "kontrol", "kaynak" to s.kaynak.name, "sonucSurumu" to s.surum),
+            ayarlar = linkedMapOf<String, Any?>("ekran" to "kontrol", "kaynak" to s.kaynak.name, "sonucSurumu" to s.surum)
+                .apply { if (a.kayit.deneysel) put("deneyselRefustu", true) },
             not = not.takeIf { it.isNotBlank() }, onay = kayitEkle, hamKayitVar = ses != null,
         )
         val klasor = File(app.cacheDir, "paylas").apply { mkdirs() }
@@ -478,5 +543,5 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         return hedef
     }
 
-    companion object { private const val ONAY = "ses_onayi" }
+    companion object { private const val ONAY = "ses_onayi"; private const val DENEYSEL_REFUSTU = "deneysel_refustu" }
 }

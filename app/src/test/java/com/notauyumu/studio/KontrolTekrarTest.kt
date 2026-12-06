@@ -4,10 +4,13 @@ import android.app.Application
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.notauyumu.core.kontrol.BolumOlcusu
@@ -21,12 +24,19 @@ import com.notauyumu.core.kontrol.NotaDurumu
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.arkaplan.AgirIsler
 import com.notauyumu.studio.arkaplan.KontrolMotorlari
+import com.notauyumu.studio.arkaplan.KontrolTuru
 import com.notauyumu.studio.data.KontrolDeposu
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.ui.AppViewModel
+import com.notauyumu.studio.ui.DeneyselRefustuAnahtari
+import com.notauyumu.studio.ui.KONTROL_DENEYSEL_ANAHTAR
+import com.notauyumu.studio.ui.KONTROL_DENEYSEL_ETIKET
 import com.notauyumu.studio.ui.KONTROL_HEDEF
+import com.notauyumu.studio.ui.KONTROL_MENU
+import com.notauyumu.studio.ui.KontrolSonucScreen
 import com.notauyumu.studio.ui.KONTROL_ONCE_SONRA
 import com.notauyumu.studio.ui.KONTROL_ZAMAN
+import com.notauyumu.studio.ui.CalinanSecimi
 import com.notauyumu.studio.ui.KontrolDurumu
 import com.notauyumu.studio.ui.KontrolMetni
 import com.notauyumu.studio.ui.NotaUyumuTheme
@@ -240,5 +250,61 @@ class KontrolTekrarTest {
         rule.onNodeWithText("ölçü 1–4: doğru oranı hesaplanamadı, %100 değerlendirilemedi", substring = true).assertExists()
         rule.onNodeWithTag(KONTROL_HEDEF).assertIsDisplayed()
         rule.onNodeWithText("Hazır: Eser, Alto partisi").assertIsDisplayed()
+    }
+
+    /** K-076 seçim sayfası: eserin kaydı varsa en üstte; seçenekler doğru yanıtı verir; kayıt yoksa o seçenek yok. */
+    @Test fun calinanSecimiSecenekleri() {
+        var secilen: String? = null; var dosya = 0
+        var kayitVar by androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent { NotaUyumuTheme { CalinanSecimi(kayitVar, onSec = { secilen = it }, onDosya = { dosya++ }) } }
+        rule.onNodeWithText("Kaydı alırken hangi kaydı çaldın?").assertIsDisplayed()
+        rule.onNodeWithTag("kontrol-calinan-eser").performClick()
+        assertEquals(KontrolTuru.CALINAN_ESER, secilen)
+        rule.onNodeWithTag("kontrol-calinan-dosya").performClick()
+        assertEquals(1, dosya)
+        rule.onNodeWithTag("kontrol-calinan-yok").performClick()
+        assertEquals(KontrolTuru.CALINAN_YOK, secilen)
+        kayitVar = false
+        rule.waitForIdle()
+        rule.onNodeWithTag("kontrol-calinan-eser").assertDoesNotExist()
+        rule.onNodeWithTag("kontrol-calinan-dosya").assertIsDisplayed()
+    }
+
+    /**
+     * K-076 Kontrol ayarı "Deneysel: referans üstüne kayıt": anahtar satırı dokununca değişir; açıkken yapılan kontrolün sonuç
+     * ekranında "Deneysel – doğrulama sürüyor" etiketi ve menüde "Bu sonuç yanlış" var. Kapalıyken yapılan kontrolde etiket yok.
+     */
+    @Test fun deneyselAnahtarVeSonucEtiketi() {
+        var acik by androidx.compose.runtime.mutableStateOf(false)
+        val vm = AppViewModel(app)
+        val id = eserAc(vm)
+        kontrolEt(vm, id, 0)
+        rule.setContent {
+            NotaUyumuTheme {
+                androidx.compose.foundation.layout.Column {
+                    DeneyselRefustuAnahtari(acik) { acik = it; vm.kontrol.deneyselRefustuAyarla(it) }
+                    KontrolSonucScreen(vm)
+                }
+            }
+        }
+        rule.onNodeWithText("Deneysel: referans üstüne kayıt").assertIsDisplayed()
+        rule.onNodeWithTag(KONTROL_DENEYSEL_ETIKET).assertDoesNotExist()
+        rule.onNodeWithTag(KONTROL_DENEYSEL_ANAHTAR).performClick()
+        rule.waitForIdle()
+        assertTrue(acik); assertTrue(vm.kontrol.deneyselRefustu)
+        // açıkken yeni kontrol: "Kaydı alırken hangi kaydı çaldın?" → hiçbir şey
+        Thread.sleep(5)
+        vm.kontrol.gelenHazir(ses(vm))
+        vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
+        bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
+        vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        bekle("çalınan kayıt sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.CALINAN }
+        vm.kontrol.calinanSecildi(KontrolTuru.CALINAN_YOK)
+        bekle("deneysel sonuç") { vm.kontrol.depo.liste().size == 2 && vm.kontrol.acik?.kayit?.deneysel == true }
+        rule.waitForIdle()
+        rule.onNodeWithTag(KONTROL_DENEYSEL_ETIKET).assertIsDisplayed()
+        rule.onNodeWithText("Deneysel – doğrulama sürüyor").assertIsDisplayed()
+        rule.onNodeWithTag(KONTROL_MENU).performClick()
+        rule.onNodeWithText("Bu sonuç yanlış").assertIsDisplayed()
     }
 }
