@@ -169,6 +169,17 @@ class SembolikKontrolMotoru(
          */
         val refYerKurali: Int = 0,
         val refYerPay: Double = 0.5,
+        // ---- K-076 yer7 (docs/olcumler/v5-refustu-yer7-onkayit.md); hepsi varsayılan KAPALI (bit bit eski yol)
+        /**
+         * Referans yolunda yer yalnız hizadan: referansın çaldığı yazılı aralıklar (hiza parçası başına [yer eşlemesiyle]
+         * notaSn(refBas)–notaSn(refSon)) içinde payı ≥ [refYerPay] olan yazılı notaların ölçü aralığı (külliyat v3 yer kuralıyla
+         * aynı tanım). Bölge, bükme, puanlama ve temizleme değişmez (yalnız sonuçtaki yer).
+         */
+        val refYerYazili: Boolean = false,
+        /** [refYerYazili] için ayrı yer eşlemesinin DTW tutuş cezası (null: puanlama eşlemesiyle aynı, [refNotaTutusCezasi]). */
+        val refYerTutus: Double? = null,
+        /** Yer eşlemesinde durgun tutuş ([ReferansNotaEslemesi.dtw] durgunTutus). */
+        val refYerDurgun: Boolean = false,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -236,7 +247,8 @@ class SembolikKontrolMotoru(
         val refBagimsiz = kalinti != null && ayar.referansHizalama && girdi.calinanReferans != null
         if (R0.size < 4 && !refBagimsiz) return bos("kayıtta yeterli nota yok")
         // K-076: çalınan referans verildiyse yer hizalamadan (kayıt referansı içermiyorsa null: eski yol)
-        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, onHiza ?: referansOnHizala(girdi), R0, yazili0, L, tani, refBagimsiz,
+        val on = if (ayar.referansHizalama && girdi.calinanReferans != null) onHiza ?: referansOnHizala(girdi) else null
+        val ry = if (ayar.referansHizalama && girdi.calinanReferans != null) referansYolu(girdi, on, R0, yazili0, L, tani, refBagimsiz,
             gecisBirlestir = kalinti?.ayar?.gecisBirlestir == true) else null
         if (R0.size < 4 && ry == null) return bos("kayıtta yeterli nota yok")
         val R = ry?.R ?: R0
@@ -632,8 +644,18 @@ class SembolikKontrolMotoru(
             }
             else -> yer
         }
-        val yerSon = if (kahinYer == null) yerSon0
-            else YerSonucu.Bulundu(kahinYer.first, kahinYer.last, (yerSon0 as? YerSonucu.Bulundu)?.kayitBasSn ?: 0.0)
+        // yer7: yer yalnız hizadan (referansın çaldığı yazılı aralıklar, pay ≥ refYerPay); bölge ve puanlama değişmez
+        val yerSon1 = if (ry != null && ayar.refYerYazili && yerSon0 is YerSonucu.Bulundu) {
+            val ye = on?.yerEslem
+            val ar = if (ye == null) emptyList() else on!!.hizalama.parcalar.map { p -> ye.notaSn(p.refBas) to ye.notaSn(p.refSon) }
+            fun payY(y: YNota) = ar.maxOfOrNull { (a, b) ->
+                if (y.sureSn <= 1e-9) (if (y.basSn in a..b) 1.0 else 0.0) else max(0.0, min(y.basSn + y.sureSn, b) - max(y.basSn, a)) / y.sureSn
+            } ?: 0.0
+            val sec = yazili0.filter { payY(it) >= ayar.refYerPay - 1e-9 }
+            if (sec.isEmpty()) yerSon0 else YerSonucu.Bulundu(sec.minOf { it.olcu }, sec.maxOf { it.olcu }, yerSon0.kayitBasSn)
+        } else yerSon0
+        val yerSon = if (kahinYer == null) yerSon1
+            else YerSonucu.Bulundu(kahinYer.first, kahinYer.last, (yerSon1 as? YerSonucu.Bulundu)?.kayitBasSn ?: 0.0)
         ilerleme("bitti", 1.0)
         return KontrolSonucu(girdi.eserId, girdi.parti, girdi.kaynak, yerSon, notalar, hatalar,
             ton?.let { GenelTon(it.tam[0], it.tam[1] * 60) }, eslikNedeniyleGuvenilmez = eslikVar)
@@ -643,7 +665,9 @@ class SembolikKontrolMotoru(
      * K-076: ham kayıt ↔ çalınan referans hizası ([ReferansHizalama]) ve referansın notadaki yeri ([ReferansNotaEslemesi]; kayıt
      * referansı içermiyorsa ya da referans notaya oturmazsa null). Yer ve kalıntı temizleme bu tek hizayı kullanır.
      */
-    class ReferansOnHizasi(val hizalama: ReferansHizalama.Sonuc, val eslem: ReferansNotaEslemesi?) {
+    class ReferansOnHizasi(val hizalama: ReferansHizalama.Sonuc, val eslem: ReferansNotaEslemesi?,
+                           /** yer7: yalnız yer için eşleme ([Ayar.refYerYazili]); null → [eslem]. */
+                           val yerEslem: ReferansNotaEslemesi? = eslem) {
         /** Temizleme hizası (GCC parçaları + nota eşlemesi); kayıt referansı içermiyorsa null. */
         val kalintiHizasi: KalintiTemizleyici.ReferansHizasi? by lazy { if (hizalama.icerir) KalintiTemizleyici.ReferansHizasi.kur(hizalama, eslem) else null }
     }
@@ -661,7 +685,9 @@ class SembolikKontrolMotoru(
         if (ref.size < srR) return null
         val h = ReferansHizalama.hizala(girdi.ses, girdi.ornekleme, ref, srR, ayar.referansAyar)
         val e = if (h.icerir) ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda, ayar.refNotaTutusCezasi) else null
-        return ReferansOnHizasi(h, e)
+        val ye = if (h.icerir && ayar.refYerYazili && (ayar.refYerTutus != ayar.refNotaTutusCezasi || ayar.refYerDurgun))
+            ReferansNotaEslemesi.kur(ref, srR, girdi.eser, girdi.calinanReferansNotaZamaninda, ayar.refYerTutus, durgunTutus = ayar.refYerDurgun) else e
+        return ReferansOnHizasi(h, e, ye)
     }
 
     /** K-076 referans yolu: hizalanmış kayıt bölütleri, bükme (yazılı sn → kayıt sn), ton çapaları ve yer. */

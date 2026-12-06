@@ -47,6 +47,8 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
         /** Kabul: yol benzerliği ve rastgele hizalamaya göre üstünlük. */
         var BENZERLIK_ESIK = 0.55
         var USTUNLUK_ESIK = 0.25
+        /** [dtw] durgun tutuş: ardışık referans kroması kosinüs uzaklığı bu değerde (ve üstünde) tam ceza. */
+        const val DURGUN_OLCEK = 0.1
 
         fun ozdes() = ReferansNotaEslemesi(DoubleArray(0), DoubleArray(0), 1.0, ozdes = true)
 
@@ -54,13 +56,14 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
          * [notaZamaninda]: referans eserin kitaplıktaki kendi kaydı (nota onun zamanında). Yine de doğrulanır: özdeş yolun
          * kroma benzerliği DTW'ninkinden belirgin düşükse (tempo ayarı vb.) DTW kullanılır. Kabul edilmezse null.
          */
-        fun kur(ses: FloatArray, sr: Int, eser: Score, notaZamaninda: Boolean, tutusCezasi: Double? = null): ReferansNotaEslemesi? {
+        fun kur(ses: FloatArray, sr: Int, eser: Score, notaZamaninda: Boolean, tutusCezasi: Double? = null, sessizTutus: Boolean = false,
+                durgunTutus: Boolean = false): ReferansNotaEslemesi? {
             val acik = eser.formaGoreAc()
             val x = YenidenOrnekleyici.donustur(ses, sr, ReferansHizalama.FS)
             val kr = Kroma.sesten(x, ReferansHizalama.FS, HOP)
             val sonNota = acik.lines.flatMap { it.notes }.maxOfOrNull { it.startSec + it.durationSec } ?: return null
             val kn = Kroma.notadan(acik, HOP, sonNota)
-            val dtw = dtw(kr, kn, tutusCezasi)
+            val dtw = dtw(kr, kn, tutusCezasi, sessizTutus, durgunTutus)
             if (notaZamaninda) {
                 var s = 0.0; var say = 0
                 for (i in kr.indices) { val a = kr[i] ?: continue; val b = kn.getOrNull(i) ?: continue; s += Kroma.kos(a, b); say++ }
@@ -73,8 +76,13 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
         /**
          * [tutusCezasi]: null → adımlar (1,1), (1,2), (2,1) (eski, bit bit aynı). Doluyken ayrıca (1,0) "tutuş" adımı (referans
          * ilerler, nota durur; fermata tutuşu, nefes/duraklama boşluğu) çerçeve maliyetine bu ceza eklenerek.
+         * [sessizTutus] (yer7 ön-kayıt; varsayılan kapalı): referans çerçevesi sessizken (nefes boşluğu) tutuş adımı cezasız.
+         * [durgunTutus] (yer7 ön-kayıt; varsayılan kapalı): tutuş cezası referansın değişimiyle ölçeklenir, ceza ·
+         * min(1, (1 − kos(R[i], R[i−1])) / [DURGUN_OLCEK]); sessiz çerçevede 0. Fermata tutuşu ve sönüm durgundur (ucuz tutuş);
+         * referans değişirken tutuş tam cezalı.
          */
-        internal fun dtw(kr: Array<FloatArray?>, kn: Array<FloatArray?>, tutusCezasi: Double? = null): ReferansNotaEslemesi? {
+        internal fun dtw(kr: Array<FloatArray?>, kn: Array<FloatArray?>, tutusCezasi: Double? = null, sessizTutus: Boolean = false,
+                         durgunTutus: Boolean = false): ReferansNotaEslemesi? {
             val i0 = kr.indexOfFirst { it != null }; val i1 = kr.indexOfLast { it != null }
             if (i0 < 0 || i1 - i0 < 20 || kn.size < 10) return null
             val n = i1 - i0 + 1
@@ -102,7 +110,15 @@ class ReferansNotaEslemesi(private val ref: DoubleArray, private val nota: Doubl
                 var en = D[(i - 1) * b + j - 1] + cc; var k: Byte = 1
                 if (j >= 2) { val v = D[(i - 1) * b + j - 2] + cc; if (v < en) { en = v; k = 2 } }
                 if (i >= 2) { val v = D[(i - 2) * b + j - 1] + c(i - 1, j) + cc; if (v < en) { en = v; k = 3 } }
-                if (tutusCezasi != null) { val v = D[(i - 1) * b + j] + cc + tutusCezasi.toFloat(); if (v < en) { en = v; k = 4 } }
+                if (tutusCezasi != null) {
+                    val x = R[i]; val xo = R[i - 1]
+                    val ceza = when {
+                        (sessizTutus || durgunTutus) && x == null -> 0f
+                        durgunTutus && xo != null -> (tutusCezasi * min(1.0, (1.0 - Kroma.kos(x!!, xo)) / DURGUN_OLCEK)).toFloat()
+                        else -> tutusCezasi.toFloat()
+                    }
+                    val v = D[(i - 1) * b + j] + cc + ceza; if (v < en) { en = v; k = 4 }
+                }
                 D[i * b + j] = en; iz[i * b + j] = k
             }
             var jSon = 0

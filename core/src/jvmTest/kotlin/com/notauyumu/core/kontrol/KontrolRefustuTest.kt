@@ -54,6 +54,12 @@ class KontrolRefustuTest {
             a.copy(refNotaTutusCezasi = System.getenv("KONTROL_REFUSTU_TUTUS")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refNotaTutusCezasi,
                 refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali,
                 refYerPay = System.getenv("KONTROL_REFUSTU_YER_PAY")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refYerPay)
+        }
+        // yer7 ön-kayıt: KONTROL_REFUSTU_YER_YAZILI=1 (yer yalnız hizadan), KONTROL_REFUSTU_YER_TUTUS=<ceza>[d] (yer eşlemesi; d: durgun)
+        .let { a ->
+            val yt = System.getenv("KONTROL_REFUSTU_YER_TUTUS")?.takeIf { it.isNotBlank() }
+            a.copy(refYerYazili = System.getenv("KONTROL_REFUSTU_YER_YAZILI") == "1",
+                refYerTutus = yt?.trimEnd('d')?.toDouble() ?: a.refNotaTutusCezasi, refYerDurgun = yt?.endsWith("d") == true)
         })
     /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
     private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "")
@@ -61,6 +67,8 @@ class KontrolRefustuTest {
     private val yari = System.getenv("KONTROL_REFUSTU_YARI")?.takeIf { it.isNotBlank() }
     private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") +
         (if (motor.ayar.refYerKurali != 0) "-yk${motor.ayar.refYerKurali}" + (if (motor.ayar.refYerPay != 0.5) "p${motor.ayar.refYerPay}" else "") else "") +
+        (if (motor.ayar.refYerYazili) "-yy" + (motor.ayar.refYerTutus?.let { "t$it" } ?: "") + (if (motor.ayar.refYerDurgun) "d" else "") +
+            (if (motor.ayar.refYerPay != 0.5) "p${motor.ayar.refYerPay}" else "") else "") +
         (yari?.let { "-$it" } ?: "")
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
