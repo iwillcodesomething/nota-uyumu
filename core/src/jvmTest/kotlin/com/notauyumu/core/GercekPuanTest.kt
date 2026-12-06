@@ -113,7 +113,8 @@ class GercekPuanTest {
                 else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 // X5.1: X5_URUN=1 → Söyle sonrası ürün zinciri (SwiftF0 + X2 kapısı, X2Ayar.URUN); yoksa eski hedefli YIN
-                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ, bas = BAS)
+                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ, bas = BAS,
+                    swiftF0 = OlcumOnbellek.varsayilan.perdeKestirici)  // OLCUM_ONBELLEK=1: zincirin içindeki SwiftF0 önbellekte (bit-aynı)
                     else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6, basCapraz = BAS_CAPRAZ, bas = BAS).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
                 // OKTAV_ESIK, SINIR ve kör oktav (K-069: ürün varsayılanı; A2_KOR_OKTAV=0 eski) A2Olcum.gercekPuanOktavKarari'nda
@@ -452,7 +453,7 @@ class GercekPuanTest {
         val zs = ZamanliSes(sr)
         var i = 0
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
-        return OktavKanitlayici(bpModel, zs)
+        return OktavKanitlayici(bpModel, zs, calistirici = OlcumOnbellek.varsayilan.basicPitchCalistirici(bpModel))  // OLCUM_ONBELLEK=1: bit-aynı
     }
 
     /** Uygulamanın perde ölçümü (Android ile aynı ayarlar). */
