@@ -109,3 +109,32 @@ aynı kalır, yalnız `yer` değişir). Dev'de etkilenen 97/200 kayıt (refustu 
 | Hiza: parça başı sınır inceltmesi (0,9 sn erken başlama) | 1 (rd-0077) |
 | Hiza: duraklatmadan önceki kısa (≥ 2 sn) parçayı ilk parçanın gerisinde ara | 1 (rd-0140) |
 | Kulaklık: sahte GCC parçasını ret (z / kapsama eşiği) | kulaklık 1 (rd-0032) |
+
+## Ek: kâhin karşılaştırması üzerine not (2026-12-06)
+
+`v5-refustu-kahin` (d21ae6c) TAM kâhin modunda motor sonucun yerini **doğrudan kâhin yeriyle değiştiriyor**
+(`yerSon = YerSonucu.Bulundu(kahinYer.first, kahinYer.last, …)`): yer %100 tanım gereği çıkar, yer ölçütünün doğruluğunu
+göstermez. Bu belgenin bulgusu değişmiyor: 14/16 ANA yanlışında GCC hizası doğru; kayıp referans → nota DTW'sinde (A) ve
+kenar kuralında (B). Kâhinin hiza + referans↔nota eşlemesi (tempo eğrisinden) A'yı da kapsar. Kulaklıkta kâhin hizası
+kayıtta duyulmayan referansın zamanını verir; ses hizasıyla erişilemez (ürünün kulaklıkta çalma anını bilmesi gerekir).
+
+## Ön-kayıt (hizalama düzeltmesi, ölçümden önce yazıldı)
+
+Not: yukarıdaki teşhis bölme kuralı gelmeden 23 başarısız kaydın hepsinde (eğitim ve dış) yapıldı; bundan sonraki yöntem
+seçimi yalnız eğitim yarısında, dış yarı bir kez.
+
+- **Bölme (geçici):** sha1(eser) son baytı çift = eğitim (7 eser: refustu 89, kulaklık 13, eşliksiz 12, susar 13); dış
+  (4 eser: 51 / 7 / 8 / 7). Test ortamı `KONTROL_REFUSTU_YARI=egitim|dis` (çıktı etiketine eklenir).
+- **Külliyat yeniden üretilmez**; doğruluk kuralı (tümüyle sığan nota) olduğu gibi. Bu yüzden motor kenar kuralı ona
+  uyar: `refYerKurali=2`, `refYerPay=1,0` (referansın çaldığı yazılı aralığa tümüyle sığan notalar).
+- **Adaylar** (hepsi bayrak arkasında, varsayılan kapalı, kapalıyken bit bit aynı):
+  C1 `KONTROL_REFUSTU_TUTUS=0.2`; C2 C1 + `KONTROL_REFUSTU_YER_KURALI=2 KONTROL_REFUSTU_YER_PAY=1.0`.
+  Taban C0: bayraksız ürün yolu (R2-A, `KONTROL_KALINTI_ESIKLER=3`).
+- **Gerekçe:** A sınıfı (DTW eğim sınırı fermata/nefesi izleyemiyor) ve B2 (kenar kuralı kayıt sınırına bakıyor).
+- **Başarı ölçütü (gevşetilmez):** M-RU.1 yer ≥ %99 (ANA ve kulaklık), duraklatmalı ≥ %98; ANA M-RU.4 yakalama
+  gerilemez (≥ C0 − 1 puan), M-RU.3 haksız ≤ C0 + 0,5 puan, M-RU.5 gri ≤ C0 + 1 puan, M-RU.6 güvenilmez ≤ C0 + 1 puan;
+  her satırda değerlendirilemedi oranı. Seçim eğitimde; seçilen tek aday dışta bir kez.
+- **Beklenti (önceden):** ANA yer hedefi büyük olasılıkla tutmaz (tekrar belirsizliği rd-0049, kısa ilk parça rd-0140,
+  rd-0157 DTW kuyruğu, sınır rd-0077 kalır); kulaklıkta bu adaylar etkisiz (referans duyulmuyor, eski yol).
+- **Tutmazsa:** yer hedefi tutmayan ama yer'i artıran ve öbür ölçütleri geriletmeyen aday "kısmi" olarak raporlanır,
+  varsayılan kapalı kalır; öbür ölçütleri gerileten aday geri alınır ve YASAKLI'ya Y-90… numarasıyla yazılır.

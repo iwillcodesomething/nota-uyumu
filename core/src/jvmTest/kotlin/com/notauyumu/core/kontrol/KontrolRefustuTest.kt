@@ -43,9 +43,14 @@ class KontrolRefustuTest {
     // adımı, KONTROL_REFUSTU_YER_KURALI=<0|1|2> yer kenar kuralı (varsayılan ikisi de kapalı = eski yol)
     private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a ->
         a.copy(refNotaTutusCezasi = System.getenv("KONTROL_REFUSTU_TUTUS")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refNotaTutusCezasi,
-            refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali)
+            refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali,
+            refYerPay = System.getenv("KONTROL_REFUSTU_YER_PAY")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refYerPay)
     })
-    private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") + (if (motor.ayar.refYerKurali != 0) "-yk${motor.ayar.refYerKurali}" else "")
+    // eğitim/dış yarı (geçici kural, ayrı bölme gelene dek): sha1(eser) çift = eğitim. KONTROL_REFUSTU_YARI=egitim|dis
+    private val yari = System.getenv("KONTROL_REFUSTU_YARI")?.takeIf { it.isNotBlank() }
+    private val yerEtiket = (motor.ayar.refNotaTutusCezasi?.let { "-tu$it" } ?: "") +
+        (if (motor.ayar.refYerKurali != 0) "-yk${motor.ayar.refYerKurali}" + (if (motor.ayar.refYerPay != 0.5) "p${motor.ayar.refYerPay}" else "") else "") +
+        (yari?.let { "-$it" } ?: "")
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
 
@@ -60,6 +65,14 @@ class KontrolRefustuTest {
         val kume = System.getenv("KONTROL_REFUSTU_KUME") ?: "dev"
         var dizinler = File(kok, kume).listFiles { f -> f.isDirectory && File(f, "dogruluk.json").exists() }?.sortedBy { it.name } ?: emptyList()
         System.getenv("KONTROL_REFUSTU_SINIR")?.toIntOrNull()?.let { dizinler = dizinler.take(it) }
+        yari?.let { y ->
+            require(y == "egitim" || y == "dis") { "KONTROL_REFUSTU_YARI: egitim | dis" }
+            dizinler = dizinler.filter { dir ->
+                @Suppress("UNCHECKED_CAST")
+                val es = (Json.parse(File(dir, "dogruluk.json").readText()) as Map<String, Any?>)["eser"] as String
+                (egitimYarisi(es)) == (y == "egitim")
+            }
+        }
         assumeTrue("küme boş: $kume", dizinler.isNotEmpty())
         val eserler = HashMap<String, Score>()
         fun eser(id: String): Score = synchronized(eserler) {
@@ -101,7 +114,7 @@ class KontrolRefustuTest {
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume").apply { mkdirs() }
+        val out = File(kok, (if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume") + (if (yerEtiket.isNotEmpty()) "/bayraksiz$yerEtiket" else "")).apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
         val md = olcum.markdown(kume)
         File(out, "refustu.md").writeText(md)
@@ -200,6 +213,10 @@ class KontrolRefustuTest {
     }
 
     companion object {
+        /** Geçici eğitim/dış bölmesi: sha1(eser kimliği) tamsayı olarak çiftse eğitim. */
+        fun egitimYarisi(eser: String): Boolean =
+            (java.security.MessageDigest.getInstance("SHA-1").digest(eser.toByteArray()).last().toInt() and 1) == 0
+
         /**
          * TAM kâhin (KONTROL_KAHIN_TAM): yer = dogruluk.json `yer` (açılmış ölçü aralığı); hiza = `refustu.referans_yeri` parçaları
          * (kayıt sn ↔ referans sn) + referans sn ↔ nota sn eşlemesi. Eşleme noktaları üreticinin tempo eğrisinin (eser sn =
