@@ -709,3 +709,26 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 İş dalı (ccr-*) ve bütün deneme dallarının önizlemeleri v5 içeriği taşıdığı için bundan sonra `v5.0.0-deneme.N`,
 başlık "Nota Uyumu 5, önizleme N" (`android.yml` KAYNAK_ETIKETI). main sürümleri `v4.N`; v4.416 olduğu gibi kalır.
 Etiket numarası iş akışının run_number'ı; v5-kontrol dalının eski v5.0.0-deneme.N etiketleriyle çakışmaz (aynı sayaç).
+
+## K-079 — Geri sarmada "son geçiş kazanır" (Ekrem, 06.12.2026)
+
+Korist bir yeri geri sarıp yeniden söylediğinde ürün yalnız SON geçişi değerlendirir; bu ürün davranışı olarak kalır
+(koristin düzeltilmiş hâli değerlendirilir). Refüstü külliyatının etiketi ve ölçüt buna uyar: geri sarılan bölümde hatalı
+nota, yalnız son geçişte söylenen hâliyle sayılır; önceki geçişlerdeki hatalar yakalama paydasından çıkar. Bütün
+geçişleri birleştirme yolu (Y-69) kapalı kalır. Gerekçe: puanlama ajanının (b) teşhisinde (dev-ek eğitim, kâhin)
+kulaklıkta 6 kaçak yalnız bu tanım çelişkisinden geliyordu (ürün değil, ölçüt tanımı).
+
+## K-080 — Ölçüt değişikliği: haksız → gri takası gerileme sayılmaz (Ekrem, 06.12.2026; R-3 ile uyumlu)
+
+Bir aday, haksız kırmızıyı griye çevirerek griyi artırdığında aşağıdaki ÜÇ şart BİRLİKTE sağlanıyorsa "gri gerilemez"
+ölçütü ihlal edilmiş sayılmaz:
+1. haksız ceza azalır (oran ve nota sayısı olarak);
+2. gri ≤ %10 kalır (M-RU gri hedefi; her koşul ayrı);
+3. hata yakalama düşmez.
+
+Biri sağlanmazsa eski kural geçerlidir. Gerekçe: R-3 belirsizliğin kırmızı değil "değerlendirilemedi" olmasını ister;
+haksız kırmızıyı griye çevirmek R-3'ün yönündedir. Eski kural (her gri artışını gerileme saymak) haksız kırmızıyı azaltan
+her adayı reddediyordu (Y-70, Y-71, Y-80'in bir bölümü). Bu bir gevşetme değil, R-3'e uyum; "değ. yok yükselerek gelen
+iyileşme sayılmaz" kuralı yakalama ve yer için aynen geçerlidir. Açık K-076 ön-kayıtlarına (v5-sizinti-c-onkayit,
+v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş kararlar (Y-70, Y-71, Y-80) yeni şartla yeniden
+ölçülür, eski ölçümle seçilmez.
