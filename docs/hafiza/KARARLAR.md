@@ -751,3 +751,16 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   susar ≤ %1, ANA yakalama ≥ %98 …) v5 DoD'dan çıkar.
 - **Yeniden açma yolu:** referans üstü kayıt ancak yeni bir Ekrem kararıyla ve Y-62…Y-92'den farkı yazılmış bir yöntemle
   yeniden açılır. K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır.
+
+## K-082 — Ana hedef: "Doğru söyleyen insanı hatalı gösterme" (Ekrem, 06.12.2026; bütün işlerin önünde)
+
+- **Bağlam:** gerçek kullanımda korist doğru söylese de Söyle canlı göstergesi, Söyle sonucu ve Kontrol sürekli kırmızı
+  gösteriyor; insan sesi (vibrato, kayarak giriş, akort kayması, zamanlama) robot gibi değil. Sentetik korist
+  (OrnekSoyleyis: vibrato ±15 c, kayma yok) haksız ceza ölçümlerini iyimser yapıyor.
+- **Karar:** ±25 c tolerans ve kırmızı eşiği (hataCent) DEĞİŞMEZ; değişen, toleransın uygulandığı şey: anlık kare yerine
+  notanın algısal perdesi (sabitlenme → bırakılma, vibrato döngüsü ortalaması) ve müzikal zaman penceresi. Akort kayması
+  nota nota kırmızı üretmez, ayrıca bildirilir. Canlı göstergede kırmızı yalnız ≥ 200 ms süren sapmada.
+- **Ölçütler:** insan doğrusu külliyatında (gerçek + insanlaştırılmış) haksız kırmızı ≤ %5 her partide; canlı yanıp sönme
+  ≤ 1/dk; yakalama ≥ %98, A2 ≥ %99 gerilemez; değerlendirilemeyen ≤ %10; v4/v5 ölçütleri gerilemez. Gerçek ses sentetikle
+  çelişirse gerçek kazanır. Ayrıntı: `docs/gorevler/GOREV-INSAN-DOGRUSU.md`.
+- **Sıra:** bu iş bütün işlerin önünde; v4.2/v4.3 alt ajanlarda sürebilir. v5.0 bu işe bağlı (Kontrol aynı çekirdek).
