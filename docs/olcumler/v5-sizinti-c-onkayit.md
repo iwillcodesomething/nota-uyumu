@@ -245,3 +245,22 @@ origin/v5-sizinti-a SizintiGiderici'nin tek başına dev sonucu (ANA gri %89,1, 
 güvenilmez bayraklı düşük düzeyli tek_parti_piyano kayıtları (%6,5), motor içi gri (%3,6) ve geri sarmadaki
 "son geçiş kazanır" yüzünden çıktıda yer almayan notalar (%7,8). Bu yüzden ölçüm yapılmadı; ölçüm olmadığı için YASAKLI'ya da yazılmadı.
 Sıradaki aday: geri sarmada geçişlerin birleştirilmesi (gri ve yer, rd-012).
+
+### 7.6 Tur 3 dev sonucu (kuyruk #89, 39d743f, 06.12.2026; dev 200, e3; seçim kuralı §4)
+
+| Satır (e3) | R2-A (c5949b0) | Tur 3 (39d743f) | Bayraksız taban |
+|---|---|---|---|
+| ANA yer / yakalama / haksız | %88,6 / %74,9 (%24,0) / %1,5 | aynı | %85,0 / %0 / — |
+| ANA gri / güvenilmez | %25,1 / %20,0 | %26,0 / %20,7 | %100 / %100 |
+| susar puanlanan (yeşil), değ. yok | %1,9 (0), %55 | **%0,0 (0)**, %90 | %0 (0), %100 |
+| susar bayrak öncesi | %5,0 (2 yeşil) | %4,4 (2 yeşil) | — |
+| kulaklık yakalama / gri / güvenilmez | %69,2 / %27,7 / %5,0 | %76,9 / %25,6 / %5,0 | %76,9 / %25,6 / %0,0 |
+| eşliksiz | aynı | aynı | aynı |
+
+Kayıt kayıt fark (susar dışı 3 kayıt): rd-0142 (kulaklık) tabana döndü (§7.1 amaçlandığı gibi); rd-0032 (kulaklık,
+`yanlis_yer`) yalnız `guvenilmez` true oldu (tabanda false); rd-0136 (referans üstü, `tek_parti_piyano`, +11,8 dB) R2-A'da
+temizleniyordu (gri 7, doğru yeşil 30), tur 3'te sınama "sızıntı yok" dedi ve bayraksız yola düştü (gri 32).
+Değerlendirme: §7.3 dev'de M-RU.2'yi karşıladı (susar puanlanan ≤ %1, yeşil 0; değ. yok susarda istenen yön, R-3).
+§7.1'in başarı ölçütü dev'de KARŞILANMADI: kulaklık satırı bayraksızla aynı değil (rd-0032) ve ANA geriledi (rd-0136).
+Hangi değişikliğin hangi farkı getirdiği ayrık koşularla ölçülüyor (kuyruk #92 yalnız ton tavanı, #93 yalnız sınama);
+karar onlardan sonra. Zorunlu M-RU.4 (yakalama ≥ %98) hâlâ çok uzakta: genel seçim yok, K-076 ENGEL sürer.
