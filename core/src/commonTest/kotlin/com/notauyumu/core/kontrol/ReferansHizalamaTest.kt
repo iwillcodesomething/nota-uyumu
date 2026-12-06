@@ -305,6 +305,15 @@ class ReferansHizalamaTest {
         val a2 = motor.degerlendir(KontrolGirdisi(korist, SR, e, "r", "s"), yalniz)
         assertTrue(t2["ref_yol"] == null, "içermeyen kayıtta referans yolu: $t2")
         assertEquals(a2.json(), a1.json())
+        // K-076 yer sınıflaması bayrakları: açıkça kapalı = varsayılan (bit bit aynı); kural 1 pay 0 = süzgeçsiz (aynı yer);
+        // kural 1 pay 1 ve tutuş adımı referans yolunda çalışır, yer yine 5–12 (±1)
+        val gk = KontrolGirdisi(x, SR, e, "r", "s", calinanReferans = ref, calinanReferansOrnekleme = SR)
+        val acikKapali = SembolikKontrolMotoru(motor.ayar.copy(refNotaTutusCezasi = null, refYerKurali = 0)).degerlendir(gk, c)
+        assertEquals(s.json(), acikKapali.json())
+        assertEquals(s.yer, SembolikKontrolMotoru(motor.ayar.copy(refYerKurali = 1, refYerPay = 0.0)).degerlendir(gk, c).yer)
+        val yeni = SembolikKontrolMotoru(motor.ayar.copy(refNotaTutusCezasi = 0.2, refYerKurali = 1, refYerPay = 1.0)).degerlendir(gk, c)
+        val y2 = assertIs<YerSonucu.Bulundu>(yeni.yer)
+        assertTrue(abs(y2.olcuBas - 5) <= 1 && abs(y2.olcuSon - 12) <= 1, "bayraklı yer $y2")
     }
 
     /** Sentetik şarkıcı: sabit tını (8 harmonik, rastgele genlik), nota başına ±15 sent sapma, rastgele faz ve vibrato fazı, nefes. */
