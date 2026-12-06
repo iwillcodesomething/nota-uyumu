@@ -20,7 +20,10 @@ import kotlin.math.floor
  * ürün yolu değil), çalınan referans [KontrolGirdisi.calinanReferans]'a verilir (doluyken motor yeri referans hizalamasından bulur, K-076 aşama 1).
  *
  * Yalnız KONTROL_REFUSTU=1 ile koşar (ağır; ölçüm kuyruğundan). Ortam:
- *   KONTROL_REFUSTU_KUME   dev | test | duman (varsayılan dev; test yarısı yalnız kilometre taşında bir kez)
+ *   KONTROL_REFUSTU_KUME   dev | dev-ek | test | duman (varsayılan dev; test yarısı yalnız kilometre taşında bir kez;
+ *                          dev-ek: yalnız kulaklık + eşliksiz, büyük örneklem)
+ *   KONTROL_REFUSTU_BOLME  egitim | dis: yalnız <küme>/bolme.json'da o yarıya düşen örnekler (eser bazında bölme, dev ve
+ *                          dev-ek); sonuç dizini sonuc/<küme>-<bölme>/ (bölmesiz sonuçların üstüne yazmaz)
  *   KONTROL_REFUSTU_DIZIN  külliyat kökü (varsayılan ../testdata-ozel/kontrol-refustu)
  *   KONTROL_REFUSTU_SINIR  ilk N örnek
  *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
@@ -57,8 +60,19 @@ class KontrolRefustuTest {
         kok!!
         val kume = System.getenv("KONTROL_REFUSTU_KUME") ?: "dev"
         var dizinler = File(kok, kume).listFiles { f -> f.isDirectory && File(f, "dogruluk.json").exists() }?.sortedBy { it.name } ?: emptyList()
+        val bolme = System.getenv("KONTROL_REFUSTU_BOLME")?.takeIf { it.isNotBlank() }
+        if (bolme != null) {
+            require(bolme == "egitim" || bolme == "dis") { "KONTROL_REFUSTU_BOLME egitim|dis olmalı: $bolme" }
+            val bf = File(kok, "$kume/bolme.json")
+            require(bf.isFile) { "bolme.json yok: $bf (python3 scripts/kontrol_refustu_kulliyat.py --yalniz-bolme --kume $kume)" }
+            @Suppress("UNCHECKED_CAST")
+            val b = Json.parse(bf.readText()) as Map<String, Any?>
+            dizinler = dizinler.filter { b[it.name] == bolme }
+        }
+        // sonuç dizini adı (bölmeliyse "-egitim"/"-dis" eki); çıkarım önbelleği anahtarı küme adıyla kalır (aynı örnekler)
+        val sonucAd = if (bolme == null) kume else "$kume-$bolme"
         System.getenv("KONTROL_REFUSTU_SINIR")?.toIntOrNull()?.let { dizinler = dizinler.take(it) }
-        assumeTrue("küme boş: $kume", dizinler.isNotEmpty())
+        assumeTrue("küme boş: $sonucAd", dizinler.isNotEmpty())
         val eserler = HashMap<String, Score>()
         fun eser(id: String): Score = synchronized(eserler) {
             eserler.getOrPut(id) { ScoreCodec.decode(File(kok, "eserler/$id/nota.json").readText()) }
@@ -67,7 +81,7 @@ class KontrolRefustuTest {
         // K-076 3(c) (ön-kayıt docs/olcumler/v5-sizinti-c-onkayit.md): KONTROL_REFUSTU_KALINTI=1 → kalıntı temizleme; hiza ürün
         // yolundaki gibi ReferansHizalama'dan (KONTROL_KALINTI_KAHIN=1 ise dogruluk.json'dan, bilinen: üst sınır). Eşikler aynı
         // koşuda (temizleme ve çıkarım ortak).
-        if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, dizinler, ::eser)
+        if (System.getenv("KONTROL_REFUSTU_KALINTI") == "1") return kalintiKosusu(kok, kume, sonucAd, dizinler, ::eser)
 
         val tam = System.getenv("KONTROL_KAHIN_TAM") == "1"
         val ornekler = ArrayList<Ornek>()
@@ -93,20 +107,20 @@ class KontrolRefustuTest {
 
         val olcum = RefustuOlcum(ornekler, !motor.ayar.notaRitim)
         val json = linkedMapOf<String, Any?>(
-            "surum" to 1, "kume" to kume, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
+            "surum" to 1, "kume" to sonucAd, "ornek_sayisi" to ornekler.size, "motor" to motor.javaClass.simpleName,
             "ayar" to motor.ayar.toString(), "calinan_referans_motora_verildi" to true,
             "hiza" to if (tam) "TAM kâhin: yer, hiza dogruluk.json'dan (KONTROL_KAHIN_TAM)" else "ReferansHizalama (ürün)",
             "olcutler" to olcum.json(), "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM,
             "analiz_sn_ortalama" to ornekler.map { it.sn }.average(), "ayrinti" to olcum.ayrinti,
         )
-        val out = File(kok, (if (tam) "sonuc/$kume/kahintam" else "sonuc/$kume") + (if (bayrakEk.isEmpty()) "" else "/" + bayrakEk.drop(1))).apply { mkdirs() }
+        val out = File(kok, (if (tam) "sonuc/$sonucAd/kahintam" else "sonuc/$sonucAd") + (if (bayrakEk.isEmpty()) "" else "/" + bayrakEk.drop(1))).apply { mkdirs() }
         File(out, "refustu.json").writeText(Json.write(json))
-        val md = olcum.markdown(kume)
+        val md = olcum.markdown(sonucAd)
         File(out, "refustu.md").writeText(md)
-        println("KONTROL_REFUSTU $kume n=${ornekler.size}${if (tam) " kahintam" else ""} → $out\n$md")
+        println("KONTROL_REFUSTU $sonucAd n=${ornekler.size}${if (tam) " kahintam" else ""} → $out\n$md")
     }
 
-    private fun kalintiKosusu(kok: File, kume: String, dizinler: List<File>, eser: (String) -> Score) {
+    private fun kalintiKosusu(kok: File, kume: String, sonucAd: String, dizinler: List<File>, eser: (String) -> Score) {
         fun env(ad: String) = System.getenv(ad)?.takeIf { it.isNotBlank() }
         val ka0 = KalintiTemizleyici.Ayar().let { a ->
             a.copy(quantil = env("KONTROL_KALINTI_Q")?.toDouble() ?: a.quantil, beta = env("KONTROL_KALINTI_BETA")?.toDouble() ?: a.beta,
@@ -180,16 +194,16 @@ class KontrolRefustuTest {
             System.getenv("KONTROL_DOKUM")?.let { File(it).mkdirs(); File(it, "${dir.name}.$etiket.json").writeText(out.last().s.json()) }
             out to tsn
         }) { _, (out, tsn) -> out.forEachIndexed { i, o -> sonuclar[i] += o }; temizSn += tsn }
-        val ozet = StringBuilder("KONTROL_REFUSTU_KALINTI $kume n=${dizinler.size} $etiket temizleme ort ${"%.2f".format(temizSn.average())} sn\n")
+        val ozet = StringBuilder("KONTROL_REFUSTU_KALINTI $sonucAd n=${dizinler.size} $etiket temizleme ort ${"%.2f".format(temizSn.average())} sn\n")
         for ((i, e) in esikler.withIndex()) {
             val olcum = RefustuOlcum(sonuclar[i], !motor.ayar.notaRitim)
-            val out = File(kok, "sonuc/$kume/$etiket/e$e").apply { mkdirs() }
+            val out = File(kok, "sonuc/$sonucAd/$etiket/e$e").apply { mkdirs() }
             File(out, "refustu.json").writeText(Json.write(linkedMapOf<String, Any?>(
-                "surum" to 1, "kume" to kume, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
+                "surum" to 1, "kume" to sonucAd, "ornek_sayisi" to sonuclar[i].size, "motor" to "SembolikKontrolMotoru+KalintiTemizleyici",
                 "ayar" to motorlar[i].ayar.toString(), "hiza" to if (tam) "TAM kâhin: yer, hiza ve temizleme hizası dogruluk.json'dan (KONTROL_KAHIN_TAM)" else if (kahin) "dogruluk.json (bilinen, kâhin; yalnız temizleme)" else "ReferansHizalama (ürün)", "olcutler" to olcum.json(),
                 "hedef" to RefustuOlcum.HEDEF, "tanim" to RefustuOlcum.TANIM, "temizleme_sn_ortalama" to temizSn.average(),
                 "ayrinti" to olcum.ayrinti)))
-            val md = olcum.markdown(kume)
+            val md = olcum.markdown(sonucAd)
             File(out, "refustu.md").writeText(md)
             ozet.append("\n### eşik $e dB\n").append(md)
         }

@@ -28,8 +28,17 @@ eşlemesi (referans_sn = referans_bas + (kayit_sn − kayit_bas) · hiz).
 Belirlenimci (tohum; ffmpeg -bitexact). Kullanım:
   python3 scripts/kontrol_refustu_kulliyat.py --kume duman                       # 10 örnek (hızlı doğrulama)
   python3 scripts/kontrol_refustu_kulliyat.py --kume hepsi --dev 200 --test 120 --is 4   # tam (ağır; ölçüm kuyruğundan)
+  python3 scripts/kontrol_refustu_kulliyat.py --kume dev-ek --dev-ek 400 --is 2           # kulaklık + eşliksiz ek dev
+
+dev-ek (K-076, moderatör): yalnız kulaklık ve eşliksiz örnekler (dönüşümlü, %50/%50); dev ile aynı eser havuzu ve dev/test
+ayrımı (test eserleri kullanılmaz; dev'in 33 eserinin hepsi döner), ayrı tohum (taban + 200 000 + i). Koşul içi tür, hatalı
+oranı (%40) ve koşul dışı rastgele dağılımlar `tarif`/`ornek_uret` ile aynı. Mevcut kümelerin üretimi değişmez.
+
+Eğitim / dışarıda tutulan bölmesi (dev ve dev-ek): ESER bazında, `bolme(eser)` = sha1("k076-bolme:" + eser) çift → egitim,
+tek → dis. Küme kökünde bolme.json {örnek: "egitim"|"dis"} (dogruluk.json'a dokunulmaz); üretimden sonra yazılır, var olan
+küme için yalnız bölme: `--yalniz-bolme --kume dev` (ses üretmez).
 """
-import argparse, json, math, os, random, subprocess, sys, tempfile, time
+import argparse, hashlib, json, math, os, random, subprocess, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -79,6 +88,37 @@ def tarif(i):
         return {"kosul": kosul, "tur": REF_TURLERI[r % 5], "hatali": (r + r // 5) % 5 < 2}
     tur = None if kosul == "esliksiz" else REF_TURLERI[blok % 5]
     return {"kosul": kosul, "tur": tur, "hatali": kosul != "susar" and (blok + blok // 5) % 5 < 2}
+
+
+EK_KOSULLAR = ["kulaklik", "esliksiz"]
+EK_TOHUM = 200_000
+BOLME_TUZ = "k076-bolme:"
+BOLMELI = ("dev", "dev-ek")
+
+
+def tarif_ek(i):
+    """dev-ek: i çift → kulaklık, tek → eşliksiz; koşul içi sıra j için tür ve hatalı `tarif`teki blok kuralıyla aynı."""
+    kosul, j = EK_KOSULLAR[i % 2], i // 2
+    return {"kosul": kosul, "tur": None if kosul == "esliksiz" else REF_TURLERI[j % 5], "hatali": (j + j // 5) % 5 < 2}
+
+
+def bolme(eser):
+    """Eser bazında belirlenimci eğitim / dışarıda tutulan bölmesi."""
+    return "dis" if int(hashlib.sha1((BOLME_TUZ + eser).encode("utf-8")).hexdigest(), 16) % 2 else "egitim"
+
+
+def bolme_yaz(cikti, kume):
+    """<küme>/bolme.json: {örnek: "egitim"|"dis"} (dogruluk.json'lardan; sıralı)."""
+    kd = os.path.join(cikti, kume)
+    b = {}
+    for o in sorted(os.listdir(kd)):
+        dy = os.path.join(kd, o, "dogruluk.json")
+        if os.path.isfile(dy):
+            with open(dy, encoding="utf-8") as f:
+                b[o] = bolme(json.load(f)["eser"])
+    kk._yaz_json(os.path.join(kd, "bolme.json"), b)
+    print(f"bolme {kume}: egitim {sum(v == 'egitim' for v in b.values())}, dis {sum(v == 'dis' for v in b.values())}")
+    return b
 
 
 # ------------------------------------------------------------------ ses yardımcıları
@@ -486,6 +526,15 @@ def is_listesi(g, kaynaklar):
             isler.append((f"rd-{i:03d}", "duman", havuz_d[(i * 2 + 1) % len(havuz_d)], tr_of(tr), g.tohum + 90_000 + i, i * 3, g.tohum,
                           g.cikti, duzey))
         return isler
+    if g.kume == "dev-ek":
+        eserler = per["dev"]
+        if not eserler:
+            raise SystemExit(f"dev-ek kümesi için eser yok (Bach dizini: {g.bach_dizin})")
+        for i in range(g.dev_ek):
+            j = i // 2
+            isler.append((f"re-{i:04d}", "dev-ek", eserler[(j * 7 + 3 * (i % 2)) % len(eserler)], tarif_ek(i),
+                          g.tohum + EK_TOHUM + i, i * 5, g.tohum, g.cikti, duzey))
+        return isler
     for kume, sayi in (("dev", g.dev if g.kume in ("dev", "hepsi") else 0), ("test", g.test if g.kume in ("test", "hepsi") else 0)):
         eserler = per[kume]
         if sayi and not eserler:
@@ -501,10 +550,12 @@ def main():
     a.add_argument("--cikti", default=VARSAYILAN)
     a.add_argument("--bach-dizin", default=kk.BACH)
     a.add_argument("--pro", type=int, default=60)
-    a.add_argument("--kume", default="duman", choices=["dev", "test", "hepsi", "duman"])
+    a.add_argument("--kume", default="duman", choices=["dev", "test", "hepsi", "duman", "dev-ek"])
     a.add_argument("--dev", type=int, default=200)
     a.add_argument("--test", type=int, default=120)
     a.add_argument("--duman", type=int, default=10)
+    a.add_argument("--dev-ek", dest="dev_ek", type=int, default=400, help="dev-ek örnek sayısı (yarısı kulaklık, yarısı eşliksiz)")
+    a.add_argument("--yalniz-bolme", action="store_true", help="ses üretme; var olan dev / dev-ek için bolme.json yaz")
     a.add_argument("--tohum", type=int, default=7076)
     a.add_argument("--is", dest="is_sayisi", type=int, default=2)
     a.add_argument("--duzey-min", type=float, default=-6.0, help="korist/referans düzeyi alt sınır dB (GEÇİCİ; ön-kayıt §1)")
@@ -513,6 +564,12 @@ def main():
                    help="korist parça başından önce başlamış (kesik) notayı söylemez, ilk tam notadan girer (K-076 teşhisi; "
                         "varsayılan kapalı: mevcut kümeler bayt bayt aynı)")
     g = a.parse_args()
+    if g.yalniz_bolme:
+        for kume in (BOLMELI if g.kume == "hepsi" else (g.kume,)):
+            if kume not in BOLMELI:
+                raise SystemExit(f"bölme yalnız {BOLMELI}")
+            bolme_yaz(g.cikti, kume)
+        return
     kaynaklar = kk.havuz(g.bach_dizin, g.tohum, g.pro)
     isler = is_listesi(g, kaynaklar)
     t0 = time.time()
@@ -539,6 +596,8 @@ def main():
         print(f"kontrol-refustu {kume}: {len(ss)} örnek, eser {len({s['eser'] for s in ss})}")
         for k, v in dag.items():
             print(f"  {k}: " + ", ".join(f"{a_} {b}" for a_, b in v.items()))
+        if kume in BOLMELI:
+            bolme_yaz(g.cikti, kume)
     print(f"süre {time.time() - t0:.1f} sn")
 
 
