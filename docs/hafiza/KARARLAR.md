@@ -703,3 +703,9 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
   aynen koşar.
 - **Kontrol ritim (K-075):** üç ayrı yöntemle (Y-54, Y-55, Y-57) gerekçeli ENGEL kabul. Kontrol şimdilik yalnız perde
   değerlendirir; arayüzde ritimle ilgili yanıltıcı öğe kalmaz. Yeniden açma yolu K-076 referans tempo eğrisi.
+
+## K-078 — Önizleme adı v5.0.0-deneme.N (moderatör denetimi, Ekrem onaylı, 06.12.2026)
+
+İş dalı (ccr-*) ve bütün deneme dallarının önizlemeleri v5 içeriği taşıdığı için bundan sonra `v5.0.0-deneme.N`,
+başlık "Nota Uyumu 5, önizleme N" (`android.yml` KAYNAK_ETIKETI). main sürümleri `v4.N`; v4.416 olduğu gibi kalır.
+Etiket numarası iş akışının run_number'ı; v5-kontrol dalının eski v5.0.0-deneme.N etiketleriyle çakışmaz (aynı sayaç).

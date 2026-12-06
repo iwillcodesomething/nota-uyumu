@@ -616,26 +616,27 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 06:16._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 08:31._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 1, çalışan 1.
 
-- #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c) (tam_olcum, ekleyen nota-uyumu): bitti, 3.7 dk; bütçe 60.0 dk
-- #85 K-076 birleşik dev R2-A ürün hizası (c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.9 dk; bütçe 150.0 dk
-- #86 K-076 birleşik dev eski ρ (DISLA=0, c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.0 dk; bütçe 150.0 dk
-- #87 Hızlandırma 1: önbellek önce/sonra (ace7295, tek gerçek kayıt; bit bit aynılık) (diger, ekleyen nota-uyumu): başarısız; bütçe 90.0 dk; çalıştırıcı durdu (pid 257), iş yarım kaldı; yeniden eklenmeli
 - #88 Hızlandırma 1: önbellek önce/sonra (ace7295, tek gerçek kayıt; bit bit aynılık) (diger, ekleyen nota-uyumu): başarısız, 45.9 dk; bütçe 90.0 dk; çıkış 1
 - #89 K-076 tur 3 dev (sızıntı sınaması + ton tavanı, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 6.7 dk; bütçe 150.0 dk
 - #90 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
 - #91 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (f814113) (diger, ekleyen nota-uyumu): bitti, 83.5 dk; bütçe 240.0 dk
 - #92 K-076 tur 3 ayrım A: yalnız ton tavanı (sınama yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 4.1 dk; bütçe 60.0 dk
 - #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 5.9 dk; bütçe 60.0 dk
-- #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 360.0 dk
+- #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir) (diger, ekleyen nota-uyumu): bitti, 125.7 dk; bütçe 360.0 dk
+- #95 K-076 tur 4 (i) sınama + eşlik koşulu (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 3.3 dk; bütçe 60.0 dk
+- #96 K-076 tur 4 (ii) ton tavanı + R koşulu (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 3.1 dk; bütçe 60.0 dk
+- #97 K-076 tur 4 (iii) geri sarmada geçiş birleştirme (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 2.9 dk; bütçe 60.0 dk
+- #98 K-076 tur 4 birleşim (i)+(ii)+(iii) (0997718) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #99 K-076 tur 4 taban denetimi: yeni varsayılanlar = R2-A bit bit (0997718; R2-A yedeği -c5949b0) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #91 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (f814113), 83.5 dk (bütçe 240.0 dk)
-- faktoriyel: #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f), 5.9 dk (bütçe 60.0 dk)
+- diger: #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir), 125.7 dk (bütçe 360.0 dk)
+- faktoriyel: #97 K-076 tur 4 (iii) geri sarmada geçiş birleştirme (0997718), 2.9 dk (bütçe 60.0 dk)
 - tam_olcum: #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c), 3.7 dk (bütçe 60.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
 
