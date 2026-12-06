@@ -164,3 +164,11 @@ düşmez. Tutmazsa Y-70'ten itibaren.
 Taban → bayrak: haksız %1,9 (%28,6) → %1,7 (%28,7); yakalama %72,5 (%26,4) → %72,5 (%26,4); gri %28,4 → %28,6; güvenilmez
 %19,0 → %19,0. Ölçüt (4) TUTMADI (gri +0,2 puan). §4 yöntemi seçilmedi → YASAKLI Y-70; bayrak kapalı kalır; dış yarıda
 ölçülmez.
+
+### 10.1 Sonuç (eğitim)
+
+dev-ek eğitim: haksız 49 → 48 nota (kulaklık %1,6 aynı, eşliksiz %1,4 → %1,3), yakalama 237 aynı (değ. yok aynı), gri
+189 → 190. ANA eğitim: haksız %1,9 → %1,8, yakalama %72,5 aynı, gri %28,4 → %28,5, güvenilmez aynı. Ölçüt (4) TUTMADI
+(1 nota gri) → Y-71, seçilmedi. Gözlem: (4) yazıldığı haliyle her haksız→gri takasını reddeder; sızıntı ajanının 9-A'sı
+için iki kural birlikte bile ANA'da en çok 2 haksız kapatır. Takasın kabulü ürün sahibinin kararı (ölçüt değiştirilmedi).
+`kontrol.*` testleri yeşil (yeni testlerle).
