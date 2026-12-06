@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 04:31._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 06:16._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 0, çalışan 1.
 
 - #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c) (tam_olcum, ekleyen nota-uyumu): bitti, 3.7 dk; bütçe 60.0 dk
 - #85 K-076 birleşik dev R2-A ürün hizası (c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 6.9 dk; bütçe 150.0 dk
@@ -630,6 +630,7 @@ Bekleyen 0, çalışan 0.
 - #91 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (f814113) (diger, ekleyen nota-uyumu): bitti, 83.5 dk; bütçe 240.0 dk
 - #92 K-076 tur 3 ayrım A: yalnız ton tavanı (sınama yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 4.1 dk; bütçe 60.0 dk
 - #93 K-076 tur 3 ayrım B: yalnız sızıntı sınaması (ton tavanı yok, 39d743f) (faktoriyel, ekleyen nota-uyumu): bitti, 5.9 dk; bütçe 60.0 dk
+- #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 360.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
