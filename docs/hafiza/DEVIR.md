@@ -1,6 +1,21 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 06.12.2026 15:00 (İstanbul).
+
+## EKREM İÇİN ÖZET (06.12 15:00)
+
+- **Deneysel önizleme ÇIKTI:** v5.0.0-deneme.440 (14:30; imzalı APK; CI 440 yeşil; iş dalı 35f317d = v5-deneysel-refustu
+  birleşimi). Anahtar "Kontrol ayarları > Deneysel: referans üstüne kayıt" varsayılan KAPALI (RefustuEsitlikTest: dört
+  girdide merge öncesiyle bit bit aynı). Etiket "Deneysel – doğrulama sürüyor" (uzun çizgi metin kuralı nedeniyle kısa).
+  Not docs/onizleme-notu.md (deneme dalları body_path). Web'de anahtar yok (hep kapalı).
+- **Alt ajan sonuçları:** (a) yer: C3 kısmi (dış ANA yer %92,2 → %97,4; öbürleri aynı), bayrak kapalı; C4 Y-90, kural 2
+  Y-91; kayıp hizadan sonra (DTW 7, kenar kuralı 4, külliyat 3). (b) puan: kaçanlar C üreteç / D geri sarma / A motor;
+  adaylar Y-70, Y-71 (ölçüt 4 "gri gerilemez"e takıldı). (c) sızıntı: 9-A Y-80 (haksız 13→16), 9-B Y-81. dev-ek (400) +
+  bolme.json hazır (v5-refustu-kulliyat2).
+- **Sürüyor:** külliyat v3 (üç üreteç düzeltmesi birleşik; /home/user/v5-kontrol/testdata-ozel/kontrol-refustu-v3; dal
+  v5-refustu-kulliyat3). Bitince bütün tabanlar v3'te yeniden; C3, 9-A, A adayları temiz etiketle.
+- **Ekrem'den beklenen:** (1) geri sarmada "son geçiş kazanır" kalsın, ölçüt buna uysun mu (öneri evet); (2) haksız→gri
+  takası, haksız azalıp gri ≤ %10 kaldıkça gerileme sayılmasın mı (öneri evet; ölçüt değişikliği, açık onay gerekir).
 
 ## EKREM İÇİN ÖZET (06.12 13:20)
 
