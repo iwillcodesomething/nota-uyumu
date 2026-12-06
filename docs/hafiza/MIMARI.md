@@ -237,7 +237,8 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 `core/src/commonMain/kotlin/com/notauyumu/core/kontrol/KontrolSonucu.kt` — Android (F3) ve web (F4) yalnız bunu kullanır:
 - Giriş: `KontrolMotoru.kontrolEt(KontrolGirdisi, ilerleme: (adim, oran) -> Unit): KontrolSonucu`. `KontrolGirdisi`: tek
   kanal ses + örnekleme, `Score`, eserId, parti, `KaynakTuru` (NOTA/REFERANS), isteğe bağlı referans ses, kullanıcının
-  seçtiği başlangıç ölçüsü (yer bulunamadıysa).
+  seçtiği başlangıç ölçüsü (yer bulunamadıysa), isteğe bağlı çalınan referans (`calinanReferans`, K-076: kayıt sırasında
+  çalınan dosya; "neye göre kontrol"dan ayrı).
 - Çıkış: `KontrolSonucu` (sürüm alanlı JSON: `json()` / `KontrolSonucu.json(metin)`), `YerSonucu.Bulundu(olcuBas,
   olcuSon, kayitBasSn)` ya da `Bulunamadi(neden)`; `KontrolNotasi` (durum DOGRU/HATALI/DEGERLENDIRILEMEDI, ton sonrası
   sapma cent/ms, `GriNeden`), `KontrolHatasi` (`HataTuru` PERDE/OKTAV/ERKEN/GEC/EKSIK_NOTA/FAZLA_NOTA, ölçü aralığı, yön,
@@ -259,12 +260,35 @@ Web: `web/src/medya-oturumu.ts` Dinle'de Media Session eylemlerini kaydeder; Sö
 - `kontrol/EslikAlgisi.kt` (tur 3, `docs/olcumler/v5-f2-tur3-onkayit.md`): sesli karelerde kaydın şimdiki ve son 0,3 sn'deki
   kendi perdelerinin harmoniklerine (±70 c) uymayan ≥ 2 belirgin tepeli ("çok perdeli") kare payı; ≥ 0,08 →
   `eslikNedeniyleGuvenilmez` (yer bulunamasa da), notalar gri. Hedefe ve yazılı partiye bakmaz. Tur 1–2 enerji payı Y-47.
+- `kontrol/KalintiTemizleyici.kt` (K-076 3c, `docs/olcumler/v5-sizinti-c-onkayit.md`): referans üstüne kayıtta kalan
+  sızıntı. Kutu başına çok gecikmeli karmaşık toplu en küçük kareler (Ŷ, E = X − Ŷ) + doğrusal olmayan kalıntı ρ(k)·|Ŷ|²
+  (ρ: güçlü sızıntı hücrelerinde |E|²/|Ŷ|² niceliği; R2: koristin yazılı partisinin harmonik bantları ρ'dan dışlanır) →
+  temizlenmiş ses ve nota başına "korist / kalıntı" oranı (ölçülen perdenin harmoniklerinde; KL-NMF Y-62). Girdi ham ya da
+  (a)/(b) çıktısı. Hiza (`ReferansHizasi`) üründe motorun `referansOnHizala` → `ReferansHizalama` (GCC parçaları) +
+  `ReferansNotaEslemesi`; yer de aynı hizayı kullanır. `KontrolGirdisi.calinanHiza` yalnız ölçüm kâhini
+  (`KONTROL_KALINTI_KAHIN=1`). Motor bayrağı `SembolikKontrolMotoru.Ayar.kalinti` (varsayılan null = kapalı, bit bit aynı):
+  açıkken oran eşik altı nota gri (ESLIK), yer referans hizasından (korist susarken de; notalar SESSIZ/ESLIK gri), kayıt
+  düzeyi eşlik kapısı yerine kalıntı gri > %10. Ölçüm `KontrolRefustuTest` + `KONTROL_REFUSTU_KALINTI=1`.
 - **Ürün yolu (04.12.2026):** `kontrol/UrunKontrol.kt` → `UrunKontrol.motor()` = `SembolikKontrolMotoru` (varsayılan `Ayar`)
   + adım anahtarlarının Türkçe metni. Android `arkaplan/KontrolTuru.kt` `KontrolMotorlari.varsayilan` (ağır iş: WorkManager,
   `Dispatchers.Default`; ses `AudioDecoder` → `ses.f32`), web `KontrolWeb.kt` `webKontrolMotoru()` (`kontrol-isci.ts`
   Worker'ı). Perde izi iki platformda da çekirdeğin saf Kotlin SwiftF0'ı + X4 A (`Cikarim.sesten`); model APK/paket içinde,
   ağ yok. Sahte `OrnekKontrol` yalnız test/önizleme (`KontrolMotorlari.sahte`; Robolectric akış testleri sabit sesle).
+- **Deneysel kapı (K-076, 06.12.2026):** ürün motoru `UrunKontrol.urun(KontrolAyari)`; `KontrolAyari.deneyselRefustu`
+  (varsayılan false) kapalıyken referans hizalaması ve kalıntı temizleme kapalı, çalınan referans yok sayılır (0720c60 ile bit
+  bit aynı: `RefustuEsitlikTest` altınları). Açıkken ürün hizası + R2-A e3 + tur 4 (i). Android: Kontrol sekmesi "Kontrol
+  ayarları" anahtarı (`KontrolDurumu.deneyselRefustu`, SharedPreferences `kontrol`), "Kaydı alırken hangi kaydı çaldın?" yalnız
+  açıkken; geçmiş kaydı `bilgi.json` `deneysel` → sonuç ekranında "Deneysel – doğrulama sürüyor". Web: anahtar yok (kapalı).
   Parti uygulamalardan hat kimliğiyle (`VoiceLine.id`) gelir; `yaziliNotalar` ad → parti adı → kimlik sırasıyla arar.
+- **Referans üstüne kayıt (K-076 aşama 1, 05.12.2026):** `kontrol/ReferansHizalama.kt` (saf Kotlin, 8 kHz): 16 bantlı enerji
+  eğrileriyle kaba yer (6 sn pencere, DAG zinciri; parçalı: duraklatma/geri sarma/atlama) → GCC-PHAT ince (1,5 sn, Lanczos
+  ile saat oranına yeniden örnekleme, 3 tur, Theil–Sen saat oranı) → parça sınırı (bin başına aktarım kestirimli sızıntı
+  kazancı, yarı yol eşiği) → GCC parçası olmayan ≥ 4 sn aralıkta kroma yedeği. `tara()`: ilk 60 sn hızlı denetim (öneri).
+  `kontrol/ReferansNotaEslemesi.kt`: referans zamanı → nota zamanı (eserin kendi kaydı özdeş, başka dosya kroma alt dizi DTW).
+  Motor: `KontrolGirdisi.calinanReferans` doluysa ve kayıt referansı içeriyorsa yer ve büküm bu yoldan (`Ayar.referansHizalama`);
+  değilse eski yol bit bit aynı. Girdi: Android `KontrolDurumu` `Asama.CALINAN` + `KontrolScreen.CalinanSecimi`
+  ("Kaydı alırken hangi kaydı çaldın?"), `KontrolTuru` çözümü/önerisi (`calinan.json`); web `#kontrol-calinan`,
+  `kontrol-cagri.ts`, çekirdek `kontrolEtReferansla` / `calinanDuyuluyor`.
   Uçtan uca: commonTest `KontrolUctanUcaTest` (sentetik söylenmiş ses → ürün motoru), app `KontrolAkisTest.urunMotoru*`,
   web `kontrol.spec.ts` (sentetik WAV, `soylenmisKayit`).
 - Varsayımlar: `KontrolNotasi.olcu` çalınma ölçüsü (tekrarlı formda açılmış); `GenelTon.kaymaCent` kayıt başında (t = 0);

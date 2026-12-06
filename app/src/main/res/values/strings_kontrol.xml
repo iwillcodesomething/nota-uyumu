@@ -43,6 +43,18 @@
     <string name="kontrol_eser_son">Son çalışılan</string>
     <string name="kontrol_parti_baslik">Hangi partiyi söyledin?</string>
     <string name="kontrol_parti_onerilen">Önerilen</string>
+    <!-- K-076: referans üstüne kayıt -->
+    <string name="kontrol_calinan_baslik">Kaydı alırken hangi kaydı çaldın?</string>
+    <string name="kontrol_calinan_aciklama">Kayıt alınırken çalan kaydı bilirsek, söylediğin yeri eserde daha kolay buluruz.</string>
+    <string name="kontrol_calinan_eser">Eserin kendi kaydı</string>
+    <string name="kontrol_calinan_eser_acik">Kitaplıkta bu eserle birlikte olan kayıt</string>
+    <string name="kontrol_calinan_dosya">Başka bir ses dosyası</string>
+    <string name="kontrol_calinan_dosya_acik">WhatsApp\'tan ya da dosyalardan gelen aynı kayıt</string>
+    <string name="kontrol_calinan_yok">Hiçbir şey çalmadım</string>
+    <string name="kontrol_calinan_yok_acik">Yalnız kendi sesim var</string>
+    <string name="kontrol_calinan_parti_kaydi">%1$s kaydı</string>
+    <string name="kontrol_calinan_oneri">Bu kaydı çalmış olabilirsin: %1$s. Bir dahaki kontrolde onu seç.</string>
+    <string name="kontrol_calinan_bulunamadi">Seçtiğin kayıt kayıtta duyulmadı; kayıt yalnız kendi sesin gibi değerlendirildi.</string>
     <string name="kontrol_parti_satir">%1$s</string>
     <string name="kontrol_parti_yok">Bu eserde söylenecek parti bulunamadı.</string>
     <string name="kontrol_pdf_foto_secici">Nota sayfası seç</string>
@@ -141,4 +153,9 @@
     <string name="kontrol_zaman_grafik">Zaman içinde doğru oranı (yeşil) ve değerlendirilemeyen oranı (gri)</string>
     <string name="kontrol_rozet">Son kontrol: %%%1$d doğru, %2$s</string>
     <string name="kontrol_rozet_yok">Son kontrol: %1$s</string>
+    <!-- K-076: Kontrol ayarı (deneysel, varsayılan kapalı) -->
+    <string name="kontrol_ayarlar_baslik">Kontrol ayarları</string>
+    <string name="kontrol_deneysel_refustu">Deneysel: referans üstüne kayıt</string>
+    <string name="kontrol_deneysel_refustu_acik">Kaydı alırken hoparlörden bir kayıt çaldıysan, analizden önce hangisini çaldığın sorulur ve yeni (doğrulaması süren) motor kullanılır.</string>
+    <string name="kontrol_deneysel_etiket">Deneysel – doğrulama sürüyor</string>
 </resources>

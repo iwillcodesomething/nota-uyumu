@@ -5,7 +5,6 @@ import com.notauyumu.core.Note
 import com.notauyumu.core.Score
 import com.notauyumu.core.VoiceLine
 import com.notauyumu.core.dsp.Fft
-import java.io.File
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.min
@@ -16,11 +15,15 @@ import kotlin.math.tanh
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 
 /**
  * K-076 ürün kapısı eşitlik testi: altın dosyalar (`resources/refustu-esitlik/`) referans üstüne kayıt motoru birleşmeden
- * ÖNCEKİ iş dalı motoruyla (0720c60) üretildi (`ALTIN_YAZ=1`). Sentetik, telifsiz girdiler: referans üstü kayıt (sızıntılı),
+ * ÖNCEKİ iş dalı motoruyla (0720c60; commit b65ad7a) üretildi. Sentetik, telifsiz girdiler: referans üstü kayıt (sızıntılı),
  * eşliksiz, kulaklık benzeri (sızıntısız), susar benzeri (yalnız sızıntı). Sonuç JSON'u bit bit altınla aynı olmalı.
  */
 class RefustuEsitlikTest {
@@ -41,23 +44,39 @@ class RefustuEsitlikTest {
         )
     }
 
-    private fun kos(d: Durum): String = UrunKontrol.motor().kontrolEt(
-        KontrolGirdisi(d.kayit, sr, d.eser, "esitlik", "Soprano"),
-    ) { _, _ -> }.json()
+    /** Ürün motoru, anahtar KAPALI (varsayılan); çalınan referans girdide VERİLİR (Android'deki seçim) ama yok sayılmalı. */
+    private fun kos(d: Durum, ayar: KontrolAyari = KontrolAyari()): String = UrunKontrol.urun(ayar).kontrolEt(girdi(d)) { _, _ -> }.json()
 
+    private fun girdi(d: Durum) = KontrolGirdisi(d.kayit, sr, d.eser, "esitlik", "Soprano",
+        calinanReferans = d.referans, calinanReferansOrnekleme = if (d.referans != null) sr else 0)
+
+    /**
+     * Altınlar b65ad7a'da (merge öncesi iş dalı 0720c60 + yalnız bu test) `ALTIN_YAZ=1` ile o kodun motorundan yazıldı; o
+     * sürümde [KontrolGirdisi]'nde çalınan referans alanı yoktu (motor referansı hiç görmezdi). Burada aynı ses + referans
+     * verilir, anahtar kapalı: sonuç bit bit aynı olmalı. Altın yeniden ÜRETİLMEZ (yeni kodla üretmek kanıtı boşa çıkarır).
+     */
     @Test fun kapaliyken_mergeOncesiMotorlaBitBitAyni() {
-        val yaz = System.getenv("ALTIN_YAZ") == "1"
         for (d in durumlar()) {
-            val s = kos(d)
-            if (yaz) {
-                val f = File("src/jvmTest/resources/refustu-esitlik/${d.ad}.json")
-                f.parentFile.mkdirs(); f.writeText(s)
-                continue
-            }
             val altin = javaClass.getResource("/refustu-esitlik/${d.ad}.json")?.readText()
             assertNotNull(altin, "altın yok: ${d.ad}")
-            assertEquals(altin, s, "${d.ad}: anahtar kapalıyken sonuç merge öncesinden farklı")
+            assertEquals(altin, kos(d), "${d.ad}: anahtar kapalıyken sonuç merge öncesinden farklı")
         }
+    }
+
+    /** Anahtar açıkken referans üstü sentetik kayıtta yeni yol (ürün hizası + kalıntı temizleme) devrede; kapalıyken değil. */
+    @Test fun acikken_referansUstuKayittaYeniYol() {
+        val d = durumlar().first { it.ad == "referansli" }
+        val acik = KontrolAyari(deneyselRefustu = true)
+        assertEquals(KontrolAyari.DENEYSEL_KALINTI, acik.motorAyari().kalinti)
+        assertEquals(3.0, acik.motorAyari().kalinti!!.oranEsikDb)
+        assertEquals(0.5, acik.motorAyari().kalinti!!.sizintiSinamaDb)
+        assertTrue(acik.motorAyari().kalinti!!.sinamaEslikKosulu)
+        assertNull(SembolikKontrolMotoru(KontrolAyari().motorAyari()).referansOnHizala(girdi(d)), "kapalıyken hizalama yapılmamalı")
+        val on = SembolikKontrolMotoru(acik.motorAyari()).referansOnHizala(girdi(d))
+        assertNotNull(on?.kalintiHizasi, "açıkken ürün hizası referansı kayıtta bulmalı")
+        val a = kos(d, acik)
+        assertNotEquals(javaClass.getResource("/refustu-esitlik/referansli.json")!!.readText(), a, "açıkken sonuç eski yolla aynı kaldı")
+        assertIs<YerSonucu.Bulundu>(KontrolSonucu.json(a).yer)
     }
 }
 

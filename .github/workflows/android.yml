@@ -202,7 +202,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk
-          body: "${{ github.ref_name }} dalından imzalı önizleme sürümü. Uyum kontrolü (scripts/uyum_kontrol.sh) bu çalışmada yeşil; ayrıntı docs/UYUM.md ve PROGRESS.md."
+          body_path: docs/onizleme-notu.md  # önizleme notu (K-076 deneysel anahtar; içerik ana oturumda)
 
   # GOREV-5 T12: deneysel hoparlör modunun testleri (@deneysel, K-024) zorunlu koşudan çıkarıldı. Bu iş onları her
   # gönderimde bütün tarayıcılarda çalıştırır; sonucu zorunlu değildir (kural setinde yalnız uyum ve build zorunlu).

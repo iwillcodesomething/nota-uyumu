@@ -8,8 +8,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.notauyumu.core.kontrol.HataTuru
 import com.notauyumu.core.kontrol.YerSonucu
+import com.notauyumu.studio.R
 import com.notauyumu.studio.arkaplan.AgirIsler
 import com.notauyumu.studio.arkaplan.KontrolMotorlari
+import com.notauyumu.studio.arkaplan.KontrolTuru
 import com.notauyumu.studio.data.Library
 import com.notauyumu.studio.ui.AppViewModel
 import com.notauyumu.studio.ui.KontrolDurumu
@@ -96,8 +98,11 @@ class KontrolAkisTest {
 
     private fun sesDosyasi(vm: AppViewModel): File = vm.kontrol.depo.gelenDosya("wav").apply { writeBytes(ByteArray(2048) { (it % 7).toByte() }) }
 
-    /** Gelen ses → onay → eser → parti: analiz başlar. */
-    private fun akisBaslat(vm: AppViewModel, eserId: String) {
+    /**
+     * Gelen ses → onay → eser → parti: analiz başlar. [deneysel] (K-076 anahtarı açık): ardından "Kaydı alırken hangi kaydı
+     * çaldın?" sorulur, "hiçbir şey" seçilir. Kapalıyken (varsayılan) soru yok, analiz parti seçilince başlar (K-076 öncesi).
+     */
+    private fun akisBaslat(vm: AppViewModel, eserId: String, deneysel: Boolean = false) {
         vm.kontrol.gelenHazir(sesDosyasi(vm))
         assertEquals("ilk kez: önce onay", KontrolDurumu.Asama.ONAY, vm.kontrol.asama)
         vm.kontrol.onayla()
@@ -106,6 +111,86 @@ class KontrolAkisTest {
         bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
         assertEquals(listOf("Alto"), vm.kontrol.partiler.map { it.name })
         vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        if (deneysel) calinanSor(vm, KontrolTuru.CALINAN_YOK) else assertEquals(KontrolDurumu.Asama.YOK, vm.kontrol.asama)
+    }
+
+    /** K-076: "Kaydı alırken hangi kaydı çaldın?" sorulur (eserin kaydı yok: o seçenek gösterilmez); yanıtla analiz başlar. */
+    private fun calinanSor(vm: AppViewModel, secim: String?, dosya: File? = null) {
+        bekle("çalınan kayıt sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.CALINAN }
+        assertFalse("eserin kitaplıkta kaydı yok", vm.kontrol.bekleyen!!.eserKaydiVar)
+        if (dosya != null) vm.kontrol.calinanDosyaHazir(dosya) else vm.kontrol.calinanSecildi(secim!!)
+        assertEquals(KontrolDurumu.Asama.YOK, vm.kontrol.asama)
+        assertNull(vm.kontrol.bekleyen)
+    }
+
+    /** K-076: başka bir ses dosyası seçilince motor onu çalınan kayıt olarak alır; kayıtta duyulmazsa kullanıcıya söylenir. */
+    @Test fun calinanDosyaMotoraGiderDuyulmazsaSoylenir() {
+        var yakalanan: com.notauyumu.core.kontrol.KontrolGirdisi? = null
+        KontrolMotorlari.motor = com.notauyumu.core.kontrol.KontrolMotoru { g, il -> yakalanan = g; KontrolMotorlari.sahte.kontrolEt(g, il) }
+        val vm = AppViewModel(app)
+        vm.kontrol.deneyselRefustuAyarla(true)
+        val id = eserAc(vm)
+        vm.kontrol.gelenHazir(sesDosyasi(vm)); vm.kontrol.onayla()
+        vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
+        bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
+        vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        Thread.sleep(5)
+        calinanSor(vm, null, dosya = sesDosyasi(vm))
+        bekle("sonuç ekranı") { vm.kontrol.acik != null }
+        val g = yakalanan!!
+        assertNotNull("çalınan kayıt motora verildi", g.calinanReferans)
+        assertEquals(22050, g.calinanReferansOrnekleme)
+        assertFalse("dosya nota zamanında sayılmaz", g.calinanReferansNotaZamaninda)
+        assertTrue("duyulmadı iletisi: ${vm.message}", vm.message.orEmpty().contains(app.getString(R.string.kontrol_calinan_bulunamadi)))
+        assertEquals("gelen klasörü boş (kayıt ve çalınan dosya silindi)", 0, vm.kontrol.depo.gelenKlasoru().listFiles()!!.size)
+    }
+
+    /**
+     * K-076 anahtarı (Kontrol ayarı "Deneysel: referans üstüne kayıt"): varsayılan KAPALI ve kalıcı. Kapalıyken soru sorulmaz,
+     * motora çalınan kayıt gitmez, sonuç deneysel işaretli değildir; açıkken sonuç kaydı (geçmişten yeniden okununca da) deneysel.
+     */
+    @Test fun deneyselAnahtarVarsayilanKapaliKaliciSonucIsaretli() {
+        val girdiler = ArrayList<com.notauyumu.core.kontrol.KontrolGirdisi>()
+        KontrolMotorlari.motor = com.notauyumu.core.kontrol.KontrolMotoru { g, il -> girdiler += g; KontrolMotorlari.sahte.kontrolEt(g, il) }
+        val vm = AppViewModel(app)
+        assertFalse("varsayılan kapalı", vm.kontrol.deneyselRefustu)
+        val id = eserAc(vm)
+        akisBaslat(vm, id)
+        bekle("sonuç ekranı") { vm.kontrol.acik != null }
+        assertNull(girdiler.single().calinanReferans)
+        assertFalse("kapalıyken sonuç deneysel değil", vm.kontrol.acik!!.kayit.deneysel)
+        vm.kontrol.deneyselRefustuAyarla(true)
+        assertTrue("tercih kalıcı", AppViewModel(app).kontrol.deneyselRefustu)
+        vm.kontrol.gelenHazir(sesDosyasi(vm))
+        vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
+        bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
+        vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        Thread.sleep(5)
+        calinanSor(vm, KontrolTuru.CALINAN_YOK)
+        bekle("ikinci sonuç") { vm.kontrol.depo.liste().size == 2 && vm.kontrol.acik?.kayit?.id == vm.kontrol.depo.liste().first().id }
+        assertTrue("açıkken sonuç deneysel", vm.kontrol.acik!!.kayit.deneysel)
+        assertTrue("geçmişten okununca da deneysel", vm.kontrol.depo.liste().first().deneysel)
+        assertFalse(vm.kontrol.depo.liste().last().deneysel)
+    }
+
+    /** "Hiçbir şey çalmadım": motora çalınan kayıt gitmez (eski yol). Vazgeçince bekleyen analiz atılır. */
+    @Test fun calinanYokEskiYolVazgecAtar() {
+        var yakalanan: com.notauyumu.core.kontrol.KontrolGirdisi? = null
+        KontrolMotorlari.motor = com.notauyumu.core.kontrol.KontrolMotoru { g, il -> yakalanan = g; KontrolMotorlari.sahte.kontrolEt(g, il) }
+        val vm = AppViewModel(app)
+        vm.kontrol.deneyselRefustuAyarla(true)
+        val id = eserAc(vm)
+        akisBaslat(vm, id, deneysel = true)
+        bekle("sonuç ekranı") { vm.kontrol.acik != null }
+        assertNull(yakalanan!!.calinanReferans)
+        // ikinci kayıt: soru açıkken vazgeç
+        vm.kontrol.gelenHazir(sesDosyasi(vm))
+        vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
+        bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
+        vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        bekle("çalınan kayıt sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.CALINAN }
+        vm.kontrol.akisiIptal()
+        assertNull(vm.kontrol.bekleyen); assertNull(vm.kontrol.gelen)
         assertEquals(KontrolDurumu.Asama.YOK, vm.kontrol.asama)
     }
 
