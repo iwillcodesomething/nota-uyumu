@@ -456,3 +456,18 @@ notanın) mekanizma dağılımı §9.1'de; kalan büyük pay kayıt bayrağı (5
 Not (bölme): §9 koşuları geçici kuralla (sha1(eser) çift) yapıldı; koordinatörün resmî bölmesi (`bolme.json`,
 sha1("k076-bolme:"+eser) çift = eğitim; env `KONTROL_REFUSTU_BOLME`) bu turdan sonra geldi ve dala birleştirildi. Sonraki
 koşular resmî bölmeyle; §9'un eğitim kümesi resmî eğitimle aynı değil (dış yarı bu turda hiç kullanılmadı).
+
+## K-080 ile değişen ölçüt (Ekrem, 06.12.2026; ölçümden ÖNCE işlendi)
+
+Bu belgedeki "gri gerilemez" / "gri ≤ taban + … puan" / "ANA gerilemez (M-RU.5)" şartları bundan sonraki her ölçümde
+şöyle okunur (K-080, R-3 ile uyumlu): bir aday haksız kırmızıyı griye çevirerek griyi artırdığında, aynı satırda (her koşul
+ayrı: ANA, kulaklık, eşliksiz, susar dışı) aşağıdaki **üç şart birlikte** sağlanıyorsa gri artışı gerileme SAYILMAZ:
+
+1. haksız ceza azalır (M-RU.3 oranı VE haksız kırmızı nota sayısı tabandan düşük);
+2. gri ≤ %10 kalır (M-RU.5 hedefi; o koşulun satırında);
+3. hata yakalama düşmez (M-RU.4 yakalanan nota sayısı ve oranı tabandan az değil).
+
+Biri sağlanmazsa eski şart aynen geçerlidir. "Değ. yok yükselerek gelen iyileşme sayılmaz" kuralı yakalama ve yer için
+aynen geçerlidir (yakalama/yer artışı, o satırın değ. yok oranı da arttıysa iyileşme sayılmaz). Öbür şartlar (susar
+puanlanan ≤ %1 ve yeşil 0, güvenilmez gerilemez, kulaklık/eşliksiz gerilemez) değişmez. Geçmiş kararlar (Y-70, Y-71, Y-80)
+eski ölçümle seçilmez; v3 + K-079 külliyatında yeni şartla yeniden ölçülür (ön-kayıt `v5-refustu-tur6-onkayit.md`).

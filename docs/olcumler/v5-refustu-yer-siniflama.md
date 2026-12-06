@@ -204,3 +204,18 @@ C3 ve C4'ün her biri dışta bir kez koşuldu. C3'ün dış koşusu, eğitim se
   - Ürüne almak için külliyatın yeniden üretilmesi (pay ≥ 0,5 kuralı) ve kuralın ona göre yeniden seçilmesi gerekir.
 - **Kâhin karşılaştırması.** Kâhin yer'i sonuca gerçek yer'i yazdığı için %100 çıkıyor. Hiza üst sınırı olarak okunmamalı.
 - **Kulaklıkta %92 yakalama** ses hizasıyla erişilemez.
+
+## K-080 ile değişen ölçüt (Ekrem, 06.12.2026; ölçümden ÖNCE işlendi)
+
+Bu belgedeki "gri gerilemez" / "gri ≤ taban + … puan" / "ANA gerilemez (M-RU.5)" şartları bundan sonraki her ölçümde
+şöyle okunur (K-080, R-3 ile uyumlu): bir aday haksız kırmızıyı griye çevirerek griyi artırdığında, aynı satırda (her koşul
+ayrı: ANA, kulaklık, eşliksiz, susar dışı) aşağıdaki **üç şart birlikte** sağlanıyorsa gri artışı gerileme SAYILMAZ:
+
+1. haksız ceza azalır (M-RU.3 oranı VE haksız kırmızı nota sayısı tabandan düşük);
+2. gri ≤ %10 kalır (M-RU.5 hedefi; o koşulun satırında);
+3. hata yakalama düşmez (M-RU.4 yakalanan nota sayısı ve oranı tabandan az değil).
+
+Biri sağlanmazsa eski şart aynen geçerlidir. "Değ. yok yükselerek gelen iyileşme sayılmaz" kuralı yakalama ve yer için
+aynen geçerlidir (yakalama/yer artışı, o satırın değ. yok oranı da arttıysa iyileşme sayılmaz). Öbür şartlar (susar
+puanlanan ≤ %1 ve yeşil 0, güvenilmez gerilemez, kulaklık/eşliksiz gerilemez) değişmez. Geçmiş kararlar (Y-70, Y-71, Y-80)
+eski ölçümle seçilmez; v3 + K-079 külliyatında yeni şartla yeniden ölçülür (ön-kayıt `v5-refustu-tur6-onkayit.md`).
