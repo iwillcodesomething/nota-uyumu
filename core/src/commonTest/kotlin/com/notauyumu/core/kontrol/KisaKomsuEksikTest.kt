@@ -121,4 +121,21 @@ class KisaKomsuEksikTest {
         // kural yalnız "komşu bölütü + kısa nota" yolunu değiştirir: bu kayıtta sonuç bayraksızla bit bit aynı
         assertEquals(kontrol(e, c, SembolikKontrolMotoru.Ayar()).json(), s.json())
     }
+
+    /** Ön-kayıt §10: iki oktav aşağı söylenen nota bayrakla gri (oktav ötesi), bayraksız OKTAV; bir oktav her iki durumda OKTAV. */
+    @Test fun ikiOktavBayraklaGri() {
+        val e = eser()
+        val c = cikarim(soyle(e) { l, y ->
+            l[y[22]!!] = Bolut(l[y[22]!!].bas, l[y[22]!!].son, l[y[22]!!].midi - 24.0)
+            l[y[30]!!] = Bolut(l[y[30]!!].bas, l[y[30]!!].son, l[y[30]!!].midi - 12.0)
+        })
+        val eski = kontrol(e, c, SembolikKontrolMotoru.Ayar())
+        val yeni = kontrol(e, c, SembolikKontrolMotoru.Ayar(oktavYalnizBir = true))
+        assertTrue(eski.hatalar.any { it.tur == HataTuru.OKTAV && 22 in it.notaIndeksleri }, eski.hatalar.toString())
+        assertEquals(NotaDurumu.DEGERLENDIRILEMEDI, yeni.notalar.single { it.notaIndeksi == 22 }.durum)
+        assertTrue(yeni.hatalar.any { it.tur == HataTuru.OKTAV && 30 in it.notaIndeksleri })
+        assertEquals(eski.notalar.filter { it.notaIndeksi != 22 }, yeni.notalar.filter { it.notaIndeksi != 22 })
+        val hatasiz = cikarim(soyle(e))
+        assertEquals(kontrol(e, hatasiz, SembolikKontrolMotoru.Ayar()).json(), kontrol(e, hatasiz, SembolikKontrolMotoru.Ayar(oktavYalnizBir = true)).json())
+    }
 }

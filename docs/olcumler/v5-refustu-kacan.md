@@ -142,3 +142,19 @@ Açıkken (dogruluk.json komşularından, en az) değişecek kayıtlar: dev 9 (r
 0179, 0180), dev-ek 25 (re-0028, 0035, 0045, 0076, 0077, 0111, 0134, 0137, 0142, 0145, 0150, 0161, 0179, 0235, 0252, 0260,
 0277, 0285, 0302, 0326, 0329, 0335, 0379, 0386, 0392), test 5 (rt-0055, 0091, 0095, 0096, 0107). `--giris-tam-nota` ile
 birlikte kısmi kapsamlı neredeyse her kayıt değişir. Yeniden üretim kararı ürün sahibinin.
+
+## 10. Ön-kayıt 2 (ÖLÇÜMDEN ÖNCE; sızıntı ajanının 9-A haksızları ve FAZLA bulgusu, moderatör 06.12)
+
+Bulgular: (1) ANA eğitim kâhinde 4 FAZLA kaybı: fazla bölüt temiz seste var, komşu yazılı notaya < 150 c → fazla sayılmıyor.
+Bu, §8'deki C ile aynı kök (üreteç FAZLA'yı komşu perdeye koyuyor); `--fazla-komsu-uzak` ile düzelir, motor kuralı
+(`fazlaUzakCent`) değiştirilmez. (2) 9-A'nın açtığı motor haksızları: 0,06 sn notada sahte EKSIK (→ §4 `eksikKomsuKisaSn`
+yolu, pencere komşu bölütünde ise) ve ±2 oktav sapma (→ aşağıdaki bayrak); +66 c PERDE ayrı (bu turda yok). (3) Hoca
+kalıntısında EKSIK (−60 dB oran, ayrılamıyor): bilgi; sınıf D/B.
+
+**Yöntem.** `Ayar.oktavYalnizBir` (varsayılan false = KAPALI, bit bit aynı; `KisaKomsuEksikTest.ikiOktavBayraklaGri`):
+|k| ≥ 2 oktavlık sapma OKTAV değil, oktav ötesi → gri (R-3; külliyat yalnız ±1200 c ekler, iki oktav sapma çıkarım hatasıdır).
+Tek aday, ayar yok. §4 ile birleşik aday: `eksikKomsuKisaSn` 0,3 + `oktavYalnizBir`.
+
+**Ölçüm.** Resmî bölme eğitim yarısı: dev-ek (kulaklık, eşliksiz) ve dev ANA (bayraklı R2-A yolu), tam kâhin bayraksız /
+ürün hizası, taban ile aynı kod. **Başarı ölçütü** §4 (1)–(4) aynen; ek olarak (5) yakalamada OKTAV yakalanan nota sayısı
+düşmez. Tutmazsa Y-70'ten itibaren.

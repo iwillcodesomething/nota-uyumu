@@ -136,6 +136,11 @@ class SembolikKontrolMotoru(
          * kaydı mı belirsiz) gri (KISA_NOTA). 0 KAPALI (varsayılan; davranış bit bit aynı). Ön-kayıt adayı 0,30 sn.
          */
         val eksikKomsuKisaSn: Double = 0.0,
+        /**
+         * Ön-kayıt v5-refustu-kacan §10: |k| ≥ 2 oktavlık sapma (s ≈ ±2400 c) OKTAV hatası değil, çıkarım hatası (oktav ötesi) → gri.
+         * false (varsayılan): eski kural (her k ≠ 0 OKTAV), bit bit aynı.
+         */
+        val oktavYalnizBir: Boolean = false,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -436,7 +441,7 @@ class SembolikKontrolMotoru(
             val s = (o.midi - y.midi) * 100 - (tonLoo[j] ?: 0.0)
             val zms = zmsOf[j]
             val k = (s / 1200).roundToInt()
-            val oktav = k != 0 && abs(s - 1200 * k) < ayar.oktavPayCent
+            val oktav = k != 0 && abs(s - 1200 * k) < ayar.oktavPayCent && !(ayar.oktavYalnizBir && abs(k) >= 2)
             // R-3: belirsiz → gri. Oktav ötesi sapma çıkarım hatası; ritimde tavan üstü (başlangıç başka notanın olabilir) ve eşik bandı
             val gri = when {
                 oktav -> false

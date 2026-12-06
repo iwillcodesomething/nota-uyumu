@@ -44,9 +44,12 @@ import kotlin.math.floor
 class KontrolRefustuTest {
     /** Ön-kayıt v5-refustu-kacan §4: KONTROL_EKSIK_KOMSU_KISA=<sn> → [SembolikKontrolMotoru.Ayar.eksikKomsuKisaSn] (yoksa kapalı). */
     private val eksikKomsu = System.getenv("KONTROL_EKSIK_KOMSU_KISA")?.takeIf { it.isNotBlank() }?.toDouble()
-    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a -> eksikKomsu?.let { a.copy(eksikKomsuKisaSn = it) } ?: a })
+    /** Ön-kayıt v5-refustu-kacan §10: KONTROL_OKTAV_BIR=1 → [SembolikKontrolMotoru.Ayar.oktavYalnizBir]. */
+    private val oktavBir = System.getenv("KONTROL_OKTAV_BIR") == "1"
+    private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a -> eksikKomsu?.let { a.copy(eksikKomsuKisaSn = it) } ?: a }
+        .let { a -> if (oktavBir) a.copy(oktavYalnizBir = true) else a })
     /** Çıktı dizini eki (yeni bayrak açıkken; başka koşunun sonucunun üstüne yazılmasın). */
-    private val bayrakEk = eksikKomsu?.let { "-ek$it" } ?: ""
+    private val bayrakEk = (eksikKomsu?.let { "-ek$it" } ?: "") + (if (oktavBir) "-ob" else "")
 
     class Ornek(val ad: String, val d: Map<String, Any?>, val s: KontrolSonucu, val sn: Double, val tani: Map<String, Double> = emptyMap())
 
