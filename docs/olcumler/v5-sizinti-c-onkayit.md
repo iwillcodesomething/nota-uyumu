@@ -151,3 +151,24 @@ Duman (10 örnek, ürün hizası, q 0,25, β 1, gecikme 12; parantez değ. yok):
 Eşliksiz bayraksızla aynı. Kulaklıkta yakalama ve haksız aynı, gri %0 → %8,3 (12 notadan 1'i kalıntı gri; kâhin hizada %0): M-RU.7 riski, dev'de izlenir. Duman n küçük ve karışık
 (e3'te R2-A gri %39,4 → %45,2, e5'te %68,3 → %53,8 ve yakalama %12,5 → %50); seçim dev ızgarasında (§2 + `koristDisla`).
 
+
+## 7. Tur 3 (06.12.2026; dal `v5-refustu-tur3`, taban c5949b0). Her yöntem ölçümden ÖNCE buraya yazılır
+
+Ölçüt değişmez (ana ön-kayıt §2, bu ek §4). Duman yalnız yol doğrulaması; seçim dev'de (kuyruk). Duman bu turda iki küme:
+`duman` (40 örnek, `--duman 40`; ilk on örnek mevcut dumanla aynı tohum) ve `kul` (20 kulaklık, tohum 8123; kulaklık alt
+kümesi dumanda 4 örnekle küçük). İkisi de `/tmp` altında üretilir, commit edilmez; dev/test değil.
+
+### 7.1 Hedef 1 — M-RU.7 kulaklık gerilemesi: sızıntı sınaması (tur 3-A)
+
+Teşhis (duman, `KalintiTeshisTest`): kulaklık gerilemesi `ReferansHizalama`'nın kulaklık kaydında koristin kendi partisini
+(hocanın aynı partiyi söylediği `tek_parti_piyano`) referans sanmasından (24 kulaklığın 2'sinde `icerir`, 9–13 sn parça):
+doğrusal kestirim koristi "sızıntı" diye açıklar, kalıntı grisi %4 / %36. Bayraksız yolda aynı hiza yalnız yer için
+kullanılır, temizleme yok. Ölçü: hiza parçalarında, koristin yazılı partisinin R2-A dışlama hücreleri DIŞINDA ve kutu başına
+referans gücünün üst %20'sindeki hücrelerde ERLE = 10·log10(Σ|X|² / Σ|X − Ŷ|²) (`disErleGucluDb`). Dumanda kulaklık
+(yanlış hiza) +0,2 / −1,2 dB; referans üstü 24 kayıtta en küçük +0,9 dB (korist +8,7 dB), susar ≥ +16 dB.
+
+Kural (ölçümden önce, eşik dumandan): `disErleGucluDb < 0,5 dB` VE çalınan referans gücünün dışlama dışı payı ≥ %5 →
+"sızıntı yok": kayıt bayraksız yoldan değerlendirilir (ham sesten çıkarım, kalıntı grisi yok, K-051 eşlik kapısı; yer aynı
+hizadan) — bayraksız yolla bit bit aynı. Pay < %5 (referansta yalnız koristin partisi) ya da ölçü yoksa sınama yapılmaz
+(kalıntı yolu, M-RU.2 yönü güvenli). `KalintiTemizleyici.Ayar.sizintiSinamaDb` (null kapalı). Başarı: kulaklık satırı
+bayraksızla aynı (M-RU.7), ANA ve susar satırları gerilemez. Tutmazsa geri alınır, Y-63.
