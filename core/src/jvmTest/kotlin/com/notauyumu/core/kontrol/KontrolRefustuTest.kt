@@ -43,7 +43,7 @@ import kotlin.math.floor
  */
 class KontrolRefustuTest {
     // K-076 yer sınıflaması (docs/olcumler/v5-refustu-yer-siniflama.md): KONTROL_REFUSTU_TUTUS=<ceza> referans → nota DTW tutuş
-    // adımı, KONTROL_REFUSTU_YER_KURALI=<0|1|2> yer kenar kuralı (varsayılan ikisi de kapalı = eski yol)
+    // adımı, KONTROL_REFUSTU_YER_KURALI=<0|1> yer kenar kuralı (varsayılan ikisi de kapalı = eski yol)
     private val motor = SembolikKontrolMotoru(SembolikKontrolMotoru.Ayar().let { a ->
         a.copy(refNotaTutusCezasi = System.getenv("KONTROL_REFUSTU_TUTUS")?.takeIf { it.isNotBlank() }?.toDouble() ?: a.refNotaTutusCezasi,
             refYerKurali = System.getenv("KONTROL_REFUSTU_YER_KURALI")?.takeIf { it.isNotBlank() }?.toInt() ?: a.refYerKurali,

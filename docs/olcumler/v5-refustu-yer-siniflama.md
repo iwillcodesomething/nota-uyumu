@@ -83,8 +83,9 @@ uzun nota farkı 2 ölçüye çıkarıyor. İki kural aynı tanıma çekilmeli.
 2. **Motor** `Ayar.refNotaTutusCezasi` (varsayılan null): DTW'ye (1,0) tutuş adımı + ceza. 27 kayıtta ölçü başı hatası
    > 0,5 sn olan ölçü 40/269 → 11/269 (ceza 0,05) ve 10/269 (ceza 0,2). Temizleme hizası da nota eşlemesini kullandığı için
    kalıntı/gri sonuçlarını da değiştirir (duman: M-RU.3 gri %54 → %40); bütün M-RU'lar ölçülmeli.
-3. **Motor** `Ayar.refYerKurali` (varsayılan 0): 1 = bölge notası referansın çaldığı yazılı aralıkta en az %50; 2 = ayrıca
-   bölge koristin bölütleriyle değil referans aralığıyla sınırlanır (yalnız yer). Test ortamı:
+3. **Motor** `Ayar.refYerKurali` (varsayılan 0): 1 = bölge notası referansın çaldığı yazılı aralıkta en az `refYerPay`
+   (varsayılan %50). 2 (bölge sınırı) ve 3 (kayıt zamanında pay) denendi, geri alındı (Y-91, Y-90); başka değerler 0 gibi.
+   Test ortamı: `KONTROL_REFUSTU_YER_PAY`,
    `KONTROL_REFUSTU_TUTUS`, `KONTROL_REFUSTU_YER_KURALI`.
 
 27 kayıtlık alt kümede (ANA 20 kayıt; yeni doğruluk kuralıyla): taban 3/20 doğru → tutuş 11/20 → tutuş + kural 1 15/20 →
@@ -103,7 +104,7 @@ aynı kalır, yalnız `yer` değişir). Dev'de etkilenen 97/200 kayıt (refustu 
 
 | Öneri | Kapsadığı ANA kayıt |
 |---|---|
-| Külliyat yer kuralı (%50) + motor `refYerKurali=2` | 7 (B1 3 + B2 4) |
+| Külliyat yer kuralı (%50) + motor `refYerKurali=1` (kural 2 kulaklığı bozdu, Y-91) | 7 (B1 3 + B2 4) |
 | DTW tutuş adımı (`refNotaTutusCezasi=0,2`); rd-0157 için ek iş (tutuşla da −3,7 sn; kural 2 yeri kurtarıyor) | 7 (A) |
 | Hiza: özdeş tekrarda bir önceki parçanın devamı olan adayı seç (süreklilik önceliği) | 1 (rd-0049) |
 | Hiza: parça başı sınır inceltmesi (0,9 sn erken başlama) | 1 (rd-0077) |
@@ -138,3 +139,68 @@ seçimi yalnız eğitim yarısında, dış yarı bir kez.
   rd-0157 DTW kuyruğu, sınır rd-0077 kalır); kulaklıkta bu adaylar etkisiz (referans duyulmuyor, eski yol).
 - **Tutmazsa:** yer hedefi tutmayan ama yer'i artıran ve öbür ölçütleri geriletmeyen aday "kısmi" olarak raporlanır,
   varsayılan kapalı kalır; öbür ölçütleri gerileten aday geri alınır ve YASAKLI'ya Y-90… numarasıyla yazılır.
+
+### Ön-kayıt eki (C3, C4; ölçümden önce)
+
+- C2 geçici eğitimde kulaklık yer'ini düşürdü (%76,9 → %69,2, rd-0142); bu yüzden kural 1'e dönüldü.
+  - **C3:** `TUTUS=0.2 YER_KURALI=1 YER_PAY=1.0`.
+  - **C4:** C3 + kural 3. Kural 3'te pay yazılı zamanda değil, kayıt zamanında hiza parçalarının [kayitBas, kayitSon] aralığına göre alınır; `YER_PAY=0.9`.
+  - Gerekçe: C3, son fermatada tutuş yaziliSon'u kısalttığı için 4 kaydı (pro-07090) bozdu.
+- Ölçüt, yukarıdaki başarı ölçütüyle aynıdır (gevşetilmedi). Seçim resmi eğitimde yapılır; seçilen aday dışta bir kez koşulur.
+
+## Sonuçlar (resmi bölme `bolme.json`, dev; e3, R2-A; parantez içi değerlendirilemedi)
+
+Sayılar doğrulandı:
+
+| Koşul | Eğitim (kayıt) | Dış (kayıt) |
+|---|---|---|
+| refüstü | 63 | 77 |
+| kulaklık | 9 | 11 |
+| eşliksiz | 10 | 10 |
+| susar | 9 | 11 |
+
+| Yarı | Aday | ANA yer | duraklatmalı yer | ANA yakalama | ANA haksız | ANA gri | ANA güvenilmez | kulaklık yer | eşliksiz yer |
+|---|---|---|---|---|---|---|---|---|---|
+| eğitim | C0 | %84,1 (%0) | %90,9 (%0) | %72,5 (%26,4) | %1,9 (%28,6) | %28,4 | %19,0 (%0) | %88,9 (%0) | %80,0 (%20,0) |
+| eğitim | C3 | %92,1 (%0) | %90,9 (%0) | %76,9 (%20,9) | %1,6 (%20,5) | %20,5 | %15,9 (%0) | %88,9 (%0) | %80,0 (%20,0) |
+| eğitim | **C4** | **%96,8** (%0) | **%100** (%0) | %76,9 (%20,9) | %1,6 (%20,5) | %20,5 | %15,9 (%0) | %88,9 (%0) | %80,0 (%20,0) |
+| dış | C0 | %92,2 (%0) | %88,9 (%0) | %77,2 (%21,7) | %1,2 (%22,3) | %22,2 | %20,8 (%0) | %72,7 (%9,1) | %90,0 (%0) |
+| dış | C3 | %97,4 (%0) | %94,4 (%0) | %77,2 (%21,7) | %1,2 (%22,3) | %22,2 | %20,8 (%0) | %72,7 (%9,1) | %90,0 (%0) |
+| dış | C4 | %94,8 (%0) | %94,4 (%0) | %77,2 (%21,7) | %1,2 (%22,2) | %22,2 | %20,8 (%0) | **%63,6** (%9,1) | %90,0 (%0) |
+
+### Kalan hatalar
+
+- **Eğitim C4:**
+  - rd-0000: 2–11, gerçek 2–9.
+  - rd-0049: tekrar.
+  - eşliksiz 0005 ve 0055: bulamadım.
+  - kulaklık 0112.
+- **Dış C4:**
+  - rd-0140 ve rd-0157.
+  - **Yeni:** rd-0019 ve rd-0129 (pro-07085): 6–19 bulundu, gerçek 7–17.
+  - **Yeni kulaklık:** rd-0142 (2–5, gerçek 3–15).
+  - kulaklık 0012, 0032 ve 0102.
+  - eşliksiz 0085.
+
+C3 ve C4'ün her biri dışta bir kez koşuldu. C3'ün dış koşusu, eğitim seçimi C4'e geçmeden önce yapıldı.
+
+### Karar
+
+- **Hedef tutmadı.**
+  - ANA yer ≥ %99 sağlanamadı.
+  - Kulaklık yer ≥ %99 sağlanamadı.
+  - Duraklatmalı yer ≥ %98 dışta sağlanamadı.
+  - Kulaklıkta hiza düzeltmesi etkisiz: referans kayıtta duyulmuyor ve eski yol kullanılıyor.
+- **C4 (kural 3) geri alındı → Y-90.** Eğitimde en iyisiydi, ama dışta:
+  - kulaklık yer'ini C0'ın altına düşürdü (%72,7 → %63,6);
+  - ANA'da 2 yeni hata getirdi.
+  - Nedeni: kayıt zamanında 0,9 pay, külliyatın "tümüyle sığan nota" kuralının saymadığı kenar notalarını alıyor. Bu eğitime aşırı uyum.
+- **Kural 2 (C2) geri alındı → Y-91**, kulaklık gerilemesi yüzünden.
+- **C3 (`tutuş 0,2` + kural 1 pay 1,0) "kısmi".**
+  - Kazanç: ANA yer eğitimde +8,0 puan, dışta +5,2 puan.
+  - Öbür ölçütler: dışta aynı. Eğitimde yakalama +4,4 puan, gri −7,9 puan, güvenilmez −3,1 puan.
+  - Kulaklık ve eşliksiz yer'i değişmedi.
+  - Varsayılan kapalı kalır.
+  - Ürüne almak için külliyatın yeniden üretilmesi (pay ≥ 0,5 kuralı) ve kuralın ona göre yeniden seçilmesi gerekir.
+- **Kâhin karşılaştırması.** Kâhin yer'i sonuca gerçek yer'i yazdığı için %100 çıkıyor. Hiza üst sınırı olarak okunmamalı.
+- **Kulaklıkta %92 yakalama** ses hizasıyla erişilemez.

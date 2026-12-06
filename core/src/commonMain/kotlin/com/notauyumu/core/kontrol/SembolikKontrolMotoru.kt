@@ -139,8 +139,8 @@ class SembolikKontrolMotoru(
         /**
          * Referans yolunda yer aralığının kenar kuralı. 0 (eski): bölgenin kayda ([0, L]) düşen notaları. 1: ayrıca notanın en az
          * [refYerPay]'ı referansın çaldığı yazılı aralıkta (külliyat yer kuralıyla aynı; kayıt referanstan önce başlayıp sonra
-         * bittiği için yarısı çalınmadan kalan kenar notası yere girmesin). 2: 1 + bölge koristin bölütleriyle değil referansın
-         * çaldığı yazılı aralıkla sınırlanır (yalnız yer; puanlanan notalar değişmez).
+         * bittiği için yarısı çalınmadan kalan kenar notası yere girmesin). Başka değerler 0 gibi (2 ve 3 denendi, geri alındı:
+         * YASAKLI Y-90, Y-91).
          */
         val refYerKurali: Int = 0,
         val refYerPay: Double = 0.5,
@@ -543,14 +543,10 @@ class SembolikKontrolMotoru(
                     if (y.sureSn <= 1e-9) return if (y.basSn >= a && y.basSn <= b) 1.0 else 0.0
                     return max(0.0, min(y.basSn + y.sureSn, b) - max(y.basSn, a)) / y.sureSn
                 }
-                val (Wy, tam) = when {
-                    ry == null || ayar.refYerKurali == 0 -> W to tam0.ifEmpty { W.indices.toList() }
-                    ayar.refYerKurali == 1 -> W to tam0.filter { pay(W[it]) >= ayar.refYerPay - 1e-9 }.ifEmpty { tam0 }.ifEmpty { W.indices.toList() }
-                    else -> W0 to W0.indices.filter { bukme.kayit(W0[it].basSn) >= -0.1 && bukme.kayit(W0[it].basSn + W0[it].sureSn) <= L + 0.1 && pay(W0[it]) >= ayar.refYerPay - 1e-9 }
-                        .ifEmpty { tam0.map { it + j0 } }.ifEmpty { W0.indices.toList() }
-                }
-                if (sanal) YerSonucu.Bulundu(tam.minOf { Wy[it].olcu }, tam.maxOf { Wy[it].olcu }, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
-                else YerSonucu.Bulundu(Wy[tam.first()].olcu, Wy[tam.last()].olcu, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
+                val tam = if (ry != null && ayar.refYerKurali == 1) tam0.filter { pay(W[it]) >= ayar.refYerPay - 1e-9 }.ifEmpty { tam0 }.ifEmpty { W.indices.toList() }
+                    else tam0.ifEmpty { W.indices.toList() }
+                if (sanal) YerSonucu.Bulundu(tam.minOf { W[it].olcu }, tam.maxOf { W[it].olcu }, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
+                else YerSonucu.Bulundu(W[tam.first()].olcu, W[tam.last()].olcu, max(0.0, notalar.firstNotNullOfOrNull { it.kayitBasSn } ?: yer.kayitBasSn))
             }
             else -> yer
         }

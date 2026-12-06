@@ -311,6 +311,8 @@ class ReferansHizalamaTest {
         val acikKapali = SembolikKontrolMotoru(motor.ayar.copy(refNotaTutusCezasi = null, refYerKurali = 0)).degerlendir(gk, c)
         assertEquals(s.json(), acikKapali.json())
         assertEquals(s.yer, SembolikKontrolMotoru(motor.ayar.copy(refYerKurali = 1, refYerPay = 0.0)).degerlendir(gk, c).yer)
+        // geri alınan kurallar (Y-90 kayıt zamanında pay, Y-91 bölge sınırı) eski yola düşer
+        for (k in listOf(2, 3)) assertEquals(s.yer, SembolikKontrolMotoru(motor.ayar.copy(refYerKurali = k, refYerPay = 1.0)).degerlendir(gk, c).yer)
         val yeni = SembolikKontrolMotoru(motor.ayar.copy(refNotaTutusCezasi = 0.2, refYerKurali = 1, refYerPay = 1.0)).degerlendir(gk, c)
         val y2 = assertIs<YerSonucu.Bulundu>(yeni.yer)
         assertTrue(abs(y2.olcuBas - 5) <= 1 && abs(y2.olcuSon - 12) <= 1, "bayraklı yer $y2")
