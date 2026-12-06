@@ -160,4 +160,103 @@ olduğunu çalınan referansın verilip verilmediğinden bilir (külliyatta eşl
 
 ## 5. Sonuçlar
 
-(ölçümden sonra eklenecek)
+### 5.1 Eğitim (dev + dev-ek; U = ürün yolu `KONTROL_REF_HIZA=0`; K = kâhin satırı, aday değil)
+
+| Aday | Küme | Koşul | Yakalama (değ. yok) | Haksız | Gri | Yer (değ. yok) |
+|---|---|---|---|---|---|---|
+| U | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| U | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| U | dev-ek | kulaklik | 120/134 %89,6 (%10,4) | %2,1 33 | %11,1 | %84,4 (%9,2) |
+| U | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| K | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,8 1 | %10,4 | %100,0 (%0,0) |
+| K | dev | esliksiz | 14/16 %87,5 (%12,5) | %0,7 1 | %7,2 | %100,0 (%0,0) |
+| K | dev-ek | kulaklik | 133/134 %99,3 (%0,0) | %2,0 34 | %5,4 | %100,0 (%0,0) |
+| K | dev-ek | esliksiz | 114/125 %91,2 (%6,4) | %1,5 24 | %4,3 | %100,0 (%0,0) |
+| H1 | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| H1 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| H1 | dev-ek | kulaklik | 108/134 %80,6 (%18,7) | %2,7 41 | %15,6 | %70,6 (%0,9) |
+| H1 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| H2 | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,8 1 | %11,8 | %88,9 (%0,0) |
+| H2 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| H2 | dev-ek | kulaklik | 110/134 %82,1 (%17,2) | %2,9 45 | %13,1 | %75,2 (%0,9) |
+| H2 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| H3 | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %13,2 | %77,8 (%0,0) |
+| H3 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| H3 | dev-ek | kulaklik | 102/134 %76,1 (%23,9) | %3,0 44 | %18,5 | %67,9 (%0,9) |
+| H3 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| H4 | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %18,1 | %88,9 (%0,0) |
+| H4 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| H4 | dev-ek | kulaklik | 111/134 %82,8 (%16,4) | %2,1 32 | %15,6 | %73,4 (%6,4) |
+| H4 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| H5 | dev | kulaklik | 6/10 %60,0 (%40,0) | %0,0 0 | %54,2 | %11,1 (%33,3) |
+| H5 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| H5 | dev-ek | kulaklik | 86/134 %64,2 (%36,6) | %3,1 35 | %37,5 | %45,9 (%19,3) |
+| H5 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| H6 | dev | kulaklik | 6/10 %60,0 (%40,0) | %1,6 1 | %52,8 | %22,2 (%22,2) |
+| H6 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| H6 | dev-ek | kulaklik | 85/134 %63,4 (%37,3) | %3,2 37 | %36,8 | %47,7 (%14,7) |
+| H6 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,3 19 | %7,7 | %82,4 (%11,1) |
+| A1 | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| A1 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| A1 | dev-ek | kulaklik | 120/134 %89,6 (%10,4) | %1,5 24 | %11,6 | %84,4 (%9,2) |
+| A1 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,0 15 | %7,9 | %82,4 (%11,1) |
+| A2 | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| A2 | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| A2 | dev-ek | kulaklik | 120/134 %89,6 (%10,4) | %1,9 31 | %11,2 | %84,4 (%9,2) |
+| A2 | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,2 18 | %7,7 | %82,4 (%11,1) |
+| A1E | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| A1E | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| A1E | dev-ek | kulaklik | 120/134 %89,6 (%10,4) | %2,1 33 | %11,1 | %84,4 (%9,2) |
+| A1E | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,0 15 | %7,9 | %82,4 (%11,1) |
+| A2E | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| A2E | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| A2E | dev-ek | kulaklik | 120/134 %89,6 (%10,4) | %2,1 33 | %11,1 | %84,4 (%9,2) |
+| A2E | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %1,2 18 | %7,7 | %82,4 (%11,1) |
+| A12E | dev | kulaklik | 9/10 %90,0 (%10,0) | %0,9 1 | %16,0 | %88,9 (%0,0) |
+| A12E | dev | esliksiz | 13/16 %81,2 (%18,8) | %0,0 0 | %10,8 | %70,0 (%30,0) |
+| A12E | dev-ek | kulaklik | 120/134 %89,6 (%10,4) | %2,1 33 | %11,1 | %84,4 (%9,2) |
+| A12E | dev-ek | esliksiz | 111/125 %88,8 (%8,8) | %0,9 14 | %8,0 | %82,4 (%11,1) |
+
+### 5.2 Eğitim kararları (§3)
+
+| Aday | Karar | Gerileyen satır |
+|---|---|---|
+| H1 | TUTMAZ | dev-ek kulaklık: yakalama, değ. yok, haksız, gri, yer |
+| H2 | TUTMAZ | dev-ek kulaklık: yakalama, değ. yok, haksız, gri, yer |
+| H3 | TUTMAZ | dev-ek kulaklık (hepsi); dev kulaklık yer |
+| H4 | TUTMAZ | dev-ek kulaklık (hepsi); dev kulaklık haksız/gri |
+| H5 | TUTMAZ | dev-ek ve dev kulaklık (hepsi) |
+| H6 | TUTMAZ | dev-ek ve dev kulaklık (hepsi) |
+| A1 | TUTMAZ | dev-ek kulaklık gri %11,1 → %11,6 (> %10, K-080 şart 2 yok) |
+| A2 | TUTMAZ | dev-ek kulaklık gri %11,1 → %11,2 (K-080 şart 2 yok) |
+| A1E | TUTAR | — (dev-ek eşliksiz haksız 19 → 15, K-080 takas) |
+| A2E | TUTAR | — (dev-ek eşliksiz haksız 19 → 18, K-080 takas) |
+| A1E + A2E | TUTAR | — (dev-ek eşliksiz haksız 19 → 14, gri %7,7 → %8,0, K-080 takas) |
+
+Hx tutmadığından Hx + A birleşimleri koşulmadı. Teşhis (`KulaklikHizaTeshisTest`, dev-ek eğitim kulaklık, n = 1927 nota,
+±0,25 sn): H3 hizası kâhin eşlemeyle %92,8, ürün eşlemesiyle %75,2; kroma hizası (H5) referans zamanında %36,0 (kâhin
+eşlemeyle %35,8). Eğitim seçimi (§4): yakalama eşit; en düşük toplam haksız → **A1E + A2E**.
+
+### 5.3 Dış yarı (eğitimde tutan üç aday, her biri BİR kez; taban U dış)
+
+| Aday | Küme | Koşul | Yakalama (değ. yok) | Haksız | Gri | Yer (değ. yok) |
+|---|---|---|---|---|---|---|
+| U | dev | kulaklık | 12/15 %80,0 (%13,3) | %3,4 5 | %14,4 | %81,8 (%9,1) |
+| U | dev | eşliksiz | 9/9 %100,0 (%0,0) | %2,5 4 | %0,6 | %90,0 (%0,0) |
+| U | dev-ek | kulaklık | 80/91 %87,9 (%12,1) | %1,3 17 | %8,8 | %90,1 (%5,5) |
+| U | dev-ek | eşliksiz | 90/102 %88,2 (%11,8) | %1,0 13 | %5,9 | %91,3 (%2,2) |
+| A1E = A1E + A2E | dev | eşliksiz | 9/9 %100,0 (%0,0) | %0,6 1 | %2,3 | %90,0 (%0,0) |
+| A1E = A1E + A2E | dev-ek | eşliksiz | 90/102 %88,2 (%11,8) | %0,6 8 | %6,2 | %91,3 (%2,2) |
+| A2E | dört satır | — | U ile aynı | | | |
+
+Kulaklık satırları üç adayda da U ile aynı. Kararlar: **A1E TUTAR** (K-080 takası iki eşliksiz satırda; üç şart birlikte),
+**A1E + A2E TUTAR** (dışta A1E ile aynı sayılar), **A2E ETKİSİZ** (dışta hiçbir satır değişmedi; seçilmez).
+
+### 5.4 Seçim ve sonuç
+
+§4'e göre (eğitim sırası): yakalama eşit, toplam haksız A1E + A2E'de en düşük (eğitim 14 / 15) → **A1E + A2E** seçildi;
+dışta A1E ile aynı olduğundan A2E katkısı yalnız eğitimde (1 nota). Bayraklar varsayılan KAPALI
+(`ayrimYalnizEsliksiz`, `eksikKomsuKisaSn` 0,3, `oktavYalnizBir`); varsayılana geçiş ana oturumun kararı.
+DoD'ye uzaklık değişmedi: yakalama ve yer kulaklıkta ve eşliksizde hedefin altında (eğitim dev-ek kulaklık %89,6 / yer %84,4,
+eşliksiz %88,8 / %82,4); kazanan yalnız eşliksizde haksızı düşürür. H1–H6 tutmadı (YASAKLI Y-130…Y-134).
+
