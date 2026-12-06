@@ -65,5 +65,5 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   `manifest.json` alt küme sayılarına bağlıdır (ses/gravür seçimi karışık sıradaki indekse bakar); kıyasta bunları ayır.
 - (06.12) `set -euo pipefail` altındaki betikte `x+="$(find yok-dizin ... | wc -l)"` sessizce çıkış 1 verir (atamanın
   durumu komut yerine koymanın durumudur; pipefail find'ın hatasını taşır). #88 önbellek ölçümünde 45 dk'lık koşu süre
-  satırı yazılmadan kayboldu, trap geçici kökü sildi. Sayım ve bilgi amaçlı alt kabuklar `{ ...; || true; }` ile korunur;
+  satırı yazılmadan kayboldu, trap geçici kökü sildi. Sayım ve bilgi amaçlı alt kabuklar `{ ... || true; }` ile korunur;
   ağır ölçüm betiğine kuyruğa koymadan önce eksik girdi/dizin hâlini kısa bir kuru koşuyla dene.
