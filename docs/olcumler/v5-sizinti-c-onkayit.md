@@ -452,3 +452,7 @@ ve kulaklık bit bit aynı. Ama ön-kayıtlı "haksız gerilemez" tutmadı: aç�
 gevşetilmez: 9-A seçilmedi, dış yarı (§9.0) harcanmadı, ürün hizası ölçümü yapılmadı. Kod dalda varsayılan kapalı (env
 `KONTROL_KALINTI_PUAN_KOSUL=1`), bayrak kapalıyken bit bit aynı (`KalintiTur5Test`). Sızıntı farkının (eğitimde 14 kayıp hatalı
 notanın) mekanizma dağılımı §9.1'de; kalan büyük pay kayıt bayrağı (5), FAZLA kuralı (4, puanlama) ve EKSIK'te hoca kalıntısı (2).
+
+Not (bölme): §9 koşuları geçici kuralla (sha1(eser) çift) yapıldı; koordinatörün resmî bölmesi (`bolme.json`,
+sha1("k076-bolme:"+eser) çift = eğitim; env `KONTROL_REFUSTU_BOLME`) bu turdan sonra geldi ve dala birleştirildi. Sonraki
+koşular resmî bölmeyle; §9'un eğitim kümesi resmî eğitimle aynı değil (dış yarı bu turda hiç kullanılmadı).
