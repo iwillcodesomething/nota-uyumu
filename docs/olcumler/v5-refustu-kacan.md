@@ -84,3 +84,22 @@ Değişen 36: rd-0002, 0005, 0012, 0015, 0022, 0025, 0032, 0035, 0042, 0045, 005
 Aynı 4: rd-0145, 0155, 0185, 0195 (tam kapsam). `dogruluk.json` 40'ında da yalnız `refustu.giris_tam_nota` alanı eklenir.
 ANA/susar listesi yeniden üretimde aynı yolla çıkar (parça başı bir nota içindeyse değişir). Bayrak kapalı üretim 40/40 bayt
 bayt aynı.
+
+## 7. Teşhis koşuları (dev kulaklık + eşliksiz 40 kayıt; seçim değil — ön-kayıt ölçümü dev-ek eğitim yarısında)
+
+Tam kâhin bayraksız. Hücre: haksız (değ. yok) / yakalama (değ. yok) / gri.
+
+| Ses | Motor | Kulaklık (n=26) | Eşliksiz (n=25) |
+|---|---|---|---|
+| mevcut dev | taban | %2,9 (%9,8) / %92,3 (%7,7) / %9,6 | %1,0 (%4,8) / %88,0 (%12,0) / %5,3 |
+| mevcut dev | `eksikKomsuKisaSn` 0,3 | %1,1 (%11,4) / %92,3 (%7,7) / **%11,1** | %0,7 (%5,1) / %88,0 (%12,0) / %5,6 |
+| `--giris-tam-nota` | taban | %1,8 (%8,8) / %88,5 (%7,7) / %8,7 | %1,3 (%3,2) / %96,0 (%4,0) / %3,2 |
+| `--giris-tam-nota` | `eksikKomsuKisaSn` 0,3 | %1,1 (%9,5) / %88,5 (%7,7) / %9,3 | %0,3 (%4,1) / %96,0 (%4,0) / %4,1 |
+
+Okuma. (1) Üreteç düzeltmesi eşliksizde rd-0005'in iki hatasını kurtarır (%88 → %96). rd-0055 kesik parça olmadan da
+kaçar: 4 ardışık aynı perde (75) uzun notası iki bölüte bölünür, dizi bir nota kayar → **A** (aynı perdeli ardışık notada
+bölütleme/eşleme). Kulaklıkta yeni ses rd-0052'de bir kaçak doğurur: aynı perdeli önceki notadan (69 → 69) sonra EKSIK;
+önceki notanın 0,17 sn'lik kuyruğu 1,1 sn'lik notanın penceresinin başında ölçülüp DOĞRU sayılır → **A** (pencere kapsaması
+denetimi yok; eski seste rastlantıyla yakalanıyordu). (2) Motor bayrağı haksızı düşürür, yakalama ve hatalı notada değ. yok
+aynı; ama mevcut dev kulaklıkta gri %9,6 → %11,1 (+1,5 puan): ön-kayıt §4 ölçüt (3) bu teşhiste TUTMUYOR. Bayrak
+kapalı kalır; dev-ek eğitimde bir kez ölçülür, tutmazsa Y-70.
