@@ -616,9 +616,9 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 08:40._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 09:02._
 
-Bekleyen 0, çalışan 0.
+Bekleyen 2, çalışan 1.
 
 - #90 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (diger, ekleyen nota-uyumu): iptal; bütçe 120.0 dk
 - #91 Hızlandırma 1 (yineleme): önbellek önce/sonra, #88 betik düzeltmesiyle (f814113) (diger, ekleyen nota-uyumu): bitti, 83.5 dk; bütçe 240.0 dk
@@ -630,6 +630,9 @@ Bekleyen 0, çalışan 0.
 - #97 K-076 tur 4 (iii) geri sarmada geçiş birleştirme (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 2.9 dk; bütçe 60.0 dk
 - #98 K-076 tur 4 birleşim (i)+(ii)+(iii) (0997718) (faktoriyel, ekleyen nota-uyumu): bitti, 4.4 dk; bütçe 60.0 dk
 - #99 K-076 tur 4 taban denetimi: yeni varsayılanlar = R2-A bit bit (0997718; R2-A yedeği -c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 4.6 dk; bütçe 60.0 dk
+- #100 Ayrıştırma: bayraklı TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #101 Ayrıştırma: bayraksız TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
+- #102 Ayrıştırma: bayraksız ÜRÜN hiza, aynı kod (d21ae6c; önceki refustu.md yedeklendi) (faktoriyel, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
