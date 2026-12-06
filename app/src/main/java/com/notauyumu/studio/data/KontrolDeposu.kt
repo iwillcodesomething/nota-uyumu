@@ -14,7 +14,9 @@ import java.io.File
 class KontrolDeposu(private val ctx: Context) {
     class Kayit(val id: String, val eserId: String, val dizin: File, val sonuc: KontrolSonucu, val baslik: String, val tarih: Long,
         /** K-076: sonuç "Deneysel: referans üstüne kayıt" motoruyla üretildi (sonuç ekranında "Deneysel – doğrulama sürüyor"). */
-        val deneysel: Boolean = false) {
+        val deneysel: Boolean = false,
+        /** v5 hikâye 5: "Mutlak değerlendirme" açıkken üretildi (ton düzeltmesi yok; [com.notauyumu.core.kontrol.KontrolAyari.mutlak]). */
+        val mutlak: Boolean = false) {
         val ses: File? get() = dizin.listFiles { f -> f.name.startsWith("kayit.") }?.firstOrNull()
     }
 
@@ -36,13 +38,13 @@ class KontrolDeposu(private val ctx: Context) {
     }
 
     /** Sonucu ve sesi geçmişe yazar. [ses] kopyalanır (kaynak dosyayı çağıran siler). */
-    fun kaydet(eserId: String, baslik: String, sonuc: KontrolSonucu, ses: File?, simdi: Long = System.currentTimeMillis(), deneysel: Boolean = false): Kayit {
+    fun kaydet(eserId: String, baslik: String, sonuc: KontrolSonucu, ses: File?, simdi: Long = System.currentTimeMillis(), deneysel: Boolean = false, mutlak: Boolean = false): Kayit {
         val id = "k" + simdi + "-" + java.util.UUID.randomUUID().toString().take(6)
         val d = File(File(kok, guvenli(eserId)), id).apply { mkdirs() }
         File(d, "sonuc.json").writeText(sonuc.json())
-        File(d, "bilgi.json").writeText(JSONObject().put("baslik", baslik).put("tarih", simdi).apply { if (deneysel) put("deneysel", true) }.toString())
+        File(d, "bilgi.json").writeText(JSONObject().put("baslik", baslik).put("tarih", simdi).apply { if (deneysel) put("deneysel", true); if (mutlak) put("mutlak", true) }.toString())
         ses?.takeIf { it.isFile }?.copyTo(File(d, "kayit." + ses.extension.ifEmpty { "ses" }), overwrite = true)
-        return Kayit(id, eserId, d, sonuc, baslik, simdi, deneysel)
+        return Kayit(id, eserId, d, sonuc, baslik, simdi, deneysel, mutlak)
     }
 
     /** Geçmiş, yeniden eskiye. Bozuk kayıt atlanır (arayüze sızmaz). */
@@ -53,7 +55,8 @@ class KontrolDeposu(private val ctx: Context) {
     private fun oku(eserDizini: String, d: File): Kayit? = runCatching {
         val s = KontrolSonucu.json(File(d, "sonuc.json").readText())
         val b = runCatching { JSONObject(File(d, "bilgi.json").readText()) }.getOrNull()
-        Kayit(d.name, s.eserId.ifEmpty { eserDizini }, d, s, b?.optString("baslik").orEmpty(), b?.optLong("tarih") ?: d.lastModified(), b?.optBoolean("deneysel", false) == true)
+        Kayit(d.name, s.eserId.ifEmpty { eserDizini }, d, s, b?.optString("baslik").orEmpty(), b?.optLong("tarih") ?: d.lastModified(), b?.optBoolean("deneysel", false) == true,
+            b?.optBoolean("mutlak", false) == true)
     }.getOrNull()
 
     fun copeTasi(k: Kayit): CopIslemi? {

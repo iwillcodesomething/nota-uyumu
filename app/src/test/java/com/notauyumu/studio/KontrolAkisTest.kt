@@ -309,7 +309,7 @@ class KontrolAkisTest {
     )
 
     /** Ölçü 3–6'yı söyleyen sentetik ses (6 harmonik, 30 ms atak, 40 ms bırakma, ♩ = 0,5 sn); [degistir] (sıra, midi) → söylenen. */
-    private fun soylenmis(hiz: Int, degistir: (Int, Int) -> Int = { _, m -> m }): FloatArray {
+    private fun soylenmis(hiz: Int, kaymaCent: Double = 0.0, degistir: (Int, Int) -> Int = { _, m -> m }): FloatArray {
         val notalar = MELODI.subList(2, 6).flatten()
         val x = FloatArray(((0.8 + notalar.size * 0.5 + 0.8) * hiz).toInt())
         notalar.forEachIndexed { k, m0 ->
@@ -321,7 +321,7 @@ class KontrolAkisTest {
                 val t = (i - i0).toDouble() / hiz
                 // gecikmeli vibrato (±30 c, 5,5 Hz; insan sesi gibi, core X4Sentez ile aynı)
                 val vib = 30.0 * minOf(1.0, maxOf(0.0, (t - 0.15) / 0.15)) * Math.sin(2 * Math.PI * 5.5 * t)
-                faz += 2 * Math.PI * 440.0 * Math.pow(2.0, (m - 69 + vib / 100.0) / 12.0) / hiz
+                faz += 2 * Math.PI * 440.0 * Math.pow(2.0, (m - 69 + (vib + kaymaCent) / 100.0) / 12.0) / hiz
                 val z = minOf(1.0, t / 0.03) * minOf(1.0, maxOf(0.0, (uzun - t) / 0.04))
                 var v = 0.0
                 for (h in 1..6) v += Math.sin(h * faz) / h
@@ -355,6 +355,69 @@ class KontrolAkisTest {
         val h = s.hatalar.single()
         assertEquals(HataTuru.PERDE, h.tur); assertEquals(1, h.yon); assertEquals(4, h.olcuBas)
         assertTrue("öbür notalar doğru: ${s.dogruOrani}", (s.dogruOrani ?: 0.0) >= 0.9)
+    }
+
+    /**
+     * v5 hikâye 5: "Mutlak değerlendirme". Baştan sona 60 cent tiz söylenmiş aynı kayıt: anahtar kapalıyken ton kayması
+     * düzeltilir (notalar doğru), açıkken düzeltilmez (perde eşiği 30 cent: notalar hatalı). Ayar kalıcı; iş bilgisi, geçmiş
+     * kaydı, ton cümlesi ve hata paketi bunu taşır; kayma grafiğinin verisi her iki durumda da yaklaşık +60 cent gösterir.
+     */
+    @Test fun mutlakDegerlendirmeTonuDuzeltmez() {
+        KontrolMotorlari.motor = null
+        KontrolMotorlari.coz = { _, _ -> soylenmis(22050, kaymaCent = 60.0) to 22050 }
+        val vm = AppViewModel(app)
+        assertFalse("varsayılan kapalı", vm.kontrol.mutlak)
+        val id = eserAc(vm, eser(MELODI))
+        akisBaslat(vm, id)
+        bekle("göreli sonuç") { vm.kontrol.acik != null }
+        val goreli = vm.kontrol.acik!!
+        assertFalse(goreli.kayit.mutlak)
+        assertTrue("göreli: ${goreli.ozet.tonCumlesi}", goreli.ozet.tonCumlesi!!.endsWith("düzeltilerek değerlendirildi."))
+        val goreliHata = goreli.kayit.sonuc.notalar.count { it.durum == com.notauyumu.core.kontrol.NotaDurumu.HATALI }
+        assertTrue("göreli doğru oranı ${goreli.kayit.sonuc.dogruOrani}", (goreli.kayit.sonuc.dogruOrani ?: 0.0) >= 0.9)
+        val gk = com.notauyumu.studio.ui.KontrolMetni.kayma(goreli.kayit.sonuc)!!
+        assertEquals("ham sapma ton geri eklenerek ≈ +60", 60.0, gk.noktalar.map { it.cent }.average(), 15.0)
+
+        vm.kontrol.mutlakAyarla(true)
+        assertTrue("ayar kalıcı", AppViewModel(app).kontrol.mutlak)
+        vm.kontrol.gelenHazir(sesDosyasi(vm))
+        vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
+        bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
+        vm.kontrol.partiSecildi(vm.kontrol.partiler.first())
+        bekle("mutlak sonuç") { vm.kontrol.acik?.kayit?.id?.let { it != goreli.kayit.id } == true }
+        val m = vm.kontrol.acik!!
+        assertTrue("kayıt mutlak işaretli", m.kayit.mutlak)
+        assertTrue("geçmişten okununca da", vm.kontrol.depo.liste().single { it.id == m.kayit.id }.mutlak)
+        assertFalse(vm.kontrol.depo.liste().single { it.id == goreli.kayit.id }.mutlak)
+        assertTrue("mutlak: ${m.ozet.tonCumlesi}", m.ozet.tonCumlesi!!.contains("Mutlak değerlendirme açık: notalar bu kayma düzeltilmeden değerlendirildi."))
+        val mutlakHata = m.kayit.sonuc.notalar.count { it.durum == com.notauyumu.core.kontrol.NotaDurumu.HATALI }
+        assertTrue("göreli $goreliHata, mutlak $mutlakHata hatalı", mutlakHata > goreliHata + 4)
+        val mk = com.notauyumu.studio.ui.KontrolMetni.kayma(m.kayit.sonuc, mutlak = true)!!
+        assertEquals("mutlakta sapma olduğu gibi ≈ +60", 60.0, mk.noktalar.map { it.cent }.average(), 15.0)
+        val paket = vm.kontrol.hataPaketiKur(m, "", kayitEkle = false)
+        val hata = ZipFile(paket).use { z -> z.getInputStream(z.getEntry("hata.json")).readBytes().decodeToString() }
+        assertTrue(hata, hata.contains("\"mutlak\""))
+    }
+
+    /** Yer sorusundan yeniden çalıştırma ilk analizin mutlak ayarını korur (anahtar arada değişse bile). */
+    @Test fun yerSorusuMutlakAyariniKorur() {
+        sureSn = 2
+        val girdiler = ArrayList<String>()
+        val vm = AppViewModel(app)
+        val id = eserAc(vm)
+        vm.kontrol.mutlakAyarla(true)
+        akisBaslat(vm, id)
+        bekle("soru açılır") { vm.kontrol.soru != null }
+        assertTrue(vm.kontrol.soru!!.mutlak)
+        vm.kontrol.mutlakAyarla(false)
+        KontrolMotorlari.motor = com.notauyumu.core.kontrol.KontrolMotoru { g, ilerleme ->
+            girdiler += g.eserId
+            com.notauyumu.core.kontrol.OrnekKontrol(mod = com.notauyumu.core.kontrol.OrnekKontrol.Mod.BULUNAMADI).kontrolEt(g, ilerleme)
+        }
+        vm.kontrol.soruYanit(2)
+        bekle("sonuç") { vm.kontrol.acik != null }
+        assertTrue("yeniden çalıştırma da mutlak", vm.kontrol.acik!!.kayit.mutlak)
+        assertEquals(1, girdiler.size)
     }
 
     /** Ürün motoru notasız seste uydurmaz: yer bulunamaz, başlangıç ölçüsü sorulur (sahte motor süreye bakardı). */

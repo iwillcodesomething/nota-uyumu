@@ -169,22 +169,70 @@ internal object KontrolMetni {
         return out.values.sortedWith(compareBy({ it.olcu }, { it.notaIndeksi }))
     }
 
-    fun tonCumlesi(ctx: Context, ton: GenelTon?): String? {
+    /** Ton cümlesi; [mutlak] değerlendirmede notalar düzeltilmediği için başka cümle (web tonCumlesiAyarli ile aynı). */
+    fun tonCumlesi(ctx: Context, ton: GenelTon?, mutlak: Boolean = false): String? {
         ton ?: return null
         return when {
             abs(ton.kaymaCent) < 10.0 -> ctx.getString(R.string.kontrol_ton_dogru)
-            ton.kaymaCent < 0 -> ctx.getString(R.string.kontrol_ton_pes, miktar(ctx, ton.kaymaCent))
-            else -> ctx.getString(R.string.kontrol_ton_tiz, miktar(ctx, ton.kaymaCent))
+            ton.kaymaCent < 0 -> ctx.getString(if (mutlak) R.string.kontrol_ton_pes_mutlak else R.string.kontrol_ton_pes, miktar(ctx, ton.kaymaCent))
+            else -> ctx.getString(if (mutlak) R.string.kontrol_ton_tiz_mutlak else R.string.kontrol_ton_tiz, miktar(ctx, ton.kaymaCent))
         }
     }
 
-    fun ozet(ctx: Context, s: KontrolSonucu): KontrolOzeti {
+    // ---------------------------------------------------------------- v5 hikâye 5: yavaş kayma (web kontrol-tur kayma ile aynı)
+
+    /** Çekirdek TonKestirimi: ton(t) = kaymaCent + egimCentDk / 60 · t (t kayıt saniyesi, cent). */
+    fun tonDegeri(ton: GenelTon, t: Double): Double = ton.kaymaCent + ton.egimCentDk / 60.0 * t
+
+    /** Grafikte bir nota: kayıt ortası (sn) ve yazılı perdeden sapması (cent; ton düzeltmesi geri eklenmiş). */
+    data class KaymaNoktasi(val t: Double, val cent: Double, val durum: NotaDurumu)
+    data class Kayma(val noktalar: List<KaymaNoktasi>, val bas: Double, val son: Double, val tonBas: Double, val tonSon: Double)
+
+    /** Kaba hata (yanlış nota, oktav) grafiği ezmesin: çekirdek TonKestirimi.KABA_CENT ile aynı sınır. */
+    const val KAYMA_KABA_CENT = 150.0
+
+    /**
+     * Yavaş kayma grafiğinin verisi. Sonuçtaki nota sapmaları ton düzeltmesinden SONRADIR (göreli); grafik ham sapmayı
+     * gösterir: sapma + ton(t). [mutlak] değerlendirmede düzeltme yapılmadığından sapma olduğu gibidir. Ton yoksa, eşlik
+     * nedeniyle güvenilmezse ya da 3'ten az ölçülmüş nota varsa null.
+     */
+    fun kayma(s: KontrolSonucu, mutlak: Boolean = false): Kayma? {
+        val ton = s.ton ?: return null
+        if (s.eslikNedeniyleGuvenilmez) return null
+        val noktalar = s.notalar.mapNotNull { n ->
+            val c = n.sapmaCent; val b = n.kayitBasSn; val e = n.kayitSonSn
+            if (n.durum == NotaDurumu.DEGERLENDIRILEMEDI || c == null || b == null || e == null) return@mapNotNull null
+            val t = (b + e) / 2
+            KaymaNoktasi(t, c + if (mutlak) 0.0 else tonDegeri(ton, t), n.durum)
+        }.filter { abs(it.cent) <= KAYMA_KABA_CENT }.sortedBy { it.t }
+        if (noktalar.size < 3) return null
+        val bas = noktalar.first().t; val son = noktalar.last().t
+        return Kayma(noktalar, bas, son, tonDegeri(ton, bas), tonDegeri(ton, son))
+    }
+
+    /** "perden doğru" ya da "yarım ses pes" gibi (10 centten az sapma doğru sayılır, [tonCumlesi] ile aynı). */
+    fun tonDurumu(ctx: Context, cent: Double): String =
+        if (abs(cent) < 10.0) ctx.getString(R.string.kontrol_kayma_dogru)
+        else ctx.getString(if (cent < 0) R.string.kontrol_kayma_pes else R.string.kontrol_kayma_tiz, miktar(ctx, cent))
+
+    /** Grafiğin altındaki cümle: başta/sonda ton; kayıt boyunca ≥ 15 cent değiştiyse yön. */
+    fun kaymaCumlesi(ctx: Context, k: Kayma): String {
+        val fark = k.tonSon - k.tonBas
+        val ek = ctx.getString(when {
+            fark <= -15.0 -> R.string.kontrol_kayma_peslesti
+            fark >= 15.0 -> R.string.kontrol_kayma_tizlesti
+            else -> R.string.kontrol_kayma_sabit
+        })
+        return ctx.getString(R.string.kontrol_kayma_ozet, tonDurumu(ctx, k.tonBas), tonDurumu(ctx, k.tonSon), ek)
+    }
+
+    fun ozet(ctx: Context, s: KontrolSonucu, mutlak: Boolean = false): KontrolOzeti {
         val y = s.yer as? YerSonucu.Bulundu
         val puanVar = !s.eslikNedeniyleGuvenilmez
         return KontrolOzeti(
             dogruYuzde = if (puanVar) s.dogruOrani?.let { (it * 100).roundToInt() } else null,
             degerlendirilemeyenYuzde = (s.degerlendirilemeyenOrani * 100).roundToInt(),
-            tonCumlesi = if (puanVar) tonCumlesi(ctx, s.ton) else null,
+            tonCumlesi = if (puanVar) tonCumlesi(ctx, s.ton, mutlak) else null,
             eslikGuvenilmez = s.eslikNedeniyleGuvenilmez,
             olcuBas = y?.olcuBas, olcuSon = y?.olcuSon,
             hataSayisi = s.hatalar.size,
