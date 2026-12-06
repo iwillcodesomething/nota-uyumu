@@ -377,3 +377,56 @@ susar 2. Parantez değ. yok.
 
 Duman n küçük; (iii)'te iki yönlü değişim (geri sarmalı rd-001 / rd-003 iyileşir, rd-000 güvenilmez olur; rd-004'te yanlış
 hizanın sahte geri sarması da yeni geçiş sayılıyor). Karar dev'de §8.1–§8.3 ölçütleriyle.
+
+## 9. Tur 5 (06.12.2026; dal `v5-refustu-sizinti-d`, taban d21ae6c). Sızıntı/temizleme kaybı, TAM kâhin hizada
+
+Amaç (moderatör, ürün sahibi onaylı): ayrıştırmadaki sızıntı kaynaklı farkı kapatmak (kâhin hiza: kulaklık bayraksız yakalama
+%92,3 / gri %9,6 ↔ ANA bayraklı R2-A %82,5 (değ. yok %15,3) / haksız %1,5 / gri %16,2 / güvenilmez %14,3). Hizalama ve
+puanlama ayrı ajanlarda; bu turun bütün ölçümleri `KONTROL_KAHIN_TAM=1` ile (hizalama hatası karışmasın), bulunan yöntem bir
+kez ürün hizasıyla da ölçülür.
+
+### 9.0 Eğitim / dış bölmesi
+
+Dev eser bazında ikiye: `int(sha1(eser UTF-8).hexdigest(), 16) % 2 == 0` → **eğitim**, değilse **dış**. Dev'de 11 eser; eğitim
+127 kayıt (ANA 89, susar 13, kulaklık 13, eşliksiz 12), dış 73 (ANA 51, susar 7, kulaklık 7, eşliksiz 8). Teşhis ve yöntem
+seçimi YALNIZ eğitimde; dış yarı aşağıdaki son ölçüm için bir kez (kâhin), artı bir kez ürün hizasıyla. Bölme, ayrı ajanın
+`KONTROL_REFUSTU_BOLME` env'i gelene dek külliyat dizinine bağlarla (symlink) yapılır; kural aynıdır.
+
+### 9.1 Teşhis (eğitim, kâhin, e3, R2-A; `KalintiKayipTeshisTest`, bayrak öncesi nota kararları)
+
+Eğitim ANA: yakalama %86,7 (değ. yok %10,5), haksız %1,0 (değ. yok %15,9), gri %15,6, güvenilmez %12,4; 105 hatalı notadan
+14'ü kayıp:
+- **Kayıt bayrağı (kalıntı grisi > %10 → "güvenilir değil"): 5 kayıp** (11 kayıt; bayrak öncesi 2'si zaten yakalanmış PERDE)
+  ve gri payının ~9 puanı (bu 11 kayıtta bayrak öncesi 98 doğru yeşil, 3 haksız, 38 kalıntı grisi). Kayıtların 10'u düzey
+  [−6, 6) dB, tür tek_parti_piyano 5, partili_hoca 3; korist partisi referansta 8/11. Kalıntı grisi oranı 0,12–0,54, ama bayrak
+  öncesi puanlanan pay 0,46–0,85 (koristin kendisi açıkça ölçülüyor). Susar kayıtlarında bayraklı 6 kaydın puanlanan payı
+  0–0,10 (kalıntı grisi puanlanandan hep çok); bayrak öncesi 2 yeşil bunlardan birinde (rd-0008).
+- Kalıntı grisi tek notada (eşik altı oran): 3 (EKSIK 2, FAZLA 1). EKSIK notada korist susuyor, pencerede hocanın kalıntısı
+  ölçülüyor (oran −60 dB); aynı oranda 8 doğru (temiz) nota da var: ayrılamıyor, yöntem önerilmez.
+- FAZLA_NOTA bildirilmemesi: 4 (fazla bölüt temizlenmiş seste VAR; komşu yazılı notaya < 150 cent: puanlama kuralı, bu turun
+  konusu değil; puanlama ajanına not). Diğer: eşleşmeme 1, KISA 1, PERDE 51 c (ölçülen 27 c) 1.
+- Temizleme koristi silmiyor: kaçan/gri hatalı notaların hepsinde temizlenmiş seste o perdede bölüt var (EKSIK hariç).
+- Haksız (bayrak öncesi 16): 6 sahte EKSIK (çoğu < 0,15 sn nota), 5 oktav/oktav ötesi, 2 PERDE eşik yakını, 3 diğer. Oktav
+  türündekilerin 3'ünde ölçülen kare perdesi (çekirdek ortancası) notanın KENDİ bölütünün perdesinden ≥ 10,5 yarım ses sapıyor
+  (temizlenmiş seste kalıntı harmoniği / alt oktav); gerçek OKTAV hatalarının 13/13'ünde ikisi uyumlu, doğru notalarda uyumsuz 1.
+
+### 9.2 Yöntemler (ölçümden ÖNCE; ikisi de bayrak arkasında, varsayılan kapalı, kapalıyken bit bit aynı — `KalintiTur5Test`)
+
+- **9-A Kayıt bayrağında puanlanan koşulu** (`KalintiTemizleyici.Ayar.kayitPuanKosulu`, env `KONTROL_KALINTI_PUAN_KOSUL=1`,
+  etiket `-pk`): kayıt "eşlik nedeniyle güvenilir değil" ancak kalıntı grisi oranı > `kayitGriEsik` (0,10, değişmez) VE kalıntı
+  grisi nota sayısı ≥ bayrak öncesi puanlanan nota sayısı ise. Eşik yeni değil (oran 1: puanlanan koristin baskın olduğu
+  notalar kalıntı baskın notalardan çoksa korist açıkça söylüyor); teşhisteki dağılım bu ayrımı gösteriyor (susar ≤ 0,10 puanlanan
+  pay, ANA bayraklı ≥ 0,46). Ton tavanı bayrağı değişmez (varsayılan kapalı).
+- **9-B Oktav tutarlılığı grisi** (`oktavTutarlilik`, env `KONTROL_KALINTI_OKTAV=1`, etiket `-ot`): kalıntı yolunda ölçülen
+  notanın kare perdesi kendi bölütünün perdesinden ≥ 1200 − `oktavPayCent` (150) cent sapıyorsa nota gri (OLCULEMEDI). Gerçek
+  oktav hatasında bölüt de kayar: yakalama etkilenmez. 9-A'nın açtığı notalardaki haksızı da (rd-0151 −2404 c) karşılar.
+
+Koşular (eğitim, kâhin, e3; her biri ayrı, sonra birleşim): `-pk`, `-ot`, `-pk-ot`.
+
+### 9.3 Başarı ölçütü (§4 aynen; taban = eğitim yarısında R2-A kâhin e3)
+
+ANA'da kâhin yakalama ARTAR; ANA haksız, güvenilmez ve her satırın değ. yok oranı GERİLEMEZ (haksız ≤ taban %1,0 oranı,
+yakalamanın değ. yok'u ≤ %10,5); susar puanlanan ≤ %1 ve yeşil 0 ölçütü bozulmaz (taban puanlanan %2,4, yeşil 0: yeşil 0 kalır,
+puanlanan tabandan kötü olmaz); kulaklık satırı değişmez (yakalama %86,7, haksız %3,3, gri %9,8, güvenilmez %0). Eğitimde
+tutan yöntem (ya da birleşim) dış yarıda bir kez aynı ölçütle (dış taban aynı koşudan) ölçülür; dışta da tutarsa "aday" (K-076
+genel seçimi M-RU.4 ≥ %98 zorunlusu yüzünden yine yok). Tutmayan geri alınır: YASAKLI Y-80 (9-A), Y-81 (9-B), Y-82 (birleşim).
