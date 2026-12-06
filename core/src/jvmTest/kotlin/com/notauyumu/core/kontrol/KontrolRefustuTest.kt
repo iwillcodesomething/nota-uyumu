@@ -25,7 +25,7 @@ import kotlin.math.floor
  *   KONTROL_DOKUM          örnek başına sonuç + tanı (scripts/kontrol_refustu_teshis.py girdisi)
  *   KULLIYAT_IS            iş parçacığı
  *   KONTROL_REFUSTU_KALINTI=1  K-076 3(c) kalıntı temizleme (hiza ReferansHizalama'dan, ürün yolu); KONTROL_KALINTI_KAHIN=1
- *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA}
+ *                          hizayı dogruluk.json'dan alır (yalnız üst sınır ölçümü); KONTROL_KALINTI_{Q,BETA,GECIKME,ESIKLER,DISLA,SINAMA,TON,TON_BAYRAK}
  * Motor: varsayılan ayarlı [SembolikKontrolMotoru] (taban çizgisi = ae11511 motoru). Çıktı <kök>/sonuc/<küme>/refustu.json ve
  * refustu.md. Her satırda ölçütün yanında "değerlendirilemedi" oranı (kural 3).
  *
@@ -100,12 +100,16 @@ class KontrolRefustuTest {
             a.copy(quantil = env("KONTROL_KALINTI_Q")?.toDouble() ?: a.quantil, beta = env("KONTROL_KALINTI_BETA")?.toDouble() ?: a.beta,
                 gecikmeSonra = env("KONTROL_KALINTI_GECIKME")?.toInt() ?: a.gecikmeSonra,
                 koristDisla = env("KONTROL_KALINTI_DISLA")?.let { it == "1" } ?: a.koristDisla,
-                sizintiSinamaDb = env("KONTROL_KALINTI_SINAMA").let { v -> if (v == null) a.sizintiSinamaDb else if (v == "yok") null else v.toDouble() })
+                sizintiSinamaDb = env("KONTROL_KALINTI_SINAMA").let { v -> if (v == null) a.sizintiSinamaDb else if (v == "yok") null else v.toDouble() },
+                tonTavanCent = env("KONTROL_KALINTI_TON").let { v -> if (v == null) a.tonTavanCent else if (v == "yok") null else v.toDouble() },
+                tonTavanBayrak = env("KONTROL_KALINTI_TON_BAYRAK")?.let { it == "1" } ?: a.tonTavanBayrak)
         }
         val esikler = (env("KONTROL_KALINTI_ESIKLER") ?: "${ka0.oranEsikDb}").split(",").map { it.trim().toDouble() }
         val kahin = env("KONTROL_KALINTI_KAHIN") == "1"
+        // önbellek anahtarı yalnız temizlenmiş sesi belirleyen ayarlardan (karar ayarları çıkarımı değiştirmez)
+        val temizEtiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" + (if (kahin) "-kahin" else "")
         val etiket = "kalinti-r2-q${ka0.quantil}-b${ka0.beta}-g${ka0.gecikmeSonra}-d${if (ka0.koristDisla) 1 else 0}" +
-            (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (if (kahin) "-kahin" else "")
+            (ka0.sizintiSinamaDb?.let { "-s$it" } ?: "") + (ka0.tonTavanCent?.let { "-t$it" + (if (ka0.tonTavanBayrak) "b" else "") } ?: "") + (if (kahin) "-kahin" else "")
         val motorlar = esikler.map { e -> SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka0.copy(oranEsikDb = e))) }
         val sonuclar = esikler.map { ArrayList<Ornek>() }
         val temizSn = ArrayList<Double>()
@@ -137,7 +141,7 @@ class KontrolRefustuTest {
             // tur 3 (§7.1): sızıntı yoksa ürün yolu gibi bayraksız (ham sesten çıkarım, bayraksız koşunun önbelleği)
             val yok = t?.sizintiYok == true
             val sesC = if (yok) ses else t?.ses ?: ses
-            val c = CikarimOnbellek.al(kayitF, if (yok || t == null) "refustu-$kume" else "refustu-$kume-$etiket", dir.name) { Cikarim.sesten(sesC, sr) }
+            val c = CikarimOnbellek.al(kayitF, if (yok || t == null) "refustu-$kume" else "refustu-$kume-$temizEtiket", dir.name) { Cikarim.sesten(sesC, sr) }
                 .let { Cikarim(it.kareSn, it.kareMidi, it.notalar, EslikAlgisi.puan(sesC, sr, it.kareSn, it.kareMidi)) }
             val out = motorlar.map { m ->
                 val t1 = System.nanoTime()

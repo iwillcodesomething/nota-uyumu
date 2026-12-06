@@ -48,6 +48,21 @@ class KalintiTeshisTest {
                 val tani = HashMap<String, Double>()
                 val s = motor.degerlendir(g, c, { _, _ -> }, tani, t, on)
                 sb.append(" kgri=${"%.2f".format(tani["kalinti_gri"] ?: Double.NaN)} guvenilmez=${s.eslikNedeniyleGuvenilmez}")
+                sb.append("\n    düzey(dB:q25/q50 dB,n) " + t.duzeyOran.withIndex().filter { it.value[2] > 0 }.joinToString(" ") { (j, v) -> "${15 + 5 * j}:${"%.1f".format(10 * v[0])}/${"%.1f".format(10 * v[1])},${v[2].toInt()}" })
+                if (d["kosul"] == "susar" || System.getenv("KALINTI_TESHIS_NOTA") == "1") {
+                    // bayrak öncesi: kayıt düzeyi "güvenilir değil" hiç tetiklenmesin
+                    val m2 = SembolikKontrolMotoru(motor.ayar.copy(kalinti = ka.copy(kayitGriEsik = 2.0)))
+                    val s2 = m2.degerlendir(g, c, { _, _ -> }, null, t.kararAyari(ka.copy(kayitGriEsik = 2.0)), on)
+                    val tonC = s2.ton.let { gt -> { ts: Double -> if (gt == null) 0.0 else gt.kaymaCent + gt.egimCentDk / 60 * ts } }
+                    sb.append("\n    ton=${s2.ton}")
+                    for (n in s2.notalar) if (n.durum != NotaDurumu.DEGERLENDIRILEMEDI) {
+                        val olc = n.yaziliMidi + ((n.sapmaCent ?: 0.0) + tonC(((n.kayitBasSn ?: 0.0) + (n.kayitSonSn ?: 0.0)) / 2)) / 100
+                        sb.append("\n    ${n.durum} i=${n.notaIndeksi} olcu=${n.olcu} yazili=${n.yaziliMidi} sapma=${"%.0f".format(n.sapmaCent ?: Double.NaN)} " +
+                            "t=${"%.2f".format(n.kayitBasSn ?: -1.0)}-${"%.2f".format(n.kayitSonSn ?: -1.0)} oran=${"%.1f".format(t.oranDb(n.kayitBasSn ?: 0.0, n.kayitSonSn ?: 0.0, olc))} " +
+                            t.bilesenler(n.kayitBasSn ?: 0.0, n.kayitSonSn ?: 0.0, olc).let { b -> "E/G=${"%.1f".format(10 * log10(b[0] / b[2]))} K/G=${"%.1f".format(10 * log10(b[1] / b[2]))}" })
+                    }
+                    for (h in s2.hatalar) sb.append("\n    HATA ${h.tur} ${h.notaIndeksleri} t=${"%.2f".format(h.kayitBasSn)}-${"%.2f".format(h.kayitSonSn)}")
+                }
                 val oranlar = t.notalar.map { it.yaziliOranDb }.sorted()
                 if (oranlar.isNotEmpty()) sb.append(" yaziliOran medyan=${"%.1f".format(oranlar[oranlar.size / 2])}")
             }

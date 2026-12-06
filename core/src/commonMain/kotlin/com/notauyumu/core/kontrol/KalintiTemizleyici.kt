@@ -105,6 +105,12 @@ object KalintiTemizleyici {
         /** Oranın bakıldığı harmonik sayısı. */
         val oranHarmonik: Int = 6,
         /**
+         * Tur 3-C (ön-kayıt §7.3): temizlenmiş kayıtta kestirilen genel ton herhangi bir nota zamanında |ton| > bu (cent) ise
+         * geçersiz (kalıntı çöpü): ton düzeltmesi yok; [tonTavanBayrak] ise kayıt "güvenilir değil". null kapalı.
+         */
+        val tonTavanCent: Double? = 100.0,
+        val tonTavanBayrak: Boolean = true,
+        /**
          * Tur 3 sızıntı sınaması (ön-kayıt §7.1): [Sonuc.disErleGucluDb] bunun altındaysa ve [Sonuc.disRefPay] ≥
          * [sinamaEnAzRefPay] ise kayıtta sızıntı yok sayılır (kulaklık; hiza koristin kendi partisini referans sanmış):
          * motor bayraksız yoldan değerlendirir. null kapalı.
@@ -140,6 +146,8 @@ object KalintiTemizleyici {
         val disRefPay: Double = Double.NaN,
         /** [disErleDb]'nin kutu başına referans gücü üst %20 hücrelerdeki hâli (sızıntının en belirgin olacağı yer). */
         val disErleGucluDb: Double = Double.NaN,
+        /** Tanı: düzey dilimi (|Ŷ|²/taban, 5 dB adım, 15 dB'den) başına dışlama dışı güçlü hücrelerde log10(|E|²/|Ŷ|²) çeyrek ve ortanca, hücre sayısı. */
+        val duzeyOran: List<DoubleArray> = emptyList(),
     ) {
         /**
          * Kayıt penceresi [bas, son] içinde, [midi] perdesinin ilk [Ayar.oranHarmonik] harmoniğinde korist / kalıntı (dB).
@@ -166,6 +174,15 @@ object KalintiTemizleyici {
             return !disErleGucluDb.isNaN() && !disRefPay.isNaN() && disRefPay >= ayar.sinamaEnAzRefPay && disErleGucluDb < e
         }
 
+        /** Tanı: [oranDb] bileşenleri (Σ|E|², Σβρ|Ŷ|², Σ gürültü tabanı). */
+        internal fun bilesenler(bas: Double, son: Double, midi: Double): DoubleArray {
+            val f0 = max(0, (bas / kareSn).roundToInt()); val f1 = min(nf - 1, (son / kareSn).roundToInt())
+            val kutular = (1..ayar.oranHarmonik).mapNotNull { h -> ((midi + 12 * ln(h.toDouble()) / ln(2.0)).roundToInt() - ALT).takeIf { it in 0 until NB } }.distinct()
+            var e = 0.0; var k = 0.0; var g = 0.0
+            if (f1 >= f0) for (f in f0..f1) for (b in kutular) { val i = f * NB + b; e += e2[i]; k += k2[i]; g += g2[i] }
+            return doubleArrayOf(e, k * ayar.beta, g)
+        }
+
         fun kalintiBaskin(bas: Double, son: Double, midi: Double): Boolean = oranDb(bas, son, midi) < ayar.oranEsikDb
 
         /** Aynı hücrelerde Σ|E|² (tanı/test: pencerede hangi perdenin baskın olduğu). */
@@ -180,7 +197,7 @@ object KalintiTemizleyici {
         }
 
         /** Aynı temizleme, başka karar ayarı (yalnız [Ayar.oranEsikDb], [Ayar.kayitGriEsik], oranın β'sı; ölçüm ızgarası için). */
-        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb)
+        fun kararAyari(a: Ayar): Sonuc = Sonuc(ses, a, kareSn, nf, e2, k2, g2, notalar, aciklananPay, disErleDb, disRefPay, disErleGucluDb, duzeyOran)
     }
 
     /** Oran kutuları: yarım ses, MIDI [ALT, ALT + NB). */
@@ -341,6 +358,21 @@ object KalintiTemizleyici {
                 hist[k][h]++
             }
         }
+        val dHist = Array(8) { IntArray(H_N) }
+        for (k in 1 until kmax) {
+            val gk = max(gur[k], 1e-30)
+            for (t in 0 until nf) {
+                val y = y2[k][t].toDouble(); if (y <= ayar.gucluKat * gk) continue
+                if (disla != null && disla[k * nf + t]) continue
+                val j = ((10 * log10(y / gk) - 15.0) / 5.0).toInt().coerceIn(0, 7)
+                dHist[j][((log10(max(e2[k][t].toDouble(), 1e-30) / y) - H_ALT) / H_ADIM).toInt().coerceIn(0, H_N - 1)]++
+            }
+        }
+        val duzeyOran = dHist.map { h ->
+            val say = h.sum()
+            fun q(x: Double): Double { if (say == 0) return Double.NaN; var c = 0; var i = 0; while (i < H_N - 1 && c + h[i] < x * say) { c += h[i]; i++ }; return H_ALT + (i + 0.5) * H_ADIM }
+            doubleArrayOf(q(0.25), q(0.5), say.toDouble())
+        }
         val rho = DoubleArray(kmax) { Double.NaN }
         val top = IntArray(H_N)
         for (k in 1 until kmax) {
@@ -390,7 +422,7 @@ object KalintiTemizleyici {
         ilerleme?.invoke(1.0)
         return Sonuc(ses, ayar, kareSn, nf, oe, ok, og, oranlar.sortedBy { it.kayitBas }, if (topX > 0) topY / topX else Double.NaN,
             if (dX > 0 && dE > 0) 10 * log10(dX / dE) else Double.NaN, if (tP > 0) dP / tP else Double.NaN,
-            if (gX > 0 && gE > 0) 10 * log10(gX / gE) else Double.NaN)
+            if (gX > 0 && gE > 0) 10 * log10(gX / gE) else Double.NaN, duzeyOran)
     }
 
     /** [x] sıralanır (yerinde); [q] niceliği. */

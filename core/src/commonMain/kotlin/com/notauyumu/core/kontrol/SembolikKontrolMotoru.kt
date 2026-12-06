@@ -344,7 +344,13 @@ class SembolikKontrolMotoru(
         val tonIdx = W.indices.filter { !olcumler[it].midi.isNaN() && olcumler[it].griNeden == null }
         val tonT = DoubleArray(tonIdx.size) { k -> olcumler[tonIdx[k]].let { o -> ((o.bas ?: 0.0) + (o.son ?: 0.0)) / 2 } }
         val tonD = DoubleArray(tonIdx.size) { k -> (olcumler[tonIdx[k]].midi - W[tonIdx[k]].midi) * 100 }
-        val ton = if (tonIdx.isEmpty()) null else TonKestirimi.kestir(tonT, tonD)
+        val tonHam = if (tonIdx.isEmpty()) null else TonKestirimi.kestir(tonT, tonD)
+        // K-076 tur 3-C (ön-kayıt §7.3): referans üstünde korist çalanla birlikte söyler, genel ton ≈ 0; tavanı aşan ton
+        // kalıntı çöpünden kestirilmiştir: ton düzeltmesi yok (mutlak), raporda ton yok
+        val tonTavan = kalinti?.ayar?.tonTavanCent
+        val tonGecersiz = tonTavan != null && tonHam != null && tonT.any { abs(tonHam.deger(it)) > tonTavan }
+        tani?.put("ton_gecersiz", if (tonGecersiz) 1.0 else 0.0)
+        val ton = if (tonGecersiz) null else tonHam
         val tonLoo = HashMap<Int, Double>().apply { tonIdx.forEachIndexed { k, j -> put(j, if (ayar.mutlak || ton == null) 0.0 else ton.loo(k)) } }
 
         // ---------- 5. ritim: iki komşudan beklenen başlangıç (yerel tempo, bir-dışarıda)
@@ -479,7 +485,7 @@ class SembolikKontrolMotoru(
             // M-RU.2 tanısı: kayıt düzeyi bayraktan önce nota düzeyi karar (susar kaydında da puanlama yolu ölçülsün)
             tani?.put("puanlanan_bayrak_oncesi", notalar.count { it.durum != NotaDurumu.DEGERLENDIRILEMEDI }.toDouble())
             tani?.put("yesil_bayrak_oncesi", notalar.count { it.durum == NotaDurumu.DOGRU }.toDouble())
-            eslikVar = notalar.isNotEmpty() && kGri > kalinti.ayar.kayitGriEsik * notalar.size
+            eslikVar = notalar.isNotEmpty() && (kGri > kalinti.ayar.kayitGriEsik * notalar.size || tonGecersiz && kalinti.ayar.tonTavanBayrak)
         }
         // K-051: eşlik algılandıysa puan yok; yer ve ton bilgi olarak kalır, notalar gri, hata listesi boş (R-3)
         if (eslikVar) {

@@ -210,3 +210,9 @@ kayıtta kestirilen genel ton (bir-dışarıda kestirimden önce, bütün nota z
 ton düzeltmesi yapılmaz (mutlak; raporda ton yok). (ii) `tonTavanBayrak`: aynı durumda kayıt düzeyi "eşlik nedeniyle
 güvenilir değil" (kalıntı çöpü ölçülmüş). Dumanda (i) tek başına ve (i)+(ii) ayrı satır. Başarı: susar bayrak öncesi yeşil
 0'a iner, puanlanan (ii ile) ≤ %1; ANA yakalama/haksız/gri gerilemez, güvenilmez artışı raporlanır. Tutmazsa geri, Y-64.
+
+Sonuç (duman; seçim değil): TUTTU, kalır (varsayılan açık: tavan 100 c, bayrak açık). ANA satırları (40'lık duman, e3/e5)
+bit bit aynı (dumanda ANA'da ton geçersiz olmadı). Susar, e3: `duman` bayrak öncesi %6,9 (3 yeşil) → %6,3 (1); `sus` (20)
+bayrak öncesi %3,2 (5) → %2,8 (2), bayrak sonrası puanlanan %0,6 (1 yeşil) → (ii) ile %0,1 (1 yeşil), değ. yok %40 → %70.
+e5: `sus` bayrak sonrası %0,0 (0), bayrak öncesi %1,8 (1). Kalan yeşil: `yalniz_piyano` susarında piyanonun koristin yazılı
+perdesindeki kısa (0,22 sn) kalıntı notası, ton ≈ 0, oran +4,6 dB (eşik 3 üstü, 5 altı). Kulaklık/eşliksiz aynı.
