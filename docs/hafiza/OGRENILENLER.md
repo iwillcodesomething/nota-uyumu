@@ -73,3 +73,6 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   durumu komut yerine koymanın durumudur; pipefail find'ın hatasını taşır). #88 önbellek ölçümünde 45 dk'lık koşu süre
   satırı yazılmadan kayboldu, trap geçici kökü sildi. Sayım ve bilgi amaçlı alt kabuklar `{ ... || true; }` ile korunur;
   ağır ölçüm betiğine kuyruğa koymadan önce eksik girdi/dizin hâlini kısa bir kuru koşuyla dene.
+- (06.12) e2, OMR ve tempo külliyat ölçümleri aynı commit'te iki CI koşusu arasında bile farklı çıktı (OMR bağ bulma
+  %75,0 / %73,6; tempo tutti p95 618,9 / 617,5; e2 kanıt sayıları ±1). x2, puan, x3c, x5 bit bit aynı. Bu üç ölçütte
+  küçük farkları iddia etmeden önce aynı commit'i iki kez koşup gürültü bandını ölç (docs/olcumler/hizlandirma.md).
