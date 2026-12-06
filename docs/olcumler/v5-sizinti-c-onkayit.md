@@ -237,3 +237,11 @@ eski 10'luk duman ANA gri %45,2 → %47,1; kulaklıkta yer/haksız değişti (ba
 (`KalintiTeshisTest`, `ReferansHizalama.Teshis`): `rd-004`'ün ilk parçasında doğru gecikme (−12,40 sn) kaba adaylarda HİÇ
 yok (pencere z'leri 6–10, adaylar 19,78 / −14,38 / −9,28 / −3,78 …); sorun eşit adaylar arasında seçim değil, aday üretimi.
 Süreklilik d'nin azalmasını ucuzlattığından zincir sahte adaylar üzerinden atlıyor.
+
+### 7.5 (a) FDAF ön aşaması — denenmedi
+
+origin/v5-sizinti-a SizintiGiderici'nin tek başına dev sonucu (ANA gri %89,1, yakalama %10,4, kulaklık gri %54)
+(c)'nin önüne konacak kadar temiz çıktı vermiyor. Tur 3 teşhisine göre ANA grisinin kaynağı da sızıntı değil:
+güvenilmez bayraklı düşük düzeyli tek_parti_piyano kayıtları (%6,5), motor içi gri (%3,6) ve geri sarmadaki
+"son geçiş kazanır" yüzünden çıktıda yer almayan notalar (%7,8). Bu yüzden ölçüm yapılmadı; ölçüm olmadığı için YASAKLI'ya da yazılmadı.
+Sıradaki aday: geri sarmada geçişlerin birleştirilmesi (gri ve yer, rd-012).
