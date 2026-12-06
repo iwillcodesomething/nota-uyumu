@@ -21,7 +21,7 @@ test.describe('genel ton ve kayma (Node)', () => {
     const k = kayma(s)!
     expect(k.noktalar.map((p) => Math.round(p.cent))).toEqual([-8, -43, -69]) // gri ve oktav hatası (kaba) dışarıda
     expect(k.tonBas).toBeCloseTo(-10.25)
-    expect(k.tonSon).toBeCloseTo(-70.25)
+    expect(k.tonSon).toBeCloseTo(-70) // son noktanın ortası t = 60 sn
     expect(kaymaCumlesi(k)).toBe('Başta biraz pes, sonda yarım ses pes. Kayıt ilerledikçe giderek pesleştin.')
     expect(kayma(s, true)!.noktalar.map((p) => p.cent)).toEqual([2, -3, 1])
     expect(kayma(sonuc(s.notalar, null))).toBeNull()
@@ -32,7 +32,7 @@ test.describe('genel ton ve kayma (Node)', () => {
   })
 
   test('ton cümlesi: mutlakta "düzeltilmeden"; ton küçükse ya da kapalıyken eski cümle', () => {
-    const ton = { kaymaCent: -40, egimCentDk: 0 }
+    const ton = { kaymaCent: -30, egimCentDk: 0 }
     expect(tonCumlesiAyarli(ton, false)).toBe('Genel olarak biraz pes söyledin. Notalar bu kayma düzeltilerek değerlendirildi.')
     expect(tonCumlesiAyarli(ton, true)).toBe('Genel olarak biraz pes söyledin. Mutlak değerlendirme açık: notalar bu kayma düzeltilmeden değerlendirildi.')
     expect(tonCumlesiAyarli({ kaymaCent: 120, egimCentDk: 0 }, true)).toContain('yarım ses tiz söyledin. Mutlak değerlendirme açık')
@@ -53,8 +53,11 @@ async function kontrolAc(page: Page) {
   await page.locator('#kontrol-parti').selectOption({ label: 'Bas' })
 }
 
-/** Bas ölçü 1–8, yavaş (0,7 sn arayla, ~23 sn: eğim kestirilir), baştan sona 0'dan −80 cente giderek pesleşen. */
-const PESLESEN = () => soylenmisKayit(KONTROL_BAS.map((m, k) => m - (0.8 * k) / (KONTROL_BAS.length - 1)), 22050, 0.7)
+/**
+ * Bas ölçü 1–8, yavaş (0,7 sn arayla, ~23 sn: eğim kestirilir), −30 centten −110 cente giderek pesleşen. Başta da pes:
+ * özet cümlesi çekirdeğin kayıt başındaki tonunu (kaymaCent, t = 0) söyler; 0'dan başlayan kaymada "perden doğru" derdi.
+ */
+const PESLESEN = () => soylenmisKayit(KONTROL_BAS.map((m, k) => m - 0.3 - (0.8 * k) / (KONTROL_BAS.length - 1)), 22050, 0.7)
 
 async function sonucBekle(page: Page) {
   await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol-sonuc', { timeout: 90_000 })
