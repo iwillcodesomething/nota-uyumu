@@ -106,16 +106,17 @@ object KalintiTemizleyici {
         val oranHarmonik: Int = 6,
         /**
          * Tur 3-C (ön-kayıt §7.3): temizlenmiş kayıtta kestirilen genel ton herhangi bir nota zamanında |ton| > bu (cent) ise
-         * geçersiz (kalıntı çöpü): ton düzeltmesi yok; [tonTavanBayrak] ise kayıt "güvenilir değil". null kapalı.
+         * geçersiz (kalıntı çöpü): ton düzeltmesi yok; [tonTavanBayrak] ise kayıt "güvenilir değil". null kapalı (varsayılan:
+         * tur 3 ayrımında seçilmedi, §7.6; aday değeri 100).
          */
-        val tonTavanCent: Double? = 100.0,
+        val tonTavanCent: Double? = null,
         val tonTavanBayrak: Boolean = true,
         /**
          * Tur 3 sızıntı sınaması (ön-kayıt §7.1): [Sonuc.disErleGucluDb] bunun altındaysa ve [Sonuc.disRefPay] ≥
          * [sinamaEnAzRefPay] ise kayıtta sızıntı yok sayılır (kulaklık; hiza koristin kendi partisini referans sanmış):
-         * motor bayraksız yoldan değerlendirir. null kapalı.
+         * motor bayraksız yoldan değerlendirir. null kapalı (varsayılan: dev'de ANA'yı geriletti, YASAKLI Y-65; aday değeri 0,5).
          */
-        val sizintiSinamaDb: Double? = 0.5,
+        val sizintiSinamaDb: Double? = null,
         val sinamaEnAzRefPay: Double = 0.05,
     )
 

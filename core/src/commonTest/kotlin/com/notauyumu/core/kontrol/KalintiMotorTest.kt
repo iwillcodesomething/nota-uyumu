@@ -30,7 +30,9 @@ class KalintiMotorTest {
     /** Tur 3 (§7.1): kulaklıkta (sızıntı yok) bayrak açık motor bayraksız yolla bit bit aynı (M-RU.7). */
     @Test fun kulaklik_sizintiYok_bayraksizlaBitBitAyni() {
         val o = KalintiSentez.ornek(sr, koristPartisi = true, susar = false, yanlis = yanlis, tohum = 34, sizintisiz = true)
-        val a = acik.kontrolEt(girdi(o)) { _, _ -> }
+        // sınama varsayılan kapalı (tur 4, Y-65): bayrak açıkça verilir, beklenti aynı
+        val sinamali = UrunKontrol.motor(SembolikKontrolMotoru.Ayar(kalinti = KalintiTemizleyici.Ayar(sizintiSinamaDb = 0.5)))
+        val a = sinamali.kontrolEt(girdi(o)) { _, _ -> }
         val b = UrunKontrol.motor().kontrolEt(girdi(o)) { _, _ -> }
         assertEquals(b.json(), a.json())
     }
