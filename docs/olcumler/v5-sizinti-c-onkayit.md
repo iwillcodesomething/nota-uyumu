@@ -430,3 +430,25 @@ yakalamanın değ. yok'u ≤ %10,5); susar puanlanan ≤ %1 ve yeşil 0 ölçüt
 puanlanan tabandan kötü olmaz); kulaklık satırı değişmez (yakalama %86,7, haksız %3,3, gri %9,8, güvenilmez %0). Eğitimde
 tutan yöntem (ya da birleşim) dış yarıda bir kez aynı ölçütle (dış taban aynı koşudan) ölçülür; dışta da tutarsa "aday" (K-076
 genel seçimi M-RU.4 ≥ %98 zorunlusu yüzünden yine yok). Tutmayan geri alınır: YASAKLI Y-80 (9-A), Y-81 (9-B), Y-82 (birleşim).
+
+### 9.4 9-B birim test sonucu (külliyat ölçümünden ÖNCE): TUTMADI, geri alındı (YASAKLI Y-81)
+
+`oktavTutarliligi_gercekOktavHatasiniKorur` (sentetik, 0 dB, aynı parti referansta; yanlış notalar 3:+2, 7:−1, 11:+12, 14:−2)
+KIRMIZI: 9-B açıkken gerçek oktav hatası (nota 11) gri oldu, yakalanmadı (PERDE 3, 7, 14 yakalandı). Sentetik koristin oktav
+üstü notasında X4 bölüt perdesi kare perdesiyle birlikte kaymıyor: "gerçek oktavda ikisi birlikte kayar" varsayımı genel değil
+(eğitim külliyatındaki 13/13 uyum bu varsayımı sınamaya yetmiyor). Test gevşetilmedi; yöntem ve env (`KONTROL_KALINTI_OKTAV`)
+kaldırıldı. Ölçüm yalnız 9-A ile (`-pk`); birleşim koşusu yok.
+
+### 9.5 9-A eğitim sonucu (kâhin, e3; 06.12.2026): TUTMADI (YASAKLI Y-80); dış yarı ölçülmedi
+
+| Eğitim (e3, kâhin) | ANA yakalama (değ. yok) | haksız (değ. yok) | gri | güvenilmez | susar puanlanan (yeşil), değ. yok | kulaklık yak. / haksız / gri / güvz |
+|---|---|---|---|---|---|---|
+| taban R2-A | %86,7 (%10,5) n=105 | %0,98 = 13/1323 (%15,9) | %15,6 | %12,4 | %2,4 (0), %46,2 [öncesi %3,6 (2)] | %86,7 / %3,3 / %9,8 / %0 |
+| 9-A `-pk` | **%88,6 (%8,6)** | **%1,13 = 16/1421** (%9,7) | **%9,6** | **%1,1** | aynı | aynı |
+
+Kayıt bayrağı 11 → 1 kayıt (rd-0179 kalır): yakalama +2 nota, gri −6,0, güvenilmez −11,3 puan, değ. yok her satırda düştü; susar
+ve kulaklık bit bit aynı. Ama ön-kayıtlı "haksız gerilemez" tutmadı: açılan 98 notada 3 haksız (rd-0096 PERDE +66 c, rd-0124
+0,06 sn notada sahte EKSIK, rd-0151 −2404 c iki oktav; hepsi oranı yüksek, kalıntıdan değil motorun kendi hatası). Ölçüt
+gevşetilmez: 9-A seçilmedi, dış yarı (§9.0) harcanmadı, ürün hizası ölçümü yapılmadı. Kod dalda varsayılan kapalı (env
+`KONTROL_KALINTI_PUAN_KOSUL=1`), bayrak kapalıyken bit bit aynı (`KalintiTur5Test`). Sızıntı farkının (eğitimde 14 kayıp hatalı
+notanın) mekanizma dağılımı §9.1'de; kalan büyük pay kayıt bayrağı (5), FAZLA kuralı (4, puanlama) ve EKSIK'te hoca kalıntısı (2).

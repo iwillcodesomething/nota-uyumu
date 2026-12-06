@@ -140,11 +140,6 @@ object KalintiTemizleyici {
          */
         val gecisBirlestir: Boolean = false,
         /**
-         * Tur 5 (§9.2): ölçülen notanın kare perdesi kendi bölütünün perdesinden ≥ 1200 − [SembolikKontrolMotoru.Ayar.oktavPayCent]
-         * cent sapıyorsa nota gri (OLCULEMEDI). false → eski davranış (bit bit aynı).
-         */
-        val oktavTutarlilik: Boolean = false,
-        /**
          * Tur 5 (§9.1): kayıt düzeyi "eşlik nedeniyle güvenilir değil" (kalıntı grisi > [kayitGriEsik]) ancak kalıntı grisi nota
          * sayısı bayrak öncesi puanlanan nota sayısından az değilse. false → eski kural (bit bit aynı).
          */

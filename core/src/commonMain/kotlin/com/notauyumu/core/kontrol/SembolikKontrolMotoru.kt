@@ -303,7 +303,7 @@ class SembolikKontrolMotoru(
         // ---------- 3. nota başına ölçüm (hedefe bakmadan)
         ilerleme("degerlendir", 0.7)
         val kullanilanR = HashSet<Int>().apply { esle.values.forEach { add(it) } }
-        class Olcum(val bas: Double?, val son: Double?, val midi: Double, val kapsanan: Boolean, var eksik: Boolean = false, var griNeden: GriNeden? = null, val bolutMidi: Int? = null)
+        class Olcum(val bas: Double?, val son: Double?, val midi: Double, val kapsanan: Boolean, var eksik: Boolean = false, var griNeden: GriNeden? = null)
         val olcumler = ArrayList<Olcum>()
         for (j in W.indices) {
             val y = W[j]
@@ -316,7 +316,7 @@ class SembolikKontrolMotoru(
                 val son = min(r.son, max(r.bas + 0.05, min(sonraki, ps + 0.3)))
                 val kisa = son - r.bas < KISA_SN
                 val m = kareOrtanca(c, r.bas, son, cekirdekPay(son - r.bas), if (kisa) ayar.kisaCekirdekEnAzKare else ayar.cekirdekEnAzKare)
-                olcumler += Olcum(r.bas, son, m, false, griNeden = if (m.isNaN()) (if (kisa) GriNeden.KISA_NOTA else GriNeden.OLCULEMEDI) else null, bolutMidi = r.tamMidi)
+                olcumler += Olcum(r.bas, son, m, false, griNeden = if (m.isNaN()) (if (kisa) GriNeden.KISA_NOTA else GriNeden.OLCULEMEDI) else null)
                 continue
             }
             // eşleşmeyen yazılı nota: pencere bükmeden
@@ -330,7 +330,7 @@ class SembolikKontrolMotoru(
             when {
                 sahipsiz != null && !R[sahipsiz].midi.isNaN() -> {
                     val r = R[sahipsiz]; kullanilanR += sahipsiz
-                    olcumler += Olcum(r.bas, r.son, kareOrtanca(c, r.bas, r.son, cekirdekPay(r.sure)), false, bolutMidi = r.tamMidi)
+                    olcumler += Olcum(r.bas, r.son, kareOrtanca(c, r.bas, r.son, cekirdekPay(r.sure)), false)
                 }
                 oran < ayar.eksikSesliOran && ps - pb < KISA_SN -> olcumler += Olcum(pb, ps, Double.NaN, false, griNeden = GriNeden.KISA_NOTA)
                 oran < ayar.eksikSesliOran -> olcumler += Olcum(pb, ps, Double.NaN, false, eksik = true)
@@ -349,10 +349,6 @@ class SembolikKontrolMotoru(
         if (kalinti != null) for (o in olcumler) {
             if (o.eksik || o.midi.isNaN() || o.griNeden != null || o.bas == null || o.son == null) continue
             if (kalinti.kalintiBaskin(o.bas, o.son, o.midi)) o.griNeden = GriNeden.ESLIK
-            // tur 5 (§9.2): temizlenmiş seste kare perdesi (çekirdek ortancası) notanın kendi bölütünün perdesinden ≥ oktav − pay
-            // sapıyorsa ölçülen perde kalıntı harmoniğine / alt oktava kaymıştır: gri (gerçek oktav hatasında ikisi birlikte kayar)
-            else if (kalinti.ayar.oktavTutarlilik && o.bolutMidi != null && abs(o.midi - o.bolutMidi) * 100 >= 1200 - ayar.oktavPayCent)
-                o.griNeden = GriNeden.OLCULEMEDI
         }
         // eksik notada komşuların en az biri sesli olmalı (bölüm hiç söylenmediyse hata değil, gri)
         for (j in W.indices) if (olcumler[j].eksik) {
