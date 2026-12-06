@@ -9,6 +9,8 @@
     <!-- Kontrol sekmesi -->
     <string name="kontrol_baslik">Kaydını kontrol et</string>
     <string name="kontrol_aciklama">Bir kaydı esere göre dinletip hangi ölçüde hangi notanın pes ya da tiz olduğunu gör. Şimdilik yalnız perde değerlendirilir, ritim değil. Kaydın telefonundan çıkmaz.</string>
+    <!-- K-081: kapsam notu (kayıt seçmeden önce) -->
+    <string name="kontrol_kapsam_notu">Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek kaydet; hoparlörden çalan eşlik ya da başka sesler varsa sonuç verilemez.</string>
     <string name="kontrol_dosyadan_sec">Dosyadan seç</string>
     <string name="kontrol_simdi_kaydet">Şimdi kaydet</string>
     <string name="kontrol_kaydi_bitir">Kaydı bitir</string>
@@ -43,18 +45,6 @@
     <string name="kontrol_eser_son">Son çalışılan</string>
     <string name="kontrol_parti_baslik">Hangi partiyi söyledin?</string>
     <string name="kontrol_parti_onerilen">Önerilen</string>
-    <!-- K-076: referans üstüne kayıt -->
-    <string name="kontrol_calinan_baslik">Kaydı alırken hangi kaydı çaldın?</string>
-    <string name="kontrol_calinan_aciklama">Kayıt alınırken çalan kaydı bilirsek, söylediğin yeri eserde daha kolay buluruz.</string>
-    <string name="kontrol_calinan_eser">Eserin kendi kaydı</string>
-    <string name="kontrol_calinan_eser_acik">Kitaplıkta bu eserle birlikte olan kayıt</string>
-    <string name="kontrol_calinan_dosya">Başka bir ses dosyası</string>
-    <string name="kontrol_calinan_dosya_acik">WhatsApp\'tan ya da dosyalardan gelen aynı kayıt</string>
-    <string name="kontrol_calinan_yok">Hiçbir şey çalmadım</string>
-    <string name="kontrol_calinan_yok_acik">Yalnız kendi sesim var</string>
-    <string name="kontrol_calinan_parti_kaydi">%1$s kaydı</string>
-    <string name="kontrol_calinan_oneri">Bu kaydı çalmış olabilirsin: %1$s. Bir dahaki kontrolde onu seç.</string>
-    <string name="kontrol_calinan_bulunamadi">Seçtiğin kayıt kayıtta duyulmadı; kayıt yalnız kendi sesin gibi değerlendirildi.</string>
     <string name="kontrol_parti_satir">%1$s</string>
     <string name="kontrol_parti_yok">Bu eserde söylenecek parti bulunamadı.</string>
     <string name="kontrol_pdf_foto_secici">Nota sayfası seç</string>
@@ -84,15 +74,14 @@
     <string name="kontrol_ton_dogru">Genel olarak perden doğru söyledin.</string>
     <string name="kontrol_ton_pes">Genel olarak %1$s pes söyledin. Notalar bu kayma düzeltilerek değerlendirildi.</string>
     <string name="kontrol_ton_tiz">Genel olarak %1$s tiz söyledin. Notalar bu kayma düzeltilerek değerlendirildi.</string>
-    <string name="kontrol_eslik_guvenilmez">Eşlik nedeniyle sonuç güvenilir değil</string>
-    <string name="kontrol_eslik_aciklama">Kayıttaki eşlik notaları karıştırdığı için puan vermedim. Yalnız sen söylerken dene.</string>
+    <!-- K-081: eşlik kapısı kayıtta eşlik algıladı: puan ve renkli nota yerine bu ileti -->
+    <string name="kontrol_eslik_ileti">Bu kayıtta eşlik ya da başka sesler duyuluyor; sonuç verilemez. Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek yeniden kaydet.</string>
     <string name="kontrol_hatalar_baslik">Ölçü ölçü</string>
     <string name="kontrol_hata_yok">Bu bölümde hata görünmüyor.</string>
     <string name="kontrol_menu">Daha fazla</string>
     <string name="kontrol_porte_baslik">Notalar</string>
     <string name="kontrol_porte_aciklama">Notalar: %1$d doğru, %2$d hatalı, %3$d değerlendirilemedi</string>
     <string name="kontrol_porte_renkler">Yeşil doğru, kırmızı hatalı, gri değerlendirilemedi.</string>
-    <string name="kontrol_porte_gri_aciklama">Eşlik nedeniyle bütün notalar gri</string>
 
     <!-- Hata satırları (teknik terimsiz) -->
     <string name="kontrol_h_perde">Ölçü %1$d: %2$d. nota %3$s %4$s</string>
@@ -164,9 +153,6 @@
     <string name="kontrol_zaman_grafik">Zaman içinde doğru oranı (yeşil) ve değerlendirilemeyen oranı (gri)</string>
     <string name="kontrol_rozet">Son kontrol: %%%1$d doğru, %2$s</string>
     <string name="kontrol_rozet_yok">Son kontrol: %1$s</string>
-    <!-- K-076: Kontrol ayarı (deneysel, varsayılan kapalı) -->
-    <string name="kontrol_ayarlar_baslik">Kontrol ayarları</string>
-    <string name="kontrol_deneysel_refustu">Deneysel: referans üstüne kayıt</string>
-    <string name="kontrol_deneysel_refustu_acik">Kaydı alırken hoparlörden bir kayıt çaldıysan, analizden önce hangisini çaldığın sorulur ve yeni (doğrulaması süren) motor kullanılır.</string>
+    <!-- K-076: eski "deneysel" işaretli kayıtlı sonuçların etiketi (K-081: yeni sonuç deneysel üretilmez) -->
     <string name="kontrol_deneysel_etiket">Deneysel – doğrulama sürüyor</string>
 </resources>

@@ -226,18 +226,6 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         return lines.mapNotNull { l -> partiDosyasi(id, l.id).takeIf { it.exists() }?.let { BackingTrack(pcmOku(it), AudioDecoder.TARGET_RATE, l.id) } }
     }
 
-    /** K-076: eserin kitaplıktaki çalınabilir kayıtları (ana kayıt ve parti kayıtları; hepsi eserin zamanında) var mı. */
-    fun calinabilirKayitVar(id: String): Boolean = File(dir, "$id.pcm").exists() || hasPartRecordings(id)
-
-    /** K-076: eserin çalınabilir kayıtları (ad → ses, [AudioDecoder.TARGET_RATE]); nota bu kayıtların zamanındadır. */
-    fun calinabilirKayitlar(id: String): List<Pair<String, FloatArray>> {
-        val out = ArrayList<Pair<String, FloatArray>>()
-        File(dir, "$id.pcm").takeIf { it.exists() }?.let { out += context.getString(R.string.kontrol_calinan_eser) to pcmOku(it) }
-        val lines = runCatching { load(id) }.getOrNull()?.lines.orEmpty()
-        for (l in lines) partiDosyasi(id, l.id).takeIf { it.exists() }?.let { out += context.getString(R.string.kontrol_calinan_parti_kaydi, l.name) to pcmOku(it) }
-        return out
-    }
-
     fun hasPartRecordings(id: String) = runCatching { load(id) }.getOrNull()?.lines?.any { partiDosyasi(id, it.id).exists() } == true
 
     /** Eserin bütün parti kayıtlarını ve eksenini hemen, kalıcı siler (form değişince, eser silinince). Geri alınabilir silme: [kayitlariCopeTasi]. */

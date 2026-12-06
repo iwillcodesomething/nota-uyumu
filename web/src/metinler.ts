@@ -437,6 +437,8 @@ export const M = {
     sekmeler: 'Bölümler',
     baslik: 'Kaydını kontrol et',
     aciklama: 'Bir kaydı esere göre dinletip hangi ölçüde hangi notanın pes ya da tiz olduğunu gör. Şimdilik yalnız perde değerlendirilir, ritim değil. Kaydın cihazından çıkmaz.',
+    // K-081: kapsam notu (kayıt seçmeden önce)
+    kapsamNotu: 'Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek kaydet; hoparlörden çalan eşlik ya da başka sesler varsa sonuç verilemez.',
     dosyadanSec: 'Dosyadan seç',
     dosyaEtiketi: 'Kontrol edilecek ses dosyası',
     simdiKaydet: 'Şimdi kaydet',
@@ -496,8 +498,8 @@ export const M = {
     kaymaSabit: 'Ton kayıt boyunca aşağı yukarı aynı kaldı.',
     kaymaGrafik: (ozet: string) => `Ton grafiği. Noktalar notaların, çizgi genel tonun yazılı perdeden sapması. ${ozet}`,
     kaymaRenkler: 'Orta çizgi yazılı perde; üstü tiz, altı pes.',
-    eslikGuvenilmez: 'Eşlik nedeniyle sonuç güvenilir değil',
-    eslikAciklama: 'Kayıttaki eşlik notaları karıştırdığı için puan vermedim. Yalnız sen söylerken dene.',
+    // K-081: eşlik kapısı kayıtta eşlik algıladı: puan ve renkli nota yerine bu ileti
+    eslikIleti: 'Bu kayıtta eşlik ya da başka sesler duyuluyor; sonuç verilemez. Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek yeniden kaydet.',
     hatalarBaslik: 'Ölçü ölçü',
     hataYok: 'Bu bölümde hata görünmüyor.',
     porteBaslik: 'Notalar',

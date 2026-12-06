@@ -202,6 +202,7 @@ export async function kontrolEkrani() {
     ${sekmeler('kontrol')}
     <h2 class="ara" id="kontrol-baslik">${K.baslik}</h2>
     <p class="alt">${K.aciklama}</p>
+    <p class="not-kutusu" id="kontrol-kapsam-notu">${K.kapsamNotu}</p>
     ${secili && h0 ? `
     <section class="kontrol-kart" id="kontrol-hedef" aria-labelledby="kontrol-hedef-baslik">
       <h3 class="mini-baslik" id="kontrol-hedef-baslik">${esc(K.hedefBaslik(secili.baslik, h0.partiAdi))}</h3>
@@ -487,19 +488,19 @@ export async function sonucEkrani(k: KontrolKaydi) {
   ekran('kontrol-sonuc', `
     <div class="ust"><button class="geri" id="geri" aria-label="${K.geri}">${GERI}</button><h1 class="bosluk ust-baslik">${esc(eserAdi)}</h1></div>
     <section class="kontrol-kart" id="kontrol-ozet" aria-label="${K.sonucBaslik}">
-      ${o.eslik ? `<p class="altbaslik" id="kontrol-eslik">${K.eslikGuvenilmez}</p>`
+      ${o.eslik ? `<p id="kontrol-eslik" role="status">${K.eslikIleti}</p>`
         : o.dogruYuzde !== null ? `<p class="yuzde" id="kontrol-dogru">${K.ozetDogru(o.dogruYuzde)}</p>` : `<p id="kontrol-yok">${K.ozetYok}</p>`}
       ${!o.eslik && o.degerlendirilemeyenYuzde > 0 ? `<p class="alt" id="kontrol-gri-oran">${K.ozetDegerlendirilemeyen(o.degerlendirilemeyenYuzde)}</p>` : ''}
       ${tonMetni ? `<p id="kontrol-ton">${esc(tonMetni)}</p>` : ''}
       ${o.bas !== null ? `<p class="alt">${esc(K.ozetBolum(k.partiAdi, o.bas, o.son ?? o.bas))}</p>` : ''}
     </section>
     ${onceki ? onceSonraHtml(onceki) : ''}
-    <section class="kontrol-kart"><h2 class="ara">${K.porteBaslik}</h2>${porteSvg(s, o.eslik)}<p class="alt">${K.porteRenkler}</p></section>
+    ${o.eslik ? '' : `<section class="kontrol-kart"><h2 class="ara">${K.porteBaslik}</h2>${porteSvg(s, false)}<p class="alt">${K.porteRenkler}</p></section>`}
     ${ky ? `<section class="kontrol-kart" id="kontrol-kayma"><h2 class="ara">${K.kaymaBaslik}</h2>${kaymaSvg(ky)}
       <p class="alt" id="kontrol-kayma-ozet">${esc(kaymaCumlesi(ky))}</p><p class="alt">${K.kaymaRenkler}</p></section>` : ''}
     ${zaman.length > 1 ? `<section class="kontrol-kart" id="kontrol-zaman"><h2 class="ara">${K.zamanBaslik}</h2>${zamanSvg(zaman)}
       ${zaman.map((n) => `<p class="alt kontrol-zaman-satir">${esc(zamanSatiri(n))}</p>`).join('')}</section>` : ''}
-    ${o.eslik ? `<p class="alt" id="kontrol-eslik-aciklama">${K.eslikAciklama}</p>` : `
+    ${o.eslik ? '' : `
     <h2 class="ara">${K.hatalarBaslik}</h2>
     ${rows.length === 0 ? `<p class="alt" id="kontrol-hata-yok">${K.hataYok}</p>` : `<p class="alt" id="kontrol-ab-ipucu">${K.abIpucu}</p><ul class="kontrol-liste" id="kontrol-liste">
       ${rows.map((r) => satirHtml(r)).join('')}</ul>`}`}
