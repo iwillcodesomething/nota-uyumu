@@ -446,3 +446,42 @@ export async function gecikmeOlc(): Promise<number> {
   sesOturumu('playback')
   return gecikmeHesapla(Float64Array.from(zamanlar), Float64Array.from(midiler))
 }
+
+/**
+ * Görev 7 §6.3 (cihaz kontrolü): mikrofondan [sn] saniye ham kayıt (söyleme zinciriyle aynı worklet). Bellekte kalır,
+ * saklanmaz. Dönüş: örnekler ve örnekleme hızı.
+ */
+export async function mikrofonKaydet(sn: number): Promise<{ ses: Float32Array; sr: number }> {
+  const c = await sesHazirla()
+  sesOturumu('play-and-record')
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(M.calisma.mikDesteklenmiyor)
+  let mik: MediaStream
+  try {
+    mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
+  } catch (e) {
+    throw (e as Error).name === 'NotAllowedError' ? new MikrofonIzniYok() : new Error(M.ses.olculemedi('mikrofon', (e as Error).name))
+  }
+  await c.audioWorklet.addModule(workletUrl)
+  const kaynak = c.createMediaStreamSource(mik)
+  const dugum = new AudioWorkletNode(c, 'nu-mikrofon', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1 })
+  const parcalar: Float32Array[] = []
+  dugum.port.onmessage = (ev: MessageEvent<{ kare: number; veri: Float32Array }>) => { parcalar.push(ev.data.veri.slice()) }
+  kaynak.connect(dugum)
+  await new Promise((r) => setTimeout(r, sn * 1000))
+  kaynak.disconnect(); dugum.port.onmessage = null; mik.getTracks().forEach((t) => t.stop())
+  sesOturumu('playback')
+  const n = parcalar.reduce((a, p) => a + p.length, 0)
+  const ses = new Float32Array(n)
+  let i = 0
+  for (const p of parcalar) { ses.set(p, i); i += p.length }
+  return { ses, sr: c.sampleRate }
+}
+
+/** Görev 7 §6.3: tarayıcının bildirdiği çalma gecikmesi (ms): outputLatency (Safari'de yok) + baseLatency. */
+export async function dinleGecikmesiMs(): Promise<number | null> {
+  const c = await sesHazirla()
+  const cikis = (c as AudioContext & { outputLatency?: number }).outputLatency
+  const taban = c.baseLatency
+  if (cikis == null && taban == null) return null
+  return ((cikis ?? 0) + (taban ?? 0)) * 1000
+}

@@ -226,5 +226,6 @@ test('v2.x verisi v3 okuyucusuyla okunur ve taşınır: eser, en iyi sonuç, aya
     const r = indexedDB.open('nota-uyumu')
     r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get('veriSurumu'); q.onsuccess = () => tamam(q.result) }
   }))
-  expect(surum).toBe(3)
+  // Görev 7 §6.1: güncel biçim sürümü 4 (ilerleme geçmişi); v2.x verisi doğrudan 4'e taşınır
+  expect(surum).toBe(4)
 })

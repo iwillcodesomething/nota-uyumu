@@ -130,6 +130,27 @@ export const M = {
     secimBaslik: (ad: string) => `${ad} ikiye bölünmüş`,
     secimMetni: (ad: string) => `Bu eserde ${ad} 1 ve ${ad} 2 ayrı notalar söylüyor. Sen hangisindesin? Seçimin sonraki eserlerde de geçerli; Ayarlar'dan değiştirebilirsin.`,
   },
+  /** Görev 7 §6.3: cihaz kontrolü sihirbazı (Android ile aynı adımlar; web'de nota okuma yok). */
+  cihaz: {
+    baslik: 'Cihaz kontrolü',
+    ayarAciklama: 'Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsiniz. Ses kaydı saklanmaz.',
+    adimSayaci: (i: number, n: number) => `Adım ${i} / ${n}`,
+    basla: 'Başla', olc: 'Ölç', sonraki: 'Sonraki', atla: 'Bu adımı atla', atlandi: 'kullanıcı atladı',
+    olculuyor: 'Ölçülüyor…', yapilamadi: (n: string) => `Önceki adım yapılamadı: ${n}`, kayitAlindi: 'Kayıt alındı.',
+    paylas: 'Raporu paylaş', bitir: 'Bitir', panoya: 'Özet panoya kopyalandı.', satir: (i: number) => `Satır ${i}`,
+    bipDuyulmadi: 'bipler duyulmadı', cikisYok: 'tarayıcı ses çıkışlarını listelemiyor', dinleYok: 'tarayıcı çalma gecikmesini bildirmiyor',
+    izinYok: 'mikrofon izni verilmedi',
+    adimlar: {
+      giris: { baslik: 'Cihazınızı adım adım kontrol edin', aciklama: 'Birkaç kısa ölçüm yapılır: ortamın gürültüsü, sesinizin seviyesi, hoparlör ile mikrofon arasındaki gecikme, ses çıkışları ve ekranın akıcılığı. Her adımı atlayabilirsiniz. Ölçümler yalnız bu cihazda kalır; raporu siz paylaşmadıkça hiçbir yere gitmez.' },
+      sessiz: { baslik: 'Sessizlik', aciklama: 'Ölç\'e basın ve iki saniye hiç ses çıkarmayın. Ortamın gürültüsü ölçülür.' },
+      sesli: { baslik: 'Bir nota söyleyin', aciklama: 'Ölç\'e basın ve iki saniye rahat bir sesle "aaa" diye söyleyin. Sesinizle gürültü arasındaki fark ölçülür.' },
+      gecikme: { baslik: 'Hoparlör ve mikrofon gecikmesi', aciklama: 'Kulaklığı çıkarın, sesi açın ve Ölç\'e basın. Sekiz kısa bip çalınır ve mikrofonla dinlenir; yaklaşık on saniye sürer.' },
+      cikis: { baslik: 'Ses çıkışları', aciklama: 'Kulaklıkla çalışacaksanız şimdi takın, sonra Ölç\'e basın. Tarayıcının gösterdiği ses çıkışları listelenir.' },
+      dinle: { baslik: 'Dinle gecikmesi', aciklama: 'Ölç\'e basın. Tarayıcının bildirdiği çalma gecikmesi okunur (ses duyulmaz).' },
+      ekran: { baslik: 'Ekran akıcılığı', aciklama: 'Aşağıdaki liste üç saniye kendiliğinden kayar; ekrana dokunmayın.' },
+      rapor: { baslik: 'Rapor hazır', aciklama: 'Raporu grubun sorumlusuyla ya da geliştiriciyle paylaşabilirsiniz. Paylaşılan dosya yalnız aşağıdaki sayıları içerir.' },
+    },
+  },
   ayarlar: {
     baslik: 'Ayarlar',
     geri: 'Eserlere dön',
@@ -390,12 +411,29 @@ export const M = {
     canliTam: (hedef: string) => `Tam ${hedef}`,
     canliYakin: (yakina: string) => ` (${yakina} yakın)`,
   },
+  /** Görev 7 §5.3: renk açıklaması (Android strings.xml renk_* ile aynı metin). */
+  renkler: {
+    baslik: 'Renklerin anlamı',
+    yesil: 'Yeşil: perde yerinde.',
+    sari: 'Sarı: biraz pes ya da tiz.',
+    kirmizi: 'Kırmızı: perde kaçtı.',
+    gri: 'Gri: bu kısım değerlendirilemedi.',
+    cubuk: 'Çubuklar söyleyeceğin notalar, renkli çizgi senin sesin.',
+    anladim: 'Anladım',
+  },
   sonuc: {
     geri: 'Esere dön',
     genel: 'Genel sonuç: ',
     hukum: (a: number) => (a >= 0.9 ? 'Temiz söyledin.' : a >= 0.75 ? 'İyi gidiyor.' : a >= 0.55 ? 'Yerine oturuyor.' : 'Bu bölüme biraz daha zaman ver.'),
     temizOlcu: (toplam: number, temiz: number) => `${toplam} ölçünün ${temiz} tanesinde perde yerindeydi.`,
     enIyi: 'Bu partideki en iyi sonucun.',
+    // Görev 7 §6.1: ilerleme geçmişi (Android strings.xml gecmis_* ile aynı metin)
+    /** Görev 7 §6.2: paketteki parti kaydında öbür partiler duyuluyor (Android kayit_kalitesi_notu ile aynı). */
+    kayitKalitesi: 'Bu eserin çalışma kaydında öbür partiler de duyuluyor; puanlar yol gösterici.',
+    gecmisBaslik: 'Son denemelerin',
+    gecmisAciklama: (n: number, yuzdeler: number[]) => `Son ${n} denemenin genel sonucu, eskiden yeniye: ${yuzdeler.map((y) => `%${y}`).join(', ')}.`,
+    gecmisGelisme: (bolum: boolean, etiket: string, once: number, sonra: number) =>
+      `Geçen haftaya göre en çok gelişen ${bolum ? 'bölüm' : 'ölçü'} ${etiket}: yüzde ${once} iken şimdi yüzde ${sonra}.`,
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,
     /** EK3 X2: Söyle sonrası kapı notaların çoğunu kapattı (Android strings.xml kapi_puan_yok ile aynı metin). */
     puanVerilmediKapi: 'Arka planda konuşma ya da başka bir ses vardı; puan verilmedi. Bu bölümü sessiz bir yerde yeniden söyle.',

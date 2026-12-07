@@ -181,3 +181,16 @@ dialog.lisanslar h4 { font: var(--etiket); margin: var(--b2) 0 var(--b0); }
 .kontrol-sec { width: 24px; height: 24px; flex: none; accent-color: var(--vurgu); }
 .kontrol-rozet { color: var(--vurgu); }
 .onceki-sutun { flex: 1; min-width: 0; }
+
+/* Görev 7 §5.3: renk açıklaması (çalışma ekranı) */
+.renk-aciklamasi { background: var(--yuzey2); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); padding: var(--b2); margin: 8px 16px; }
+.renk-aciklamasi h2.ara { margin-top: 0; }
+.renk-listesi { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.renk-listesi li { display: flex; align-items: center; gap: 10px; }
+.renk-nokta { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+#renk-yardim { font: var(--govde, inherit); font-weight: 700; }
+
+/* Görev 7 §6.3: cihaz kontrolü */
+.cihaz-liste { height: 240px; overflow: hidden; border: 1px solid var(--cizgi); border-radius: 8px; padding: 0 12px; }
+.cihaz-sonuc { white-space: pre-wrap; font: inherit; margin: 12px 0; }
+#cihaz-ilerleme { width: 100%; }
