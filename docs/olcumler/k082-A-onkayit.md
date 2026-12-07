@@ -122,3 +122,11 @@ değildir (ayrı karar, §8).
 - Kontrol çekirdeği bağlandı (bayrak kapalı). Kontrol ölçümü gerçek kayıtta eşlik algısı yüzünden %100 gri olduğu için
   (teşhis) bu ön-kayıtta ölçüt değildir. Zaman kalırsa bilgi satırı olarak eklenir.
 - Başarısız varyantlar `YASAKLI-YONTEMLER.md`'ye Y-160…Y-169 aralığından yazılır.
+
+## Ek 1 (ölçümden önce, 07.12.2026; tek kayıtlık duman koşusundan sonra, seçim sonucu görülmeden)
+
+- Duman koşusu (eğitimden 1 kayıt, eşlikli) gösterdi: eşlikli kayıtlarda ürün ölçeri kimi notada eşliğin perdesini
+  ölçüyor (yüzlerce cent). Bu A'nın kapsamı dışında. Tablolara **Eşliksiz / Eşlikli** sütunları bilgi olarak eklendi.
+  Seçim ve karar kuralı (§5) değişmedi, toplam üzerinden işler.
+- Kontrol bilgi satırı: `K082A_KONTROL=1` ile ürün Kontrol motoru taban ve `algisalPerde = V<seçilen>` olarak koşar.
+  Yalnız seçilen varyantla ve süre yeterse koşar. Ölçüt değildir.

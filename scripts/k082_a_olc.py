@@ -70,6 +70,8 @@ def topla(dosyalar):
     for f in dosyalar:
         d = json.load(open(f))
         parti = parti_ad(d.get("grup") or d.get("parti"))
+        kosul = d.get("kosul") or {}
+        ek = [] if not kosul else (["Eşlikli"] if kosul.get("eslik") else ["Eşliksiz"])
         for es, notalar in d["notalar"].items():
             for n in notalar:
                 v = n.get("v") or {}
@@ -92,7 +94,7 @@ def topla(dosyalar):
                 if satir is None:
                     continue
                 for k in varyantlar:
-                    for p in (parti, "Toplam"):
+                    for p in [parti, "Toplam"] + ek:
                         s[(k, es, satir, p)].ekle(v.get(k))
                         if hizli:
                             s[(k, es, satir + "|hizli", p)].ekle(v.get(k))
@@ -104,7 +106,8 @@ def topla(dosyalar):
 
 
 def tablo(s, varyantlar, es, satir, baslik, yesil=False):
-    partiler = [p for p in PARTI if any(s[(k, es, satir, p)].n for k in varyantlar)] + ["Toplam"]
+    partiler = [p for p in PARTI if any(s[(k, es, satir, p)].n for k in varyantlar)] + ["Toplam"] + \
+        [p for p in ("Eşliksiz", "Eşlikli") if any(s[(k, es, satir, p)].n for k in varyantlar)]
     print(f"\n#### {baslik}\n")
     print("| Varyant | " + " | ".join(partiler) + " |")
     print("|---|" + "---|" * len(partiler))

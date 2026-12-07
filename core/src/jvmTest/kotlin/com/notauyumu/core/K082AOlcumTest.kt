@@ -46,7 +46,7 @@ class K082AOlcumTest {
     fun k082A() {
         val kip = System.getenv("K082A") ?: return
         val cikti = File(System.getenv("K082A_CIKTI") ?: error("K082A_CIKTI gerekli")).apply { mkdirs() }
-        val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: error("testdata-ozel yok")
+        val ozel = listOfNotNull(System.getenv("K082A_OZEL")?.let(::File), File("../testdata-ozel"), File("testdata-ozel")).firstOrNull { it.isDirectory } ?: error("testdata-ozel yok")
         when (kip) {
             "egitim", "disarida" -> insan(File(ozel, "insan-dogrusu-v1/$kip"), kip, cikti)
             "gercek" -> gercek(ozel, cikti)
@@ -71,12 +71,19 @@ class K082AOlcumTest {
         return out
     }
 
+    /** Kontrol: ürün motor ayarı (taban) ve K082A_KONTROL_VARYANT (varsayılan V1) algısal perdeyle. */
+    private fun kontrolVaryantlari(): Map<String, com.notauyumu.core.kontrol.SembolikKontrolMotoru.Ayar> {
+        val taban = com.notauyumu.core.kontrol.KontrolAyari().motorAyari()
+        val v = System.getenv("K082A_KONTROL_VARYANT") ?: "V1"
+        return linkedMapOf("taban" to taban, v to taban.copy(algisalPerde = AlgisalAyar.adla(v)))
+    }
+
     private fun insan(dizin: File, kume: String, cikti: File) {
         val kayitlar = dizin.listFiles { f -> File(f, "ses/etiket.json").exists() }!!.sortedBy { it.name }
         val sinir = System.getenv("K082A_SINIR")?.toIntOrNull() ?: kayitlar.size
         println("K082A $kume: ${kayitlar.size} kayıt (ilk $sinir), varyant ${varyantlar.keys}")
         for (p in kayitlar.take(sinir)) {
-            val f = File(cikti, "$kume-${p.name}.json")
+            val f = File(cikti, (if (System.getenv("K082A_KONTROL") == "1") "kontrol-" else "") + "$kume-${p.name}.json")
             if (f.exists()) continue
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
             check(et["kume"] == kume) { "bölme uyuşmuyor: ${p.name}" }
@@ -90,8 +97,27 @@ class K082AOlcumTest {
             fun etiket(n: Note) = etiketler.firstOrNull { abs((it["plan_bas"] as Number).toDouble() - n.startSec) < 0.002 && (it["midi"] as Number).toInt() == n.midi }
             @Suppress("UNCHECKED_CAST") val dosyalar = et["dosyalar"] as Map<String, String>
             val es = linkedMapOf<String, Any?>()
+            val kontrolMu = System.getenv("K082A_KONTROL") == "1"
+            val ham = if (kontrolMu) KulliyatVeri.skor(p) else null
             for (v in listOf("temiz", "hatali")) {
                 val ses = GercekSesTest.coz(File(p, dosyalar.getValue(v)))
+                if (kontrolMu) {
+                    // Kontrol (ürün motoru) taban ve algısal: yazılı nota sırası → etiketteki yazili_nota (tekrarda sırayla)
+                    val sira = HashMap<Int, ArrayList<Map<String, Any?>>>()
+                    for (e in etiketler) sira.getOrPut((e["yazili_nota"] as Number).toInt()) { ArrayList() } += e
+                    es[v] = kontrolVaryantlari().mapValues { (_, motorAyar) ->
+                        val sk = com.notauyumu.core.kontrol.UrunKontrol.motor(motorAyar)
+                            .kontrolEt(com.notauyumu.core.kontrol.KontrolGirdisi(ses, sr, ham!!, p.name, line.id)) { _, _ -> }
+                        val kullanilan = HashMap<Int, Int>()
+                        sk.notalar.sortedBy { it.kayitBasSn ?: Double.MAX_VALUE }.mapNotNull { kn ->
+                            val l = sira[kn.notaIndeksi] ?: return@mapNotNull null
+                            val k = kullanilan.getOrDefault(kn.notaIndeksi, 0); kullanilan[kn.notaIndeksi] = k + 1
+                            val e = l.getOrNull(k) ?: return@mapNotNull null
+                            listOf(e["hata"], (e["yazili_sure"] as Number?)?.toDouble()?.let(::r3), kn.durum.name, r1(kn.sapmaCent), kn.griNeden?.name, sk.eslikNedeniyleGuvenilmez)
+                        }
+                    }
+                    continue
+                }
                 val sonuc = puanla(ses, line, score.measures, arka, obur, bit)
                 es[v] = line.notes.filter { it.startSec < bit }.sortedBy { it.startSec }.map { n ->
                     val e = etiket(n)
