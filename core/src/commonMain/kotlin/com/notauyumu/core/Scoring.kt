@@ -88,6 +88,11 @@ data class ScoringSettings(
      * sabitlenme → bırakılma çekirdeği, vibrato döngü ortalaması); pencere notanın yazılı başından. Ön-kayıt k082-A-onkayit.md.
      */
     val algisalPerde: AlgisalAyar? = null,
+    /**
+     * K-082 yöntem P (varsayılan kapalı = null; ön-kayıt k082-P-onkayit.md): [PerdeGuveni] şüpheli işaretlediği kareler
+     * birimden yalnız yeterince güvenilir kare kalırsa çıkarılır, kalmazsa eski hâliyle sayılır (gri üretmez).
+     */
+    val perdeGuveni: PerdeGuveniAyar? = null,
 ) {
     companion object {
         /**
@@ -478,7 +483,10 @@ object Scorer {
             val gKullan = x5.g && kapisiz.size < window0.size && kapisiz.count { it.guvenilir } >= X5Yontem.CEKIRDEK_EN_AZ &&
                 kapisiz.count { it.guvenilir } >= s.minEvaluated * kapisiz.size
             val window1 = if (gKullan) kapisiz else window0
-            val window = window1.filter { it.guvenilir }
+            // K-082 P: şüpheli kareler yalnız birim yine değerlendirilebiliyorsa dışarıda; değilse eski hâliyle sayılır
+            val pgGeri = s.perdeGuveni != null && window1.count { it.guvenilir }.let { n -> n < X5Yontem.CEKIRDEK_EN_AZ || n < s.minEvaluated * window1.size }
+            val window = if (!pgGeri) window1.filter { it.guvenilir }
+                else window1.filter { it.guvenilir || PerdeGuveni.supheli(it) }.map { if (it.guvenilir) it else it.copy(guvenilir = true) }
             allWeight += sure
             if (x5.b && window0.isEmpty()) {
                 // X5.2 (b): bütün pencere geçiş bölgesinde: kararlı çekirdek yok, değerlendirilemedi (gri)
@@ -557,7 +565,7 @@ object Scorer {
             if (kt != null) {
                 // güvenilmeyen kareler pencere sırasıyla araya (puana girmez; teşhis için)
                 var j = 0
-                val tum = window0.map { p -> if (!p.guvenilir) KareTani(p.timeSec, p.midi, false, p.kapandi, null, null, false) else kt[j++] }
+                val tum = window0.map { p -> if (!p.guvenilir && !(pgGeri && PerdeGuveni.supheli(p))) KareTani(p.timeSec, p.midi, false, p.kapandi, null, null, false) else kt[j++] }
                 tani!!.invoke(BirimTani(tumNotalar, from, to, pay, tum, if (kisa && konturAcik) BirimTani.Asama.KISA else BirimTani.Asama.OLCUM))
             }
             if (kisa && konturAcik) {
