@@ -202,8 +202,156 @@ def atif(etiket_dizini, dokum_dizini):
     return satir
 
 
+# ---------------------------------------------------------------- §3 adaylar (S1, S2, S3)
+ESIKLER = [0.04, 0.06, 0.08, 0.10, 0.12, 0.15, 0.20, 0.25, 0.30]
+
+
+def puan_sl(dk, L=40.0, B=12.0):
+    """EslikAlgisi tur 3 puanı; yabancı tepe yalnız rel ≥ −L ve belirginlik ≥ B ise (taban L=40, B=12)."""
+    kutu = dk["kutu"]; ksn = dk["kareSn"]; km = dk["kareMidi"]
+    oran = 2 ** (70 / 1200) - 1
+    sayi = cok = 0; gb = 0
+    for k, mx, tp in dk["kareler"]:
+        t = ksn[k]
+        while gb < k and ksn[gb] < t - 0.3:
+            gb += 1
+        refler = [_hz(km[k])]; gor = set()
+        for q in range(gb, k + 1):
+            if km[q] is None:
+                continue
+            iz = int(np.floor(km[q] * 2 + 0.5))
+            if iz not in gor:
+                gor.add(iz); refler.append(_hz(iz / 2))
+        y = 0
+        for i, rel, bel in tp:
+            if rel < -L or bel < B:
+                continue
+            f = i * kutu; tol = max(f * oran, 1.5 * kutu)
+            if not any(_harm(f, r, tol, 10 ** 6) for r in refler):
+                y += 1
+        sayi += 1
+        cok += y >= 2
+    return cok / sayi if sayi else float("nan")
+
+
+def sus_kaniti(ks, km, araliklar):
+    top = 0.0; kare = 0; sesli = 0
+    for a, b in araliklar:
+        top += b - a
+        sel = (ks >= a) & (ks <= b)
+        kare += int(sel.sum()); sesli += int((sel & ~np.isnan(km)).sum())
+    return top, (sesli / kare if kare else float("nan"))
+
+
+def id_suslar(etiket_json):
+    n = sorted((x["plan_bas"], x["plan_son"]) for x in etiket_json["notalar"])
+    return [(a[1] + 0.15, b[0] - 0.15) for a, b in zip(n, n[1:]) if b[0] - a[1] >= 0.8]
+
+
+S2 = {f"S2-L{L}": dict(L=L) for L in (15, 20, 25)}
+S3 = {f"S3-B{B}": dict(B=B) for B in (15, 18, 21)}
+
+
+def aday_kos(dokum, id_kok, etiket_dizini, cikti):
+    sonuc = {}
+    for ad in sorted(os.listdir(dokum)):
+        if not ad.endswith(".json.gz"):
+            continue
+        dk = json.load(gzip.open(os.path.join(dokum, ad)))
+        r = {k: dk[k] for k in ("kaynak", "ad", "kume", "etiket", "taban", "ek")}
+        p = {"T0": puan_sl(dk)}
+        for a, kw in {**S2, **S3}.items():
+            p[a] = puan_sl(dk, **kw)
+        ks = np.array(dk["kareSn"]); km = np.array([np.nan if v is None else v for v in dk["kareMidi"]])
+        sus = None
+        if dk["kaynak"] == "id":
+            e = json.load(open(os.path.join(id_kok, dk["kume"], dk["ad"], "ses", "etiket.json")))
+            sus = id_suslar(e)
+        elif dk["kaynak"] == "gercek":
+            f = os.path.join(etiket_dizini, dk["ad"] + ".json")
+            if os.path.exists(f):
+                d = json.load(open(f))
+                hn = next(s for s in d["satirlar"] if s["id"] == d["hedef"])["notalar"]
+                sus = [(a, b) for a, b, _, _ in suslar(hn)]
+        if sus is not None:
+            r["sus"] = sus_kaniti(ks, km, sus)
+        r["puan"] = p
+        sonuc[dk["kaynak"] + "/" + dk["ad"]] = r
+    json.dump(sonuc, open(cikti, "w"))
+    fark = [k for k, v in sonuc.items() if not np.isnan(v["taban"]) and abs(v["taban"] - v["puan"]["T0"]) > 0.005]
+    print("kayıt %d, taban |Kotlin − Python| > 0,005: %d %s" % (len(sonuc), len(fark), fark[:5]))
+
+
+GERCEK_KENDI = {"Bisiklet_Bass_yeni.wav", "K_z_lc_klar_Bass_F_rat.mp3"}
+GERCEK_BELIRGIN = {"Jentends_le_moulin_soprano-tenor.m4a", "K_z_lc_k_-_Alto.m4a", "K_z_lc_k_-_Soprano.m4a"}
+
+
+def satir_adlari(r, yari):
+    src = r["kaynak"]; kume = r["kume"]
+    if src == "v3":
+        y = "egitim" if kume.endswith("-egitim") else "dis"
+        if yari and y != yari:
+            return []
+        return ["R-v3 " + r["ek"]["kosul"]]
+    if src == "id":
+        y = "egitim" if kume == "egitim" else "dis"
+        if yari and y != yari:
+            return []
+        s = "İD-v1 " + ("eşlikli" if r["etiket"] == "eslik" else "kendi")
+        out = [s]
+        if r["etiket"] != "eslik" and str(r["ek"].get("parti", "")).startswith("Bas"):
+            out.append(s + " (Bas)")
+        return out
+    if yari and yari != "gercek":
+        return []
+    if r["ad"] in GERCEK_KENDI:
+        return ["Gerçek kendi ses (denetimle)"]
+    if r["ad"] in GERCEK_BELIRGIN:
+        return ["Gerçek, başka parti belirgin"]
+    return ["Gerçek çok ses"]
+
+
+def karar(r, aday, esik, s1=None):
+    x = r["puan"][aday]
+    if isinstance(x, float) and np.isnan(x):
+        return None
+    isaret = x >= esik
+    if s1 and isaret and r.get("sus"):
+        T, V = s1
+        top, sp = r["sus"]
+        if top >= T and not np.isnan(sp) and sp < V:
+            isaret = False
+    return isaret
+
+
+def tablo(puan_dosyasi, yari, adaylar=None, esikler=None, s1=None):
+    p = json.load(open(puan_dosyasi))
+    for a in adaylar or ["T0", *S2, *S3]:
+        for e in esikler or ESIKLER:
+            t = {}
+            for r in p.values():
+                for s in satir_adlari(r, yari):
+                    v = t.setdefault(s, [0, 0, 0])
+                    k = karar(r, a, e, s1)
+                    v[0] += 1
+                    if k is None:
+                        v[2] += 1
+                    elif k:
+                        v[1] += 1
+            print(a, e, ("S1=%s" % (s1,)) if s1 else "", " | ".join(
+                "%s %d/%d%s" % (s, v[1], v[0], (" (değ.yok %d)" % v[2]) if v[2] else "") for s, v in sorted(t.items())))
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "etiket":
+    if sys.argv[1] == "aday":
+        aday_kos(*sys.argv[2:6])
+    elif sys.argv[1] == "tablo":
+        yari = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else None
+        ad = sys.argv[4].split(",") if len(sys.argv) > 4 and sys.argv[4] != "-" else None
+        es = [float(x) for x in sys.argv[5].split(",")] if len(sys.argv) > 5 and sys.argv[5] != "-" else None
+        s1 = tuple(float(x) for x in sys.argv[6].split(",")) if len(sys.argv) > 6 else None
+        tablo(sys.argv[2], yari, ad, es, s1)
+    elif sys.argv[1] == "etiket":
         print(json.dumps(etiket(*sys.argv[2:5]), ensure_ascii=False, indent=1))
     elif sys.argv[1] == "atif":
         for r in atif(*sys.argv[2:4]):
