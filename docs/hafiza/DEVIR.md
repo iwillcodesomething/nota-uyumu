@@ -8,6 +8,14 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 71 → 1,5/dk (gerçek) indi; bedeli yarım saniye gecikme ve kısa hata notalarının canlıda kırmızı olmaması. **Öneri:**
 şimdilik deneysel anahtarla kalsın; S25+'ta G1–G5 adımlarından (gecikme, işlem yükü, his) sonra karar. Diğer işler sürüyor.
 
+**OSMD porte (v4.2 §5.1) için ağ izin listesine bir satır eklensin mi?** Porte görünümü `v42-porte` dalında hazır
+(`6d1db00`; testleri yeşil), iş dalına BİRLEŞTİRİLMEDİ. Gizlilik denetimi, değiştirilmemiş OSMD 3.0.0 dosyasındaki
+`XMLHttpRequest` satırını yakalıyor (adresten nota okuma yolu; uygulama onu kullanmıyor, yalnız metin veriyor; Android
+sayfasında CSP `default-src 'none'`, ağ yüklemeleri kapalı, INTERNET izni yok). Dal bu satırı `scripts/uyum/ag-izinli.txt`
+listesine ekliyor; bu R-1 denetimine dokunduğu için karar Ekrem'in. **Öneri: evet** (kod yolu ölü ve üç ayrı engel var);
+seçenek: OSMD'yi yamalayıp satırı silmek (lisans/SHA denetimi ve güncelleme bakımı zorlaşır, önermiyorum). Karara kadar
+porte birleşmez; performans ölçümü (kuyruk #109) sürüyor, "≤ 1 sn ilk çizim / 60 fps" henüz iddia edilmiyor.
+
 ## EKREM İÇİN ÖZET — önizleme: yeni canlı gösterge (K-082 D, 07.12)
 
 1. Önce: doğru söylerken canlı gösterge dakikada 70–150 kez kırmızı yanıp sönüyordu.
@@ -27,7 +35,7 @@ Ayrıntı: `docs/olcumler/k082-D-sonuc.md`, ön-kayıt + EK 1–3 `docs/olcumler
 kayıtlarında başka ses / alt oktav tepeleri var (etiket şüpheli) → Ekrem'den: hangi kayıt gerçekten kulaklıkla/eşliksiz,
 ya da koşulu bilinen 2–3 + 2–3 yeni kayıt. B (zaman penceresi) ara sonucu: tutmadı (rapor bekleniyor). A (algısal perde),
 P (perde kestirimi), O (oktav kararı) ve OSMD porte alt ajanlarda sürüyor (limit 06:40–08:30 UTC arası durdurdu, yeniden
-başlatıldı). C (akort) ve E (bas) sırada. Ölçüm düzeltmesi: insan-dogrusu-v1'de `KulliyatVeri.planliKesin` kullanılır
+başlatıldı). 09:35 UTC: porte bitti (yukarıdaki karar); C (akort) alt ajanda başladı (Y-210…); E (bas) P bitince (örtüşüyor). Ölçüm düzeltmesi: insan-dogrusu-v1'de `KulliyatVeri.planliKesin` kullanılır
 (planli fermatalarda 0,1–0,4 sn kaydırıyor).
 
 ## K-082 DURUMU (07.12 İstanbul) — "doğru söyleyen insanı hatalı gösterme"
