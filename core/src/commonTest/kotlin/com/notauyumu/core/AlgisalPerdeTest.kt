@@ -102,4 +102,12 @@ class AlgisalPerdeTest {
         val pes = Scorer.evaluate(parti, olculer, perde(-100.0), ScoringSettings(algisalPerde = AlgisalAyar.V1, adaptTuning = false))
         assertTrue(pes.notes.all { it.evaluated && it.accuracy < 0.5 }, "pes: ${pes.notes.map { it.medyanSapma }}")
     }
+
+    @Test
+    fun v4SeviyeButunPencereOlcerSicramasinaDayanikli() {
+        // Notanın son %40'ında ölçer oktav kaymış (+1200 c): ikinci yarı seviyesi (V2) yanlış perdeye oturur, V4 oturmaz
+        val (t, c) = egri(0.0, 0.5) { tt -> if (tt < 0.3) 4.0 else 1200.0 }
+        assertTrue(AlgisalPerde.kestir(t, c, 0.0, 0.5, AlgisalAyar.V2).merkez!! > 600.0)
+        assertTrue(abs(AlgisalPerde.kestir(t, c, 0.0, 0.5, AlgisalAyar.V4).merkez!! - 4.0) < 5.0)
+    }
 }

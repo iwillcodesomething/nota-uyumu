@@ -139,3 +139,23 @@ değildir (ayrı karar, §8).
   etiketteki kesin `plan_bas`/`plan_son` zamanını alıyor ve i. etiket i. notaya eşleniyor.
 - `planli` ile başlamış eğitim koşusu (≈ 30 kayıt) **düzeltme öncesi** sayılıp durduruldu. Sonuçları tabloya girmedi
   ve okunmadı (yalnız tek kayıtlık duman koşusu Ek 1'de görüldü). Eğitim baştan koşar. Gerçek kayıtlar etkilenmez.
+
+## Ek 3 — eğitim sonucu (V1–V3) ve yeni aday V4 (07.12.2026; V4 ölçülmeden önce yazıldı)
+
+**Eğitim (110 kayıt, `planliKesin`), doğru eş, haksız kırmızı ve gri.** Taban %5,35 (211/3941; gri %9,8). V1 %4,46
+(gri %11,2, +1,42 puan). V2 %4,96 (gri %10,5, +0,66). V3 %4,88 (gri %10,5, +0,66). Yakalama taban %97,6, V1 %97,7,
+V2/V3 %97,6. Oktav ve yarım ses en çok −0,05 puan. Hızlı nota aynı.
+**§5'e göre üçü de UYGUN DEĞİL:** gri artışı +0,5 puan sınırını aşıyor (V1 +1,42, V2/V3 +0,66). Soprano grisi tabanda
+da %14,2. Bu yüzden "her partide ≤ %10" koşulunu hiçbir yöntem tek başına sağlayamaz. Bu koşul DoD satırı olarak
+raporlanır, seçim yalnız "gri artışı ≤ +0,5 puan" koşuluyla yapılır (açıklama, kural gevşetme değil).
+**Teşhis (eğitimde, taban ↔ V2, doğru eş):** (a) Gri artışının tamamı `DEG_YOK_ARKAPLAN`'dan geliyor (36 nota griye
+geçti, 7'si çıktı). Pencere notanın başına genişleyince güvenilmeyen kare oranı (kapı) yükseliyor. (b) V2'de 34 kırmızı
+düzeldi, 30 yeni kırmızı çıktı. Yenilerin çoğunda merkez yüzlerce/binlerce cent (−592, +1912, −1500, +1397): ikinci
+yarının ortancası, ölçerin sıçradığı (eşlikli kayıtta eşliğin perdesi, oktav kayması) karelere oturmuş. Ürünün bütün
+pencere ortancası bunu çoğunlukla engelliyordu.
+
+**V4 (4. ve son aday):** V2 + (i) seviye = bütün pencerenin ortancası (ürün `merkezPerde` gibi çoğunluk; hedef yok),
+(ii) güvenilir kare oranı (değerlendirilemedi kararı) eski sabit paylı pencerede denetlenir, yani algısal pencere gri
+üretmez. Eşikler değişmedi. Seçim kuralı §5 ve yukarıdaki açıklamayla aynı. V4 eğitimde uygunsa ve haksızı V1–V3'ün
+uygun olanlarından düşükse seçilir, dışarıya yalnız o gider. Uygun değilse yöntem A TUTMADI: V1–V4 YASAKLI'ya yazılır.
+Not: V4, V1–V3'ün eğitim sonucu görüldükten sonra eklendi. Dış küme bu sonradan eklemenin denetimidir.

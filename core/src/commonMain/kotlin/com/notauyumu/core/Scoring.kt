@@ -291,11 +291,11 @@ object Scorer {
     }
 
     /** Birimin puanlanan penceresi (giriş ve çıkış payı düşülmüş; sn). */
-    private fun birimPenceresi(birim: List<List<Note>>, s: ScoringSettings): Pair<Double, Double> {
+    private fun birimPenceresi(birim: List<List<Note>>, s: ScoringSettings, algisal: Boolean = true): Pair<Double, Double> {
         val ilk = birim.first().first(); val son = birim.last().first()
         val sure = son.endSec - ilk.startSec
         // K-082 A: algısal perde açıkken tek perdeli birimde sabit pay yok; sabitlenme/bırakılma uyarlamalı ([AlgisalPerde])
-        if (s.algisalPerde != null && algisalUygun(birim)) return ilk.startSec to son.endSec
+        if (algisal && s.algisalPerde != null && algisalUygun(birim)) return ilk.startSec to son.endSec
         val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
         return (ilk.startSec + grace) to (son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay))
     }
@@ -473,7 +473,12 @@ object Scorer {
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, kisaBirim = true, neden = NedenKodu.DEG_YOK_KISA) }
                 continue
             }
-            if (window.size < s.minEvaluated * window1.size || window.isEmpty()) {
+            // K-082 A (V4, [AlgisalAyar.guvenEskiPencere]): güvenilir kare oranı eski (sabit paylı) pencerede denetlenir; gri artmaz
+            val (gw, gwg) = if (s.algisalPerde?.guvenEskiPencere == true && algisalUygun(birim)) {
+                val (ef, et) = birimPenceresi(birim, s, algisal = false)
+                window1.filter { it.timeSec >= ef && it.timeSec < et }.let { w -> w to w.filter { it.guvenilir } }
+            } else window1 to window
+            if (gwg.size < s.minEvaluated * gw.size || window.isEmpty()) {
                 tani?.invoke(BirimTani(tumNotalar, from, to, pay, window0.map { KareTani(it.timeSec, it.midi, it.guvenilir, it.kapandi, null, null, false) }, BirimTani.Asama.ARKAPLAN))
                 // EK3 X2: güvenilmeyen ölçümlerin çoğunu kapı kapattıysa bu birim kapı yüzünden değerlendirilemedi
                 val kapali = window0.count { it.kapandi }

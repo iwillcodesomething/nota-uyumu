@@ -15,6 +15,10 @@ data class AlgisalAyar(
     val dongu: Boolean = true,
     /** true: bırakılma noktası da uyarlamalı (nota sonu düşüşü, sonraki notaya erken geçiş); false: notanın sonuna kadar. */
     val birakma: Boolean = true,
+    /** V4 (ön-kayıt Ek 3): seviye notanın ikinci yarısı yerine bütün penceresinin ortancası (ölçer sıçramalarına dayanıklı). */
+    val seviyeTum: Boolean = false,
+    /** V4: Scorer'da güvenilir kare oranı (değerlendirilemedi kararı) eski sabit paylı pencerede denetlenir. */
+    val guvenEskiPencere: Boolean = false,
 ) {
     companion object {
         /** Ön-kayıt V1: tam yöntem A. */
@@ -23,10 +27,12 @@ data class AlgisalAyar(
         val V2 = AlgisalAyar(cekirdekAzGri = false)
         /** V3: V2, ama vibrato döngü ortalaması yerine çekirdek ortancası (döngü ortalamasının katkısını ayırır). */
         val V3 = AlgisalAyar(cekirdekAzGri = false, dongu = false)
+        /** V4 (Ek 3, eğitim sonucundan sonra): V2 + bütün pencere ortancası seviye + güven denetimi eski pencerede. */
+        val V4 = AlgisalAyar(cekirdekAzGri = false, seviyeTum = true, guvenEskiPencere = true)
 
         fun adla(ad: String?): AlgisalAyar? = when (ad?.uppercase()) {
             null, "", "0", "YOK" -> null
-            "V1" -> V1; "V2" -> V2; "V3" -> V3
+            "V1" -> V1; "V2" -> V2; "V3" -> V3; "V4" -> V4
             else -> error("algısal perde varyantı bilinmiyor: $ad")
         }
     }
@@ -91,7 +97,7 @@ object AlgisalPerde {
         val altBirak = son - min(BIRAK_ORAN * sure, BIRAK_SN)
         // 3 karelik kayan ortanca: tek karelik sıçrama sabitlenmeyi bozmaz
         val d = DoubleArray(n) { i -> if (n < 3) c[i] else ortanca(listOf(c[maxOf(0, i - 1)], c[i], c[min(n - 1, i + 1)])) }
-        val ikinci = (0 until n).filter { t[it] >= bas + sure / 2 }.ifEmpty { (0 until n).toList() }
+        val ikinci = if (ayar.seviyeTum) (0 until n).toList() else (0 until n).filter { t[it] >= bas + sure / 2 }.ifEmpty { (0 until n).toList() }
         val seviye = ortanca(ikinci.map { d[it] })
         fun kararli(i: Int) = abs(d[i] - seviye) <= KARARLI_CENT
         val k = min(KARARLI_KARE, n)
