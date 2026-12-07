@@ -616,28 +616,28 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 21:45._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-06 19:29._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30) (tam_olcum, ekleyen nota-uyumu): başarısız, 57.4 dk; bütçe 45.0 dk, aşıldı; çıkış 1
-- #74 v5 referans-üstü teşhis: Kontrol dev 151 aşama dökümü (ae11511, eski motor) (diger, ekleyen nota-uyumu): bitti, 7.2 dk; bütçe 40.0 dk
-- #75 K-075a giris dev (r2 150 + kg 150; v5-ritim-iki) (tam_olcum, ekleyen agent-ae3471396c2b4c422): bitti, 15.7 dk; bütçe 60.0 dk
-- #76 K-076 referans üstü külliyat üretimi (dev 200, test 120; a9ca819) (diger, ekleyen nota-uyumu): bitti, 22.0 dk; bütçe 90.0 dk
-- #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 90.0 dk
-- #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB) (faktoriyel, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 90.0 dk
-- #79 K-076 M-RU.1 dev hizalama a1 (62b4d40) (tam_olcum, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 90.0 dk
-- #80 K-076 sızıntı (c) dev q0.25 b1 g12 (4bf4ad0; eşik 3,5,7,9) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 90.0 dk
-- #81 K-076 M-RU.1 dev hizalama tur2 (033e02a) (tam_olcum, ekleyen nota-uyumu): başarısız, 3.1 dk; bütçe 60.0 dk; çıkış 1
-- #82 K-076 birleşik dev R2-A ürün hizası (d5d986c) (faktoriyel, ekleyen nota-uyumu): başarısız, 10.6 dk; bütçe 150.0 dk; çıkış 1
-- #83 K-076 birleşik dev eski ρ (DISLA=0, d5d986c) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 150.0 dk
+- #99 K-076 tur 4 taban denetimi: yeni varsayılanlar = R2-A bit bit (0997718; R2-A yedeği -c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 4.6 dk; bütçe 60.0 dk
+- #100 Ayrıştırma: bayraklı TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bitti, 15.8 dk; bütçe 60.0 dk
+- #101 Ayrıştırma: bayraksız TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bitti, 10.7 dk; bütçe 60.0 dk
+- #102 Ayrıştırma: bayraksız ÜRÜN hiza, aynı kod (d21ae6c; önceki refustu.md yedeklendi) (faktoriyel, ekleyen nota-uyumu): bitti, 3.4 dk; bütçe 60.0 dk
+- #103 K-076 v3 taban: dev bayraklı ürün (R2-A+tur4i, 28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 7.2 dk; bütçe 60.0 dk
+- #104 K-076 v3 taban: dev bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.0 dk; bütçe 60.0 dk
+- #105 K-076 v3 taban: dev bayraklı TAM KÂHİN (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.4 dk; bütçe 60.0 dk
+- #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 4.8 dk; bütçe 60.0 dk
+- #107 K-076 v3 C3 (tutuş 0,2 + kural 1 pay 1,0): dev eğitim bayraklı (28402a3) (faktoriyel, ekleyen v5-kulliyat3): iptal; bütçe 60.0 dk
+- #108 v4.2 §5.1 porte çizici karşılaştırması (OSMD 3.0.0 / Verovio 6.4.1; 5 tekrar, 1× ve 4× CPU) (performans, ekleyen nota-uyumu): bitti, 4.2 dk; bütçe 20.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200, 14.8 dk (bütçe 90.0 dk)
-- faktoriyel: #82 K-076 birleşik dev R2-A ürün hizası (d5d986c), 10.6 dk (bütçe 150.0 dk)
-- tam_olcum: #81 K-076 M-RU.1 dev hizalama tur2 (033e02a), 3.1 dk (bütçe 60.0 dk)
+- diger: #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir), 125.7 dk (bütçe 360.0 dk)
+- faktoriyel: #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3), 4.8 dk (bütçe 60.0 dk)
+- tam_olcum: #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c), 3.7 dk (bütçe 60.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
+- performans: #108 v4.2 §5.1 porte çizici karşılaştırması (OSMD 3.0.0 / Verovio 6.4.1; 5 tekrar, 1× ve 4× CPU), 4.2 dk (bütçe 20.0 dk)
 
 Bütçe aşımları:
 

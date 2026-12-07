@@ -617,6 +617,15 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
    temiz kayıtta haksız ritim uyarısı ≤ %2.
 4. Sonra hemen v4.N PR'ı ve sürümü.
 
+## K-072 — Kontrol ritmi bölüm düzeyinde (Ekrem, 05.12.2026)
+
+- Tek notalık 100 ms ritim kırmızısı kalkar (nota rengi yalnız perdeden; `SembolikKontrolMotoru.Ayar.notaRitim = false`).
+  Gerekçe: gerçek doğal sapma p95 128 ms, tek nota düzeyinde ayrılamıyor (v5-ritim-onkayit).
+- Yerine bölüm düzeyi birikimli ritim uyarısı (acele, sürükleme, erken/geç giriş); sözleşme değişmez: ERKEN/GEC türünde çok
+  notalı `KontrolHatasi`, gösterilen tür `BolumRitim.tur` ile mevcut alanlardan; Android ve web'de turuncu Türkçe satır (R-3).
+- Ön-kayıt `docs/olcumler/v5-bolum-ritim-onkayit.md`: dev'de TUTMADI (gerçek kayıtta haksız blok %8,6, büyük boy yakalama
+  %1,8). Uyarı motor varsayılanında kapalı (Y-54); açmak ya da ölçütü yeniden ele almak Ekrem kararı.
+
 ## K-073 — form_isaret yalnız gerçek eserlerden (ana oturum, 05.12.2026)
 
 - K-071 gereği FormDuzeltmeTest için eklenen `sentetik_form_coda` bilerek okunamaz kılınmış bir işaret taşır (test girdisi).
@@ -635,6 +644,52 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
     gerileme önce giderilir (YOL-HARITASI hoparlör maddesi).
 - Sonra v4.N: PR → testler yeşil → birleştir → imzalı APK + Türkçe sürüm notu.
 
+## K-075 — Kontrol ritmi: Y-54'ten farklı iki yöntem, iki ajanda (Ekrem, 05.12.2026)
+
+- Kontrol'de şu an ritim geri bildirimi yok (K-072, Y-54). Kural gereği Y-54'ten FARKLI iki yöntem, her biri ayrı
+  varsayılan-kapalı ayar: (a) GİRİŞ — yalnız sus / nefes sonrası girişlerde erken / geç (önce gerçek kayıtlarda girişlerin
+  doğal sapması ayrı ölçülür; yerel tempo referansı girişten önceki cümleden; eşik bu dağılımdan); (b) EĞİLİM — bölüm boyunca
+  tempo eğilimi (acele / sürükleme), yazılı ↔ gerçekleşen zaman regresyon eğimi, güven aralığı doğal sapma ve κ'dan;
+  fermata / rit. / tempo işaretli ölçüler hariç.
+- İki ajanlı düzen: (a) dal `v5-ritim-iki`, ön-kayıt `docs/olcumler/v5-ritim-iki-onkayit.md`; (b) dal `v5-ritim-egilim`,
+  `docs/olcumler/v5-ritim-egilim-onkayit.md`. Aynı külliyat ve aynı ölçüt: temiz kayıtta (r2 dev + gerçek 5 kayıt) haksız ritim
+  uyarısı ≤ %2; seçim yalnız dev; değ. yok her satırda. YASAKLI numaraları: (a) Y-55 / Y-56'dan.
+- Tutan yöntem ayarıyla açılır ve Android / web'de mevcut turuncu Türkçe ritim satırında gösterilir (R-3); tutmayan kapalı
+  kalır ve YASAKLI'ya yazılır. Sözleşme `KontrolSonucu.kt` değişmez.
+- **Sonuç (05.12 akşam): iki yöntem de TUTMADI → Kontrol ritim uyarısı gerekçeli ENGEL.** (a) giriş (Y-55): girişler gerçek
+  kayıtta iç notalardan keskin değil (σ_MAD 68 / 62 ms, |d| p95 215 / 222 ms); r2 temizde haksız %16,7 (1/6), yakalama
+  250 ms 0/46, 150 ms 0/54. (b) eğilim (Y-57): haksız tutuyor (r2 %0, gerçek %1,4) ama parçaların %65–92'si sınanamıyor,
+  acele/sürükleme yakalama %20,8 (hedef ≥ %80). Birleşim ölçülmedi (kural: yalnız ikisi de tutarsa). Ortak kök neden: doğal
+  tempo oynaması (κ %1,6, ~5 sn ufuk) ve seyrek notalı külliyatta kısa ufuk yok; dış zaman referansı yok.
+  **Koriste görünen etki:** Kontrol ritim uyarısı vermez; nota rengi yalnız perdeden (K-072). Üç yöntem de varsayılan kapalı
+  kodda kalır (`bolumRitim`, `girisRitim`, `ritimEgilim`). **Yeniden açma yolu:** K-076 referans üstüne kayıtta çalınan
+  referans hizalanınca dış zaman referansı (hoca kaydının tempo eğrisi) elde olur; ritim o referansa göre (kayıt ↔ referans
+  zaman farkı) yeniden ön-kayıtla denenir. Ayrıca yoğun notalı gerçek külliyat ya da ≥ 4 ölçü kalıcı eğilim hatası.
+
+## K-076 — Kontrol'ün ana kullanım durumu: referans üstüne kayıt (Ekrem, 05.12.2026; en yüksek öncelik)
+
+- Önceki "eşlikli kayıt" talimatının yerine geçer. Gerçek kullanım (S25+): korist, hocanın referans kaydı hoparlörden
+  çalarken üstüne söyler; referansta piyano, diğer partiler ve çoğu zaman koristin kendi partisi (hoca sesiyle) vardır.
+  Eski tasarım eşlikliyi istisna saydı (külliyat dev 122 eşliksiz / 28 eşlikli); motor "bulamadım" ya da "eşlik nedeniyle
+  güvenilir değil" diyor.
+- Referans sızıntısı gürültü değil, elde birebir bulunan bilinen sinyaldir: önce hizalama kanıtı (GCC-PHAT/çapraz ilinti,
+  saat kayması doğrusal düzeltme, duraklatma/atlama için parçalı hizalama + kroma DTW yedek), sonra kayıttan çıkarılır.
+  Kayıt sonradan işlendiği için nedensel olmayan, iki geçişli yöntemler serbest. Oda/hoparlör aktarımı kayıttan kestirilir.
+  APK içinde, ağ yok (R-1).
+- Girdi: "Kaydı alırken hangi kaydı çaldın?" (varsayılan: eserin kayıtlı referansı; dosya/WhatsApp; "hiçbir şey").
+  Referans seçilmemiş/yanlışsa kitaplıktaki referanslarla çapraz ilinti, eşleşen önerilir. Kulaklıklı kayıt aynı yol.
+- Çıkarma üç yöntem aynı anda, ön-kayıtlı: (a) FDAF/NLMS ya da Kalman yankı giderici + Wiener son süzgeci; (b) açık lisanslı
+  hazır AEC (WebRTC AEC3 / SpeexDSP, BSD) çevrimdışı, lisans/boyut/hız tablosu; (c) (a)/(b) + nota bilgili kalan temizleme.
+- Kritik risk: referansta koristin kendi partisi. Nota başına korist enerjisi / kestirilen kalıntı; kalıntı baskınsa gri,
+  asla yeşil. Zorunlu testler: korist susarken puanlanan nota ≤ %1 ve yeşil = 0; korist bilerek yanlışken hata yakalama ≥ %98.
+- "Eşlik nedeniyle güvenilir değil" kaydın tamamı için yalnız temizleme başarısızsa (gri > %10); varsayılan nota düzeyinde gri.
+- DoD (ana satır): yer ≥ %99 (duraklatmalı ≥ %98); susarken puanlanan ≤ %1, yeşil 0; haksız ≤ %5; yakalama ≥ %98 (aynı
+  parti referanstayken ayrıca); değ. yok ≤ %10; tümüyle güvenilmez kayıt ≤ %5; eşliksiz ve kulaklıklı v5 DoD gerilemez;
+  3 dk kayıtta S25+ süresi (temizleme dahil). Ölçütler gevşemez; gerçek kayıt sentetikle çelişirse gerçek kazanır.
+- K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır; çözüm ölçümle kanıtlanırsa Söyle'de hoparlör modunun
+  yeniden açılması YOL-HARITASI'na öneri olarak yazılır.
+- Sıra: teşhis → hizalama → temizleme; her ölçülen iyileşme önizleme. Ritim alt ajanda, v4.N ve hızlandırma durmaz.
+
 ## K-077 — OMR bellek testi ENGEL ile uyumlu; ağır iş kilidi; Kontrol ritim ENGEL kabulü (Ekrem, 05.12.2026)
 
 - **OmrBellekTest:** test tepe PSS'i ölçüp 300 MB HEDEFİNİ raporlamaya devam eder (NU_TEST satırı); KALMA sınırı K-038'de
@@ -649,3 +704,76 @@ Ekrem'in "arayüz/ayrıntı sorulmaz, makul olanı yap" talimatıyla verildi; F0
 - **Kontrol ritim (K-075):** üç ayrı yöntemle (Y-54, Y-55, Y-57) gerekçeli ENGEL kabul. Kontrol şimdilik yalnız perde
   değerlendirir; arayüzde ritimle ilgili yanıltıcı öğe kalmaz. Yeniden açma yolu K-076 referans tempo eğrisi.
 
+## K-078 — Önizleme adı v5.0.0-deneme.N (moderatör denetimi, Ekrem onaylı, 06.12.2026)
+
+İş dalı (ccr-*) ve bütün deneme dallarının önizlemeleri v5 içeriği taşıdığı için bundan sonra `v5.0.0-deneme.N`,
+başlık "Nota Uyumu 5, önizleme N" (`android.yml` KAYNAK_ETIKETI). main sürümleri `v4.N`; v4.416 olduğu gibi kalır.
+Etiket numarası iş akışının run_number'ı; v5-kontrol dalının eski v5.0.0-deneme.N etiketleriyle çakışmaz (aynı sayaç).
+
+## K-079 — Geri sarmada "son geçiş kazanır" (Ekrem, 06.12.2026)
+
+Korist bir yeri geri sarıp yeniden söylediğinde ürün yalnız SON geçişi değerlendirir; bu ürün davranışı olarak kalır
+(koristin düzeltilmiş hâli değerlendirilir). Refüstü külliyatının etiketi ve ölçüt buna uyar: geri sarılan bölümde hatalı
+nota, yalnız son geçişte söylenen hâliyle sayılır; önceki geçişlerdeki hatalar yakalama paydasından çıkar. Bütün
+geçişleri birleştirme yolu (Y-69) kapalı kalır. Gerekçe: puanlama ajanının (b) teşhisinde (dev-ek eğitim, kâhin)
+kulaklıkta 6 kaçak yalnız bu tanım çelişkisinden geliyordu (ürün değil, ölçüt tanımı).
+
+## K-080 — Ölçüt değişikliği: haksız → gri takası gerileme sayılmaz (Ekrem, 06.12.2026; R-3 ile uyumlu)
+
+Bir aday, haksız kırmızıyı griye çevirerek griyi artırdığında aşağıdaki ÜÇ şart BİRLİKTE sağlanıyorsa "gri gerilemez"
+ölçütü ihlal edilmiş sayılmaz:
+1. haksız ceza azalır (oran ve nota sayısı olarak);
+2. gri ≤ %10 kalır (M-RU gri hedefi; her koşul ayrı);
+3. hata yakalama düşmez.
+
+Biri sağlanmazsa eski kural geçerlidir. Gerekçe: R-3 belirsizliğin kırmızı değil "değerlendirilemedi" olmasını ister;
+haksız kırmızıyı griye çevirmek R-3'ün yönündedir. Eski kural (her gri artışını gerileme saymak) haksız kırmızıyı azaltan
+her adayı reddediyordu (Y-70, Y-71, Y-80'in bir bölümü). Bu bir gevşetme değil, R-3'e uyum; "değ. yok yükselerek gelen
+iyileşme sayılmaz" kuralı yakalama ve yer için aynen geçerlidir. Açık K-076 ön-kayıtlarına (v5-sizinti-c-onkayit,
+v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş kararlar (Y-70, Y-71, Y-80) yeni şartla yeniden
+ölçülür, eski ölçümle seçilmez.
+
+## K-081 — Kontrol kapsamı: yalnız koristin kendi sesi; referans hoparlördeyken kayıt kapsam dışı (Ekrem, 06.12.2026)
+
+- **Karar:** Kontrol yalnız koristin kendi sesinin olduğu kayıtlar içindir: eşliksiz kayıt ya da referansı kulaklıktan
+  dinleyerek alınmış kayıt. Referans hoparlörden çalarken alınan kayıt KAPSAM DIŞI. K-076'nın "ana kullanım durumu"
+  hükmü kaldırılır; K-076 "kapsam dışı (K-081)" olarak kapanır.
+- **Gerekçe (ölçüm):** v3 + K-079 dev eğitim yarısında referans üstü (ANA) yakalama %74,4 (değ. yok %24,4), gri %25,9;
+  kâhin hizada bile yakalama %83,3, gri %15,7 (hedef ≥ %98, gri ≤ %10). Tur 1–6'da 20'yi aşkın yöntem (Y-62…Y-92)
+  ölçüldü; tutan aday kalmadı (tur 6: C3, 9-A, A1, A2 tutmadı). Sızıntı/hizalama/öğrenilmiş model turları durur.
+- **Ürün:** Android'de "Deneysel: referans üstüne kayıt" anahtarı arayüzden kaldırılır; `KontrolAyari.deneyselRefustu`
+  ve bayraklı yöntemler kodda varsayılan kapalı kalır (bayrak kapalıyken motor bit bit aynı; RefustuEsitlikTest).
+  Android + web Kontrol ekranında kayıt seçmeden önce not: "Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır.
+  Referansı kulaklıktan dinleyerek kaydet; hoparlörden çalan eşlik ya da başka sesler varsa sonuç verilemez."
+  Eşlik kapısı eşlik algılarsa "güvenilir değil" damgası yerine aynı açıklama + ne yapılacağı gösterilir (R-3).
+- **v5 DoD:** kulaklıklı ve eşliksiz kayıt için (GOREV-v5-KONTROL §E ölçütleri aynen; gevşetme yok); v3 külliyatıyla
+  ölçüm, kabul testleri, test kümesi bir kez, tam gerileme → v5.0; sonra v4.2 → v4.3. K-076 DoD satırları (yer ≥ %99,
+  susar ≤ %1, ANA yakalama ≥ %98 …) v5 DoD'dan çıkar.
+- **Yeniden açma yolu:** referans üstü kayıt ancak yeni bir Ekrem kararıyla ve Y-62…Y-92'den farkı yazılmış bir yöntemle
+  yeniden açılır. K-024 (canlı Söyle'de hoparlörle puanlama kapalı) aynen kalır.
+
+## K-082 — Ana hedef: "Doğru söyleyen insanı hatalı gösterme" (Ekrem, 06.12.2026; bütün işlerin önünde)
+
+- **Bağlam:** gerçek kullanımda korist doğru söylese de Söyle canlı göstergesi, Söyle sonucu ve Kontrol sürekli kırmızı
+  gösteriyor; insan sesi (vibrato, kayarak giriş, akort kayması, zamanlama) robot gibi değil. Sentetik korist
+  (OrnekSoyleyis: vibrato ±15 c, kayma yok) haksız ceza ölçümlerini iyimser yapıyor.
+- **Karar:** ±25 c tolerans ve kırmızı eşiği (hataCent) DEĞİŞMEZ; değişen, toleransın uygulandığı şey: anlık kare yerine
+  notanın algısal perdesi (sabitlenme → bırakılma, vibrato döngüsü ortalaması) ve müzikal zaman penceresi. Akort kayması
+  nota nota kırmızı üretmez, ayrıca bildirilir. Canlı göstergede kırmızı yalnız ≥ 200 ms süren sapmada.
+- **Ölçütler:** insan doğrusu külliyatında (gerçek + insanlaştırılmış) haksız kırmızı ≤ %5 her partide; canlı yanıp sönme
+  ≤ 1/dk; yakalama ≥ %98, A2 ≥ %99 gerilemez; değerlendirilemeyen ≤ %10; v4/v5 ölçütleri gerilemez. Gerçek ses sentetikle
+  çelişirse gerçek kazanır. Ayrıntı: `docs/gorevler/GOREV-INSAN-DOGRUSU.md`.
+- **Sıra:** bu iş bütün işlerin önünde; v4.2/v4.3 alt ajanlarda sürebilir. v5.0 bu işe bağlı (Kontrol aynı çekirdek).
+
+## K-083 — Porte görünümü: OpenSheetMusicDisplay 3.0.0 (ana oturum, 07.12.2026; Görev 7 §5.1, v4.2)
+
+- **Karar:** porte görünümü OSMD 3.0.0 (BSD-3-Clause) ile; web'de doğrudan, Android'de çevrimdışı WebView
+  (`WebViewAssetLoader`, ağ yok, R-1). Verovio WASM (LGPL-3.0) ve Verovio NDK reddedildi. Eser ölçü dilimleriyle
+  çizilir (görünen + sonraki dilim).
+- **Ölçüm (kuyruk #108; 5 tekrar ortancası, masaüstü ve 4× CPU):** gzip 0,38 MB / 2,37 MB; yükleme 1,7–2,3× hızlı;
+  672 ölçülük eserde görünür kısım 1,7–2,3×, tamamı 1,5–1,7× hızlı; JS yığını 14,3 / 31,6 MB. Tek ters satır: 8 ölçülük
+  parçada 4× yavaşlatmada Verovio çizimi hızlı (521 / 779 ms), yükleme + ilk dilimde OSMD yine önde (1 401 / 1 599 ms).
+  Ayrıntı `docs/olcumler/v42-porte-karsilastirma.md`.
+- **Açık:** 4× benzetimde yükleme + 8 ölçü 1,4 sn; "ilk çizim ≤ 1 sn" hedefi bu benzetimde tutmuyor (Görev 7 §9: ENGEL
+  gösterilemez). Yol: kütüphane ekran açılmadan önceden yüklenir, dilim boyu kuyrukta ölçülerek seçilir, gerçek değer
+  S25+ cihaz kontrolü raporuyla doğrulanır.

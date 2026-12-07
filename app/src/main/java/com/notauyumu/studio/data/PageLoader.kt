@@ -129,7 +129,7 @@ object PageLoader {
         return toGray(bmp).also { bmp.recycle() }
     }
 
-    private fun toGray(bmp: Bitmap): GrayImage {
+    fun toGray(bmp: Bitmap): GrayImage {
         val w = bmp.width; val h = bmp.height
         val px = ByteArray(w * h)
         val row = IntArray(w)

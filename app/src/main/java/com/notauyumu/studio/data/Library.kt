@@ -377,7 +377,15 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             parti = o.partiler.single()
         }
         val ad = score.lines.first { it.id == parti }.name
-        val uyari = if (kaliteUyarisi) " " + context.getString(R.string.parti_kaydi_kalite_uyarisi) else ""
+        // Görev 7 §6.2: kayıt eksene yerleştikten sonra arka plan oranı; eşik üstündeyse hazırlayana açık uyarı
+        fun uyari(): String {
+            val oran = arkaPlanOraniKaydet(id, parti)
+            return when {
+                com.notauyumu.core.ArkaPlanOrani.asildiMi(oran) -> " " + context.getString(R.string.parti_kaydi_arka_plan)
+                kaliteUyarisi -> " " + context.getString(R.string.parti_kaydi_kalite_uyarisi)
+                else -> ""
+            }
+        }
         if (ilkKayit) {
             // Görev 4 B: notaya göre zamanlanmış eserde ilk parti kaydı ortak ekseni kurar: eser kaydın zamanını (tempo
             // haritası) izler, kayıt gerilmeden kendi hızında çalar. Eskiden eksen notanın temposuydu (işaret yoksa 90)
@@ -390,7 +398,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             pcmYaz(partiDosyasi(id, parti), audio)
             eksenYaz(id, eksen.form, eksen.capalar)
             val metin = context.getString(R.string.parti_kaydi_eklendi, ad, ozet.metin(score.lines.associate { it.id to it.name }))
-            return parti to context.getString(R.string.parti_kaydi_eksen, metin) + uyari
+            return parti to context.getString(R.string.parti_kaydi_eksen, metin) + uyari()
         }
         // Ortak eksen: eserin çalındığı sıra ve zaman (form açılmış; ilk parti kaydının ya da ana kaydın zamanı)
         val e = com.notauyumu.core.align.ParcaKaydi.esle(calinacak(id).first, score, act, parti)
@@ -398,7 +406,39 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         if (e.ozet.maliyet > 0.32) throw ScoreFormatException(context.getString(R.string.partiye_benzemiyor, (e.ozet.maliyet * 100).roundToInt()))
         progress(0.96f, context.getString(R.string.asama_ortak_zaman))
         pcmYaz(partiDosyasi(id, parti), com.notauyumu.core.align.ParcaKaydi.ger(audio, AudioDecoder.TARGET_RATE, e))
-        return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name })) + uyari
+        return parti to context.getString(R.string.parti_kaydi_eklendi, ad, e.ozet.metin(score.lines.associate { it.id to it.name })) + uyari()
+    }
+
+    // ---------------------------------------------------------------- Görev 7 §6.2: kayıt kalitesi (arka plan oranı)
+
+    /**
+     * Yazılmış parti kaydının arka plan oranını eserin çalınan zamanında hesaplar ve saklar (`arkaPlan|eser|parti`).
+     * Hesaplanamazsa (öbür parti yok, kayıt okunamadı) kayıt silinir ve null döner.
+     */
+    fun arkaPlanOraniKaydet(id: String, parti: String): Double? {
+        val oran = runCatching {
+            val ses = partiDosyasi(id, parti).takeIf { it.exists() }?.let(::pcmOku) ?: return@runCatching null
+            com.notauyumu.core.ArkaPlanOrani.hesapla(ses, AudioDecoder.TARGET_RATE, calinacak(id).first, parti)
+        }.getOrNull()
+        arkaPlanOraniYaz(id, parti, oran)
+        return oran
+    }
+
+    private fun arkaPlanOraniYaz(id: String, parti: String, oran: Double?) {
+        val k = "arkaPlan|$id|$parti"
+        if (oran == null || !oran.isFinite()) prefs.edit().remove(k).apply() else prefs.edit().putFloat(k, oran.toFloat()).apply()
+    }
+
+    fun arkaPlanOrani(id: String, parti: String): Double? =
+        "arkaPlan|$id|$parti".takeIf { prefs.contains(it) }?.let { prefs.getFloat(it, 0f).toDouble() }
+
+    /**
+     * Korist sonuç ekranı notu: eserin duran bir parti kaydında öbür partiler eşiğin üstünde duyuluyor (silinmiş kaydın
+     * eski değeri sayılmaz).
+     */
+    fun kayitKalitesiNotu(id: String): Boolean = prefs.all.any { (k, v) ->
+        k.startsWith("arkaPlan|$id|") && com.notauyumu.core.ArkaPlanOrani.asildiMi((v as? Float)?.toDouble()) &&
+            partiDosyasi(id, k.removePrefix("arkaPlan|$id|")).exists()
     }
 
     // ---------------------------------------------------------------- Görev 4 B: ilk parti kaydının zamanı (eksen)
@@ -586,6 +626,21 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         return OkumaSonucu(taranmisEserYaz(sonuc.score, sabitId), sonuc.okunanSayfa, sonuc.toplamSayfa)
     }
 
+    /**
+     * Görev 7 §6.3: cihaz kontrolünde Isınma Korali sayfasını (asset) nota okuyucudan geçirir; eser yazılmaz.
+     * Dönüş: okunan nota sayısı.
+     */
+    fun omrDene(): Int {
+        val bmp = context.assets.open("cihaz-kontrolu/isinma-korali.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+            ?: throw ScoreFormatException(context.getString(R.string.fotograf_acilamadi))
+        val g = PageLoader.toGray(bmp).also { bmp.recycle() }
+        val (enc, dec) = homrModelFiles { }
+        val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
+            OmrPipeline.oku("Isınma Korali", 1, { g }, OmrPipeline.Reader { m.read(it) }, durdur = { false }) { _, _ -> }
+        }
+        return sonuc.score.lines.sumOf { it.notes.size }
+    }
+
     /** Okunan notayı eser olarak yazar. EK2 E4: [sabitId] verilirse (ağır iş) aynı kimlikli eser yerine yazılır. */
     fun taranmisEserYaz(score: Score, sabitId: String?): PieceEntry {
         val id = sabitId ?: UUID.randomUUID().toString()
@@ -740,6 +795,21 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         return true
     }
 
+    /** Görev 7 §6.1: bu eser ve partinin son denemeleri (eskiden yeniye, en fazla 10). */
+    fun gecmis(pieceId: String, lineId: String): List<com.notauyumu.core.Deneme> =
+        com.notauyumu.core.IlerlemeGecmisi.oku(prefs.getString(VeriTasima.GECMIS, null))[com.notauyumu.core.IlerlemeGecmisi.anahtar(pieceId, lineId)].orEmpty()
+
+    /** Görev 7 §6.1: denemeyi geçmişe ekler (en eski düşer); güncel listeyi döner. */
+    fun gecmiseEkle(pieceId: String, lineId: String, d: com.notauyumu.core.Deneme): List<com.notauyumu.core.Deneme> {
+        val G = com.notauyumu.core.IlerlemeGecmisi
+        val hepsi = G.oku(prefs.getString(VeriTasima.GECMIS, null)).toMutableMap()
+        val k = G.anahtar(pieceId, lineId)
+        val yeni = G.ekle(hepsi[k].orEmpty(), d)
+        hepsi[k] = yeni
+        prefs.edit().putString(VeriTasima.GECMIS, G.yaz(hepsi)).apply()
+        return yeni
+    }
+
     /** Eser, tempo ayarı ([baseTempo]) uygulanmış olarak: çalma, kayıt eşleme ve parti kaydı aynı ekseni kullanır. */
     fun loadTempolu(id: String): Score {
         val raw = load(id)
@@ -840,6 +910,8 @@ class Library(private val context: Context, private val surec: String = SUREC) {
                     }.onFailure { if (Depolama.doluMu(it)) throw it }
                 }
                 for (a in partiSesleri) sesYaz(a, File(hazir, partiDosyasi(id, a.lineId!!).name))
+                // Görev 7 §6.2: hazırlayanın hesapladığı arka plan oranı pakette gelir; korist cihazında yeniden hesaplanmaz
+                for (a in partiSesleri) arkaPlanOraniYaz(id, a.lineId!!, a.arkaPlanOrani)
                 anaEslik?.let { sesYaz(it, File(hazir, "$id.pcm")) }
                 val composer = listOfNotNull(e.composer?.takeIf { it.isNotBlank() }, context.getString(R.string.kaynak_koro_paketi, pkg.manifest.title)).joinToString(", ")
                 val o = JSONObject()
@@ -923,7 +995,8 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             val tmp = File(context.cacheDir, "paket-parti-out.m4a")
             AacEncoder.encode(b.samples, AudioDecoder.TARGET_RATE, tmp)
             files[ap] = tmp.readBytes(); tmp.delete()
-            audio += PaketSes(ap, "audio/mp4", context.getString(R.string.parti_kaydi_adi, score.lines.firstOrNull { it.id == b.lineId }?.name ?: context.getString(R.string.parti)), b.lineId, PaketSes.ROLE_BACKING, 0.0)
+            audio += PaketSes(ap, "audio/mp4", context.getString(R.string.parti_kaydi_adi, score.lines.firstOrNull { it.id == b.lineId }?.name ?: context.getString(R.string.parti)), b.lineId, PaketSes.ROLE_BACKING, 0.0,
+                b.lineId?.let { arkaPlanOrani(id, it) })
         }
         val eser = PaketEser(id, score.title, score.composer, score.tempoBpm, score.lines.map { it.name }, sp, xp, audio)
         return PaketParcasi(eser, files, ScoreCodec.surum(score))

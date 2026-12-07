@@ -1,0 +1,54 @@
+{
+ "tarih": "2026-12-06T19:24:54.972Z",
+ "olcuSayisi": 672,
+ "tekrar": 5,
+ "surumler": {
+  "osmd": "3.0.0",
+  "verovio": "6.4.1"
+ },
+ "boyut": {
+  "osmd": {
+   "bayt": 1495913,
+   "gzip": 384991,
+   "brotli": 309139
+  },
+  "verovio": {
+   "bayt": 7400749,
+   "gzip": 2367206,
+   "brotli": 1820504
+  }
+ },
+ "masaustu": {
+  "osmd": {
+   "yukle": 117,
+   "ilkKisa": 118,
+   "ilk": 728,
+   "tum": 1432,
+   "yigin": 14253976
+  },
+  "verovio": {
+   "yukle": 270,
+   "ilkKisa": 135,
+   "ilk": 1256,
+   "tum": 2192,
+   "yigin": 31601700
+  }
+ },
+ "telefon4x": {
+  "osmd": {
+   "yukle": 622,
+   "ilkKisa": 779,
+   "ilk": 2888,
+   "tum": 6213,
+   "yigin": 14300208
+  },
+  "verovio": {
+   "yukle": 1078,
+   "ilkKisa": 521,
+   "ilk": 6612,
+   "tum": 10524,
+   "yigin": 31601232
+  }
+ },
+ "birim": "ms (yigin: bayt)"
+}

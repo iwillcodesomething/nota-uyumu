@@ -46,6 +46,11 @@ data class PaketSes(
     val role: String = ROLE_BACKING,
     /** Kayıt, nota zamanında bu saniyede başlar (eşlik için). */
     val offsetSec: Double = 0.0,
+    /**
+     * Görev 7 §6.2: parti kaydının arka plan oranı ([com.notauyumu.core.ArkaPlanOrani]); hesaplanmadıysa null. Yalnız
+     * değer varken yazılır ("arkaPlan"); eski okuyucular bilinmeyen alanı yok sayar, paket sürümü değişmez.
+     */
+    val arkaPlanOrani: Double? = null,
 ) {
     companion object {
         const val ROLE_BACKING = "eslik"
@@ -83,7 +88,8 @@ object KoroPaketi {
                 "id" to e.id, "baslik" to e.title, "besteci" to e.composer, "tempo" to e.tempoBpm,
                 "sesGruplari" to e.voices, "nota" to e.scorePath, "musicxml" to e.musicXmlPath,
                 "sesler" to e.audio.map { a ->
-                    linkedMapOf("dosya" to a.path, "tur" to a.mime, "ad" to a.name, "parti" to a.lineId, "rol" to a.role, "kayma" to a.offsetSec)
+                    linkedMapOf<String, Any?>("dosya" to a.path, "tur" to a.mime, "ad" to a.name, "parti" to a.lineId, "rol" to a.role, "kayma" to a.offsetSec)
+                        .also { m -> a.arkaPlanOrani?.takeIf { it.isFinite() }?.let { m["arkaPlan"] = kotlin.math.round(it * 1000) / 1000 } }
                 },
                 "sayfalar" to e.pages,
             )
@@ -123,7 +129,7 @@ object KoroPaketi {
                 audio = e.list("sesler").map { y ->
                     @Suppress("UNCHECKED_CAST") val a = y as? Map<String, Any?> ?: throw PaketException("Ses kaydı nesne değil.", IceHataKodu.MANIFEST_BOZUK)
                     PaketSes(safePath(a.req("dosya")), a.str("tur") ?: "audio/mp4", a.str("ad") ?: "Çalışma sesi",
-                        a.str("parti"), a.str("rol") ?: PaketSes.ROLE_BACKING, a.num("kayma") ?: 0.0)
+                        a.str("parti"), a.str("rol") ?: PaketSes.ROLE_BACKING, a.num("kayma") ?: 0.0, a.num("arkaPlan")?.takeIf { it.isFinite() && it >= 0 })
                 },
                 pages = e.list("sayfalar").map { safePath(it.toString()) },
             )

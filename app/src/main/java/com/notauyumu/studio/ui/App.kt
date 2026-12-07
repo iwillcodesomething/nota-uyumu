@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -89,6 +90,8 @@ fun App(vm: AppViewModel) {
 
     Surface(Modifier.fillMaxSize(), color = Palette.Ink) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
             AnimatedContent(
                 targetState = vm.screen,
                 // Geniş ekranda (tablet, katlanabilir) içerik ortada en çok 840 dp; telefonda tam genişlik
@@ -106,7 +109,14 @@ fun App(vm: AppViewModel) {
                     Screen.Edit -> EditScreen(vm)
                     Screen.Form -> FormScreen(vm)
                     Screen.Ayarlar -> AyarlarScreen(vm)
+                    Screen.Kontrol -> KontrolScreen(vm)
+                    Screen.KontrolSonuc -> KontrolSonucScreen(vm)
+                    Screen.CihazKontrolu -> CihazKontroluScreen(vm)
                 }
+            }
+                }
+                // v5 F3: alt gezinme yalnız "Çalış" (kitaplık) ve "Kontrol" ekranlarında
+                AltGezinme(vm)
             }
             if (vm.busy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).padding(top = 0.dp))
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))

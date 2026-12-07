@@ -81,8 +81,11 @@ object SwiftF0 {
 
     private val BIN_ORANI = (FMAX / FMIN).pow(1.0 / 94)
 
-    /** Toplu çıkarma: [ses] mono, [sr] Hz. Kare sayısı max(1, ⌊n16k / 256⌋). */
-    fun detect(ses: FloatArray, sr: Int, fmin: Double = FMIN, fmax: Double = FMAX): SwiftF0Sonuc {
+    /**
+     * Toplu çıkarma: [ses] mono, [sr] Hz. Kare sayısı max(1, ⌊n16k / 256⌋). [ilerleme] her pencereden sonra işlenen kare
+     * payıyla (0..1] çağrılır; çıktıyı değiştirmez. İptal noktasıdır: geri çağrı fırlatırsa çıkarma orada durur.
+     */
+    fun detect(ses: FloatArray, sr: Int, fmin: Double = FMIN, fmax: Double = FMAX, ilerleme: ((Double) -> Unit)? = null): SwiftF0Sonuc {
         val (alt, ust) = aralik(fmin, fmax)
         require(sr > 0) { "örnekleme hızı pozitif olmalı" }
         require(ses.isNotEmpty()) { "ses boş" }
@@ -98,6 +101,7 @@ object SwiftF0 {
             val r = calistir(x, sol * HOP, bitis, alt, ust)
             parcalar += kes(r, bas - sol, son - sol, bas)
             bas = son
+            ilerleme?.invoke(son.toDouble() / n)
         }
         return SwiftF0Sonuc.birlestir(parcalar)
     }
