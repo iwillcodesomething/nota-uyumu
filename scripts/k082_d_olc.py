@@ -159,7 +159,9 @@ def _sentetik1(S, d, kok, adaylar):
     if True:
         et = json.load(open(os.path.join(kok, d['kume'], d['kayit'], 'ses', 'etiket.json')))
         en = et['notalar']; ln = d['notalar']
-        assert len(en) == len(ln), d['kayit']
+        # Kayıt süre sınırında (40 sn) kesilir: etiket yalnız söylenen notaları taşır (sırayla, i. etiket = i. nota)
+        assert len(en) <= len(ln), d['kayit']
+        ln = ln[:len(en)]
         dogru_say(S, d['temiz'], [(n[0], n[1], n[2], None) for n in ln], lambda n: True, adaylar)
         celiski_say(S, d['temiz'], [(n[0], n[1], n[2], None) for n in ln], lambda n: True, adaylar)
         hatali_n = {round(n[0], 3) for e, n in zip(en, ln) if e.get('hata')}

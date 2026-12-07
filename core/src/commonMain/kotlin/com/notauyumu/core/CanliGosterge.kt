@@ -21,6 +21,14 @@ data class CanliAlgisalAyar(
     val sabitEnCokSn: Double = 0.25,
     val sabitEnCokPay: Double = 0.4,
     val oktavSn: Double = 0.5,
+    /**
+     * Ön-kayıt EK 2 (G, geçiş payı; 0: kapalı): notanın ilk [gecisSn] saniyesinde algısal perde ÖNCEKİ yazılı notanın
+     * (son [gecisSn] saniyesinde SONRAKİ yazılı notanın) kırmızı eşiği içindeyse kırmızı yok (geç/erken giriş perde hatası
+     * değildir; komşu nota karesi bu notaya taşınmaz).
+     */
+    val gecisSn: Double = 0.0,
+    /** Ön-kayıt EK 2 (Hokt; 0: [histerezisSn]): sapma tam oktav katıysa (oktav katlanınca eşik içinde) kırmızı bu kadar sürünce. */
+    val oktavHisterezisSn: Double = 0.0,
 )
 
 /**
@@ -32,8 +40,11 @@ data class CanliAlgisalAyar(
  */
 class CanliGosterge(private val ayar: ScoringSettings) {
     private val d = ayar.canliAlgisal
+    private val oktavAffiAyari = ayar.copy(forgiveOctave = true)
 
     private var bolutAnahtar: List<Int>? = null
+    private var oncekiHedefler: List<Note> = emptyList()
+    private var simdikiHedefler: List<Note> = emptyList()
     private var bolutBas = 0.0
     private var bolutSure = 0.0
     /** Bölütün sesli kareleri (zaman, midi), sabitlenmeden önce de. */
@@ -46,10 +57,13 @@ class CanliGosterge(private val ayar: ScoringSettings) {
     var sonAlgisal: Double? = null
         private set
 
-    fun derece(t: Double, midi: Double?, hedefler: List<Note>, akortCent: Double): Grade {
+    /** [sonrakiler]: bir sonraki yazılı nota(lar) (yalnız [CanliAlgisalAyar.gecisSn] > 0 iken, erken giriş payı için; boş olabilir). */
+    fun derece(t: Double, midi: Double?, hedefler: List<Note>, akortCent: Double, sonrakiler: List<Note> = emptyList()): Grade {
         if (d == null) return Scorer.canliDerece(midi, hedefler, ayar, akortCent)
         val anahtar = hedefler.map { it.midi }.sorted()
         if (anahtar != bolutAnahtar) {
+            if (simdikiHedefler.isNotEmpty()) oncekiHedefler = simdikiHedefler
+            simdikiHedefler = hedefler
             bolutAnahtar = anahtar
             bolutBas = t
             bolutSure = hedefler.maxOfOrNull { it.endSec - t } ?: 0.0
@@ -84,8 +98,18 @@ class CanliGosterge(private val ayar: ScoringSettings) {
         sonAlgisal = p
         val g = Scorer.canliDerece(p, hedefler, ayar, akortCent)
         if (g != Grade.MISS) { kirmiziBas = Double.NaN; return g }
+        if (d.gecisSn > 0) {
+            // Geç giriş: hâlâ önceki notanın perdesinde; erken giriş: sonraki notanın perdesine geçmiş. Perde hatası değil.
+            val gec = t - bolutBas < d.gecisSn && oncekiHedefler.isNotEmpty() && Scorer.canliDerece(p, oncekiHedefler, ayar, akortCent) != Grade.MISS
+            val bitis = hedefler.maxOfOrNull { it.endSec } ?: Double.POSITIVE_INFINITY
+            val erken = bitis - t < d.gecisSn && sonrakiler.isNotEmpty() && Scorer.canliDerece(p, sonrakiler, ayar, akortCent) != Grade.MISS
+            if (gec || erken) { kirmiziBas = Double.NaN; return Grade.NEAR }
+        }
         if (kirmiziBas.isNaN()) kirmiziBas = t
-        return if (t - kirmiziBas >= d.histerezisSn - 1e-9) Grade.MISS else Grade.NEAR
+        // Tam oktav sapması: oktav katlanınca eşik içinde (kestiricinin oktav sıçraması da buraya düşer)
+        val oktavSapmasi = d.oktavHisterezisSn > 0 && Scorer.grade(p, hedefler.map { it.midi }, oktavAffiAyari, akortCent) != Grade.MISS
+        val h = if (oktavSapmasi) d.oktavHisterezisSn else d.histerezisSn
+        return if (t - kirmiziBas >= h - 1e-9) Grade.MISS else Grade.NEAR
     }
 
     private fun katla(m: Double, ref: Double): Double = m - 12.0 * round((m - ref) / 12.0)

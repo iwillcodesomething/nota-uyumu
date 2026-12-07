@@ -32,6 +32,11 @@ class CanliAlgisalOlcumTest {
         val ADAYLAR: Map<String, CanliAlgisalAyar> = buildMap {
             for (h in listOf(200, 250)) for (w in listOf(150, 200, 250)) for (x in listOf(50, 80)) for (o in listOf(1, 0))
                 put("W$w-X$x-O$o-H$h", CanliAlgisalAyar(pencereSn = w / 1000.0, histerezisSn = h / 1000.0, sabitYayilimCent = x.toDouble(), oktavKarari = o == 1))
+            // Ön-kayıt EK 2: G (geçiş payı) × Hokt (oktav histerezisi); X50, O1 sabit. Ad: W<ms>-H<ms>-G<ms>-K<ms>.
+            for (h in listOf(200, 250)) for (w in listOf(150, 200)) for (g in listOf(0, 150, 300)) for (k in listOf(0, 500)) {
+                if (g == 0 && k == 0) continue
+                put("W$w-H$h-G$g-K$k", CanliAlgisalAyar(pencereSn = w / 1000.0, histerezisSn = h / 1000.0, gecisSn = g / 1000.0, oktavHisterezisSn = k / 1000.0))
+            }
         }
     }
 
@@ -55,7 +60,7 @@ class CanliAlgisalOlcumTest {
             val f = File(cikti, "sentetik-$kume-${p.name}.json")
             if (f.exists()) continue
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
-            val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
+            val score = KulliyatVeri.planliKesin(KulliyatVeri.skor(p), et)
             val line = score.lines.first { it.id == et["parti"] }
             val arka = AltParti.arkaPlanNotalari(score, line)
             @Suppress("UNCHECKED_CAST") val dosyalar = et["dosyalar"] as Map<String, String>
@@ -202,6 +207,7 @@ class CanliAlgisalOlcumTest {
         val tuning = TuningTracker(maxCents = ayar.maxTuningCents, kabulCent = ayar.akortKabulCent)
         val taban = CanliGosterge(ayar)
         val gos = adaylar.mapValues { (_, a) -> CanliGosterge(ayar.copy(canliAlgisal = a)) }
+        val sirali = line.notes.sortedBy { it.startSec }
         val ts = ArrayList<Double>(); val ms = ArrayList<Double?>()
         val dizi = (listOf("taban") + gos.keys).associateWith { StringBuilder() }
         for (p in kareler) {
@@ -212,7 +218,9 @@ class CanliAlgisalOlcumTest {
             val off = if (ayar.adaptTuning) tuning.offset() else 0.0
             val g0 = taban.derece(p.timeSec, m0, targets, off)
             check(g0 == Scorer.canliDerece(m0, targets, ayar, off))
-            val gs = gos.mapValues { (_, g) -> g.derece(p.timeSec, m0, targets, off) }
+            val bitis = targets.maxOfOrNull { it.endSec }
+            val sonraki = if (bitis == null) emptyList() else sirali.firstOrNull { it.startSec >= bitis - 1e-6 }?.let { n -> sirali.filter { abs(it.startSec - n.startSec) < 1e-6 } } ?: emptyList()
+            val gs = gos.mapValues { (_, g) -> g.derece(p.timeSec, m0, targets, off, sonraki) }
             if (targets.isEmpty() && m0 == null) continue
             ts += r3(p.timeSec); ms += m0?.let { r1(it * 100) }
             dizi.getValue("taban").append(g0.name[0])

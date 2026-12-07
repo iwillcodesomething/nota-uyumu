@@ -132,3 +132,40 @@ kez (seçilen girdi × aday + taban).
 `testdata-ozel/ses`'te 10 kayıt var; yalnız 5'i tek partili (KayitAnalizi TEK_PARTI) ve hakemle eşlenebilir. Öbür 5'i çok
 sesli: söylenen parti ve doğru nota bilinmediği için yanıp sönme sayılamaz. **Varsayım:** gerçek satır 5 kayıt (eğitim
 3 / dış 2, §3); çok sesli 5 kayıt "değerlendirilemedi" diye ayrı yazılır.
+
+## EK 2 (07.12.2026; EK 1 eğitim ölçümünden SONRA, EK 2 adayları ölçülmeden ÖNCE)
+
+### E2.1 EK 1 eğitim sonucu (yalnız eğitim; dışarıda tutulan yarı koşulmadı)
+
+§2'nin 24 adayı × 3 girdi: hiçbiri seçim ölçütü (1)'i (≤ 1/dk) tutmadı. En iyi satırlar (yanıp sönme/dk, sentetik / gerçek
+eğitim): taban YIN 80,2 / 151; SW/W150-X50-O1-H200 5,2 / 3,7; SWK/W150-X50-O0-H250 2,8 / 1,5. Gösterme (≥ 400 ms hata
+notası) tabanda %87–92, adaylarda YIN %76–78, SW %85, SWK %77–81 (ölçüt 3'ün %90'ı da tutmadı). Canlı–sonuç çelişkisi (a)
+%56–65 → %1–5.
+
+### E2.2 Ölçüm düzeltmesi (eğitim yarısında bulundu; yöntem değil, ölçüm aracı)
+
+Sentetik kayıtlarda yazılı zaman çizelgesi `KulliyatVeri.planli` ile `tempo_haritasi`'ndan (her 50 noktada bir örnek)
+kuruluyordu; fermata ve cümle sonlarında notayı 0,1–0,4 sn kaydırıyor (eğitim 110 kaydın 76'sında en az bir nota > 50 ms).
+Şarkıcı etiketteki kesin plana (`plan_bas`, `plan_son`) göre söylediği için bu kayma doğru söyleyişte yapay "önceki nota
+perdesi / > 100 c sapma" yanıp sönmesi üretiyordu (kalan yanıp sönmelerin en büyük sınıfı). Düzeltme:
+`KulliyatVeri.planliKesin` (hedef partinin söylenen notaları kesin plan zamanlarıyla). Sentetik eğitim taban dahil yeniden
+ölçülür; E2.1 sayıları "düzeltme öncesi" diye kalır. Gerçek kayıtlar etkilenmez.
+
+### E2.3 Yeni adaylar (eğitimdeki kalan nedenlere göre; X50, O1 sabit)
+
+Kalan nedenler (SW/W150-X50-O1-H200, eğitim): komşu nota perdesi (geç/erken giriş), kestiricinin nota boyu süren oktav
+hatası, nota kenarı. İki ek kural, ikisi de hedeften bağımsız kestirilen P'ye uygulanır (Y-1), eşikler aynen:
+
+- **G (geçiş payı, 150 / 300 ms):** notanın ilk G ms'sinde P önceki yazılı notanın kırmızı eşiği içindeyse (geç giriş), son
+  G ms'sinde sonraki yazılı notanınki içindeyse (erken giriş) kırmızı yok (sarı). GOREV §3 "müzikal zaman penceresi"nin
+  canlı karşılığı; komşu nota karesi bu notaya taşınmaz. Y-30/Y-37'den farkı: puan değil yalnız canlı renk; nota içinde G
+  ms'den uzun süren yanlış perde yine kırmızı (eksik nota hatası G kadar geç gösterilir).
+- **K (oktav histerezisi, 500 ms):** sapma tam oktav katıysa (oktav katlanınca eşik içinde) kırmızı 500 ms sürerse. Gerçek
+  oktav hatası yine gösterilir (daha geç); oktav affı AÇILMAZ.
+
+Izgara: W ∈ {150, 200} × H ∈ {200, 250} × G ∈ {0, 150, 300} × K ∈ {0, 500} (G0-K0 hariç; 20 aday) × 3 girdi, §2'nin 24
+adayıyla birlikte. Seçim kuralı E1.3 aynen (yanıp sönme ≤ 1/dk sentetik ve gerçek eğitim; gri artmaz; ≥ 400 ms hata
+notasında gösterme ≥ %90 ve oktav ≥ %90; toplam gecikme ortancası ≤ 600 ms; sonra en küçük çelişki (a)). Hiçbiri tutmazsa
+E1.3'teki "tutmadı" kuralı: max(sentetik, gerçek) eğitim yanıp sönmesi en küçük, (2) ve (3)'ü tutan aday (yoksa hepsi
+içinde) seçilir, dışarıda tutulan yarıda bir kez ölçülür, DoD "tutmadı" diye raporlanır; ürüne alma kararı Ekrem'e
+önce → sonra tablosuyla sunulur.
