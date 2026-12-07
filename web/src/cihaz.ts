@@ -17,7 +17,7 @@ interface Girdi {
 function tarayici(): string {
   const ua = navigator.userAgent
   const m = /Version\/([\d.]+).*Safari/.exec(ua) ?? /Chrome\/([\d.]+)/.exec(ua) ?? /Firefox\/([\d.]+)/.exec(ua)
-  const ad = /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Tarayıcı'
+  const ad = /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : M.cihaz.tarayici
   return m ? `${ad} ${m[1]}` : ad
 }
 
@@ -37,7 +37,7 @@ function tarihMetni(): string {
 
 /** Raporun o adıma ait satırları (Android'deki adimOzeti ile aynı). */
 function adimOzeti(adim: Adim, ozet: string): string {
-  const onek: Partial<Record<Adim, string[]>> = { sesli: ['Mikrofon'], gecikme: ['Hoparlör'], cikis: ['Kulaklık'], dinle: ['Dinle'], ekran: ['Ekran', 'Kaydırma'] }
+  const onek: Partial<Record<Adim, string[]>> = M.cihaz.adimOnek
   const l = ozet.split('\n').filter((s) => (onek[adim] ?? []).some((o) => s.startsWith(o)))
   return l.join('\n') || M.cihaz.kayitAlindi
 }

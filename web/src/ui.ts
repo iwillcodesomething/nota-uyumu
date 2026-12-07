@@ -1231,7 +1231,7 @@ function gecmisHtml(g: GecmisOzeti, kayittan: boolean): string {
     const yol = g.genel.map((_, i) => nokta(i).map((v) => v.toFixed(1)).join(',')).join(' ')
     const daireler = g.genel.map((v, i) => { const [x, y] = nokta(i); const son = i === n - 1
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${son ? 5 : 3.5}" fill="${son ? 'var(--vurgu)' : renk(v)}"/>` }).join('')
-    const aciklama = S.gecmisAciklama(n, g.genel.map((v) => Math.round(v * 100)))
+    const aciklama = S.gecmisAciklama(n, ...g.genel.map((v) => Math.round(v * 100)))
     html += `<section class="not-kutusu" id="gecmis"><h2 class="ara" style="margin-top:0">${S.gecmisBaslik}</h2>
       <svg id="gecmis-grafigi" role="img" aria-label="${esc(aciklama)}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none">
       <line x1="${p}" x2="${W - p}" y1="${H - p}" y2="${H - p}" stroke="var(--cizgi)" stroke-width="1"/>
