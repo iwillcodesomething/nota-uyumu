@@ -73,6 +73,11 @@ data class ScoringSettings(
     val faktorKontur: Boolean = true,
     /** X5.2 (K-050) hızlı nota yöntemleri; varsayılan [X5Ayar.URUN] (hepsi kapalı). Söyle sonrası (a) ölçümdedir ([SoyleSonrasiOlcum.olc]). */
     val x5: X5Yontem = X5Ayar.URUN,
+    /**
+     * K-082 yöntem B (deney, varsayılan kapalı = null): ölçümler puanlamadan önce müzikal zaman penceresiyle (her nota
+     * sınırı yazılı yerinin ±Δ çevresinde yerel hizalanır) eser zamanına taşınır ([ZamanPenceresi]); null: bit bit eski.
+     */
+    val zamanPenceresi: ZamanPenceresi.Ayar? = null,
 ) {
     companion object {
         /**
@@ -361,6 +366,9 @@ object Scorer {
         /** X5.1 teşhisi (yalnız gözlem; sonuç aynı kalır): her puanlama biriminin kare kare ayrıntısı. */
         tani: ((BirimTani) -> Unit)? = null,
     ): PerformanceReport {
+        // K-082 B: zamanlama sapması perde kırmızısı üretmesin (kapalıyken ölçümler aynen)
+        @Suppress("NAME_SHADOWING")
+        val samples = s.zamanPenceresi?.let { ZamanPenceresi.uygula(line, measures, samples, it, s.forgiveOctave) } ?: samples
         val notes = line.notes.filter { it.startSec >= fromSec - 1e-6 && it.startSec < untilSec - 1e-6 }
         // Akorlarda: aynı grupta her an tek bir "en yakın" nota ile değerlendirilir; akor üyelerini tek nota sayıyoruz.
         val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
