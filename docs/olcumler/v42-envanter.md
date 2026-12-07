@@ -28,10 +28,15 @@ YASAKLI-YONTEMLER: porte, rulo, yumuşatma, tablet, geçmiş için kayıt yok (Y
 
 | # | Madde | Durum | Commit | Testler |
 |---|---|---|---|---|
-| 1 | §5.2 piyano rulosu | başlıyor | | |
-| 2 | §5.3 renk açıklaması | bekliyor | | |
-| 3 | §6.1 ilerleme geçmişi | bekliyor | | |
-| 4 | §6.2 kayıt kalitesi | bekliyor | | |
-| 5 | §6.4 tablet | bekliyor | | |
-| 6 | §6.3 cihaz kontrolü | bekliyor | | |
-| 7 | §5.1 porte (karşılaştırma, sonra uygulama) | bekliyor | | |
+| 1 | §5.2 piyano rulosu | derlendi, hedefli testler yeşil | WIP (aşağı) | `RuloGosterimiTest` (commonTest) |
+| 2 | §5.3 renk açıklaması | derlendi, hedefli testler yeşil | WIP | `CalismaEkraniV42Test` (Robolectric), `calisma-v42.spec.ts` |
+| 3 | §6.1 ilerleme geçmişi (veri sürümü 4) | derlendi, hedefli testler yeşil | WIP | `IlerlemeGecmisiTest`, `VeriTasimaTest` (beklenti değişti: 3→4), `dayaniklilik.spec.ts` (3→4), `calisma-v42.spec.ts` |
+| 4 | §6.2 kayıt kalitesi | derlendi, hedefli testler yeşil | WIP | `ArkaPlanOraniTest`, `ArkaPlanOraniDenklikTest` (jvm), `PaketArkaPlanTest` |
+| 5 | §6.4 tablet | derlendi, hedefli testler yeşil | WIP | `TabletYerlesimiTest` (6 yapılandırma) |
+| 6 | §6.3 cihaz kontrolü | Android (Ayarlar → sihirbaz, `gecikmeOlcHam`, `Library.omrDene`, paylaşım) ve web (`web/src/cihaz.ts`, Ayarlar düğmesi) yazıldı; hedefli testler yeşil | WIP | `CihazKontroluTest` (common + Robolectric), `calisma-v42.spec.ts` (cihaz kontrolü) |
+| 7 | §5.1 porte | karşılaştırma yazıldı (ön ölçüm), kuyruk #108 bekliyor; uygulama yok | dd5984f | — |
+
+**Durum (06.12.2026):** disk açıldı; hedefli testler yeşil: `:core:jvmTest` + `:core:jsNodeTest` (v4.2 testleri, `*KoroPaket*`),
+`:core:webCekirdek`, `:app:testDebugUnitTest` (CalismaEkraniV42, VeriTasima, SonucEkrani, TabletYerlesimi, CihazKontrolu),
+web `tsc` + Playwright masaustu (`calisma-v42.spec.ts`, `dayaniklilik.spec.ts`, 13/13). Kalan: (1) `lisans_uret.py --gradle`
+(material3-window-size-class); (2) WIP commit'lerini madde başına bölmek; (3) tam test takımı + `uyum_kontrol.py`, push.

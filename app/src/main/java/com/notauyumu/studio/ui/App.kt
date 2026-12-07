@@ -111,6 +111,7 @@ fun App(vm: AppViewModel) {
                     Screen.Ayarlar -> AyarlarScreen(vm)
                     Screen.Kontrol -> KontrolScreen(vm)
                     Screen.KontrolSonuc -> KontrolSonucScreen(vm)
+                    Screen.CihazKontrolu -> CihazKontroluScreen(vm)
                 }
             }
                 }

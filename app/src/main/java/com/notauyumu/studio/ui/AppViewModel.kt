@@ -51,8 +51,12 @@ sealed interface Screen {
     /** v5 F3: Kontrol sekmesi (alt gezinmenin ikinci hedefi) ve sonuç ekranı. */
     data object Kontrol : Screen
     data object KontrolSonuc : Screen
+    /** Görev 7 §6.3: Ayarlar → "Cihaz kontrolü" sihirbazı. */
+    data object CihazKontrolu : Screen
 }
 
+/** Görev 7 §5.3: renk açıklamasının görüldüğü bayrak (`ipuclari` tercihleri). */
+internal const val RENK_ACIKLAMASI = "renkAciklamasi"
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val library = Library(app)
@@ -102,6 +106,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val gorulen = sp.getString("gorulen", null)
         if (gorulen != surum) { if (gorulen != null) yenilikleriAc(); sp.edit().putString("gorulen", surum).apply() }
     }
+
+    // ---------------------------------------------------------------- renk açıklaması (Görev 7 §5.3)
+
+    private val ipuclari get() = getApplication<Application>().getSharedPreferences("ipuclari", android.content.Context.MODE_PRIVATE)
+
+    /** Renk açıklaması açık mı: ilk Söyle'de bir kez kendiliğinden, sonra yalnız "?" ile. */
+    var renkAciklamasiAcik by mutableStateOf(false)
+        private set
+
+    /** İlk Söyle oturumunda çağrılır; açıklama daha önce kapatıldıysa bir şey yapmaz. */
+    fun renkAciklamasiIlkKez() { if (!ipuclari.getBoolean(RENK_ACIKLAMASI, false)) renkAciklamasiAcik = true }
+
+    fun renkAciklamasiAc() { renkAciklamasiAcik = true }
+
+    fun renkAciklamasiKapat() { renkAciklamasiAcik = false; ipuclari.edit().putBoolean(RENK_ACIKLAMASI, true).apply() }
 
     // ---------------------------------------------------------------- korist (Görev 6 D1–D2)
 
@@ -168,6 +187,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var frame by mutableLongStateOf(0L); private set
     var report by mutableStateOf<PerformanceReport?>(null); private set
     var newRecord by mutableStateOf(false); private set
+    /** Görev 7 §6.1: sonuç ekranındaki eser ve partinin son denemeleri (bu deneme dâhil). */
+    var gecmis by mutableStateOf<List<com.notauyumu.core.Deneme>>(emptyList()); private set
 
     private var engine: PracticeEngine? = null
 
@@ -787,18 +808,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         gecikmeOlculuyor = true
         viewModelScope.launch {
             try {
-                val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
-                val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
-                val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
-                val sonuc = withContext(Dispatchers.Default) {
-                    val e = PracticeEngine(arr, mix, listenToMic = true, latencySec = 0.0)
-                    e.start()
-                    val t0 = System.currentTimeMillis()
-                    while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
-                    e.stop()
-                    e.failure?.let { throw ScoreFormatException(m(it)) }
-                    com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
-                }
+                val sonuc = gecikmeOlcHam()
                 if (sonuc == null) message = m(R.string.gecikme_olculemedi)
                 else {
                     updatePrefs(prefs.copy(latencyMs = (sonuc.gecikmeMs / 10.0).roundToInt() * 10))
@@ -808,6 +818,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 message = x.message
             } finally { gecikmeOlculuyor = false }
         }
+    }
+
+    /** Bipleri çalma motoruyla çalıp aynı motorla dinler; gecikme ayarına yazmaz (Ayarlar ve §6.3 cihaz kontrolü). */
+    internal suspend fun gecikmeOlcHam(): com.notauyumu.core.GecikmeOlcumu.Sonuc? {
+        val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
+        val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
+        val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
+        return withContext(Dispatchers.Default) {
+            val e = PracticeEngine(arr, mix, listenToMic = true, latencySec = 0.0)
+            e.start()
+            try {
+                val t0 = System.currentTimeMillis()
+                while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
+            } finally { e.stop() }
+            e.failure?.let { throw ScoreFormatException(m(it)) }
+            com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
+        }
+    }
+
+    // ---------------------------------------------------------------- Görev 7 §6.3: cihaz kontrolü
+
+    var cihazKontrolu by mutableStateOf<CihazKontroluDurumu?>(null); private set
+
+    fun cihazKontroluAc() {
+        if (session != null) return
+        val app = getApplication<Application>()
+        val olcer = com.notauyumu.studio.audio.CihazOlcerAndroid(
+            app, surum,
+            gecikmeOlc = { if (gecikmeOlculuyor) null else { gecikmeOlculuyor = true; try { gecikmeOlcHam() } finally { gecikmeOlculuyor = false } } },
+            cikislarOku = {
+                val c = runCatching { sesYoneticisi().getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { cikisTuru(it.type) } }.getOrDefault(emptyList())
+                val d = com.notauyumu.core.KulaklikAlgilama.durum(c)
+                c.map { com.notauyumu.core.CihazKontrolu.cikisAdi(it) }.distinct() to (if (d == com.notauyumu.core.KulaklikDurumu.BELIRSIZ) null else d == com.notauyumu.core.KulaklikDurumu.TAKILI)
+            },
+            omrOku = if (korist.hazirlayan) ({ withContext(Dispatchers.Default) { library.omrDene() } }) else null,
+        )
+        cihazKontrolu = CihazKontroluDurumu(olcer, korist.hazirlayan, viewModelScope, {
+            java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.forLanguageTag("tr")).format(java.util.Date())
+        }, app::getString)
+        screen = Screen.CihazKontrolu
+    }
+
+    /** Raporu JSON dosyası ve okunur özet olarak paylaşır (kullanıcının seçtiği uygulamayla; uygulama ağ kullanmaz). */
+    fun cihazRaporunuPaylas() {
+        val d = cihazKontrolu ?: return
+        val ctx = getApplication<Application>()
+        val f = java.io.File(java.io.File(ctx.cacheDir, "paylas").apply { mkdirs() }, "cihaz-kontrolu.json").apply { writeText(d.json()) }
+        share = ShareRequest(f, "application/json", d.ozet())
     }
 
     fun selectRange(r: IntRange) {
@@ -896,6 +954,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Screen.Form -> formDuzen?.let { if (it.dirty) it.cikisSor = true else formuKapat(kaydet = false) }
             Screen.Piece -> { screen = Screen.Library; prepareStep = null }
             Screen.Ayarlar -> screen = Screen.Library
+            Screen.CihazKontrolu -> { cihazKontrolu?.iptal(); cihazKontrolu = null; screen = Screen.Ayarlar }
             Screen.Kontrol -> { kontrol.sesiDurdur(); screen = Screen.Library }
             Screen.KontrolSonuc -> { kontrol.sesiDurdur(); screen = Screen.Kontrol }
             Screen.Library -> Unit
@@ -1118,9 +1177,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece
         newRecord = p != null && r.notes.isNotEmpty() && range == 1..p.score.measures.size &&
             library.recordScore(p.entry.id, s.line.id, r.overall)
+        gecmis = gecmiseYaz(p, s.line.id, r)
         report = r
         busy = false
         screen = Screen.Result
+    }
+
+    /** Görev 7 §6.1: puanlanan denemeyi geçmişe ekler (notasız sonuç eklenmez); güncel listeyi döner. */
+    private fun gecmiseYaz(p: LoadedPiece?, lineId: String, r: PerformanceReport): List<com.notauyumu.core.Deneme> {
+        if (p == null) return emptyList()
+        if (r.notes.isEmpty()) return library.gecmis(p.entry.id, lineId)
+        return runCatching { library.gecmiseEkle(p.entry.id, lineId, com.notauyumu.core.IlerlemeGecmisi.denemeOf(r, System.currentTimeMillis())) }
+            .getOrElse { library.gecmis(p.entry.id, lineId) }
     }
 
     /** Ağır işe verilmiş canlı Söyle oturumu (sonuç gelince bellekteki oturumla puanlanır). */
@@ -1177,7 +1245,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // EK3 X2: kapı yüzünden puan yoksa nedeni söylenir; değilse eski metin
                 message = if (r?.puanYokNedeni == PuanYokNedeni.KAPI) puanYokIletisi(r) else m(R.string.daha_uzun_soyle)
             }
-            else { mode = Mode.SING; session = s; report = r; newRecord = false; screen = Screen.Result }
+            else { mode = Mode.SING; session = s; gecmis = gecmiseYaz(piece, o.lineId, r); report = r; newRecord = false; screen = Screen.Result }
         } catch (e: Throwable) {
             message = m(R.string.yarim_kalan_acilamadi)
         } finally {

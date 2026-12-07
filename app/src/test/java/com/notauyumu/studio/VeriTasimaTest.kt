@@ -68,7 +68,7 @@ class VeriTasimaTest {
         assertEquals(140, p.latencyMs); assertFalse(p.metronome)
         assertEquals(score.lines[1].id, lib.lastLine("nuk-deneme"))
         assertEquals(92.0, lib.baseTempo("nuk-deneme")!!, 1e-6)
-        // Biçim sürümü 3; okunmayan eski anahtarlar silinir
+        // Biçim sürümü güncel (4); okunmayan eski anahtarlar silinir
         assertEquals(VeriTasima.SURUM, prefs.getInt(VeriTasima.ANAHTAR, -1))
         assertFalse(prefs.contains("tolerance")); assertFalse(prefs.contains("octave"))
         // Görünüm modeli de aynı veriyi görür (son parti seçili açılır)
@@ -82,13 +82,41 @@ class VeriTasimaTest {
         Library(app); val ilk = prefs.all.toMap()
         Library(app)
         assertEquals(ilk, prefs.all.toMap())
-        assertEquals(VeriTasima.Sonuc(3, 3, emptyList()), VeriTasima.tasi(prefs))
+        assertEquals(VeriTasima.Sonuc(4, 4, emptyList()), VeriTasima.tasi(prefs))
     }
 
-    @Test fun yeniKurulumSurum3() {
+    @Test fun yeniKurulumSurum4() {
         assertEquals(0, VeriTasima.surum(prefs))
         Library(app)
-        assertEquals(3, prefs.getInt(VeriTasima.ANAHTAR, -1))
+        assertEquals(4, prefs.getInt(VeriTasima.ANAHTAR, -1))
+        assertEquals("{}", prefs.getString(VeriTasima.GECMIS, null))
+    }
+
+    /** Görev 7 §6.1: v3 verisi sürüm 4'e taşınır; eser, en iyi sonuç ve ayarlar korunur, geçmiş boş başlar ve yazılabilir. */
+    @Test fun v3VerisiV4eTasinirGecmisBosBaslar() {
+        v26Verisi()
+        prefs.edit().putInt(VeriTasima.ANAHTAR, 3).commit()
+        val once = prefs.all.toMap()
+        assertEquals(VeriTasima.Sonuc(3, 4, emptyList()), VeriTasima.tasi(prefs))
+        val sonra = prefs.all.toMap()
+        for ((k, v) in once) if (k != VeriTasima.ANAHTAR) assertEquals(k, v, sonra[k])
+        assertEquals("{}", sonra[VeriTasima.GECMIS])
+        val lib = Library(app)
+        val satir = lib.load("nuk-deneme").lines[1].id
+        assertEquals(0.83, lib.best("nuk-deneme", satir)!!, 1e-9)
+        assertTrue(lib.gecmis("nuk-deneme", satir).isEmpty())
+        val d = com.notauyumu.core.Deneme(1_765_000_000_000L, 0.7, listOf(com.notauyumu.core.OlcuPuani(1, "1", 0.7)))
+        assertEquals(listOf(d), lib.gecmiseEkle("nuk-deneme", satir, d))
+        assertEquals(listOf(d), Library(app).gecmis("nuk-deneme", satir))
+    }
+
+    @Test fun okunamayanGecmisBosaltilirYedegiKalir() {
+        v26Verisi()
+        prefs.edit().putInt(VeriTasima.ANAHTAR, 3).putString(VeriTasima.GECMIS, "{\"a|b\":[{\"t\":").commit()
+        assertEquals(listOf(VeriTasima.GECMIS), VeriTasima.tasi(prefs).onarilan)
+        assertEquals("{}", prefs.getString(VeriTasima.GECMIS, null))
+        assertTrue(prefs.getString("gecmis_bozuk_yedek", "")!!.startsWith("{"))
+        AppViewModel(app) // açılış çökmez
     }
 
     @Test fun okunamayanListeAcilisiCokertmezOkunabilenEserlerKalir() {
@@ -106,9 +134,9 @@ class VeriTasimaTest {
 
     @Test fun dahaYeniSurumunVerisineDokunulmaz() {
         v26Verisi()
-        prefs.edit().putInt(VeriTasima.ANAHTAR, 4).putString("pieces", "[gelecek-biçim]").commit()
+        prefs.edit().putInt(VeriTasima.ANAHTAR, 5).putString("pieces", "[gelecek-biçim]").commit()
         val once = prefs.all.toMap()
-        assertEquals(VeriTasima.Sonuc(4, 4, emptyList()), VeriTasima.tasi(prefs))
+        assertEquals(VeriTasima.Sonuc(5, 5, emptyList()), VeriTasima.tasi(prefs))
         assertEquals(once, prefs.all.toMap())
     }
 }

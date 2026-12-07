@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Button
@@ -44,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -80,8 +83,13 @@ fun PracticeScreen(vm: AppViewModel) {
     LaunchedEffect(s) {
         while (true) { withFrameNanos { }; vm.tick() }
     }
+    // Görev 7 §5.3: renk açıklaması ilk Söyle'de bir kez
+    LaunchedEffect(s) { if (vm.mode == Mode.SING) vm.renkAciklamasiIlkKez() }
 
-    Column(Modifier.fillMaxSize()) {
+    // Görev 7 §6.4: geniş pencerede (WindowSizeClass genişliği Medium ya da Expanded: tablet, yatay telefon) iki sütun:
+    // solda nota (rulo), sağda kontroller. Bölünmüş ekranda pencere daralınca tek sütuna döner.
+    val ikiSutun = ikiSutunMu()
+    Column(Modifier.fillMaxSize().testTag(if (ikiSutun) CALISMA_IKI_SUTUN else CALISMA_TEK_SUTUN)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.geri)) }
             Column(Modifier.weight(1f)) {
@@ -93,22 +101,61 @@ fun PracticeScreen(vm: AppViewModel) {
             }
             val konumSablonu = stringResource(if (s.score.fromRecording) R.string.pratik_bolum else R.string.pratik_olcu)
             FrameText(vm, s) { konumSablonu.format(s.measureLabelAt(maxOf(s.now, s.from))) }
-            Spacer(Modifier.width(16.dp))
+            IconButton(onClick = { if (vm.renkAciklamasiAcik) vm.renkAciklamasiKapat() else vm.renkAciklamasiAc() }) {
+                Icon(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.renk_baslik), tint = Palette.Muted)
+            }
         }
         FrameProgress(vm, s)
         if (s.esliksiz) VurusGostergesi(vm, s)
-        PianoRoll(vm, s, Modifier.weight(1f).fillMaxWidth())
-        Hud(vm, s)
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
-            if (vm.mode == Mode.SING) Button(
-                onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
-            ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.bitir_degerlendir)) }
-            else Button(
-                onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
-            ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.durdur)) }
+        if (ikiSutun) Row(Modifier.weight(1f).fillMaxWidth()) {
+            NotaAlani(vm, s, Modifier.weight(0.62f).fillMaxHeight())
+            Column(Modifier.weight(0.38f).fillMaxHeight().testTag(CALISMA_KONTROLLER), verticalArrangement = Arrangement.Center) {
+                Hud(vm, s)
+                BitirDugmesi(vm)
+            }
+        } else {
+            NotaAlani(vm, s, Modifier.weight(1f).fillMaxWidth())
+            Box(Modifier.testTag(CALISMA_KONTROLLER)) { Column { Hud(vm, s); BitirDugmesi(vm) } }
         }
+    }
+}
+
+/** Görev 7 §6.4: pencere genişliği sınıfı Compact değilse iki sütun (Material 3 WindowSizeClass eşikleri, 600 dp). */
+@OptIn(androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi::class)
+@Composable
+internal fun ikiSutunMu(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    val sinif = androidx.compose.material3.windowsizeclass.WindowSizeClass.calculateFromSize(
+        androidx.compose.ui.unit.DpSize(c.screenWidthDp.dp, c.screenHeightDp.dp),
+    )
+    return sinif.widthSizeClass != androidx.compose.material3.windowsizeclass.WindowWidthSizeClass.Compact
+}
+
+internal const val CALISMA_IKI_SUTUN = "calisma-iki-sutun"
+internal const val CALISMA_TEK_SUTUN = "calisma-tek-sutun"
+internal const val CALISMA_NOTA = "calisma-nota"
+internal const val CALISMA_KONTROLLER = "calisma-kontroller"
+
+/** Rulo ve üstündeki renk açıklaması kartı. */
+@Composable
+private fun NotaAlani(vm: AppViewModel, s: SessionView, modifier: Modifier) {
+    Box(modifier.testTag(CALISMA_NOTA)) {
+        PianoRoll(vm, s, Modifier.fillMaxSize())
+        if (vm.renkAciklamasiAcik) RenkAciklamasi(onKapat = { vm.renkAciklamasiKapat() }, modifier = Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun BitirDugmesi(vm: AppViewModel) {
+    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
+        if (vm.mode == Mode.SING) Button(
+            onClick = { vm.stopSession(abandon = false) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
+        ) { Icon(Icons.Outlined.Flag, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.bitir_degerlendir)) }
+        else Button(
+            onClick = { vm.stopSession(abandon = true) }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.buttonColors(containerColor = Palette.SurfaceHigh, contentColor = Palette.Text),
+        ) { Icon(Icons.Filled.Stop, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.durdur)) }
     }
 }
 
@@ -191,8 +238,10 @@ private fun FrameProgress(vm: AppViewModel, s: SessionView) {
 @Composable
 private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
     val tm = rememberTextMeasurer()
-    val lo = run { val l = s.line.lowestMidi - 3; val h = s.line.highestMidi + 3; if (h - l < 14) l - (14 - (h - l)) / 2 else l }
-    val hi = maxOf(s.line.highestMidi + 3, lo + 14)
+    // Görev 7 §5.2: dikey ölçek partinin aralığı ±2 yarım ses (web ile aynı çekirdek hesabı)
+    val aralik = remember(s.line) { com.notauyumu.core.RuloGosterimi.aralik(s.line) }
+    val lo = aralik.first
+    val hi = aralik.last
     val hazirlan = stringResource(R.string.pratik_hazirlan)
     val oturmadi = stringResource(R.string.kayit_tam_oturmadi)
     // GOREV-3-EK §2.1: kayda tam oturmayan ölçüler (1 tabanlı sıra); notaları gri, puana katılmaz
@@ -269,14 +318,14 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             drawPath(yol, Palette.Muted, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
         }
 
-        // Söylenen perde izi
+        // Söylenen perde izi (Görev 7 §5.2: gösterim için yumuşatılmış; ses yokken ve nota değişiminde kesilir)
         if (vm.mode == Mode.SING) {
             val stroke = 4.dp.toPx()
             var prev: LiveSample? = null
             for (p in s.live) {
                 if (p.timeSec < tStart) { prev = p; continue }
                 val pv = prev
-                if (pv != null && pv.shownMidi != null && p.shownMidi != null && p.timeSec - pv.timeSec < 0.08) {
+                if (pv != null && !p.kopuk && pv.shownMidi != null && p.shownMidi != null) {
                     drawLine(
                         Palette.grade(p.grade), Offset(x(pv.timeSec), y(pv.shownMidi)), Offset(x(p.timeSec), y(p.shownMidi)),
                         stroke, StrokeCap.Round,
