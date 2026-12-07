@@ -169,3 +169,27 @@ notasında gösterme ≥ %90 ve oktav ≥ %90; toplam gecikme ortancası ≤ 600
 E1.3'teki "tutmadı" kuralı: max(sentetik, gerçek) eğitim yanıp sönmesi en küçük, (2) ve (3)'ü tutan aday (yoksa hepsi
 içinde) seçilir, dışarıda tutulan yarıda bir kez ölçülür, DoD "tutmadı" diye raporlanır; ürüne alma kararı Ekrem'e
 önce → sonra tablosuyla sunulur.
+
+## EK 3 (07.12.2026; EK 2 eğitim ölçümünden SONRA, dışarıda tutulan yarı koşulmadan ÖNCE)
+
+### E3.1 EK 2 eğitim sonucu (düzeltilmiş zaman çizelgesi; 44 aday × 3 girdi)
+
+Hiçbir aday seçim ölçütü (1)'i (≤ 1/dk, sentetik ve gerçek eğitim) tutmadı → **DoD eğitimde "tutmadı"**. Taban (yanıp
+sönme/dk sentetik / gerçek; ≥ 400 ms hata gösterme; oktav): YIN (bugünkü ürün) 79,3 / 151; %87,5; %94,9. SW 70,3 / 149;
+%92,0; %99,0. En düşük yanıp sönme: SWK/W150-H250-G300-K500 1,59 / 1,34 (Bas 2,1 / 3,9) ama gösterme %63,7, oktav %52,
+gri %16,0 (YIN taban %14,1). Geçiş payı (G) ve oktav histerezisi (K) yanıp sönmeyi ≈ 2,6 → 1,6'ya indiriyor, karşılığında
+hata göstermeyi %85 → %64–70'e düşürüyor.
+
+### E3.2 Dışarıda tutulan yarıda ölçülecekler (tek koşu, iki aday önceden sabit; dışta seçim yok)
+
+1. **Kural adayı (E1.3 "tutmadı" kuralı; (2) ve (3)'ü tutan aday yok → hepsi içinde en küçük max):**
+   `SWK/W150-H250-G300-K500`. DoD kararı bu satırla verilir (beklenti: tutmaz; YASAKLI'ya yazılır).
+2. **Ürün adayı (eğitimde, şu ölçütle seçildi):** hata yakalama gerilemez şartının canlı karşılığı olarak ≥ 400 ms hata
+   gösterme bugünkü ürünün (YIN/taban %87,5) en çok 3 puan altında, oktav gösterme ≥ %90, gri bugünkü üründen fazla değil;
+   bunları tutan 14 aday içinde max(sentetik, gerçek) eğitim yanıp sönmesi en küçük olan: **`SW/W150-X50-O0-H250`**
+   (eğitim: 2,61 / 2,17 /dk, Bas 3,6 / 4,9; gösterme %84,7; oktav %96,9; yarım ses %99; toplam gecikme ortancası 518 ms;
+   çelişki (a) %2,0 / %0,7; gri %5,5 / %3,1). Bu aday DoD'yi tutmuyor (≤ 1/dk değil); dış yarıda ölçülme nedeni Ekrem'e
+   önce → sonra tablosu sunmak (bugünkü ürün YIN/taban → ürün adayı). Varsayılan olması ayrı karar (§8) ve Ekrem'e sorulur.
+
+Her iki aday için dış yarıda: yanıp sönme/dk (Bas ayrı), ≥ 200 ms/dk, gri, gösterme (tür tür), toplam gecikme, çelişki,
+CPU. Test kümesi koşulmaz.
