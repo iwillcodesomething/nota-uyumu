@@ -50,7 +50,8 @@ Android lint (izin açıklaması D eklemesiyle yerinden kaymıştı). Üçü dü
    Bas (%9,2, gri %15,8). Sonraki yöntem bu iki satıra ön-kayıtlı tek iş olmalı (öneri: sentetik eşlikli + Bas dilimi).
 4. Durdurulmuş: C akort kayması (k082-C, ön-kayıt aşaması), B′ (k082-B worktree, ön-kayıt EK 2). E (bas aralığı)
    başlamadı; yukarıdaki ortak bulguyla birleştirilmesi önerilir.
-5. Porte (v4.2 §5.1) birleşti (K-085); kuyruk #109 performans ölçümü sonucu `docs/olcumler/v42-porte-olcum.md`'ye yazılacak.
+5. Porte (v4.2 §5.1) birleşti (K-085); performans (#110, `docs/olcumler/v42-porte-olcum.md`): ilk çizim ≤ 1 sn tuttu
+   (1× 123 ms, 4× 630 ms); 60 fps 1×'te tuttu, 4× yavaşlatmada 51 fps (tutmadı). S25+ WebView ölçümü Ekrem'de.
 6. v4.3: bayrak kapalı; K-082 bitmeden yeni tur yok.
 
 ## Dikkat

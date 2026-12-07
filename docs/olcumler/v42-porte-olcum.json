@@ -1,0 +1,250 @@
+{
+ "tarih": "2026-12-07T19:28:28.240Z",
+ "tekrar": 5,
+ "olcuSayisi": 672,
+ "parti": "Bas (4 partiden)",
+ "ekran": "412 × 915, kap 457 px",
+ "osmd": "3.0.0",
+ "satirlar": [
+  {
+   "cpu": "1×",
+   "dilimBoyu": 4,
+   "dilimSayisi": 168,
+   "yukleMs": 92,
+   "ilkMs": 92,
+   "ilkIkiMs": 134,
+   "gorunurMs": 134,
+   "fps": 60,
+   "kareP95Ms": 16.7,
+   "takilmaOrani": 0,
+   "yiginMB": 24.8,
+   "ham": [
+    {
+     "ilk": 147,
+     "gorunur": 174,
+     "fps": 60
+    },
+    {
+     "ilk": 74,
+     "gorunur": 100,
+     "fps": 60
+    },
+    {
+     "ilk": 91,
+     "gorunur": 116,
+     "fps": 60
+    },
+    {
+     "ilk": 92,
+     "gorunur": 138,
+     "fps": 60
+    },
+    {
+     "ilk": 95,
+     "gorunur": 134,
+     "fps": 60
+    }
+   ]
+  },
+  {
+   "cpu": "1×",
+   "dilimBoyu": 8,
+   "dilimSayisi": 84,
+   "yukleMs": 108,
+   "ilkMs": 123,
+   "ilkIkiMs": 180,
+   "gorunurMs": 123,
+   "fps": 59.8,
+   "kareP95Ms": 16.8,
+   "takilmaOrani": 0.004,
+   "yiginMB": 31.6,
+   "ham": [
+    {
+     "ilk": 121,
+     "gorunur": 121,
+     "fps": 59.8
+    },
+    {
+     "ilk": 155,
+     "gorunur": 155,
+     "fps": 60
+    },
+    {
+     "ilk": 133,
+     "gorunur": 133,
+     "fps": 59.3
+    },
+    {
+     "ilk": 110,
+     "gorunur": 110,
+     "fps": 59.8
+    },
+    {
+     "ilk": 123,
+     "gorunur": 123,
+     "fps": 59.5
+    }
+   ]
+  },
+  {
+   "cpu": "1×",
+   "dilimBoyu": 16,
+   "dilimSayisi": 42,
+   "yukleMs": 104,
+   "ilkMs": 155,
+   "ilkIkiMs": 244,
+   "gorunurMs": 155,
+   "fps": 58.8,
+   "kareP95Ms": 16.8,
+   "takilmaOrani": 0.008,
+   "yiginMB": 26.3,
+   "ham": [
+    {
+     "ilk": 133,
+     "gorunur": 133,
+     "fps": 58.8
+    },
+    {
+     "ilk": 155,
+     "gorunur": 155,
+     "fps": 58.5
+    },
+    {
+     "ilk": 160,
+     "gorunur": 160,
+     "fps": 58.8
+    },
+    {
+     "ilk": 144,
+     "gorunur": 144,
+     "fps": 58.8
+    },
+    {
+     "ilk": 168,
+     "gorunur": 168,
+     "fps": 58.8
+    }
+   ]
+  },
+  {
+   "cpu": "4×",
+   "dilimBoyu": 4,
+   "dilimSayisi": 168,
+   "yukleMs": 485,
+   "ilkMs": 416,
+   "ilkIkiMs": 563,
+   "gorunurMs": 563,
+   "fps": 50.3,
+   "kareP95Ms": 16.8,
+   "takilmaOrani": 0.044,
+   "yiginMB": 28,
+   "ham": [
+    {
+     "ilk": 504,
+     "gorunur": 683,
+     "fps": 51.1
+    },
+    {
+     "ilk": 416,
+     "gorunur": 563,
+     "fps": 50.2
+    },
+    {
+     "ilk": 348,
+     "gorunur": 485,
+     "fps": 50.3
+    },
+    {
+     "ilk": 463,
+     "gorunur": 627,
+     "fps": 49.8
+    },
+    {
+     "ilk": 371,
+     "gorunur": 496,
+     "fps": 51.3
+    }
+   ]
+  },
+  {
+   "cpu": "4×",
+   "dilimBoyu": 8,
+   "dilimSayisi": 84,
+   "yukleMs": 548,
+   "ilkMs": 630,
+   "ilkIkiMs": 871,
+   "gorunurMs": 630,
+   "fps": 50.8,
+   "kareP95Ms": 16.8,
+   "takilmaOrani": 0.02,
+   "yiginMB": 24.8,
+   "ham": [
+    {
+     "ilk": 635,
+     "gorunur": 635,
+     "fps": 50.8
+    },
+    {
+     "ilk": 630,
+     "gorunur": 630,
+     "fps": 50.8
+    },
+    {
+     "ilk": 495,
+     "gorunur": 495,
+     "fps": 51
+    },
+    {
+     "ilk": 479,
+     "gorunur": 479,
+     "fps": 52.3
+    },
+    {
+     "ilk": 707,
+     "gorunur": 707,
+     "fps": 48.3
+    }
+   ]
+  },
+  {
+   "cpu": "4×",
+   "dilimBoyu": 16,
+   "dilimSayisi": 42,
+   "yukleMs": 520,
+   "ilkMs": 828,
+   "ilkIkiMs": 1255,
+   "gorunurMs": 829,
+   "fps": 55,
+   "kareP95Ms": 16.8,
+   "takilmaOrani": 0.005,
+   "yiginMB": 23.4,
+   "ham": [
+    {
+     "ilk": 828,
+     "gorunur": 829,
+     "fps": 55
+    },
+    {
+     "ilk": 754,
+     "gorunur": 754,
+     "fps": 54.3
+    },
+    {
+     "ilk": 964,
+     "gorunur": 964,
+     "fps": 55.5
+    },
+    {
+     "ilk": 1138,
+     "gorunur": 1138,
+     "fps": 56.3
+    },
+    {
+     "ilk": 685,
+     "gorunur": 686,
+     "fps": 55
+    }
+   ]
+  }
+ ]
+}
