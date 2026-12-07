@@ -79,3 +79,12 @@ kodda kapalı kalır.
   düşürdü). B kare dışlamaz; kareyi komşu notaya yeniden atar, gri üretmez.
 - Y-1: hizalama sessiz kareyi atmaz, hedef "ses yok" diye ölçmeyi bırakmaz; sessiz kare maliyetsizdir ve hangi bölüte
   düşerse orada ürün kuralıyla sayılır.
+
+## Ek 1 — ölçüm düzeltmesi (07.12.2026, eğitim ölçümünden önce)
+
+Koordinatör uyarısı (K-082 D, commit 6949866): `KulliyatVeri.planli` yazılı zamanı 50 noktada bir örneklenmiş
+`tempo_haritasi`'ndan kurduğu için fermata ve cümle sonlarında notayı 0,1–0,4 sn kaydırıyor (eğitimde 110 kaydın 76'sı).
+Bu, doğru söyleyişte yapay zamanlama hatası üretir ve B'yi doğrudan etkiler. İnsan külliyatı ölçümünde eser zamanı
+`KulliyatVeri.planliKesin` (etiketteki kesin `plan_bas`/`plan_son`) ile kurulur. `planli` ile yalnız 2 kayıtlık bir duman
+koşusu yapılmıştı (boru hattı denemesi; "düzeltme öncesi", seçimde kullanılmaz, raporlanmaz). Adaylar, ölçütler ve seçim
+kuralı değişmedi. Gerçek kayıtlar etkilenmez.
