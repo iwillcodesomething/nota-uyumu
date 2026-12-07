@@ -208,6 +208,12 @@
     <string name="pratik_dinle_sayim">Dinle…</string>
     <!-- Görev 7 §5.3: renk açıklaması (ilk Söyle'de bir kez, sonra "?" düğmesinde; web M.renkler ile aynı metin) -->
     <string name="renk_baslik">Renklerin anlamı</string>
+    <!-- Görev 7 §5.1: porte görünümü -->
+    <string name="gorunum_baslik">Görünüm</string>
+    <string name="gorunum_porte">Porte</string>
+    <string name="gorunum_rulo">Piyano rulosu</string>
+    <string name="digerlerini_gizle">Öbür partileri gizle</string>
+    <string name="porte_aciklama">Nota: %1$s partisi vurgulu, imleç çalınan yerde</string>
     <string name="renk_yesil">Yeşil: perde yerinde.</string>
     <string name="renk_sari">Sarı: biraz pes ya da tiz.</string>
     <string name="renk_kirmizi">Kırmızı: perde kaçtı.</string>

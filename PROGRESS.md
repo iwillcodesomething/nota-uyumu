@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-07 09:42._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-07 10:18._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #99 K-076 tur 4 taban denetimi: yeni varsayılanlar = R2-A bit bit (0997718; R2-A yedeği -c5949b0) (faktoriyel, ekleyen nota-uyumu): bitti, 4.6 dk; bütçe 60.0 dk
 - #100 Ayrıştırma: bayraklı TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bitti, 15.8 dk; bütçe 60.0 dk
 - #101 Ayrıştırma: bayraksız TAM KÂHİN hiza (d21ae6c) (faktoriyel, ekleyen nota-uyumu): bitti, 10.7 dk; bütçe 60.0 dk
 - #102 Ayrıştırma: bayraksız ÜRÜN hiza, aynı kod (d21ae6c; önceki refustu.md yedeklendi) (faktoriyel, ekleyen nota-uyumu): bitti, 3.4 dk; bütçe 60.0 dk
@@ -630,7 +629,7 @@ Bekleyen 0, çalışan 1.
 - #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 4.8 dk; bütçe 60.0 dk
 - #107 K-076 v3 C3 (tutuş 0,2 + kural 1 pay 1,0): dev eğitim bayraklı (28402a3) (faktoriyel, ekleyen v5-kulliyat3): iptal; bütçe 60.0 dk
 - #108 v4.2 §5.1 porte çizici karşılaştırması (OSMD 3.0.0 / Verovio 6.4.1; 5 tekrar, 1× ve 4× CPU) (performans, ekleyen nota-uyumu): bitti, 4.2 dk; bütçe 20.0 dk
-- #109 v4.2 §5.1 porte ölçümü (dilim 4/8/16, CPU 1×/4×, 672 ölçü) (performans, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 30.0 dk
+- #109 v4.2 §5.1 porte ölçümü (dilim 4/8/16, CPU 1×/4×, 672 ölçü) (performans, ekleyen nota-uyumu): bitti, 6.1 dk; bütçe 30.0 dk; süre ve bellek geçersiz
 
 Biten işlerin süreleri (tür başına son koşu):
 
@@ -638,7 +637,7 @@ Biten işlerin süreleri (tür başına son koşu):
 - faktoriyel: #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3), 4.8 dk (bütçe 60.0 dk)
 - tam_olcum: #84 K-076 M-RU.1 dev hizalama tur2 + çökme düzeltmesi (14b361c), 3.7 dk (bütçe 60.0 dk)
 - test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
-- performans: #108 v4.2 §5.1 porte çizici karşılaştırması (OSMD 3.0.0 / Verovio 6.4.1; 5 tekrar, 1× ve 4× CPU), 4.2 dk (bütçe 20.0 dk)
+- performans: #109 v4.2 §5.1 porte ölçümü (dilim 4/8/16, CPU 1×/4×, 672 ölçü), 6.1 dk (bütçe 30.0 dk)
 
 Bütçe aşımları:
 

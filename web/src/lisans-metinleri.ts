@@ -7,6 +7,7 @@ import mitOnnx from '../../app/src/main/assets/lisans/MIT-onnxruntime.txt?raw'
 import mitSwiftF0 from '../../app/src/main/assets/lisans/MIT-swiftf0.txt?raw'
 import mitEfficientAT from '../../app/src/main/assets/lisans/MIT-efficientat.txt?raw'
 import ofl from '../../app/src/main/assets/lisans/OFL-atkinson.txt?raw'
+import osmdPaketi from '../../app/src/main/assets/lisans/OSMD-paketi.txt?raw'
 import basicPitchNotice from '../../app/src/main/assets/basic-pitch/NOTICE.txt?raw'
 import fflate from '../node_modules/fflate/LICENSE?raw'
 
@@ -17,6 +18,7 @@ export const METINLER: Record<string, string> = {
   'lisans/MIT-swiftf0.txt': mitSwiftF0,
   'lisans/MIT-efficientat.txt': mitEfficientAT,
   'lisans/OFL-atkinson.txt': ofl,
+  'lisans/OSMD-paketi.txt': osmdPaketi,
   'basic-pitch/NOTICE.txt': basicPitchNotice,
   'fflate/LICENSE': fflate,
 }

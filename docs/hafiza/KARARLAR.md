@@ -789,3 +789,13 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Geçiş payı ve oktav histerezisi alınmadı (hata gösterme %62–74'e düşüyor; Y-150). Canlıda X2 kapısı alınmadı (Y-151).
 - Açık: S25+ gecikme/işlem yükü; web'de SwiftF0 girdisi; Bas'ta 8,1/dk (A/O sonuçlarıyla yeniden); varsayılan kararı.
 
+
+## K-085 — OSMD porte: ağ izin listesine XMLHttpRequest satırı ONAYLANDI (Ekrem, 07.12.2026)
+
+- Karar: `scripts/uyum/ag-izinli.txt`'e `app/src/main/assets/porte/opensheetmusicdisplay.min.js:*XMLHttpRequest*` eklenir;
+  `v42-porte` iş dalına birleşir.
+- Gerekçe: satır değiştirilmemiş OSMD 3.0.0'ın adresten MusicXML okuma yoludur; sürücü OSMD'ye yalnız metin verir, kod
+  yolu ölüdür. Ayrıca üç bağımsız engel: Android'de INTERNET izni yok, sayfada CSP `default-src 'none'`, WebView ağ
+  yüklemeleri kapalı ve bilinmeyen adres 403. R-1 (uygulama ağ çağrısı yapmaz) korunur.
+- Seçilmeyen: OSMD'yi yamalayıp satırı silmek (SHA/lisans denetimi ve sürüm güncellemesi bakımı zorlaşır).
+- Açık: porte performans ölçümü (kuyruk #109) sonucu; S25+'ta çizim ve 60 fps; sürüm APK'sı boyut farkı.
