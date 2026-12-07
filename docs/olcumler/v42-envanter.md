@@ -62,3 +62,14 @@ Kalan (v4.2 DoD'ye göre):
 | Rulo ikinci görünüm, tercih hatırlanır | VAR | web kv `calisma-gorunum`, Android `calisma_gorunum` tercihleri |
 | Ölçü dilimleri, dilim boyu ölçülerek | VAR; boy kuyruk ölçümüyle kesinleşecek | `PorteDilimi.VARSAYILAN_BOY`, `scripts/porte_olcum.mjs` |
 | Lisans | VAR | `bilesenler.json` (OSMD + paketlenmiş bileşenler, AndroidX WebKit), `assets/lisans/OSMD-paketi.txt` |
+
+Ölçüm ve test durumu (07.12.2026):
+- Kuyruk #109 (`node scripts/porte_olcum.mjs docs/olcumler/v42-porte-olcum.json`, dilim 4/8/16 × CPU 1×/4×, 672 ölçü) bekliyor;
+  sonuç gelince `docs/olcumler/v42-porte-olcum.md` yazılır, `VARSAYILAN_BOY`/`DILIM_BOYU` (şimdi 8) gerekirse değişir.
+  "İlk çizim ≤ 1 sn" ve "60 fps" bu ölçümden önce İDDİA EDİLMEZ. Ön deneme (sahte köprülü sayfa, masaüstü, tek koşu):
+  8 ölçülük ilk dilim ≈ 133 ms; kanıt sayılmaz.
+- APK: yeni varlıklar sıkıştırılmış ≈ 0,39 MB (OSMD ≈ 384 KB) + `androidx.webkit` (ölçülmedi; sürüm APK'sı derlenmedi).
+- Testler: `PorteDilimiTest` yeşil; Robolectric `PorteGorunumuTest` 4/4, `CalismaEkraniV42Test` 4/4, `TabletYerlesimiTest` 6/6;
+  Playwright `porte.spec.ts` 8/8 (masaüstü + telefon); `uyum_kontrol.py` yeşil (OSMD'nin kullanılmayan XHR yolu ağ izin
+  listesinde, gerekçesiyle).
+- Cihazda doğrulanmadı: INTERNET izinsiz WebView'da çizim, S25+'ta 60 fps.
