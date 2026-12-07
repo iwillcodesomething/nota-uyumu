@@ -74,3 +74,22 @@ Ortak eşik ızgarası (kayıt puanı): {0,04; 0,06; 0,08; 0,10; 0,12; 0,15; 0,2
 - **Y-62…Y-92** (referans üstü sızıntı/hizalama): referans sesi ya da hiza kullanılmaz; yalnız kaydın kendi spektrumu.
 - Eşik gevşetme tek başına aday değildir: taban yöntemin eşiği de ızgarada ölçülür ve raporlanır, ama seçilebilmesi için
   ölçüt 1–4'ü tutması gerekir (yeni yöntem sayılmaz).
+
+## Ek 1 (07.12.2026, eğitim/dış ölçümünden ÖNCE; gerçek kayıtların kare dökümüne bakıldıktan SONRA)
+
+Döküm aracı (`EslikKapisiDokumTest`) ilk olarak gerçek 10 kayıtta koştu (taban Python yeniden üretimi Kotlin puanıyla
+|fark| ≤ 0,001). Taban puan: tek partili 5 kayıt 0,57 / 0,57 / 0,41 / 0,41 / 0,09; çok sesli 5 kayıt 0,84 / 0,88 / 0,87 /
+0,66 / 0,54 (piyanolu jentends 0,54 < Bisiklet Bass 0,57: tabanda hiçbir eşik ayırmıyor). K1–K3 aynı sırayı koruyor (yanlış
+alarmı en çok düşüren K2-g0,8: tek parti 0,36 / 0,20 / 0,16 / 0,15 / 0,01, çok ses 0,62–0,68 / 0,26 / 0,14). Yabancı tepelerin
+f/f0 dağılımı: Bisiklet Bass 1,5 / 2,5 / 4,5 / 3,5 / 7,5 × f0 (yarım tam sayılı: f0/2 alt harmoniği, alt oktavda bir kaynak ya da
+alt harmonikli fonasyon; f0 ortancası 218 Hz, yazılı partiyle uyumlu, oktav hatası değil); J'entends soprano-tenor 1,0 / 0,5 /
+1,5 × f0 (alt oktavda ikinci ses: adı ve 0,5 × f0 tepesi tenorun birlikte söylediğini düşündürüyor); Kızılcık Alto 2,5 / 1,5 /
+1,0 / 0,5 × f0 (`ArkaPlanOrani` bu kayıtlarda 0,28 / 0,48: öbür partiler arka planda duyuluyor). **Bu yüzden gerçek satır
+artık yansız değildir ve etiketin kendisi (5 kaydın gerçekten "yalnız kendi ses" olup olmadığı) şüphelidir;** rapora yazılır.
+
+Bu gözleme dayanan tek ek aday (seçim kuralı, ızgara ve ölçütler aynen):
+
+- **K4 — alt oktav kendi:** "kendi" referanslara her kendi perdenin alt oktavı (f0/2) da eklenir (şimdiki kare + geçmiş
+  penceresi G = 0,3 sn); yani f0/2'nin harmonikleri (0,5; 1,5; 2,5 … × f0) yabancı sayılmaz. Bedeli: koristin bir oktav
+  altında çalan/söyleyen eşlik görünmez olur; terslerin (üçlü, beşli) yabancılığı kalır. Y-48 (ürün oktavından katlama) ile
+  ilgisi yok: perde kestirimi ve oktav kararı değişmez, yalnız eşlik algısının "kendi" kümesi.
