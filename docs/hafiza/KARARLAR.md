@@ -799,3 +799,12 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   yüklemeleri kapalı ve bilinmeyen adres 403. R-1 (uygulama ağ çağrısı yapmaz) korunur.
 - Seçilmeyen: OSMD'yi yamalayıp satırı silmek (SHA/lisans denetimi ve sürüm güncellemesi bakımı zorlaşır).
 - Açık: porte performans ölçümü (kuyruk #109) sonucu; S25+'ta çizim ve 60 fps; sürüm APK'sı boyut farkı.
+
+## K-086 — Limit tasarrufu: hafıza diyeti, alt ajan ≤ 2, dal temizliği (Ekrem, 07.12.2026)
+
+- DEVIR yalnız son özet + karar bekleyenler + açık işler + dikkat + takvim; eskiler `docs/hafiza/arsiv/`.
+- KARARLAR, YASAKLI, PROGRESS için `DIZIN-*.md` (numara + tek satır, `scripts/hafiza_dizin.py`); tam metin grep ile.
+- Oturum ve alt ajan başlangıcında yalnız CLAUDE.md + DEVIR üstü + etkin görev dosyası.
+- Aynı anda en çok 2 alt ajan (K-063'ün 5'i kalktı); birleşmiş dallar ve worktree'ler silinir; uzun çıktı bağlama dökülmez.
+- Öncelik: (i) D canlı göstergenin S25+ önizlemesi, (ii) Kontrol eşlik kapısı yanlış alarmı, (iii) A algısal perde.
+  P, O, C, B′ durduruldu (worktree'leri duruyor), slot açılınca sürer.
