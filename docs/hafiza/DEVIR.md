@@ -38,15 +38,17 @@ Düzeltildi (193e77c, test dosyası değişmedi); D + porte içeren push sürüy
 ## Açık işler (öncelik sırası, Ekrem 07.12 öğle)
 
 1. **D önizlemesi S25+'a:** CI yeşil → `v5.0.0-deneme.N` Releases'ta APK ile doğrula; numarayı bu özete yaz.
-2. **Kontrol eşlik kapısı yanlış alarmı** (kendi sesinden ibaret kayıt "eşlikli" sanılıyor; Kontrol kullanılamıyor).
-   K1–K4 + F tutmadı (Y-170…Y-174; `docs/olcumler/k082-K-sonuc.md`). Kök neden adayı: gerçek "kendi ses" kayıtlarında
-   başka ses / alt oktav tepeleri (etiket şüpheli). Yeni yöntem (K2: önce etiket denetimi, sonra kayıt düzeyinde karar) alt ajanda, dal k082-K2, Y-220….
-3. **A algısal perde TUTMADI** (birleşti, bayrak kapalı; Y-160…Y-162; `docs/olcumler/k082-A-sonuc.md`): eğitimde en iyi
-   V1 %5,35 → %4,46 ama gri arttı; gerçekte hepsi tabandan kötü. Bulgu: Söyle'nin haksız kırmızısı çekirdek seçiminden değil
-   ÖLÇER katmanından (perde/oktav sıçraması, eşlikli kayıtta eşliğin perdesi: %11,2 vs eşliksiz %3,7) → P sürdürüldü.
-4. Durdurulanlar (limit tasarrufu, alt ajan ≤ 2): P perde kestirimi (dal k082-P, push öncesi durdu), O oktav kararı
-   (k082-O), C akort kayması (k082-C, ön-kayıt aşaması), B′ (k082-B üstüne, ön-kayıt EK 2). Worktree'leri duruyor;
-   slot açılınca kaldıkları yerden. B tutmadı (Y-180, birleşti). E (bas aralığı) başlamadı.
+2. **Kontrol eşlik kapısı: K2 TUTMADI → gerekçeli ENGEL** (Y-220…Y-222; `docs/olcumler/k082-K2-sonuc.md`). Etiket
+   denetimi ölçtü: "kendi ses" sanılan 5 gerçek kaydın 3'ünde öbür partiler gerçekten var (J'entends çok sesli; Kızılcık
+   Alto/Soprano'da yabancı tepelerin %88–90'ı öbür partilerde) → kapı orada haklı. Gerçek yanlış alarm 2 Bas kaydında
+   (Bisiklet Bass_yeni, Kızılcıklar Bass). En iyi aday S2 (zayıf tepeyi sayma, L25): dış yarıda kendi ses 3/249 → 0/249,
+   hoparlör 77/77 korundu; gerçek 2 Bas'ta yine 2/2 → seçilmedi (gerçek kazanır). Koşulu bilinen kayıt gelince ilk aday S2.
+3. **A, B, P, O TUTMADI** (birleşti, bayraklar kapalı; Y-160…162, Y-180, Y-190…192, Y-200…201). O1 (kör oktav yalnız
+   bölünmüş ölçümde) eğitimde zararsız + 8 nota düzeldi, dışta örnek yok → kapalı; varsayılan için A2 + unison kaydı gerek.
+   ORTAK BULGU: haksız kırmızı ÖLÇER katmanında — eşlikli kayıtta eşliğin perdesi (eşlikli %11,2, eşliksiz %3,7) ve gerçek
+   Bas (%9,2, gri %15,8). Sonraki yöntem bu iki satıra ön-kayıtlı tek iş olmalı (öneri: sentetik eşlikli + Bas dilimi).
+4. Durdurulmuş: C akort kayması (k082-C, ön-kayıt aşaması), B′ (k082-B worktree, ön-kayıt EK 2). E (bas aralığı)
+   başlamadı; yukarıdaki ortak bulguyla birleştirilmesi önerilir.
 5. Porte (v4.2 §5.1) birleşti (K-085); kuyruk #109 performans ölçümü sonucu `docs/olcumler/v42-porte-olcum.md`'ye yazılacak.
 6. v4.3: bayrak kapalı; K-082 bitmeden yeni tur yok.
 
@@ -61,7 +63,8 @@ Düzeltildi (193e77c, test dosyası değişmedi); D + porte içeren push sürüy
 ## Ekrem'den beklenen
 
 - Canlı gösterge varsayılan kararı (S25+ G1–G5 sonrası).
-- Kontrol için: hangi kayıt gerçekten kulaklıkla/eşliksiz; ya da koşulu bilinen 2–3 eşliksiz + 2–3 eşlikli yeni kayıt.
+- Kontrol için (K2 ENGEL'ini açar): (1) eşliksiz 2–3 kayıt; (2) çalışma kaydı KULAKLIKTAN çalarken 2–3 kayıt + kulaklık
+  türü; (3) aynı kayıt HOPARLÖRDEN çalarken 1–2 kayıt; (4) Bisiklet Bass_yeni ve Kızılcıklar Bass nasıl alındı.
 - Uzak dal temizliği: oturum vekili dal silmeyi reddediyor (403, politika). Birleşmiş 24 uzak dal GitHub'dan elle
   silinebilir: `hiz-onbellek hizlandirma-2 k081-kapsam k082-K k082-teshis k082-veri kontrol-cokme-duzelt pdf-okuma
   pr12-duzeltme v42-calisma v43-nota-okuma v5-*` (birleşmiş olanlar; tam liste `git branch -r --merged`). Birleşmemiş 8

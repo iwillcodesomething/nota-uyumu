@@ -1,6 +1,6 @@
 # Yasaklı yöntemler dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (90 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (98 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - Y-1: Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş)
 - Y-2: Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma
@@ -92,6 +92,11 @@
 - Y-173: K-082 K4: kendi referanslara alt oktavı (f0/2) eklemek
 - Y-174: K-082 F: K1 (D=10) + K2 (g=0,3) birleşimi
 - Y-180: K-082 B: müzikal zaman penceresi — nota sınırları yazılı yerin ±Δ çevresinde, HEDEF perdeye göre maliyetli DP ile yerel hizalanır (sessiz kare 0, sus…
+- Y-190: K-082 P1: SwiftF0 güveni < 0,5 olan sesli kareyi birimden çıkarmak (birim değerlendirilebilir kalıyorsa; değilse eski hâli; gri üretmez) (ScoringSett…
+- Y-191: K-082 P2: kör YIN (güven ≥ 0,75) ile ürün karesi oktav katlanınca > 50 c ayrışırsa kareyi birimden çıkarmak (aynı çerçeve)
+- Y-192: K-082 P3: ±3 komşu kareye göre katlanmış fark ortancası > 150 c olan kareyi (harmonik/tek kare sıçraması) birimden çıkarmak
+- Y-200: K-082 O2: nota içi güven ağırlıklı çoğunluk — notanın yazılı zaman aralığındaki sesli karelerin SwiftF0 güvenli ağırlıklı ortancasından ≥ 600 c uzak…
+- Y-201: K-082 O3: kör oktav adımında ölçümler bölünmemişken Basic Pitch öbür oktavı 2 kat güçlü görüyorsa kareleri taşımak yerine gri yapmak (OktavAyar.korCe…
 - Y-220: K-082 K2 S1: Kontrol eşlik kapısında kayıt düzeyi sus kanıtı — taban eşiği aşılsa da partinin yazılı sus aralıklarında (≥ 0,8 sn, uçlar 0,15 sn kırpı…
 - Y-221: K-082 K2 S2: eşlik algısında yabancı tepeyi yalnız kare tepesinden en çok L dB aşağıdaysa saymak (düzey/baskınlık kapısı; taban 40 dB), L ∈ {15, 20,…
 - Y-222: K-082 K2 S3: yabancı tepe için belirginlik eşiğini (±20 kutu ortancasından) 12 → B ∈ {15, 18, 21} dB yükseltmek
