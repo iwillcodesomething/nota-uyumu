@@ -139,3 +139,8 @@ Gerçek kayıt (bilgi; seçimde kullanılmadı): haksız %4,5 (57/1268) → P1 %
 P3 %4,4; gri %5,5 → %5,4; KAYIT_SAPMASI yakalama 14/30 → P2 16/30, öbürleri aynı. Bas 6,9 → 7,1 / 5,9 / 5,9.
 Gerçekteki küçük P2 kazancı sentetikte tersine dönüyor ve bir partide (Alto) bozuyor; ürüne alma önerilmez.
 Bayrak `ScoringSettings.perdeGuveni` kodda varsayılan kapalı kalır (bit bit aynı). YASAKLI Y-190, Y-191, Y-192.
+
+Eşlik dilimi (eğitim, doğru eş; bilgi): taban haksız eşlikli %11,2 (99/885, gri %7,2), eşliksiz %3,7 (112/3056, gri
+%10,5). Adaylar iki dilimde de düşürmüyor (eşlikli P1/P2/P3 %11,6 / %11,5 / %11,7; eşliksiz %3,7 / %3,8 / %3,7). Kare
+güveni ve kör YIN, ölçerin eşliğin perdesine kaymasını ayırt etmiyor: eşlikteki kare de yüksek güvenli ve YIN ile
+uyumlu. Kalan sorun ölçer katmanında (koordinatörün A bulgusuyla aynı); ayrı ön-kayıtlı iş olmalı.
