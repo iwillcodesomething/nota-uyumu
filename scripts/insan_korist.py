@@ -309,7 +309,7 @@ def performans(p, parti_id, tohum, D, kosul, sr=SR, sure_siniri=SURE_SINIRI, ses
             if yaz_lg or r.random() < sar.legato_pay:
                 gs, baglanti = gb_list[j + 1], "legato"
             else:
-                bos = D.ornek(r, "bosluk_ms", grup) / 1000.0
+                bos = max(0.03, D.ornek(r, "bosluk_kesik_ms", grup) / 1000.0)
                 gs, baglanti = gb_list[j + 1] - bos, "bosluk"
         else:
             gs, baglanti = plan[j][1] + D.ornek(r, "zaman_bitis_ms", grup) / 1000.0, "sus"

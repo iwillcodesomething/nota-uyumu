@@ -25,6 +25,7 @@ HOP = 256
 DT = HOP / SR  # 16 ms
 GUVEN = 0.6    # sesli kare eşiği (SwiftF0 güveni)
 SURUM = 1
+UNSUZ_DB = 6.0  # ünsüz karesi: kayıt taban enerjisinin (10. yüzdelik) bu kadar üstü; kayıtların dinamik aralığı dar (≈ 13 dB)
 
 # Hakem etiketli kayıtlar: (dosya, parti grubu, eşlik). Dördü de tek parti, eşliksiz (GERCEK-TEST-SONUCLARI "Ses envanteri").
 KAYITLAR = [
@@ -195,8 +196,15 @@ def notalar_coz(hz, guven, db, notalar):
         t0, t1 = nt["t"], nt["t"] + nt["sure"]
         onceki_t1 = notalar[i - 1]["t"] + notalar[i - 1]["sure"] if i else t0 - 1.0
         sonraki_t0 = notalar[i + 1]["t"] if i + 1 < len(notalar) else t1 + 1.0
-        lo = t0 - min(0.20, max(0.0, 0.5 * (t0 - notalar[i - 1]["t"]) if i else 0.2))
-        hi = t1 + min(0.20, max(0.0, 0.5 * (sonraki_t0 - t0)))
+        onc_n = notalar[i - 1] if i else None
+        son_n = notalar[i + 1] if i + 1 < len(notalar) else None
+        # pencere: komşu notanın yarısına girmez; aynı perdeli komşuda sınır hizalanmış sınırdır
+        lo = t0 - 0.20 if onc_n is None else max(t0 - 0.20, onc_n["t"] + 0.5 * (t0 - onc_n["t"]))
+        hi = t1 + 0.20 if son_n is None else min(t1 + 0.20, son_n["t"] + 0.5 * son_n["sure"])
+        if onc_n is not None and onc_n["midi"] == nt["midi"]:
+            lo = max(lo, min(t0, onceki_t1))
+        if son_n is not None and son_n["midi"] == nt["midi"]:
+            hi = min(hi, max(t1, sonraki_t0))
         a, b = max(0, int(lo / DT)), min(n, int(math.ceil(hi / DT)) + 1)
         if b - a < 4:
             continue
@@ -212,6 +220,15 @@ def notalar_coz(hz, guven, db, notalar):
                 else:
                     c[k] = np.nan
         gecerli = ~np.isnan(c) & (np.abs(np.nan_to_num(c, nan=1e9)) < 350)
+        # komşu notanın perdesine daha yakın kare bu notaya ait değil (adım adım ilerleyişte koşu taşmasın)
+        orta_k = int(((t0 + t1) / 2) / DT) - a
+        for komsu, yan in ((onc_n, -1), (son_n, 1)):
+            if komsu is None or komsu["midi"] == nt["midi"]:
+                continue
+            dk = 100.0 * (komsu["midi"] - nt["midi"])
+            for k in range(len(c)):
+                if gecerli[k] and (k - orta_k) * yan > 0 and abs(c[k] - dk) < abs(c[k]):
+                    gecerli[k] = False
         # notanın ortasına en yakın geçerli kare; oradan kesintisiz (≤ 2 kare boşluk) koşu
         orta = int(((t0 + t1) / 2) / DT) - a
         idx = np.where(gecerli)[0]
@@ -292,10 +309,10 @@ def notalar_coz(hz, guven, db, notalar):
         # ünlü gecikmesi: perde başlangıcından önce, sessizlikten sonra gelen enerjili ama perdesiz kareler
         gb = a + s
         k = gb - 1
-        while k >= 0 and gb - k <= int(0.25 / DT) and db[k] > gurultu_db + 12 and not (guven[k] >= GUVEN and hz[k] > 0):
+        while k >= 0 and gb - k <= int(0.25 / DT) and db[k] > gurultu_db + UNSUZ_DB and not (guven[k] >= GUVEN and hz[k] > 0):
             k -= 1
         r["unsuz_sn"] = (gb - 1 - k) * DT
-        r["unsuz_once_sessiz"] = bool(k >= 0 and db[k] <= gurultu_db + 12)
+        r["unsuz_once_sessiz"] = bool(k >= 0 and db[k] <= gurultu_db + UNSUZ_DB)
     return out
 
 
@@ -322,6 +339,8 @@ def legato_gecis(hz, guven, notalar, coz):
         ok = ~np.isnan(c)
         c = np.interp(x, x[ok], c[ok])
         c = np.convolve(np.pad(c, 1, mode="edge"), np.ones(3) / 3, mode="valid")
+        if abs(c_q - c_p) < 50:
+            continue
         u = (c - c_p) / (c_q - c_p)
         try:
             k15 = next(k for k in range(len(u)) if u[k] >= 0.15)
@@ -390,11 +409,16 @@ def olc(veri, onbellek):
         gun = os.path.join(veri, "hakem", "guncelleme-" + dosya + ".json")
         gun_t = [n["t"] for n in json.load(open(gun))["notalar"]] if os.path.exists(gun) else []
         ns = x5[dosya]["notalar"]
-        assert len(ns) == len(hk["notalar"]), dosya
-        dogru = []
-        for a, h in zip(ns, hk["notalar"]):
-            assert abs(a["t"] - h["t"]) < 1e-3, (dosya, a["t"], h["t"])
-            dogru.append(h["sinif"] == "UYUYOR" and not any(abs(h["t"] - g) < 0.05 for g in gun_t))
+        # hakem notası x5 notasına t eşitliğiyle (< 1 ms) bağlanır; eşi olmayan x5 notası "doğru" sayılmaz
+        # (Bisiklet Bas 3 notada hizalar ayrışıyor, Kızılcıklar Bas'ta hakemde 1 nota fazla)
+        ht = np.array([h["t"] for h in hk["notalar"]])
+        dogru, uyusmaz = [], 0
+        for a in ns:
+            k = int(np.argmin(np.abs(ht - a["t"])))
+            h = hk["notalar"][k]
+            ayni = abs(h["t"] - a["t"]) < 1e-3
+            uyusmaz += not ayni
+            dogru.append(ayni and h["sinif"] == "UYUYOR" and not any(abs(h["t"] - g) < 0.05 for g in gun_t))
         hz, g, db = perde_izi(os.path.join(veri, "ses", dosya), onbellek, sf)
         coz = notalar_coz(hz, g, db, ns)
         for r, d in zip(coz, dogru):
@@ -416,12 +440,15 @@ def olc(veri, onbellek):
             legato = r.get("legato_giris")
             if not legato and r.get("sabitlenme_sn") is not None and r["giris_derinlik"] is not None:
                 dr = r["giris_derinlik"]
-                ekle(parti, "giris_kayma_var", 1.0 if abs(dr) >= 20 else 0.0)
-                if dr <= -20:
+                kayar = abs(dr) >= 20 and r["sabitlenme_sn"] >= 3 * DT - 1e-9
+                ekle(parti, "giris_kayma_var", 1.0 if kayar else 0.0)
+                if not kayar:
+                    pass
+                elif dr <= -20:
                     ekle(parti, "giris_alttan_derinlik_c", -dr)
                     ekle(parti, "giris_alttan_sure_ms", 1000 * r["sabitlenme_sn"])
                     ekle(parti, "giris_yon_alttan", 1.0)
-                elif dr >= 20:
+                else:
                     ekle(parti, "giris_ustten_derinlik_c", dr)
                     ekle(parti, "giris_ustten_sure_ms", 1000 * r["sabitlenme_sn"])
                     ekle(parti, "giris_yon_alttan", 0.0)
@@ -456,6 +483,8 @@ def olc(veri, onbellek):
             bos = q["bas"] - p["son"]
             ekle(parti, "bosluk_ms", 1000 * max(0.0, bos))
             ekle(parti, "legato_pay", 1.0 if q.get("legato_giris") else 0.0)
+            if not q.get("legato_giris"):
+                ekle(parti, "bosluk_kesik_ms", 1000 * max(0.0, bos))
             if bos >= 0.15:
                 ekle(parti, "nefes_ms", 1000 * bos)
         for gl in legato_gecis(hz, g, ns, coz):
@@ -469,7 +498,7 @@ def olc(veri, onbellek):
                 ekle(parti, "dogal_sapma_c", v)
         kayit = {"kayit": dosya, "parti": parti, "eslik": eslik, "nota": len(ns), "dogru_nota": int(sum(dogru)),
                  "olculen_nota": int(sum(1 for r, d in zip(coz, dogru) if d and "merkez" in r)),
-                 "yazili_eslenen": int(sum(1 for a in w if a is not None)),
+                 "yazili_eslenen": int(sum(1 for a in w if a is not None)), "hiza_uyusmaz": uyusmaz,
                  "zaman_ornek": len(gir), "akort": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in (ak or {}).items() if k != "dogal"}}
         sonuc["kayitlar"].append(kayit)
         print(dosya, kayit["dogru_nota"], kayit["olculen_nota"], kayit["yazili_eslenen"], kayit["zaman_ornek"], kayit["akort"], file=sys.stderr)
@@ -486,7 +515,7 @@ ACIKLAMA = [
     ("vibrato_c", "Vibrato genliği (±)", "cent", "aynı bant geçiren bileşenin √2·std'si (yarım tepe-tepe); yalnız vibratolu notalar"),
     ("vibrato_var", "Vibratolu nota payı", "oran", "bant gücü payı ≥ 0,5 ve genlik ≥ 8 c; ortanca yerine ortalama anlamlıdır"),
     ("cekirdek_dalga_c", "Çekirdek dalgalanması (hepsi)", "cent", "vibrato bandı genliği, vibratosuz notalar dâhil"),
-    ("giris_kayma_var", "Kayarak girişli nota payı", "oran", "legato olmayan girişte ilk iki kare merkezden ≥ 20 c uzak"),
+    ("giris_kayma_var", "Kayarak girişli nota payı", "oran", "legato olmayan girişte ilk iki kare merkezden ≥ 20 c uzak VE sabitlenme ≥ 48 ms (3 kare)"),
     ("giris_yon_alttan", "Kayarak girişte alttan payı", "oran", "kayarak girişlerin alttan olanları"),
     ("giris_alttan_derinlik_c", "Kayarak giriş derinliği (alttan)", "cent", "ilk iki kare ortalaması − merkez (işaret çevrilmiş)"),
     ("giris_alttan_sure_ms", "Kayarak giriş süresi (alttan)", "ms", "sesli başlangıç → sabitlenme (11 kare düzleştirilmiş eğri merkezin ±25 c içinde 4 kare)"),
@@ -502,8 +531,9 @@ ACIKLAMA = [
     ("zaman_giris_ms", "Zamanlama: giriş sapması", "ms", "sesli başlangıç − yerel tempo doğrusu (±6 komşu, Theil–Sen, yazılı vuruş konumu)"),
     ("zaman_giris_mutlak_ms", "Zamanlama: |giriş sapması|", "ms", "yukarıdakinin mutlak değeri"),
     ("zaman_bitis_ms", "Zamanlama: bitiş sapması", "ms", "sesli bitiş − yazılı bitişin aynı doğrudaki yeri (eksi = erken bırakma)"),
-    ("unlu_gecikme_ms", "Ünlü gecikmesi", "ms", "sessizlikten sonra, perde başlamadan önceki enerjili perdesiz kareler (ünsüz) süresi; 0 = doğrudan ünlü"),
+    ("unlu_gecikme_ms", "Ünlü gecikmesi", "ms", "sessizlikten sonra perde başlamadan önceki perdesiz ama enerjili (taban + 6 dB) kareler; 0 = doğrudan ünlü. Kayıtların dinamik aralığı ≈ 13 dB: yankı/gürültü karışabilir, kaba"),
     ("bosluk_ms", "Notalar arası boşluk (yazılıda sus yok)", "ms", "sesli bitiş → sonraki sesli başlangıç"),
+    ("bosluk_kesik_ms", "Kesik geçişte boşluk (yazılıda sus yok)", "ms", "legato olmayan geçişlerde sesli bitiş → sonraki sesli başlangıç"),
     ("nefes_ms", "Nefes boşluğu (≥ 150 ms, yazılıda sus yok)", "ms", "aynı, yalnız ≥ 150 ms"),
     ("legato_pay", "Kesintisiz (legato) geçiş payı", "oran", "yazılıda sus olmayan ardışık notalarda sesin kesilmediği geçişler"),
     ("legato_gecis_ms", "Legato geçiş süresi", "ms", "farklı perdeli kesintisiz geçişte aralığın %15 → %85'i"),
@@ -533,7 +563,8 @@ def md_yaz(sonuc, yol, json_ad):
             "akort satırlarında örnek = kayıt sayısı (en çok 4): dağılım değil, gözlem. Soprano ve Alto tek kayıttan (tek şarkıcı).",
             "n < 30 olan hücreler *italik* ve 'az' işaretli.", ""]
     partiler = ["Soprano", "Alto", "Bas", "Hepsi"]
-    sat += ["| Ölçüt | Birim | Parti | Ortanca | p90 | p95 | n | Kaynak | Tanım |", "|---|---|---|---|---|---|---|---|---|"]
+    sat += ["İşaretli ölçütlerde (sapma, düşüş) alt uç da gerekir: p5 ve p10 ayrı sütunda.", "",
+            "| Ölçüt | Birim | Parti | Ortanca | p90 | p95 | p5 / p10 | n | Kaynak | Tanım |", "|---|---|---|---|---|---|---|---|---|---|"]
     P = sonuc["parametreler"]
     for anahtar, ad, birim, tanim in ACIKLAMA:
         if anahtar not in P:
@@ -547,7 +578,12 @@ def md_yaz(sonuc, yol, json_ad):
             f = (lambda v: f"*{v}*") if az else (lambda v: f"{v}")
             kaynak = "4 kayıt" if p == "Hepsi" else {"Soprano": "Kızılcık Soprano", "Alto": "Kızılcık Alto",
                                                       "Bas": "Bisiklet Bas + Kızılcıklar Bas"}[p]
-            sat.append(f"| {ad if ilk else ''} | {birim if ilk else ''} | {p} | {f(d['ortanca'])} | {f(d['p90'])} | {f(d['p95'])} | "
+            if birim == "oran" and anahtar.endswith(("_var", "_pay", "alttan")):
+                sat.append(f"| {ad if ilk else ''} | {birim if ilk else ''} | {p} | {f('ort. ' + str(round(d['ortalama'], 3)))} | — | — | — | "
+                           f"{d['n']}{' (az)' if az else ''} | {kaynak} | {tanim if ilk else ''} |")
+                ilk = False
+                continue
+            sat.append(f"| {ad if ilk else ''} | {birim if ilk else ''} | {p} | {f(d['ortanca'])} | {f(d['p90'])} | {f(d['p95'])} | {d['nicelik']['5']} / {d['nicelik']['10']} | "
                        f"{d['n']}{' (az)' if az else ''} | {kaynak} | {tanim if ilk else ''} |")
             ilk = False
     sat += ["", "Eşlikli akort kayması: ölçülemedi (etiketli eşlikli kayıt yok; jentends_le_moulin.mp3 ve Bisiklet çalışma",
