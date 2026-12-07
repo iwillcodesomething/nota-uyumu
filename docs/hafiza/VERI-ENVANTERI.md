@@ -91,3 +91,16 @@ eşlikli kayıtlarda hakem yok. Ekrem'in "doğru söyledim" kayıtları ve hocan
 
 `insan-dogrusu-v1/` — betik `scripts/insan_korist.py` (B sınıfı, yeniden üretilir; tohum ve bölme kuralı betikte).
 Ayrıntı ve sayılar aşağıda (D.4) ve `insan-dogrusu-v1/manifest.json`.
+
+### D.4 `insan-dogrusu-v1/` (07.12.2026; 323 MB)
+
+`python3 scripts/insan_korist.py --kayit 200 --is 2` (ağır iş kilidi altında, 3 dk 16 sn). 200 kayıt / 100 eser (50 music21 Bach
+korali + 50 prosedürel; eser başına iki ayrı parti). Her kayıt: `ses/temiz.<kap>` (doğru eş), `ses/hatali.<kap>` (hata eşi),
+`ses/etiket.json` (kulliyat_ses biçimi + ekler: algisal_cent, giris, vibrato, son_dusus_c, gecis_sn, unsuz_sn, hizli,
+legato, melizma, baglanti; `fazla_notalar` ayrı liste), `nota.json`, `bilgi.json`. Bölme eser bazında sha1
+(`bolme.json`; repoda `docs/olcumler/insan-dogrusu-v1-bolme.json`): eğitim 110 kayıt / 55 eser, dışarıda tutulan 54 / 27,
+test 36 / 18. Parti: Soprano 63, Alto 61, Tenor 38, Bas 38 (prosedürel SSA/TTBB dizilişleri dengeyi bozar). Tempo
+60,7–175,9 (86 kayıt ≥ 140). Ortam: telefon 86, oda 69, kuru 45; kap: wav 103, m4a 51, opus 46; eşlikli 42. 7613 nota
+(hızlı < 150 ms: 164, legato giriş: 4516, melizma: 237). Hata birimi: yarım 233, tam 233, oktav 234, yanlış nota 233,
+pes/tiz 246, eksik 236, fazla 190. Belirlenimci: aynı komutla yeniden üretilen kayıtlar bayt bayt aynı (denetlendi).
+Parametre dosyası değişirse (`manifest.json` → `parametre_sha1`) külliyat da değişir.

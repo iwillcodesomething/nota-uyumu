@@ -150,3 +150,23 @@ Eşlikli akort kayması: ölçülemedi (etiketli eşlikli kayıt yok; jentends_l
 kayıtları çok sesli, hakem etiketi yok). Üreteçte eşlikli kayıtta kayma eşliksiz dağılımın yarısıyla sınırlanır
 (varsayım, `scripts/insan_korist.py` KAYMA_ESLIKLI_CARPAN).
 
+
+## Doğrulama: sentetik külliyat aynı ölçümle (insan-dogrusu-v1, doğru eşler)
+
+`python3 scripts/insan_parametreleri.py --dogrula testdata-ozel/insan-dogrusu-v1` (60 kayıt, yalnız hatasız
+notalar; etiketteki sesli başlangıç/bitiş kullanılır). Amaç: üretecin örneklediği dağılım ölçüldüğünde gerçeğe yakın
+mı? Fark büyükse üreteç ayarı değil, bu tablo bildirilir.
+
+| Ölçüt | Gerçek ortanca / p90 (n) | Sentetik ortanca / p90 (n) |
+|---|---|---|
+| vibrato_var (ortalama) | 0.262 / 1.0 (107) | 0.194 / 1.0 (527) |
+| vibrato_hz | 4.272 / 5.75 (28) | 4.578 / 6.219 (102) |
+| vibrato_c | 11.937 / 17.987 (28) | 11.441 / 15.494 (102) |
+| cekirdek_dalga_c | 7.793 / 16.638 (107) | 5.262 / 12.6 (527) |
+| giris_kayma_var (ortalama) | 0.273 / 1.0 (227) | 0.374 / 1.0 (631) |
+| sabitlenme_ms | 0.0 / 112.0 (227) | 0.0 / 112.0 (631) |
+| son_dusus_c | -1.164 / 15.574 (108) | -0.228 / 18.092 (448) |
+| unlu_gecikme_ms | 0.0 / 16.0 (190) | 0.0 / 0.0 (485) |
+| dogal_sapma_c | 0.0 / 21.012 (626) | 0.0 / 19.28 (1147) |
+| titreme_ust_aralik_c | 5.417 / 16.013 (324) | 3.485 / 8.615 (1037) |
+| titreme_bas_araligi_c | 6.821 / 15.608 (158) | 3.477 / 5.966 (108) |
