@@ -93,13 +93,14 @@ class K082PerdeGuveniTest {
             if (f.exists() && System.getenv("K082P_YENIDEN") == null) continue
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
             val ham = KulliyatVeri.skor(p)
-            val score = KulliyatVeri.planli(ham, et)
+            val score = planliKesin(ham, et)
             val line = score.lines.first { it.id == et["parti"] }
             val arka = AltParti.arkaPlanNotalari(score, line)
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
             @Suppress("UNCHECKED_CAST") val etiketler = et["notalar"] as List<Map<String, Any?>>
             val sira = line.notes.withIndex().associate { (i, nn) -> nn to i }
-            val oz = ozellik(File(onb, "insan-$kume-${p.name}-$es.json")) { GercekSesTest.coz(File(p, "ses/$es.m4a")) to Triple(line, arka, obur) }
+            @Suppress("UNCHECKED_CAST") val dosya = File(p, (et["dosyalar"] as Map<String, Any?>)[es] as String)
+            val oz = ozellik(File(onb, "insan-$kume-${p.name}-$es.json")) { GercekSesTest.coz(dosya) to Triple(line, arka, obur) }
             val sonuc = puanla(line, score.measures, oz, (et["sure"] as Number).toDouble()) { n ->
                 val e = sira[n]?.let { etiketler.getOrNull(it) }
                 listOf(e?.get("midi"), e?.get("hata"), e?.get("hata_cent"), e?.get("merkez_cent"), e?.get("hizli"), e?.get("kisa"))
@@ -109,6 +110,26 @@ class K082PerdeGuveniTest {
             f.writeText(Json.write(sonuc))
             println("K082P insan $kume ${p.name} $es (${et["parti_ad"]}) yazıldı")
         }
+    }
+
+    /**
+     * Ölçüm düzeltmesi (k082-P-onkayit.md Ek 1; k082-D 6949866 `KulliyatVeri.planliKesin` kopyası): yazılı zaman etiketteki
+     * kesin plandan (plan_bas, plan_son; i. etiket = i. nota). `planli` tempo haritasını seyrek örneklediği için fermata ve
+     * cümle sonlarında notayı 0,1–0,4 sn kaydırıyordu.
+     */
+    private fun planliKesin(score: Score, etiket: Map<String, Any?>): Score {
+        val p = KulliyatVeri.planli(score, etiket)
+        @Suppress("UNCHECKED_CAST") val en = etiket["notalar"] as List<Map<String, Any?>>
+        if (en.isEmpty() || en.first()["plan_bas"] == null) return p
+        val id = etiket["parti"]
+        return p.copy(lines = p.lines.map { l ->
+            if (l.id != id) l else l.copy(notes = l.notes.mapIndexed { i, n ->
+                val e = en.getOrNull(i) ?: return@mapIndexed n
+                val b = (e["plan_bas"] as Number).toDouble(); val s = (e["plan_son"] as Number).toDouble()
+                require((e["midi"] as Number).toInt() == n.midi || e["hata"] != null) { "etiket/nota sırası uyuşmuyor: $i" }
+                n.copy(startSec = b, durationSec = s - b)
+            })
+        })
     }
 
     /** Ürün zinciri + kare özellikleri; önbellekte varsa oradan. */

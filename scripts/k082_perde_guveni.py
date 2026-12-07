@@ -56,6 +56,7 @@ def say(kayitlar, kume):
                         ekle('yakalama', kirmizi(r)); ekle('hata_gri', gri(r))
                     continue
                 midi, hata, hc, merkez, hizli, kisa = et
+                if midi is None: continue  # kayıt 40 sn'de kesildi: etiketsiz nota söylenmedi
                 if k['es'] == 'temiz':
                     ekle('gri', gri(r))
                     if not gri(r): ekle('haksiz', kirmizi(r))

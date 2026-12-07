@@ -103,3 +103,13 @@ herhangi bir gerçek partide haksız +0,5 puandan ya da gri +1 puandan çok arta
 - **Y-42 / Y-48 / Y-51** (spektral kestirimle perde DEĞİŞTİRMEK, harmonik doğrulaması): P hiçbir karenin perdesini
   değiştirmez, yalnız çıkarır.
 - **Y-1:** hiçbir kural yazılı hedefe bakmaz; birim sınırları (zaman) puanlamanın kendi birimleridir.
+
+## Ek 1 — ölçüm düzeltmesi (07.12.2026, insan külliyatında hiçbir aday ölçülmeden önce)
+
+Koordinatör uyarısı: `KulliyatVeri.planli` yazılı zamanı seyrek örneklenmiş `tempo_haritasi`'ndan kurduğu için
+insan-dogrusu-v1'de fermata ve cümle sonlarında notayı 0,1–0,4 sn kaydırıyor (eğitimdeki 110 kaydın 76'sında en az bir
+nota > 50 ms). Bu, doğru söyleyişte yapay "perde kestirim hatası" (komşu notanın kareleri) üretir. Düzeltme: yazılı zaman
+etiketteki kesin plandan (`plan_bas`, `plan_son`; k082-D 6949866 `planliKesin`, ölçüm testine kopyalandı). Kayıt 40 sn'de
+kesildiği için etiketi olmayan notalar söylenmemiştir, sayılmaz. `planli` ile başlatılan ilk koşu (yalnız taban, 1 kayıt,
+dosya biçimi hatasıyla yarıda kaldı) "düzeltme öncesi" sayılır ve kullanılmaz. Gerçek kayıtlar etkilenmez. Adaylar,
+ölçütler ve seçim kuralı değişmedi.
