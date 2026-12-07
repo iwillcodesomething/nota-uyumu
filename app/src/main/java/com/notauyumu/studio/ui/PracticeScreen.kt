@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -150,7 +151,7 @@ private fun GorunumSecimi(vm: AppViewModel) {
     ) {
         androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.weight(1f).semantics { contentDescription = baslik }) {
             secenekler.forEachIndexed { i, (g, ad) ->
-                androidx.compose.material3.SegmentedButton(
+                SegmentedButton(
                     selected = vm.gorunum == g,
                     onClick = { vm.gorunumSec(g) },
                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, secenekler.size),
