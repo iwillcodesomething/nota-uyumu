@@ -90,3 +90,45 @@ Söyle sonucu bu değişiklikten etkilenmez (yalnız canlı renk), yine de A2 �
   kullanılır (teşhisle aynı varsayım; zamanlama payı iyimser).
 - H = 200 ms, ~200 ms'den kısa hata notalarının canlıda kırmızı gösterilmemesi demektir (yöntem tanımı gereği). Bu notalar
   Söyle sonucunda (değişmeyen) değerlendirilir; gösterme oranı süre dilimine göre ayrıca verilir.
+
+## EK 1 (07.12.2026, Ekrem öncelik notu; ölçümden ÖNCE, hiçbir aday henüz koşulmadı)
+
+Ekrem: "canlıda sonuç zincirinin gerçek zamanlı karşılığı (SwiftF0 16 ms + X2 kapısı + kör oktav); canlı renk ile kesin
+sonuç arasındaki çelişki oranı raporlanır; S25+'ta gecikme ve CPU ölçülür." D artık ana oturumda. §1–§5 değişmez; aşağıdakiler
+eklenir. Aday kümesi = **girdi zinciri × gösterge adayı** (§2'nin 12 + yedek 12 adayı ve "anlık" = taban gösterge).
+
+### E1.1 Girdi zincirleri (gösterge katmanının altındaki kare perdesi)
+
+| Ad | Kare perdesi | Akış gecikmesi |
+|---|---|---|
+| YIN (taban) | Bugünkü canlı: YIN 1024/512, güven 0,75, ortanca 5 → `HedefliAkis` | ≈ 23 ms (yarım pencere) |
+| SW | Sonuç zincirinin ölçüm adımı, kapısız: `HedefliOlcer(kaynak = SWIFTF0)` (kör girdi SwiftF0, sesli eşik X2Ayar 0,2; aynı `HedefliAkis` kuralı, aynı 23 ms ızgara) | SwiftF0 akışı 176 ms (`SwiftF0.GECIKME_MS`) |
+| SWK | SW + X2 kapısının **nedensel** karşılığı: mn04 lojistik pencere puanı (1 sn pencere, 0,25 sn adım, eşik X2Ayar 2,237); kare t için yalnız bitişi ≤ t + 0,176 sn olan en son pencere (DIZI kuralı dizi sonunu beklediği için canlıda kullanılamaz; bu, PENCERE kuralının nedensel hâli). Yabancı kare gri. | 176 ms (kapı ek gecikme getirmez; eski pencere kullanılır) |
+
+Kör oktav (K-069): ürün adımı her notada Basic Pitch'e sorar ve notanın tamamını ister; canlıda karşılığı göstergenin
+hedeften bağımsız oktav kararıdır (§1.3, O1; son 500 ms çoğunluğu). O0 ablasyon olarak kalır.
+
+### E1.2 Ek ölçüler (her satırda; eğitim/dış/gerçek ayrı, Bas ayrı)
+
+- **Toplam gösterme gecikmesi** = girdi akış gecikmesi + (ilk kırmızı kare − hata kesişiminin başı). §4'teki gecikme buna
+  çevrilir. Makul hedef: ortanca ≤ 600 ms.
+- **Çelişki oranı** (Söyle sonucu = ürün zinciri: `SoyleSonrasiOlcum.olc` X2Ayar.URUN + `oktavla` Basic Pitch kör oktav +
+  `Scorer.evaluate` varsayılan; kırmızı = değerlendirildi ve doğruluk < 0,5; teşhisle aynı): değerlendirilen notalarda
+  (a) canlıda kırmızı (notanın yazılı aralığında ≥ 1 MISS kare) ama sonuçta kırmızı değil; (b) sonuçta kırmızı ama canlıda
+  hiç kırmızı yok. Doğru söyleyişte ve hatalı eşte ayrı; çelişki = (a + b) / değerlendirilen.
+- **CPU:** JVM'de kayıt saniyesi başına işlem süresi (girdi zinciri başına; bilgi). S25+ gecikme ve CPU ölçümü Ekrem'in
+  cihaz adımıdır (CIHAZ-KONTROL'e yazılır); JVM sayısı telefon iddiası değildir.
+
+### E1.3 Seçim (yalnız eğitimde; §4'ün yerine)
+
+(1)–(3) §4'teki gibi (yanıp sönme ≤ 1/dk sentetik ve gerçek eğitimde; gri tabandan > 0,1 puan artmaz; ≥ 400 ms hata
+notalarında gösterme ≥ %90, oktav ≥ %90) + (4) toplam gösterme gecikmesi ortancası ≤ 600 ms (sentetik eğitim). Tutanlar
+arasında doğru söyleyişte çelişki (a) oranı en küçük olan (sentetik + gerçek eğitim toplamı); eşitlikte (±1 puan) toplam
+gecikme küçük olan; o da eşitse küçük W. Yedek H = 250 ve "tutmadı" kuralı §4'teki gibi. Karar dışarıda tutulan yarıda bir
+kez (seçilen girdi × aday + taban).
+
+### E1.4 Gerçek veri
+
+`testdata-ozel/ses`'te 10 kayıt var; yalnız 5'i tek partili (KayitAnalizi TEK_PARTI) ve hakemle eşlenebilir. Öbür 5'i çok
+sesli: söylenen parti ve doğru nota bilinmediği için yanıp sönme sayılamaz. **Varsayım:** gerçek satır 5 kayıt (eğitim
+3 / dış 2, §3); çok sesli 5 kayıt "değerlendirilemedi" diye ayrı yazılır.
