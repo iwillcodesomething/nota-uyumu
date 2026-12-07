@@ -88,3 +88,37 @@ Bu, doğru söyleyişte yapay zamanlama hatası üretir ve B'yi doğrudan etkile
 `KulliyatVeri.planliKesin` (etiketteki kesin `plan_bas`/`plan_son`) ile kurulur. `planli` ile yalnız 2 kayıtlık bir duman
 koşusu yapılmıştı (boru hattı denemesi; "düzeltme öncesi", seçimde kullanılmaz, raporlanmaz). Adaylar, ölçütler ve seçim
 kuralı değişmedi. Gerçek kayıtlar etkilenmez.
+
+## Ek 2 — B′: hedefsiz sınır (07.12.2026, ölçümden önce)
+
+B (Y-180) tutmadı: sınırı HEDEF perdeye göre maliyetle seçtiği için yarım ses kaymış basamaklı dizide notaya komşunun
+karelerini verdi (hata yeşile döndü) ve sınır kayınca kapının güvenilmeyen kareleri notaya girdi (hata griye düştü).
+B′ aynı çerçeveyi (kareleri hizalı sınırlardan yazılı sınırlara parça parça doğrusal taşıyıp ürün puanlamasını değiştirmeden
+koşmak) korur, yalnız SINIRIN NASIL BULUNDUĞU değişir:
+
+- **Hedef perdeye hiç bakılmaz.** Nota–nota sınırı söylenen perde eğrisinin değiştiği yerdir: pencere içindeki her kare
+  zamanı τ için, τ'dan önceki ve sonraki L = 60 ms'deki güvenilir sesli karelerin (her yanda en az 2) perde ortancaları
+  arasındaki fark |sıçrama|; en büyük sıçrama ≥ D = 50 c ise sınır oraya taşınır, yoksa yazılı yerde kalır. Hangi
+  notanın hangi perdede olduğu, sıçramanın yönü ve hedefe uyum kullanılmaz.
+- Sus–nota (giriş) ve nota–sus (bitiş) sınırı yalnız seslilik geçişinden: girişte önündeki L içinde sesli kare yok,
+  arkasındaki L içinde en az 3 sesli kare olan ilk zaman; bitişte tersi (son zaman). Bulunamazsa yazılı yer.
+- **Kapının güvenilmeyen kareleri (`guvenilir = false`) sınır aramasında hiç sayılmaz** (ne sesli ne sessiz).
+- Sınır yalnız yazılı yerin ±Δ içinde ve ayrıca her iki yandaki notanın yazılı süresinin en çok %25'i kadar kayabilir
+  (her nota hizalı hâlde en az yazılı süresinin %50'sini tutar; komşu sınırın penceresine taşmaz). Sıralama bozulursa
+  (sus ≤ 10 ms) o sınır yazılı yerde kalır.
+
+Adaylar (en çok 2):
+
+| Ad | Δ | D | Gerekçe |
+|---|---|---|---|
+| B′1 | max(120 ms, vuruş/8) | 50 c | B1'in penceresi |
+| B′2 | max(220 ms, vuruş/8) | 50 c | gerçek p95 giriş 217 ms (B2'nin penceresi) |
+
+Seçim kuralı §5 ile aynı: yakalama ve A2 tabandan en çok 0,5 puan düşer; oktav −0,5; eksik nota kırmızısı düşmez; fazla
+ölçütleri +1 puan payla kötüleşmez; hızlı nota satırları en çok 0,5 puan kötüleşir; gri her partide ≤ %10 ve en çok
++1 puan (gri artışıyla gelen iyileşme sayılmaz). Uygun adaylardan en kötü partinin haksız kırmızısı en düşük olan seçilir.
+Ayrıca denetlenir (rapora yazılır): bwv393 Soprano'nun art arda yarım ses pes notaları kırmızı kalıyor mu; gerçek Bas
+haksız kırmızısı %6,9'un altına iniyor mu; gerçek hata (KAYIT_SAPMASI) kırmızısı 14/30'dan düşmüyor mu. Gerçek kümede Bas
+kötüleşir ya da gerçek hata kırmızısı düşerse ürüne alma önerilmez. Bir aday geçerse dışarıda tutulan yarı BİR kez
+(taban + seçilen); geçmezse Y-181 ve sonuç belgesine "B için gerekçeli ENGEL". Bayrak aynı alan
+(`ScoringSettings.zamanPenceresi`, `Ayar.hedefsiz = true`); varsayılan kapalı.
