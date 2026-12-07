@@ -777,3 +777,15 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - **Açık:** 4× benzetimde yükleme + 8 ölçü 1,4 sn; "ilk çizim ≤ 1 sn" hedefi bu benzetimde tutmuyor (Görev 7 §9: ENGEL
   gösterilemez). Yol: kütüphane ekran açılmadan önceden yüklenir, dilim boyu kuyrukta ölçülerek seçilir, gerçek değer
   S25+ cihaz kontrolü raporuyla doğrulanır.
+
+## K-084 — K-082 D canlı gösterge: deneysel anahtarla önizleme; varsayılan kararı Ekrem'de (07.12.2026)
+
+- Ölçüm (ön-kayıt + EK 1–3, `docs/olcumler/k082-D-sonuc.md`): ≤ 1 yanıp sönme/dk ölçütü tutmadı (dış: sentetik 3,3/dk,
+  Bas 8,1; gerçek 1,5). Bu yüzden `ScoringSettings.canliAlgisal = null` ve `PracticePrefs.yeniCanliGosterge = false`
+  (varsayılan kapalı); kapalıyken canlı derece bit bit eski.
+- Önizlemeye yalnız deneysel anahtar girer (Android, Gelişmiş): SwiftF0 akışı (`CanliSwiftGirdi`, ayrı iş parçacığı,
+  sabit gecikme ≈ 269 ms) + `CanliAlgisalAyar.URUN_ADAYI` (150 ms ortanca pencere, sabitlenme öncesi kırmızı yok,
+  250 ms histerezis, oktav katlama yok). Tolerans ve hataCent aynen.
+- Geçiş payı ve oktav histerezisi alınmadı (hata gösterme %62–74'e düşüyor; Y-150). Canlıda X2 kapısı alınmadı (Y-151).
+- Açık: S25+ gecikme/işlem yükü; web'de SwiftF0 girdisi; Bas'ta 8,1/dk (A/O sonuçlarıyla yeniden); varsayılan kararı.
+

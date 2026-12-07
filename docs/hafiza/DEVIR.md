@@ -2,6 +2,34 @@
 
 Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 07.12.2026 (İstanbul; K-082 teşhis eklendi).
 
+## EKREM'İN KARARI GEREKİYOR (07.12)
+
+**Yeni canlı gösterge varsayılan olsun mu?** Ölçüt (≤ 1 kırmızı/dk) tutmadı ama yanıp sönme 70 → 3,3/dk (sentetik),
+71 → 1,5/dk (gerçek) indi; bedeli yarım saniye gecikme ve kısa hata notalarının canlıda kırmızı olmaması. **Öneri:**
+şimdilik deneysel anahtarla kalsın; S25+'ta G1–G5 adımlarından (gecikme, işlem yükü, his) sonra karar. Diğer işler sürüyor.
+
+## EKREM İÇİN ÖZET — önizleme: yeni canlı gösterge (K-082 D, 07.12)
+
+1. Önce: doğru söylerken canlı gösterge dakikada 70–150 kez kırmızı yanıp sönüyordu.
+2. Sonra (anahtar açıkken): dışarıda tutulan yarıda sentetik 3,3/dk (Bas 8,1), gerçek kayıt 1,5/dk (Bas 0,4). Hedef ≤ 1/dk TUTMADI.
+3. Uzun (≥ 400 ms) hata notasını gösterme %89,5 → %86,4; oktav %90,9 → %100; kırmızı ≈ 0,5 sn geç yanar; kısa hatalar yalnız sonuçta.
+4. Canlıda kırmızı olup sonuçta kırmızı olmayan doğru nota: %57–60 → %2–3. Kesin sonuç (Söyle sonucu) değişmedi.
+5. Varsayılan KAPALI: Eser → ayarlar → Gelişmiş → "Deneysel: yeni canlı gösterge". Web'de henüz yok.
+6. Telefonda yetişip yetişmediği ölçülmedi; anahtar oturum sonunda gecikme ve işlem yükünü gösterir.
+
+**S25+ adımları (CIHAZ-KONTROL G):** (1) anahtarı aç; (2) kulaklıkla bildiğin eseri 1 dk normal söyle: kırmızı çok seyrek
+olmalı; (3) bir notayı bilerek yarım ses pes ve uzun söyle: ≈ 0,5 sn'de kırmızı; (4) sonucu gör; (5) Gelişmiş'teki
+"Son oturum: gecikme … ms, işlem yükü %…" satırını bildir. **Tarih:** v5.0 iyimser 11.12, kötümser 13.12 (değişmedi).
+
+Ayrıntı: `docs/olcumler/k082-D-sonuc.md`, ön-kayıt + EK 1–3 `docs/olcumler/k082-D-onkayit.md`. YASAKLI: Y-150…Y-152.
+
+**K-082 öbür yöntemler (07.12 08:50 UTC):** K (Kontrol eşlik kapısı) tutmadı, Y-170…Y-174; kök neden: gerçek "kendi ses"
+kayıtlarında başka ses / alt oktav tepeleri var (etiket şüpheli) → Ekrem'den: hangi kayıt gerçekten kulaklıkla/eşliksiz,
+ya da koşulu bilinen 2–3 + 2–3 yeni kayıt. B (zaman penceresi) ara sonucu: tutmadı (rapor bekleniyor). A (algısal perde),
+P (perde kestirimi), O (oktav kararı) ve OSMD porte alt ajanlarda sürüyor (limit 06:40–08:30 UTC arası durdurdu, yeniden
+başlatıldı). C (akort) ve E (bas) sırada. Ölçüm düzeltmesi: insan-dogrusu-v1'de `KulliyatVeri.planliKesin` kullanılır
+(planli fermatalarda 0,1–0,4 sn kaydırıyor).
+
 ## K-082 DURUMU (07.12 İstanbul) — "doğru söyleyen insanı hatalı gösterme"
 
 **Teşhis bitti** (`docs/olcumler/insan-dogrusu-teshis.md`; ölçüt değil, ürün kodu değişmedi). Önce tablosu (ürün varsayılanı):

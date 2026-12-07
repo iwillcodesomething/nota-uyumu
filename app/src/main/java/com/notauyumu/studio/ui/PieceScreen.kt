@@ -326,6 +326,10 @@ fun PieceScreen(vm: AppViewModel) {
                     OutlinedButton(onClick = { measureLatency() }, enabled = !vm.gecikmeOlculuyor) {
                         Text(stringResource(if (vm.gecikmeOlculuyor) R.string.dinliyor else R.string.gecikmeyi_olc))
                     }
+                    // K-082 D: deneysel canlı gösterge (varsayılan kapalı); son oturumun gecikme ve işlem yükü ölçümü
+                    SwitchRow(stringResource(R.string.yeni_canli_gosterge), p.yeniCanliGosterge) { vm.updatePrefs(p.copy(yeniCanliGosterge = it)) }
+                    Text(stringResource(R.string.yeni_canli_gosterge_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                    vm.canliOlcumMetni?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
                 } }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {

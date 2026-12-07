@@ -130,6 +130,8 @@ class SessionView(
     private val cizgi = com.notauyumu.core.PerdeCizgisi()
 
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
+    /** K-082 D: canlı derece (web ile aynı çekirdek sınıf; bayrak kapalıyken [Scorer.canliDerece], eski davranış). */
+    private val gosterge = com.notauyumu.core.CanliGosterge(settings)
 
     fun add(p: PitchSample) {
         raw += p
@@ -138,7 +140,7 @@ class SessionView(
         if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
             tuning.push(p.timeSec, targets.map { Pitch.centsOff(m0, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val grade = Scorer.canliDerece(p.midi, targets, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val grade = gosterge.derece(p.timeSec, p.midi, targets, if (settings.adaptTuning) tuning.offset() else 0.0)
         val m = p.midi
         var shown = m
         var cents: Double? = null

@@ -144,3 +144,15 @@ hocadan gelen tek partili kaydı (ör. bas), aynı eserin piyanolu ya da tutti k
 | F12 | Uçak modunda F1–F2 | Hepsi internetsiz çalışır | |
 | F13 | Geçmiş'te bir kontrolü sil → 10 sn içinde **Geri al**; bir kez daha sil ve bekle | Geri al çalışır; ikincisinde kayıt ve ses telefondan kalkar | |
 | F14 | iPhone Safari (web): Kontrol → **Dosyadan seç** → WhatsApp'tan kaydedilmiş sesli mesaj (.opus) | Açılırsa sonuç gelir; açılmazsa Türkçe "Bu ses dosyası açılamadı" iletisi (çökme yok). Hangisi olduğunu ve iOS sürümünü yaz | |
+
+## G. Yeni canlı gösterge (K-082 D, deneysel) — S25+
+
+Anahtar varsayılan kapalıdır; kapalıyken Söyle bugünkü gibi çalışır. Ölçüm: `docs/olcumler/k082-D-sonuc.md`.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| G1 | Eser → ayarlar → **Gelişmiş** → "Deneysel: yeni canlı gösterge" anahtarını aç | Anahtar açık kalır |
+| G2 | Kulaklıkla, bildiğin bir eseri normal söyleyişinle en az 1 dakika söyle | Doğru söylediğin yerlerde kırmızı çok seyrek (dakikada birkaç kez); renk yaklaşık çeyrek–yarım saniye geç gelir |
+| G3 | Aynı yerde bir notayı bilerek yarım ses pes, uzun tutarak söyle | Yaklaşık yarım saniye içinde kırmızı olur |
+| G4 | Oturumu bitir, sonuç ekranına bak | Kesin sonuç eskisiyle aynı mantıkta; canlıda kırmızı görmediğin kısa hatalar burada görünür |
+| G5 | Ayarlar → Gelişmiş'e dön, "Son oturum: gösterge gecikmesi … ms (kuyrukta en çok … ms), işlem yükü %…" satırını oku ve bildir | Kuyruk gecikmesi 100 ms altında, işlem yükü %60 altında ise telefon yetişiyor; değilse sayıları bildir |

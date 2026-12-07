@@ -121,6 +121,9 @@
     <string name="kayit_yavaslar">Kayıt %%%1$d hıza yavaşlar; perdesi değişmez.</string>
     <string name="metronom">Metronom</string>
     <string name="ses_kaydindan">Ses kaydından</string>
+    <string name="yeni_canli_gosterge">Deneysel: yeni canlı gösterge</string>
+    <string name="yeni_canli_gosterge_aciklama">Söylerken kırmızı daha az yanıp söner; renk yaklaşık çeyrek saniye geç gelir. Kesin sonuç değişmez.</string>
+    <string name="yeni_canli_olcum">Son oturum: gösterge gecikmesi %1$d ms (kuyrukta en çok %2$d ms), işlem yükü %%%3$d</string>
     <string name="oktav_affet">Oktav farkını affet (ör. erkek, kadın partisini çalışırken)</string>
     <string name="gelismis">Gelişmiş ayarlar</string>
     <string name="gelismis_gizle">Gelişmiş ayarları gizle</string>
