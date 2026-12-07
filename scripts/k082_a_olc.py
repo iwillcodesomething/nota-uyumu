@@ -16,8 +16,10 @@ YAKALAMA = {"yarim": "yarım ses (±100)", "tam": "tam ses (±200)", "oktav": "o
 PARTI = ["Soprano", "Alto", "Tenor", "Bas", "S/T*"]
 
 
-def parti_ad(p):
-    p = (p or "").split(" ")[0]
+def parti_ad(p, kayit=""):
+    if "soprano-tenor" in kayit:
+        return "S/T*"
+    p = (p or "").split(" ")[0].rstrip(",")
     if p.startswith("Bas") or p.startswith("Bass"):
         return "Bas"
     if p in ("Soprano", "Alto", "Tenor"):
@@ -69,7 +71,7 @@ def topla(dosyalar):
     varyantlar = []
     for f in dosyalar:
         d = json.load(open(f))
-        parti = parti_ad(d.get("grup") or d.get("parti"))
+        parti = parti_ad(d.get("grup") or d.get("parti"), d.get("kayit", ""))
         kosul = d.get("kosul") or {}
         ek = [] if not kosul else (["Eşlikli"] if kosul.get("eslik") else ["Eşliksiz"])
         for es, notalar in d["notalar"].items():

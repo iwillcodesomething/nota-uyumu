@@ -159,3 +159,9 @@ pencere ortancası bunu çoğunlukla engelliyordu.
 üretmez. Eşikler değişmedi. Seçim kuralı §5 ve yukarıdaki açıklamayla aynı. V4 eğitimde uygunsa ve haksızı V1–V3'ün
 uygun olanlarından düşükse seçilir, dışarıya yalnız o gider. Uygun değilse yöntem A TUTMADI: V1–V4 YASAKLI'ya yazılır.
 Not: V4, V1–V3'ün eğitim sonucu görüldükten sonra eklendi. Dış küme bu sonradan eklemenin denetimidir.
+
+## Ek 4 — sonuç (V4 eğitim + gerçek)
+
+V4'ün eğitimdeki haksız kırmızısı %5,35'te kaldı (211 → 211), gri de değişmedi. §5'e göre V4 uygun değil, çünkü
+haksız kırmızı tabandan düşük değil. Gerçek kümede %4,5'ten %4,7'ye çıktı. **Yöntem A TUTMADI.** Dışarıda tutulan
+küme harcanmadı. Ayrıntı `docs/olcumler/k082-A-sonuc.md`'de, YASAKLI'da Y-160…Y-162.
