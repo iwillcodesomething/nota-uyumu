@@ -242,14 +242,35 @@ def tablo(d, kume, adaylar=None):
     return s
 
 
+def gizlenen(d, kume):
+    """Hata eşinde tabanda kırmızı olup adayda kırmızı olmayan hata notası (tür tür; 'gri' = adayda gri oldu) ve tersi."""
+    g = defaultdict(Counter)
+    for k in yukle(d, 'insan-%s-' % kume):
+        if k['es'] != 'hatali': continue
+        for n in k['notalar']:
+            t = hata_turu(n['etiket'][1])
+            if t not in YAKALAMA: continue
+            r0 = n['r']['taban']
+            for a, r in n['r'].items():
+                if a == 'taban': continue
+                if kirmizi(r0) and not kirmizi(r): g[a][t + (' (gri)' if gri(r) else ' (yeşil/sarı)')] += 1
+                if not kirmizi(r0) and kirmizi(r): g[a]['yeni yakalanan ' + t] += 1
+    for a, c in g.items(): print('- %s: %s' % (a, dict(c) or 'yok'))
+    if not g: print('- hiçbir adayda değişen hata notası yok')
+
+
 def main():
     kip, d = sys.argv[1], sys.argv[2]
     if kip == 'teshis': teshis(d)
     elif kip == 'tablo':
         kume = sys.argv[sys.argv.index('--kume') + 1] if '--kume' in sys.argv else 'egitim'
+        kume = {'e': 'egitim', 'd': 'disarida', 'g': 'gercek'}.get(kume, kume)
         ad = sys.argv[sys.argv.index('--adaylar') + 1].split(',') if '--adaylar' in sys.argv else None
         print('### %s\n' % kume)
         tablo(d, kume, ad)
+        if kume != 'gercek':
+            print('\n**Gizlenen hata** (tabanda kırmızı, adayda değil) / yeni yakalanan:\n')
+            gizlenen(d, kume)
     else: sys.exit('kip: ' + kip)
 
 
