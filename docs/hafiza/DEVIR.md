@@ -17,8 +17,14 @@ Nedenler (Söyle): nota geçişi %30, perde ölçüm %26, oktav %18, bas %9, ako
 %44, geçiş %37; %88'i < 100 ms. Vibrato gerçek seste ±13–27 c (görev metnindeki ±50–100 c değil); kayarak giriş 30–70 ms.
 
 **Sıradaki:** (2) yöntemler paralel, ön-kayıtlı: D (canlı gösterge + oktav kararı), A (algısal perde), K (Kontrol eşlik
-yanlış alarmı); sonra B, C, E; (3) birleşim + tam ölçüm; (4) önizleme. Veri ajanı (insan parametreleri, insanlaştırılmış
-üreteç, eser bazlı bölme) sürüyor.
+yanlış alarmı); B (zaman penceresi) de başladı; sonra C, E; (3) birleşim + tam ölçüm; (4) önizleme.
+
+**Veri bitti** (k082-veri 1cc8603, birleşti): açık kümelerin hiçbiri indirilemedi (zenodo.org vekilde 403). İnsan
+parametreleri 4 hakem etiketli gerçek kayıttan (`docs/olcumler/insan-parametreleri.md`): vibrato ±12 c (p95 ±19),
+4,3 Hz; kayarak giriş payı 0,27 (%63 alttan, ~100 c, ~96 ms); giriş zamanlaması p90 142 ms (Bas p95 366 ms); akort
+eşliksiz +20 c. İnsanlaştırılmış külliyat `testdata-ozel/insan-dogrusu-v1`: 200 kayıt / 100 eser, doğru + hata eşi,
+eser bazlı bölme eğitim 55 / dış 27 / test 18 eser. Eski üreteç bayt bayt korundu (test). Sınır: Tenor ve eşlikli
+gerçek kayıt yok; sentetik titreme gerçeğin yarısı.
 
 **Varsayımlar (K-082 "soru sorma"):** (1) Gerçek küme = elimizdeki 5 kayıt + hakem etiketi; zenodo izni gelmezse açık
 kümeler ikinci satır olarak bekler. (2) "Haksız kırmızı" = hakemin doğru dediği notada kırmızı. (3) Kontrol eşlik
