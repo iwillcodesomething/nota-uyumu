@@ -40,7 +40,7 @@ Düzeltildi (193e77c, test dosyası değişmedi); D + porte içeren push sürüy
 1. **D önizlemesi S25+'a:** CI yeşil → `v5.0.0-deneme.N` Releases'ta APK ile doğrula; numarayı bu özete yaz.
 2. **Kontrol eşlik kapısı yanlış alarmı** (kendi sesinden ibaret kayıt "eşlikli" sanılıyor; Kontrol kullanılamıyor).
    K1–K4 + F tutmadı (Y-170…Y-174; `docs/olcumler/k082-K-sonuc.md`). Kök neden adayı: gerçek "kendi ses" kayıtlarında
-   başka ses / alt oktav tepeleri (etiket şüpheli). Yeni yöntem alt ajanda (2. slot).
+   başka ses / alt oktav tepeleri (etiket şüpheli). Yeni yöntem (K2: önce etiket denetimi, sonra kayıt düzeyinde karar) alt ajanda, dal k082-K2, Y-220….
 3. **A algısal perde:** alt ajanda sürüyor (dal k082-A).
 4. Durdurulanlar (limit tasarrufu, alt ajan ≤ 2): P perde kestirimi (dal k082-P, push öncesi durdu), O oktav kararı
    (k082-O), C akort kayması (k082-C, ön-kayıt aşaması), B′ (k082-B üstüne, ön-kayıt EK 2). Worktree'leri duruyor;
@@ -60,6 +60,10 @@ Düzeltildi (193e77c, test dosyası değişmedi); D + porte içeren push sürüy
 
 - Canlı gösterge varsayılan kararı (S25+ G1–G5 sonrası).
 - Kontrol için: hangi kayıt gerçekten kulaklıkla/eşliksiz; ya da koşulu bilinen 2–3 eşliksiz + 2–3 eşlikli yeni kayıt.
+- Uzak dal temizliği: oturum vekili dal silmeyi reddediyor (403, politika). Birleşmiş 24 uzak dal GitHub'dan elle
+  silinebilir: `hiz-onbellek hizlandirma-2 k081-kapsam k082-K k082-teshis k082-veri kontrol-cokme-duzelt pdf-okuma
+  pr12-duzeltme v42-calisma v43-nota-okuma v5-*` (birleşmiş olanlar; tam liste `git branch -r --merged`). Birleşmemiş 8
+  uzak dal (v5-refustu-tur4/8a/8b/yer7/hizalama, v5-sizinti-a/b, hiz-ci) bilerek bırakıldı.
 - Tenor ve eşlikli gerçek kayıtlar; "doğru söyledim" kayıtları; zenodo.org ağ izni (açık veri kümeleri için).
 
 ## Takvim (İstanbul saati; 06.12 20:30 güncel; K-081 kapsamıyla yeniden kuruldu)
