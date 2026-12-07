@@ -28,7 +28,7 @@ class PorteDilimiTest {
     }
 
     private fun olcuNumaralari(xml: String, parca: String = "P1"): List<String> {
-        val p = Regex("<part id=\"$parca\">(.*?)</part>", RegexOption.DOT_MATCHES_ALL).find(xml)!!.groupValues[1]
+        val p = Regex("<part id=\"$parca\">([\\s\\S]*?)</part>").find(xml)!!.groupValues[1]
         return Regex("<measure number=\"([^\"]+)\"").findAll(p).map { it.groupValues[1] }.toList()
     }
 
@@ -50,7 +50,7 @@ class PorteDilimiTest {
         assertTrue(xml.contains("<divisions>12</divisions>"), "ilk ölçüde bölüm sayısı")
         assertFalse(xml.contains("<metronome>"), "dilime metronom işareti yazılmaz")
         // Bas partisinin 9–16 diliminde 13. ölçünün tiz notalarına rağmen fa anahtarı (bütün esere göre)
-        val bas = Regex("<part id=\"P2\">(.*?)</part>", RegexOption.DOT_MATCHES_ALL).find(xml)!!.groupValues[1]
+        val bas = Regex("<part id=\"P2\">([\\s\\S]*?)</part>").find(xml)!!.groupValues[1]
         assertTrue(bas.contains("<sign>F</sign>"), "bas fa anahtarında kalır")
         // Sözler dilimde
         assertTrue(xml.contains("<text>la90</text>") && xml.contains("<text>la161</text>"))
