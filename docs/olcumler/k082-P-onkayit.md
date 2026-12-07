@@ -113,3 +113,29 @@ etiketteki kesin plandan (`plan_bas`, `plan_son`; k082-D 6949866 `planliKesin`, 
 kesildiği için etiketi olmayan notalar söylenmemiştir, sayılmaz. `planli` ile başlatılan ilk koşu (yalnız taban, 1 kayıt,
 dosya biçimi hatasıyla yarıda kaldı) "düzeltme öncesi" sayılır ve kullanılmaz. Gerçek kayıtlar etkilenmez. Adaylar,
 ölçütler ve seçim kuralı değişmedi.
+
+## Sonuç (07.12.2026): P TUTMADI
+
+Eğitim (110 kayıt, planliKesin; `K082PerdeGuveniTest`, birim testi `PerdeGuveniTest` yeşil). Hücre: oran (sayı).
+
+| Satır | Taban | P1 güven | P2 çelişki | P3 sıçrama |
+|---|---|---|---|---|
+| Haksız kırmızı, toplam | %5,4 (211/3941) | %5,5 (216) | %5,5 (217) | %5,5 (218) |
+| Haksız: Soprano / Alto / Tenor / **Bas** | 4,6 / 6,9 / 0,9 / **5,4** | 5,0 / 7,1 / 0,6 / **4,4** | 4,9 / 7,0 / 0,9 / **5,2** | 4,8 / 7,0 / 0,9 / **5,4** |
+| Gri, toplam (Bas) | %9,8 (Bas 8,7) | %9,9 (9,4) | %9,7 (8,9) | %9,6 (8,7) |
+| Yakalama ≥ 80 c | %73,2 (613/837) | %72,6 | %73,4 | %73,2 |
+| yarım ses / oktav | 90,4 / 80,5 | 89,3 / 79,9 | 90,4 / 80,5 | 90,4 / 80,5 |
+| Hızlı haksız / gri | 1,7 / 8,0 | aynı | aynı | aynı |
+
+Seçim kuralı (§6): üç aday da toplam haksız kırmızıyı ARTIRDI ve Soprano'da +0,2 puan sınırını aştı (P1 +0,4, P2 +0,3,
+P3 +0,3); P1 yakalamayı da düşürdü (−0,6; Tenor −2,1). Uygun aday yok, dış yarıya ve teste gidilmedi.
+
+Kök neden (dönen notalar): kare çıkarınca kalan çoğunluk bazen yanlış perdede kalıyor. Örnek: bwv29.8 Alto #47 taban
++20 c doğru → P1/P2 ile −1406 c (oktav altı kareler yüksek güvenli ve YIN de aynı yerde; düşük güvenli/çelişen kareler
+asıl DOĞRU kareler). Ayrıca çıkarılan kareler akort ofsetini kaydırıyor (bwv29.8 #20: +44 → +74 c). Kestirici
+hataları ile doğru kareler aynı güven/çelişki sınıflarında; kare düzeyinde güven şüpheli kareyi ayırmıyor.
+
+Gerçek kayıt (bilgi; seçimde kullanılmadı): haksız %4,5 (57/1268) → P1 %4,9, P2 %4,3 (54; ama Alto 1,6 → 2,9),
+P3 %4,4; gri %5,5 → %5,4; KAYIT_SAPMASI yakalama 14/30 → P2 16/30, öbürleri aynı. Bas 6,9 → 7,1 / 5,9 / 5,9.
+Gerçekteki küçük P2 kazancı sentetikte tersine dönüyor ve bir partide (Alto) bozuyor; ürüne alma önerilmez.
+Bayrak `ScoringSettings.perdeGuveni` kodda varsayılan kapalı kalır (bit bit aynı). YASAKLI Y-190, Y-191, Y-192.

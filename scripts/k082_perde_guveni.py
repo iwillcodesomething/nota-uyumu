@@ -64,6 +64,7 @@ def say(kayitlar, kume):
                         ekle('hizli_gri', gri(r))
                         if not gri(r): ekle('hizli_haksiz', kirmizi(r))
                 elif hata is not None:
+                    hata = hata.split(':')[0]  # etikette 'yarim:-100' biçimi
                     if hata == 'eksik':
                         ekle('eksik_kirmizi', kirmizi(r)); continue
                     if hata == 'fazla': continue
