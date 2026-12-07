@@ -1,20 +1,36 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 06.12.2026 20:30 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 07.12.2026 07:30 (İstanbul).
 
-## GECE PLANI (Ekrem, 06.12 ~21:00 → 07.12 08:00; durum 06.12 21:15)
+## SABAH RAPORU (07.12 07:30 İstanbul) — gece planının sonucu
 
-- **Ana yol: yakalama, kulaklık + eşliksiz** (dal v5-dod-yakalama). Ön-kayıtlar 26acf56, 9947908, c981405, a8812b9.
-  H1–H6 (hizalama, kroma) ve A1/A2 kulaklıkta TUTMADI (en iyi H4 %82,8 < taban %89,6). Kök neden: koristin sesinden
-  kulaklık hizası tekrarlı müzikte sahte sıçrıyor; referans→nota eşlemesi %81,5. Şimdi A1E/A2E (A1/A2 yalnız eşliksizde;
-  eşliksizde K-080 takası tutuyor) eğitimde. Tutan çıkarsa dış yarı bir kez → v5 tam ölçüm.
-- **Alt ajan 1 K-081 arayüz** (dal k081-kapsam) → birleştir + önizleme gece yarısından önce.
-- **Alt ajan 2 v4.2** (dal v42-calisma, envanter docs/olcumler/v42-envanter.md).
-- **Alt ajan 3 v4.3** (dal v43-nota-okuma, envanter docs/olcumler/v43-envanter.md).
-- **Alt ajan 4 Kontrol DoD** (dal v5-dod-web): web A/B, yeniden kontrol, "Bu sonuç yanlış", sekme iletisi; sonra mutlak
-  anahtar, kayma grafiği, ekran görüntüleri (Android kısmı K-081 birleşince).
-- Son önizleme: v5.0.0-deneme.447 (çökme düzeltmesi, sürüm 5.0.0-deneme.447 / 1447 APK'dan doğrulandı).
-- Sabah 08:00: bu bölümün yerine "ne bitti / ne kaldı / hangi önizlemede ne var / v5.0 yeni tarih".
+**Ne bitti (iş dalında, gönderildi; son a88982a):**
+- Çökme düzeltmesi + v5 kabul testleri → önizleme **v5.0.0-deneme.447** (sürüm adı/kodu APK'dan doğrulandı: 1447).
+- K-081 (anahtar kaldırıldı, kapsam notu, eşlik iletisi; Android + web) → önizleme **v5.0.0-deneme.450**.
+- Kontrol DoD eksikleri: web A/B, eser sayfasından yeniden kontrol, "Bu sonuç yanlış" (web), sekme iletisi, mutlak
+  değerlendirme anahtarı ve kayma grafiği (Android + web), Kontrol ekran görüntüleri (docs/ekranlar/v5-kontrol).
+- Yakalama turu (kulaklık + eşliksiz): A1E+A2E eşliksizde haksızı düşürdü (dış: dev 4→1, dev-ek 13→8; yakalama aynı),
+  bayrak arkasında. H1–H6 kulaklık hizası tutmadı (Y-130…Y-134). Kulaklık yakalama %89,6 / yer %84,4 (hedef ≥ %98).
+- v4.2: piyano rulosu, renk açıklaması, ilerleme geçmişi (veri sürümü 4), kayıt kalitesi uyarısı, tablet yerleşimi,
+  cihaz kontrolü sihirbazı (Android + web); porte çizici ölçüldü → K-083 OSMD.
+- v4.3: tempo T1 dışta %56,8 (hedef %90), söz dışta %68,3 (taban %71,5; hedef %95) → deneysel, bayrak kapalı;
+  Y-140…Y-144. Test kümesi harcanmadı.
+- K-082 görevi kaydedildi (GOREV-INSAN-DOGRUSU, CLAUDE.md etkin görev).
+
+**Ne sürüyor:** K-082 teşhis (dal k082-teshis: 10 gerçek kayıt + hakem etiketleriyle haksız kırmızı nedenleri, canlı
+yanıp sönme/dk); K-082 veri (dal k082-veri: insan parametreleri, insanlaştırılmış üreteç, eser bazlı bölme); v4.2 §5.1
+porte (OSMD) uygulaması.
+
+**Hangi önizlemede ne var:** 447 = çökme düzeltmesi + sürüm adı; 450 = 447 + K-081; sıradaki (CI'da) = 450 + Kontrol
+DoD eksikleri + v4.2 maddeleri + v4.3 (kapalı) + eşliksiz haksız azaltma (kapalı).
+
+**v5.0 için yeni tarih:** K-082'ye bağlı (Kontrol aynı çekirdek). İyimser 11.12, kötümser 13.12: teşhis 07.12 öğle,
+A–E yöntemleri paralel 07–08.12, birleşim + tam ölçüm 09.12, önizleme; v5 tam ölçüm + S25+ 10–11.12. Kulaklık yakalama
+(%89,6) ölçütü açık: 09.12'de gerekçeli ENGEL önerisi ya da yeni yöntem kararı.
+
+**Ekrem'den beklenen:** (1) zenodo.org ağ izni (açık koro veri kümeleri; iki onay isteği yanıtsız kapandı);
+(2) önizleme 450'de eski kaydı açma denemesi; (3) "doğru söylediğin" 2–3 kayıt (K-082 gerçek ses satırı);
+(4) v4.3: hedef tutmadan test kümesi harcansın mı (öneri: hayır, yeni tanı turu sonra).
 
 ## EKREM İÇİN ÖZET (06.12 20:30)
 

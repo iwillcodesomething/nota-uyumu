@@ -764,3 +764,16 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   ≤ 1/dk; yakalama ≥ %98, A2 ≥ %99 gerilemez; değerlendirilemeyen ≤ %10; v4/v5 ölçütleri gerilemez. Gerçek ses sentetikle
   çelişirse gerçek kazanır. Ayrıntı: `docs/gorevler/GOREV-INSAN-DOGRUSU.md`.
 - **Sıra:** bu iş bütün işlerin önünde; v4.2/v4.3 alt ajanlarda sürebilir. v5.0 bu işe bağlı (Kontrol aynı çekirdek).
+
+## K-083 — Porte görünümü: OpenSheetMusicDisplay 3.0.0 (ana oturum, 07.12.2026; Görev 7 §5.1, v4.2)
+
+- **Karar:** porte görünümü OSMD 3.0.0 (BSD-3-Clause) ile; web'de doğrudan, Android'de çevrimdışı WebView
+  (`WebViewAssetLoader`, ağ yok, R-1). Verovio WASM (LGPL-3.0) ve Verovio NDK reddedildi. Eser ölçü dilimleriyle
+  çizilir (görünen + sonraki dilim).
+- **Ölçüm (kuyruk #108; 5 tekrar ortancası, masaüstü ve 4× CPU):** gzip 0,38 MB / 2,37 MB; yükleme 1,7–2,3× hızlı;
+  672 ölçülük eserde görünür kısım 1,7–2,3×, tamamı 1,5–1,7× hızlı; JS yığını 14,3 / 31,6 MB. Tek ters satır: 8 ölçülük
+  parçada 4× yavaşlatmada Verovio çizimi hızlı (521 / 779 ms), yükleme + ilk dilimde OSMD yine önde (1 401 / 1 599 ms).
+  Ayrıntı `docs/olcumler/v42-porte-karsilastirma.md`.
+- **Açık:** 4× benzetimde yükleme + 8 ölçü 1,4 sn; "ilk çizim ≤ 1 sn" hedefi bu benzetimde tutmuyor (Görev 7 §9: ENGEL
+  gösterilemez). Yol: kütüphane ekran açılmadan önceden yüklenir, dilim boyu kuyrukta ölçülerek seçilir, gerçek değer
+  S25+ cihaz kontrolü raporuyla doğrulanır.
