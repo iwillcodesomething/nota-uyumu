@@ -76,3 +76,15 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (06.12) e2, OMR ve tempo külliyat ölçümleri aynı commit'te iki CI koşusu arasında bile farklı çıktı (OMR bağ bulma
   %75,0 / %73,6; tempo tutti p95 618,9 / 617,5; e2 kanıt sayıları ±1). x2, puan, x3c, x5 bit bit aynı. Bu üç ölçütte
   küçük farkları iddia etmeden önce aynı commit'i iki kez koşup gürültü bandını ölç (docs/olcumler/hizlandirma.md).
+- (07.12) `KulliyatVeri.planli` tempo haritasını 50 noktada örnekler; fermata ve rit. olan eserlerde nota zamanları
+  etiketten 0,1–0,4 sn kayar. Kare düzeyinde (canlı gösterge, zaman penceresi) ölçümlerde bu kayma "haksız kırmızı"
+  gibi görünür; K-082 D eğitim yarısında böyle bulundu. Kare/nota zamanına duyarlı her ölçüm `planliKesin(score, etiket)`
+  kullanır; eski `planli` yalnız nota düzeyi puan ölçümlerinde kalır (k082-D-onkayit EK 2).
+- (07.12) Alt ajan worktree'lerinde `testdata-ozel`, `app/src/main/assets/homr` ve `local.properties` yoktur (git dışı);
+  ölçüm ya da `:app` derlemesi gerekiyorsa ana kopyaya simge bağ kur (`scripts/worktree_kur.sh`). Etiket dosyaları yalnız
+  söylenen notaları kapsar (40 sn kesim): etiket i ↔ nota i eşlenir, uzunluk eşitliği beklenmez.
+- (07.12) 5 saatlik hız sınırı ve kapsayıcı yeniden başlatması alt ajanları düşürür ama worktree ve scratch dosyaları
+  kalır; ajanlar `SendMessage` ile kaldığı yerden sürdürülür, yeniden başlatılmaz. Devam zamanlayıcıları yeniden
+  başlatmada kaybolabilir: oturum başında `list_triggers` ile doğrula.
+- (07.12) `agir_is.sh` kilidi rastgele sıralıdır; 4–5 alt ajan ölçüm koşarken ana oturumun push'u (pre-push testleri)
+  15+ dk bekleyebilir. Push'u arka planda başlat, beklerken belge işi yap; önizleme zamanlaması buna göre planlanır.
