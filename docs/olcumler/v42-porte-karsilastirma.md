@@ -45,6 +45,22 @@ düzen, eseri çekirdekte ölçü dilimlerine bölmek (`MusicXmlWriter` ile 16 �
 sonraki dilimi çizmek; kaydırma ilerledikçe sonraki dilim arka planda hazırlanır. Bu düzenin süresi kuyrukta ayrıca
 ölçülecek (iddia değil).
 
+### 3b. Kesin ölçüm (kuyruk #108, 06.12.2026; `v42-porte-karsilastirma.json`)
+
+Aynı girdi ve tanımlar, 5 tekrar, makine kuyrukta tek iş. Birim ms; yığın MB.
+
+| | yükleme | 8 ölçü çizimi | 672 ölçü, görünür kısım | 672 ölçü, tamamı | JS yığını |
+|---|---|---|---|---|---|
+| OSMD, masaüstü | 117 | 118 | 728 | 1 432 | 14,3 |
+| Verovio, masaüstü | 270 | 135 | 1 256 | 2 192 | 31,6 |
+| OSMD, CPU 4× yavaş | 622 | 779 | 2 888 | 6 213 | 14,3 |
+| Verovio, CPU 4× yavaş | 1 078 | 521 | 6 612 | 10 524 | 31,6 |
+
+Ön ölçümden fark: 8 ölçülük kısa parçada 4× yavaşlatmada Verovio daha hızlı (521 / 779 ms; OSMD 1,5 kat yavaş);
+masaüstünde ikisi yakın (118 / 135). Yükleme, uzun eser ve bellekte OSMD önde kalıyor (4× yavaşlatmada görünür kısım
+2,3 kat, tamamı 1,7 kat hızlı; yığın 2,2 kat küçük). 4× yavaşlatmada görünür kısım OSMD'de de 2,9 sn: "≤ 1 sn" hedefi bütün eseri
+vererek tutmuyor; dilimli çizimin süresi ayrıca ölçülmeli (bkz. §5 açık nokta).
+
 ## 4. Ortak davranışın karşılanması (belge incelemesi, ölçüm değil)
 
 | Gereksinim | OSMD | Verovio |
@@ -55,13 +71,31 @@ sonraki dilimi çizmek; kaydırma ilerledikçe sonraki dilim arka planda hazırl
 | Sözler | Var | Var |
 | Tekrar / D.S. | İmleç yazılı sırayla gider; açılım çekirdekteki `Form` eşlemesiyle (çalınan zaman → yazılı ölçü) | Aynı yol |
 
-## 5. KARAR önerisi (Ekrem yazar)
+Girdi notu: elle yazılmış `isinma-korali.musicxml` tenor partisinde yazılı perde (G5) ile `<transpose octave-change -1>`
+ve `clef-octave-change -1` birlikte kullanılıyor; OSMD bu durumda tenoru bir oktav tiz çiziyor (çekirdek okuyucu doğru
+okuyor). Porte görünümüne giden MusicXML `MusicXmlWriter`'dan üretilecek; o sesli perde + `clef-octave-change` yazar,
+`transpose` yazmaz, bu sorun orada yok. Ölçüm için girdinin bu farkı süreyi etkilemez.
 
-**Öneri:** Porte görünümü için **OpenSheetMusicDisplay (BSD-3-Clause)**; web'de doğrudan, Android'de çevrimdışı WebView
-içinde (varlıklar APK'da, `WebViewAssetLoader`, ağ izni yok, R-1). Verovio WASM ve NDK seçenekleri reddedilir.
+## 5. KARAR önerisi (Ekrem yazar; kuyruk #108 sonucuyla tamamlandı)
 
-Gerekçe: (1) lisans en serbest olanı, AGPL ile çatışma ve LGPL yeniden bağlama yükümlülüğü yok; (2) boyut 5 kat küçük
-(gzip 0,39 MB / 2,37 MB), APK hedefi için önemli; (3) ön ölçümde kısa parçada çizim 1,9 kat, yükleme 2,5–5 kat hızlı,
-bellek yarısından az; (4) tek kod iki platformda; NDK yolu ayrı bir SVG çizici ve CI derlemesi ister.
-Koşul: kuyruk #108 kesin sayıları sıralamayı değiştirmezse; dilimli çizimle "672 ölçü, görünür kısım ≤ 1 sn" hedefi
-ölçülerek doğrulanır, tutmazsa ENGEL (Görev 7 §9: 60 fps ENGEL olabilir, ilk çizim değil).
+**Öneri (K-0xx taslağı):** Görev 7 §5.1 porte görünümü için **OpenSheetMusicDisplay 3.0.0 (BSD-3-Clause)**; web'de
+doğrudan, Android'de çevrimdışı WebView içinde (varlıklar APK'da, `WebViewAssetLoader`, ağ izni yok, R-1). Verovio
+WASM ve Verovio NDK seçenekleri reddedilir. Eser çekirdekte ölçü dilimlerine bölünür (`MusicXmlWriter`), yalnız görünen
+ve bir sonraki dilim çizilir.
+
+Gerekçe (sayılar #108, 5 tekrarın ortancası; `v42-porte-karsilastirma.json`):
+1. Lisans: BSD en serbest olanı; AGPL ile çatışma ve LGPL yeniden bağlama yükümlülüğü yok.
+2. Boyut: gzip 0,38 MB / 2,37 MB, 6 kat küçük; APK boyut hedefi için önemli.
+3. Hız: yükleme 1,7–2,3 kat, 672 ölçülük eserde görünür kısım 1,7–2,3 kat, bütün eser 1,5–1,7 kat hızlı (masaüstü
+   ve 4× yavaşlatma); JS yığını 14,3 / 31,6 MB.
+4. Tek ters sonuç: 8 ölçülük kısa parçada 4× yavaşlatmada Verovio 1,5 kat hızlı (521 / 779 ms; masaüstünde 135 /
+   118, OSMD önde). Dilimli düzende ilk açılışta yükleme + 8 ölçü çizimi toplamı OSMD 1 401 ms, Verovio 1 599 ms; sıralama
+   değişmiyor.
+5. Tek kod iki platformda; NDK yolu ayrı bir SVG çizici ve CI'da CMake derlemesi ister.
+
+Açık nokta (ölçüm sonucu, iddia değil): 4× yavaşlatmada OSMD'de yükleme + 8 ölçü bile 1,4 sn, yani "672 ölçü, ilk
+çizim ≤ 1 sn" hedefi bu benzetimde tutmuyor. Görev 7 §9'a göre ENGEL olabilecek tek performans maddesi 60 fps; ilk çizim
+zorunlu. Bu yüzden uygulamada (a) kütüphane ekran açılmadan önce yüklenir (yükleme süresi ilk çizimden çıkar),
+(b) dilim boyu ölçülerek seçilir (4, 8, 16 ölçü), (c) hedef dilimli düzen kuyrukta ölçülerek ve S25+'ta cihaz kontrolü
+raporuyla doğrulanır. 4× CPU yavaşlatması S25+ için kötümser bir benzetimdir; gerçek cihaz sayısı gelmeden karşılandığı
+söylenmez.

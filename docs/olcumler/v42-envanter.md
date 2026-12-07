@@ -28,15 +28,22 @@ YASAKLI-YONTEMLER: porte, rulo, yumuşatma, tablet, geçmiş için kayıt yok (Y
 
 | # | Madde | Durum | Commit | Testler |
 |---|---|---|---|---|
-| 1 | §5.2 piyano rulosu | derlendi, hedefli testler yeşil | WIP (aşağı) | `RuloGosterimiTest` (commonTest) |
-| 2 | §5.3 renk açıklaması | derlendi, hedefli testler yeşil | WIP | `CalismaEkraniV42Test` (Robolectric), `calisma-v42.spec.ts` |
-| 3 | §6.1 ilerleme geçmişi (veri sürümü 4) | derlendi, hedefli testler yeşil | WIP | `IlerlemeGecmisiTest`, `VeriTasimaTest` (beklenti değişti: 3→4), `dayaniklilik.spec.ts` (3→4), `calisma-v42.spec.ts` |
-| 4 | §6.2 kayıt kalitesi | derlendi, hedefli testler yeşil | WIP | `ArkaPlanOraniTest`, `ArkaPlanOraniDenklikTest` (jvm), `PaketArkaPlanTest` |
-| 5 | §6.4 tablet | derlendi, hedefli testler yeşil | WIP | `TabletYerlesimiTest` (6 yapılandırma) |
-| 6 | §6.3 cihaz kontrolü | Android (Ayarlar → sihirbaz, `gecikmeOlcHam`, `Library.omrDene`, paylaşım) ve web (`web/src/cihaz.ts`, Ayarlar düğmesi) yazıldı; hedefli testler yeşil | WIP | `CihazKontroluTest` (common + Robolectric), `calisma-v42.spec.ts` (cihaz kontrolü) |
-| 7 | §5.1 porte | karşılaştırma yazıldı (ön ölçüm), kuyruk #108 bekliyor; uygulama yok | dd5984f | — |
+| 1 | §5.2 piyano rulosu | derlendi, hedefli testler yeşil | 267dba2 (aşağı) | `RuloGosterimiTest` (commonTest) |
+| 2 | §5.3 renk açıklaması | derlendi, hedefli testler yeşil | 267dba2 | `CalismaEkraniV42Test` (Robolectric), `calisma-v42.spec.ts` |
+| 3 | §6.1 ilerleme geçmişi (veri sürümü 4) | derlendi, hedefli testler yeşil | 267dba2 | `IlerlemeGecmisiTest`, `VeriTasimaTest` (beklenti değişti: 3→4), `dayaniklilik.spec.ts` (3→4), `calisma-v42.spec.ts` |
+| 4 | §6.2 kayıt kalitesi | derlendi, hedefli testler yeşil | 267dba2 | `ArkaPlanOraniTest`, `ArkaPlanOraniDenklikTest` (jvm), `PaketArkaPlanTest` |
+| 5 | §6.4 tablet | derlendi, hedefli testler yeşil | 267dba2 | `TabletYerlesimiTest` (6 yapılandırma) |
+| 6 | §6.3 cihaz kontrolü | Android (Ayarlar → sihirbaz, `gecikmeOlcHam`, `Library.omrDene`, paylaşım) ve web (`web/src/cihaz.ts`, Ayarlar düğmesi) yazıldı; hedefli testler yeşil | 267dba2 | `CihazKontroluTest` (common + Robolectric), `calisma-v42.spec.ts` (cihaz kontrolü) |
+| 7 | §5.1 porte | karşılaştırma bitti (#108 kesin ölçüm), KARAR önerisi OSMD; KARAR Ekrem'de; uygulama yok | dd5984f, bu commit | — |
 
-**Durum (06.12.2026):** disk açıldı; hedefli testler yeşil: `:core:jvmTest` + `:core:jsNodeTest` (v4.2 testleri, `*KoroPaket*`),
-`:core:webCekirdek`, `:app:testDebugUnitTest` (CalismaEkraniV42, VeriTasima, SonucEkrani, TabletYerlesimi, CihazKontrolu),
-web `tsc` + Playwright masaustu (`calisma-v42.spec.ts`, `dayaniklilik.spec.ts`, 13/13). Kalan: (1) `lisans_uret.py --gradle`
-(material3-window-size-class); (2) WIP commit'lerini madde başına bölmek; (3) tam test takımı + `uyum_kontrol.py`, push.
+**Durum (07.12.2026):** WIP commit'leri tek commit'te toplandı (267dba2; beklentisi değişen testler mesajda).
+`ArkaPlanOraniTest` sınırı 0,05 kaldı, sentetik girdi 3 harmoniğe indirildi. `lisans_uret.py --gradle` değişiklik
+üretmedi (material3-window-size-class önceden eklenmişti), `uyum_kontrol.py` yeşil. Hedefli testler yeşil: core jvmTest
+37 + jsNodeTest 25, `:core:webCekirdek`, app Robolectric 24, web tsc + Playwright (masaustu, telefon) 26.
+
+Kalan (v4.2 DoD'ye göre):
+1. §5.1 porte görünümü uygulaması (KARAR yazılınca): OSMD varlıkları (web + Android WebView), MusicXmlWriter ile ölçü
+   dilimleri, parti vurgusu, imleç, canlı nota başı rengi (yalnız gösterim; renk mantığı K-082 gereği değişmez),
+   sözler, tekrar/D.S. takibi, rulo/porte tercihi; dilim boyu ve ilk çizim süresi kuyrukta ölçülür.
+2. Ekran görüntüleri (açık/karanlık, telefon/tablet), humanizer ve TASARIM §3 lint'i.
+3. Tam test takımı (pre-push kancası) ve sürüm.
