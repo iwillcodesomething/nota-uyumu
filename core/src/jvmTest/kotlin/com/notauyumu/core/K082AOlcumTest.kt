@@ -87,14 +87,15 @@ class K082AOlcumTest {
             if (f.exists()) continue
             val et = KulliyatVeri.json(File(p, "ses/etiket.json"))
             check(et["kume"] == kume) { "bölme uyuşmuyor: ${p.name}" }
-            val score = KulliyatVeri.planli(KulliyatVeri.skor(p), et)
+            val score = KulliyatVeri.planliKesin(KulliyatVeri.skor(p), et) // ölçüm düzeltmesi (K-082 D 6949866): kesin plan zamanı
             val line = score.lines.first { it.id == et["parti"] }
             val arka = AltParti.arkaPlanNotalari(score, line)
             val obur = score.lines.filter { it.id != line.id && !it.accompaniment }.flatMap { it.notes }
             val bit = minOf(score.measures.last().endSec, (et["sure"] as Number).toDouble())
             @Suppress("UNCHECKED_CAST") val etiketler = et["notalar"] as List<Map<String, Any?>>
-            // Etiket notası ↔ parti notası: planlı başlangıç (±2 ms) ve perde
-            fun etiket(n: Note) = etiketler.firstOrNull { abs((it["plan_bas"] as Number).toDouble() - n.startSec) < 0.002 && (it["midi"] as Number).toInt() == n.midi }
+            // Etiket notası ↔ parti notası: i. etiket = i. nota (planliKesin ile aynı eşleme)
+            val sira = line.notes.withIndex().associate { (i, n) -> n to i }
+            fun etiket(n: Note) = sira[n]?.let { etiketler.getOrNull(it) }
             @Suppress("UNCHECKED_CAST") val dosyalar = et["dosyalar"] as Map<String, String>
             val es = linkedMapOf<String, Any?>()
             val kontrolMu = System.getenv("K082A_KONTROL") == "1"
@@ -119,7 +120,7 @@ class K082AOlcumTest {
                     continue
                 }
                 val sonuc = puanla(ses, line, score.measures, arka, obur, bit)
-                es[v] = line.notes.filter { it.startSec < bit }.sortedBy { it.startSec }.map { n ->
+                es[v] = line.notes.filter { it.startSec < bit && etiket(it) != null }.sortedBy { it.startSec }.map { n ->
                     val e = etiket(n)
                     linkedMapOf("t" to r3(n.startSec), "sure" to r3(n.durationSec), "midi" to n.midi, "etiketli" to (e != null),
                         "hata" to e?.get("hata"), "hizli" to e?.get("hizli"), "giris" to (e?.get("giris") != null), "v" to sonuc[n])

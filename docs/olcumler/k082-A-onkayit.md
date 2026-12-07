@@ -130,3 +130,12 @@ değildir (ayrı karar, §8).
   Seçim ve karar kuralı (§5) değişmedi, toplam üzerinden işler.
 - Kontrol bilgi satırı: `K082A_KONTROL=1` ile ürün Kontrol motoru taban ve `algisalPerde = V<seçilen>` olarak koşar.
   Yalnız seçilen varyantla ve süre yeterse koşar. Ölçüt değildir.
+
+## Ek 2 — ölçüm düzeltmesi (07.12.2026, eğitim sonucu görülmeden)
+
+- `KulliyatVeri.planli` yazılı zamanı 50 noktada bir örneklenmiş `tempo_haritasi`'ndan kuruyor. Fermata ve cümle
+  sonlarında notayı 0,1–0,4 sn kaydırıyor (eğitimde 110 kaydın 76'sında). Bu, doğru söyleyişte yapay geçiş hatası
+  üretiyor. Sentetik ölçüm artık `KulliyatVeri.planliKesin` kullanıyor (K-082 D, 6949866): hedef partinin notaları
+  etiketteki kesin `plan_bas`/`plan_son` zamanını alıyor ve i. etiket i. notaya eşleniyor.
+- `planli` ile başlamış eğitim koşusu (≈ 30 kayıt) **düzeltme öncesi** sayılıp durduruldu. Sonuçları tabloya girmedi
+  ve okunmadı (yalnız tek kayıtlık duman koşusu Ek 1'de görüldü). Eğitim baştan koşar. Gerçek kayıtlar etkilenmez.
