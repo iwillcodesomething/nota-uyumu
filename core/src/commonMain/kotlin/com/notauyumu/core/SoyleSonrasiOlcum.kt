@@ -148,9 +148,13 @@ object SoyleSonrasiOlcum {
                 x5: X5Yontem = X5Ayar.URUN, ses: FloatArray? = null, sr: Int = 0, ez: ((Double) -> Double)? = null,
                 tAyar: X5SinifOktav.Ayar = X5SinifOktav.VARSAYILAN,
                 /** Bas üç yöntem 3 ([OktavKarari.korSinif]; varsayılan kapalı, ürün değişmez). */
-                korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI): OktavSonucu {
+                korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI,
+                /** K-082 O ([OktavAyar]; varsayılan kapalı, ürün değişmez). */
+                oktavAyar: OktavAyar = OktavAyar.URUN,
+                /** K-082 O2: eser zamanındaki karenin kestirici güveni ([OktavAyar.guvenIslevi]); null: O2 çalışmaz. */
+                guven: ((Double) -> Double?)? = null): OktavSonucu {
         if (kanit == null) return OktavSonucu(olcumler, 0, 0)
-        val k = OktavKarari(parti, obur, kanit, korSinif = korSinif)
+        val k = OktavKarari(parti, obur, kanit, korSinif = korSinif, oktavAyar = oktavAyar, guven = guven)
         val d = k.duzelt(olcumler)
         if (x5.t && ses != null && ez != null) {
             // X5 aile 5 (t): oktav ürünün kararından (ya da kör oktavdan), perde sınıfı spektral kestirimden
