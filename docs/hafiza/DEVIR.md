@@ -26,9 +26,18 @@ eşliksiz +20 c. İnsanlaştırılmış külliyat `testdata-ozel/insan-dogrusu-v
 eser bazlı bölme eğitim 55 / dış 27 / test 18 eser. Eski üreteç bayt bayt korundu (test). Sınır: Tenor ve eşlikli
 gerçek kayıt yok; sentetik titreme gerçeğin yarısı.
 
+**Ekrem öncelik notu (07.12):** (1) Canlı gösterge (D) EN ÖNCE, ana oturumda: canlıda sonuç zincirinin gerçek zamanlı
+karşılığı (SwiftF0 16 ms + X2 kapısı + kör oktav), 150–250 ms algısal pencere, sabitlenme öncesi kırmızı yok, kırmızı
+yalnız ≥ 200 ms sapmada; canlı–sonuç çelişki oranı; tutarsa bugün önizleme. Ön-kayıt + EK 1:
+`docs/olcumler/k082-D-onkayit.md` (dal k082-D; worktree agent-abe1242e…). (2) Paralel alt ajanlar: A (algısal perde), P
+(perde kestirim hatası), oktav kararı (alt ajan sınırı 5 dolu: porte bitince başlar); B ve K sürüyor; Bas her satırda
+ayrı. (3) v4.3: bayrak kapalı, K-082 bitmeden yeni tur YOK.
+
 **Varsayımlar (K-082 "soru sorma"):** (1) Gerçek küme = elimizdeki 5 kayıt + hakem etiketi; zenodo izni gelmezse açık
 kümeler ikinci satır olarak bekler. (2) "Haksız kırmızı" = hakemin doğru dediği notada kırmızı. (3) Kontrol eşlik
-yanlış alarmı K-082'nin parçası sayıldı (aynı çekirdek, gerçek kayıtta %100 gri).
+yanlış alarmı K-082'nin parçası sayıldı (aynı çekirdek, gerçek kayıtta %100 gri). (4) "Gerçek 10 kayıt": 10 kaydın 5'i çok
+sesli (söylenen parti ve doğru nota bilinmiyor), canlı ölçüm 5 tek partili kayıtta (eğitim 3 / dış 2); öbür 5'i ayrı
+"değerlendirilemedi" satırı. (5) X2 kapısının DIZI kuralı dizi sonunu beklediği için canlıda nedensel PENCERE karşılığı.
 
 ## SABAH RAPORU (07.12 07:30 İstanbul) — gece planının sonucu
 
