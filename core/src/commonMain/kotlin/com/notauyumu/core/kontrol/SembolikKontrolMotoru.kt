@@ -199,6 +199,11 @@ class SembolikKontrolMotoru(
          */
         val kulaklikKroma: Boolean = false,
         val kulaklikKromaPay: Double? = null,
+        /**
+         * K-082 yöntem A (varsayılan KAPALI = null): bölütün perdesi Söyle ile AYNI çekirdekten ([com.notauyumu.core.AlgisalPerde]:
+         * uyarlamalı sabitlenme → bırakılma, vibrato döngü ortalaması); sabit geçiş payı ([gecisOrani]) kullanılmaz. null: bit bit eski yol.
+         */
+        val algisalPerde: com.notauyumu.core.AlgisalAyar? = null,
     )
 
     /** Yazılı nota (çalınma sırasına açılmış). [indeks] partinin yazılı nota sırası. */
@@ -953,6 +958,19 @@ class SembolikKontrolMotoru(
 
     /** [a+pay, b−pay] içindeki sesli karelerin ortanca MIDI'si; < [Ayar.cekirdekEnAzKare] kare → NaN. */
     private fun kareOrtanca(c: Cikarim, a: Double, b: Double, pay: Double, enAz: Int = ayar.cekirdekEnAzKare): Double {
+        ayar.algisalPerde?.let { alg ->
+            // K-082 A: Söyle ile aynı çekirdek; bölütün tamamından, hedefe bakmadan (MIDI×100)
+            val tt = ArrayList<Double>(); val cc = ArrayList<Double>()
+            var j = ilkKare(c, a)
+            while (j < c.kareSn.size && c.kareSn[j] < b) { val m = c.kareMidi[j]; if (!m.isNaN()) { tt += c.kareSn[j]; cc += m * 100 }; j++ }
+            if (tt.size < enAz) return Double.NaN
+            val r = com.notauyumu.core.AlgisalPerde.kestir(tt, cc, a, b, alg)
+            when (r.durum) {
+                com.notauyumu.core.AlgisalPerde.Durum.OLCULDU -> return r.merkez!! / 100
+                com.notauyumu.core.AlgisalPerde.Durum.GRI -> return Double.NaN
+                com.notauyumu.core.AlgisalPerde.Durum.YETERSIZ -> Unit // eski yol
+            }
+        }
         val x = ArrayList<Double>()
         val lo = a + pay; val hi = b - pay
         if (hi <= lo) return Double.NaN

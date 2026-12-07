@@ -73,6 +73,11 @@ data class ScoringSettings(
     val faktorKontur: Boolean = true,
     /** X5.2 (K-050) hızlı nota yöntemleri; varsayılan [X5Ayar.URUN] (hepsi kapalı). Söyle sonrası (a) ölçümdedir ([SoyleSonrasiOlcum.olc]). */
     val x5: X5Yontem = X5Ayar.URUN,
+    /**
+     * K-082 yöntem A (varsayılan KAPALI = null): tek perdeli birimin merkezi algısal perdeden ([AlgisalPerde]: uyarlamalı
+     * sabitlenme → bırakılma çekirdeği, vibrato döngü ortalaması); pencere notanın yazılı başından. Ön-kayıt k082-A-onkayit.md.
+     */
+    val algisalPerde: AlgisalAyar? = null,
 ) {
     companion object {
         /**
@@ -289,6 +294,8 @@ object Scorer {
     private fun birimPenceresi(birim: List<List<Note>>, s: ScoringSettings): Pair<Double, Double> {
         val ilk = birim.first().first(); val son = birim.last().first()
         val sure = son.endSec - ilk.startSec
+        // K-082 A: algısal perde açıkken tek perdeli birimde sabit pay yok; sabitlenme/bırakılma uyarlamalı ([AlgisalPerde])
+        if (s.algisalPerde != null && algisalUygun(birim)) return ilk.startSec to son.endSec
         val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
         return (ilk.startSec + grace) to (son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay))
     }
@@ -543,11 +550,16 @@ object Scorer {
                 continue
             }
             var degYok: NedenKodu? = null
-            val merkez = if (!s.notaDuzeyinde) merkezPerde(sapmalar.map { it.second }, s) else {
+            val merkez0 = if (!s.notaDuzeyinde) merkezPerde(sapmalar.map { it.second }, s) else {
                 val pm = if (s.faktorPlatoMerkez || s.faktorGuvenlik) platoMerkezi(sapmalar) else null
                 if (s.faktorGuvenlik && !kisa && pm != null && pm.second != null) degYok = pm.second
                 if (s.faktorPlatoMerkez && pm?.first != null) pm.first else merkezPerde(sapmalar.map { it.second }, s)
             }
+            // K-082 A: tek perdeli birimde merkez algısal perdeden (eğri hedeften bağımsız işlenir; hedef yalnız sapmada)
+            val alg = if (s.algisalPerde != null && s.notaDuzeyinde && degYok == null && algisalUygun(birim))
+                AlgisalPerde.kestir(sapmalar.map { it.first }, sapmalar.map { it.second }, ilk.startSec, son.endSec, s.algisalPerde) else null
+            if (alg?.durum == AlgisalPerde.Durum.GRI) degYok = NedenKodu.DEG_YOK_KISA
+            val merkez = alg?.merkez ?: merkez0
             if (degYok != null) {
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, kisaBirim = kisa, neden = degYok) }
                 continue
@@ -666,6 +678,10 @@ object Scorer {
 
     /** Kısa birim için kontur denetimini bekleyen kayıt. */
     internal class KonturAdayi(val sira: Int, val notalar: List<Note>, val sapmalar: List<Double>, val sure: Double, val grup: Int, val sesli: Double, val ortalama: Double?)
+
+    /** K-082 A: algısal perde yalnız tek perdeli (akorsuz, bütün notaları aynı perdede) birime uygulanır. */
+    private fun algisalUygun(birim: List<List<Note>>): Boolean =
+        birim.all { it.size == 1 } && birim.all { it.first().midi == birim.first().first().midi }
 
     /** Birimin sonuç kodu (değerlendirilmiş birimler). */
     private fun sonucKodu(merkez: Double?, acc: Double, s: ScoringSettings): NedenKodu = when {
