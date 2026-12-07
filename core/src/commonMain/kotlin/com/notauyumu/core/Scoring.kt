@@ -73,6 +73,11 @@ data class ScoringSettings(
     val faktorKontur: Boolean = true,
     /** X5.2 (K-050) hızlı nota yöntemleri; varsayılan [X5Ayar.URUN] (hepsi kapalı). Söyle sonrası (a) ölçümdedir ([SoyleSonrasiOlcum.olc]). */
     val x5: X5Yontem = X5Ayar.URUN,
+    /**
+     * K-082 yöntem D (deney, varsayılan kapalı = null): canlı göstergede kısa süreli algısal perde + histerezis
+     * ([CanliGosterge]). null: her kare [Scorer.canliDerece] ile (eski davranış). Söyle sonucunu ve Kontrol'ü etkilemez.
+     */
+    val canliAlgisal: CanliAlgisalAyar? = null,
 ) {
     companion object {
         /**

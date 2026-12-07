@@ -161,6 +161,9 @@ class Calisma(
     private var settings = ScoringSettings.toleransla(toleransCent).copy(forgiveOctave = oktavAffet)
     private val samples = ArrayList<PitchSample>()
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
+    /** K-082 D: canlı derece (Android ile aynı sınıf; bayrak kapalıyken [Scorer.canliDerece]). Ayar değişirse yeniden kurulur. */
+    private var gosterge = com.notauyumu.core.CanliGosterge(settings)
+    private var gostergeAyar = settings
 
     private var sonDuzen: com.notauyumu.core.Arrangement? = null
     private var gercekKayit = false
@@ -393,7 +396,8 @@ class Calisma(
         if (m != null && targets.isNotEmpty()) {
             tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val g = Scorer.canliDerece(m, targets, settings, if (settings.adaptTuning) tuning.offset() else 0.0)
+        if (gostergeAyar !== settings) { gosterge = com.notauyumu.core.CanliGosterge(settings); gostergeAyar = settings }
+        val g = gosterge.derece(t, m, targets, if (settings.adaptTuning) tuning.offset() else 0.0)
         if (m != null && targets.isNotEmpty()) {
             val nearest = targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) }
             val c = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
