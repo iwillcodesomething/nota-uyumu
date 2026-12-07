@@ -381,6 +381,12 @@ export const M = {
     soyluyorsun: 'Söylüyorsun',
     tempo: (metin: string) => `, ${metin}`,
     porte: 'Kayan porte: hedef notalar ve senin sesin',
+    /** Görev 7 §5.1: görünüm seçimi (porte varsayılan, piyano rulosu ikinci görünüm). */
+    gorunum: 'Görünüm',
+    gorunumPorte: 'Porte',
+    gorunumRulo: 'Piyano rulosu',
+    digerleriniGizle: 'Öbür partileri gizle',
+    porteGorunumu: (parti: string) => `Nota: ${parti} partisi vurgulu, imleç çalınan yerde`,
     /** EK3 X2: Söyle sonrası kayıttan ölçüm sürerken (ilerleme göstergesi ve ekran okuyucu metni). */
     inceleniyor: 'Söylediğin inceleniyor, biraz bekle…',
     kendiOnde: 'Kendi partin önde çalıyor.',

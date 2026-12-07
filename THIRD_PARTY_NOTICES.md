@@ -95,6 +95,14 @@ Nota okuma gibi uzun işler uygulama kapatılsa da sürer ve kaldığı yerden d
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
 - Maven paketleri (7): `androidx.room:room-common:2.5.0`, `androidx.room:room-ktx:2.5.0`, `androidx.room:room-runtime:2.5.0`, `androidx.sqlite:sqlite:2.3.0`, `androidx.sqlite:sqlite-framework:2.3.0`, `androidx.work:work-runtime:2.9.1`, `androidx.work:work-runtime-ktx:2.9.1`
 
+### AndroidX WebKit (Google, Android Open Source Project): Apache License 2.0
+
+Porte görünümünün WebView'ına uygulamadaki dosyaları ağsız verir (WebViewAssetLoader).
+
+- Kaynak: https://developer.android.com/jetpack/androidx/releases/webkit
+- Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
+- Maven paketleri (1): `androidx.webkit:webkit:1.12.1`
+
 ### AndroidX (Google, Android Open Source Project): Apache License 2.0
 
 Android temel kitaplıkları (activity, core, lifecycle, savedstate ve bağımlılıkları).
@@ -152,6 +160,16 @@ Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.
 - Web oynatıcıdaki lisans metni: `web/public/yazi/OFL.txt` (uygulamadakiyle aynı; üretici denetler).
 - Lisans metni: `app/src/main/assets/lisans/OFL-atkinson.txt`
 
+### OpenSheetMusicDisplay 3.0.0 (PhonicScore ve OpenSheetMusicDisplay katkıcıları): BSD 3-Clause
+
+Çalışma ekranının porte görünümünü çizer (MusicXML'den SVG). Android'de çevrimdışı WebView içinde, web oynatıcıda doğrudan çalışır; ağ kullanmaz.
+
+- Kaynak: https://github.com/opensheetmusicdisplay/opensheetmusicdisplay
+- Dosya: `app/src/main/assets/porte/opensheetmusicdisplay.min.js`, npm paketi opensheetmusicdisplay 3.0.0'ın `build/opensheetmusicdisplay.min.js` dosyası, değiştirilmeden (SHA-256 `919b33bdc0e8142dec5f5d1c596535ed654a04447bc9c609f195c5907ddd5454`). Web oynatıcı aynı dosyayı derlemeye alır (K-083).
+- Dosyanın içinde paketlenmiş bileşenler: VexFlow 1.2.93 (MIT, OpenSheetMusicDisplay'in yamalı sürümü), JSZip 3.10.2 (MIT ya da GPLv3; MIT seçeneğiyle), pako 1.0.11, typescript-collections 1.3.3, loglevel, immediate, setimmediate, lie (hepsi MIT). Hepsinin lisans metni `app/src/main/assets/lisans/OSMD-paketi.txt` dosyasında; paketin kendi özeti `app/src/main/assets/porte/opensheetmusicdisplay.min.js.LICENSE.txt`.
+- Sürücü (`app/src/main/assets/porte/surucu.js`, `porte.html`) bu projeye özgüdür (AGPL-3.0).
+- Lisans metni: `app/src/main/assets/lisans/OSMD-paketi.txt`
+
 ### EfficientAT (mn04_as) (Florian Schmid): MIT License
 
 Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.
@@ -165,7 +183,7 @@ Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı ses
 
 ## Web oynatıcıda (yayımlanan sayfaya girer)
 
-Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next, EfficientAT (mn04_as) web oynatıcıya da girer.
+Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next, OpenSheetMusicDisplay, EfficientAT (mn04_as) web oynatıcıya da girer.
 
 ### fflate 0.8.3 (101arrowz): MIT License
 

@@ -2,6 +2,7 @@ package com.notauyumu.studio.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +108,7 @@ fun PracticeScreen(vm: AppViewModel) {
         }
         FrameProgress(vm, s)
         if (s.esliksiz) VurusGostergesi(vm, s)
+        GorunumSecimi(vm)
         if (ikiSutun) Row(Modifier.weight(1f).fillMaxWidth()) {
             NotaAlani(vm, s, Modifier.weight(0.62f).fillMaxHeight())
             Column(Modifier.weight(0.38f).fillMaxHeight().testTag(CALISMA_KONTROLLER), verticalArrangement = Arrangement.Center) {
@@ -136,11 +138,47 @@ internal const val CALISMA_TEK_SUTUN = "calisma-tek-sutun"
 internal const val CALISMA_NOTA = "calisma-nota"
 internal const val CALISMA_KONTROLLER = "calisma-kontroller"
 
-/** Rulo ve üstündeki renk açıklaması kartı. */
+/** Görev 7 §5.1: porte (varsayılan) ya da piyano rulosu; portede öbür partileri gizleme. Seçim hatırlanır. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun GorunumSecimi(vm: AppViewModel) {
+    val secenekler = listOf(CalismaGorunumu.PORTE to stringResource(R.string.gorunum_porte), CalismaGorunumu.RULO to stringResource(R.string.gorunum_rulo))
+    val baslik = stringResource(R.string.gorunum_baslik)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.weight(1f).semantics { contentDescription = baslik }) {
+            secenekler.forEachIndexed { i, (g, ad) ->
+                androidx.compose.material3.SegmentedButton(
+                    selected = vm.gorunum == g,
+                    onClick = { vm.gorunumSec(g) },
+                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, secenekler.size),
+                    colors = androidx.compose.material3.SegmentedButtonDefaults.colors(activeContainerColor = Palette.Accent.copy(alpha = 0.18f), activeContentColor = Palette.Accent, inactiveContainerColor = Palette.Surface),
+                    modifier = Modifier.testTag(if (g == CalismaGorunumu.PORTE) GORUNUM_PORTE else GORUNUM_RULO),
+                ) { Text(ad, maxLines = 1) }
+            }
+        }
+        if (vm.gorunum == CalismaGorunumu.PORTE) Row(
+            Modifier.heightIn(min = 48.dp).toggleable(value = vm.digerleriGizli, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { vm.digerleriGizle(it) }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Checkbox(checked = vm.digerleriGizli, onCheckedChange = null)
+            Text(stringResource(R.string.digerlerini_gizle), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+        }
+    }
+}
+
+internal const val GORUNUM_PORTE = "gorunum-porte"
+internal const val GORUNUM_RULO = "gorunum-rulo"
+
+/** Porte ya da rulo ve üstündeki renk açıklaması kartı. Porte kütüphanesi yüklenemezse rulo gösterilir. */
 @Composable
 private fun NotaAlani(vm: AppViewModel, s: SessionView, modifier: Modifier) {
     Box(modifier.testTag(CALISMA_NOTA)) {
-        PianoRoll(vm, s, Modifier.fillMaxSize())
+        if (vm.gorunum == CalismaGorunumu.PORTE && !vm.porte.basarisiz) {
+            PorteGorunumu(vm, s, stringResource(R.string.porte_aciklama, s.line.name), Modifier.fillMaxSize().background(Palette.Surface))
+        } else PianoRoll(vm, s, Modifier.fillMaxSize())
         if (vm.renkAciklamasiAcik) RenkAciklamasi(onKapat = { vm.renkAciklamasiKapat() }, modifier = Modifier.align(Alignment.TopCenter))
     }
 }

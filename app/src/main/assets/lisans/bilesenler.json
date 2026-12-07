@@ -7,7 +7,8 @@
   "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
   "OFL-1.1": "lisans/OFL-atkinson.txt",
   "MIT-swiftf0": "lisans/MIT-swiftf0.txt",
-  "MIT-efficientat": "lisans/MIT-efficientat.txt"
+  "MIT-efficientat": "lisans/MIT-efficientat.txt",
+  "OSMD-paketi": "lisans/OSMD-paketi.txt"
  },
  "gruplar": [
   {
@@ -146,6 +147,17 @@
      "metin": "Apache-2.0"
     },
     {
+     "ad": "AndroidX WebKit",
+     "sahip": "Google, Android Open Source Project",
+     "lisans": "Apache-2.0",
+     "url": "https://developer.android.com/jetpack/androidx/releases/webkit",
+     "aciklama": "Porte görünümünün WebView'ına uygulamadaki dosyaları ağsız verir (WebViewAssetLoader).",
+     "paketler": [
+      "androidx.webkit:webkit:1.12.1"
+     ],
+     "metin": "Apache-2.0"
+    },
+    {
      "ad": "AndroidX",
      "sahip": "Google, Android Open Source Project",
      "lisans": "Apache-2.0",
@@ -272,6 +284,15 @@
      "metin": "OFL-1.1"
     },
     {
+     "ad": "OpenSheetMusicDisplay",
+     "sahip": "PhonicScore ve OpenSheetMusicDisplay katkıcıları",
+     "lisans": "BSD-3-Clause",
+     "url": "https://github.com/opensheetmusicdisplay/opensheetmusicdisplay",
+     "aciklama": "Çalışma ekranının porte görünümünü çizer (MusicXML'den SVG). Android'de çevrimdışı WebView içinde, web oynatıcıda doğrudan çalışır; ağ kullanmaz.",
+     "metin": "OSMD-paketi",
+     "surum": "3.0.0"
+    },
+    {
      "ad": "EfficientAT (mn04_as)",
      "sahip": "Florian Schmid",
      "lisans": "MIT",
@@ -313,6 +334,15 @@
      "url": "https://www.brailleinstitute.org/freefont/",
      "aciklama": "Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.",
      "metin": "OFL-1.1"
+    },
+    {
+     "ad": "OpenSheetMusicDisplay",
+     "sahip": "PhonicScore ve OpenSheetMusicDisplay katkıcıları",
+     "lisans": "BSD-3-Clause",
+     "url": "https://github.com/opensheetmusicdisplay/opensheetmusicdisplay",
+     "aciklama": "Çalışma ekranının porte görünümünü çizer (MusicXML'den SVG). Android'de çevrimdışı WebView içinde, web oynatıcıda doğrudan çalışır; ağ kullanmaz.",
+     "metin": "OSMD-paketi",
+     "surum": "3.0.0"
     },
     {
      "ad": "EfficientAT (mn04_as)",

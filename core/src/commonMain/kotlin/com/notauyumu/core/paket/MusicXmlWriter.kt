@@ -16,9 +16,14 @@ import kotlin.math.roundToInt
  * ve triyoleler). Ölçü çizgisini aşan ya da standart olmayan süreler bağ (tie) ile bölünür.
  */
 object MusicXmlWriter {
-    private const val DIV = 12 // çeyrek nota başına bölüm
+    internal const val DIV = 12 // çeyrek nota başına bölüm
 
-    fun write(score: Score): String {
+    /**
+     * [anahtarKaynagi]: anahtar (sol/fa) seçimi bu eserdeki aynı kimlikli hattın notalarından yapılır (porte dilimi
+     * bütün eserin anahtarını korusun diye, [com.notauyumu.core.porte.PorteDilimi]); varsayılan eserin kendisi.
+     * [tempoYaz]: ilk ölçüye metronom işareti yazılsın mı.
+     */
+    fun write(score: Score, anahtarKaynagi: Score = score, tempoYaz: Boolean = true): String {
         val sb = StringBuilder()
         sb.append("""<?xml version="1.0" encoding="UTF-8"?>""").append('\n')
         sb.append("""<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">""").append('\n')
@@ -33,13 +38,16 @@ object MusicXmlWriter {
         }
         sb.append("  </part-list>\n")
         val grid = MeasureGrid(score)
-        score.lines.forEachIndexed { i, l -> writePart(sb, "P${i + 1}", l, score, grid) }
+        score.lines.forEachIndexed { i, l ->
+            val anahtarHatti = anahtarKaynagi.lines.firstOrNull { it.id == l.id } ?: l
+            writePart(sb, "P${i + 1}", l, score, grid, anahtarHatti, tempoYaz)
+        }
         sb.append("</score-partwise>\n")
         return sb.toString()
     }
 
     /** Ölçülerin çeyrek nota uzunlukları ve saniye → çeyrek eşlemesi. */
-    private class MeasureGrid(score: Score) {
+    internal class MeasureGrid(score: Score) {
         val measures: List<Measure> = score.measures
         val lengthQ: IntArray // bölüm cinsinden
         init {
@@ -82,7 +90,7 @@ object MusicXmlWriter {
         var egriBas = false; var egriSon = false
     }
 
-    private fun writePart(sb: StringBuilder, id: String, line: VoiceLine, score: Score, g: MeasureGrid) {
+    private fun writePart(sb: StringBuilder, id: String, line: VoiceLine, score: Score, g: MeasureGrid, anahtarHatti: VoiceLine, tempoYaz: Boolean) {
         // Notaları (akorlar birlikte) mutlak bölüm konumlarına çevir
         val evs = line.notes.groupBy { it.chordGroup to it.startSec }.values
             .map { grp ->
@@ -113,10 +121,10 @@ object MusicXmlWriter {
             if (onceki && !merged[i].legato) merged[i].egriSon = true
             if (onceki && merged[i].legato && i + 1 == merged.size) merged[i].egriSon = true
         }
-        val median = line.notes.map { it.midi }.sorted().let { if (it.isEmpty()) 60 else it[it.size / 2] }
+        val median = anahtarHatti.notes.map { it.midi }.sorted().let { if (it.isEmpty()) 60 else it[it.size / 2] }
         val clef = when {
             median < 52 -> """<clef><sign>F</sign><line>4</line></clef>"""
-            median < 62 && line.notes.minOfOrNull { it.midi }?.let { it < 55 } == true ->
+            median < 62 && anahtarHatti.notes.minOfOrNull { it.midi }?.let { it < 55 } == true ->
                 """<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>"""
             else -> """<clef><sign>G</sign><line>2</line></clef>"""
         }
@@ -145,7 +153,7 @@ object MusicXmlWriter {
                 sb.append("</attributes>\n")
                 prevLen = len
             }
-            if (mi == 0 && score.tempoBpm > 0) {
+            if (mi == 0 && tempoYaz && score.tempoBpm > 0) {
                 val bpm = score.tempoBpm.roundToInt()
                 sb.append("      <direction placement=\"above\"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>")
                     .append(bpm).append("</per-minute></metronome></direction-type><sound tempo=\"").append(bpm).append("\"/></direction>\n")

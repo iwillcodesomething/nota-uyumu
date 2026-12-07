@@ -194,3 +194,13 @@ dialog.lisanslar h4 { font: var(--etiket); margin: var(--b2) 0 var(--b0); }
 .cihaz-liste { height: 240px; overflow: hidden; border: 1px solid var(--cizgi); border-radius: 8px; padding: 0 12px; }
 .cihaz-sonuc { white-space: pre-wrap; font: inherit; margin: 12px 0; }
 #cihaz-ilerleme { width: 100%; }
+/* Görev 7 §5.1: porte görünümü (OSMD) ve görünüm seçimi */
+.gorunum-satiri { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b2); margin-bottom: var(--b2); }
+.gorunum-satiri .secim { margin: 0; }
+.gorunum-satiri .secim button { padding: 0 var(--b3); min-height: 48px; }
+.digerleri { display: inline-flex; align-items: center; gap: var(--b1); min-height: 48px; font: var(--kucuk); color: var(--soluk); }
+.digerleri input { width: 20px; height: 20px; accent-color: var(--vurgu); }
+.porte { width: 100%; height: 50vh; max-height: 440px; overflow-y: auto; overscroll-behavior: contain; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); position: relative; }
+.porte:focus-visible { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+.porte .porte-icerik svg { display: block; }
+.serit[hidden], .porte[hidden], .digerleri[hidden] { display: none; }

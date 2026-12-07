@@ -422,6 +422,36 @@ class Calisma(
         return Json.write(linkedMapOf("hedef" to Pitch.name(s.hedefMidi), "hedefden" to s.hedefden, "cent" to s.gosterilenCent, "isaretli" to s.cent, "yon" to s.yon.name.lowercase(), "yakina" to s.yakina))
     }
 
+    // ---------------------------------------------------------------- porte görünümü (Görev 7 §5.1, K-083)
+
+    /** Porte sürücüsünün kurulum verisi (çalınacak hâl, bkz. [com.notauyumu.core.porte.PorteDilimi.ayarJson]). */
+    fun porteAyari(dilimBoyu: Int): String = com.notauyumu.core.porte.PorteDilimi.ayarJson(score, lineId, dilimBoyu)
+
+    /** [ilk]–[son] ölçülerinin (1 tabanlı, çalınma sırası) porte dilimi, MusicXML. */
+    fun porteDilimi(ilk: Int, son: Int): String = com.notauyumu.core.porte.PorteDilimi.xml(score, ilk..son)
+
+    /** Nota başına canlı isabet sayacı (Android SessionView.noteStats ile aynı kural): anahtar chordGroup, (isabet, toplam). */
+    private val notaSayaci = HashMap<Int, IntArray>()
+
+    /**
+     * Porte nota başı rengi için sayaç (yalnız gösterim; puanlamaya ve [ornekEkleG]'nin derecesine dokunmaz). [derece]:
+     * aynı ölçüm için [ornekEkleG]'nin döndürdüğü değer (0 doğru). Android'deki gibi en yakın hedef notaya sayılır.
+     */
+    fun notaIsabetiEkle(t: Double, midi: Double, guvenilir: Boolean, derece: Int) {
+        val m = if (midi.isNaN() || !guvenilir) null else midi
+        val targets = Scorer.targetsAt(line, t)
+        if (targets.isEmpty()) return
+        val hedef = if (m != null) targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) } else targets.first()
+        val st = notaSayaci.getOrPut(hedef.chordGroup) { IntArray(2) }
+        st[1]++
+        if (m != null && derece == 0) st[0]++
+    }
+
+    /** Hattın her notası için canlı isabet oranı (0..1); 3'ten az ölçüm varsa NaN (Android noteAccuracy ile aynı). */
+    fun notaIsabetleri(): DoubleArray = DoubleArray(line.notes.size) { i ->
+        notaSayaci[line.notes[i].chordGroup]?.let { if (it[1] >= 3) it[0].toDouble() / it[1] else Double.NaN } ?: Double.NaN
+    }
+
     /** O anki hedef notaların MIDI değerleri. */
     fun hedefler(t: Double): IntArray = Scorer.targetsAt(line, t).map { it.midi }.toIntArray()
 
