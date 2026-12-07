@@ -40,6 +40,11 @@ class SwiftF0Sonuc(
     }
 }
 
+/** K-082 M: kare başına SwiftF0 perde adayları ([SwiftF0.detectAdayli]); [hz] ve [puan] aynı sırada, puanı büyükten küçüğe. */
+class SwiftF0Adaylar(val hz: Array<DoubleArray>, val puan: Array<DoubleArray>) {
+    val size: Int get() = hz.size
+}
+
 /**
  * SwiftF0 perde çıkarıcısı (Lars Nieradzik, MIT; swift-f0 0.3.0), saf Kotlin. ONNX modeli
  * (`core/src/jvmTest/resources/swiftf0/model.onnx`) [SwiftF0Agirliklar]'a çıkarıldı (`scripts/swiftf0_disa_aktar.py`);
@@ -106,6 +111,41 @@ object SwiftF0 {
         return SwiftF0Sonuc.birlestir(parcalar)
     }
 
+    /**
+     * K-082 M (ön-kayıt `docs/olcumler/k082-M-onkayit.md`): [detect] ile aynı sonuç (bit bit) ve ek olarak kare başına en çok
+     * [k] perde ADAYI: modelin perde logit'lerindeki yerel tepeler (bant içi), logit'e göre büyükten küçüğe; her tepe [detect]'in
+     * çözümlemesiyle (üç komşuda softmax, log-perde ortalaması) alt-kutu çözünürlüğünde. Puan: tepenin üç kutusunun bütün
+     * bant içi kutulara göre softmax kütlesi (0–1). Hedef notaya bakmaz.
+     */
+    fun detectAdayli(ses: FloatArray, sr: Int, k: Int, fmin: Double = FMIN, fmax: Double = FMAX): Pair<SwiftF0Sonuc, SwiftF0Adaylar> {
+        require(k >= 1)
+        val (alt, ust) = aralik(fmin, fmax)
+        require(sr > 0) { "örnekleme hızı pozitif olmalı" }
+        require(ses.isNotEmpty()) { "ses boş" }
+        val x = if (sr == ORNEKLEME) ses else YenidenOrnekleyici.donustur(ses, sr, ORNEKLEME)
+        require(x.isNotEmpty()) { "ses 16 kHz'e örneklenemeyecek kadar kısa" }
+        val n = max(1, x.size / HOP)
+        val parcalar = ArrayList<SwiftF0Sonuc>()
+        val ahz = arrayOfNulls<DoubleArray>(n); val apu = arrayOfNulls<DoubleArray>(n)
+        var bas = 0
+        while (bas < n) {
+            val son = min(bas + PENCERE_KARE, n)
+            val sol = max(0, bas - SOL_KARE)
+            val bitis = if (son < n) min(x.size, (son + ILERI_BAKIS_KARE) * HOP) else x.size
+            val b0 = bas; val s0 = sol; val son0 = son
+            val r = calistir(x, sol * HOP, bitis, alt, ust) { kk, logit, maske ->
+                val g = s0 + kk
+                if (g in b0 until son0) { val (h, p) = Model.tepeler(logit, maske, k); ahz[g] = h; apu[g] = p }
+            }
+            parcalar += kes(r, bas - sol, son - sol, bas)
+            bas = son
+        }
+        val sonuc = SwiftF0Sonuc.birlestir(parcalar)
+        // Sessizlik kapısı (güven 0) adayları da siler: tepe genliği eşiğin altındaysa aday yok
+        for (i in 0 until n) if (sonuc.guven[i] == 0.0) { ahz[i] = DoubleArray(0); apu[i] = DoubleArray(0) }
+        return sonuc to SwiftF0Adaylar(Array(n) { ahz[it] ?: DoubleArray(0) }, Array(n) { apu[it] ?: DoubleArray(0) })
+    }
+
     /** Blok blok besleme. [SwiftF0Akis.besle] ve [SwiftF0Akis.bitir] sonuçlarının birleşimi [detect] ile aynıdır. */
     fun akis(fmin: Double = FMIN, fmax: Double = FMAX): SwiftF0Akis = SwiftF0Akis(fmin, fmax)
 
@@ -126,10 +166,11 @@ object SwiftF0 {
     /**
      * swift-f0 `_run`: x[bas, bitis) üzerinde model + sessizlik kapısı + düzey. Zaman dizisi kare indisidir (sn değil).
      */
-    internal fun calistir(x: FloatArray, bas: Int, bitis: Int, fmin: Double, fmax: Double): SwiftF0Sonuc {
+    internal fun calistir(x: FloatArray, bas: Int, bitis: Int, fmin: Double, fmax: Double,
+                          aday: ((Int, FloatArray, BooleanArray) -> Unit)? = null): SwiftF0Sonuc {
         val len = bitis - bas
         val t = max(1, len / HOP)
-        val (perde, guvenHam) = Model.calistir(x, bas, len, t, fmin.toFloat(), fmax.toFloat())
+        val (perde, guvenHam) = Model.calistir(x, bas, len, t, fmin.toFloat(), fmax.toFloat(), aday)
         val guven = DoubleArray(t) { guvenHam[it].toDouble() }
         val guc = DoubleArray(t)
         for (k in 0 until t) {
@@ -208,13 +249,31 @@ object SwiftF0 {
         // 1B evrişimler 2B'nin H = 1 özel hâli
         val guvenB = Katman("guvenB", 16, 5, 1, 3, 0, 0, 1)
         val guvenC = Katman("guvenC", 1, 16, 1, 1, 0, 0, 1)
+        /** K-082 M: bant içi logit tepeleri (en çok [k]); (Hz, softmax kütlesi), logit'e göre azalan. */
+        fun tepeler(logit: FloatArray, maske: BooleanArray, k: Int): Pair<DoubleArray, DoubleArray> {
+            var tepe = Double.NEGATIVE_INFINITY
+            for (f in 0 until PERDE) if (maske[f] && logit[f] > tepe) tepe = logit[f].toDouble()
+            var z = 0.0
+            for (f in 0 until PERDE) if (maske[f]) z += exp(logit[f] - tepe)
+            fun l(f: Int) = if (f in 0 until PERDE && maske[f]) logit[f].toDouble() else Double.NEGATIVE_INFINITY
+            val adaylar = (0 until PERDE).filter { f -> maske[f] && l(f) >= l(f - 1) && l(f) > l(f + 1) }.sortedByDescending { l(it) }.take(k)
+            val hz = DoubleArray(adaylar.size); val pu = DoubleArray(adaylar.size)
+            for ((i, f) in adaylar.withIndex()) {
+                var zz = 0.0; var ort = 0.0
+                for (d in -1..1) { val v = l(f + d); if (v == Double.NEGATIVE_INFINITY) continue; val e = exp(v - tepe); zz += e; ort += e * perdeLog[f + d] }
+                hz[i] = exp(ort / zz); pu[i] = zz / z
+            }
+            return hz to pu
+        }
+
         val perdeW = f32("perde.w")
         val perdeB = f32("perde.b")[0]
         val perdeHz = f32("perdeHz")
         val perdeLog = f64("perdeLog")
 
         /** Perde (Hz) ve güven (sigmoid, banttaki olmayan ArgMax'ta 0); [t] kare. */
-        fun calistir(x: FloatArray, bas0: Int, len: Int, t: Int, fmin: Float, fmax: Float): Pair<DoubleArray, FloatArray> {
+        fun calistir(x: FloatArray, bas0: Int, len: Int, t: Int, fmin: Float, fmax: Float,
+                     aday: ((Int, FloatArray, BooleanArray) -> Unit)? = null): Pair<DoubleArray, FloatArray> {
             // Etkinlikler [kanal][P + H + P][t + 2]: frekansta P sıfır satır, zamanda iki yanda sıfır sütun (dolgular)
             val wp = t + 2
             // 1) 3 × [128 × t] log süzgeç bankası tayfı
@@ -277,6 +336,7 @@ object SwiftF0 {
                 for (d in 0..2) { val e = exp(v[d] - tepe); z += e; ort += e * perdeLog[(enIyiM - 1 + d).coerceIn(0, PERDE - 1)] }
                 perde[k] = exp(ort / z)
                 guven[k] = if (maske[enIyi]) (1.0 / (1.0 + exp(-gc[k + 1].toDouble()))).toFloat() else 0f
+                aday?.invoke(k, logit, maske)
             }
             return perde to guven
         }
