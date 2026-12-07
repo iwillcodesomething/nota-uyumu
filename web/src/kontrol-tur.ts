@@ -318,3 +318,128 @@ export function gecmisOzeti(s: KSonuc): string {
   if (o.eslik) return K.gecmisOzetEslik(o.bas, son)
   return o.dogruYuzde === null ? K.gecmisOzetYok(o.bas, son) : K.gecmisOzet(o.bas, son, o.dogruYuzde)
 }
+
+// ---------------------------------------------------------------- A/B dinleme (hikâye 6; Android KontrolDinleyici ile aynı kurallar)
+
+/** A/B'de çalınacak doğru nota: yazılı perde, eser zamanında başlangıç ve süre (sn). */
+export interface AbNota { midi: number; bas: number; sure: number }
+
+/** Kayıt diliminin hata aralığının iki yanındaki pay (sn); Android KontrolDinleyici.PAY_SN. */
+export const AB_PAY_SN = 0.15
+/** Doğrusu ile kayıt arasındaki sessizlik (ms); Android KontrolDinleyici.ARA_MS. */
+export const AB_ARA_MS = 300
+/** Doğrusunda bir notanın en kısa süresi (sn); Android ile aynı. */
+export const AB_EN_KISA_SN = 0.45
+
+/** Satırın notası (gri satır ya da hatanın ilk notası): aynı nota indeksi, satırın ölçüsünde. */
+function satirNotasi(s: KSonuc, r: Satir): KNota | undefined {
+  return s.notalar.find((n) => n.i === r.notaIndeksi && n.olcu === r.olcu) ?? s.notalar.find((n) => n.i === r.notaIndeksi)
+}
+
+/**
+ * Kayıtta dinletilecek dilim (sn; pay eklenmeden). Android HataSatiri.kayitAraligi birebir: birleşik satırda bütün hatalar
+ * (eksik nota hariç: kayıtta yeri yok), yoksa satırın notasının kayıttaki yeri; hiçbiri yoksa null.
+ */
+export function kayitAraligi(s: KSonuc, r: Satir): [number, number] | null {
+  const l = r.hata ? [r.hata, ...(r.hata.ekler ?? [])].filter((h) => h.tur !== 'EKSIK_NOTA') : []
+  if (l.length) return [Math.min(...l.map((h) => h.bas)), Math.max(...l.map((h) => h.son))]
+  const n = satirNotasi(s, r)
+  return n && n.bas !== null && n.son !== null ? [n.bas, n.son] : null
+}
+
+interface NotaDosyasi { partiler?: Array<{ id: string; ad?: string; parti?: string; notalar?: unknown[][] }> }
+
+/**
+ * Doğru çalınacak notalar (Android KontrolDurumu.dogruNotalar): hatanın notaları (yoksa satırın notası) partinin yazılı
+ * notalarından, eser zamanında. Nota yoksa ya da okunamazsa (eser silinmiş) sonuçtaki yazılı perdeler, süre kayıttan.
+ */
+export function dogruNotalar(notaJson: string | null, s: KSonuc, r: Satir): AbNota[] {
+  const idx = r.hata?.notalar.length ? r.hata.notalar : [r.notaIndeksi]
+  if (notaJson) {
+    try {
+      const o = JSON.parse(notaJson) as NotaDosyasi
+      const hat = o.partiler?.find((p) => p.id === s.parti) ?? o.partiler?.find((p) => p.ad === s.parti)
+      const ns = hat?.notalar ?? []
+      const al = (i: number): AbNota | null => {
+        const a = ns[i]
+        return Array.isArray(a) && typeof a[0] === 'number' && typeof a[1] === 'number' && typeof a[2] === 'number' ? { midi: a[0], bas: a[1], sure: a[2] } : null
+      }
+      const l = idx.map(al).filter((x): x is AbNota => x !== null)
+      if (l.length) return l
+      const ilk = al(0)
+      if (hat && ilk) return [ilk]
+    } catch { /* bozuk nota: sonuçtan */ }
+  }
+  let t = 0
+  return idx.flatMap((i) => {
+    const n = s.notalar.find((x) => x.i === i && x.olcu >= r.olcu) ?? s.notalar.find((x) => x.i === i)
+    if (!n) return []
+    const d = n.bas !== null && n.son !== null ? Math.max(AB_EN_KISA_SN, n.son - n.bas) : 0.6
+    const a = { midi: n.midi, bas: t, sure: d }
+    t += d
+    return [a]
+  })
+}
+
+/**
+ * Doğru notaları çekirdeğin sentezine verilecek tek partili, tek ölçülü nota dosyası (ScoreCodec biçimi): notalar ilk
+ * notadan başlar, en kısası [AB_EN_KISA_SN]; sondan 0,15 sn pay (Android KontrolDinleyici.hazirla ile aynı).
+ */
+export function abNotaJson(notalar: AbNota[]): string {
+  const bas = notalar.length ? Math.min(...notalar.map((n) => n.bas)) : 0
+  const satirlar = notalar.map((n, k) => [n.midi, n.bas - bas, Math.max(n.sure, AB_EN_KISA_SN), 1, k])
+  const son = Math.max(0.5, ...satirlar.map((n) => (n[1] as number) + (n[2] as number))) + 0.15
+  return JSON.stringify({
+    bicim: 'nota-uyumu-nota', surum: 1, baslik: 'ab', besteci: '', tempo: 60, kayittan: false,
+    olculer: [{ etiket: '1', bas: 0, son, vuruslar: [0], ceyrek: 4 }],
+    partiler: [{ id: 'ab', ad: 'ab', parti: 'ab', notalar: satirlar }],
+  })
+}
+
+// ---------------------------------------------------------------- genel ton ve yavaş kayma (hikâye 5)
+
+/** Çekirdek TonKestirimi: ton(t) = kaymaCent + egimCentDk / 60 · t (t kayıt saniyesi, cent). */
+export function tonDegeri(ton: NonNullable<KSonuc['ton']>, t: number): number { return ton.kaymaCent + (ton.egimCentDk / 60) * t }
+
+/** Grafikte bir nota: kayıt ortası (sn) ve yazılı perdeden sapması (cent; ton düzeltmesi geri eklenmiş). */
+export interface KaymaNoktasi { t: number; cent: number; durum: NotaDurumu }
+export interface Kayma { noktalar: KaymaNoktasi[]; bas: number; son: number; tonBas: number; tonSon: number }
+
+/** Kaba hata (yanlış nota, oktav) grafiği ezmesin: çekirdek TonKestirimi.KABA_CENT ile aynı sınır. */
+export const KAYMA_KABA_CENT = 150
+
+/**
+ * Yavaş kayma grafiğinin verisi. Sonuçtaki nota sapmaları ton düzeltmesinden SONRADIR (göreli); grafik ham sapmayı
+ * gösterir: sapma + ton(t). [mutlak] değerlendirmede düzeltme yapılmadığı için sapma olduğu gibidir. Ton yoksa, eşlik
+ * nedeniyle güvenilmezse ya da 3'ten az ölçülmüş nota varsa null.
+ */
+export function kayma(s: KSonuc, mutlak = false): Kayma | null {
+  if (!s.ton || s.eslikGuvenilmez) return null
+  const ton = s.ton
+  const noktalar = s.notalar
+    .filter((n) => n.durum !== 'DEGERLENDIRILEMEDI' && n.cent !== null && n.bas !== null && n.son !== null)
+    .map((n) => { const t = ((n.bas as number) + (n.son as number)) / 2; return { t, cent: (n.cent as number) + (mutlak ? 0 : tonDegeri(ton, t)), durum: n.durum } })
+    .filter((p) => Math.abs(p.cent) <= KAYMA_KABA_CENT)
+    .sort((a, b) => a.t - b.t)
+  if (noktalar.length < 3) return null
+  const bas = noktalar[0].t, son = noktalar[noktalar.length - 1].t
+  return { noktalar, bas, son, tonBas: tonDegeri(ton, bas), tonSon: tonDegeri(ton, son) }
+}
+
+/** "perden doğru" ya da "yarım ses pes" gibi (10 centten az sapma doğru sayılır, tonCumlesi ile aynı). */
+export function tonDurumu(cent: number): string {
+  return Math.abs(cent) < 10 ? K.kaymaDogru : `${miktar(cent)} ${yon(cent)}`
+}
+
+/** Grafiğin altındaki cümle: başta/sonda ton; kayıt boyunca ≥ 15 cent değiştiyse yön. */
+export function kaymaCumlesi(k: Kayma): string {
+  const fark = k.tonSon - k.tonBas
+  const ek = fark <= -15 ? K.kaymaPeslesti : fark >= 15 ? K.kaymaTizlesti : K.kaymaSabit
+  return K.kaymaOzet(tonDurumu(k.tonBas), tonDurumu(k.tonSon), ek)
+}
+
+/** Ton cümlesi; mutlak değerlendirmede notalar düzeltilmediği için başka cümle. */
+export function tonCumlesiAyarli(ton: KSonuc['ton'], mutlak: boolean): string | null {
+  if (!mutlak || !ton || Math.abs(ton.kaymaCent) < 10) return tonCumlesi(ton)
+  return ton.kaymaCent < 0 ? K.tonPesMutlak(miktar(ton.kaymaCent)) : K.tonTizMutlak(miktar(ton.kaymaCent))
+}

@@ -75,7 +75,9 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     class Hedef(val eser: PieceEntry, val parti: String, val partiAdi: String, val bolum: IntRange?)
 
     /** "Başlangıç ölçüsünü seç" sorusu: [ses] yanıt gelene kadar saklanır. */
-    class Soru(val eserId: String, val eserBasligi: String, val parti: String, val kaynak: KaynakTuru, val ses: File, val olcuSayisi: Int)
+    class Soru(val eserId: String, val eserBasligi: String, val parti: String, val kaynak: KaynakTuru, val ses: File, val olcuSayisi: Int,
+        /** İlk analiz "Mutlak değerlendirme" ile yapıldıysa yeniden çalıştırma da öyle olur (anahtar o arada değişse bile). */
+        val mutlak: Boolean = false)
 
     enum class AbFaz { HAZIRLANIYOR, DOGRUSU, SENIN, BITTI, OLMADI }
     internal class Ab(val satir: HataSatiri, val faz: AbFaz, val kayitVar: Boolean)
@@ -102,6 +104,14 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     var kayitSuresiSn by mutableIntStateOf(0); private set
 
     val onayVar: Boolean get() = sp.getBoolean(ONAY, false)
+
+    /**
+     * v5 hikâye 5: "Mutlak değerlendirme" anahtarı (varsayılan kapalı; bu cihazda kalır). Açıkken genel ton kayması
+     * düzeltilmez, her nota yazılı perdesine göre değerlendirilir ([com.notauyumu.core.kontrol.KontrolAyari.mutlak]).
+     */
+    var mutlak by mutableStateOf(runCatching { sp.getBoolean(MUTLAK, false) }.getOrDefault(false)); private set
+
+    fun mutlakAyarla(acik: Boolean) { mutlak = acik; sp.edit().putBoolean(MUTLAK, acik).apply() }
 
     /*
      * K-081: Kontrol yalnız koristin kendi sesinin olduğu kayıtlar içindir (eşliksiz ya da referans kulaklıktan dinlenerek).
@@ -239,9 +249,9 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     }
 
     /** Analiz doğrudan başlar (K-081: çalınan kayıt sorulmaz, motor her zaman kapalı yol). */
-    private fun calistir(e: PieceEntry, parti: String, k: KaynakTuru, ses: File, baslangic: Int?) {
+    private fun calistir(e: PieceEntry, parti: String, k: KaynakTuru, ses: File, baslangic: Int?, mutlakMi: Boolean = mutlak) {
         asama = Asama.YOK
-        vm.kontrolIsiBaslat { ctx -> KontrolTuru.hazirla(ctx, ses, e.id, parti, k, e.title, baslangic, gelen = ses) }
+        vm.kontrolIsiBaslat { ctx -> KontrolTuru.hazirla(ctx, ses, e.id, parti, k, e.title, baslangic, gelen = ses, mutlak = mutlakMi) }
     }
 
     // ------------------------------------------------------------ sonuç ve yer sorusu
@@ -252,6 +262,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         val bilgi = AgirIsler.bilgi(app, id)
         val baslik = bilgi?.optString("baslik").orEmpty()
         val gelenYol = bilgi?.optString("gelen")?.takeIf { it.isNotEmpty() }?.let(::File)
+        val mutlakMi = bilgi?.optBoolean(KontrolTuru.MUTLAK, false) == true
         if (s == null) {
             vm.message = app.getString(R.string.kontrol_sonuc_acilamadi)
             withContext(Dispatchers.IO) { AgirIsler.temizle(app, id) }
@@ -261,7 +272,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             is YerSonucu.Bulundu -> {
                 val k = withContext(Dispatchers.IO) {
                     val ses = File(AgirIsler.klasor(app, id), "girdi-0")
-                    depo.kaydet(s.eserId, baslik, s, ses).also { gelenYol?.delete(); AgirIsler.temizle(app, id) }
+                    depo.kaydet(s.eserId, baslik, s, ses, mutlak = mutlakMi).also { gelenYol?.delete(); AgirIsler.temizle(app, id) }
                 }
                 gecmisiYenile()
                 gecmis = listOf(k) + gecmis.filter { it.id != k.id }
@@ -275,7 +286,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
                     AgirIsler.temizle(app, id)
                     f to olcuSayisi
                 }
-                soru = Soru(s.eserId, baslik, s.parti, s.kaynak, ses.first, ses.second)
+                soru = Soru(s.eserId, baslik, s.parti, s.kaynak, ses.first, ses.second, mutlakMi)
                 vm.ekranaGit(Screen.Kontrol)
             }
         }
@@ -287,7 +298,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         if (olcu !in 1..q.olcuSayisi.coerceAtLeast(1)) return
         soru = null
         val e = vm.entries.firstOrNull { it.id == q.eserId } ?: vm.library.entries().firstOrNull { it.id == q.eserId } ?: run { q.ses.delete(); return }
-        calistir(e, q.parti, q.kaynak, q.ses, olcu)
+        calistir(e, q.parti, q.kaynak, q.ses, olcu, q.mutlak)
     }
 
     fun soruVazgec() { soru?.ses?.delete(); soru = null }
@@ -298,7 +309,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             val hat = score?.lines?.firstOrNull { it.id == k.sonuc.parti } ?: score?.lines?.firstOrNull { it.name == k.sonuc.parti }
             val satirlar = KontrolMetni.satirlar(app, k.sonuc, hat?.notes)
             val kayitlar = gecmis.let { g -> if (g.any { it.id == k.id }) g else g + k }.map { GecmisKaydi(it.id, it.tarih, it.sonuc) }
-            acik = Acik(k, hat?.name ?: k.sonuc.parti, hat?.notes, satirlar, KontrolMetni.ozet(app, k.sonuc),
+            acik = Acik(k, hat?.name ?: k.sonuc.parti, hat?.notes, satirlar, KontrolMetni.ozet(app, k.sonuc, k.mutlak),
                 onceki = oncekiyleKarsilastir(kayitlar, k), zaman = KontrolGecmisi.noktalar(kayitlar, k.eserId, k.sonuc.parti))
             ab = null; secim = emptySet()
             vm.ekranaGit(Screen.KontrolSonuc)
@@ -475,7 +486,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             tarih = tarih, eserBaslik = a.kayit.baslik, eserId = s.eserId, lineId = s.parti, partiAdi = a.partiAdi,
             ilkOlcu = y?.olcuBas ?: 0, sonOlcu = y?.olcuSon ?: 0, ilkOlcuEtiketi = null, sonOlcuEtiketi = null,
             ayarlar = linkedMapOf<String, Any?>("ekran" to "kontrol", "kaynak" to s.kaynak.name, "sonucSurumu" to s.surum)
-                .apply { if (a.kayit.deneysel) put("deneyselRefustu", true) },
+                .apply { if (a.kayit.deneysel) put("deneyselRefustu", true); if (a.kayit.mutlak) put("mutlak", true) },
             not = not.takeIf { it.isNotBlank() }, onay = kayitEkle, hamKayitVar = ses != null,
         )
         val klasor = File(app.cacheDir, "paylas").apply { mkdirs() }
@@ -490,5 +501,5 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         return hedef
     }
 
-    companion object { private const val ONAY = "ses_onayi" }
+    companion object { private const val ONAY = "ses_onayi"; private const val MUTLAK = "mutlak" }
 }

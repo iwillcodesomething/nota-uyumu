@@ -97,6 +97,36 @@ class KontrolMetniTest {
         assertEquals(2, o.hataSayisi)
     }
 
+    /** v5 hikâye 5: web kontrol-ton.spec.ts'deki Node denetimiyle aynı girdiler, aynı sonuç (iki platform aynı cümleyi kurar). */
+    @Test fun kaymaVerisiVeCumlesiWebIleAyni() {
+        fun n(i: Int, bas: Double, cent: Double?, d: NotaDurumu = NotaDurumu.DOGRU) =
+            KontrolNotasi(i, 1 + i / 4, 60, bas, bas + 0.5, d, cent, null, if (d == NotaDurumu.DEGERLENDIRILEMEDI) GriNeden.SESSIZ else null)
+        fun s(notalar: List<KontrolNotasi>, ton: GenelTon?, eslik: Boolean = false) =
+            KontrolSonucu("e", "A", KaynakTuru.NOTA, YerSonucu.Bulundu(1, 8, 0.0), notalar, emptyList(), ton, eslikNedeniyleGuvenilmez = eslik)
+        val ton = GenelTon(-10.0, -60.0)
+        assertEquals(-40.0, KontrolMetni.tonDegeri(ton, 30.0), 1e-9)
+        val notalar = listOf(n(0, 0.0, 2.0), n(1, 29.75, -3.0), n(2, 59.75, 1.0), n(3, 10.0, null, NotaDurumu.DEGERLENDIRILEMEDI), n(4, 20.0, 400.0, NotaDurumu.HATALI))
+        val k = KontrolMetni.kayma(s(notalar, ton))!!
+        assertEquals("gri ve kaba hata dışarıda", listOf(-8L, -43L, -69L), k.noktalar.map { Math.round(it.cent) })
+        assertEquals(-10.25, k.tonBas, 1e-9); assertEquals(-70.0, k.tonSon, 1e-9) // son noktanın ortası t = 60 sn
+        assertEquals("Başta biraz pes, sonda yarım ses pes. Kayıt ilerledikçe giderek pesleştin.", KontrolMetni.kaymaCumlesi(ctx, k))
+        assertEquals(listOf(2.0, -3.0, 1.0), KontrolMetni.kayma(s(notalar, ton), mutlak = true)!!.noktalar.map { it.cent })
+        assertNull(KontrolMetni.kayma(s(notalar, null)))
+        assertNull(KontrolMetni.kayma(s(notalar, ton, eslik = true)))
+        assertNull(KontrolMetni.kayma(s(notalar.take(2), ton)))
+        val sabit = KontrolMetni.kayma(s(listOf(n(0, 0.0, 0.0), n(1, 10.0, 0.0), n(2, 20.0, 0.0)), GenelTon(-100.0, 0.0)))!!
+        assertEquals("Başta yarım ses pes, sonda yarım ses pes. Ton kayıt boyunca aşağı yukarı aynı kaldı.", KontrolMetni.kaymaCumlesi(ctx, sabit))
+    }
+
+    @Test fun tonCumlesiMutlakta() {
+        val ton = GenelTon(-30.0, 0.0)
+        assertEquals("Genel olarak biraz pes söyledin. Notalar bu kayma düzeltilerek değerlendirildi.", KontrolMetni.tonCumlesi(ctx, ton, false))
+        assertEquals("Genel olarak biraz pes söyledin. Mutlak değerlendirme açık: notalar bu kayma düzeltilmeden değerlendirildi.", KontrolMetni.tonCumlesi(ctx, ton, true))
+        assertTrue(KontrolMetni.tonCumlesi(ctx, GenelTon(120.0, 0.0), true)!!.contains("yarım ses tiz söyledin. Mutlak değerlendirme açık"))
+        assertEquals("Genel olarak perden doğru söyledin.", KontrolMetni.tonCumlesi(ctx, GenelTon(5.0, 0.0), true))
+        assertNull(KontrolMetni.tonCumlesi(ctx, null, true))
+    }
+
     @Test fun eslikNedeniyleGuvenilmezsePuanVeListeYok() {
         val s = sonuc(eslik = true)
         val o = KontrolMetni.ozet(ctx, s)

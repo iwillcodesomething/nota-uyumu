@@ -3,6 +3,7 @@ package com.notauyumu.studio.arkaplan
 import android.content.Context
 import android.net.Uri
 import com.notauyumu.core.kontrol.KaynakTuru
+import com.notauyumu.core.kontrol.KontrolAyari
 import com.notauyumu.core.kontrol.KontrolGirdisi
 import com.notauyumu.core.kontrol.KontrolMotoru
 import com.notauyumu.core.kontrol.KontrolSonucu
@@ -31,6 +32,9 @@ object KontrolMotorlari {
      */
     val varsayilan: KontrolMotoru = UrunKontrol.urun()
 
+    /** v5 hikâye 5: "Mutlak değerlendirme" (ton düzeltmesi kapalı; her nota yazılı perdesine göre). Web ile aynı ayar. */
+    val mutlak: KontrolMotoru = UrunKontrol.urun(KontrolAyari(mutlak = true))
+
     /**
      * Yalnız test/önizleme: SAHTE motor ([OrnekKontrol]; sese bakmaz). 4 saniyeden kısa kaydı eserde "bulamaz"
      * (Bulunamadi), böylece "Başlangıç ölçüsünü seç" akışı belirlenimci sınanır.
@@ -57,15 +61,22 @@ object KontrolTuru : AgirIsler.Tur {
     override fun adimlar(b: AgirIsler.Baglam) = listOf(COZ, "kontrol")
     override fun agirlik(adim: String) = if (adim == COZ) COZ_PAYI else 1f - COZ_PAYI
 
-    /** [ses] iş klasörüne kopyalanır. [baslangicOlcusu]: "Başlangıç ölçüsünü seç" sorusunun yanıtı. */
+    /**
+     * [ses] iş klasörüne kopyalanır. [baslangicOlcusu]: "Başlangıç ölçüsünü seç" sorusunun yanıtı. [mutlak]: "Mutlak
+     * değerlendirme" anahtarı (iş bilgisinde yalnız açıkken yazılır; yoksa kapalı).
+     */
     fun hazirla(
         ctx: Context, ses: File, eserId: String, parti: String, kaynak: KaynakTuru, baslik: String,
-        baslangicOlcusu: Int? = null, gelen: File? = null,
+        baslangicOlcusu: Int? = null, gelen: File? = null, mutlak: Boolean = false,
     ): String = AgirIsler.hazirla(
         ctx, ad, baslik, listOf(Uri.fromFile(ses)),
         JSONObject().put("eser", eserId).put("parti", parti).put("kaynak", kaynak.name)
-            .put("baslangic", baslangicOlcusu ?: -1).put("gelen", gelen?.absolutePath ?: ""),
+            .put("baslangic", baslangicOlcusu ?: -1).put("gelen", gelen?.absolutePath ?: "")
+            .apply { if (mutlak) put(MUTLAK, true) },
     )
+
+    /** İş bilgisi: "Mutlak değerlendirme" açık mıydı. */
+    const val MUTLAK = "mutlak"
 
     override fun adim(b: AgirIsler.Baglam, adim: String) {
         when (adim) {
@@ -87,7 +98,8 @@ object KontrolTuru : AgirIsler.Tur {
                     kaynak = KaynakTuru.valueOf(b.bilgi.optString("kaynak", KaynakTuru.NOTA.name)),
                     baslangicOlcusu = b.bilgi.optInt("baslangic", -1).takeIf { it > 0 },
                 )
-                val sonuc = (KontrolMotorlari.motor ?: KontrolMotorlari.varsayilan)
+                val urun = if (b.bilgi.optBoolean(MUTLAK, false)) KontrolMotorlari.mutlak else KontrolMotorlari.varsayilan
+                val sonuc = (KontrolMotorlari.motor ?: urun)
                     .kontrolEt(girdi) { adimMetni, oran -> b.ilerle(oran.toFloat(), adimMetni) }
                 b.yaz("kontrol.json", sonuc.json())
             }

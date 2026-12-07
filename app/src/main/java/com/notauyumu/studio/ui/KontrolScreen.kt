@@ -10,6 +10,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import com.notauyumu.core.kontrol.NotaDurumu
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,6 +93,8 @@ const val KONTROL_ZAMAN = "kontrol-zaman"
 const val KONTROL_KAPSAM_NOTU = "kontrol-kapsam-notu"
 const val KONTROL_ESLIK_ILETI = "kontrol-eslik-ileti"
 const val KONTROL_DENEYSEL_ETIKET = "kontrol-deneysel-etiket"
+const val KONTROL_MUTLAK = "kontrol-mutlak"
+const val KONTROL_KAYMA = "kontrol-kayma"
 const val ESER_KONTROL = "eser-kontrol"
 const val ESER_BOLUM_YENIDEN = "eser-bolum-yeniden"
 
@@ -148,6 +155,20 @@ fun KontrolScreen(vm: AppViewModel) {
         item { Text(stringResource(R.string.kontrol_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
         item { KapsamNotu() }
         k.hedef?.let { h -> item { HedefKarti(h, onVazgec = k::hedefiBirak) } }
+        // v5 hikâye 5: "Mutlak değerlendirme" (varsayılan kapalı; bu cihazda kalır; web ile aynı metin)
+        item {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .toggleable(k.mutlak, role = Role.Switch, onValueChange = k::mutlakAyarla).padding(vertical = 6.dp).testTag(KONTROL_MUTLAK),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.kontrol_mutlak), style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                    Text(stringResource(R.string.kontrol_mutlak_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                }
+                Switch(k.mutlak, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
+            }
+        }
         item {
             if (k.kaydediyor) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -365,6 +386,7 @@ fun KontrolSonucScreen(vm: AppViewModel) {
             // K-079: porte dokunuşu notanın konumuyla (nota + ölçü) satırı bulur; satır kimliği aynı konumdan kurulur
             // K-081: eşlik algılandıysa porte (renkli nota) ve ölçü ölçü liste yok; özet kartında yalnız ileti (R-3)
             if (!a.ozet.eslikGuvenilmez) item { PorteKarti(a, seciliKimlik) { n -> a.satirlar.firstOrNull { it.kimlik == notaKimligi(n) }?.let(k::abDinle) } }
+            KontrolMetni.kayma(a.kayit.sonuc, a.kayit.mutlak)?.let { ky -> item { KaymaKarti(ky) } }
             if (a.zaman.size > 1) item { ZamanKarti(a) }
             if (!a.ozet.eslikGuvenilmez) {
                 item { Text(stringResource(R.string.kontrol_hatalar_baslik), style = MaterialTheme.typography.titleMedium, color = Palette.Text, modifier = Modifier.semantics { heading() }) }
@@ -499,6 +521,36 @@ internal fun OnceSonraKarti(a: KontrolDurumu.Acik, o: KontrolDurumu.Onceki) {
                 }
             }
         }
+    }
+}
+
+/**
+ * v5 hikâye 5: yavaş kayma grafiği (web kaymaSvg ile aynı). Noktalar notaların yazılı perdeden ham sapması (ton düzeltmesi
+ * geri eklenmiş), çizgi çekirdeğin ton kestirimi; orta kesikli çizgi yazılı perde, üstü tiz, altı pes. Kırmızı yalnız hatalı
+ * notada (R-3).
+ */
+@Composable
+internal fun KaymaKarti(k: KontrolMetni.Kayma) {
+    val ctx = LocalContext.current
+    val cumle = remember(k) { KontrolMetni.kaymaCumlesi(ctx, k) }
+    val aciklama = stringResource(R.string.kontrol_kayma_grafik, cumle)
+    val dogruRenk = Palette.Hit; val hataRenk = Palette.Miss; val tonRenk = Palette.Accent; val cizgi = Palette.Line
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(16.dp).testTag(KONTROL_KAYMA), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.kontrol_kayma_baslik), style = MaterialTheme.typography.titleSmall, color = Palette.Text, modifier = Modifier.semantics { heading() })
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = aciklama }) {
+            val pay = 6.dp.toPx()
+            val sure = (k.son - k.bas).coerceAtLeast(1.0)
+            val enB = maxOf(50.0, k.noktalar.maxOf { kotlin.math.abs(it.cent) }, kotlin.math.abs(k.tonBas), kotlin.math.abs(k.tonSon))
+            fun x(t: Double) = (pay + (t - k.bas) / sure * (size.width - 2 * pay)).toFloat()
+            fun y(c: Double) = (size.height / 2 - c.coerceIn(-enB, enB) / enB * (size.height / 2 - pay)).toFloat()
+            drawLine(cizgi, androidx.compose.ui.geometry.Offset(0f, size.height / 2), androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+            k.noktalar.forEach { p -> drawCircle(if (p.durum == NotaDurumu.HATALI) hataRenk else dogruRenk, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(x(p.t), y(p.cent))) }
+            drawLine(tonRenk, androidx.compose.ui.geometry.Offset(x(k.bas), y(k.tonBas)), androidx.compose.ui.geometry.Offset(x(k.son), y(k.tonSon)),
+                strokeWidth = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        Text(cumle, style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+        Text(stringResource(R.string.kontrol_kayma_renkler), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
     }
 }
 

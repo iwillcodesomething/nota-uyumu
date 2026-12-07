@@ -74,6 +74,21 @@
     <string name="kontrol_ton_dogru">Genel olarak perden doğru söyledin.</string>
     <string name="kontrol_ton_pes">Genel olarak %1$s pes söyledin. Notalar bu kayma düzeltilerek değerlendirildi.</string>
     <string name="kontrol_ton_tiz">Genel olarak %1$s tiz söyledin. Notalar bu kayma düzeltilerek değerlendirildi.</string>
+    <!-- v5 hikâye 5: "Mutlak değerlendirme" anahtarı ve yavaş kayma grafiği (web metinler.ts ile aynı) -->
+    <string name="kontrol_mutlak">Mutlak değerlendirme</string>
+    <string name="kontrol_mutlak_aciklama">Açıkken genel pesliğin ya da tizliğin düzeltilmez; her nota yazılı perdesine göre değerlendirilir.</string>
+    <string name="kontrol_ton_pes_mutlak">Genel olarak %1$s pes söyledin. Mutlak değerlendirme açık: notalar bu kayma düzeltilmeden değerlendirildi.</string>
+    <string name="kontrol_ton_tiz_mutlak">Genel olarak %1$s tiz söyledin. Mutlak değerlendirme açık: notalar bu kayma düzeltilmeden değerlendirildi.</string>
+    <string name="kontrol_kayma_baslik">Kayıt boyunca ton</string>
+    <string name="kontrol_kayma_dogru">perden doğru</string>
+    <string name="kontrol_kayma_pes">%1$s pes</string>
+    <string name="kontrol_kayma_tiz">%1$s tiz</string>
+    <string name="kontrol_kayma_ozet">Başta %1$s, sonda %2$s. %3$s</string>
+    <string name="kontrol_kayma_peslesti">Kayıt ilerledikçe giderek pesleştin.</string>
+    <string name="kontrol_kayma_tizlesti">Kayıt ilerledikçe giderek tizleştin.</string>
+    <string name="kontrol_kayma_sabit">Ton kayıt boyunca aşağı yukarı aynı kaldı.</string>
+    <string name="kontrol_kayma_grafik">Ton grafiği. Noktalar notaların, çizgi genel tonun yazılı perdeden sapması. %1$s</string>
+    <string name="kontrol_kayma_renkler">Orta çizgi yazılı perde; üstü tiz, altı pes.</string>
     <!-- K-081: eşlik kapısı kayıtta eşlik algıladı: puan ve renkli nota yerine bu ileti -->
     <string name="kontrol_eslik_ileti">Bu kayıtta eşlik ya da başka sesler duyuluyor; sonuç verilemez. Kontrol yalnız kendi sesinin olduğu kayıtlarda çalışır. Referansı kulaklıktan dinleyerek yeniden kaydet.</string>
     <string name="kontrol_hatalar_baslik">Ölçü ölçü</string>

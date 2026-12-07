@@ -6,7 +6,7 @@ import type { KontrolIstegi, KontrolYaniti } from './kontrol'
 self.onmessage = (e: MessageEvent<KontrolIstegi>) => {
   const d = e.data
   try {
-    const sonuc = kontrolEt(d.notaJson, d.eserId, d.parti, d.kaynak, d.ses, d.ornekleme, d.baslangicOlcusu,
+    const sonuc = kontrolEt(d.notaJson, d.eserId, d.parti, d.kaynak, d.ses, d.ornekleme, d.baslangicOlcusu, d.mutlak,
       (adim: string, oran: number) => { self.postMessage({ id: d.id, adim, oran } satisfies KontrolYaniti) })
     self.postMessage({ id: d.id, sonuc } satisfies KontrolYaniti)
   } catch (err) {

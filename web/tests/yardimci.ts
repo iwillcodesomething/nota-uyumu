@@ -93,13 +93,13 @@ export function kontrolPaketi(): Buffer {
 }
 
 /**
- * Söylenmiş gibi sentetik kayıt (WAV): [midiler] 0,8 sn'den art arda, her biri 0,47 sn; 6 harmonik (1/k), 30 ms atak,
+ * Söylenmiş gibi sentetik kayıt (WAV): [midiler] 0,8 sn'den art arda [adim] sn arayla (varsayılan 0,5), her biri adim − 0,03 sn; 6 harmonik (1/k), 30 ms atak,
  * 40 ms bırakma, gecikmeli ±30 c vibrato, −55 dB taban gürültüsü (çekirdek `X4Sentez` gibi). Gerçek kayıt değil (telif yok).
  */
-export function soylenmisKayit(midiler: number[], hiz = 22050) {
-  const x = new Float32Array(Math.floor((0.8 + midiler.length * 0.5 + 0.8) * hiz))
+export function soylenmisKayit(midiler: number[], hiz = 22050, adim = 0.5) {
+  const x = new Float32Array(Math.floor((0.8 + midiler.length * adim + 0.8) * hiz))
   midiler.forEach((m, k) => {
-    const i0 = Math.floor((0.8 + k * 0.5) * hiz), uzun = 0.47
+    const i0 = Math.floor((0.8 + k * adim) * hiz), uzun = adim - 0.03
     let faz = 0
     for (let i = i0; i < Math.min(x.length, i0 + Math.floor(uzun * hiz)); i++) {
       const t = (i - i0) / hiz
