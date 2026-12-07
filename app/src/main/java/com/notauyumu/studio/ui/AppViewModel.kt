@@ -1061,8 +1061,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
             val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
             val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu,
-                hedefli = hedefliAkis(scaled, sLine), parcaliKayit = parcaliKayitAc(p, sLine, from, until, esliksiz = true))
-            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave),
+                hedefli = hedefliAkis(scaled, sLine), parcaliKayit = parcaliKayitAc(p, sLine, from, until, esliksiz = true), canliSwift = prefs.yeniCanliGosterge)
+            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge),
                 esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
                 .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
             return
@@ -1080,9 +1080,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor, partiKayitlari = partiCal,
             hedefli = if (m == Mode.SING && !speaker) hedefliAkis(scaled, sLine) else null,
             mikrofonKaynagi = if (m == Mode.SING) testMikrofonu else null,
-            parcaliKayit = if (m == Mode.SING && !speaker) parcaliKayitAc(p, sLine, from, until, esliksiz = false) else null)
+            parcaliKayit = if (m == Mode.SING && !speaker) parcaliKayitAc(p, sLine, from, until, esliksiz = false) else null,
+            canliSwift = prefs.yeniCanliGosterge && m == Mode.SING && !speaker)
         eng.ham = hamMikrofon()
-        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge && !speaker).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
             .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, partiTum.isNotEmpty()) },
             yolIzlensin = m == Mode.SING)
     }
@@ -1501,7 +1502,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { am.registerAudioDeviceCallback(izci, android.os.Handler(android.os.Looper.getMainLooper())) }.onSuccess { yolIzci = izci }
     }
 
+    /** K-082 D: deneysel canlı gösterge ayarı (ön-kayıt EK 3 ürün adayı); kapalıyken ayar aynen. */
+    private fun ScoringSettings.canliyla(acik: Boolean): ScoringSettings =
+        if (acik) copy(canliAlgisal = com.notauyumu.core.CanliAlgisalAyar.URUN_ADAYI) else this
+
+    /** K-082 D: son Söyle oturumunda deneysel canlı zincirin ölçümü (gecikme, işlem yükü); Gelişmiş bölümünde gösterilir. */
+    var canliOlcumMetni by mutableStateOf<String?>(null)
+        private set
+
     private fun stopEngine() {
+        engine?.let { e ->
+            if (e.canliSesSn > 5) canliOlcumMetni = getApplication<Application>().getString(R.string.yeni_canli_olcum,
+                Math.round(e.canliSabitGecikmeSn * 1000).toInt(), Math.round(e.canliEnBuyukGecikmeSn * 1000).toInt(),
+                Math.round(100 * e.canliIslemSn / e.canliSesSn).toInt())
+        }
         yolIzci?.let { izci ->
             val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
             runCatching { am.unregisterAudioDeviceCallback(izci) }

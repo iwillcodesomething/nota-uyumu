@@ -29,7 +29,15 @@ data class CanliAlgisalAyar(
     val gecisSn: Double = 0.0,
     /** Ön-kayıt EK 2 (Hokt; 0: [histerezisSn]): sapma tam oktav katıysa (oktav katlanınca eşik içinde) kırmızı bu kadar sürünce. */
     val oktavHisterezisSn: Double = 0.0,
-)
+) {
+    companion object {
+        /**
+         * Ön-kayıt EK 3 "ürün adayı" (`SW/W150-X50-O0-H250`; girdi [CanliSwiftGirdi]): eğitimde hata göstermeyi bugünkü
+         * ürüne yakın tutan adaylar içinde yanıp sönmesi en az olan. DoD'yi (≤ 1/dk) tutmadı; yalnız deneysel anahtarla.
+         */
+        val URUN_ADAYI = CanliAlgisalAyar(pencereSn = 0.15, histerezisSn = 0.25, sabitYayilimCent = 50.0, oktavKarari = false)
+    }
+}
 
 /**
  * Söyle canlı göstergesinin derecesi (Android `SessionView` ve web `WebCore` aynı sınıfı kullanır). [ScoringSettings.canliAlgisal]

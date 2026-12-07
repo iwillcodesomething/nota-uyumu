@@ -69,6 +69,11 @@ data class PracticePrefs(
     val backingGain: Float = 0.7f,
     /** Okunan piyano eşliğinin düzeyi. */
     val accompanimentGain: Float = 0.3f,
+    /**
+     * K-082 D (deneysel, varsayılan kapalı): Söyle canlı göstergesi yeni zincirle (SwiftF0 akışı + algısal perde + histerezis).
+     * Ölçüm: docs/olcumler/k082-D-onkayit.md; ≤ 1/dk ölçütü tutmadığı için varsayılan değil.
+     */
+    val yeniCanliGosterge: Boolean = false,
 )
 
 /**
@@ -839,13 +844,15 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             latencyMs = prefs.getInt("latency", d.latencyMs),
             backingGain = prefs.getFloat("backing", d.backingGain),
             accompanimentGain = prefs.getFloat("acc", d.accompanimentGain),
+            yeniCanliGosterge = prefs.getBoolean("yeniCanli", d.yeniCanliGosterge),
         )
     }
 
     fun savePrefs(p: PracticePrefs) {
         prefs.edit().putInt("tempo", p.tempoPercent).putInt("tolerans4", p.toleranceCents)
             .putBoolean("octave2", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
-            .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).putFloat("acc", p.accompanimentGain).apply()
+            .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).putFloat("acc", p.accompanimentGain)
+            .putBoolean("yeniCanli", p.yeniCanliGosterge).apply()
     }
 
     // ------------------------------------------------------------ Koro Paketi, düzeltme, dışa aktarma
