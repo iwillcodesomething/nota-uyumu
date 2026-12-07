@@ -41,7 +41,9 @@ Düzeltildi (193e77c, test dosyası değişmedi); D + porte içeren push sürüy
 2. **Kontrol eşlik kapısı yanlış alarmı** (kendi sesinden ibaret kayıt "eşlikli" sanılıyor; Kontrol kullanılamıyor).
    K1–K4 + F tutmadı (Y-170…Y-174; `docs/olcumler/k082-K-sonuc.md`). Kök neden adayı: gerçek "kendi ses" kayıtlarında
    başka ses / alt oktav tepeleri (etiket şüpheli). Yeni yöntem (K2: önce etiket denetimi, sonra kayıt düzeyinde karar) alt ajanda, dal k082-K2, Y-220….
-3. **A algısal perde:** alt ajanda sürüyor (dal k082-A).
+3. **A algısal perde TUTMADI** (birleşti, bayrak kapalı; Y-160…Y-162; `docs/olcumler/k082-A-sonuc.md`): eğitimde en iyi
+   V1 %5,35 → %4,46 ama gri arttı; gerçekte hepsi tabandan kötü. Bulgu: Söyle'nin haksız kırmızısı çekirdek seçiminden değil
+   ÖLÇER katmanından (perde/oktav sıçraması, eşlikli kayıtta eşliğin perdesi: %11,2 vs eşliksiz %3,7) → P sürdürüldü.
 4. Durdurulanlar (limit tasarrufu, alt ajan ≤ 2): P perde kestirimi (dal k082-P, push öncesi durdu), O oktav kararı
    (k082-O), C akort kayması (k082-C, ön-kayıt aşaması), B′ (k082-B üstüne, ön-kayıt EK 2). Worktree'leri duruyor;
    slot açılınca kaldıkları yerden. B tutmadı (Y-180, birleşti). E (bas aralığı) başlamadı.

@@ -1,6 +1,6 @@
 # Yasaklı yöntemler dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (87 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (90 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - Y-1: Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş)
 - Y-2: Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma
@@ -83,6 +83,9 @@
 - Y-150: K-082 D canlı gösterge "kural adayı": nedensel X2 kapısı + algısal pencere 150 ms + histerezis 250 ms + geçiş payı 300 ms (önceki/sonraki nota perdes…
 - Y-151: K-082 D: canlıda X2 kapısının nedensel karşılığı (mn04 lojistik, en son biten 1 sn pencere; SWK girdisi)
 - Y-152: K-082 D: göstergede kareleri son 500 ms ortancasına en yakın oktava katlama (O1)
+- Y-160: K-082 A V1: algısal perde — pencere notanın yazılı başından, uyarlamalı sabitlenme/bırakılma (ikinci yarı ortancasının ±35 c bandı, 3 kare; üst sınır…
+- Y-161: K-082 A V2/V3: V1 ama çekirdek yetersizse eski merkez (gri yok); V3 döngü ortalaması yerine çekirdek ortancası
+- Y-162: K-082 A V4 (Ek 3, sonradan eklenen aday): V2 + seviye bütün pencere ortancası + güven denetimi eski sabit paylı pencerede
 - Y-170: K-082 K1: Kontrol eşlik algısında kaydın kutu başına ortanca spektrumundan ≥ D dB (6/10) yüksek olmayan tepeyi saymamak (durağan taban), eşik yeniden…
 - Y-171: K-082 K2: yabancı tepeyi yalnız önceki analiz karesinde de yabancı tepe varsa saymak (kalıcılık) + kendi geçmişi 0,3/0,8 sn
 - Y-172: K-082 K3: çok perdeli kare için ortak yabancı temel (55–1100 Hz, h ≤ 8, kendi harmoniği/alt harmoniği değil) şartı

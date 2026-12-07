@@ -105,7 +105,9 @@ class GercekPuanTest {
                 enAzSesliSn = if (System.getenv("ONLEM") == "unsuz") 0.12 else 0.0,
                 // Görev 7 Ek 1 §1: faktöriyel deney (F_A merkez, F_B güvenlik, F_C kontur; 0/1)
                 faktorPlatoMerkez = System.getenv("F_A") == "1", faktorGuvenlik = System.getenv("F_B") == "1", faktorKontur = System.getenv("F_C") != "0", x5 = X5,
-                akortIzgaraSn = A1_IZGARA ?: 0.0)
+                akortIzgaraSn = A1_IZGARA ?: 0.0,
+                // K-082 A (ön-kayıt k082-A-onkayit.md): ALGISAL=V1|V2|V3; boş: kapalı (ürün)
+                algisalPerde = AlgisalAyar.adla(System.getenv("ALGISAL")))
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
             // EK2 E2 §6: tek parti kaydında arka planda öbür parti yok; yazılı perdelerindeki ses söyleyenin harmoniğidir
             // (KayitAnalizi.arkaPlanNotalari). E2_ARKA=eski: düzeltme öncesi (bütün öbür ses partileri) — T1 önce/sonra.
@@ -383,7 +385,7 @@ class GercekPuanTest {
         println("PUAN TOPLU G7 hata eklenen birimlerde değerlendirilemeyen: ${tumHataEklenen[1]}/${tumHataEklenen[0]} (%%%.1f)".format(100.0 * tumHataEklenen[1] / maxOf(1, tumHataEklenen[0])))
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
         File(GercekSesTest.cikti(ozel), "x5-gercek-notalar" + X5_EK + BAS.ek + ".json").writeText(Json.write(mapOf("kayitlar" to x5Kayitlar)))
-        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + X5_EK + (A1_IZGARA?.let { "-izgara$it" } ?: "") + BAS.ek + (A1_YARI?.let { "-$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
+        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + (System.getenv("ALGISAL")?.takeIf { it.isNotBlank() }?.let { "-alg$it" } ?: "") + X5_EK + (A1_IZGARA?.let { "-izgara$it" } ?: "") + BAS.ek + (A1_YARI?.let { "-$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
             "faktorler" to mapOf("F_A" to (System.getenv("F_A") ?: "0"), "F_B" to (System.getenv("F_B") ?: "0"), "F_C" to (System.getenv("F_C") ?: "1")))))
     }
 
