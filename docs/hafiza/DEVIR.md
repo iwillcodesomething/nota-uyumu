@@ -1,6 +1,28 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 07.12.2026 07:30 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 07.12.2026 (İstanbul; K-082 teşhis eklendi).
+
+## K-082 DURUMU (07.12 İstanbul) — "doğru söyleyen insanı hatalı gösterme"
+
+**Teşhis bitti** (`docs/olcumler/insan-dogrusu-teshis.md`; ölçüt değil, ürün kodu değişmedi). Önce tablosu (ürün varsayılanı):
+
+| Satır | Gerçek (5 kayıt) | Sentetik | Hedef |
+|---|---|---|---|
+| Söyle sonucu haksız kırmızı | %4,5 (Bas %6,9) | %0,1 | ≤ %5 her parti |
+| Canlı yanıp sönme / dk | 117 (≥ 200 ms olanlar 2,5) | — | ≤ 1 |
+| Kontrol değerlendirilemeyen | %100 (eşlik yanlış alarmı) | — | ≤ %10 |
+| Kontrol haksız (eşlik kapısı kapalı) | %4–38 | — | ≤ %5 |
+
+Nedenler (Söyle): nota geçişi %30, perde ölçüm %26, oktav %18, bas %9, akort %5, olası gerçek hata %11. Canlı: oktav
+%44, geçiş %37; %88'i < 100 ms. Vibrato gerçek seste ±13–27 c (görev metnindeki ±50–100 c değil); kayarak giriş 30–70 ms.
+
+**Sıradaki:** (2) yöntemler paralel, ön-kayıtlı: D (canlı gösterge + oktav kararı), A (algısal perde), K (Kontrol eşlik
+yanlış alarmı); sonra B, C, E; (3) birleşim + tam ölçüm; (4) önizleme. Veri ajanı (insan parametreleri, insanlaştırılmış
+üreteç, eser bazlı bölme) sürüyor.
+
+**Varsayımlar (K-082 "soru sorma"):** (1) Gerçek küme = elimizdeki 5 kayıt + hakem etiketi; zenodo izni gelmezse açık
+kümeler ikinci satır olarak bekler. (2) "Haksız kırmızı" = hakemin doğru dediği notada kırmızı. (3) Kontrol eşlik
+yanlış alarmı K-082'nin parçası sayıldı (aynı çekirdek, gerçek kayıtta %100 gri).
 
 ## SABAH RAPORU (07.12 07:30 İstanbul) — gece planının sonucu
 
