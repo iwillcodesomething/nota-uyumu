@@ -54,3 +54,40 @@ kuyruk geçmişi PROGRESS'e de yazılır).
 
 "Şunları yeniden yükleyin: `ses/` altındaki 10 kayıt, `ses-ek/` altındaki 3 dosya, 3 PDF. Kızılcıklar doğru notalarını
 (dogru/) yeniden gözle doğrulamam gerekecek." Geri kalanı betikle.
+
+## D — "İnsan doğrusu" (K-082 §4; 07.12.2026)
+
+### D.1 Açık veri kümeleri (§4.1 a)
+
+Erişim denemesi 07.12.2026: `zenodo.org` bu ortamın ağ izin listesinde yok (vekil sunucu yanıtı 403 "no rule or network
+setting allows this host"). Ağ ayarına dokunulmadı, dolanma yolu aranmadı; izin Ekrem'den istendi. Paket depoları açık:
+PyPI'deki `mirdata` 1.0.0 yükleyicisinden yalnız üstveri (lisans, içerik, indirme adresi, MD5) okundu; mirdata indirmeyi de
+zenodo'dan yapar, bu yüzden hiçbir küme indirilemedi. `testdata-ozel/insan-dogrusu/` altında açık küme dosyası YOK.
+"Doğrulanamadı" yazan hücreler birincil kaynaktan (zenodo sayfası) okunamadı; zenodo açılınca denetlenecek.
+
+| Küme | Lisans | İçerik (parti, şarkıcı düzeyi, eşlik) | Etiket türü / kalitesi | Boyut | İndirme adresi | Durum |
+|---|---|---|---|---|---|---|
+| Dagstuhl ChoirSet (DCS) v1.2.3 | CC BY 4.0 (mirdata `LICENSE_INFO`) | Amatör vokal topluluk (SATB), iki koro eseri (adları doğrulanamadı), tam koro ve dörtlü; her şarkıcı için gırtlak (LRX), el (DYN), kafa (HSM) mikrofonu + stereo oda; bir kısmında piyano eşliği (SPL/SPR) | f0 eğrileri (CREPE ve pYIN, LRX'ten; elle düzeltilmiş alt küme), nota hizası (MusicXML/MIDI ile vuruş hizası), vuruş etiketleri; f0 kalitesi yüksek (gırtlak mikrofonu, sızıntı az) | 55 dk 30 sn çok izli; zip boyutu doğrulanamadı | `https://zenodo.org/record/4618287/files/DagstuhlChoirSet_V1.2.3.zip` (MD5 82b95faa634d0c9fc05c81e0868f0217) | **İndirilemedi:** zenodo.org ağ izni yok |
+| Choral Singing Dataset (CSD, UPF/MTG, Cuesta vd. 2018) | doğrulanamadı (zenodo sayfasından okunacak; ticari olmayan şartlı çıkarsa iç ölçümde kullanılır, dağıtılmaz) | 3 eser (Locus Iste, El Rossinyol, Nino Dios), SATB, her partiden 4 şarkıcı (ayrı ayrı kayıt, amatör/yarı profesyonel koro), eşliksiz | f0 (pYIN + elle düzeltme), nota (MIDI), şarkıcı başına | doğrulanamadı | zenodo (kayıt numarası doğrulanamadı; mirdata 1.0.0'da yükleyicisi yok) | **İndirilemedi:** zenodo.org ağ izni yok |
+| ESMUC Choir Dataset (EsmucChoirDataset, UPF/ESMUC) | doğrulanamadı | 3 eser, SATB koro, tek tek kayıtlar (konservatuvar öğrencileri), eşliksiz | f0 (CREPE + elle düzeltme), nota | doğrulanamadı | zenodo (kayıt numarası doğrulanamadı) | **İndirilemedi:** zenodo.org ağ izni yok |
+| Cantoría Dataset (UPF, 2022) | doğrulanamadı | Koro dörtlüsü, çok mikrofonlu | f0, nota | doğrulanamadı | zenodo | **İndirilemedi:** zenodo.org ağ izni yok |
+| vocadito (Spotify, 2021) | CC BY 4.0 (mirdata `LICENSE_INFO`) | 40 kısa tek ses şarkı parçası, 7 dil, eğitim düzeyi değişen şarkıcılar, çeşitli mikrofonlar, eşliksiz (koro değil, solo) | kare f0 (eğitimli müzisyen), iki ayrı nota etiketi (iki etiketçi), söz | doğrulanamadı | `https://zenodo.org/record/5578807/files/vocadito.zip` (MD5 dea40fd18f14d899643c4ba221b33a46) | **İndirilemedi:** zenodo.org ağ izni yok. Koro değil ama profesyonel olmayan ses: zenodo açılırsa 2. öncelik |
+| TONAS, Jingju a cappella (mirdata) | TONAS doğrulanamadı; Jingju CC BY-NC 4.0 | Flamenko / Pekin operası tek ses | f0, nota | — | zenodo | Elendi: koro dışı üslup (süslemeler bilerek "hata"), ayrıca zenodo |
+
+Öncelik (zenodo açılınca): DCS (amatör koro, CC BY 4.0, gırtlak f0) → CSD → ESMUC → vocadito. Boyut indirmeden önce zenodo
+API'sinden (`files[].size`) denetlenecek; 2 GB üstü indirilmez, raporlanır.
+
+### D.2 Gerçek kayıtlar (§4.1 b, c) ve etiketleme yöntemi
+
+Kullanılan: hakem etiketli 4 kayıt (`ses/`): Bisiklet Bas, Kızılcık Alto, Kızılcık Soprano, Kızılcıklar Bas (dördü de tek
+parti, eşliksiz). "Doğru söylenmiş nota" = hakem dosyasında (`hakem/<kayıt>.json`) `sinif = UYUYOR`; hakem güncellemesindeki
+notalar (`hakem/guncelleme-*.json`) ve `KAYIT_SAPMASI` (gerçek sapma) etiket dışı. Notanın kayıttaki yeri/süresi ürünün
+hizalamasından (`cikti/x5-gercek-notalar.json`, hakem dosyasıyla sıra sıra aynı, t farkı < 1 ms denetlenir), yazılı yeri
+`cikti/skor/<eser>.json`'dan. Perde SwiftF0 ile hedeften bağımsız. Betik: `scripts/insan_parametreleri.py`; önbellek
+`insan-dogrusu/onbellek/` (C sınıfı, silinebilir). Tenor için etiketli kayıt yok (Kızılcık Tenor `ses-ek/`'te, hakemsiz);
+eşlikli kayıtlarda hakem yok. Ekrem'in "doğru söyledim" kayıtları ve hocanın referans kayıtları gelmedi.
+
+### D.3 İnsanlaştırılmış sentetik külliyat (§4.3, §4.4)
+
+`insan-dogrusu-v1/` — betik `scripts/insan_korist.py` (B sınıfı, yeniden üretilir; tohum ve bölme kuralı betikte).
+Ayrıntı ve sayılar aşağıda (D.4) ve `insan-dogrusu-v1/manifest.json`.
