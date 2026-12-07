@@ -50,6 +50,18 @@ class KuyrukTest(unittest.TestCase):
         self.assertIn("hata-metni", open(i1["gunluk"], encoding="utf-8").read())
         self.assertEqual(i2["durum"], "bitti")
 
+    def test_olmayan_dizin_eklenemez_silinen_dizin_calistiriciyi_durdurmaz(self):
+        with self.assertRaises(ValueError):
+            self.k.ekle("yok", "true", os.path.join(self.dizin, "yok"))
+        gecici = os.path.join(self.dizin, "silinecek"); os.mkdir(gecici)
+        self.k.ekle("silinen", "true", gecici)
+        self.k.ekle("sağlam", "true", self.dizin)
+        os.rmdir(gecici)
+        self.k.calistir(bekleme=False)
+        i1, i2 = self.k.isler()
+        self.assertEqual((i1["durum"], i2["durum"]), ("basarisiz", "bitti"))
+        self.assertIn("başlatılamadı", open(i1["gunluk"], encoding="utf-8").read())
+
     def test_tek_calistirici_kilidi(self):
         self.k.ekle("uzun", "sleep 1.5", self.dizin)
         t = threading.Thread(target=lambda: self.k.calistir(bekleme=False)); t.start()

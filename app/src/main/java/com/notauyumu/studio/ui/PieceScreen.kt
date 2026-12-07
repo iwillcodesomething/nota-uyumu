@@ -1,5 +1,6 @@
 package com.notauyumu.studio.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.material3.CircularProgressIndicator
@@ -341,6 +342,16 @@ fun PieceScreen(vm: AppViewModel) {
             Text(stringResource(R.string.hazirlaniyor), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
+        // v5 F5: "Bu bölümü çalış" ile gelindiyse bölüm başlığı ve "yeniden kontrol et"
+        vm.kontrol.calisilan?.takeIf { it.eser.id == piece.entry.id && it.bolum != null }?.let { c ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.kontrol_bolum_banner, c.partiAdi, KontrolMetni.olcuAraligi(context, c.bolum!!)), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                Row {
+                    TextButton(onClick = vm.kontrol::calisilaniYenidenKontrol, modifier = Modifier.heightIn(min = 48.dp).testTag(ESER_BOLUM_YENIDEN)) { Text(stringResource(R.string.kontrol_bolum_yeniden)) }
+                    TextButton(onClick = vm.kontrol::calisilaniKapat, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.kapat), color = Palette.Muted) }
+                }
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { vm.startSession(Mode.LISTEN) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.dinle))
@@ -350,6 +361,12 @@ fun PieceScreen(vm: AppViewModel) {
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.Accent, contentColor = Palette.OnAccent),
             ) { Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.soyle), style = MaterialTheme.typography.labelLarge) }
         }
+        // v5 F5: eser sayfasından Kontrol (eser ve parti seçili gelir; kayıt seçimi ve kayıt kullanıcının elinde, R-4)
+        val partiHatti = score.lines.firstOrNull { it.id == vm.lineId }
+        if (partiHatti != null) TextButton(
+            onClick = { vm.kontrol.hedefeGit(piece.entry, partiHatti.id, partiHatti.name, vm.kontrol.calisilan?.takeIf { it.eser.id == piece.entry.id }?.bolum) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(ESER_KONTROL),
+        ) { Text(stringResource(R.string.kontrol_eser_kontrol)) }
     }
 
     vm.soyleSorusu?.let { SoyleSorusuDialog(vm, it) }

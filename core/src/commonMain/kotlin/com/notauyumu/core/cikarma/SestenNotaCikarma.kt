@@ -32,20 +32,33 @@ object SestenNotaCikarma {
     /** [ses] mono, [sr] Hz → notalar (başa göre sıralı, örtüşmesiz). Boş seste boş liste. */
     fun cikar(ses: FloatArray, sr: Int): List<CikanNota> = if (ses.isEmpty()) emptyList() else ayrintili(ses, sr).notalar
 
-    fun ayrintili(ses: FloatArray, sr: Int): Ayrinti {
+    /**
+     * [ilerleme] (0..1, artan) yeniden örnekleme, SwiftF0 pencereleri ve bölütleme adımlarında çağrılır; çıktı geri çağrı
+     * olsa da olmasa da bit bit aynıdır. Geri çağrı iptal noktasıdır (Android işinde iptalde fırlatır).
+     */
+    fun ayrintili(ses: FloatArray, sr: Int, ilerleme: ((Double) -> Unit)? = null): Ayrinti {
         require(sr > 0) { "örnekleme hızı pozitif olmalı" }
         require(ses.isNotEmpty()) { "ses boş" }
         val x16 = if (sr == SwiftF0.ORNEKLEME) ses else PoliFazOrnekleme.donustur(ses, sr, SwiftF0.ORNEKLEME)
-        val perde = SwiftF0.detect(x16, SwiftF0.ORNEKLEME)
-        return perdeden(ses, sr, x16, perde)
+        ilerleme?.invoke(PAY_ORNEKLEME)
+        val perde = SwiftF0.detect(x16, SwiftF0.ORNEKLEME, ilerleme = ilerleme?.let { f -> { o: Double -> f(PAY_ORNEKLEME + (PAY_PERDE - PAY_ORNEKLEME) * o) } })
+        return perdeden(ses, sr, x16, perde, ilerleme)
     }
 
+    // ilerleme payları (yaklaşık süre payı; yalnız gösterim)
+    private const val PAY_ORNEKLEME = 0.05
+    private const val PAY_PERDE = 0.8
+
     /** Perde izi elde iken zincirin kalanı (altın testte Python'un perde iziyle de koşturulur). */
-    fun perdeden(ses: FloatArray, sr: Int, x16: FloatArray, perde: SwiftF0Sonuc): Ayrinti {
+    fun perdeden(ses: FloatArray, sr: Int, x16: FloatArray, perde: SwiftF0Sonuc, ilerleme: ((Double) -> Unit)? = null): Ayrinti {
         val zarf = PerdeBolutleyici.zarfDb(ses, sr)
         val yalin = PerdeBolutleyici.notalar(perde.zamanSn, perde.hz, perde.guven, zarf)
+        ilerleme?.invoke(0.85)
         val oz = NotaBasi.ozellikler(x16, perde.zamanSn, perde.hz, perde.guven)
+        ilerleme?.invoke(0.95)
         val p = NotaBasi.olasilik(oz)
-        return Ayrinti(x16, perde, yalin, oz, p, NotaBasi.uygula(yalin, p, perde = perde))
+        val sonuc = Ayrinti(x16, perde, yalin, oz, p, NotaBasi.uygula(yalin, p, perde = perde))
+        ilerleme?.invoke(1.0)
+        return sonuc
     }
 }

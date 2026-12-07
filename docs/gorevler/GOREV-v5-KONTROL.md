@@ -155,6 +155,10 @@ Kapsam dışı (v5'te yok): koro geneli/şef paneli (v8), puanın başka cihaza 
 
 ## E) v5 DoD (dışarıda tutulan küme; test kümesi bir kez)
 
+**K-081 (06.12.2026):** kapsam eşliksiz ve kulaklıklı kayıt; referans hoparlördeyken kayıt (K-076) kapsam dışı ve
+bu DoD'a girmez. Aşağıdaki ölçütler aynen geçerli.
+
+
 - Hata yakalama: nota kaynağıyla ≥ %99; referans ses kaynağıyla ≥ %98 (tür tür ayrı).
 - Haksız ceza: temiz ≤ %2; ev gürültüsü ≤ %5; eşlikli prova ≤ %5 (tutmazsa o koşulda puan yok, uyarı).
 - Hatanın doğru ölçüde gösterilmesi ≥ %98; hata türü doğruluğu ≥ %95.

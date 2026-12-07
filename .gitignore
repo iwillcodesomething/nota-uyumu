@@ -25,3 +25,6 @@ web/public/ornek.nuk
 .kotlin/
 .claude/worktrees/
 docs/ekranlar/son/
+
+# OMR modelleri (git dışı; worktree'lerde ana kopyaya sembolik bağ)
+app/src/main/assets/homr

@@ -10,3 +10,5 @@ docs/cihaz-testi/test-koristi-soprano.wav    # Isınma Korali'nin sentezlenmiş 
 core/src/jvmTest/resources/omr/tabi.png      # homr deposundaki figures/tabi.svg'den (AGPL-3.0), THIRD_PARTY_NOTICES
 app/src/androidTest/assets/tabi.png          # aynı
 core/src/jvmTest/resources/kulliyat-duman/*/parca.musicxml   # G7 Ek1 §2 duman alt kümesi: scripts/kulliyat_uret.py --duman ile tohumdan üretilen prosedürel parçalar (bu projenin kendi üretimi)
+web/tests/veri/whatsapp-bas-3-6.opus  # sentetik "WhatsApp sesli mesajı" (Test Korali Bas ölçü 3–6, sentez; scripts/kontrol_opus_uret.mjs + ffmpeg libopus), gerçek kayıt değil
+app/src/main/assets/cihaz-kontrolu/isinma-korali.png   # Isınma Korali sayfası (bu projenin kendi bestesi), cihaz kontrolünde nota okuma denemesi

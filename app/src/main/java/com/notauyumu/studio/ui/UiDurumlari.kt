@@ -77,8 +77,11 @@ enum class SoyleYolu { KULAKLIK, ESLIKSIZ, HOPARLOR }
  */
 class SoyleSorusu(val belirsiz: Boolean) { var bekliyor by mutableStateOf(false) }
 
-/** Çizim için zenginleştirilmiş canlı ölçüm. [shownMidi] oktav katlaması uygulanmış perdedir. */
-data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Grade)
+/**
+ * Çizim için zenginleştirilmiş canlı ölçüm. [shownMidi] oktav katlaması uygulanmış ve gösterim için yumuşatılmış perdedir
+ * (Görev 7 §5.2, [com.notauyumu.core.PerdeCizgisi]; puanlama ham ölçümle). [kopuk]: önceki noktaya çizgi çekilmez.
+ */
+data class LiveSample(val timeSec: Double, val shownMidi: Double?, val grade: Grade, val kopuk: Boolean = false)
 
 /**
  * [score]: çalınacak hâli (form açılmış: tekrarlar, dolaplar, D.S./D.C. sırasıyla); [yazili]: notada yazıldığı sırayla
@@ -123,6 +126,9 @@ class SessionView(
 
     fun targetsAt(t: Double): List<Note> = Scorer.targetsAt(line, t)
 
+    /** Görev 7 §5.2: yalnız çizim için perde çizgisi (50 ms ortanca + üstel yumuşatma, nota değişiminde kesilir). */
+    private val cizgi = com.notauyumu.core.PerdeCizgisi()
+
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
 
     fun add(p: PitchSample) {
@@ -136,8 +142,10 @@ class SessionView(
         val m = p.midi
         var shown = m
         var cents: Double? = null
+        var hedef: Int? = null
         if (m != null && targets.isNotEmpty()) {
             val nearest = targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) }
+            hedef = nearest.chordGroup
             cents = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
             if (settings.forgiveOctave) shown = nearest.midi + cents / 100.0
             val st = noteStats.getOrPut(nearest.chordGroup) { IntArray(2) }
@@ -149,7 +157,8 @@ class SessionView(
         }
         lastSungMidi = m
         lastCents = cents
-        live += LiveSample(p.timeSec, shown, grade)
+        val nokta = cizgi.ekle(p.timeSec, shown, hedef)
+        live += LiveSample(p.timeSec, nokta.midi, grade, nokta.kopuk)
         if (live.size > 6000) live.subList(0, 1000).clear()
     }
 

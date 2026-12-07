@@ -13,12 +13,16 @@ import org.json.JSONObject
  *   ayarlar düz anahtarlar (`tolerans4`, `octave2`, ...), `bpm|eser`, `lastLine|eser`.
  * - Sürüm 3 (v3.0): aynı anahtarlar, ayrıca `veriSurumu = 3`. Taşıma eski ve artık okunmayan anahtarları siler
  *   (`tolerance`, `octave`: Görev 4 ve K-018'den önce) ve okunamayan JSON'u açılışta çökme yerine onarır.
+ * - Sürüm 4 (v4.2, Görev 7 §6.1): ayrıca ilerleme geçmişi `gecmis` (JSON nesne, `eser|parti` → son 10 deneme;
+ *   biçim [com.notauyumu.core.IlerlemeGecmisi]). Taşıma boş geçmiş yazar; okunamayan geçmiş varsa boşaltır ve ham
+ *   metni `gecmis_bozuk_yedek`'e koyar. Eski sonuçlar (`best`) aynen kalır; geçmişe uydurma deneme eklenmez.
  *
  * Taşıma hiçbir eseri, sonucu ya da ayarı silmez. Bilinmeyen (daha yeni) bir sürümle karşılaşırsa veriye dokunmaz:
  * eski bir APK yeni sürümün verisini bozmasın.
  */
 object VeriTasima {
-    const val SURUM = 3
+    const val SURUM = 4
+    const val GECMIS = "gecmis"
     const val ANAHTAR = "veriSurumu"
     /** Sürüm 2'de yazılan ama artık okunmayan anahtarlar. */
     private val ESKI_ANAHTARLAR = listOf("tolerance", "octave")
@@ -44,6 +48,11 @@ object VeriTasima {
             ESKI_ANAHTARLAR.filter { p.contains(it) }.forEach { e.remove(it) }
             onarDizi(p, "pieces")?.let { (yeni, ham) -> e.putString("pieces", yeni).putString("pieces_bozuk_yedek", ham); onarilan += "pieces" }
             onarNesne(p, "best")?.let { (yeni, ham) -> e.putString("best", yeni).putString("best_bozuk_yedek", ham); onarilan += "best" }
+        }
+        if (onceki in 0..3) {
+            val ham = p.getString(GECMIS, null)
+            if (ham == null) e.putString(GECMIS, "{}")
+            else if (!com.notauyumu.core.IlerlemeGecmisi.gecerli(ham)) { e.putString(GECMIS, "{}").putString("gecmis_bozuk_yedek", ham); onarilan += GECMIS }
         }
         e.putInt(ANAHTAR, SURUM).commit()
         return Sonuc(onceki, SURUM, onarilan)

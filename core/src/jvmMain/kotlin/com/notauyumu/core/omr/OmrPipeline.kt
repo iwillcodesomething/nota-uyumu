@@ -11,11 +11,11 @@ object OmrPipeline {
     /** [metin]: isteğe bağlı OCR; form metinlerini ("D.S. al Coda", "Fine", "To Coda") okumak için (Görev 3 A). */
     /** [soz]: isteğe bağlı hece OCR'ı; şarkı sözünü okur (G5 T11, DENEYSEL: uygulamada verilmez, K-019). */
     fun read(title: String, pages: List<GrayImage>, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null, baglariBirlestir: Boolean = true,
-             soz: SozOkuyucu.HeceOkuyucu? = null, progress: (Float, String) -> Unit = { _, _ -> }): Score =
-        oku(title, pages.size, { pages[it] }, reader, metin, baglariBirlestir, soz, progress = progress).score
+             soz: SozOkuyucu.HeceOkuyucu? = null, tempoMetin: FormIsaretBulucu.MetinOkuyucu? = null, progress: (Float, String) -> Unit = { _, _ -> }): Score =
+        oku(title, pages.size, { pages[it] }, reader, metin, baglariBirlestir, soz, tempoMetin = tempoMetin, progress = progress).score
 
     /** [oku]'nun sonucu. [yarim]: düşük bellek uyarısıyla durduruldu; [score] yalnız ilk [okunanSayfa] sayfayı içerir. */
-    class Sonuc(val score: Score, val okunanSayfa: Int, val toplamSayfa: Int) {
+    class Sonuc(val score: Score, val okunanSayfa: Int, val toplamSayfa: Int, val tempoIsaretleri: List<TempoIsaretOkuyucu.Isaret> = emptyList()) {
         val yarim: Boolean get() = okunanSayfa < toplamSayfa
     }
 
@@ -31,6 +31,7 @@ object OmrPipeline {
      */
     fun oku(title: String, sayfaSayisi: Int, sayfa: (Int) -> GrayImage, reader: Reader, metin: FormIsaretBulucu.MetinOkuyucu? = null,
             baglariBirlestir: Boolean = true, soz: SozOkuyucu.HeceOkuyucu? = null, durdur: () -> Boolean = { false },
+            tempoMetin: FormIsaretBulucu.MetinOkuyucu? = null, rakam: TempoIsaretOkuyucu.RakamOkuyucu? = null,
             progress: (Float, String) -> Unit = { _, _ -> }): Sonuc {
         val t0 = System.nanoTime()
         var portelerBitti = 0
@@ -87,10 +88,16 @@ object OmrPipeline {
             if (sozler != null) score0 = OmrScoreBuilder.build(title, systems, layouts = layouts, baglariBirlestir = baglariBirlestir, sozler = sozler)
         }
         if (score0.lines.isEmpty()) throw ScoreFormatException("Notalar okunamadı. Daha net bir görüntü deneyin.")
-        val score = runCatching { formIsaretleriEkle(score0, sistemUstleri, sistemOlculeri, metin) }.getOrDefault(score0)
+        var score = runCatching { formIsaretleriEkle(score0, sistemUstleri, sistemOlculeri, metin) }.getOrDefault(score0)
+        // §7.1 (DENEYSEL): görüntüden tempo işaretleri; yalnız okuyucu verildiğinde (K-019)
+        var tempolar = emptyList<TempoIsaretOkuyucu.Isaret>()
+        if (tempoMetin != null && sistemUstleri.size == sistemOlculeri.size) {
+            tempolar = runCatching { tempoIsaretleri(score, sistemUstleri, sistemOlculeri, tempoMetin, rakam) }.getOrDefault(emptyList())
+            score = runCatching { TempoIsaretOkuyucu.uygula(score, tempolar) }.getOrDefault(score)
+        }
         acik = null
         progress(1f, "Hazır")
-        return Sonuc(score, okunanSayfa, sayfaSayisi)
+        return Sonuc(score, okunanSayfa, sayfaSayisi, tempolar)
     }
 
     /** Hazırlanmış sayfanın kayıpsız sıkıştırılmış hâli (temizlenmiş nota sayfası çoğunlukla beyaz: ≈ 20 kat küçülür). */
@@ -115,6 +122,19 @@ object OmrPipeline {
                 } finally { d.end() }
             }
         }
+    }
+
+    /** Sistemlerdeki tempo işaretleri, ölçüleri eserin 1 tabanlı sırasında. */
+    private fun tempoIsaretleri(score: Score, sistemler: List<Pair<GrayImage, List<Staff>>>, olcuSayilari: List<Int>,
+                                metin: FormIsaretBulucu.MetinOkuyucu, rakam: TempoIsaretOkuyucu.RakamOkuyucu?): List<TempoIsaretOkuyucu.Isaret> {
+        val out = ArrayList<TempoIsaretOkuyucu.Isaret>()
+        var bas = 0
+        for ((i, sp) in sistemler.withIndex()) {
+            val uz = (bas until bas + olcuSayilari[i]).map { score.measures.getOrNull(it)?.quarters ?: 4.0 }
+            TempoIsaretOkuyucu.sistemde(sp.first, sp.second, uz, metin, rakam).forEach { out += it.copy(olcu = bas + it.olcu + 1) }
+            bas += olcuSayilari[i]
+        }
+        return out
     }
 
     /** Her sistemin her portesi için hece eşlemesi (G5 T11). [sayfaPorteleri]: sistemin sayfasındaki bütün porteler. */

@@ -34,7 +34,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.notauyumu.studio.R
+
+const val CIHAZ_KONTROLU_DUGMESI = "cihaz-kontrolu-dugmesi"
 
 /** Görev 6 D1–D2: parti, "Eser hazırlayan benim" anahtarı, yardım, gizlilik ve hakkında. */
 @Composable
@@ -83,6 +86,10 @@ fun AyarlarScreen(vm: AppViewModel) {
                 }
                 Switch(vm.korist.gelistiriciYardimi, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
             }
+            // Görev 7 §6.3
+            SectionLabel(stringResource(R.string.cihaz_kontrolu))
+            Text(stringResource(R.string.cihaz_kontrolu_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+            TextButton(onClick = { vm.cihazKontroluAc() }, modifier = Modifier.heightIn(min = 48.dp).testTag(CIHAZ_KONTROLU_DUGMESI)) { Text(stringResource(R.string.cihaz_kontrolu)) }
             SectionLabel(stringResource(R.string.ayar_yardim))
             GruptanAcmaYardimi()
             YardimBaglantisi(vm) // GOREV-6 D4: kurulum ve güncelleme rehberi
