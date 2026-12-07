@@ -1,17 +1,115 @@
 # Devir notu
 
-Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 05.12.2026 16:00 (İstanbul).
+Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI Bölüm A.3. Son güncelleme: 07.12.2026 07:30 (İstanbul).
 
-## EKREM İÇİN ÖZET (05.12 21:30)
+## SABAH RAPORU (07.12 07:30 İstanbul) — gece planının sonucu
 
-- **Durma nedeni (v4.N):** PR #12 kırmızı: OmrBellekTest PSS 450 > 300 MB (K-038 ENGEL ile çelişki, Ekrem kararı bekliyor;
-  öneri: hedef 300 raporlanır, kalma sınırı K-038 kabul değeri 544) + 3 test hatası (alt ajan `pr12-duzeltme`'de düzeltiyor).
-- **K-076 referans üstüne kayıt:** teşhis bitti (eşlikli kayıtların %100'ü eşlik kapısında düşüyor); külliyat, hizalama,
-  sızıntı (a) FDAF+Wiener ve (b) hazır AEC alt ajanlarda paralel; (c) NMF sırada. **Ritim (K-075):** iki yöntem de tutmadı
-  → gerekçeli ENGEL (Y-55, Y-57); yeniden açma yolu K-076 referans tempo eğrisi.
+**Ne bitti (iş dalında, gönderildi; son a88982a):**
+- Çökme düzeltmesi + v5 kabul testleri → önizleme **v5.0.0-deneme.447** (sürüm adı/kodu APK'dan doğrulandı: 1447).
+- K-081 (anahtar kaldırıldı, kapsam notu, eşlik iletisi; Android + web) → önizleme **v5.0.0-deneme.450**.
+- Kontrol DoD eksikleri: web A/B, eser sayfasından yeniden kontrol, "Bu sonuç yanlış" (web), sekme iletisi, mutlak
+  değerlendirme anahtarı ve kayma grafiği (Android + web), Kontrol ekran görüntüleri (docs/ekranlar/v5-kontrol).
+- Yakalama turu (kulaklık + eşliksiz): A1E+A2E eşliksizde haksızı düşürdü (dış: dev 4→1, dev-ek 13→8; yakalama aynı),
+  bayrak arkasında. H1–H6 kulaklık hizası tutmadı (Y-130…Y-134). Kulaklık yakalama %89,6 / yer %84,4 (hedef ≥ %98).
+- v4.2: piyano rulosu, renk açıklaması, ilerleme geçmişi (veri sürümü 4), kayıt kalitesi uyarısı, tablet yerleşimi,
+  cihaz kontrolü sihirbazı (Android + web); porte çizici ölçüldü → K-083 OSMD.
+- v4.3: tempo T1 dışta %56,8 (hedef %90), söz dışta %68,3 (taban %71,5; hedef %95) → deneysel, bayrak kapalı;
+  Y-140…Y-144. Test kümesi harcanmadı.
+- K-082 görevi kaydedildi (GOREV-INSAN-DOGRUSU, CLAUDE.md etkin görev).
+
+**Ne sürüyor:** K-082 teşhis (dal k082-teshis: 10 gerçek kayıt + hakem etiketleriyle haksız kırmızı nedenleri, canlı
+yanıp sönme/dk); K-082 veri (dal k082-veri: insan parametreleri, insanlaştırılmış üreteç, eser bazlı bölme); v4.2 §5.1
+porte (OSMD) uygulaması.
+
+**Hangi önizlemede ne var:** 447 = çökme düzeltmesi + sürüm adı; 450 = 447 + K-081; sıradaki (CI'da) = 450 + Kontrol
+DoD eksikleri + v4.2 maddeleri + v4.3 (kapalı) + eşliksiz haksız azaltma (kapalı).
+
+**v5.0 için yeni tarih:** K-082'ye bağlı (Kontrol aynı çekirdek). İyimser 11.12, kötümser 13.12: teşhis 07.12 öğle,
+A–E yöntemleri paralel 07–08.12, birleşim + tam ölçüm 09.12, önizleme; v5 tam ölçüm + S25+ 10–11.12. Kulaklık yakalama
+(%89,6) ölçütü açık: 09.12'de gerekçeli ENGEL önerisi ya da yeni yöntem kararı.
+
+**Ekrem'den beklenen:** (1) zenodo.org ağ izni (açık koro veri kümeleri; iki onay isteği yanıtsız kapandı);
+(2) önizleme 450'de eski kaydı açma denemesi; (3) "doğru söylediğin" 2–3 kayıt (K-082 gerçek ses satırı);
+(4) v4.3: hedef tutmadan test kümesi harcansın mı (öneri: hayır, yeni tanı turu sonra).
+
+## EKREM İÇİN ÖZET (06.12 20:30)
+
+- **K-081:** Kontrol yalnız eşliksiz ve kulaklıklı kayıt; K-076 kapsam dışı (KARARLAR K-081, YASAKLI Y-93). Tur 7, 8a,
+  8b durduruldu, sonuçları kendi dallarında belgeleniyor. Arayüz ajanı: Android anahtarı kaldırılır, not + eşlik iletisi
+  (Android + web).
+- **Çökme düzeltmesi** (kontrol-cokme-duzelt d1a88f2) ve **v5 DoD kabul testleri** (v5-dod-kabul 29d6bd7) iş dalına
+  birleşti; gönderim + CI önizlemesi sürüyor (yeni sürüm adı 5.0.0-deneme.N, kod 1000+N).
+- **Tur 6:** C3, 9-A, A1, A2 tutmadı (Y-92); deneysel yol değişmedi.
+- **Yeni yakalama turu:** kulaklık + eşliksiz (dal v5-dod-yakalama); açık ~9–10 puan; karar noktası 09.12 18:00.
+- **Ekrem'den beklenen:** önizleme gelince eski kaydı yeniden açma; CIHAZ-KONTROL §F (30–40 dk).
+
+## EKREM İÇİN ÖZET (06.12 15:00)
+
+- **Deneysel önizleme ÇIKTI:** v5.0.0-deneme.440 (14:30; imzalı APK; CI 440 yeşil; iş dalı 35f317d = v5-deneysel-refustu
+  birleşimi). Anahtar "Kontrol ayarları > Deneysel: referans üstüne kayıt" varsayılan KAPALI (RefustuEsitlikTest: dört
+  girdide merge öncesiyle bit bit aynı). Etiket "Deneysel – doğrulama sürüyor" (uzun çizgi metin kuralı nedeniyle kısa).
+  Not docs/onizleme-notu.md (deneme dalları body_path). Web'de anahtar yok (hep kapalı).
+- **Alt ajan sonuçları:** (a) yer: C3 kısmi (dış ANA yer %92,2 → %97,4; öbürleri aynı), bayrak kapalı; C4 Y-90, kural 2
+  Y-91; kayıp hizadan sonra (DTW 7, kenar kuralı 4, külliyat 3). (b) puan: kaçanlar C üreteç / D geri sarma / A motor;
+  adaylar Y-70, Y-71 (ölçüt 4 "gri gerilemez"e takıldı). (c) sızıntı: 9-A Y-80 (haksız 13→16), 9-B Y-81. dev-ek (400) +
+  bolme.json hazır (v5-refustu-kulliyat2).
+- **Sürüyor:** külliyat v3 (üç üreteç düzeltmesi birleşik; /home/user/v5-kontrol/testdata-ozel/kontrol-refustu-v3; dal
+  v5-refustu-kulliyat3). Bitince bütün tabanlar v3'te yeniden; C3, 9-A, A adayları temiz etiketle.
+- **Ekrem'den beklenen:** (1) geri sarmada "son geçiş kazanır" kalsın, ölçüt buna uysun mu (öneri evet); (2) haksız→gri
+  takası, haksız azalıp gri ≤ %10 kaldıkça gerileme sayılmasın mı (öneri evet; ölçüt değişikliği, açık onay gerekir).
+
+## EKREM İÇİN ÖZET (06.12 13:20)
+
+- **Bu akşam deneysel önizleme (Ekrem kararı; 19:00–21:00):** dal v5-deneysel-refustu (alt ajan): iş dalı +
+  v5-refustu-kahin birleşimi; Kontrol ayarlarında "Deneysel: referans üstüne kayıt" (varsayılan KAPALI; kapalıyken
+  bit bit bugünkü gibi, altın eşitlik testi), açıkken R2-A + tur 4 (i), sonuçta "Deneysel — doğrulama sürüyor".
+  Önizleme notu docs/onizleme-notu.md (dev sayıları + 5 adım + kesintisiz alt küme: 111 kayıt, yer %88,3, yakalama
+  %76,3, haksız %1,6, gri %22,3, güvenilmez %20,7). Birleştirme ve CI benden; hizalama (a) yetişirse eklenir.
+- **Paralel alt ajanlar (moderatör):** (a) hizalama (v5-refustu-yer; Y-90…), (b) puanlama/külliyat (v5-refustu-puan;
+  Y-70…), (c) sızıntı (v5-refustu-sizinti-d; Y-80…), külliyat büyütme dev-ek ≥ 150 hatalı nota/koşul + eser bazında
+  eğitim/dış bölmesi (v5-refustu-kulliyat2). Ağır işler agir_is.sh kilidi altında (en çok 2).
+
+## EKREM İÇİN ÖZET (06.12 07:45)
+
+- **K-076 tur 4 (dal v5-refustu-tur4, 0997718):** sınama ve ton tavanı varsayılan kapalı (2 test bayrağı açıkça vererek,
+  beklenti aynı). Teşhis: rd-0136'da yüksek korist düzeyi (+11,8 dB) ERLE'yi her yerde ~0,3 dB'de tutuyor, ayırt eden ham
+  eşlik puanı (0,215); rd-0032'de ton −113 c koristin yanlış yere oturan kendi notalarından (sızıntı yok, R = −1,01).
+  Ön-kayıt §8: (i) sınama + eşlik ≥ 0,08 koşulu, (ii) ton tavanı yalnız R ≥ −0,8, (iii) geri sarmada geçiş birleştirme;
+  Y-66 (R'yi sınama kuralı yapmak sentetikte tutmadı). Dev koşuları kuyrukta #95–#99 (üç aday, birleşim, taban denetimi).
+- **CI kıyası:** blob deposu ağ politikasında kapalı → artifact yerine süre alanları hariç normal sha256 günlükten
+  (hiz-ci 44cdb0c); CI yeniden koşuyor, yerel #94 sürüyor.
+
+- **Hızlandırma 1 KAPANDI (#91):** tek gerçek kayıt önce 44,8 dk → soğuk 26,6 dk (−%40,6), ılık 17,9 sn (150×), çekirdek
+  bayat 11,0 dk (−%75,5); dört koşu bit bit aynı; mevcut test beklentisi değişmedi. İş dalına birleşti (6fb661e);
+  belge `docs/olcumler/hizlandirma.md`.
+- **K-076 tur 3 ayrımı (#92/#93):** sızıntı sınaması kulaklığı tabana döndürüyor ama ANA'yı geriletiyor → Y-65;
+  ton tavanı susar M-RU.2'yi karşılıyor, ANA aynı, kulaklıkta 1 kayıt yeni "güvenilmez" → seçilmedi. Tur 4 alt ajanda
+  (dal v5-refustu-tur4): ikisini varsayılan kapalı yapma, rd-0136 / rd-0032 teşhisi, geri sarmada geçiş birleştirme.
+
+- **K-076 tur 3 dev (#89, 39d743f, e3; ANA 140):** susar puanlanan %1,9 → **%0,0, yeşil 0 (M-RU.2 ✓, ton tavanı)**;
+  kulaklık yakalama %69,2 → %76,9 (tabanla aynı) ama 1 kayıt (rd-0032) yeni "güvenilmez" → M-RU.7 tam değil; ANA yer
+  %88,6 / yakalama %74,9 / haksız %1,5 aynı, gri %25,1 → %26,0 ve güvenilmez %20,0 → %20,7 (rd-0136: sınama +11,8 dB'lik
+  referans üstü kaydı "sızıntı yok" saydı). Ayrım koşuları kuyrukta (#92 yalnız ton tavanı, #93 yalnız sınama).
+  Zorunlu yakalama ≥ %98 hâlâ uzak → K-076 ENGEL sürer. Ayrıntı: ön-kayıt §7.6 (dal v5-refustu-tur3).
+- **Hızlandırma 1 ölçümü #88 düştü (betik hatası, ürün değil):** önbelleksiz "önce" koşusu ~45 dk sürdü, sayım satırı
+  set -e + pipefail ile sessizce çıktı. Düzeltildi (hiz-onbellek f814113), #91 olarak 240 dk bütçeyle koşuyor.
+
+- **v4.N YAYINDA: v4.416** (Releases "Latest", NotaUyumu.apk 138,7 MB, Türkçe notlar). PR #12 birleşti (caa1fa7); son
+  commit'te build, emulator ×2, emulator-2gb ×2, deneysel, uyum, sentetik yeşil. Test beklentisi değişen 4 test (commit
+  mesajlarında gerekçe): OmrBellekTest (K-077 544/300; düşük bellek testi yazılı notayı ve doğru eseri sayar),
+  ArkaPlanCihazTest kilitli kayıt (kayıp = damga aralığı − blok süresi, tek yönlü < 2,5 blok + ses ≤ verilen; teşhis:
+  örnek kaybı yok, oynatma kafası oynaması), Söyle işi x2 adımı, t18/web sahte sesi insan sesi. iPhone deneysel hoparlör
+  testi oynak (bir koşu kırmızı, yeniden koşu yeşil; web kodu değişmedi) → açık iş.
+- **K-076 referans üstüne kayıt (dev 200, ANA 140; parantez değ. yok):** taban yer %63,6, yakalama %0, gri %100.
+  Hizalama a1 yer %73,6; (a) FDAF yer %80,7, yakalama %10,4; (b) hazır AEC ENGEL (Y-58, koristi siliyor);
+  **(c) kalıntı (kâhin hiza, eşik 3 dB): yer %86,4 (%4,3), yakalama %71,0 (%27,3), haksız %1,5, gri %27,5, güvenilmez
+  %21,4** — DoD uzak. Birleşik dal `v5-refustu-birlesik` (hizalama tur 2 + (c) + R2-A ρ: koristin partisini ρ'dan dışla;
+  ön-kayıt birim ölçütü AUC 0,90 → 1,00 ✓; susar kayıtlar artık puanlama yolunda, puanlanan %0 yeşil 0). Dev #81–#83
+  hizalamadaki çökmeyle düştü (düzeltildi c5949b0/14b361c). **#84–#86 (06.12 gece):** hizalama tur 2 ANA yer %85,0 (değ. yok %0; a1 %73,6). Birleşik R2-A eşik 3: ANA yer %88,6, yakalama %74,9 (%24,0), haksız %1,5, gri %25,1, güvenilmez %20,0; susar puanlanan %1,9 yeşil 0 (bayrak öncesi %5,0, 2 yeşil) → M-RU.2 tutmadı; kulaklık yakalama %76,9 → %69,2, güvenilmez %0 → %5 → M-RU.7 geriledi; eşliksiz aynı. Seçim (dev): R2-A > eski ρ (eski ρ susar yeşil 4). Tur 3 alt ajanda (dal v5-refustu-tur3): kulaklık, susar, gri, tekrar. **Ritim (K-075):** gerekçeli ENGEL.
+- **Tek dal (hızlandırma 8) ✓:** v5-kontrol iş dalına birleşti (acf68a5; K-076 dalları hariç); KARARLAR K-001…K-077 tekil, YASAKLI Y-39 çifti ayıklandı; core jvm 514/5 atlanan/0 hata, js 281, Robolectric 135, androidTest derleme ✓. Önizleme adı kararı verildi: v5.0.0-deneme.N (K-078).
 - **Hızlandırma:** 1, 2, 3–4, 5, 6, 7 kod olarak bitti (dallar hiz-onbellek, hiz-ci, hiz-gradle, iş dalı); önce/sonra süreleri
   makine yükü düşünce kuyruktan; 8 (tek dal) v4.N birleşince.
-- Son önizlemeler: **v4.1.0-deneme.376** (iş dalı) ve **v5.0.0-deneme.373** (v5-kontrol).
+- Son sürüm **v4.416**; son önizlemeler **v4.1.0-deneme.418** (iş dalı) ve **v5.0.0-deneme.387** (v5-kontrol).
 - Bitti: X2 ✓; X4 çok partili %97,2 ENGEL (K-057); A5 Bisiklet Bas ENGEL; A3 tutti ve A4 bir tur daha denendi, tutmadı →
   gerekçeli ENGEL (K-067: tutti %95 255 ms, hedef ≤ 150). X5'in üç yöntem ailesi de tutmadı (Y-38/39/41; en iyisi
   hızlı yakalama %79,9, hedef %95): sorun karar değil ölçüm katmanında. Bas'a özgü çapraz denetim tutmadı (Y-40).
@@ -63,6 +161,24 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - v4.N: **6 Aralık** (X5 ve A1 kararına bağlı; tam gerileme denetimi FormDuzeltmeTest kararını bekliyor).
 - Kontrol Android ilk önizleme (6 Aralık): **evet** (arayüz hazır; gerçek motor F2 ajanda). Kontrol web (8 Aralık):
   **evet, önde** (F4 sahte motorla bitti).
+
+## v5 F4 + F5 (alt ajan, dal v5-f45; sahte motor `OrnekKontrol`, gerçek motor ayrı ajanda)
+
+- **F5 Android:** hatalı satırlar işaretlenir; "Bu bölümü çalış" (işaret yoksa en çok hata olan bölüm) `AppViewModel.eseriAc` ile eser
+  sayfasını parti + ölçü aralığıyla açar; eser sayfasında bölüm başlığı ve "Bu bölümü yeniden kontrol et"; eser sayfasında "Kaydımı
+  kontrol et" (eser/parti seçili, `KontrolDurumu.hedef`, mikrofon R-4 gereği kullanıcıyla). Sonuç ekranında "Önceki kontrole göre"
+  (önce/sonra) ve eser geçmişi (doğru oranı ve değerlendirilemeyen oranı AYRI çizgi; puan yoksa çizgi kopar). Kitaplıkta "Son kontrol"
+  rozeti. Hesaplar çekirdekte: `core/.../kontrol/KontrolGecmisi.kt` (sözleşme `KontrolSonucu` değişmedi).
+- **F4 web:** Kitaplık üstünde "Çalış / Kontrol" sekmeleri; `web/src/kontrol.ts` (ekranlar, worker, kayıt), `kontrol-tur.ts` (DOM'suz
+  hesap ve metinler; Kotlin KontrolGecmisi/KontrolMetni'nin birebir TS karşılığı), `kontrol-depo.ts` (geçmiş), `kontrol-isci.ts`
+  (Web Worker), çekirdek kapısı `core/src/jsMain/.../KontrolWeb.kt` (`kontrolEt`; motor seçimi tek yerde: `webKontrolMotoru`).
+- **Varsayımlar:** (1) Web geçmişi IndexedDB `kv` deposunda (`kontrol-dizin`, `kontrol|<id>`); MIMARI'deki ayrı `kontroller`
+  deposu açılmadı (şema sürümü artışı eski sekmeyi bekletir). (2) Web'de ses kaydı saklanmaz, yalnız sonuç (A/B dinleme web'de yok).
+  (3) "Bu bölümü çalış" öntanımı en çok hatalı bitişik ölçü öbeği; çoklu işaret tek aralık (en küçük–en büyük ölçü). (4) Web'de
+  referans ses kaynağı ve "Bu sonuç yanlış" (X0) henüz yok. (5) Web sahte motoru Android'dekiyle aynı: 4 sn'den kısa kayıtta
+  "başlangıç ölçüsünü seç" sorusu.
+- **Denenmeyenler:** gerçek cihaz/S25+ ve WebKit (iPhone) tarayıcısı; gerçek ses kodlaması (Opus/AAC) çözümü; mikrofonla
+  "Şimdi kaydet" akışı Playwright'ta yalnız "kendiliğinden açılmaz" yönüyle sınandı.
 
 ## Şu an ne yapılıyor (04.12 15:30)
 
@@ -252,25 +368,31 @@ Oturum bitiminde güncellenir (CLAUDE.md "Oturum bitişi"). Biçim: YOL-HARITASI
 - X5 aile bayrak harfleri p/q/r; ortak çerçeve `docs/gorevler/X5-AILE-ORTAK.md`. Alt ajan sınırı X5 süresince 5 (K-063).
 - Kontrol çekirdek sözleşmesi `KontrolSonucu.kt` sürüm 1 (MIMARI); arayüz ajanı v5-arayuz dalında sahte motorla.
 
-## Takvim (İstanbul saati; 04.12 14:00 güncel; Ekrem'in talimatıyla gerçek sürelere göre düzeltildi)
+## Takvim (İstanbul saati; 06.12 20:30 güncel; K-081 kapsamıyla yeniden kuruldu)
 
-**Düzeltme gerekçesi (ölçülen):** X2 tahmini 5 Aralık'tı, 04.12 06:54'te bitti (başlangıç 03.12 14:00, ~17 sa); X4 (A)(B)
-tahmini 8 Aralık'tı, 04.12 08:19–09:32'de bitti. Gerçekleşen süre eski tahminin ~%40–60'ı. Yeni tahmin: **iyimser =
-eski alt sınır × 0,5**, **kötümser = eski üst sınır × 0,75**; günde bir ~5 sa 15 dk limit duraklaması dahil.
+**Kapsam (K-081):** Kontrol yalnız eşliksiz ve kulaklıklı kayıt; referans hoparlördeyken kayıt kapsam dışı. K-076
+hizalama/sızıntı/puanlama turları (tur 7, 8a, 8b) durduruldu; bu satırlar takvimden çıktı (~14–20 iş saati).
 
-| İş | İyimser | Kötümser |
-|---|---|---|
-| Kuyruk #54–#56 (X5 gerçek kayıt, X4 C resmî, A3–A5) | bitti 04.12 15:00 | — |
-| X5 gerçek kayıt çelişkisi + kök neden (K-055) | bitti 04.12 15:00 | — |
-| X5.2 yöntemleri ölç, seç, tek yarı + gerileme, önizleme | 05.12 10:00 | 05.12 22:00 |
-| **v4.N** (test kümesi bir kez, tam ölçüm, PR) | **05.12 16:00** | **06.12 12:00** |
-| v4.2 (Görev 7 §5–6) | 06.12 06:00 | 07.12 12:00 |
-| v4.3 (Görev 7 §7) | 06.12 14:00 | 07.12 22:00 |
-| v5 F1 Kontrol külliyatı (ilk v5 önizlemesi) | 06.12 22:00 | 08.12 12:00 |
-| v5 F2 çekirdek | 08.12 10:00 | 10.12 12:00 |
-| v5 F3 + F4 Android ve web | 09.12 12:00 | 12.12 06:00 |
-| v5 F5 tekrar çalış, geçmiş, A/B | 10.12 06:00 | 13.12 06:00 |
-| **v5.0** (F6) | **10.12 18:00** | **14.12 06:00** |
+**Dayanak (gerçek süreler, 06.12):** alt ajan turu duvar saati: hizalama 4,2 sa, puanlama 2,5 sa, sızıntı 1,8 sa, tur 6
+2,3 sa, çökme düzeltmesi 2,2 sa, DoD envanteri + kabul testleri 2,0 sa; kuyruk ölçümü 3–16 dk; tam sentetik 126 dk
+(CI 21–23 dk). Limit duraklaması günde bir ~5 sa 15 dk (her bitiş tarihine dahil). Paralel alt ajan en çok 5.
+
+| İş | Tahmini iş saati | Dayanak | Bitiş iyimser | Bitiş kötümser |
+|---|---|---|---|---|
+| Çökme düzeltmesi + DoD kabul testleri birleşti → önizleme | CI 0,75 | CI 440: 45 dk | 06.12 21:30 | 06.12 23:00 |
+| K-081 arayüz (anahtar kaldır, not, eşlik iletisi; Android + web) → önizleme | 2–3 | çökme ajanı 2,2 sa | 07.12 10:00 | 07.12 16:00 |
+| Yakalama/değ. yok, kulaklık + eşliksiz (teşhis + 2–3 yöntem) | 4–6 + 1 tur | puanlama turu 2,5 sa, tur 6 2,3 sa | 08.12 18:00 | 09.12 18:00 |
+| DoD eksikleri (web A/B, mutlak anahtar, kayma grafiği, piyanolu referans, web yeniden kontrol, ekran görüntüleri, hikâye 6) | 20–24 (2 ajan paralel) | envanter ajanının süre tablosu | 08.12 22:00 | 09.12 22:00 |
+| **Yakalama karar noktası** (tutmazsa gerekçeli ENGEL önerisi) | — | — | **09.12 18:00** | **09.12 18:00** |
+| v5 tam ölçüm (v3, test kümesi bir kez, v4 gerileme, DoD, sürüm notu) | 4–5 | tam sentetik 126 dk + belge | 10.12 12:00 | 11.12 12:00 |
+| S25+ cihaz denetimi (Ekrem; CIHAZ-KONTROL §F 30–40 dk) | Ekrem | — | 10.12 | 11.12 |
+| **v5.0** | — | — | **10.12 18:00** | **12.12 12:00** |
+| v4.2 (Görev 7 §5–6 çalışma ekranı) | 8–12 | X2 17 sa / X4 1,5 sa aralığı | 12.12 | 14.12 |
+| v4.3 (Görev 7 §7 nota okuma) | 8–12 | aynı | 13.12 | 15.12 |
+
+Kayma koşulu: yakalama. Kapsam daralınca açık 18 puandan ~9–10 puana indi (kulaklık %89,6, eşliksiz %88,8; hedef
+referans ses ≥ %98, nota ≥ %99; değ. yok kulaklıkta %10,4 > %10). 09.12 18:00'de kalan açık ve denenen yöntem sayısıyla
+ENGEL önerisi Ekrem'e gider (DoD: "hepsi ✓ ya da gerekçeli ENGEL").
 
 ## Dikkat
 

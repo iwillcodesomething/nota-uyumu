@@ -25,6 +25,32 @@ object SozOkuyucu {
          * bölmez. Türkçe için [turkceHecele].
          */
         fun hecele(metin: String): List<String> = listOf(metin)
+        /**
+         * v4.3 S1: söz satırını bir kerede okur (satır kipi); sözcük kutuları satır kırpıntısının koordinatında. null: bu
+         * okuyucu satır kipini desteklemiyor (her hece ayrı okunur).
+         */
+        fun satir(img: GrayImage): List<FormIsaretBulucu.Kelime>? = null
+    }
+
+    /** v4.3 S2 (DENEYSEL): Türkçe satırda hece kalıbı denetimi (ünlüsüz hece atılır, çok ünlülü bölünür; yalnız Türkçe satırda). */
+    var heceDenetimi = false
+
+    /** v4.3 S3 (DENEYSEL): eşlemede uzatma çizgisinden sonraki notalar melizma (atlama bedelsiz), tireden sonra ölçü kuralı. */
+    var uzatmaMelizma = false
+
+    /** v4.3 S5 (DENEYSEL): kıta satırı adayında bileşen eni ortancası ≥ 0,25 aralık (sap uçlarından oluşan satır elenir). */
+    var kitaEnSecimi = false
+
+    /** v4.3 S4 (DENEYSEL): iki sese ayrılan portede başlangıcın hecesi üst ve alt sese birlikte ([OmrScoreBuilder]). */
+    var kapaliIkiSes = false
+
+    private val TR_HECE = Regex("^[^aeıioöuüâîû]?[aeıioöuüâîû][^aeıioöuüâîû]{0,2}$")
+    private val TR_DISI = Regex("[qwxäßëœæ]")
+
+    /** Hece Türkçe hece kalıbına (V, VC, CV, CVC, VCC, CVCC) uyuyor mu (küçük harf, yalnız harfler). */
+    fun turkceKalip(h: String): Boolean {
+        val t = h.lowercase().filter { it.isLetter() }
+        return t.isNotEmpty() && TR_HECE.matches(t)
     }
 
     /** Nüans işareti (p, mf, ff, sfz…) ya da çizgi parçası: hece değil. */
@@ -94,7 +120,8 @@ object SozOkuyucu {
         val ilk = satirlar.firstOrNull { s -> s.size >= enAz && run {
             val lo = s.first() - 0.25 * u; val hi = s.last() + 0.25 * u
             val xs = harf.filter { it[3] in lo.toInt()..hi.toInt() }
-            (xs.maxOf { it[2] } - xs.minOf { it[0] }) >= 0.25 * W
+            (xs.maxOf { it[2] } - xs.minOf { it[0] }) >= 0.25 * W &&
+                (!kitaEnSecimi || xs.map { it[2] - it[0] + 1 }.sorted()[xs.size / 2] >= 0.25 * u)
         } } ?: return emptyList()
         // Taban çizgisi: satırın harflerinin alt kenarlarına doğru (sayfa ya da baskı hafif eğik olabilir), aykırılar atılarak
         val lo = ilk.first() - 0.25 * u; val hi = ilk.last() + 0.25 * u
@@ -134,27 +161,25 @@ object SozOkuyucu {
         val bosluklar = (1 until parca.size).filter { !ayr[it] && !ayr[it - 1] }.map { (parca[it][0] - parca[it - 1][2]).toDouble() }.sorted()
         val esik = sicrama(bosluklar, 0.45 * boy) ?: otsu(bosluklar).coerceIn(0.45 * boy, 1.2 * boy)
         ayrinti?.invoke("  boşluklar=${bosluklar.map { it.toInt() }} eşik=${"%.1f".format(esik)}")
-        val heceler = ArrayList<Hece>()
+        // S1: satır kipi okuyucusu varsa söz satırı bir kez okunur (sözcük kutuları şerit koordinatında)
+        val sy0 = satir.minOfOrNull { it[1] } ?: 0; val sy1 = satir.maxOfOrNull { it[3] } ?: (H - 1)
+        val spad = (0.3 * boy).toInt()
+        val satirKelime = if (satir.isEmpty()) null else okuyucu.satir(kirp(img, 0, max(0, sy0 - spad), W - 1, min(H - 1, sy1 + spad)))
+        ayrinti?.invoke("  satır kipi: ${satirKelime?.map { "${it.metin}@${it.x0}" }}")
+        class Ham(val metin: String, val x0: Int, val x1: Int, val tire: Boolean, val uzatma: Boolean)
+        val hamlar = ArrayList<Ham>()
         var grup = ArrayList<IntArray>()
         fun bitir(tire: Boolean, uzatma: Boolean) {
             if (grup.isEmpty()) return
             val x0 = grup.minOf { it[0] }; val x1 = grup.maxOf { it[2] }
             val y0 = grup.minOf { it[1] }; val y1 = grup.maxOf { it[3] }
             val pad = (0.3 * boy).toInt()
-            val k = kirp(img, max(0, x0 - pad), max(0, y0 - pad), min(W - 1, x1 + pad), min(H - 1, y1 + pad))
-            val metin = okuyucu.oku(k).trim().trim('-', '_', '—', '–', '.', ',', ';', ':', '!', '?', '"', '\'')
+            val ham = satirKelime?.filter { w -> min(w.x1, x1 + pad) - max(w.x0, x0 - pad) > 0.5 * (w.x1 - w.x0) }?.takeIf { it.isNotEmpty() }
+                ?.joinToString("") { it.metin.trim() }
+                ?: okuyucu.oku(kirp(img, max(0, x0 - pad), max(0, y0 - pad), min(W - 1, x1 + pad), min(H - 1, y1 + pad)))
+            val metin = ham.trim().trim('-', '_', '—', '–', '.', ',', ';', ':', '!', '?', '"', '\'')
             ayrinti?.invoke("  grup x=${xa + x0}..${xa + x1} parça=${grup.size} '$metin' tire=$tire uzatma=$uzatma")
-            if (metin.isNotEmpty() && !HECE_DEGIL.matches(metin)) {
-                // Birleşik grup: heceler grubun enine harf sayısıyla orantılı dağıtılır
-                val parcalar = okuyucu.hecele(metin)
-                var acc = 0
-                parcalar.forEachIndexed { i, h ->
-                    val a = xa + x0 + (x1 - x0) * acc / metin.length; acc += h.length
-                    val b = xa + x0 + (x1 - x0) * acc / metin.length
-                    val son = i == parcalar.size - 1
-                    heceler += Hece(h, a, b, if (son) tire else false, if (son) uzatma else false)
-                }
-            }
+            if (metin.isNotEmpty() && !HECE_DEGIL.matches(metin)) hamlar += Ham(metin, x0, x1, tire, uzatma)
             grup = ArrayList()
         }
         for ((i, p) in parca.withIndex()) {
@@ -168,6 +193,23 @@ object SozOkuyucu {
             grup += p
         }
         bitir(false, false)
+        // S2: Türkçe satır (hecelerin ≥ %60'ı Türkçe kalıpta, Türkçe dışı harf yok) ise ünlüsüz hece atılır; bölme
+        // ([HeceOkuyucu.hecele]) yalnız Türkçe satırda. Kapalıyken bugünkü davranış: her grup bölünür, hiçbiri atılmaz.
+        val turkce = heceDenetimi && hamlar.isNotEmpty() && hamlar.none { TR_DISI.containsMatchIn(it.metin.lowercase()) } &&
+            hamlar.count { h -> okuyucu.hecele(h.metin).all { turkceKalip(it) } } >= 0.6 * hamlar.size
+        val heceler = ArrayList<Hece>()
+        for (h in hamlar) {
+            if (turkce && h.metin.lowercase().none { it in TR_UNLU.lowercase() }) continue
+            // Birleşik grup: heceler grubun enine harf sayısıyla orantılı dağıtılır
+            val parcalar = if (!heceDenetimi || turkce) okuyucu.hecele(h.metin) else listOf(h.metin)
+            var acc = 0
+            parcalar.forEachIndexed { i, p ->
+                val a = xa + h.x0 + (h.x1 - h.x0) * acc / h.metin.length; acc += p.length
+                val b = xa + h.x0 + (h.x1 - h.x0) * acc / h.metin.length
+                val son = i == parcalar.size - 1
+                heceler += Hece(p, a, b, if (son) h.tire else false, if (son) h.uzatma else false)
+            }
+        }
         return heceler
     }
 
@@ -266,6 +308,8 @@ object SozOkuyucu {
         }
         ayrinti?.invoke("  nx=${nx.map { it.toInt() }} devam=${baslangiclar.map { if (it.devam) 1 else 0 }} hx=${heceler.map { it.x.toInt() }}")
         val a = heceler.size; val b = baslangiclar.size
+        // Hecenin x'ine göre ölçü sırası (S3 tire kuralı)
+        val hOlcu = IntArray(a) { i -> sinirlar.indexOfLast { it <= heceler[i].x }.coerceAtLeast(0) }
         val inf = 1e18
         val d = Array(a + 1) { DoubleArray(b + 1) { inf } }
         val geri = Array(a + 1) { IntArray(b + 1) }
@@ -274,11 +318,15 @@ object SozOkuyucu {
             if (p == 0 && q == 0) continue
             var best = inf; var how = 0
             if (p > 0 && q > 0 && d[p - 1][q - 1] < inf) {
-                val c = d[p - 1][q - 1] + 0.25 * minOf(abs(heceler[p - 1].x - nx[q - 1]) / u, 10.0) + (if (baslangiclar[q - 1].devam) 2.5 else 0.0)
+                val tireCeza = if (uzatmaMelizma && p >= 2 && heceler[p - 2].tireSonra && baslangiclar[q - 1].olcu > hOlcu[p - 2] + 1) 1.0 else 0.0
+                val c = d[p - 1][q - 1] + 0.25 * minOf(abs(heceler[p - 1].x - nx[q - 1]) / u, 10.0) + (if (baslangiclar[q - 1].devam) 2.5 else 0.0) + tireCeza
                 if (c < best) { best = c; how = 1 }
             }
             if (p > 0 && d[p - 1][q] < inf) { val c = d[p - 1][q] + 3.0; if (c < best) { best = c; how = 2 } }
-            if (q > 0 && d[p][q - 1] < inf) { val c = d[p][q - 1] + (if (baslangiclar[q - 1].devam) 0.0 else 1.5); if (c < best) { best = c; how = 3 } }
+            if (q > 0 && d[p][q - 1] < inf) {
+                val melizma = uzatmaMelizma && p > 0 && heceler[p - 1].uzatmaSonra
+                val c = d[p][q - 1] + (if (baslangiclar[q - 1].devam || melizma) 0.0 else 1.5); if (c < best) { best = c; how = 3 }
+            }
             d[p][q] = best; geri[p][q] = how
         }
         var p = a; var q = b

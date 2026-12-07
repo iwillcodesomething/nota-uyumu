@@ -14,7 +14,8 @@ export interface EserKaydi {
   /** Eşlik kaydı (nota bu kayda göre zamanlanmış). */
   ses?: { veri: ArrayBuffer; tur: string; kayma: number }
   /** Ek görev 3 §4: ayrı parti kayıtları (eserin zaman ekseninde). */
-  partiSesleri?: Array<{ parti: string; veri: ArrayBuffer; tur: string; kayma: number }>
+  /** Görev 7 §6.2: [arkaPlan] parti kaydının arka plan oranı (pakette varsa). */
+  partiSesleri?: Array<{ parti: string; veri: ArrayBuffer; tur: string; kayma: number; arkaPlan?: number }>
   eklenme: number
 }
 
@@ -103,14 +104,26 @@ export async function yaz(anahtar: string, deger: unknown): Promise<void> {
   try { await istek((await depo('kv', 'readwrite')).put(deger, anahtar)) } catch { /* özel pencere vb. */ }
 }
 
+/** v5 F4: kv deposundan bir anahtarı siler (Kontrol geçmişi). Şema sürümü değişmez. */
+export async function kvSil(anahtar: string): Promise<void> {
+  try { await istek((await depo('kv', 'readwrite')).delete(anahtar)) } catch { /* özel pencere vb. */ }
+}
+
 /**
  * GOREV-6 D5: kayıtlı veri biçiminin sürümü (kv deposunda 'veriSurumu'). IndexedDB şeması (sürüm 1) değişmedi; şemayı
  * yükseltmek, eski sürümün açık kalmış bir sekmesi varken yeni sekmeyi bekletirdi.
  * - 2 (v2.x, anahtar yok): 'eserler' (EserKaydi), kv: 'ayarlar' (ayarSurumu ile), 'en-iyi', 'son-parti|<eser>', 'gorulenSurum'.
  * - 3 (v3.0): aynı kayıtlar, ayrıca 'veriSurumu' = 3. Taşıma eksik alanlı eser kaydını onarır (liste sıralanırken
  *   açılış takılmasın); hiçbir eseri, sonucu ya da ayarı silmez. Daha yeni sürümün verisine dokunulmaz.
+ * - 4 (v4.2, Görev 7 §6.1): kv 'gecmis' (ilerleme geçmişi; Android ile aynı JSON metni, çekirdek `IlerlemeGecmisi`).
+ *   Taşıma boş geçmiş yazar; okunamayan geçmişi boşaltır, ham metni 'gecmis-bozuk-yedek'e koyar. 'en-iyi' aynen kalır.
  */
-export const VERI_SURUMU = 3
+export const VERI_SURUMU = 4
+
+function gecmisSaglam(g: unknown): boolean {
+  if (typeof g !== 'string') return false
+  try { const o = JSON.parse(g) as unknown; return typeof o === 'object' && o !== null && !Array.isArray(o) } catch { return false }
+}
 
 export async function veriyiTasi(): Promise<{ onceki: number; sonraki: number }> {
   let onceki = await oku<number | null>('veriSurumu', null)
@@ -126,6 +139,9 @@ export async function veriyiTasi(): Promise<{ onceki: number; sonraki: number }>
     if (typeof e.paketBaslik !== 'string') onarim.paketBaslik = ''
     if (Object.keys(onarim).length) await eserKaydet({ ...e, ...onarim } as EserKaydi)
   }
+  const gecmis = await oku<unknown>('gecmis', null)
+  if (gecmis === null) await yaz('gecmis', '{}')
+  else if (!gecmisSaglam(gecmis)) { await yaz('gecmis-bozuk-yedek', gecmis); await yaz('gecmis', '{}') }
   await yaz('veriSurumu', VERI_SURUMU)
   return { onceki, sonraki: VERI_SURUMU }
 }

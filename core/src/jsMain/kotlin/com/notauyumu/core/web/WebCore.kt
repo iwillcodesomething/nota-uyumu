@@ -96,6 +96,39 @@ fun altPartiSecimi(notaJson: String, lineId: String): String {
 @JsExport
 fun perdeAdi(midi: Int): String = Pitch.name(midi)
 
+/**
+ * Görev 7 §6.1 (Android `Library.gecmiseEkle` ile aynı biçim): kv 'gecmis' metnine denemeyi ekler, yeni metni döner.
+ * [olculerJson]: `[[sira, "etiket", dogruluk], ...]`.
+ */
+@JsExport
+fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Double, olculerJson: String): String {
+    val G = com.notauyumu.core.IlerlemeGecmisi
+    val olculer = (com.notauyumu.core.paket.Json.parse(olculerJson) as List<*>).mapNotNull { e ->
+        val a = e as? List<*> ?: return@mapNotNull null
+        val d = (a.getOrNull(2) as? Number)?.toDouble() ?: return@mapNotNull null
+        if (!d.isFinite()) null else com.notauyumu.core.OlcuPuani((a[0] as Number).toInt(), a[1] as String, d)
+    }
+    val hepsi = G.oku(gecmisJson).toMutableMap()
+    hepsi[anahtar] = G.ekle(hepsi[anahtar].orEmpty(), com.notauyumu.core.Deneme(zamanMs.toLong(), if (genel.isFinite()) genel else 0.0, olculer))
+    return G.yaz(hepsi)
+}
+
+/** Görev 7 §6.2: parti kaydının arka plan oranı eşiği aşıyor mu (Android ile aynı [com.notauyumu.core.ArkaPlanOrani.ESIK]). */
+@JsExport
+fun arkaPlanAsildi(oran: Double): Boolean = com.notauyumu.core.ArkaPlanOrani.asildiMi(oran)
+
+/** Görev 7 §6.1: sonuç ekranı için `{"genel": [0.6, ...], "gelisme": {"etiket", "once", "sonra"} | null}`. */
+@JsExport
+fun gecmisOzeti(gecmisJson: String?, anahtar: String, simdiMs: Double): String {
+    val G = com.notauyumu.core.IlerlemeGecmisi
+    val l = G.oku(gecmisJson)[anahtar].orEmpty()
+    val g = G.enCokGelisen(l, simdiMs.toLong())
+    return com.notauyumu.core.paket.Json.write(linkedMapOf(
+        "genel" to l.map { it.genel },
+        "gelisme" to g?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "sonra" to it.sonra) },
+    ))
+}
+
 /** Kaydı perdesi korunarak [oran] hızına esnetir (0.5 = yarı hız). Android ile aynı yöntem (TimeStretch). */
 @JsExport
 fun esnet(veri: FloatArray, ornekHizi: Int, oran: Double): FloatArray = com.notauyumu.core.TimeStretch.stretch(veri, ornekHizi, oran)
@@ -221,6 +254,14 @@ class Calisma(
     var onSayimSn: Double = 0.0; private set
     var sonCent: Double = Double.NaN; private set
     var gosterilenMidi: Double = Double.NaN; private set
+    /** Görev 7 §5.2: çizilecek perde (50 ms ortanca + üstel yumuşatma; Android ile aynı [com.notauyumu.core.PerdeCizgisi]); ses yoksa NaN. */
+    var cizgiMidi: Double = Double.NaN; private set
+    /** Görev 7 §5.2: bu nokta öncekine bağlanmaz (ses kesildi ya da hedef nota değişti). */
+    var cizgiKopuk: Boolean = true; private set
+    private val cizgi = com.notauyumu.core.PerdeCizgisi()
+
+    /** Görev 7 §5.2: rulonun dikey aralığı [en pes, en tiz] (partinin aralığı ±2 yarım ses). */
+    fun ruloAraligi(): Array<Int> = com.notauyumu.core.RuloGosterimi.aralik(line).let { arrayOf(it.first, it.last) }
 
     /**
      * Eşliği tek seferde üretir (mono, [sampleRate]). [kendi]/[diger] 0..1 ses düzeyleri. Kendi partin kapalıysa
@@ -358,12 +399,16 @@ class Calisma(
             val c = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
             sonCent = c
             gosterilenMidi = if (settings.forgiveOctave) nearest.midi + c / 100.0 else m
+            cizgiYaz(cizgi.ekle(t, gosterilenMidi, nearest.chordGroup))
         } else {
             sonCent = Double.NaN
             gosterilenMidi = m ?: Double.NaN
+            cizgiYaz(cizgi.ekle(t, m, null))
         }
         return when (g) { Grade.HIT -> 0; Grade.NEAR -> 1; Grade.MISS -> 2; Grade.SILENT -> 3 }
     }
+
+    private fun cizgiYaz(n: com.notauyumu.core.CizgiNoktasi) { cizgiMidi = n.midi ?: Double.NaN; cizgiKopuk = n.kopuk }
 
     /**
      * Canlı gösterge (GOREV-5 T4, Android ile aynı fonksiyon): son ölçümün hedefe göre sapması. JSON
@@ -539,4 +584,36 @@ class PerdeBulucu(girisHizi: Int) {
     /** Ölçümler: [giriş örnek sırası (pencere sonu), midi ya da NaN] çiftleri. */
     fun isle(blok: FloatArray): DoubleArray = t.push(blok)
     fun sifirla() = t.reset()
+}
+
+/** Görev 7 §6.3: mikrofon seviyesi [gürültü tabanı, ses] (dBFS); Android ile aynı hesap. */
+@JsExport
+fun cihazSeviye(sessiz: FloatArray, sesli: FloatArray, ornekHizi: Int): Array<Double> =
+    com.notauyumu.core.CihazKontrolu.seviye(sessiz, sesli, ornekHizi).let { arrayOf(it.gurultuTabaniDbfs, it.sesDbfs) }
+
+/**
+ * Görev 7 §6.3: web ölçümlerinden rapor. [girdi] JSON: platform, cihaz, sistem, uygulama, tarih; isteğe bağlı
+ * mikrofon [taban, ses], hoparlorMikrofonMs, cikislar, kulaklikVar, dinleGecikmeMs, ekranHz, kareler (ms), atlanan.
+ * Dönüş: [rapor JSON, okunur özet].
+ */
+@JsExport
+fun cihazRaporu(girdi: String): Array<String> {
+    val C = com.notauyumu.core.CihazKontrolu
+    val o = Json.parse(girdi) as Map<*, *>
+    fun s(k: String) = o[k] as? String ?: "?"
+    fun d(k: String) = (o[k] as? Number)?.toDouble()
+    val mik = (o["mikrofon"] as? List<*>)?.mapNotNull { (it as? Number)?.toDouble() }?.takeIf { it.size == 2 }
+    val kareler = (o["kareler"] as? List<*>)?.mapNotNull { (it as? Number)?.toDouble() }.orEmpty()
+    val r = com.notauyumu.core.CihazKontrolu.Rapor(
+        s("platform"), s("cihaz"), s("sistem"), s("uygulama"), s("tarih"),
+        mikrofon = mik?.let { com.notauyumu.core.CihazKontrolu.Seviye(it[0], it[1]) },
+        hoparlorMikrofonMs = d("hoparlorMikrofonMs")?.let { kotlin.math.round(it).toInt() },
+        cikislar = (o["cikislar"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+        kulaklikVar = o["kulaklikVar"] as? Boolean,
+        dinleGecikmeMs = d("dinleGecikmeMs"),
+        ekranHz = d("ekranHz") ?: C.yenilemeHizi(kareler),
+        akicilik = C.akicilik(kareler),
+        atlanan = (o["atlanan"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+    )
+    return arrayOf(C.json(r), C.ozet(r))
 }

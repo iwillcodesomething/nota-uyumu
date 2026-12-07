@@ -61,6 +61,13 @@
                 <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
+            <!-- v5 F3: "Paylaş → Nota Uyumu": WhatsApp sesi, kayıt uygulaması vb. Kontrol akışına gider (gelen ses önce denetlenir) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
             <!-- Dosya yöneticilerinde .notauyumu ve .nuk uzantısıyla eşleşme -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

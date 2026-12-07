@@ -1,3 +1,6 @@
 {
-  "K1": "açık; F0 araştırma/tasarım bitti (docs/arastirma/v5-F0-KONTROL.md, dal v5-kontrol): ilk seçim ScoreAligner'ı commonMain'e taşıma + SwiftF0 özellikleri, yedek aralık tabanlı yerel eşleme"
+  "K1": "açık; F0 araştırma/tasarım bitti (docs/arastirma/v5-F0-KONTROL.md, dal v5-kontrol): ilk seçim ScoreAligner'ı commonMain'e taşıma + SwiftF0 özellikleri, yedek aralık tabanlı yerel eşleme",
+  "K10": "açık; kabul testleri (dal v5-dod-kabul, docs/olcumler/v5-dod-envanter.md): Android 7/8 (KontrolHikayeTest; 6. A/B akışı kontrol-cokme-duzelt birleşmesinden sonra), web 5/8 (kontrol-hikaye.spec.ts; 1 ve 3 K-048 gereği yok, 6 A/B ürün eksiği)",
+  "K11": "açık; commonTest, Robolectric, Playwright var; KontrolFuzzTest eklendi; CIHAZ-KONTROL §F eklendi; eksik: Kontrol cihaz testi (androidTest), Kontrol ekran görüntüleri",
+  "K9": "açık; ölçülmedi: S25+ CIHAZ-KONTROL F9 (kronometre), web kontrol-sure.spec.ts (K9_OLCUM=1, kuyruk)"
 }

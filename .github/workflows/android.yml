@@ -2,7 +2,7 @@ name: Test ve APK
 
 on:
   push:
-    branches: [main, pdf-okuma, 'ccr-*', koro-v1]
+    branches: [main, pdf-okuma, 'ccr-*', koro-v1, v5-kontrol]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -18,7 +18,7 @@ env:
   HOMR_DECODER: decoder_pytorch_model_566-ccd1cb311c368b5711dd238d2464c615397a3f2b
   # GOREV-7 B1: bu çalışmanın yayımlayacağı sürüm etiketi. Uygulamadaki ve web'deki AGPL kaynak kodu bağlantısı
   # (Lisanslar ekranı) buraya gider; aşağıdaki sürüm adımları da aynı değeri kullanır.
-  KAYNAK_ETIKETI: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/main' && format('v4.{0}', github.run_number) || format('v4.1.0-deneme.{0}', github.run_number)) }}
+  KAYNAK_ETIKETI: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (github.ref == 'refs/heads/main' && format('v4.{0}', github.run_number) || format('v5.0.0-deneme.{0}', github.run_number)) }}
 
 jobs:
   # UYUM denetimi (docs/UYUM-GOREVI.md §3): telif, gizlilik, maliyet, lisans, metin, erişilebilirlik, süreç, iddia.
@@ -49,6 +49,14 @@ jobs:
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v4
+
+      # Sürüm adı/kodu (Ekrem 06.12): build.gradle.kts'de sabit 300 / "3.0.0"; her yapı kendi etiketini ve artan kodu taşır
+      # (bu işteki bütün Gradle çağrıları ORG_GRADLE_PROJECT_* ile -PsurumAdi/-PsurumKodu alır). Kod = 1000 + run_number:
+      # kurulu 300'ün üstünde ve bu iş akışının her koşusunda (bütün dallar ortak sayaç) artar; ad: KAYNAK_ETIKETI "v"siz.
+      - name: Sürüm adı ve kodu (Gradle özellikleri)
+        run: |
+          echo "ORG_GRADLE_PROJECT_surumAdi=${KAYNAK_ETIKETI#v}" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_surumKodu=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       # GOREV-7 B1: APK'ya giren bütün Maven paketleri (Gradle ağacı) lisans bildiriminde mi; yeni paket varsa kırmızı
       - name: Lisans bildirimi Gradle bağımlılıklarıyla tutarlı mı
@@ -194,15 +202,15 @@ jobs:
           body_path: app/src/main/assets/yenilikler.txt
 
       - name: Ön sürüm (deneme dalı)
-        if: env.SIGNED == '1' && github.event_name == 'push' && (github.ref == 'refs/heads/pdf-okuma' || startsWith(github.ref, 'refs/heads/ccr-'))
+        if: env.SIGNED == '1' && github.event_name == 'push' && (github.ref == 'refs/heads/pdf-okuma' || github.ref == 'refs/heads/v5-kontrol' || startsWith(github.ref, 'refs/heads/ccr-'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.KAYNAK_ETIKETI }}
-          name: Nota Uyumu 4.1, önizleme ${{ github.run_number }}
+          name: Nota Uyumu 5, önizleme ${{ github.run_number }}  # K-078: iş dalı önizlemeleri v5 içerir
           target_commitish: ${{ github.sha }}
           prerelease: true
           files: NotaUyumu.apk
-          body: "${{ github.ref_name }} dalından imzalı önizleme sürümü. Uyum kontrolü (scripts/uyum_kontrol.sh) bu çalışmada yeşil; ayrıntı docs/UYUM.md ve PROGRESS.md."
+          body_path: docs/onizleme-notu.md  # önizleme notu (K-076 deneysel anahtar; içerik ana oturumda)
 
   # GOREV-5 T12: deneysel hoparlör modunun testleri (@deneysel, K-024) zorunlu koşudan çıkarıldı. Bu iş onları her
   # gönderimde bütün tarayıcılarda çalıştırır; sonucu zorunlu değildir (kural setinde yalnız uyum ve build zorunlu).

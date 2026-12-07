@@ -42,12 +42,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        // v5 F3: "Paylaş → Nota Uyumu" ile gelen ses Kontrol akışına gider; öbür dosyalar (nota, paket) eskisi gibi
+        if (sesPaylasimi(intent)) { gelenAdres(intent)?.let(vm.kontrol::sesGeldi); return }
         gelenAdres(intent)?.let(vm::import)
         // EK2 E4: "iş bitti" bildirimi: o işin sonucuna gidilir
         runCatching { intent?.getStringExtra(com.notauyumu.studio.arkaplan.Bildirimler.EK_AGIR_IS) }.getOrNull()?.let(vm::agirIsSonucunaGit)
     }
 
     companion object {
+        /** SEND ile gelen ses (ses türleri ya da Ogg). Tür yalnız yönlendirme içindir; içerik IceGirisi'nde yine denetlenir. */
+        fun sesPaylasimi(intent: Intent?): Boolean = runCatching {
+            intent?.action == Intent.ACTION_SEND && intent.type?.lowercase()?.let { it.startsWith("audio/") || it == "application/ogg" } == true
+        }.getOrDefault(false)
+
         /**
          * "Birlikte aç" (VIEW) ve "Paylaş" (SEND). EK2 E1: başka uygulamadan gelen Intent'e güvenilmez; eksik adres, yanlış
          * türde ek ya da okunamayan Intent null verir, etkinliği düşürmez (eski Android'de yanlış türdeki ek
