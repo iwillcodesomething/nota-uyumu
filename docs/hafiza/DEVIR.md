@@ -31,9 +31,10 @@ P (perde kestirimi), O (oktav kararı) ve OSMD porte alt ajanlarda sürüyor (li
 başlatıldı). 09:35 UTC: porte bitti (yukarıdaki karar); C (akort) alt ajanda başladı (Y-210…); E (bas) P bitince (örtüşüyor). Ölçüm düzeltmesi: insan-dogrusu-v1'de `KulliyatVeri.planliKesin` kullanılır
 (planli fermatalarda 0,1–0,4 sn kaydırıyor).
 
-**Önizleme durumu (07.12 13:40):** deneme.453'ten (03:34 UTC) beri CI "Test ve APK" kırmızıydı → sürüm çıkmadı. Neden:
-v4.2 birleşmesiyle (a88982a) gelen iki web metin denetimi hatası (`cihaz.ts`'te Türkçe metin; `gecmisAciklama` imzası).
-Düzeltildi (193e77c, test dosyası değişmedi); D + porte içeren push sürüyor; CI yeşil olunca yeni deneme etiketi ve APK.
+**Önizleme ÇIKTI: `v5.0.0-deneme.463`** (07.12 15:18 UTC, c59f02f, Releases'ta NotaUyumu.apk). İçinde: yeni canlı
+gösterge (deneysel anahtar, varsayılan kapalı), OSMD porte görünümü (K-085), K-082 A/B/P/O bayrakları (hepsi kapalı).
+deneme.453'ten beri çıkmamasının nedeni üç CI kırığıydı: web metin denetimi, porte SVG'sinin iPhone'da Bitir'i örtmesi,
+Android lint (izin açıklaması D eklemesiyle yerinden kaymıştı). Üçü düzeltildi; testler gevşetilmedi.
 
 ## Açık işler (öncelik sırası, Ekrem 07.12 öğle)
 
