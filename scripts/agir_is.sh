@@ -2,6 +2,7 @@
 # Ağır iş kilidi (K-077, Ekrem 05.12): Gradle testleri, gönderim öncesi kanca, ölçümler, tam ölçüm ve APK derlemesi makinede
 # aynı anda EN FAZLA $AGIR_IS_SINIR (varsayılan 2). flock tabanlı semafor: slot dosyalarından boş olanı kilitler, yoksa bekler.
 # Kod yazma, okuma, belge işleri bu kilidi kullanmaz. İç içe çağrıda (AGIR_IS_SLOT dolu) yeni slot almaz.
+# AGIR_IS_BEKLE (sn, varsayılan 5): yoklama aralığı; ana oturumun push'u gibi öncelikli iş 0.5 verir (rastgele sırada aç kalmasın).
 # Kullanım: scripts/agir_is.sh <komut> [argümanlar...]     Durum: scripts/agir_is.sh --durum
 set -u
 d="${AGIR_IS_DIZIN:-/tmp/agir-is}"; n="${AGIR_IS_SINIR:-2}"
@@ -31,5 +32,5 @@ while :; do
     exec {fd}>&-
   done
   [ "$bekledi" = 0 ] && echo "agir_is: $n slot dolu, bekleniyor... ($(cat "$d"/slot*.bilgi 2>/dev/null | tr '\n' ';'))" >&2
-  bekledi=1; sleep 5
+  bekledi=1; sleep "${AGIR_IS_BEKLE:-5}"
 done
