@@ -1,7 +1,7 @@
 {
- "tarih": "2026-12-05",
- "commit": "8c054b8",
- "etiket": "v4.N: 67f077b ölçümü (#70), K-074 kabulü",
+ "tarih": "2026-12-08",
+ "commit": "f45bf51",
+ "etiket": "K-087 D + A1E/A2E varsayılan (f45bf51)",
  "olcutler": {
   "form_isaret": {
    "deger": 100.0,

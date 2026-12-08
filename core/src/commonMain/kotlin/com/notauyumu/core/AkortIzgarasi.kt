@@ -34,7 +34,7 @@ object AkortIzgarasi {
      * Yarım saniyelik adımlarla akort referansı (cent; + tiz). Dönen işlev zamana göre en yakın adımın değerini verir.
      * [samples] zamana göre sıralı.
      */
-    fun ofset(samples: List<PitchSample>, pencereSn: Double, enCok: Double): (Double) -> Double {
+    fun ofset(samples: List<PitchSample>, pencereSn: Double, enCok: Double, dalSurekli: Boolean = true): (Double) -> Double {
         val t = ArrayList<Double>(); val cs = ArrayList<Double>(); val sn = ArrayList<Double>()
         var onceki: PitchSample? = null
         for (p in samples) {
@@ -60,7 +60,8 @@ object AkortIzgarasi {
             val n = hi - lo
             if (n >= EN_AZ_KARE && hypot(sc, ss) / n >= EN_AZ_R) {
                 val g = atan2(ss, sc) / (2 * PI) * 100 // (−50, 50]
-                sonDeger = g + 100.0 * ((sonDeger - g) / 100.0).roundToLong() // önceki değere en yakın dal
+                // önceki değere en yakın dal; K-082 C2b ([dalSurekli] false): ana değer (±100 c toptan kaymaya değişmez)
+                sonDeger = if (dalSurekli) g + 100.0 * ((sonDeger - g) / 100.0).roundToLong() else g
             }
             deger[k] = sonDeger
         }

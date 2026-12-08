@@ -71,15 +71,15 @@ object SoyleSonrasiOlcum {
      * [sw]: kayıt için önceden hesaplanmış SwiftF0 (verilmezse burada hesaplanır).
      */
     fun kapi(ses: FloatArray, sr: Int, siniflandirici: SesTuruSiniflandirici?, ayar: X2Ayarlari = X2Ayar.URUN, sw: SwiftF0Sonuc? = null,
-             x5: X5Yontem = X5Ayar.URUN): KareKapisi? {
+             x5: X5Yontem = X5Ayar.URUN, swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0): KareKapisi? {
         if (!ayar.kapiAcik || siniflandirici == null) return null
-        return kapi(ses, sr, { x, r -> siniflandirici.pencerePuanlari(x, r, ayar.lojistik ?: LojistikKapi.VARSAYILAN) }, ayar, sw, x5)
+        return kapi(ses, sr, { x, r -> siniflandirici.pencerePuanlari(x, r, ayar.lojistik ?: LojistikKapi.VARSAYILAN) }, ayar, sw, x5, swiftF0)
     }
 
-    /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). */
+    /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). [swiftF0]: [sw] yoksa kestirici. */
     fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null,
-             x5: X5Yontem = X5Ayar.URUN): KareKapisi =
-        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: SwiftF0.detect(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
+             x5: X5Yontem = X5Ayar.URUN, swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0): KareKapisi =
+        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: swiftF0.kestir(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
 
     /**
      * Ölçüm adımı: kayıttan [HedefliOlcer] (ayardaki perde kaynağı ve kapıyla). [arkaPlan]: hedefli kararda arka plan
@@ -98,14 +98,24 @@ object SoyleSonrasiOlcum {
         basCapraz: Double? = null,
         /** Bas üç yöntem 1–2 ([BasAyar]; varsayılan kapalı, ürün değişmez). Yalnız eski ızgara yolunda. */
         bas: BasAyar = BasAyar.KAPALI,
+        /** SwiftF0 kestiricisi (ürün [PerdeKestirici.SWIFTF0]; ölçüm testleri önbellekli sarmalayıcı verir, çıktı bit bit aynı). */
+        swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0,
+        /**
+         * K-082 M (varsayılan kapalı: null, bit bit eski): kör perde SwiftF0'ın kare başına adaylarından, hedefe bakmadan
+         * süreklilikle seçilir ([CokAday]). [adaylar]: önceden hesaplanmış adaylar (ölçüm önbelleği; null: burada hesaplanır).
+         * [ekAday]: SwiftF0 kare indisi → ek adaylar (MIDI, puan), ör. Basic Pitch ([CokAdayAyar.basicPitch]).
+         */
+        cokAday: CokAdayAyar? = null,
+        adaylar: SwiftF0Adaylar? = null,
+        ekAday: ((Int) -> List<Pair<Double, Double>>)? = null,
         iz: ((PitchSample, HedefliYol) -> Unit)? = null,
     ): List<PitchSample> {
         val kapiGerek = ayar.kapiAcik && (puanlayici != null || siniflandirici != null)
-        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek || x5.a || x5.p) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null
+        val sw = if (ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0 || kapiGerek || x5.a || x5.p) swiftF0.kestir(ses, sr).sesliEsikle(ayar.sesliEsik) else null
         val kapi = when {
             !kapiGerek -> null
-            puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw, x5)
-            else -> kapi(ses, sr, siniflandirici, ayar, sw, x5)
+            puanlayici != null -> kapi(ses, sr, puanlayici, ayar, sw, x5, swiftF0)
+            else -> kapi(ses, sr, siniflandirici, ayar, sw, x5, swiftF0)
         }
         if (x5.p && sw != null) {
             // X5 aile 1 (p): X4 (A) nota başları ölçümlerle aynı eser zamanına çevrilip ölçümlere işlenir (perde aynen)
@@ -122,18 +132,21 @@ object SoyleSonrasiOlcum {
             val o = HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, PerdeKaynagi.SWIFTF0, kapi, ez, sw, swiftIzgara = true).olc(ses, iz)
             return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, ez, x5.sAyar) else o
         }
+        val korIz = if (cokAday != null && sw != null && ayar.perdeKaynagi == PerdeKaynagi.SWIFTF0)
+            CokAday.sec(sw, adaylar ?: SwiftF0.detectAdayli(ses, sr, CokAday.K).second, cokAday, ekAday) else null
         val o = HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani,
-            sw ?: if (basCapraz != null) SwiftF0.detect(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz, bas = bas).olc(ses, iz)
+            sw ?: if (basCapraz != null) swiftF0.kestir(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz, bas = bas,
+            korIz = korIz).olc(ses, iz)
         // X5 aile 4 (s): hızlı notada tek spektral kestirim (hedefsiz; [X5Spektral])
         return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, eserZamani ?: { s -> s / sr + baslangicSn }, x5.sAyar) else o
     }
 
     /** [ZamanliSes] (canlı oturumun sesi, 16 bit, eser zamanı çapalı) için [olc]. */
     fun olc(ses: ZamanliSes, parti: VoiceLine, arkaPlan: List<Note>, siniflandirici: SesTuruSiniflandirici? = null, ayar: X2Ayarlari = X2Ayar.URUN,
-            puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null): List<PitchSample> {
+            puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null, swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0): List<PitchSample> {
         val s = ses.tumu()
         val x = FloatArray(s.size) { s[it] / 32767f }
-        return olc(x, ses.sr, parti, arkaPlan, ses.baslangicSn, siniflandirici, ayar, eserZamani = ses::zaman, puanlayici = puanlayici)
+        return olc(x, ses.sr, parti, arkaPlan, ses.baslangicSn, siniflandirici, ayar, eserZamani = ses::zaman, puanlayici = puanlayici, swiftF0 = swiftF0)
     }
 
     /**
@@ -146,9 +159,13 @@ object SoyleSonrasiOlcum {
                 x5: X5Yontem = X5Ayar.URUN, ses: FloatArray? = null, sr: Int = 0, ez: ((Double) -> Double)? = null,
                 tAyar: X5SinifOktav.Ayar = X5SinifOktav.VARSAYILAN,
                 /** Bas üç yöntem 3 ([OktavKarari.korSinif]; varsayılan kapalı, ürün değişmez). */
-                korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI): OktavSonucu {
+                korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI,
+                /** K-082 O ([OktavAyar]; varsayılan kapalı, ürün değişmez). */
+                oktavAyar: OktavAyar = OktavAyar.URUN,
+                /** K-082 O2: eser zamanındaki karenin kestirici güveni ([OktavAyar.guvenIslevi]); null: O2 çalışmaz. */
+                guven: ((Double) -> Double?)? = null): OktavSonucu {
         if (kanit == null) return OktavSonucu(olcumler, 0, 0)
-        val k = OktavKarari(parti, obur, kanit, korSinif = korSinif)
+        val k = OktavKarari(parti, obur, kanit, korSinif = korSinif, oktavAyar = oktavAyar, guven = guven)
         val d = k.duzelt(olcumler)
         if (x5.t && ses != null && ez != null) {
             // X5 aile 5 (t): oktav ürünün kararından (ya da kör oktavdan), perde sınıfı spektral kestirimden
@@ -167,8 +184,9 @@ object SoyleSonrasiOlcum {
         kanit: ((Double, Double) -> OktavKarari.NotaKaniti?)? = null,
         eserZamani: ((Double) -> Double)? = null,
         puanlayici: ((FloatArray, Int) -> PencerePuanlari)? = null,
+        swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0,
     ): Sonuc {
-        val o = olc(ses, sr, parti, arkaPlan, baslangicSn, siniflandirici, ayar, eserZamani, puanlayici)
+        val o = olc(ses, sr, parti, arkaPlan, baslangicSn, siniflandirici, ayar, eserZamani, puanlayici, swiftF0 = swiftF0)
         val k = oktavla(o, parti, obur, kanit)
         return Sonuc(o, k.kareler, k.supheli, k.duzeltilen)
     }

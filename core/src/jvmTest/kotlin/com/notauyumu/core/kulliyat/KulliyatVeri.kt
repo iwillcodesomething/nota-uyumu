@@ -85,6 +85,28 @@ object KulliyatVeri {
         )
     }
 
+    /**
+     * [planli] + hedef partinin söylenen notaları etiketteki KESİN plan zamanlarıyla (`plan_bas`, `plan_son`; i. etiket = i. nota).
+     * Gerekçe (K-082 D, 07.12.2026): `tempo_haritasi` her 50 noktada bir örneklenmiş; fermata ve cümle sonlarında [planli]
+     * notayı 0,1–0,4 sn kaydırıyor (insan-dogrusu-v1 eğitim: 110 kaydın 76'sında en az bir nota > 50 ms). Şarkıcı plana göre
+     * söylediği için bu kayma "doğru söyleyişte" yapay zamanlama hatası üretir. Etikette olmayan (süre sınırından sonraki)
+     * notalar ve öbür partiler [planli]'daki gibi kalır.
+     */
+    fun planliKesin(score: Score, etiket: Map<String, Any?>): Score {
+        val p = planli(score, etiket)
+        @Suppress("UNCHECKED_CAST") val en = etiket["notalar"] as List<Map<String, Any?>>
+        if (en.isEmpty() || en.first()["plan_bas"] == null) return p
+        val id = etiket["parti"]
+        return p.copy(lines = p.lines.map { l ->
+            if (l.id != id) l else l.copy(notes = l.notes.mapIndexed { i, n ->
+                val e = en.getOrNull(i) ?: return@mapIndexed n
+                val b = (e["plan_bas"] as Number).toDouble(); val s = (e["plan_son"] as Number).toDouble()
+                require((e["midi"] as Number).toInt() == n.midi || e["hata"] != null) { "etiket/nota sırası uyuşmuyor: $i" }
+                n.copy(startSec = b, durationSec = s - b)
+            })
+        })
+    }
+
     /** EK3 X2.3: PERDE_KAYNAGI=swiftf0 ise ölçer SwiftF0 ile çalışır ve sonuç adı "-swiftf0" ekiyle yazılır (önce/sonra). */
     /** K-065: bas aralığı çapraz doğrulaması (BAS_CAPRAZ=<cent>; boş: kapalı); sonuç adı "-bc<cent>" eki alır. */
     fun basCapraz(): Double? = System.getenv("BAS_CAPRAZ")?.toDoubleOrNull()

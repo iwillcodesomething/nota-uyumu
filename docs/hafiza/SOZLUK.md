@@ -26,3 +26,7 @@ Projede geçen terimlerin tek anlamı. Yeni terim çıkınca buraya eklenir.
 | DoD | Bitti tanımı; PROGRESS'teki tablo `scripts/durum_tablosu.py` ile üretilir. |
 | ENGEL | Hedefe ulaşılamayan, gerekçesi ve koriste görünen etkisi yazılmış DoD maddesi. |
 | Faktör F-a / F-b / F-c | G7 Ek 1 deneyi: plato merkezi / güvenlik / kontur denetimi. Seçilen: yalnız F-c. |
+| Algısal nota perdesi (K-082) | Notanın sabitlenme noktasından bırakılma noktasına kadar, vibratonun tam döngüleri üzerinden ortalama perdesi (kulak vibratolu sesin ortalamasını duyar). Kod: `AlgisalPerde.kt`; bayrak `ScoringSettings.algisalPerde` (varsayılan kapalı). |
+| Sabitlenme noktası | Kayarak girişin bittiği an: eğrinin kendi seviyesinin ±35 c içinde art arda 3 kare kaldığı ilk an (uyarlamalı, hedefe bakmaz). Üst sınır min(%40, 250 ms); aşılırsa nota "kayarak söylendi" olur, oturduğu perdeyle puanlanır. |
+| Nota çekirdeği | Sabitlenme → bırakılma arası kareler; < 3 kare ise gri (V1) ya da eski merkez (V2/V3). |
+| Akort kayması (K-082 C) | Kaydın ya da bölümün yavaş genel sapması; nota nota kırmızı üretmemesi hedeflenir, ayrıca bildirilir. Ürün kestirimi Karar #3 (hedefe ±25 c yakın kareler, en çok 45 c). Denenen adaylar `AkortKaymasi.kt` (bayrak `ScoringSettings.akortKaymasi`, kapalı; Y-210…Y-213). "Lehte kuralı": iki kestirimden birimin ortancasını hedefe yaklaştıran kullanılır. |

@@ -1,0 +1,406 @@
+{
+ "surum": 1,
+ "kural": "sha1('insan-dogrusu-v1:' + eser)[:8] / 2^32: < 0,6 egitim, < 0,8 disarida, aksi test",
+ "eserler": {
+  "bach-bwv11.6": {
+   "sha1": "5f8cb52de9f5115397ce9a4c841d43dd52dd414b",
+   "kume": "egitim"
+  },
+  "bach-bwv112.5": {
+   "sha1": "3138913552c32b6840d86bfe0967c997a502e7ac",
+   "kume": "egitim"
+  },
+  "bach-bwv140.7": {
+   "sha1": "cc8c995a0dc5d253a57ec5c13a485d5d05032d1b",
+   "kume": "disarida"
+  },
+  "bach-bwv151.5": {
+   "sha1": "42ad62e849100a42091dcb889361bbb43dc80d78",
+   "kume": "egitim"
+  },
+  "bach-bwv159.5": {
+   "sha1": "7f480e5ffd74aa981ebce68e131796f349a6ba60",
+   "kume": "egitim"
+  },
+  "bach-bwv17.7": {
+   "sha1": "6c433bf1652e26a12212e245bf246ae7cccccb9f",
+   "kume": "egitim"
+  },
+  "bach-bwv171.6": {
+   "sha1": "faf8263039dfdedfc2d308eeafb29f3308c23ad5",
+   "kume": "test"
+  },
+  "bach-bwv177.5": {
+   "sha1": "914d69a1a5f1aa83df173e688723f6eb1df2789e",
+   "kume": "egitim"
+  },
+  "bach-bwv178.7": {
+   "sha1": "293394b9a29d6a24770deecb6a668eaef809264d",
+   "kume": "egitim"
+  },
+  "bach-bwv179.6": {
+   "sha1": "2193a3e2869a1ccb4db700531fc627b6a220b169",
+   "kume": "egitim"
+  },
+  "bach-bwv187.7": {
+   "sha1": "cbebcae1c0fa3b0ceb13e67b1e24f06d55209131",
+   "kume": "disarida"
+  },
+  "bach-bwv244.37": {
+   "sha1": "547fe67717a110a855b93f545469c35223c60545",
+   "kume": "egitim"
+  },
+  "bach-bwv244.40": {
+   "sha1": "a1e1febcff363f355120dd18fff69fecddaaf5f4",
+   "kume": "disarida"
+  },
+  "bach-bwv245.28": {
+   "sha1": "c36eafd9e25a45504ec0f222ddb62125c2c3709f",
+   "kume": "disarida"
+  },
+  "bach-bwv245.3": {
+   "sha1": "fcf85838f5ad93a479c363ac134c08df76de8254",
+   "kume": "test"
+  },
+  "bach-bwv248.12-2": {
+   "sha1": "9e65c58fab1fb266d8fe02191d3203e3ad0663b0",
+   "kume": "disarida"
+  },
+  "bach-bwv248.35-3c": {
+   "sha1": "55dfb2e66222848513290e4eb6db95bb363c920a",
+   "kume": "egitim"
+  },
+  "bach-bwv248.64-s": {
+   "sha1": "50bff84a59f69f1b6782729b22ade091da1df752",
+   "kume": "egitim"
+  },
+  "bach-bwv262": {
+   "sha1": "1dafc1e5e736ce51f72a257f1fbb718b909120c9",
+   "kume": "egitim"
+  },
+  "bach-bwv264": {
+   "sha1": "3a9657246ffce7200dd8551193fa136311b7433d",
+   "kume": "egitim"
+  },
+  "bach-bwv277": {
+   "sha1": "aed5f738ca9da3181f60d0a76e125c5474378452",
+   "kume": "disarida"
+  },
+  "bach-bwv283": {
+   "sha1": "ed426064aae49df60e00dd11ce9b19ec5450d94c",
+   "kume": "test"
+  },
+  "bach-bwv29.8": {
+   "sha1": "09aa6be519e12c1c4df085c777cd18cfd85cc8b8",
+   "kume": "egitim"
+  },
+  "bach-bwv298": {
+   "sha1": "104f34c4c4c672b4f13d950f988610d39604733b",
+   "kume": "egitim"
+  },
+  "bach-bwv30.6": {
+   "sha1": "97fa389d51b23751c992829bad31a1d7e3f5f53f",
+   "kume": "egitim"
+  },
+  "bach-bwv300": {
+   "sha1": "bc1d39657ac91da5848c9199a3ea4a5b9d39b6f2",
+   "kume": "disarida"
+  },
+  "bach-bwv303": {
+   "sha1": "f6dc8c022835434e92047a4a8b65f350bd7e255f",
+   "kume": "test"
+  },
+  "bach-bwv309": {
+   "sha1": "7468746b532816736556a861d070a724ebc165e5",
+   "kume": "egitim"
+  },
+  "bach-bwv316": {
+   "sha1": "08567322ad690f2a50a09cd814b1d90dfcd4fce9",
+   "kume": "egitim"
+  },
+  "bach-bwv323": {
+   "sha1": "d9b27c2306d0eeadc9b04537ee0734c64a40c789",
+   "kume": "test"
+  },
+  "bach-bwv324": {
+   "sha1": "af6b09f63a1fb25973bbceaab703fd94b20e34c3",
+   "kume": "disarida"
+  },
+  "bach-bwv326": {
+   "sha1": "98917efa452917b68e9919e409650367ce31edf3",
+   "kume": "egitim"
+  },
+  "bach-bwv33.6": {
+   "sha1": "0693b1630f04036a8eeb8ad6f2d0c81ee16766a3",
+   "kume": "egitim"
+  },
+  "bach-bwv340": {
+   "sha1": "cf325dc7945ebec02a651f304ff143f47bf98fdc",
+   "kume": "test"
+  },
+  "bach-bwv358": {
+   "sha1": "a150733feb85e8d7a567d1610508630ee70451b2",
+   "kume": "disarida"
+  },
+  "bach-bwv36.8-2": {
+   "sha1": "b21a8db8a66f125f03d9eaf941d74a61ff7bb3ec",
+   "kume": "disarida"
+  },
+  "bach-bwv365": {
+   "sha1": "c3c7ab04d160e946605ebf36cacad20b867b2165",
+   "kume": "disarida"
+  },
+  "bach-bwv367": {
+   "sha1": "d53591426ee5234532bbd02e10966e3647de754e",
+   "kume": "test"
+  },
+  "bach-bwv393": {
+   "sha1": "8895d85b601f7c4d2d17ecfa9cd3294f08c55a32",
+   "kume": "egitim"
+  },
+  "bach-bwv396": {
+   "sha1": "c18cfe7db393d859dde3958ecb7fd3d23ff27e19",
+   "kume": "disarida"
+  },
+  "bach-bwv40.8": {
+   "sha1": "0d69b2a6c0357d8b5d81524311aac3cee09d68cc",
+   "kume": "egitim"
+  },
+  "bach-bwv408": {
+   "sha1": "06d8173d1e7f5c2cbd15ed7aa25cba5f1b472760",
+   "kume": "egitim"
+  },
+  "bach-bwv411": {
+   "sha1": "60044fae219db37aca0bc5eb04c34cb3f4b7ca94",
+   "kume": "egitim"
+  },
+  "bach-bwv412": {
+   "sha1": "632567ce677b7268acb5f9a9123ee923ef374d7e",
+   "kume": "egitim"
+  },
+  "bach-bwv52.6": {
+   "sha1": "fdc1ea454e257b5b14fb2c43a4eef6c1f8ea9007",
+   "kume": "test"
+  },
+  "bach-bwv6.6": {
+   "sha1": "53a7160add8f8ef6e621e9d2e6cd187ce8327192",
+   "kume": "egitim"
+  },
+  "bach-bwv89.6": {
+   "sha1": "2dc39569df695cb3bc8c59b0422115bee566f367",
+   "kume": "egitim"
+  },
+  "bach-bwv90.5": {
+   "sha1": "2dc5112dfc41c87136b3a7b29a166170991003a8",
+   "kume": "egitim"
+  },
+  "bach-bwv92.9": {
+   "sha1": "9968e8f8229639e5f0ae44f31f3725690948bf16",
+   "kume": "egitim"
+  },
+  "bach-bwv96.6": {
+   "sha1": "c4a1dd405491dae3ec01f5e94c88f83f2dbd6577",
+   "kume": "disarida"
+  },
+  "pro-823027": {
+   "sha1": "6897fc550d8cef1781630e9b119fe8e95923bf69",
+   "kume": "egitim"
+  },
+  "pro-823029": {
+   "sha1": "42775e8c18b365aabe974f426b6642aade137593",
+   "kume": "egitim"
+  },
+  "pro-823031": {
+   "sha1": "6ad877d34772d8b2feac421920c711699fa6a4b3",
+   "kume": "egitim"
+  },
+  "pro-823033": {
+   "sha1": "f6ccfd699baf9137ab0046a254acfec7ea696afc",
+   "kume": "test"
+  },
+  "pro-823035": {
+   "sha1": "8317b3c86ef9708edd7b36c1a4f62ae41bd32a87",
+   "kume": "egitim"
+  },
+  "pro-823037": {
+   "sha1": "bb52731045d56cf51e99537d5f133a9cb8d48d66",
+   "kume": "disarida"
+  },
+  "pro-823039": {
+   "sha1": "63fb703ede12be911be200f98ab805eaefcb0882",
+   "kume": "egitim"
+  },
+  "pro-823041": {
+   "sha1": "ac2520930076107da5f1ee7c57f032cf024186a4",
+   "kume": "disarida"
+  },
+  "pro-823043": {
+   "sha1": "2935924019bd9fc355707ef49b13b4e1030f6313",
+   "kume": "egitim"
+  },
+  "pro-823045": {
+   "sha1": "bba0d4556c92df2515034e4ab90ec0c511f273c9",
+   "kume": "disarida"
+  },
+  "pro-823047": {
+   "sha1": "c018dca50d6c93fd78abf2e1f98c1dddddbf5a57",
+   "kume": "disarida"
+  },
+  "pro-823049": {
+   "sha1": "b0c88c0bf4b39801cf2ee1863d05ede562e90e30",
+   "kume": "disarida"
+  },
+  "pro-823051": {
+   "sha1": "746a83957947c9d35f73622ff17d1dc8024b35a4",
+   "kume": "egitim"
+  },
+  "pro-823053": {
+   "sha1": "dea6a6899c4fd638aac538e1f1f5ffc5e5128ea0",
+   "kume": "test"
+  },
+  "pro-823055": {
+   "sha1": "49ad20899b2e0b4adabe555e5b7ed1fd7a7a01fb",
+   "kume": "egitim"
+  },
+  "pro-823057": {
+   "sha1": "c1b8fbe39e13167df7cc40a4932c032d64608d15",
+   "kume": "disarida"
+  },
+  "pro-823059": {
+   "sha1": "e88220601525293c874763b4709ed25373665634",
+   "kume": "test"
+  },
+  "pro-823061": {
+   "sha1": "7dc0c01c12e3d1ebf86c8cfd822dda27311e99a6",
+   "kume": "egitim"
+  },
+  "pro-823063": {
+   "sha1": "a68434c4db4b3a526c8c80ad1f714c6724869c31",
+   "kume": "disarida"
+  },
+  "pro-823065": {
+   "sha1": "dcf2b190530c20ad20c7fb29c51e09df7d757e3c",
+   "kume": "test"
+  },
+  "pro-823067": {
+   "sha1": "6f5e63d2598bb92fb0de9e86ce486c3cc02588e8",
+   "kume": "egitim"
+  },
+  "pro-823069": {
+   "sha1": "f0ac13e146634d70eac665fe59f5aade4b02b375",
+   "kume": "test"
+  },
+  "pro-823071": {
+   "sha1": "0090ee2b9ffe826a24e6652a96a6522b2114ab3c",
+   "kume": "egitim"
+  },
+  "pro-823073": {
+   "sha1": "00963433b31724a3b32c9bd8e2d78a2883ad224a",
+   "kume": "egitim"
+  },
+  "pro-823075": {
+   "sha1": "b54d34829f4877ba4975c82fc0f8194d5fe37db3",
+   "kume": "disarida"
+  },
+  "pro-823077": {
+   "sha1": "e90e596e4efaf7847b4483a7c4af44b5c85351a6",
+   "kume": "test"
+  },
+  "pro-823079": {
+   "sha1": "2b4f0444d8c3e54e3fa51eadf9adf8cf5b51ed5a",
+   "kume": "egitim"
+  },
+  "pro-823081": {
+   "sha1": "988d9eab70863e7e9f17ef9583ce4c19cccea13d",
+   "kume": "egitim"
+  },
+  "pro-823083": {
+   "sha1": "178df4f4f8ebeef25526a16e72a3b7d2580e4757",
+   "kume": "egitim"
+  },
+  "pro-823085": {
+   "sha1": "e6134c004ce373b4d4886ac14e8359829a56dbb5",
+   "kume": "test"
+  },
+  "pro-823087": {
+   "sha1": "754effd7cc01657186501e4af033f78e23292d4d",
+   "kume": "egitim"
+  },
+  "pro-823089": {
+   "sha1": "a1570d703d1107442a9f9a652f641f01cd7d98ff",
+   "kume": "disarida"
+  },
+  "pro-823091": {
+   "sha1": "71089874a281491462e825e72a67b2cd5cb5ce2e",
+   "kume": "egitim"
+  },
+  "pro-823093": {
+   "sha1": "4c1977b2f14e331586f5918b8b5bb7cbdc2e6a7f",
+   "kume": "egitim"
+  },
+  "pro-823095": {
+   "sha1": "d56d8995e050e049a2831608b766bd59dbf84edf",
+   "kume": "test"
+  },
+  "pro-823097": {
+   "sha1": "9415c215af44ffaae3652f22622a947b0171ae51",
+   "kume": "egitim"
+  },
+  "pro-823099": {
+   "sha1": "231c4e610286d0d0fc376614041137dd98bbc7a8",
+   "kume": "egitim"
+  },
+  "pro-823101": {
+   "sha1": "c2d3f661325b82666b47725cd29c2691692a8e5b",
+   "kume": "disarida"
+  },
+  "pro-823103": {
+   "sha1": "ab6103942a2b35c1d187d5ee866afc3e754594b3",
+   "kume": "disarida"
+  },
+  "pro-823105": {
+   "sha1": "cae400269bd186f895479716ae88101a62c1fc4d",
+   "kume": "disarida"
+  },
+  "pro-823107": {
+   "sha1": "b365700da0579423a95d4a008e868d49e4891a50",
+   "kume": "disarida"
+  },
+  "pro-823109": {
+   "sha1": "6d6bf27ff891928cbd7887bae6b7a1efd398e5cf",
+   "kume": "egitim"
+  },
+  "pro-823111": {
+   "sha1": "74bae5d66ce0d7b29b54702dfab248b6f32c6331",
+   "kume": "egitim"
+  },
+  "pro-823113": {
+   "sha1": "05006e7edfb6b77783675cecc9612a0c2c8460ca",
+   "kume": "egitim"
+  },
+  "pro-823115": {
+   "sha1": "69f152a83e3ab3e345e74c5edba7696e88754002",
+   "kume": "egitim"
+  },
+  "pro-823117": {
+   "sha1": "dc1f972865d2f2fd826ecd9ac2c20aa0940b1760",
+   "kume": "test"
+  },
+  "pro-823119": {
+   "sha1": "8ac19da98bf5aa428fa7425687fce8c8ec74ca1f",
+   "kume": "egitim"
+  },
+  "pro-823121": {
+   "sha1": "ca7c1b5d7bd291e438f7b63a6dde1d328667f4a4",
+   "kume": "disarida"
+  },
+  "pro-823123": {
+   "sha1": "d7ad36b2e82f18ca8789fbbc55a873cb1d2dc3b0",
+   "kume": "test"
+  },
+  "pro-823125": {
+   "sha1": "4241e78821e3e8c9a5cb292af1065f001dece203",
+   "kume": "egitim"
+  }
+ }
+}

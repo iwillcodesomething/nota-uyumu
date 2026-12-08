@@ -1,6 +1,7 @@
 package com.notauyumu.core
 
 import com.notauyumu.core.transcribe.BasicPitch
+import com.notauyumu.core.transcribe.BasicPitchCalistirici
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -10,7 +11,7 @@ import java.nio.ByteBuffer
 
 /**
  * Ölçüm hızlandırma önbelleği (ANA-TALIMAT-v5 §5a). Ağır ölçüm testlerinin (GercekPuanTest, TempoGercekTest,
- * X5TeshisTest) tekrarlanan pahalı ara adımlarını (SwiftF0, Basic Pitch, perde izi) girdi özetine göre diske yazar:
+ * X5TeshisTest) tekrarlanan pahalı ara adımlarını (SwiftF0, Basic Pitch, perde izi; ürün zincirinin içindeki SwiftF0 ve oktav kanıtı da) girdi özetine göre diske yazar:
  * anahtar = sha256(ses örnekleri + sr) + kod sürümü ([Onbellek]: aşamanın kaynak dosyalarının özeti) + ayar.
  *
  * - Yalnız `OLCUM_ONBELLEK=1` ile açılır; varsayılan kapalı (kapalıyken [al] doğrudan hesaplar, diske dokunmaz).
@@ -27,8 +28,11 @@ class OlcumOnbellek(
     private val limitBayt: Long = 8L shl 30,
     private val enAzBosBayt: Long = 2L shl 30,
 ) {
-    var isabet = 0; private set
-    var iska = 0; private set
+    // Sayaçlar iş parçacığı güvenli (külliyat ölçümü kayıtları paralel koşar)
+    private val isabetSay = java.util.concurrent.atomic.AtomicInteger()
+    private val iskaSay = java.util.concurrent.atomic.AtomicInteger()
+    val isabet: Int get() = isabetSay.get()
+    val iska: Int get() = iskaSay.get()
 
     /** Ham bayt önbelleği: aşama, girdi özeti ve ayar için; yoksa [hesapla] çalışır ve yazılır. */
     fun al(asama: String, girdiSha: String, ayar: String = "", hesapla: () -> ByteArray): ByteArray {
@@ -36,9 +40,9 @@ class OlcumOnbellek(
         val o = Onbellek(kok, asama, surum(asama))
         val f = o.dosya(girdiSha, ayar, "bin")
         if (f.exists()) {
-            runCatching { f.readBytes() }.getOrNull()?.let { isabet++; return it }
+            runCatching { f.readBytes() }.getOrNull()?.let { isabetSay.incrementAndGet(); return it }
         }
-        iska++
+        iskaSay.incrementAndGet()
         val v = hesapla()
         yaz(o, f, v)
         return v
@@ -51,7 +55,8 @@ class OlcumOnbellek(
                 if (boyut(kok) + v.size > limitBayt || kok.usableSpace < enAzBosBayt + v.size) return
             }
             f.parentFile.mkdirs()
-            val gecici = File(f.path + "." + ProcessHandle.current().pid() + ".yeni")
+            // geçici ad süreç VE iş parçacığına özel: aynı anahtarı yazan iki iş parçacığı birbirinin dosyasını kesmez
+            val gecici = File(f.path + "." + ProcessHandle.current().pid() + "-" + Thread.currentThread().id + ".yeni")
             gecici.writeBytes(v)
             if (!gecici.renameTo(f)) { f.writeBytes(v); gecici.delete() }
         } catch (_: java.io.IOException) {
@@ -77,6 +82,24 @@ class OlcumOnbellek(
     fun basicPitch(x: FloatArray, hesapla: () -> BasicPitch.Activations): BasicPitch.Activations {
         if (!acik) return hesapla()
         return aktCoz(al("basicpitch", sesSha(x, 22050), "akt-ham") { aktKodla(hesapla()) })
+    }
+
+    /**
+     * Ürün zincirinin İÇİNDEKİ SwiftF0 için enjeksiyon ([SoyleSonrasiOlcum.olc] / `zincir` / `kapi`, `swiftF0 =`): "swiftf0"
+     * aşaması, [swiftF0] ile aynı anahtar (ölçüm testinin doğrudan SwiftF0'ıyla paylaşılır). Kapalıyken ürünün kestiricisi.
+     */
+    val perdeKestirici: PerdeKestirici
+        get() = if (!acik) PerdeKestirici.SWIFTF0 else PerdeKestirici { x, sr -> swiftF0(x, sr) { PerdeKestirici.SWIFTF0.kestir(x, sr) } }
+
+    /**
+     * [com.notauyumu.core.transcribe.OktavKanitlayici]'nın Basic Pitch'i (`calistirici =`): "oktavkanit" aşaması, anahtar
+     * dilimin sha256'sı; ham bit (nicemleme yok). [model] ürünün nmp.onnx'i olmalı (aşamanın kod sürümü onu kapsar; sahte
+     * modelle yalnız geçici kökte). Kapalıyken ürünün yolu ([BasicPitch.run]).
+     */
+    fun basicPitchCalistirici(model: BasicPitch.Model): BasicPitchCalistirici {
+        val urun = BasicPitchCalistirici.model(model)
+        if (!acik) return urun
+        return BasicPitchCalistirici { x -> aktCoz(al("oktavkanit", sesSha(x, BasicPitch.SAMPLE_RATE), "akt-ham") { aktKodla(urun.calistir(x)) }) }
     }
 
     /** Perde izi gibi bütün çekirdeğe bağlı sonuçlar: [ayar] ölçerin bütün ayarlarını (ortam değişkenleri dahil) taşımalı. */

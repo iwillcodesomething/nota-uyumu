@@ -69,7 +69,7 @@ Uygulamanın ekranları (ui, foundation, material3, runtime, animation).
 
 - Kaynak: https://developer.android.com/jetpack/androidx/releases/compose
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
-- Maven paketleri (28): `androidx.compose.animation:animation:1.7.5`, `androidx.compose.animation:animation-android:1.7.5`, `androidx.compose.animation:animation-core:1.7.5`, `androidx.compose.animation:animation-core-android:1.7.5`, `androidx.compose.foundation:foundation:1.7.5`, `androidx.compose.foundation:foundation-android:1.7.5`, `androidx.compose.foundation:foundation-layout:1.7.5`, `androidx.compose.foundation:foundation-layout-android:1.7.5`, `androidx.compose.material:material-ripple:1.7.5`, `androidx.compose.material:material-ripple-android:1.7.5`, `androidx.compose.material3:material3:1.3.1`, `androidx.compose.material3:material3-android:1.3.1`, `androidx.compose.runtime:runtime:1.7.5`, `androidx.compose.runtime:runtime-android:1.7.5`, `androidx.compose.runtime:runtime-saveable:1.7.5`, `androidx.compose.runtime:runtime-saveable-android:1.7.5`, `androidx.compose.ui:ui:1.7.5`, `androidx.compose.ui:ui-android:1.7.5`, `androidx.compose.ui:ui-geometry:1.7.5`, `androidx.compose.ui:ui-geometry-android:1.7.5`, `androidx.compose.ui:ui-graphics:1.7.5`, `androidx.compose.ui:ui-graphics-android:1.7.5`, `androidx.compose.ui:ui-text:1.7.5`, `androidx.compose.ui:ui-text-android:1.7.5`, `androidx.compose.ui:ui-unit:1.7.5`, `androidx.compose.ui:ui-unit-android:1.7.5`, `androidx.compose.ui:ui-util:1.7.5`, `androidx.compose.ui:ui-util-android:1.7.5`
+- Maven paketleri (30): `androidx.compose.animation:animation:1.7.5`, `androidx.compose.animation:animation-android:1.7.5`, `androidx.compose.animation:animation-core:1.7.5`, `androidx.compose.animation:animation-core-android:1.7.5`, `androidx.compose.foundation:foundation:1.7.5`, `androidx.compose.foundation:foundation-android:1.7.5`, `androidx.compose.foundation:foundation-layout:1.7.5`, `androidx.compose.foundation:foundation-layout-android:1.7.5`, `androidx.compose.material:material-ripple:1.7.5`, `androidx.compose.material:material-ripple-android:1.7.5`, `androidx.compose.material3:material3:1.3.1`, `androidx.compose.material3:material3-android:1.3.1`, `androidx.compose.material3:material3-window-size-class:1.3.1`, `androidx.compose.material3:material3-window-size-class-android:1.3.1`, `androidx.compose.runtime:runtime:1.7.5`, `androidx.compose.runtime:runtime-android:1.7.5`, `androidx.compose.runtime:runtime-saveable:1.7.5`, `androidx.compose.runtime:runtime-saveable-android:1.7.5`, `androidx.compose.ui:ui:1.7.5`, `androidx.compose.ui:ui-android:1.7.5`, `androidx.compose.ui:ui-geometry:1.7.5`, `androidx.compose.ui:ui-geometry-android:1.7.5`, `androidx.compose.ui:ui-graphics:1.7.5`, `androidx.compose.ui:ui-graphics-android:1.7.5`, `androidx.compose.ui:ui-text:1.7.5`, `androidx.compose.ui:ui-text-android:1.7.5`, `androidx.compose.ui:ui-unit:1.7.5`, `androidx.compose.ui:ui-unit-android:1.7.5`, `androidx.compose.ui:ui-util:1.7.5`, `androidx.compose.ui:ui-util-android:1.7.5`
 
 ### AndroidX ExifInterface (Google, Android Open Source Project): Apache License 2.0
 
@@ -95,13 +95,21 @@ Nota okuma gibi uzun işler uygulama kapatılsa da sürer ve kaldığı yerden d
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
 - Maven paketleri (7): `androidx.room:room-common:2.5.0`, `androidx.room:room-ktx:2.5.0`, `androidx.room:room-runtime:2.5.0`, `androidx.sqlite:sqlite:2.3.0`, `androidx.sqlite:sqlite-framework:2.3.0`, `androidx.work:work-runtime:2.9.1`, `androidx.work:work-runtime-ktx:2.9.1`
 
+### AndroidX WebKit (Google, Android Open Source Project): Apache License 2.0
+
+Porte görünümünün WebView'ına uygulamadaki dosyaları ağsız verir (WebViewAssetLoader).
+
+- Kaynak: https://developer.android.com/jetpack/androidx/releases/webkit
+- Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
+- Maven paketleri (1): `androidx.webkit:webkit:1.12.1`
+
 ### AndroidX (Google, Android Open Source Project): Apache License 2.0
 
 Android temel kitaplıkları (activity, core, lifecycle, savedstate ve bağımlılıkları).
 
 - Kaynak: https://developer.android.com/jetpack/androidx
 - Lisans metni: `app/src/main/assets/lisans/Apache-2.0.txt`
-- Maven paketleri (46): `androidx.activity:activity:1.9.3`, `androidx.activity:activity-compose:1.9.3`, `androidx.activity:activity-ktx:1.9.3`, `androidx.annotation:annotation:1.8.1`, `androidx.annotation:annotation-experimental:1.4.1`, `androidx.annotation:annotation-jvm:1.8.1`, `androidx.arch.core:core-common:2.2.0`, `androidx.arch.core:core-runtime:2.2.0`, `androidx.autofill:autofill:1.0.0`, `androidx.collection:collection:1.4.4`, `androidx.collection:collection-jvm:1.4.4`, `androidx.collection:collection-ktx:1.4.4`, `androidx.concurrent:concurrent-futures:1.1.0`, `androidx.core:core:1.13.1`, `androidx.core:core-ktx:1.13.1`, `androidx.customview:customview-poolingcontainer:1.0.0`, `androidx.emoji2:emoji2:1.3.0`, `androidx.graphics:graphics-path:1.0.1`, `androidx.interpolator:interpolator:1.0.0`, `androidx.lifecycle:lifecycle-common:2.8.7`, `androidx.lifecycle:lifecycle-common-java8:2.8.7`, `androidx.lifecycle:lifecycle-common-jvm:2.8.7`, `androidx.lifecycle:lifecycle-livedata:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7`, `androidx.lifecycle:lifecycle-process:2.8.7`, `androidx.lifecycle:lifecycle-runtime:2.8.7`, `androidx.lifecycle:lifecycle-runtime-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7`, `androidx.lifecycle:lifecycle-service:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7`, `androidx.media:media:1.7.0`, `androidx.profileinstaller:profileinstaller:1.3.1`, `androidx.savedstate:savedstate:1.2.1`, `androidx.savedstate:savedstate-ktx:1.2.1`, `androidx.startup:startup-runtime:1.1.1`, `androidx.tracing:tracing:1.0.0`, `androidx.versionedparcelable:versionedparcelable:1.1.1`
+- Maven paketleri (47): `androidx.activity:activity:1.9.3`, `androidx.activity:activity-compose:1.9.3`, `androidx.activity:activity-ktx:1.9.3`, `androidx.annotation:annotation:1.8.1`, `androidx.annotation:annotation-experimental:1.4.1`, `androidx.annotation:annotation-jvm:1.8.1`, `androidx.arch.core:core-common:2.2.0`, `androidx.arch.core:core-runtime:2.2.0`, `androidx.autofill:autofill:1.0.0`, `androidx.collection:collection:1.4.4`, `androidx.collection:collection-jvm:1.4.4`, `androidx.collection:collection-ktx:1.4.4`, `androidx.concurrent:concurrent-futures:1.1.0`, `androidx.core:core:1.13.1`, `androidx.core:core-ktx:1.13.1`, `androidx.customview:customview-poolingcontainer:1.0.0`, `androidx.emoji2:emoji2:1.3.0`, `androidx.graphics:graphics-path:1.0.1`, `androidx.interpolator:interpolator:1.0.0`, `androidx.lifecycle:lifecycle-common:2.8.7`, `androidx.lifecycle:lifecycle-common-java8:2.8.7`, `androidx.lifecycle:lifecycle-common-jvm:2.8.7`, `androidx.lifecycle:lifecycle-livedata:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core:2.8.7`, `androidx.lifecycle:lifecycle-livedata-core-ktx:2.8.7`, `androidx.lifecycle:lifecycle-process:2.8.7`, `androidx.lifecycle:lifecycle-runtime:2.8.7`, `androidx.lifecycle:lifecycle-runtime-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose:2.8.7`, `androidx.lifecycle:lifecycle-runtime-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx:2.8.7`, `androidx.lifecycle:lifecycle-runtime-ktx-android:2.8.7`, `androidx.lifecycle:lifecycle-service:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-compose-android:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7`, `androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7`, `androidx.media:media:1.7.0`, `androidx.profileinstaller:profileinstaller:1.3.1`, `androidx.savedstate:savedstate:1.2.1`, `androidx.savedstate:savedstate-ktx:1.2.1`, `androidx.startup:startup-runtime:1.1.1`, `androidx.tracing:tracing:1.0.0`, `androidx.versionedparcelable:versionedparcelable:1.1.1`, `androidx.window:window:1.0.0`
 
 ### kotlinx-coroutines (JetBrains): Apache License 2.0
 
@@ -152,6 +160,16 @@ Arayüz yazı tipi. Yeniden adlandırılmadı, tek başına satılmıyor.
 - Web oynatıcıdaki lisans metni: `web/public/yazi/OFL.txt` (uygulamadakiyle aynı; üretici denetler).
 - Lisans metni: `app/src/main/assets/lisans/OFL-atkinson.txt`
 
+### OpenSheetMusicDisplay 3.0.0 (PhonicScore ve OpenSheetMusicDisplay katkıcıları): BSD 3-Clause
+
+Çalışma ekranının porte görünümünü çizer (MusicXML'den SVG). Android'de çevrimdışı WebView içinde, web oynatıcıda doğrudan çalışır; ağ kullanmaz.
+
+- Kaynak: https://github.com/opensheetmusicdisplay/opensheetmusicdisplay
+- Dosya: `app/src/main/assets/porte/opensheetmusicdisplay.min.js`, npm paketi opensheetmusicdisplay 3.0.0'ın `build/opensheetmusicdisplay.min.js` dosyası, değiştirilmeden (SHA-256 `919b33bdc0e8142dec5f5d1c596535ed654a04447bc9c609f195c5907ddd5454`). Web oynatıcı aynı dosyayı derlemeye alır (K-083).
+- Dosyanın içinde paketlenmiş bileşenler: VexFlow 1.2.93 (MIT, OpenSheetMusicDisplay'in yamalı sürümü), JSZip 3.10.2 (MIT ya da GPLv3; MIT seçeneğiyle), pako 1.0.11, typescript-collections 1.3.3, loglevel, immediate, setimmediate, lie (hepsi MIT). Hepsinin lisans metni `app/src/main/assets/lisans/OSMD-paketi.txt` dosyasında; paketin kendi özeti `app/src/main/assets/porte/opensheetmusicdisplay.min.js.LICENSE.txt`.
+- Sürücü (`app/src/main/assets/porte/surucu.js`, `porte.html`) bu projeye özgüdür (AGPL-3.0).
+- Lisans metni: `app/src/main/assets/lisans/OSMD-paketi.txt`
+
 ### EfficientAT (mn04_as) (Florian Schmid): MIT License
 
 Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı sesleri ayırır. Modelin ağırlıkları ayrı bir dosyaya çıkarıldı, hesap Kotlin'e aktarıldı; ONNX Runtime gerekmez.
@@ -165,7 +183,7 @@ Ses türü sınıflandırıcısı (AudioSet): konuşma, TV gibi koro dışı ses
 
 ## Web oynatıcıda (yayımlanan sayfaya girer)
 
-Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next, EfficientAT (mn04_as) web oynatıcıya da girer.
+Android bölümündeki SwiftF0, Kotlin standart kitaplığı, Atkinson Hyperlegible Next, OpenSheetMusicDisplay, EfficientAT (mn04_as) web oynatıcıya da girer.
 
 ### fflate 0.8.3 (101arrowz): MIT License
 

@@ -105,7 +105,9 @@ class GercekPuanTest {
                 enAzSesliSn = if (System.getenv("ONLEM") == "unsuz") 0.12 else 0.0,
                 // Görev 7 Ek 1 §1: faktöriyel deney (F_A merkez, F_B güvenlik, F_C kontur; 0/1)
                 faktorPlatoMerkez = System.getenv("F_A") == "1", faktorGuvenlik = System.getenv("F_B") == "1", faktorKontur = System.getenv("F_C") != "0", x5 = X5,
-                akortIzgaraSn = A1_IZGARA ?: 0.0)
+                akortIzgaraSn = A1_IZGARA ?: 0.0,
+                // K-082 A (ön-kayıt k082-A-onkayit.md): ALGISAL=V1|V2|V3; boş: kapalı (ürün)
+                algisalPerde = AlgisalAyar.adla(System.getenv("ALGISAL")))
             val ses = GercekSesTest.coz(File(ozel, "ses/$ad"))
             // EK2 E2 §6: tek parti kaydında arka planda öbür parti yok; yazılı perdelerindeki ses söyleyenin harmoniğidir
             // (KayitAnalizi.arkaPlanNotalari). E2_ARKA=eski: düzeltme öncesi (bütün öbür ses partileri) — T1 önce/sonra.
@@ -113,7 +115,8 @@ class GercekPuanTest {
                 else KayitAnalizi.arkaPlanNotalari(o, o.eser, line.id)
             hedefli = if (System.getenv("OLCER") != "yin") { x ->
                 // X5.1: X5_URUN=1 → Söyle sonrası ürün zinciri (SwiftF0 + X2 kapısı, X2Ayar.URUN); yoksa eski hedefli YIN
-                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ, bas = BAS)
+                val s = if (X5_URUN) SoyleSonrasiOlcum.olc(x, sr, line, oburNotalar, siniflandirici = com.notauyumu.core.kulliyat.SiniflandiriciKapi.siniflandirici, x5 = X5, basCapraz = BAS_CAPRAZ, bas = BAS,
+                    swiftF0 = OlcumOnbellek.varsayilan.perdeKestirici)  // OLCUM_ONBELLEK=1: zincirin içindeki SwiftF0 önbellekte (bit-aynı)
                     else HedefliOlcer(sr, line, oburNotalar, calanHarmonik = System.getenv("OLCER_HARMONIK")?.toIntOrNull() ?: 6, basCapraz = BAS_CAPRAZ, bas = BAS).olc(x)
                 // Görev 6 T1/T2: oktav şüphesi olan notalarda Basic Pitch ile oktav kararı (OKTAV=0 kapatır)
                 // OKTAV_ESIK, SINIR ve kör oktav (K-069: ürün varsayılanı; A2_KOR_OKTAV=0 eski) A2Olcum.gercekPuanOktavKarari'nda
@@ -382,7 +385,7 @@ class GercekPuanTest {
         println("PUAN TOPLU G7 hata eklenen birimlerde değerlendirilemeyen: ${tumHataEklenen[1]}/${tumHataEklenen[0]} (%%%.1f)".format(100.0 * tumHataEklenen[1] / maxOf(1, tumHataEklenen[0])))
         println("PUAN TOPLU yakalama: " + tumHatalar.entries.joinToString { (t, a) -> "$t ${a[0]}/${a[1]} (%${"%.1f".format(100.0 * a[0] / maxOf(1, a[1]))})" })
         File(GercekSesTest.cikti(ozel), "x5-gercek-notalar" + X5_EK + BAS.ek + ".json").writeText(Json.write(mapOf("kayitlar" to x5Kayitlar)))
-        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + X5_EK + (A1_IZGARA?.let { "-izgara$it" } ?: "") + BAS.ek + (A1_YARI?.let { "-$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
+        File(GercekSesTest.cikti(ozel), "puan-gercek" + (System.getenv("TOL")?.let { "-tol$it" } ?: "") + (System.getenv("ALGISAL")?.takeIf { it.isNotBlank() }?.let { "-alg$it" } ?: "") + X5_EK + (A1_IZGARA?.let { "-izgara$it" } ?: "") + BAS.ek + (A1_YARI?.let { "-$it" } ?: "") + ".json").writeText(Json.write(mapOf("kayitlar" to sonuc, "toplu" to tumHatalar.mapValues { it.value.toList() }, "siniflar" to tumSiniflar.mapValues { it.value.toList() }, "hataDegerlendirilemeyen" to tumHataEklenen.toList(), "nedenKodlari" to tumKodlar, "kisaBirim" to kisaSay.toList(),
             "faktorler" to mapOf("F_A" to (System.getenv("F_A") ?: "0"), "F_B" to (System.getenv("F_B") ?: "0"), "F_C" to (System.getenv("F_C") ?: "1")))))
     }
 
@@ -452,7 +455,7 @@ class GercekPuanTest {
         val zs = ZamanliSes(sr)
         var i = 0
         while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
-        return OktavKanitlayici(bpModel, zs)
+        return OktavKanitlayici(bpModel, zs, calistirici = OlcumOnbellek.varsayilan.basicPitchCalistirici(bpModel))  // OLCUM_ONBELLEK=1: bit-aynı
     }
 
     /** Uygulamanın perde ölçümü (Android ile aynı ayarlar). */

@@ -66,6 +66,10 @@ details summary { cursor: pointer; color: var(--vurgu); font: var(--etiket); pad
 .alt-cubuk .ic { max-width: 600px; margin: 0 auto; display: flex; gap: var(--b2); }
 .alt-cubuk .dugme { flex: 1; }
 .alt-cubuk .birincil { flex: 1.6; }
+/* Kontrol "Bu bölümü çalış" çubuğu: düğme ve ipucu alt alta (yan yana iken ipucu dar sütunda uzayıp çubuğu ~365 px yapıyor,
+   son hata satırlarını örtüyordu; K-079 Playwright testi) */
+#kontrol-calis-cubuk .ic { flex-direction: column; gap: var(--b1); }
+#kontrol-calis-cubuk .ic .alt { margin: 0; }
 
 /* Söyleme ekranı: kayan porte (tek cesur öğe) */
 .serit { width: 100%; height: 50vh; max-height: 440px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); display: block; touch-action: none; }
@@ -147,3 +151,56 @@ dialog.lisanslar ul.bilesenler { list-style: none; padding: 0; margin: 0; }
 dialog.lisanslar summary { min-height: 44px; display: flex; align-items: center; }
 dialog.lisanslar details > p { margin: var(--b1) 0; }
 dialog.lisanslar h4 { font: var(--etiket); margin: var(--b2) 0 var(--b0); }
+
+/* v5 F4: Kontrol sekmesi. Gri (değerlendirilemedi) --hedef, kırmızı yalnız hatalı (R-3). */
+.sekmeler { display: flex; gap: var(--b1); border-bottom: 1px solid var(--cizgi); margin-bottom: var(--b2); }
+.sekme { min-height: 48px; padding: 0 var(--b3); font: var(--etiket); color: var(--soluk); border-bottom: 3px solid transparent; }
+.sekme[aria-current="page"] { color: var(--vurgu); border-bottom-color: var(--vurgu); }
+.kontrol-alanlar { display: grid; gap: var(--b1); margin: var(--b2) 0; }
+.kontrol-alanlar[hidden] { display: none; }
+.alan { font: var(--etiket); margin-top: var(--b1); }
+.secici { width: 100%; min-height: 48px; padding: 0 var(--b2); border: 1.5px solid var(--cizgi); border-radius: var(--kose-denetim); background: var(--yuzey); color: var(--metin); font: var(--govde); }
+.kontrol-dugmeler { display: grid; gap: var(--b1); margin: var(--b2) 0; }
+.kontrol-satir { display: flex; align-items: center; gap: var(--b1); }
+.kontrol-satir .satir-btn { flex: 1; min-width: 0; }
+.kontrol-kart { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); padding: var(--b2); margin: var(--b2) 0; }
+.kontrol-kart h2.ara { margin-top: 0; }
+.kontrol-liste { list-style: none; padding: 0; margin: 0 0 calc(var(--b5) * 3); display: grid; gap: var(--b1); }
+.kontrol-hata { display: flex; align-items: center; gap: var(--b2); min-height: 48px; padding: var(--b1) var(--b2); background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose-denetim); }
+.kontrol-nokta { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.kontrol-metin { flex: 1; min-width: 0; }
+.kontrol-dinle { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kontrol-hata[data-secili] { border-color: var(--vurgu); box-shadow: inset 0 0 0 1px var(--vurgu); }
+.kontrol-ab { display: grid; gap: var(--b0); }
+.kontrol-ab[hidden] { display: none; }
+.kontrol-ab p { margin: 0; }
+.kontrol-ab-durum { font: var(--etiket); }
+.kontrol-ab .iki { display: flex; gap: var(--b2); }
+.kontrol-ab .dugme { flex: 1; }
+.kontrol-alt-dugmeler { display: flex; flex-wrap: wrap; gap: var(--b2); align-items: center; }
+.kontrol-sec { width: 24px; height: 24px; flex: none; accent-color: var(--vurgu); }
+.kontrol-rozet { color: var(--vurgu); }
+.onceki-sutun { flex: 1; min-width: 0; }
+
+/* Görev 7 §5.3: renk açıklaması (çalışma ekranı) */
+.renk-aciklamasi { background: var(--yuzey2); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); padding: var(--b2); margin: 8px 16px; }
+.renk-aciklamasi h2.ara { margin-top: 0; }
+.renk-listesi { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.renk-listesi li { display: flex; align-items: center; gap: 10px; }
+.renk-nokta { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+#renk-yardim { font: var(--govde, inherit); font-weight: 700; }
+
+/* Görev 7 §6.3: cihaz kontrolü */
+.cihaz-liste { height: 240px; overflow: hidden; border: 1px solid var(--cizgi); border-radius: 8px; padding: 0 12px; }
+.cihaz-sonuc { white-space: pre-wrap; font: inherit; margin: 12px 0; }
+#cihaz-ilerleme { width: 100%; }
+/* Görev 7 §5.1: porte görünümü (OSMD) ve görünüm seçimi */
+.gorunum-satiri { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--b2); margin-bottom: var(--b2); }
+.gorunum-satiri .secim { margin: 0; }
+.gorunum-satiri .secim button { padding: 0 var(--b3); min-height: 48px; }
+.digerleri { display: inline-flex; align-items: center; gap: var(--b1); min-height: 48px; font: var(--kucuk); color: var(--soluk); }
+.digerleri input { width: 20px; height: 20px; accent-color: var(--vurgu); }
+.porte { width: 100%; height: 50vh; max-height: 440px; overflow-y: auto; overscroll-behavior: contain; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: var(--kose-panel); position: relative; isolation: isolate; }
+.porte:focus-visible { outline: 3px solid var(--vurgu); outline-offset: 2px; }
+.porte .porte-icerik svg { display: block; }
+.serit[hidden], .porte[hidden], .digerleri[hidden] { display: none; }

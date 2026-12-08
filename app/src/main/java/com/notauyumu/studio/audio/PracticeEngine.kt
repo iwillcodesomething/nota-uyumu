@@ -73,6 +73,12 @@ class PracticeEngine(
      * bölüm kaybolmaz. Analiz hızında ve [HOP] bloklarıyla kurulmalı.
      */
     private val parcaliKayit: com.notauyumu.studio.arkaplan.ParcaliKayit? = null,
+    /**
+     * K-082 D (deneysel, varsayılan kapalı): canlı kare perdesi YIN yerine SwiftF0 akışından
+     * ([com.notauyumu.core.CanliSwiftGirdi]; yalnız [hedefli] ile, kulaklıklı/eşliksiz söyleme). SwiftF0 ayrı iş
+     * parçacığında koşar; mikrofon okuması beklemez. Kareler ≈ [com.notauyumu.core.CanliSwiftGirdi.gecikmeSn] geç gelir.
+     */
+    private val canliSwift: Boolean = false,
 ) {
     companion object {
         const val OUT_RATE = 44100
@@ -162,6 +168,7 @@ class PracticeEngine(
         track = t
         playThread = Thread({ playLoop(t) }, "nu-play").apply { start() }
         if (listenToMic) micThread = Thread({ micLoop() }, "nu-mic").apply { start() }
+        if (listenToMic && canliGirdi != null) Thread({ canliLoop() }, "nu-canli").apply { start() }
     }
 
     /** EK2 E4: Dinle duraklatıldı mı (bildirimden, kilit ekranından ya da kulaklık çıkınca). */
@@ -278,6 +285,29 @@ class PracticeEngine(
         return true
     }
 
+    /** K-082 D ölçümü (yalnız [canliSwift]): işlenen ses (sn), SwiftF0 işlem süresi (sn), en büyük kuyruk gecikmesi (sn). */
+    @Volatile var canliSesSn = 0.0; private set
+    @Volatile var canliIslemSn = 0.0; private set
+    @Volatile var canliEnBuyukGecikmeSn = 0.0; private set
+    val canliSabitGecikmeSn: Double get() = canliGirdi?.gecikmeSn ?: 0.0
+    private val canliGirdi = if (canliSwift && hedefli != null && hoparlor == null) com.notauyumu.core.CanliSwiftGirdi(ANALYSIS_RATE, hedefli, HOP, WINDOW) else null
+    private val canliKuyruk = java.util.concurrent.LinkedBlockingQueue<Pair<FloatArray, Double>>()
+
+    /** SwiftF0 akışı mikrofon iş parçacığını bekletmesin diye ayrı iş parçacığında; kuyruk dolarsa en eski bloklar düşmez, gecikme büyür (ölçülür). */
+    private fun canliLoop() {
+        val g = canliGirdi ?: return
+        while (running && !finished) {
+            val (blok, t) = canliKuyruk.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
+            val t0 = System.nanoTime()
+            val kareler = runCatching { g.ekle(blok, t) }.getOrElse { emptyList() }
+            canliIslemSn += (System.nanoTime() - t0) / 1e9
+            canliSesSn += HOP.toDouble() / ANALYSIS_RATE
+            samples.addAll(kareler)
+            val gec = canliKuyruk.size * HOP.toDouble() / ANALYSIS_RATE
+            if (gec > canliEnBuyukGecikmeSn) canliEnBuyukGecikmeSn = gec
+        }
+    }
+
     @SuppressLint("MissingPermission") // İzin, oturum başlamadan önce arayüzde alınır.
     private fun micLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
@@ -312,8 +342,13 @@ class PracticeEngine(
                 parcaliKayit?.ekle(window.copyOfRange(WINDOW - HOP, WINDOW), scoreTimeSec() - latencySec)
                 if (sweep != null && hoparlorBlok(window.copyOfRange(WINDOW - HOP, WINDOW))) continue
                 val yeni = window.copyOfRange(WINDOW - HOP, WINDOW)
-                hedefli?.ekle(yeni)
                 sesKaydi?.ekle(yeni, scoreTimeSec() - latencySec)
+                if (canliGirdi != null) {
+                    // K-082 D: kare perdesi SwiftF0 akışından (ayrı iş parçacığı; hedefli akış da orada, kareyle eşzamanlı beslenir)
+                    canliKuyruk.offer(yeni to (scoreTimeSec() - windowSec / 2 - latencySec))
+                    continue
+                }
+                hedefli?.ekle(yeni)
                 val res = yin.detect(window)
                 val midi = if (res.freq > 0 && res.confidence > 0.75) Pitch.freqToMidi(res.freq) else null
                 val smoothed = smoother.push(midi)

@@ -121,6 +121,9 @@
     <string name="kayit_yavaslar">Kayıt %%%1$d hıza yavaşlar; perdesi değişmez.</string>
     <string name="metronom">Metronom</string>
     <string name="ses_kaydindan">Ses kaydından</string>
+    <string name="yeni_canli_gosterge">Deneysel: yeni canlı gösterge</string>
+    <string name="yeni_canli_gosterge_aciklama">Söylerken kırmızı daha az yanıp söner; renk yaklaşık çeyrek saniye geç gelir. Kesin sonuç değişmez.</string>
+    <string name="yeni_canli_olcum">Son oturum: gösterge gecikmesi %1$d ms (kuyrukta en çok %2$d ms), işlem yükü %%%3$d</string>
     <string name="oktav_affet">Oktav farkını affet (ör. erkek, kadın partisini çalışırken)</string>
     <string name="gelismis">Gelişmiş ayarlar</string>
     <string name="gelismis_gizle">Gelişmiş ayarları gizle</string>
@@ -203,6 +206,20 @@
     <!-- GOREV-3-EK §2.1: hizalama güveni düşük ölçü (nota şeridinde gri, puana katılmaz) -->
     <string name="kayit_tam_oturmadi">Kayıt burada notaya tam oturmadı</string>
     <string name="pratik_dinle_sayim">Dinle…</string>
+    <!-- Görev 7 §5.3: renk açıklaması (ilk Söyle'de bir kez, sonra "?" düğmesinde; web M.renkler ile aynı metin) -->
+    <string name="renk_baslik">Renklerin anlamı</string>
+    <!-- Görev 7 §5.1: porte görünümü -->
+    <string name="gorunum_baslik">Görünüm</string>
+    <string name="gorunum_porte">Porte</string>
+    <string name="gorunum_rulo">Piyano rulosu</string>
+    <string name="digerlerini_gizle">Öbür partileri gizle</string>
+    <string name="porte_aciklama">Nota: %1$s partisi vurgulu, imleç çalınan yerde</string>
+    <string name="renk_yesil">Yeşil: perde yerinde.</string>
+    <string name="renk_sari">Sarı: biraz pes ya da tiz.</string>
+    <string name="renk_kirmizi">Kırmızı: perde kaçtı.</string>
+    <string name="renk_gri">Gri: bu kısım değerlendirilemedi.</string>
+    <string name="renk_cubuk">Çubuklar söyleyeceğin notalar, renkli çizgi senin sesin.</string>
+    <string name="renk_anladim">Anladım</string>
     <string name="hedef">Hedef</string>
     <string name="sen">Sen</string>
     <!-- GOREV-5 T4: cent ve nota adı aynı referansa (hedefe) bağlı. %1$s: "Mi5'ten", yakın: "Fa5'e" -->
@@ -226,6 +243,11 @@
     <string name="hukum_oturuyor">Yerine oturuyor.</string>
     <string name="hukum_zaman_ver">Bu bölüme biraz daha zaman ver.</string>
     <string name="en_iyi_sonucun">Bu partideki en iyi sonucun.</string>
+    <!-- Görev 7 §6.1: ilerleme geçmişi (web M.sonuc.gecmis* ile aynı metin) -->
+    <string name="gecmis_baslik">Son denemelerin</string>
+    <string name="gecmis_aciklama">Son %1$d denemenin genel sonucu, eskiden yeniye: %2$s.</string>
+    <string name="gecmis_gelisme">Geçen haftaya göre en çok gelişen ölçü %1$s: yüzde %2$d iken şimdi yüzde %3$d.</string>
+    <string name="gecmis_gelisme_bolum">Geçen haftaya göre en çok gelişen bölüm %1$s: yüzde %2$d iken şimdi yüzde %3$d.</string>
     <string name="hoparlor_degerlendirilemedi">Arka planda başka sesler duyulduğu için notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.</string>
     <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
     <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
@@ -396,6 +418,10 @@
     <string name="parti_sorusu_diger">Hafif izi duyulan partiler: %1$s.</string>
     <string name="parti_sorusu_elle">Başka bir parti seç:</string>
     <string name="bu_kayit_yalniz">Bu kayıt yalnız: %1$s</string>
+    <!-- Görev 7 §6.2: parti kaydının arka plan oranı eşiğin üstünde (hazırlayana; metin görev belgesinden) -->
+    <string name="parti_kaydi_arka_plan">Bu kayıtta öbür partiler de duyuluyor. Puanlar bu eserde yol gösterici olur. Her partiden kulaklıkla tek başına söylenmiş bir kayıt eklersen puanlama keskinleşir.</string>
+    <!-- Görev 7 §6.2: korist sonuç ekranındaki küçük not (web M.sonuc.kayitKalitesi ile aynı) -->
+    <string name="kayit_kalitesi_notu">Bu eserin çalışma kaydında öbür partiler de duyuluyor; puanlar yol gösterici.</string>
     <string name="parti_kaydi_kalite_uyarisi">Not: kayıtta başka partilerin izleri de olabilir; dinlerken ve eşlemede karışabilir.</string>
     <string name="parti_kayitta_yok">%1$s, kayıtta yok</string>
     <string name="kayit_partiye_eslesmedi">Kayıt bu partiye eşleştirilemedi.</string>
@@ -543,4 +569,41 @@
     <string name="neden_belirsiz">%1$d notada perdeni güvenle ölçemedim</string>
     <string name="neden_hizalama">%1$d notada kayıt notaya tam oturmadı</string>
     <string name="neden_arkaplan">%1$d notada başka sesler duyuldu</string>
+    <!-- Görev 7 §6.3: cihaz kontrolü sihirbazı -->
+    <string name="cihaz_kontrolu">Cihaz kontrolü</string>
+    <string name="cihaz_kontrolu_aciklama">Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsiniz. Ses kaydı saklanmaz.</string>
+    <string name="cihaz_adim_sayaci">Adım %1$d / %2$d</string>
+    <string name="cihaz_basla">Başla</string>
+    <string name="cihaz_olc">Ölç</string>
+    <string name="cihaz_sonraki">Sonraki</string>
+    <string name="cihaz_atla">Bu adımı atla</string>
+    <string name="cihaz_atlandi">kullanıcı atladı</string>
+    <string name="cihaz_olculuyor">Ölçülüyor…</string>
+    <string name="cihaz_yapilamadi">Önceki adım yapılamadı: %1$s</string>
+    <string name="cihaz_kayit_alindi">Kayıt alındı.</string>
+    <string name="cihaz_paylas">Raporu paylaş</string>
+    <string name="cihaz_bitir">Bitir</string>
+    <string name="cihaz_ekran_satiri">Satır %1$d</string>
+    <string name="cihaz_giris_baslik">Cihazınızı adım adım kontrol edin</string>
+    <string name="cihaz_neden_mikrofon">mikrofon açılamadı</string>
+    <string name="cihaz_neden_bip">bipler duyulmadı</string>
+    <string name="cihaz_neden_dinle">çalma zamanı alınamadı</string>
+    <string name="cihaz_neden_omr">nota okunamadı</string>
+    <string name="cihaz_giris_aciklama">Birkaç kısa ölçüm yapılır: ortamın gürültüsü, sesinizin seviyesi, hoparlör ile mikrofon arasındaki gecikme, takılı kulaklık ve ekranın akıcılığı. Her adımı atlayabilirsiniz. Ölçümler yalnız bu cihazda kalır; raporu siz paylaşmadıkça hiçbir yere gitmez.</string>
+    <string name="cihaz_sessiz_baslik">Sessizlik</string>
+    <string name="cihaz_sessiz_aciklama">Ölç\'e basın ve iki saniye hiç ses çıkarmayın. Ortamın gürültüsü ölçülür.</string>
+    <string name="cihaz_sesli_baslik">Bir nota söyleyin</string>
+    <string name="cihaz_sesli_aciklama">Ölç\'e basın ve iki saniye rahat bir sesle "aaa" diye söyleyin. Sesinizle gürültü arasındaki fark ölçülür.</string>
+    <string name="cihaz_gecikme_baslik">Hoparlör ve mikrofon gecikmesi</string>
+    <string name="cihaz_gecikme_aciklama">Kulaklığı çıkarın, sesi açın ve Ölç\'e basın. Telefon sekiz kısa bip çalar ve mikrofonla dinler; yaklaşık on saniye sürer.</string>
+    <string name="cihaz_cikis_baslik">Ses çıkışları</string>
+    <string name="cihaz_cikis_aciklama">Kulaklıkla çalışacaksanız şimdi takın, sonra Ölç\'e basın. Takılı kulaklık ve diğer ses çıkışları listelenir.</string>
+    <string name="cihaz_dinle_baslik">Dinle gecikmesi</string>
+    <string name="cihaz_dinle_aciklama">Ölç\'e basın. Sesin çalınmasıyla hoparlörden ya da kulaklıktan çıkması arasındaki süre ölçülür (ses duyulmaz).</string>
+    <string name="cihaz_omr_baslik">Nota okuma</string>
+    <string name="cihaz_omr_aciklama">Ölç\'e basın. Isınma Korali sayfası nota okuyucudan geçirilir; süre ve bellek ölçülür. Eser kitaplığa eklenmez. Bir dakika kadar sürebilir.</string>
+    <string name="cihaz_ekran_baslik">Ekran akıcılığı</string>
+    <string name="cihaz_ekran_aciklama">Aşağıdaki liste üç saniye kendiliğinden kayar; ekrana dokunmayın.</string>
+    <string name="cihaz_rapor_baslik">Rapor hazır</string>
+    <string name="cihaz_rapor_aciklama">Raporu grubun sorumlusuyla ya da geliştiriciyle paylaşabilirsiniz. Paylaşılan dosya yalnız aşağıdaki sayıları içerir.</string>
 </resources>

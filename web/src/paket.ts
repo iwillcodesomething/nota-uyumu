@@ -11,7 +11,7 @@ interface Manifest {
   baslik: string
   eserler: Array<{
     id: string; baslik: string; besteci: string | null; tempo: number; sesGruplari: string[]; nota: string
-    sesler: Array<{ dosya: string; tur: string; ad: string; parti: string | null; rol: string; kayma: number }>
+    sesler: Array<{ dosya: string; tur: string; ad: string; parti: string | null; rol: string; kayma: number; arkaPlan?: number }>
   }>
 }
 
@@ -105,7 +105,9 @@ function paketiAcIc(veri: Uint8Array): { baslik: string; eserler: EserKaydi[] } 
     // Ek görev 3 §4: ayrı parti kayıtları (eşlik olarak seçilen kayıt hariç)
     const partiSesleri = e.sesler
       .filter((s) => s.rol === 'eslik' && s.parti !== null && s !== eslik && dosyalar[s.dosya])
-      .map((s) => ({ parti: s.parti as string, veri: dosyalar[s.dosya].slice().buffer, tur: s.tur, kayma: s.kayma }))
+      // Görev 7 §6.2: hazırlayanın hesapladığı arka plan oranı (varsa)
+      .map((s) => ({ parti: s.parti as string, veri: dosyalar[s.dosya].slice().buffer, tur: s.tur, kayma: s.kayma,
+        ...(typeof s.arkaPlan === 'number' && isFinite(s.arkaPlan) ? { arkaPlan: s.arkaPlan } : {}) }))
     return {
       id: `${paketId}/${e.id}`,
       paketId,

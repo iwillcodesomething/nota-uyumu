@@ -48,16 +48,30 @@ sealed interface Screen {
     data object Form : Screen
     /** Görev 6 D1–D2: parti, hazırlayan modu, yardım, gizlilik, hakkında. */
     data object Ayarlar : Screen
+    /** v5 F3: Kontrol sekmesi (alt gezinmenin ikinci hedefi) ve sonuç ekranı. */
+    data object Kontrol : Screen
+    data object KontrolSonuc : Screen
+    /** Görev 7 §6.3: Ayarlar → "Cihaz kontrolü" sihirbazı. */
+    data object CihazKontrolu : Screen
 }
 
+/** Görev 7 §5.3: renk açıklamasının görüldüğü bayrak (`ipuclari` tercihleri). */
+internal const val RENK_ACIKLAMASI = "renkAciklamasi"
+/** Görev 7 §5.1: görünüm tercihleri (`calisma_gorunum`). */
+internal const val GORUNUM = "gorunum"
+internal const val DIGERLERI_GIZLI = "digerleriGizli"
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val library = Library(app)
+    internal val library = Library(app)
 
     /** Arayüz metni strings.xml'den (tek kaynak). */
     private fun m(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
     var screen by mutableStateOf<Screen>(Screen.Library); private set
+    /** v5 F3: alt gezinme ve Kontrol akışı ekranı değiştirir. */
+    internal fun ekranaGit(s: Screen) { screen = s }
+    /** Alt gezinme: Kontrol'den Çalış'a (açık A/B sesi susar). */
+    internal fun kontrolSekmesindenCik() { kontrol.sesiDurdur(); screen = Screen.Library }
     var entries by mutableStateOf(library.entries()); private set
     private var ileti by mutableStateOf<String?>(null)
     /** Kullanıcıya gösterilecek kısa ileti. Arayüz gösterdikten sonra null yapar; her ileti sorun raporu geçmişine de yazılır. */
@@ -96,10 +110,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (gorulen != surum) { if (gorulen != null) yenilikleriAc(); sp.edit().putString("gorulen", surum).apply() }
     }
 
+    // ---------------------------------------------------------------- renk açıklaması (Görev 7 §5.3)
+
+    private val ipuclari get() = getApplication<Application>().getSharedPreferences("ipuclari", android.content.Context.MODE_PRIVATE)
+
+    /** Renk açıklaması açık mı: ilk Söyle'de bir kez kendiliğinden, sonra yalnız "?" ile. */
+    var renkAciklamasiAcik by mutableStateOf(false)
+        private set
+
+    /** İlk Söyle oturumunda çağrılır; açıklama daha önce kapatıldıysa bir şey yapmaz. */
+    fun renkAciklamasiIlkKez() { if (!ipuclari.getBoolean(RENK_ACIKLAMASI, false)) renkAciklamasiAcik = true }
+
+    fun renkAciklamasiAc() { renkAciklamasiAcik = true }
+
+    fun renkAciklamasiKapat() { renkAciklamasiAcik = false; ipuclari.edit().putBoolean(RENK_ACIKLAMASI, true).apply() }
+
+    // ---------------------------------------------------------------- porte görünümü (Görev 7 §5.1, K-083)
+
+    private val gorunumAyar get() = getApplication<Application>().getSharedPreferences("calisma_gorunum", android.content.Context.MODE_PRIVATE)
+
+    /** Çalışma ekranının görünümü: porte (varsayılan) ya da piyano rulosu; seçim hatırlanır. */
+    var gorunum by mutableStateOf(if (gorunumAyar.getString(GORUNUM, null) == CalismaGorunumu.RULO.name) CalismaGorunumu.RULO else CalismaGorunumu.PORTE)
+        private set
+
+    fun gorunumSec(g: CalismaGorunumu) { gorunum = g; gorunumAyar.edit().putString(GORUNUM, g.name).apply() }
+
+    /** Portede öbür partiler gizli mi (değilse soluk). */
+    var digerleriGizli by mutableStateOf(gorunumAyar.getBoolean(DIGERLERI_GIZLI, false))
+        private set
+
+    fun digerleriGizle(gizli: Boolean) { digerleriGizli = gizli; gorunumAyar.edit().putBoolean(DIGERLERI_GIZLI, gizli).apply() }
+
+    /** Porte WebView'ı: eser ekranı açılınca önceden kurulur (kütüphane çalışma ekranından önce yüklenir). */
+    internal val porte = PorteOnYukleyici()
+
+    private fun porteOnYukle() {
+        if (gorunum != CalismaGorunumu.PORTE) return
+        runCatching { porte.hazirla(getApplication()) }
+    }
+
     // ---------------------------------------------------------------- korist (Görev 6 D1–D2)
 
     /** Korist/hazırlayan modu, koristin partisi, son çalışılan sırası. */
     val korist = KoristDurumu(app)
+
+    /** v5 F3: Kontrol (kaydı esere göre denetleme): gelen ses, eser/parti seçimi, geçmiş, sonuç, A/B dinleme. */
+    val kontrol = KontrolDurumu(this)
 
     /** Eser ekranında açık parti sorusu (null: yok). */
     var partiSorusu by mutableStateOf<PartiSorusu?>(null); private set
@@ -158,6 +214,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var frame by mutableLongStateOf(0L); private set
     var report by mutableStateOf<PerformanceReport?>(null); private set
     var newRecord by mutableStateOf(false); private set
+    /** Görev 7 §6.1: sonuç ekranındaki eser ve partinin son denemeleri (bu deneme dâhil). */
+    var gecmis by mutableStateOf<List<com.notauyumu.core.Deneme>>(emptyList()); private set
 
     private var engine: PracticeEngine? = null
 
@@ -278,12 +336,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** v5 F3: Kontrol ağır işini başlatır (ilerleme penceresi, kuyruk, sonuç; yeni tür, K-044). */
+    internal fun kontrolIsiBaslat(hazirla: (android.content.Context) -> String) {
+        if (importProgress != null) return
+        importTitle = m(R.string.baslik_kontrol_suruyor)
+        importProgress = 0f to m(R.string.asama_basliyor)
+        agirIsBaslat(null, R.string.is_kontrol_hata, hazirla = hazirla)
+    }
+
     /**
      * EK2 E4: ağır işi başlatır. Ses girdisi önce denetlenir (ret iletisi hemen gelir, iş kurulmaz), sonra iş hazırlanır
      * (girdi iş klasörüne kopyalanır) ve kuyruğa konur; ilerleme ve sonuç [agirIsiIzle] ile. [eskiIs]: parti kaydı
      * sorusundan gelindiyse çözümlemesi devralınan iş; yeni iş hazırlanınca silinir.
      */
-    private fun agirIsBaslat(uri: Uri?, @StringRes hata: Int, eskiIs: String? = null, hazirla: (android.content.Context) -> String) {
+    internal fun agirIsBaslat(uri: Uri?, @StringRes hata: Int, eskiIs: String? = null, hazirla: (android.content.Context) -> String) {
         viewModelScope.launch {
             val ctx = getApplication<Application>()
             val id = try {
@@ -525,8 +591,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- EK3 X1: parti kaydı silme ve geri alma
 
+    /** v5 F3: silinen kontrol kaydı çöpte; 10 sn "Geri al" (X1 düzeni). */
+    internal fun kontrolSilindi(islem: com.notauyumu.studio.data.KontrolDeposu.CopIslemi) {
+        silmeyiKesinlestir()
+        geriAlma = GeriAlma(m(R.string.kontrol_silindi), kontrol = islem)
+        geriAlmaZamanlayici = viewModelScope.launch { kotlinx.coroutines.delay(GeriAlma.SURE_MS); silmeyiKesinlestir() }
+    }
+
     /** Silinen kayıtlar çöpte bekliyor; [metin] Snackbar'da "Geri al" ile gösterilir. */
-    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi? = null, internal val eser: Library.EserCopIslemi? = null) {
+    class GeriAlma(val metin: String, internal val islem: Library.CopIslemi? = null, internal val eser: Library.EserCopIslemi? = null,
+                   internal val kontrol: com.notauyumu.studio.data.KontrolDeposu.CopIslemi? = null) {
         companion object { const val SURE_MS = 10_000L }
     }
 
@@ -565,6 +639,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun silmeyiGeriAl() {
         val g = geriAlma ?: return
         geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
+        g.kontrol?.let { kontrol.silmeyiGeriAl(it); message = m(R.string.kontrol_geri_alindi) }
         g.islem?.let { islem ->
             library.geriAl(islem)
             if (piece?.entry?.id == islem.eserId) parcaKayitlariniYenile() else partiKayitSurumu++
@@ -583,6 +658,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         geriAlmaZamanlayici?.cancel(); geriAlmaZamanlayici = null; geriAlma = null
         g.islem?.let(library::kesinlestir)
         g.eser?.let(library::eseriKesinlestir)
+        g.kontrol?.let(kontrol.depo::kesinlestir)
     }
 
     private fun parcaKayitlariniYenile() {
@@ -672,8 +748,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun openPiece(entry: PieceEntry) {
-        viewModelScope.launch {
+    fun openPiece(entry: PieceEntry) { viewModelScope.launch { eseriAc(entry) } }
+
+    /** v5 F5: eser ekranını açar ve biten işi bekletir ("Bu bölümü çalış" açılıştan sonra aralık seçer). */
+    internal suspend fun eseriAc(entry: PieceEntry) {
+        run {
             busy = true
             try {
                 // Görev 3 A: dinleme, söyleme ve puanlama formu açılmış sırayla yapılır (Görev 4 B: parti kaydı eksen
@@ -696,6 +775,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 kalinanYeriUygula(entry.id, score.measures.size) // EK2 E4
                 screen = Screen.Piece
                 hazirla() // Görev 6 D6
+                porteOnYukle() // Görev 7 §5.1
             } catch (e: Throwable) {
                 message = (e as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
             } finally {
@@ -756,18 +836,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         gecikmeOlculuyor = true
         viewModelScope.launch {
             try {
-                val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
-                val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
-                val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
-                val sonuc = withContext(Dispatchers.Default) {
-                    val e = PracticeEngine(arr, mix, listenToMic = true, latencySec = 0.0)
-                    e.start()
-                    val t0 = System.currentTimeMillis()
-                    while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
-                    e.stop()
-                    e.failure?.let { throw ScoreFormatException(m(it)) }
-                    com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
-                }
+                val sonuc = gecikmeOlcHam()
                 if (sonuc == null) message = m(R.string.gecikme_olculemedi)
                 else {
                     updatePrefs(prefs.copy(latencyMs = (sonuc.gecikmeMs / 10.0).roundToInt() * 10))
@@ -777,6 +846,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 message = x.message
             } finally { gecikmeOlculuyor = false }
         }
+    }
+
+    /** Bipleri çalma motoruyla çalıp aynı motorla dinler; gecikme ayarına yazmaz (Ayarlar ve §6.3 cihaz kontrolü). */
+    internal suspend fun gecikmeOlcHam(): com.notauyumu.core.GecikmeOlcumu.Sonuc? {
+        val s = com.notauyumu.core.GecikmeOlcumu.bipEseri()
+        val mix = MixSettings(ownGain = 1f, othersGain = 0f, metronome = false, countIn = false, startingPitch = false)
+        val arr = ArrangementBuilder.build(s, s.lines[0].id, mix, 0.0, s.durationSec)
+        return withContext(Dispatchers.Default) {
+            val e = PracticeEngine(arr, mix, listenToMic = true, latencySec = 0.0)
+            e.start()
+            try {
+                val t0 = System.currentTimeMillis()
+                while (!e.finished && e.failure == null && System.currentTimeMillis() - t0 < 15_000) Thread.sleep(50)
+            } finally { e.stop() }
+            e.failure?.let { throw ScoreFormatException(m(it)) }
+            com.notauyumu.core.GecikmeOlcumu.hesapla(e.samples.toList())
+        }
+    }
+
+    // ---------------------------------------------------------------- Görev 7 §6.3: cihaz kontrolü
+
+    var cihazKontrolu by mutableStateOf<CihazKontroluDurumu?>(null); private set
+
+    fun cihazKontroluAc() {
+        if (session != null) return
+        val app = getApplication<Application>()
+        val olcer = com.notauyumu.studio.audio.CihazOlcerAndroid(
+            app, surum,
+            gecikmeOlc = { if (gecikmeOlculuyor) null else { gecikmeOlculuyor = true; try { gecikmeOlcHam() } finally { gecikmeOlculuyor = false } } },
+            cikislarOku = {
+                val c = runCatching { sesYoneticisi().getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).map { cikisTuru(it.type) } }.getOrDefault(emptyList())
+                val d = com.notauyumu.core.KulaklikAlgilama.durum(c)
+                c.map { com.notauyumu.core.CihazKontrolu.cikisAdi(it) }.distinct() to (if (d == com.notauyumu.core.KulaklikDurumu.BELIRSIZ) null else d == com.notauyumu.core.KulaklikDurumu.TAKILI)
+            },
+            omrOku = if (korist.hazirlayan) ({ withContext(Dispatchers.Default) { library.omrDene() } }) else null,
+        )
+        cihazKontrolu = CihazKontroluDurumu(olcer, korist.hazirlayan, viewModelScope, {
+            java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.forLanguageTag("tr")).format(java.util.Date())
+        }, app::getString)
+        screen = Screen.CihazKontrolu
+    }
+
+    /** Raporu JSON dosyası ve okunur özet olarak paylaşır (kullanıcının seçtiği uygulamayla; uygulama ağ kullanmaz). */
+    fun cihazRaporunuPaylas() {
+        val d = cihazKontrolu ?: return
+        val ctx = getApplication<Application>()
+        val f = java.io.File(java.io.File(ctx.cacheDir, "paylas").apply { mkdirs() }, "cihaz-kontrolu.json").apply { writeText(d.json()) }
+        share = ShareRequest(f, "application/json", d.ozet())
     }
 
     fun selectRange(r: IntRange) {
@@ -865,6 +982,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Screen.Form -> formDuzen?.let { if (it.dirty) it.cikisSor = true else formuKapat(kaydet = false) }
             Screen.Piece -> { screen = Screen.Library; prepareStep = null }
             Screen.Ayarlar -> screen = Screen.Library
+            Screen.CihazKontrolu -> { cihazKontrolu?.iptal(); cihazKontrolu = null; screen = Screen.Ayarlar }
+            Screen.Kontrol -> { kontrol.sesiDurdur(); screen = Screen.Library }
+            Screen.KontrolSonuc -> { kontrol.sesiDurdur(); screen = Screen.Kontrol }
             Screen.Library -> Unit
         }
     }
@@ -969,8 +1089,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
             val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
             val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu,
-                hedefli = hedefliAkis(scaled, sLine), parcaliKayit = parcaliKayitAc(p, sLine, from, until, esliksiz = true))
-            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave),
+                hedefli = hedefliAkis(scaled, sLine), parcaliKayit = parcaliKayitAc(p, sLine, from, until, esliksiz = true), canliSwift = prefs.yeniCanliGosterge)
+            oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge),
                 esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
                 .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
             return
@@ -988,9 +1108,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val eng = PracticeEngine(arrangement, finalMix, listenToMic = m == Mode.SING, latencySec = prefs.latencyMs / 1000.0, backing = backing, backingFrom = from, backingUntil = until, hoparlor = hoparlor, partiKayitlari = partiCal,
             hedefli = if (m == Mode.SING && !speaker) hedefliAkis(scaled, sLine) else null,
             mikrofonKaynagi = if (m == Mode.SING) testMikrofonu else null,
-            parcaliKayit = if (m == Mode.SING && !speaker) parcaliKayitAc(p, sLine, from, until, esliksiz = false) else null)
+            parcaliKayit = if (m == Mode.SING && !speaker) parcaliKayitAc(p, sLine, from, until, esliksiz = false) else null,
+            canliSwift = prefs.yeniCanliGosterge && m == Mode.SING && !speaker)
         eng.ham = hamMikrofon()
-        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge && !speaker).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
             .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, partiTum.isNotEmpty()) },
             yolIzlensin = m == Mode.SING)
     }
@@ -1085,9 +1206,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val p = piece
         newRecord = p != null && r.notes.isNotEmpty() && range == 1..p.score.measures.size &&
             library.recordScore(p.entry.id, s.line.id, r.overall)
+        gecmis = gecmiseYaz(p, s.line.id, r)
         report = r
         busy = false
         screen = Screen.Result
+    }
+
+    /** Görev 7 §6.1: puanlanan denemeyi geçmişe ekler (notasız sonuç eklenmez); güncel listeyi döner. */
+    private fun gecmiseYaz(p: LoadedPiece?, lineId: String, r: PerformanceReport): List<com.notauyumu.core.Deneme> {
+        if (p == null) return emptyList()
+        if (r.notes.isEmpty()) return library.gecmis(p.entry.id, lineId)
+        return runCatching { library.gecmiseEkle(p.entry.id, lineId, com.notauyumu.core.IlerlemeGecmisi.denemeOf(r, System.currentTimeMillis())) }
+            .getOrElse { library.gecmis(p.entry.id, lineId) }
     }
 
     /** Ağır işe verilmiş canlı Söyle oturumu (sonuç gelince bellekteki oturumla puanlanır). */
@@ -1144,7 +1274,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // EK3 X2: kapı yüzünden puan yoksa nedeni söylenir; değilse eski metin
                 message = if (r?.puanYokNedeni == PuanYokNedeni.KAPI) puanYokIletisi(r) else m(R.string.daha_uzun_soyle)
             }
-            else { mode = Mode.SING; session = s; report = r; newRecord = false; screen = Screen.Result }
+            else { mode = Mode.SING; session = s; gecmis = gecmiseYaz(piece, o.lineId, r); report = r; newRecord = false; screen = Screen.Result }
         } catch (e: Throwable) {
             message = m(R.string.yarim_kalan_acilamadi)
         } finally {
@@ -1400,7 +1530,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { am.registerAudioDeviceCallback(izci, android.os.Handler(android.os.Looper.getMainLooper())) }.onSuccess { yolIzci = izci }
     }
 
+    /** K-082 D: deneysel canlı gösterge ayarı (ön-kayıt EK 3 ürün adayı); kapalıyken ayar aynen. */
+    private fun ScoringSettings.canliyla(acik: Boolean): ScoringSettings =
+        if (acik) copy(canliAlgisal = com.notauyumu.core.CanliAlgisalAyar.URUN_ADAYI) else this
+
+    /** K-082 D: son Söyle oturumunda deneysel canlı zincirin ölçümü (gecikme, işlem yükü); Gelişmiş bölümünde gösterilir. */
+    var canliOlcumMetni by mutableStateOf<String?>(null)
+        private set
+
     private fun stopEngine() {
+        engine?.let { e ->
+            if (e.canliSesSn > 5) canliOlcumMetni = getApplication<Application>().getString(R.string.yeni_canli_olcum,
+                Math.round(e.canliSabitGecikmeSn * 1000).toInt(), Math.round(e.canliEnBuyukGecikmeSn * 1000).toInt(),
+                Math.round(100 * e.canliIslemSn / e.canliSesSn).toInt())
+        }
         yolIzci?.let { izci ->
             val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
             runCatching { am.unregisterAudioDeviceCallback(izci) }
@@ -1428,7 +1571,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
-    override fun onCleared() { arkaPlanKapat(); soyleSorusunuKapat(); stopEngine(); silmeyiKesinlestir() }
+    override fun onCleared() { arkaPlanKapat(); soyleSorusunuKapat(); stopEngine(); silmeyiKesinlestir(); porte.birak() }
 
     // ---------------------------------------------------------------- EK2 E4: arka planda ve kapalıyken çalışma
 
@@ -1442,6 +1585,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val islenenIsler = HashMap<String, String?>()
     /** Bildirimden açılmak istenen, henüz süren işler: bitince sonuç açılır. */
     private val acilacakIsler = HashSet<String>()
+
+    /**
+     * v5 K10 hikâye 8: sonucu işlenmekte olan Kontrol işleri. Uygulama "Kontrol bitti" bildirimiyle açılınca iş önce açılış
+     * denetiminde ([agirIsleriDenetle], "açma") işlenmeye başlar; hemen ardından gelen bildirim isteği ([agirIsSonucunaGit])
+     * eskiden yok sayılıyordu (sonuç ekranı açılmıyordu). Şimdi istek bırakılır, sonuç işlenince açılır.
+     */
+    private val kontrolIslenen = HashSet<String>()
+    private val kontrolAcilacak = HashSet<String>()
+
+    private fun kontrolIsSonucu(id: String, ac: Boolean) {
+        if (!kontrolIslenen.add(id)) { if (ac) kontrolAcilacak += id; return }
+        val onceki = kontrol.gecmis.firstOrNull()?.id
+        viewModelScope.launch {
+            try { kontrol.isSonucu(id, ac) } finally { kontrolIslenen -= id }
+            if (kontrolAcilacak.remove(id) && !ac) {
+                // yer bulunamadıysa soru zaten Kontrol ekranında açıktır; bulunduysa yeni kayıt geçmişin başındadır
+                if (kontrol.soru == null) kontrol.gecmis.firstOrNull()?.takeIf { it.id != onceki }?.let(kontrol::ac)
+            }
+        }
+    }
     private val arkaPlanAyar get() = getApplication<Application>().getSharedPreferences("arka_plan", android.content.Context.MODE_PRIVATE)
 
     /** Süreç ölümünden ya da uygulama kapatılmasından kalan Söyle kaydı (açılışta sorulur). */
@@ -1650,6 +1813,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.notauyumu.studio.arkaplan.PartiTuru.ad -> R.string.baslik_parti_kaydi_ekleniyor
         com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> R.string.baslik_alt_kayit
         com.notauyumu.studio.arkaplan.PaketTuru.ad -> R.string.baslik_paket_hazirlaniyor
+        com.notauyumu.studio.arkaplan.KontrolTuru.ad -> R.string.baslik_kontrol_suruyor
         else -> R.string.baslik_nota_okunuyor
     }
 
@@ -1659,7 +1823,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun agirIsSonucunaGit(id: String) {
         val ctx = getApplication<Application>()
-        if (islenenIsler.containsKey(id)) { islenenIsler[id]?.let { e -> entries.firstOrNull { it.id == e }?.let(::openPiece) }; return }
+        if (islenenIsler.containsKey(id)) {
+            // v5 hikâye 8: sonucu açılışta işlenmeye başlamış Kontrol işi, işlenince açılır
+            if (id in kontrolIslenen) kontrolAcilacak += id
+            islenenIsler[id]?.let { e -> entries.firstOrNull { it.id == e }?.let(::openPiece) }; return
+        }
         val son = com.notauyumu.studio.arkaplan.AgirIsler.sonuc(ctx, id)
         if (son != null) agirIsSonucu(id, son, ac = true)
         else if (com.notauyumu.studio.arkaplan.AgirIsler.klasor(ctx, id).isDirectory) acilacakIsler += id
@@ -1713,6 +1881,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "bellek_yetmedi" -> m(R.string.bellek_yetmedi)
                 else -> son.ileti ?: m(tur.olmadiMetni, baslik ?: "")
             }
+            kontrol.eserBekleniyor = false // v5 F3: eser hazırlanamadıysa Kontrol akışı da sonlanır
             com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, id)
             return
         }
@@ -1728,7 +1897,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.notauyumu.studio.arkaplan.PartiTuru.ad -> viewModelScope.launch { partiSonucu(id, son) }
             com.notauyumu.studio.arkaplan.AltKayitTuru.ad -> viewModelScope.launch { altKayitSonucu(id, son) }
             com.notauyumu.studio.arkaplan.PaketTuru.ad -> viewModelScope.launch { paketSonucu(id, son) }
+            com.notauyumu.studio.arkaplan.KontrolTuru.ad -> kontrolIsSonucu(id, ac)
             else -> {
+                // v5 F3: "PDF ya da fotoğraf ekle" / "Referans ses ekle" ile gelen eser Kontrol akışını sürdürür (eser açılmaz)
+                if (kontrol.eserBekleniyor && son.eserId != null) {
+                    entries = library.entries()
+                    com.notauyumu.studio.arkaplan.AgirIsler.temizle(ctx, id)
+                    entries.firstOrNull { it.id == son.eserId }?.let(kontrol::eserHazir)
+                    return
+                }
                 // Nota okuma, kayıttan eser: eser kitaplıkta
                 islenenIsler[id] = son.eserId
                 entries = library.entries()

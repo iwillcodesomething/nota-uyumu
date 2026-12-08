@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,8 @@ fun ResultScreen(vm: AppViewModel) {
         onExportCsv = vm::ayrintiyiPaylas, onSingAgain = { vm.startSession(Mode.SING) },
         hazirlayan = vm.korist.hazirlayan,
         hataGorunur = vm.korist.hataDugmesiGorunur, onHataPaketi = vm::hataPaketiPaylas,
+        gecmis = vm.gecmis, simdiMs = remember(r) { System.currentTimeMillis() },
+        kayitKalitesiNotu = remember(piece) { vm.library.kayitKalitesiNotu(piece.entry.id) },
     )
 }
 
@@ -98,6 +101,11 @@ internal fun ResultContent(
     /** EK3 X0: "Bu sonuç yanlış" (hazırlayan modu ya da Ayarlar → Geliştirici yardımı). */
     hataGorunur: Boolean = false,
     onHataPaketi: (String, Boolean) -> Unit = { _, _ -> },
+    /** Görev 7 §6.1: bu eser ve partinin son denemeleri (eskiden yeniye, bu deneme dâhil) ve "şimdi" (geçen hafta hesabı). */
+    gecmis: List<com.notauyumu.core.Deneme> = emptyList(),
+    simdiMs: Long = 0L,
+    /** Görev 7 §6.2: eserin parti kaydında öbür partiler duyuluyor; puanlar yol gösterici (küçük not). */
+    kayitKalitesiNotu: Boolean = false,
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -129,6 +137,13 @@ internal fun ResultContent(
                 }
             }
             if (newRecord) Text(stringResource(R.string.en_iyi_sonucun), color = Palette.Accent, style = MaterialTheme.typography.titleMedium)
+            if (gecmis.size >= 2) GecmisGrafigi(gecmis, Modifier.fillMaxWidth())
+            val gelisme = remember(gecmis, simdiMs) { com.notauyumu.core.IlerlemeGecmisi.enCokGelisen(gecmis, simdiMs) }
+            if (gelisme != null) Insight(
+                stringResource(if (score.fromRecording) R.string.gecmis_gelisme_bolum else R.string.gecmis_gelisme, gelisme.etiket,
+                    (gelisme.once * 100).roundToInt(), (gelisme.sonra * 100).roundToInt()),
+                Modifier.fillMaxWidth().testTag(GECMIS_GELISME),
+            )
 
             // GOREV-5 T6: tavsiye yalnız eğilim ≥ 15 cent ve notaların en az %30'u tolerans dışındaysa (karar çekirdekte)
             val egilim = remember(r, toleransCent) { Sonuc.egilim(r, toleransCent) }
@@ -156,6 +171,8 @@ internal fun ResultContent(
                 Insight(stringResource(R.string.neden_ozet_bas, parcalar.joinToString(", ")), Modifier.fillMaxWidth())
             }
             if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
+            if (kayitKalitesiNotu) Text(stringResource(R.string.kayit_kalitesi_notu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                modifier = Modifier.fillMaxWidth().testTag(KAYIT_KALITESI_NOTU))
             if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
 
             if (r.measures.isNotEmpty()) {
@@ -227,6 +244,9 @@ val PuanRengiAnahtari = SemanticsPropertyKey<PuanRengi>("PuanRengi")
 var SemanticsPropertyReceiver.puanRengi by PuanRengiAnahtari
 const val PUAN_GOSTERGESI = "puan-gostergesi"
 const val OLCU_KUTUSU = "olcu-kutusu"
+const val GECMIS_GRAFIGI = "gecmis-grafigi"
+const val GECMIS_GELISME = "gecmis-gelisme"
+const val KAYIT_KALITESI_NOTU = "kayit-kalitesi-notu"
 const val CSV_DUGMESI = "csv-aktar"
 
 @StringRes
@@ -235,6 +255,29 @@ private fun verdict(a: Double) = when {
     a >= 0.75 -> R.string.hukum_iyi
     a >= 0.55 -> R.string.hukum_oturuyor
     else -> R.string.hukum_zaman_ver
+}
+
+/**
+ * Görev 7 §6.1: son denemelerin genel puanı, küçük çizgi grafik (eskiden yeniye; son nokta bu deneme, büyük).
+ * Ekran okuyucu yüzdeleri sırayla duyar.
+ */
+@Composable
+private fun GecmisGrafigi(gecmis: List<com.notauyumu.core.Deneme>, modifier: Modifier = Modifier) {
+    val yuzdeler = gecmis.map { (it.genel * 100).roundToInt() }
+    val aciklama = stringResource(R.string.gecmis_aciklama, gecmis.size, yuzdeler.joinToString(", ") { "%$it" })
+    Column(modifier.clip(MaterialTheme.shapes.medium).background(Palette.Surface).padding(14.dp)) {
+        Text(stringResource(R.string.gecmis_baslik), style = MaterialTheme.typography.labelLarge, color = Palette.Muted)
+        Spacer(Modifier.height(8.dp))
+        val cizgi = Palette.Line; val vurgu = Palette.Accent
+        Canvas(Modifier.fillMaxWidth().height(56.dp).testTag(GECMIS_GRAFIGI).semantics { contentDescription = aciklama }) {
+            val pay = 6.dp.toPx()
+            val w = size.width - 2 * pay; val h = size.height - 2 * pay
+            fun nokta(i: Int) = Offset(pay + if (gecmis.size == 1) w / 2 else w * i / (gecmis.size - 1), pay + h * (1 - gecmis[i].genel.toFloat().coerceIn(0f, 1f)))
+            drawLine(cizgi, Offset(pay, pay + h), Offset(pay + w, pay + h), 1.dp.toPx())
+            for (i in 1 until gecmis.size) drawLine(vurgu, nokta(i - 1), nokta(i), 2.dp.toPx(), StrokeCap.Round)
+            for (i in gecmis.indices) drawCircle(if (i == gecmis.lastIndex) vurgu else Palette.puan(PuanRengi.of(gecmis[i].genel)), (if (i == gecmis.lastIndex) 5f else 3.5f).dp.toPx(), nokta(i))
+        }
+    }
 }
 
 @Composable

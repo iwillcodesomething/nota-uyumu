@@ -14,8 +14,17 @@ android {
         applicationId = "com.notauyumu.studio"
         minSdk = 26
         targetSdk = 35
+        // Sürüm adı/kodu: yerelde sabit 300 / "3.0.0". CI her yapıda -PsurumAdi (KAYNAK_ETIKETI'nin "v"siz hâli: 4.N ya da
+        // 5.0.0-deneme.N) ve -PsurumKodu (1000 + github.run_number; 300'den büyük, her koşuda artar) verir:
+        // önizleme kurulu sürümün üstüne kurulur (aynı imza), sorun raporu doğru sürümü yazar (SurumTest).
         versionCode = 300
         versionName = "3.0.0"
+        (findProperty("surumKodu") as String?)?.takeIf { it.isNotBlank() }?.let { k ->
+            val kod = k.trim().toIntOrNull() ?: error("surumKodu tamsayı olmalı: $k")
+            require(kod > 300) { "surumKodu ($kod) kurulu 300'ün üstünde olmalı" }
+            versionCode = kod
+        }
+        (findProperty("surumAdi") as String?)?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() }?.let { versionName = it }
         // Yalnızca telefon işlemcileri (ONNX Runtime yerel kitaplıkları APK boyutunu büyütür)
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -60,7 +69,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     // Ekran görüntüleri (Robolectric + Roborazzi): ./gradlew :app:testDebugUnitTest --tests '*EkranGoruntuleri*'
@@ -99,12 +108,16 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    // Görev 7 §6.4: tablet yerleşimi (WindowSizeClass)
+    implementation("androidx.compose.material3:material3-window-size-class")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     // EK2 E4: Dinle'nin kilit ekranı ve bildirim denetimleri (MediaSessionService); ağır işler süreç ölse de sürer (WorkManager)
     implementation("androidx.media3:media3-session:1.4.1")
+    // Görev 7 §5.1 (K-083): porte WebView varlıkları çevrimdışı (WebViewAssetLoader)
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

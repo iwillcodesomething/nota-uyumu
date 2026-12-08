@@ -22,6 +22,7 @@ import com.notauyumu.core.omr.GrayImage
 import com.notauyumu.core.omr.OmrSymbol
 import com.notauyumu.studio.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -127,7 +128,7 @@ object AgirIsler {
     fun kaydet(t: Tur) { turler[t.ad] = t }
     fun tur(ad: String): Tur? = turler[ad]
 
-    init { listOf(OmrTuru, KayitTuru, EsleTuru, PartiTuru, SoyleTuru, PaketTuru, AltKayitTuru).forEach(::kaydet) }
+    init { listOf(OmrTuru, KayitTuru, EsleTuru, PartiTuru, SoyleTuru, PaketTuru, AltKayitTuru, KontrolTuru).forEach(::kaydet) }
 
     val durumlar = MutableStateFlow<Map<String, Durum>>(emptyMap())
     private val iptalEdilenler = java.util.Collections.synchronizedSet(HashSet<String>())
@@ -468,7 +469,8 @@ class OmrIsci(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, par
         runCatching { setForeground(getForegroundInfo()) }
         return try {
             val son = withContext(Dispatchers.Default) {
-                AgirIsler.calistir(applicationContext, id, durdu = { isStopped }) { f, etiket ->
+                // iptal: WorkManager durdurması ya da eşyordam iptali (her ilerleme bildiriminde sorulur; motor içi de)
+                AgirIsler.calistir(applicationContext, id, durdu = { isStopped || !isActive }) { f, etiket ->
                     val simdi = SystemClock.elapsedRealtime()
                     if (simdi - sonBildirim > 1000) { sonBildirim = simdi; runCatching { setForegroundAsync(bilgi(f, etiket)) } }
                 }

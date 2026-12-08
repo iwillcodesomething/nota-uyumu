@@ -35,7 +35,7 @@ Bu tablo `scripts/durum_tablosu.py` ile üretilir ve her zaman etkin görevin Do
 | — | Gerileme | tam_olcum.sh yeşil; hiçbir ölçüt gerilemedi | — | açık | açık |
 | — | Sürüm | Hepsi ✓ ya da gerekçeli ENGEL ise v4.N: imzalı APK + web + Türkçe sürüm notu | — | açık | açık |
 
-_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i 8c054b8 (2026-12-05)._
+_Üretildi: `scripts/durum_tablosu.py`, ölçüm commit'i f45bf51 (2026-12-08)._
 <!-- DOD-SON -->
 
 ## v5 — Kontrol DoD (K-049; GOREV-v5-KONTROL §E; v4.3'ten sonra etkin görev)
@@ -616,28 +616,28 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-05 21:45._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-08 06:38._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #73 tam ölçüm YEREL=0 (bb52834 yerel yeniden hizalama kapalı; karşılaştırma #70; 1e65e30) (tam_olcum, ekleyen nota-uyumu): başarısız, 57.4 dk; bütçe 45.0 dk, aşıldı; çıkış 1
-- #74 v5 referans-üstü teşhis: Kontrol dev 151 aşama dökümü (ae11511, eski motor) (diger, ekleyen nota-uyumu): bitti, 7.2 dk; bütçe 40.0 dk
-- #75 K-075a giris dev (r2 150 + kg 150; v5-ritim-iki) (tam_olcum, ekleyen agent-ae3471396c2b4c422): bitti, 15.7 dk; bütçe 60.0 dk
-- #76 K-076 referans üstü külliyat üretimi (dev 200, test 120; a9ca819) (diger, ekleyen nota-uyumu): bitti, 22.0 dk; bütçe 90.0 dk
-- #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200 (diger, ekleyen nota-uyumu): bitti, 14.8 dk; bütçe 90.0 dk
-- #78 K-076 sızıntı (a) dev varsayılan (53732b1; 128 ms, q 0,25, eşik 6 dB) (faktoriyel, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 90.0 dk
-- #79 K-076 M-RU.1 dev hizalama a1 (62b4d40) (tam_olcum, ekleyen nota-uyumu): bitti, 10.0 dk; bütçe 90.0 dk
-- #80 K-076 sızıntı (c) dev q0.25 b1 g12 (4bf4ad0; eşik 3,5,7,9) (faktoriyel, ekleyen nota-uyumu): bitti, 9.7 dk; bütçe 90.0 dk
-- #81 K-076 M-RU.1 dev hizalama tur2 (033e02a) (tam_olcum, ekleyen nota-uyumu): başarısız, 3.1 dk; bütçe 60.0 dk; çıkış 1
-- #82 K-076 birleşik dev R2-A ürün hizası (d5d986c) (faktoriyel, ekleyen nota-uyumu): başarısız, 10.6 dk; bütçe 150.0 dk; çıkış 1
-- #83 K-076 birleşik dev eski ρ (DISLA=0, d5d986c) (faktoriyel, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 150.0 dk
+- #105 K-076 v3 taban: dev bayraklı TAM KÂHİN (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.4 dk; bütçe 60.0 dk
+- #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 4.8 dk; bütçe 60.0 dk
+- #107 K-076 v3 C3 (tutuş 0,2 + kural 1 pay 1,0): dev eğitim bayraklı (28402a3) (faktoriyel, ekleyen v5-kulliyat3): iptal; bütçe 60.0 dk
+- #108 v4.2 §5.1 porte çizici karşılaştırması (OSMD 3.0.0 / Verovio 6.4.1; 5 tekrar, 1× ve 4× CPU) (performans, ekleyen nota-uyumu): bitti, 4.2 dk; bütçe 20.0 dk
+- #109 v4.2 §5.1 porte ölçümü (dilim 4/8/16, CPU 1×/4×, 672 ölçü) (performans, ekleyen nota-uyumu): bitti, 6.1 dk; bütçe 30.0 dk; süre ve bellek geçersiz
+- #110 v4.2 §5.1 porte ölçümü TEKRAR (#109 yükte geçersizdi; iş dalı f515926, makine boş) (performans, ekleyen nota-uyumu): bitti, 3.4 dk; bütçe 30.0 dk
+- #111 tam ölçüm (tam_olcum, ekleyen nota-uyumu): bitti, 5.0 dk; bütçe 30 dk
+- #112 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51) (test_kumesi, ekleyen nota-uyumu): bitti, 2.1 sn; bütçe 60.0 dk
+- #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar) (diger, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 120.0 dk
+- #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı) (test_kumesi, ekleyen nota-uyumu): bitti, 4.2 dk; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #77 K-076 taban çizgisi: eski motor (ae11511 ayarları) referans üstü dev 200, 14.8 dk (bütçe 90.0 dk)
-- faktoriyel: #82 K-076 birleşik dev R2-A ürün hizası (d5d986c), 10.6 dk (bütçe 150.0 dk)
-- tam_olcum: #81 K-076 M-RU.1 dev hizalama tur2 (033e02a), 3.1 dk (bütçe 60.0 dk)
-- test_kumesi: #66 K2 test kümesi v4.1 (bir kez): A2 kör oktav ürün varsayılanı (K-069, 68a3f81), 25.2 dk (bütçe 90.0 dk)
+- diger: #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar), 9.6 dk (bütçe 120.0 dk)
+- faktoriyel: #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3), 4.8 dk (bütçe 60.0 dk)
+- tam_olcum: #111 tam ölçüm, 5.0 dk (bütçe 30 dk)
+- test_kumesi: #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı), 4.2 dk (bütçe 60.0 dk)
+- performans: #110 v4.2 §5.1 porte ölçümü TEKRAR (#109 yükte geçersizdi; iş dalı f515926, makine boş), 3.4 dk (bütçe 30.0 dk)
 
 Bütçe aşımları:
 

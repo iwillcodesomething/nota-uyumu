@@ -3,3 +3,4 @@ web/src/ui.ts:*fetch('./ornek.nuk')*      # aynı sitedeki örnek paketi okur
 web/src/sw-sablon.js:*fetch(req)*        # service worker: aynı sitedeki dosyaları önbellekten/ağdan verir; veri göndermez
 web/src/ui.ts:*navigator.share(*  # kullanıcının kendi başlattığı sorun raporu metni paylaşımı (ses yok)
 web/src/siniflandirici.ts:*fetch(mn04Url)*   # aynı sitedeki paket dosyası: ses türü sınıflandırıcısının ağırlığı (mn04.bin); veri göndermez
+app/src/main/assets/porte/opensheetmusicdisplay.min.js:*XMLHttpRequest*   # OSMD 3.0.0 (değiştirilmemiş): adresten MusicXML okuma yolu; sürücü yalnız metin verir (load('<?xml…')), Android sayfasında CSP default-src 'none' + 403 + blockNetworkLoads; veri göndermez
