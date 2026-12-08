@@ -16,6 +16,12 @@ gerçek hataları da gizliyor. **Öneri:** Kontrol'deki çok perdeli kare işare
 ("eşlik yüzünden güvenle ölçülemedi") gösterilsin; ön-kayıtla ölçülür, gri ≤ %10 sınırı korunur, aşarsa "kulaklık tak"
 iletisi. Seçenek: hiçbir şey değiştirmemek (eşlikli Söyle'de haksız kırmızı sürer). Karar bekleyen iş durur, diğerleri sürer.
 
+**Eşliksizde şarkıcının kendi akortuna uyan ama yazılıdan 60–100 c sapan nota kırmızı olsun mu?** (K-082 C, 08.12)
+C (akort kayması) gerçek Kızılcıklar Bass'ta haksız kırmızıyı %9,2 → %4,6 indiriyor (14 kısa nota sarıya geçiyor, yeni
+kırmızı yok) ama aynı mekanizma bütün parçayı yarım ses pes söyleyeni gerçek kayıtta kısmen affediyor (−100 c'de yeşil
++2,0 puan) → ön-kayıt kuralıyla TUTMADI (Y-210…Y-213). **Öneri:** önce Kızılcıklar Bass'taki 14 notayı dinle (liste:
+`k082-C-sonuc.md`); "doğru" dersen göreli perde esas alınır ve C2b dış yarıda bir kez koşulur; "tiz" dersen C kapanır.
+
 ## EKREM İÇİN ÖZET — önizleme: yeni canlı gösterge (K-082 D, 07.12)
 
 1. Önce: doğru söylerken canlı gösterge dakikada 70–150 kez kırmızı yanıp sönüyordu.
@@ -57,7 +63,7 @@ Android lint (izin açıklaması D eklemesiyle yerinden kaymıştı). Üçü dü
    Bas (%9,2, gri %15,8). Sonraki yöntem bu iki satıra ön-kayıtlı tek iş olmalı (öneri: sentetik eşlikli + Bas dilimi).
 3b. **M (ölçer katmanı) TUTMADI → ENGEL** (Y-230…232; `docs/olcumler/k082-M-sonuc.md`). Gerçek Bas sorunu ölçer
    değil: Kızılcıklar Bas 28 haksızın 21'i sınırda TİZ (58–125 c), 19'u < 250 ms; Bisiklet Bas 0. Ekrem'in kulak denetimi açık.
-4. Durdurulmuş: C akort kayması (k082-C, ön-kayıt aşaması), B′ (k082-B worktree, ön-kayıt EK 2). E (bas aralığı)
+4. C akort kayması TUTMADI (yukarıdaki karar; Y-210…Y-213). Durdurulmuş: B′ (k082-B worktree, ön-kayıt EK 2). E (bas aralığı)
    başlamadı; yukarıdaki ortak bulguyla birleştirilmesi önerilir.
 5. Porte (v4.2 §5.1) birleşti (K-085); performans (#110, `docs/olcumler/v42-porte-olcum.md`): ilk çizim ≤ 1 sn tuttu
    (1× 123 ms, 4× 630 ms); 60 fps 1×'te tuttu, 4× yavaşlatmada 51 fps (tutmadı). S25+ WebView ölçümü Ekrem'de.
