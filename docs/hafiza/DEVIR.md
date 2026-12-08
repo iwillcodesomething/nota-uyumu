@@ -3,7 +3,17 @@
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
 kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 07.12.2026 13:40 İstanbul.
 
-## EKREM'İN KARARI GEREKİYOR (07.12)
+## EKREM İÇİN ÖZET — v5.0 (K-087, 08.12)
+
+1. Açıldı (varsayılan, Android + web): D canlı gösterge (Söyle) ve Kontrol A1E+A2E (eşliksiz kayıtta haksız hata azaltma).
+2. Önce → sonra: canlı yanıp sönme gerçek 70,9 → 1,5/dk; Kontrol eşliksiz haksız %2,5 → %0,6; yakalama aynı (tam gerileme yeşil).
+3. Çıkarıldı: O1 k3 (A2 ürün denkliği bozuldu). İki bekleyen karar "öneri kabul" (K-088); eşlikli gri gösterim v5.0 sonrası.
+4. v5 test kümesi (bir kez): eşliksiz haksız %0,6, kulaklık %1,4, susarken puanlanan 0; açık: eşliksiz yakalama %95,2 < %99.
+5. S25+'ta dene: Söyle'de bir parçayı söyle; renk titremeden mi geliyor, ~0,5 sn gecikme rahatsız ediyor mu, pil/ısı nasıl.
+6. Kontrol'de kulaklıksız (eşliksiz) kendi kaydını yükle; doğru notalar kırmızı mı, bilerek yanlış söylediğin nota yakalanıyor mu.
+Varsayımlar: "hata yakalama" kesin sonuç sayıldı; web D yalnız sentetikte ölçüldü; yeniden üretilen Kontrol külliyatı sha256 ile doğrulanamadı.
+
+## ESKİ: EKREM'İN KARARI GEREKİYOR (07.12) — kapandı: canlı gösterge K-087 ile açıldı; eşlikli gösterim ve göreli perde K-088 "öneri kabul"
 
 **Yeni canlı gösterge varsayılan olsun mu?** Ölçüt (≤ 1 kırmızı/dk) tutmadı ama yanıp sönme 70 → 3,3/dk (sentetik),
 71 → 1,5/dk (gerçek) indi; bedeli yarım saniye gecikme ve kısa hata notalarının canlıda kırmızı olmaması. **Öneri:**

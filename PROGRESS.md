@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-08 06:34._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-08 06:38._
 
-Bekleyen 0, çalışan 1.
+Bekleyen 0, çalışan 0.
 
-- #104 K-076 v3 taban: dev bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.0 dk; bütçe 60.0 dk
 - #105 K-076 v3 taban: dev bayraklı TAM KÂHİN (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.4 dk; bütçe 60.0 dk
 - #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 4.8 dk; bütçe 60.0 dk
 - #107 K-076 v3 C3 (tutuş 0,2 + kural 1 pay 1,0): dev eğitim bayraklı (28402a3) (faktoriyel, ekleyen v5-kulliyat3): iptal; bütçe 60.0 dk
@@ -630,14 +629,14 @@ Bekleyen 0, çalışan 1.
 - #111 tam ölçüm (tam_olcum, ekleyen nota-uyumu): bitti, 5.0 dk; bütçe 30 dk
 - #112 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51) (test_kumesi, ekleyen nota-uyumu): bitti, 2.1 sn; bütçe 60.0 dk
 - #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar) (diger, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 120.0 dk
-- #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı) (test_kumesi, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
+- #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı) (test_kumesi, ekleyen nota-uyumu): bitti, 4.2 dk; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
 - diger: #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar), 9.6 dk (bütçe 120.0 dk)
 - faktoriyel: #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3), 4.8 dk (bütçe 60.0 dk)
 - tam_olcum: #111 tam ölçüm, 5.0 dk (bütçe 30 dk)
-- test_kumesi: #112 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51), 2.1 sn (bütçe 60.0 dk)
+- test_kumesi: #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı), 4.2 dk (bütçe 60.0 dk)
 - performans: #110 v4.2 §5.1 porte ölçümü TEKRAR (#109 yükte geçersizdi; iş dalı f515926, makine boş), 3.4 dk (bütçe 30.0 dk)
 
 Bütçe aşımları:

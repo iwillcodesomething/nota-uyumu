@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (83 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (85 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -85,3 +85,5 @@
 - K-084: K-082 D canlı gösterge: deneysel anahtarla önizleme; varsayılan kararı Ekrem'de (07.12.2026)
 - K-085: OSMD porte: ağ izin listesine XMLHttpRequest satırı ONAYLANDI (Ekrem, 07.12.2026)
 - K-086: Limit tasarrufu: hafıza diyeti, alt ajan ≤ 2, dal temizliği (Ekrem, 07.12.2026)
+- K-087: Kesin iyileşme kuralı; D, O1 k3, A1E+A2E varsayılan açıldı (Ekrem, 08.12.2026)
+- K-088: Bekleyen iki karar: "Ekrem: öneri kabul" (08.12.2026)
