@@ -1,3 +1,4 @@
 {
- "63e41df": "G6 başlangıç ölçümü (yeni ölçüt anahtarları eklendi, değerler v2.6.246'nınkiyle aynı): oktav yakalama — → %98,3, belirsizlik ±40/±60 — → 192,1 c; öbür ölçütler değişmedi (önce → sonra aynı)."
+ "63e41df": "G6 başlangıç ölçümü (yeni ölçüt anahtarları eklendi, değerler v2.6.246'nınkiyle aynı): oktav yakalama — → %98,3, belirsizlik ±40/±60 — → 192,1 c; öbür ölçütler değişmedi (önce → sonra aynı).",
+ "9dc9083": "K-087 tam gerileme ölçümü (#111, D + A1E/A2E varsayılan, f45bf51): ölçüt değerleri değişmedi (önce → sonra aynı); yalnız tarih, commit ve etiket alanları yenilendi."
 }
