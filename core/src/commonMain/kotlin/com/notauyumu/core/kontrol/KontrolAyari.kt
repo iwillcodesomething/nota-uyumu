@@ -22,6 +22,8 @@ data class KontrolAyari(
     fun motorAyari(): SembolikKontrolMotoru.Ayar =
         (if (deneyselRefustu) SembolikKontrolMotoru.Ayar(referansHizalama = true, kalinti = DENEYSEL_KALINTI)
         else SembolikKontrolMotoru.Ayar(referansHizalama = false, kalinti = null)).let { if (mutlak) it.copy(mutlak = true) else it }
+            // K-087 kesin iyileşme kuralı: A1E + A2E varsayılan (v5-dod-yakalama §5.3; yalnız referanssız/eşliksiz kayıtta)
+            .copy(eksikKomsuKisaSn = 0.3, oktavYalnizBir = true, ayrimYalnizEsliksiz = true)
 
     companion object {
         /** Dev ölçümündeki (e3, R2-A + tur 4 (i)) kalıntı ayarı. */

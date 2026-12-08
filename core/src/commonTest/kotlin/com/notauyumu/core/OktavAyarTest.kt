@@ -43,12 +43,15 @@ class OktavAyarTest {
     private fun nota(k: List<PitchSample>, i: Int) = k.filter { it.timeSec >= 1.0 + i + 0.15 && it.timeSec < 2.0 + i - 0.05 }
 
     @Test fun kapaliykenUrunleAyni() {
+        // K-087: ürün varsayılanı O1 k3; kapalı (eski ürün) davranışı bayrak adıyla aynen korunur
         val urun = SoyleSonrasiOlcum.oktavla(ornekler, parti, emptyList(), ::kanit).kareler
-        assertEquals(urun, kos(null))
-        assertEquals(urun, kos("kapali"))
-        assertEquals(OktavAyar.KAPALI, OktavAyar.URUN, "varsayılan kapalı")
-        // ürün (kör adım, kare eşiği 0) nota 0'ı üst oktava taşır: düzeltilecek davranış
-        assertTrue(nota(urun, 0).all { abs(it.midi!! - 76.1) < 0.01 })
+        assertEquals(OktavAyar.ayristir("k3"), OktavAyar.URUN, "ürün = k3")
+        assertEquals(urun, kos("k3"))
+        val kapali = kos("kapali")
+        assertEquals(kapali, kos(null))
+        // eski ürün (kör adım, kare eşiği 0) nota 0'ı üst oktava taşır; k3 bölünmemiş ölçümü yerinde bırakır
+        assertTrue(nota(kapali, 0).all { abs(it.midi!! - 76.1) < 0.01 })
+        assertTrue(nota(urun, 0).all { it.midi == 64.1 })
     }
 
     @Test fun adlarGidisDonus() {

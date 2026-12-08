@@ -9,7 +9,8 @@ import kotlin.test.assertTrue
 class KontrolAyariTest {
     @Test
     fun mutlakKapaliykenMotorAyariOncekiyleAyni() {
-        assertEquals(SembolikKontrolMotoru.Ayar(referansHizalama = false, kalinti = null), KontrolAyari().motorAyari())
+        // K-087: A1E + A2E ürün varsayılanı (eksik komşu 0,3 sn, oktav yalnız bir, yalnız eşliksiz kayıtta)
+        assertEquals(SembolikKontrolMotoru.Ayar(referansHizalama = false, kalinti = null, eksikKomsuKisaSn = 0.3, oktavYalnizBir = true, ayrimYalnizEsliksiz = true), KontrolAyari().motorAyari())
         assertEquals(KontrolAyari(deneyselRefustu = true).motorAyari().copy(mutlak = false), KontrolAyari(deneyselRefustu = true).motorAyari())
         assertFalse(KontrolAyari().motorAyari().mutlak)
     }

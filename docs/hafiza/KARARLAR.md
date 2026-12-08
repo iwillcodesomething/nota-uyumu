@@ -808,3 +808,31 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Aynı anda en çok 2 alt ajan (K-063'ün 5'i kalktı); birleşmiş dallar ve worktree'ler silinir; uzun çıktı bağlama dökülmez.
 - Öncelik: (i) D canlı göstergenin S25+ önizlemesi, (ii) Kontrol eşlik kapısı yanlış alarmı, (iii) A algısal perde.
   P, O, C, B′ durduruldu (worktree'leri duruyor), slot açılınca sürer.
+
+## K-087 — Kesin iyileşme kuralı; D, O1 k3, A1E+A2E varsayılan açıldı (Ekrem, 08.12.2026)
+
+- Kural: bayrak arkasındaki aday, hedefe tam ulaşmasa da (1) gerçek kayıtta ana ölçütü iyileştirir, (2) hiçbir ölçüt
+  gerilemez (hata yakalama, A2 ≥ %99, değerlendirilemeyen ≤ %10), (3) tam gerileme yeşilse VARSAYILAN olur. Hedef açık kalır.
+- Aday tablosu (yeni ölçüm turu yok; mevcut sonuç belgeleri):
+
+| Aday | Önce → sonra (ana ölçüt) | Gerileme | Karar |
+|---|---|---|---|
+| D canlı gösterge (`URUN_ADAYI`) | gerçek yanıp sönme 70,9 → 1,5/dk (Bas 27,0 → 0,4); gri %10,7 → %5,2 | Söyle sonucu değişmez; canlı gösterimde hata gösterme %89,5 → %86,4, gecikme 45 → 520 ms (bedel) | AÇ |
+| O1 `k3` | gerçek haksız 45 → 43/881; gri aynı | yok (oktav, yarım ses yakalaması aynı; dış yarıda değişen nota yok) | AÇ |
+| A1E + A2E (Kontrol) | eşliksiz haksız dev %2,5 → %0,6, dev-ek %1,0 → %0,6 | yakalama 9/9, 90/102 aynı; gri %0,6 → %2,3 ve %5,9 → %6,2 (≤ %10) | AÇ |
+| C2b W12 | gerçek Bas %9,2 → %4,6 | −100 c kaydırmada gerçek yeşil +2,0 puan | uymaz |
+| K2 S2 | gerçek 2/2 → 2/2 | — (iyileşme yok) | uymaz |
+| M2/M3 | — | 6 hata gizlendi | uymaz |
+| P2 / P3 | — | gerçek Alto 1,6 → 2,9 / sentetik 211 → 218 | uymaz |
+| A V1–V4, B, O2, O3 | — | gerçek kötüleşti / yakalama düştü / gri arttı | uymaz |
+
+- Varsayım (DEVIR'e yazıldı): "hata yakalama" kesin sonuçtur (Söyle sonucu, Kontrol); D'nin canlı gösterim bedeli ayrı
+  satırda raporlanır. Web D yalnız sentetik (YIN girdisi, 7,5/dk) ölçüldü. A1E+A2E gerçek kayıtta eşlik kapısı nedeniyle ölçülemedi.
+- Uygulama: `CanliAlgisalAyar.URUN_ADAYI` (Android `yeniCanliGosterge = true`, web `WebCore` ayarı), `OktavAyar.URUN = k3`
+  (`SoyleSonrasiOlcum.oktavla`; `OktavKarari` düzenek varsayılanı kapalı kaldı), `KontrolAyari.motorAyari()` A1E+A2E.
+
+## K-088 — Bekleyen iki karar: "Ekrem: öneri kabul" (08.12.2026)
+
+- Göreli perde: Ekrem: öneri kabul. C kapalı kalır; Kızılcıklar Bass'taki 14 nota dinlenip ayrılınca C2b yalnız dış yarıda yeniden sınanır.
+- Eşlikli notaların gösterimi: Ekrem: öneri kabul. Eşlik sızan notalar gri + "kulaklık tak". Uygulaması ön-kayıtlı ölçüm
+  ister ("yeni araştırma yok" talimatı nedeniyle) v5.0 sonrası açık iş; v5.0'da davranış değişmedi.

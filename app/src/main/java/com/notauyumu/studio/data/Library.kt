@@ -73,7 +73,7 @@ data class PracticePrefs(
      * K-082 D (deneysel, varsayılan kapalı): Söyle canlı göstergesi yeni zincirle (SwiftF0 akışı + algısal perde + histerezis).
      * Ölçüm: docs/olcumler/k082-D-onkayit.md; ≤ 1/dk ölçütü tutmadığı için varsayılan değil.
      */
-    val yeniCanliGosterge: Boolean = false,
+    val yeniCanliGosterge: Boolean = true, // K-087: D varsayılan açık
 )
 
 /**

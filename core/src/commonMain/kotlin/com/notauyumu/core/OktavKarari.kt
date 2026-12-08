@@ -45,8 +45,8 @@ class OktavKarari(
      * ([BasAyar.KorSinif.BESLI]) ve ayrıca ±1 yarım ses ([BasAyar.KorSinif.HEPSI]) adaylarını da Basic Pitch'e sorar.
      */
     val korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI,
-    /** K-082 O ([OktavAyar]; ön-kayıt k082-O-onkayit.md; varsayılan kapalı, çıktı bit bit eskisiyle aynı). */
-    val oktavAyar: OktavAyar = OktavAyar.URUN,
+    /** K-082 O ([OktavAyar]; ön-kayıt k082-O-onkayit.md). Düzenek varsayılanı kapalı; ürün yolu [SoyleSonrasiOlcum.oktavla] [OktavAyar.URUN] geçer (K-087). */
+    val oktavAyar: OktavAyar = OktavAyar.KAPALI,
     /** K-082 O2: eser zamanındaki karenin kestirici (SwiftF0) güveni ([OktavAyar.guvenIslevi]); null: O2 çalışmaz. */
     private val guven: ((Double) -> Double?)? = null,
 ) {

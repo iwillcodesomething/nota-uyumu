@@ -4,7 +4,7 @@ import kotlin.math.round
 
 /**
  * K-082 O (ön-kayıt docs/olcumler/k082-O-onkayit.md): Söyle sonucunda oktav kararı kaynaklı haksız kırmızıyı azaltan
- * adayların bayrakları. Hepsi VARSAYILAN KAPALI ([KAPALI] = [URUN]); kapalıyken [OktavKarari] çıktısı bit bit eskisiyle aynı.
+ * adayların bayrakları. K-087 (kesin iyileşme kuralı): [URUN] = O1 `k3`; O2, O3 kapalı. [KAPALI] iken [OktavKarari] çıktısı bit bit eskisiyle aynı.
  * Hiçbiri yazılı perdeye bakmaz (Y-1): karar ölçümlerin kendi kümelerinden, kestiricinin güveninden ve Basic Pitch'ten.
  */
 data class OktavAyar(
@@ -40,7 +40,8 @@ data class OktavAyar(
         val KAPALI = OktavAyar()
 
         /** TEK ayar yeri (Android, web ve ölçüm aynı değeri okur). */
-        val URUN: OktavAyar = KAPALI
+        /** K-087 kesin iyileşme kuralı: O1 (`k3`, kör adım yalnız ölçüm bölünmüşse) varsayılan (k082-O-sonuc). */
+        val URUN: OktavAyar = OktavAyar(korBolunme = 3)
 
         /**
          * "+" ile birleşen adlar: `k<n>` (O1), `g<n>` (O3), `c<oran%>` ya da `c<oran%>g<güven%>` (O2), `korkapali` (başvuru).

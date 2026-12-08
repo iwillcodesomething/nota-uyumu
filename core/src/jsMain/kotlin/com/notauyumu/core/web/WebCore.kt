@@ -158,7 +158,8 @@ class Calisma(
     private val last = sonOlcu.coerceIn(first, score.measures.size)
     val baslangic: Double = score.measures[first - 1].startSec
     val bitis: Double = score.measures[last - 1].endSec
-    private var settings = ScoringSettings.toleransla(toleransCent).copy(forgiveOctave = oktavAffet)
+    // K-087: D canlı gösterge varsayılan açık (web'de YIN girdisi; algısal pencere + histerezis)
+    private var settings = ScoringSettings.toleransla(toleransCent).copy(forgiveOctave = oktavAffet, canliAlgisal = com.notauyumu.core.CanliAlgisalAyar.URUN_ADAYI)
     private val samples = ArrayList<PitchSample>()
     private val tuning = TuningTracker(maxCents = settings.maxTuningCents, kabulCent = settings.akortKabulCent)
     /** K-082 D: canlı derece (Android ile aynı sınıf; bayrak kapalıyken [Scorer.canliDerece]). Ayar değişirse yeniden kurulur. */
