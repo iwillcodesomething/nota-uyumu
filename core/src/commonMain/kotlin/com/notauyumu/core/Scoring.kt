@@ -461,7 +461,7 @@ object Scorer {
             }
         }
         // C2: hedefsiz ızgara ikinci kestirim; birimde ortancası hedefe yakın olan kullanılır (yalnız lehte)
-        val offsetAlt: ((Double) -> Double)? = if (ak?.yontem == AkortKaymaAyar.Yontem.IZGARA) AkortIzgarasi.ofset(samples, ak!!.pencereSn, ak.enCok) else null
+        val offsetAlt: ((Double) -> Double)? = if (ak?.yontem == AkortKaymaAyar.Yontem.IZGARA) AkortIzgarasi.ofset(samples, ak!!.pencereSn, ak.enCok, ak.dalSurekli) else null
 
         // Görev 4: puanlama birimleri (bağ, aynı perdeli legato, kısa nota, melizma); her birim tek bir merkez perdeyle
         val sozVar = notes.count { it.lyric != null } * 2 > notes.size

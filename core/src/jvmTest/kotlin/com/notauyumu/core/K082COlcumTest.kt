@@ -134,7 +134,8 @@ class K082COlcumTest {
         val taban = ScoringSettings()
         val enCok = if (eslikli) AkortKaymaAyar.ESLIKLI_EN_COK else taban.maxTuningCents
         return linkedMapOf("taban" to taban) + (System.getenv("K082C_VARYANT") ?: "").split(',').filter { it.isNotBlank() }
-            .associateWith { taban.copy(akortKaymasi = AkortKaymaAyar.adla(it, enCok)) }
+            // "-E0" (Ek 1, C2b): eşlikli kayıtta aday kapalı (taban)
+            .associateWith { if (eslikli && it.endsWith("-E0")) taban else taban.copy(akortKaymasi = AkortKaymaAyar.adla(it, enCok)) }
     }
 
     private val kaydirmalar: List<Int> by lazy { (System.getenv("K082C_KAYDIR") ?: "-100,100,-50,50").split(',').filter { it.isNotBlank() }.map { it.trim().toInt() } }

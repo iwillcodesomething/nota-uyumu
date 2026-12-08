@@ -123,6 +123,26 @@ class AkortKaymasiTest {
     }
 
     @Test
+    fun anaDalIzgarasiToptanYarimSesKaymayaDegismez() {
+        // C2b: karışık söyleyiş toptan −100 / +100 c kaydırılınca aday = taban (ızgara mod 100 aynı; lehte kuralı ürünü seçer)
+        val c2b = ScoringSettings(akortKaymasi = AkortKaymaAyar.adla("C2-W12-D0"))
+        assertEquals(false, c2b.akortKaymasi!!.dalSurekli)
+        val ns = notalar(80)
+        // +30 → +48 c kayma (ana dalda kalır) + tek nota hatası: kaydırılmamışta aday tabandan fazla yeşil verir
+        fun soyleyis(k: Double, hata: Boolean) = soyle(ns) { t, i -> k + 30.0 + 0.45 * t + if (hata && i == 40) 100.0 else 0.0 }
+        val duz = Scorer.evaluate(satir(ns), olculer(20), soyleyis(0.0, true), c2b)
+        assertEquals(79, yesil(duz)); assertTrue(duz.notes[40].accuracy < 0.5)
+        // −100 c: ürün kestirimi daha yakın, aday = taban. +100 c: ızgara ancak ±100 c'lik sapma bırakır, hepsi kırmızı.
+        val pes = soyleyis(-100.0, false)
+        val aday = Scorer.evaluate(satir(ns), olculer(20), pes, c2b)
+        assertEquals(Scorer.evaluate(satir(ns), olculer(20), pes, ScoringSettings()).notes.map { it.accuracy }, aday.notes.map { it.accuracy })
+        assertEquals(0, yesil(aday))
+        assertEquals(80, kirmizi(Scorer.evaluate(satir(ns), olculer(20), soyleyis(100.0, false), c2b)))
+        // A1 dal sürekliliği (C2) aynı ayarda değişmedi
+        assertEquals(true, AkortKaymaAyar.adla("C2-W12").dalSurekli)
+    }
+
+    @Test
     fun izleyenPencereSifirdanUzakSabitKaymayaAtlamaz() {
         // C1 0'dan başlar ve ±25 c pencereyle izler: baştan sona +40 c (pencerede kare yok) kayma sayılmaz (taban gibi)
         val ns = notalar(80)

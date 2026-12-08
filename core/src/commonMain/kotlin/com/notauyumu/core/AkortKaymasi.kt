@@ -19,6 +19,11 @@ data class AkortKaymaAyar(
     val adimCent: Double = 2.0,
     /** Kestirimin mutlak üst sınırı (cent). Eşliksiz 45 (bugünkü `maxTuningCents`), eşlikli Söyle'de [ESLIKLI_EN_COK]. */
     val enCok: Double = 45.0,
+    /**
+     * [Yontem.IZGARA]: ızgara zamanda sürekli dal izler (A1, true) ya da her adımda ana değer (−50, 50] (C2b, false:
+     * kestirim ±100 c toptan kaymaya değişmez; yarım ses pes/tiz söyleyiş "kayma" sayılamaz).
+     */
+    val dalSurekli: Boolean = true,
 ) {
     enum class Yontem {
         /** C1: Karar #3 kestirimi, ama ±tolerans kabul penceresi 0'a değil bir önceki kestirime ortalı (genişlik aynı). */
@@ -33,12 +38,12 @@ data class AkortKaymaAyar(
         /** Eşlikli Söyle'de en çok kayma: eşliğe göre 50 c pes söyleyen yeşil olamaz (ön-kayıt §4). */
         const val ESLIKLI_EN_COK = 20.0
 
-        /** Ölçüm adı → ayar: "C1-W6-H2", "C2-W12", "C3-W6" (W: pencere sn, H: adım cent). */
+        /** Ölçüm adı → ayar: "C1-W6-H2", "C2-W12", "C2-W12-D0", "C3-W6" (W: pencere sn, H: adım cent, D0: ana dal). */
         fun adla(ad: String, enCok: Double = 45.0): AkortKaymaAyar {
             val p = ad.split('-')
             fun sayi(on: Char, v: Double) = p.firstOrNull { it.length > 1 && it[0] == on }?.substring(1)?.toDouble() ?: v
             val y = when (p[0]) { "C1" -> Yontem.IZLE; "C2" -> Yontem.IZGARA; "C3" -> Yontem.NOTA; else -> error("akort kayması adayı: $ad") }
-            return AkortKaymaAyar(y, sayi('W', 6.0), sayi('H', 2.0), enCok)
+            return AkortKaymaAyar(y, sayi('W', 6.0), sayi('H', 2.0), enCok, dalSurekli = "D0" !in p)
         }
     }
 }
