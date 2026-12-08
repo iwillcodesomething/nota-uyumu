@@ -6,9 +6,6 @@ Söylerken nota rengi artık titreşip yanıp sönmüyor; kısa kararsızlıklar
 Kontrol'de daha az haksız hata
 Eşliksiz kayıtlarda kısa komşu notaların eksik sayılması ve oktav uyarıları sıkılaştırıldı; doğru söylenen notalar daha az hatalı görünür. Yakalanan gerçek hatalar aynı kaldı.
 
-Oktav kararında daha temkinli düzeltme
-Ölçüm iki oktava bölünmedikçe nota başka oktava taşınmaz; doğru söylenmiş notaların yanlış oktava atılması azaldı.
-
 Sürüm 4
 
 Odada başka sesler varken

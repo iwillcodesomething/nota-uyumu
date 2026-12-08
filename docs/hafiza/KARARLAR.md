@@ -818,7 +818,7 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 | Aday | Önce → sonra (ana ölçüt) | Gerileme | Karar |
 |---|---|---|---|
 | D canlı gösterge (`URUN_ADAYI`) | gerçek yanıp sönme 70,9 → 1,5/dk (Bas 27,0 → 0,4); gri %10,7 → %5,2 | Söyle sonucu değişmez; canlı gösterimde hata gösterme %89,5 → %86,4, gecikme 45 → 520 ms (bedel) | AÇ |
-| O1 `k3` | gerçek haksız 45 → 43/881; gri aynı | yok (oktav, yarım ses yakalaması aynı; dış yarıda değişen nota yok) | AÇ |
+| O1 `k3` | gerçek haksız 45 → 43/881; gri aynı | gerileme denetimi: `A2UrunDenklikTest` kırıldı (bütünüyle alt harmonikte ölçülen nota artık düzeltilmiyor; A2 ≥ %99 kanıtı ürünü kapsamaz) | ÇIKARILDI |
 | A1E + A2E (Kontrol) | eşliksiz haksız dev %2,5 → %0,6, dev-ek %1,0 → %0,6 | yakalama 9/9, 90/102 aynı; gri %0,6 → %2,3 ve %5,9 → %6,2 (≤ %10) | AÇ |
 | C2b W12 | gerçek Bas %9,2 → %4,6 | −100 c kaydırmada gerçek yeşil +2,0 puan | uymaz |
 | K2 S2 | gerçek 2/2 → 2/2 | — (iyileşme yok) | uymaz |
@@ -828,8 +828,9 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 
 - Varsayım (DEVIR'e yazıldı): "hata yakalama" kesin sonuçtur (Söyle sonucu, Kontrol); D'nin canlı gösterim bedeli ayrı
   satırda raporlanır. Web D yalnız sentetik (YIN girdisi, 7,5/dk) ölçüldü. A1E+A2E gerçek kayıtta eşlik kapısı nedeniyle ölçülemedi.
-- Uygulama: `CanliAlgisalAyar.URUN_ADAYI` (Android `yeniCanliGosterge = true`, web `WebCore` ayarı), `OktavAyar.URUN = k3`
-  (`SoyleSonrasiOlcum.oktavla`; `OktavKarari` düzenek varsayılanı kapalı kaldı), `KontrolAyari.motorAyari()` A1E+A2E.
+- Uygulama: `CanliAlgisalAyar.URUN_ADAYI` (Android `yeniCanliGosterge = true`, web `WebCore` ayarı), `KontrolAyari.motorAyari()`
+  A1E+A2E. O1 açıldı, gerileme denetiminde çıkarıldı (`OktavAyar.URUN = KAPALI`); yeniden aday olması için A2 ile birlikte ölçülmeli.
+- Sürüm adı: main `v5.N`, etiket `v5.0` (K-078'in main `v4.N` maddesini değiştirir).
 
 ## K-088 — Bekleyen iki karar: "Ekrem: öneri kabul" (08.12.2026)
 
