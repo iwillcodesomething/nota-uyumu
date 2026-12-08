@@ -104,3 +104,35 @@ ayrı iş.
   (a)–(d) sağlanır ve haksız kırmızı en az bir satırda düşer. "DoD tuttu" = ölçüt 1–4'ün mutlak değerleri de sağlanır.
   Gerçek ile insanlaştırılmış çelişirse gerçek kazanır.
 - Üç aday da tutmazsa gerekçeli ENGEL; ölçüt gevşetilmez.
+
+## Ek 1 (08.12.2026; eğitim ölçümünden SONRA, Ek 1 adayı ölçülmeden ÖNCE; dış yarı hiç koşulmadı)
+
+### E1.1 Eğitim sonucu: üç aday da §6'ya göre UYGUN DEĞİL (ayrıntı `k082-C-sonuc.md`)
+
+Taban `a08d77f` birleştirildi (A/B/P/O/M bayrakları kapalı; altın değer testi aynı). 8 ayarın hiçbiri uygun değil:
+
+- **C1 (İZLE), 4 ayar:** gerçek Kızılcık Soprano haksız 13 → 20 ((a) bozuldu); genel −100 c kaydırmada kırmızı payı
+  insanlaştırılmışta −4,4…−12,7 puan, gerçekte −65 puan ((d) bozuldu): pencere kaymış gövdeyi izleyip −45 c'ye oturuyor.
+- **C3 (NOTA), 2 ayar:** gerçek Soprano 13 → 14/15 (a); yarım ses −0,6 puan (c); −100 c'de kırmızı −1,1…−5,2 puan
+  (insanlaştırılmış), −10,7…−29,9 puan (gerçek) (d).
+- **C2 (IZGARA + lehte), 2 ayar:** (a), (b) tutuyor (insanlaştırılmış haksız 211 → 196/197, gerçek Kızılcıklar Bass 28 →
+  11/12, Soprano 13 → 12, Alto 4 → 3); W 12'de (c) de tutuyor. Ama (d): gerçekte −100 c kaydırmada kırmızı −22,8 puan,
+  insanlaştırılmış eşlikli −50 c'de yeşil +5,3…+6,4 puan.
+
+Teşhis (C2, kayıt kayıt): −100 c'deki düşüşün tamamı Kızılcık Alto'dan (kırmızı 210 → 9 / 244). Izgara "önceki değere en
+yakın dal" kuralıyla bu kayıtta −45 c dalına oturuyor (kaydırılmamış kayıtta da; orada lehte kuralı zararı önlüyor); −100 c
+kaydırılınca gerçek sapma ≈ −75 c iken −45 c "kayma" sayılıp affediliyor. Soprano ve Bass'ta −100 c'de C2 = taban
+(298 → 298, 145 → 145). Eşlikli +6 puanın nedeni: üretecin şarkıcısı birkaç cent tiz; −50 c kaydırma ≈ −44 c eder, 20 c
+sınırıyla |d| ≈ 24 c ≤ 25 c yeşil kalıyor (ön-kayıttaki "|d| ≥ 30" hesabı şarkıcının kendi sapmasını saymıyordu).
+
+### E1.2 Sonradan eklenen aday (ön-kayıt dışı; "en çok 3 aday" sınırının dışında, ayrı işaretlenir)
+
+- **C2b — IZGARA + lehte, ana dal, yalnız eşliksiz:** C2 ile aynı; iki fark: (1) ızgara dal sürekliliği YOK: her adımda
+  dairesel ortalamanın ana değeri g ∈ (−50, 50] (en çok `enCok`); böylece kestirim ±100 c toptan kaymaya DEĞİŞMEZ
+  (mod 100), yarım ses pes/tiz söyleyişte ızgara sapması ≈ ±100 c kalır ve lehte kuralı ürün kestirimini seçer;
+  (2) eşlikli kayıtta aday KAPALI (taban): eşlik mutlak referanstır, kayma affı bugünkü üründen fazla olmaz.
+  Izgara: W ∈ {6, 12}. Bedeli (bilinen): ≥ 50 c kayan şarkıcıda ızgara ters dala geçer, lehte kuralı tabana düşürür
+  (kazanç yok, zarar yok).
+- Seçim, ölçütler ve §6 aynen; (d) şartları değişmedi. Gerçek eğitim yarısı bu aday için artık yansız değil (teşhis o
+  kayıtlardan); karar dış yarıdan (insanlaştırılmış dış + gerçek dış, BİR kez). C1, C2, C3 için dış yarı harcanmaz.
+- Y-49'dan farkı (ek): Y-49'un W 6 Alto hatası (dal değişimi) burada kural gereği oluşamaz (dal yok).
