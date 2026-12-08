@@ -616,11 +616,10 @@ Ağır işler (tam ölçüm, faktöriyel deney, test kümesi, emülatör, perfor
 kendini kuyruğa ekler. Aşağıdaki blok çalıştırıcı her iş başlayıp bittiğinde yenilenir; elle düzenleme.
 
 <!-- KUYRUK-BAS -->
-_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-08 06:24._
+_`python3 scripts/olcum_kuyrugu.py durum --progress` ile güncellenir; son güncelleme 2026-12-08 06:34._
 
-Bekleyen 1, çalışan 1.
+Bekleyen 0, çalışan 1.
 
-- #103 K-076 v3 taban: dev bayraklı ürün (R2-A+tur4i, 28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 7.2 dk; bütçe 60.0 dk
 - #104 K-076 v3 taban: dev bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.0 dk; bütçe 60.0 dk
 - #105 K-076 v3 taban: dev bayraklı TAM KÂHİN (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 5.4 dk; bütçe 60.0 dk
 - #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3) (faktoriyel, ekleyen v5-kulliyat3): bitti, 4.8 dk; bütçe 60.0 dk
@@ -630,12 +629,12 @@ Bekleyen 1, çalışan 1.
 - #110 v4.2 §5.1 porte ölçümü TEKRAR (#109 yükte geçersizdi; iş dalı f515926, makine boş) (performans, ekleyen nota-uyumu): bitti, 3.4 dk; bütçe 30.0 dk
 - #111 tam ölçüm (tam_olcum, ekleyen nota-uyumu): bitti, 5.0 dk; bütçe 30 dk
 - #112 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51) (test_kumesi, ekleyen nota-uyumu): bitti, 2.1 sn; bütçe 60.0 dk
-- #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar) (diger, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 120.0 dk
-- #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı) (test_kumesi, ekleyen nota-uyumu): bekliyor; bütçe 60.0 dk
+- #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar) (diger, ekleyen nota-uyumu): bitti, 9.6 dk; bütçe 120.0 dk
+- #114 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51; #112 atlanmıştı) (test_kumesi, ekleyen nota-uyumu): çalışıyor, 0.0 sn; bütçe 60.0 dk
 
 Biten işlerin süreleri (tür başına son koşu):
 
-- diger: #94 Hızlandırma CI kıyası: yerel tam sentetik (hiz-ci 76c2d59; CI koşusu 47617029111 ile birebir), 125.7 dk (bütçe 360.0 dk)
+- diger: #113 Kontrol külliyatı v3 yeniden üretimi (kapsayıcı yenilendi; --surum 3, aynı tohumlar), 9.6 dk (bütçe 120.0 dk)
 - faktoriyel: #106 K-076 v3 taban: dev-ek eğitim bayraksız ürün (28402a3), 4.8 dk (bütçe 60.0 dk)
 - tam_olcum: #111 tam ölçüm, 5.0 dk (bütçe 30 dk)
 - test_kumesi: #112 v5 tam ölçüm: Kontrol TEST kümesi (bir kez; ürün ayarı A1E+A2E, f45bf51), 2.1 sn (bütçe 60.0 dk)
