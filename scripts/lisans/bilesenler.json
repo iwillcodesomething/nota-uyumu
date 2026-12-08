@@ -7,7 +7,8 @@
     "MIT-onnxruntime": "lisans/MIT-onnxruntime.txt",
     "OFL-1.1": "lisans/OFL-atkinson.txt",
     "MIT-swiftf0": "lisans/MIT-swiftf0.txt",
-    "MIT-efficientat": "lisans/MIT-efficientat.txt"
+    "MIT-efficientat": "lisans/MIT-efficientat.txt",
+    "OSMD-paketi": "lisans/OSMD-paketi.txt"
   },
   "bilesenler": [
     {
@@ -131,6 +132,17 @@
       "desen": ["androidx.work:*", "androidx.room:*", "androidx.sqlite:*"]
     },
     {
+      "id": "webkit",
+      "ad": "AndroidX WebKit",
+      "sahip": "Google, Android Open Source Project",
+      "lisans": "Apache-2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/webkit",
+      "nerede": "uygulama",
+      "aciklama": "Porte görünümünün WebView'ına uygulamadaki dosyaları ağsız verir (WebViewAssetLoader).",
+      "metin": "Apache-2.0",
+      "desen": ["androidx.webkit:*"]
+    },
+    {
       "id": "androidx",
       "ad": "AndroidX",
       "sahip": "Google, Android Open Source Project",
@@ -208,6 +220,22 @@
       "ayrinti": [
         "Android: `app/src/main/res/font/atkinson_*.ttf`; web: `web/src/yazi/atkinson-*.woff2` (yalnız Türkçe ve Latin karakter alt kümesi, `pyftsubset` ile).",
         "Web oynatıcıdaki lisans metni: `web/public/yazi/OFL.txt` (uygulamadakiyle aynı; üretici denetler)."
+      ]
+    },
+    {
+      "id": "osmd",
+      "ad": "OpenSheetMusicDisplay",
+      "surum": "3.0.0",
+      "sahip": "PhonicScore ve OpenSheetMusicDisplay katkıcıları",
+      "lisans": "BSD-3-Clause",
+      "url": "https://github.com/opensheetmusicdisplay/opensheetmusicdisplay",
+      "nerede": "ikisi",
+      "aciklama": "Çalışma ekranının porte görünümünü çizer (MusicXML'den SVG). Android'de çevrimdışı WebView içinde, web oynatıcıda doğrudan çalışır; ağ kullanmaz.",
+      "metin": "OSMD-paketi",
+      "ayrinti": [
+        "Dosya: `app/src/main/assets/porte/opensheetmusicdisplay.min.js`, npm paketi opensheetmusicdisplay 3.0.0'ın `build/opensheetmusicdisplay.min.js` dosyası, değiştirilmeden (SHA-256 `919b33bdc0e8142dec5f5d1c596535ed654a04447bc9c609f195c5907ddd5454`). Web oynatıcı aynı dosyayı derlemeye alır (K-083).",
+        "Dosyanın içinde paketlenmiş bileşenler: VexFlow 1.2.93 (MIT, OpenSheetMusicDisplay'in yamalı sürümü), JSZip 3.10.2 (MIT ya da GPLv3; MIT seçeneğiyle), pako 1.0.11, typescript-collections 1.3.3, loglevel, immediate, setimmediate, lie (hepsi MIT). Hepsinin lisans metni `app/src/main/assets/lisans/OSMD-paketi.txt` dosyasında; paketin kendi özeti `app/src/main/assets/porte/opensheetmusicdisplay.min.js.LICENSE.txt`.",
+        "Sürücü (`app/src/main/assets/porte/surucu.js`, `porte.html`) bu projeye özgüdür (AGPL-3.0)."
       ]
     },
     {

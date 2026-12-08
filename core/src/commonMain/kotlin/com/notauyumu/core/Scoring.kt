@@ -83,6 +83,21 @@ data class ScoringSettings(
      * kestirimi (ya da [akortIzgaraSn]); puanlama bit bit aynı. [adaptTuning] kapalıysa etkisiz.
      */
     val akortKaymasi: AkortKaymaAyar? = null,
+    /**
+     * K-082 yöntem B (deney, varsayılan kapalı = null): ölçümler puanlamadan önce müzikal zaman penceresiyle (her nota
+     * sınırı yazılı yerinin ±Δ çevresinde yerel hizalanır) eser zamanına taşınır ([ZamanPenceresi]); null: bit bit eski.
+     */
+    val zamanPenceresi: ZamanPenceresi.Ayar? = null,
+    /**
+     * K-082 yöntem A (varsayılan KAPALI = null): tek perdeli birimin merkezi algısal perdeden ([AlgisalPerde]: uyarlamalı
+     * sabitlenme → bırakılma çekirdeği, vibrato döngü ortalaması); pencere notanın yazılı başından. Ön-kayıt k082-A-onkayit.md.
+     */
+    val algisalPerde: AlgisalAyar? = null,
+    /**
+     * K-082 yöntem P (varsayılan kapalı = null; ön-kayıt k082-P-onkayit.md): [PerdeGuveni] şüpheli işaretlediği kareler
+     * birimden yalnız yeterince güvenilir kare kalırsa çıkarılır, kalmazsa eski hâliyle sayılır (gri üretmez).
+     */
+    val perdeGuveni: PerdeGuveniAyar? = null,
 ) {
     companion object {
         /**
@@ -298,9 +313,11 @@ object Scorer {
     }
 
     /** Birimin puanlanan penceresi (giriş ve çıkış payı düşülmüş; sn). */
-    private fun birimPenceresi(birim: List<List<Note>>, s: ScoringSettings): Pair<Double, Double> {
+    private fun birimPenceresi(birim: List<List<Note>>, s: ScoringSettings, algisal: Boolean = true): Pair<Double, Double> {
         val ilk = birim.first().first(); val son = birim.last().first()
         val sure = son.endSec - ilk.startSec
+        // K-082 A: algısal perde açıkken tek perdeli birimde sabit pay yok; sabitlenme/bırakılma uyarlamalı ([AlgisalPerde])
+        if (algisal && s.algisalPerde != null && algisalUygun(birim)) return ilk.startSec to son.endSec
         val grace = maxOf(minOf(0.12, sure * 0.2), sure * s.portamentoPay)
         return (ilk.startSec + grace) to (son.endSec - maxOf(minOf(0.04, sure * 0.1), sure * s.portamentoPay))
     }
@@ -373,6 +390,9 @@ object Scorer {
         /** X5.1 teşhisi (yalnız gözlem; sonuç aynı kalır): her puanlama biriminin kare kare ayrıntısı. */
         tani: ((BirimTani) -> Unit)? = null,
     ): PerformanceReport {
+        // K-082 B: zamanlama sapması perde kırmızısı üretmesin (kapalıyken ölçümler aynen)
+        @Suppress("NAME_SHADOWING")
+        val samples = s.zamanPenceresi?.let { ZamanPenceresi.uygula(line, measures, samples, it, s.forgiveOctave) } ?: samples
         val notes = line.notes.filter { it.startSec >= fromSec - 1e-6 && it.startSec < untilSec - 1e-6 }
         // Akorlarda: aynı grupta her an tek bir "en yakın" nota ile değerlendirilir; akor üyelerini tek nota sayıyoruz.
         val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
@@ -496,7 +516,10 @@ object Scorer {
             val gKullan = x5.g && kapisiz.size < window0.size && kapisiz.count { it.guvenilir } >= X5Yontem.CEKIRDEK_EN_AZ &&
                 kapisiz.count { it.guvenilir } >= s.minEvaluated * kapisiz.size
             val window1 = if (gKullan) kapisiz else window0
-            val window = window1.filter { it.guvenilir }
+            // K-082 P: şüpheli kareler yalnız birim yine değerlendirilebiliyorsa dışarıda; değilse eski hâliyle sayılır
+            val pgGeri = s.perdeGuveni != null && window1.count { it.guvenilir }.let { n -> n < X5Yontem.CEKIRDEK_EN_AZ || n < s.minEvaluated * window1.size }
+            val window = if (!pgGeri) window1.filter { it.guvenilir }
+                else window1.filter { it.guvenilir || PerdeGuveni.supheli(it) }.map { if (it.guvenilir) it else it.copy(guvenilir = true) }
             allWeight += sure
             if (x5.b && window0.isEmpty()) {
                 // X5.2 (b): bütün pencere geçiş bölgesinde: kararlı çekirdek yok, değerlendirilemedi (gri)
@@ -504,7 +527,12 @@ object Scorer {
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, kisaBirim = true, neden = NedenKodu.DEG_YOK_KISA) }
                 continue
             }
-            if (window.size < s.minEvaluated * window1.size || window.isEmpty()) {
+            // K-082 A (V4, [AlgisalAyar.guvenEskiPencere]): güvenilir kare oranı eski (sabit paylı) pencerede denetlenir; gri artmaz
+            val (gw, gwg) = if (s.algisalPerde?.guvenEskiPencere == true && algisalUygun(birim)) {
+                val (ef, et) = birimPenceresi(birim, s, algisal = false)
+                window1.filter { it.timeSec >= ef && it.timeSec < et }.let { w -> w to w.filter { it.guvenilir } }
+            } else window1 to window
+            if (gwg.size < s.minEvaluated * gw.size || window.isEmpty()) {
                 tani?.invoke(BirimTani(tumNotalar, from, to, pay, window0.map { KareTani(it.timeSec, it.midi, it.guvenilir, it.kapandi, null, null, false) }, BirimTani.Asama.ARKAPLAN))
                 // EK3 X2: güvenilmeyen ölçümlerin çoğunu kapı kapattıysa bu birim kapı yüzünden değerlendirilemedi
                 val kapali = window0.count { it.kapandi }
@@ -576,7 +604,7 @@ object Scorer {
             if (kt != null) {
                 // güvenilmeyen kareler pencere sırasıyla araya (puana girmez; teşhis için)
                 var j = 0
-                val tum = window0.map { p -> if (!p.guvenilir) KareTani(p.timeSec, p.midi, false, p.kapandi, null, null, false) else kt[j++] }
+                val tum = window0.map { p -> if (!p.guvenilir && !(pgGeri && PerdeGuveni.supheli(p))) KareTani(p.timeSec, p.midi, false, p.kapandi, null, null, false) else kt[j++] }
                 tani!!.invoke(BirimTani(tumNotalar, from, to, pay, tum, if (kisa && konturAcik) BirimTani.Asama.KISA else BirimTani.Asama.OLCUM))
             }
             if (kisa && konturAcik) {
@@ -587,11 +615,16 @@ object Scorer {
                 continue
             }
             var degYok: NedenKodu? = null
-            val merkez = if (!s.notaDuzeyinde) merkezPerde(sapmalar.map { it.second }, s) else {
+            val merkez0 = if (!s.notaDuzeyinde) merkezPerde(sapmalar.map { it.second }, s) else {
                 val pm = if (s.faktorPlatoMerkez || s.faktorGuvenlik) platoMerkezi(sapmalar) else null
                 if (s.faktorGuvenlik && !kisa && pm != null && pm.second != null) degYok = pm.second
                 if (s.faktorPlatoMerkez && pm?.first != null) pm.first else merkezPerde(sapmalar.map { it.second }, s)
             }
+            // K-082 A: tek perdeli birimde merkez algısal perdeden (eğri hedeften bağımsız işlenir; hedef yalnız sapmada)
+            val alg = if (s.algisalPerde != null && s.notaDuzeyinde && degYok == null && algisalUygun(birim))
+                AlgisalPerde.kestir(sapmalar.map { it.first }, sapmalar.map { it.second }, ilk.startSec, son.endSec, s.algisalPerde) else null
+            if (alg?.durum == AlgisalPerde.Durum.GRI) degYok = NedenKodu.DEG_YOK_KISA
+            val merkez = alg?.merkez ?: merkez0
             if (degYok != null) {
                 tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo, kisaBirim = kisa, neden = degYok) }
                 continue
@@ -711,6 +744,10 @@ object Scorer {
 
     /** Kısa birim için kontur denetimini bekleyen kayıt. */
     internal class KonturAdayi(val sira: Int, val notalar: List<Note>, val sapmalar: List<Double>, val sure: Double, val grup: Int, val sesli: Double, val ortalama: Double?)
+
+    /** K-082 A: algısal perde yalnız tek perdeli (akorsuz, bütün notaları aynı perdede) birime uygulanır. */
+    private fun algisalUygun(birim: List<List<Note>>): Boolean =
+        birim.all { it.size == 1 } && birim.all { it.first().midi == birim.first().first().midi }
 
     /** Birimin sonuç kodu (değerlendirilmiş birimler). */
     private fun sonucKodu(merkez: Double?, acc: Double, s: ScoringSettings): NedenKodu = when {

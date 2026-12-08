@@ -116,6 +116,8 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     // EK2 E4: Dinle'nin kilit ekranı ve bildirim denetimleri (MediaSessionService); ağır işler süreç ölse de sürer (WorkManager)
     implementation("androidx.media3:media3-session:1.4.1")
+    // Görev 7 §5.1 (K-083): porte WebView varlıkları çevrimdışı (WebViewAssetLoader)
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

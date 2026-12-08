@@ -163,6 +163,11 @@ class HedefliOlcer(
      * yapısıyla doğrulanmış temelden (yöntem 1). Yalnız eski ızgarada ([swiftIzgara] = false).
      */
     private val bas: BasAyar = BasAyar.KAPALI,
+    /**
+     * K-082 M (varsayılan kapalı: null, bit bit eski davranış): SwiftF0 perde kaynağında kör perde, karenin tek SwiftF0 perdesi
+     * yerine çok adaylı izden ([CokAday.sec]; hedefe bakmaz). Aynı SwiftF0 kare indisi; yalnız eski ızgarada.
+     */
+    private val korIz: CokAday.Iz? = null,
 ) {
     private val partiBas = BasAraligi.basPartisi(parti)
     private val partiSirali = parti.notes.sortedBy { it.startSec }
@@ -211,7 +216,7 @@ class HedefliOlcer(
                 val tk = if (eserZamani == null) t - baslangicSn else ornek / sr
                 val yinM = y[2 * j + 1].takeIf { !it.isNaN() }
                 val swM = if (sw != null) swiftPerde(sw, tk) else null
-                val kor0 = if (kaynak == PerdeKaynagi.SWIFTF0) swM else yinM
+                val kor0 = if (kaynak == PerdeKaynagi.SWIFTF0) (if (korIz != null && sw != null) izPerde(sw, korIz, tk) else swM) else yinM
                 val kor = if (bas.olcumAcik) basKor(ses, kor0, ornek, t, tk, sw) else kor0
                 val karar = akis.karar(t, kor)
                 val k0 = if (basCapraz == null) karar else basCaprazKare(karar, yinM, swM, basCapraz)
@@ -266,6 +271,12 @@ class HedefliOlcer(
             val katli = d - 1200 * kotlin.math.round(d / 1200)
             return if (abs(katli) > esikCent) k.copy(guvenilir = false) else k
         }
+    }
+
+    private fun izPerde(r: SwiftF0Sonuc, iz: CokAday.Iz, t: Double): Double? {
+        if (r.size == 0) return null
+        val i = kotlin.math.round(t / SwiftF0.KARE_SN).toInt().coerceIn(0, r.size - 1)
+        return if (r.sesli(i) && r.hz[i] > 0) iz.midi.getOrNull(i) else null
     }
 
     private fun swiftPerde(r: SwiftF0Sonuc, t: Double): Double? {

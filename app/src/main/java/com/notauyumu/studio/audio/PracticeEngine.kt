@@ -285,7 +285,6 @@ class PracticeEngine(
         return true
     }
 
-    @SuppressLint("MissingPermission") // İzin, oturum başlamadan önce arayüzde alınır.
     /** K-082 D ölçümü (yalnız [canliSwift]): işlenen ses (sn), SwiftF0 işlem süresi (sn), en büyük kuyruk gecikmesi (sn). */
     @Volatile var canliSesSn = 0.0; private set
     @Volatile var canliIslemSn = 0.0; private set
@@ -309,6 +308,7 @@ class PracticeEngine(
         }
     }
 
+    @SuppressLint("MissingPermission") // İzin, oturum başlamadan önce arayüzde alınır.
     private fun micLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val minBuf = AudioRecord.getMinBufferSize(IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)

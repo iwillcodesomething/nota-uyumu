@@ -1,7 +1,7 @@
 # Mimari
 
 - **core/** (Kotlin Multiplatform; K-005): ortak çekirdek.
-  - `commonMain`: puanlama (`Scoring.kt`: birimler, merkez perde, neden kodları, kontur), perde ölçümü (`Yin.kt`,
+  - `commonMain`: puanlama (`Scoring.kt`: birimler, merkez perde, neden kodları, kontur; `AlgisalPerde.kt`: K-082 A algısal perde çekirdeği, Söyle ve Kontrol ortak, bayrak kapalı), perde ölçümü (`Yin.kt`,
     `HedefliOlcer.kt`, `PitchTracker.kt`), oktav kararı (`OktavKarari.kt`), oturum sesi (`ZamanliSes.kt`), yavaşlatma
     (`TimeStretch.kt`, WSOLA), form (`Form.kt`, `FormDuzenleyici.kt`), sentez, paket biçimi (`paket/`), eşliksiz söyleme,
     gecikme ölçümü, parti tercihi, hata paketi (`hata/HataPaketi.kt`, EK3 X0).

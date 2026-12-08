@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Görev 7 §5.1 (K-083): Android porte görünümü. WebViewAssetLoader ile https://appassets.androidplatform.net/assets/porte/
+     altından açılır; bütün dosyalar APK'dadır, ağ çağrısı yok (R-1). Köprü: window.NotaPorteKopru (PorteKoprusu.kt). -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; }
+  #kap { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-tap-highlight-color: transparent; }
+  .porte-icerik svg { display: block; }
+</style>
+</head>
+<body>
+<div id="kap"></div>
+<script src="opensheetmusicdisplay.min.js"></script>
+<script src="surucu.js"></script>
+<script>
+  (function () {
+    var K = window.NotaPorteKopru
+    /** Kotlin evaluateJavascript ile çağırır: ayar PorteDilimi.ayarJson, secenek {renkler, digerleri, baslangicOlcu, zoom}. */
+    window.porteKur = function (ayar, secenek) {
+      if (window.porte) window.porte.yik()
+      secenek.xml = function (i) { return K.dilim(i) }
+      secenek.onIlkCizim = function (ms) { K.ilkCizim(ms) }
+      secenek.onHata = function (e) { K.hata(String(e && e.message || e)) }
+      window.porte = new window.NotaPorte(document.getElementById('kap'), ayar, secenek)
+    }
+    window.porteYik = function () { if (window.porte) { window.porte.yik(); window.porte = null } }
+    if (K) K.hazir(!!window.opensheetmusicdisplay && !!window.NotaPorte)
+  })()
+</script>
+</body>
+</html>

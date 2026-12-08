@@ -57,6 +57,9 @@ sealed interface Screen {
 
 /** Görev 7 §5.3: renk açıklamasının görüldüğü bayrak (`ipuclari` tercihleri). */
 internal const val RENK_ACIKLAMASI = "renkAciklamasi"
+/** Görev 7 §5.1: görünüm tercihleri (`calisma_gorunum`). */
+internal const val GORUNUM = "gorunum"
+internal const val DIGERLERI_GIZLI = "digerleriGizli"
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val library = Library(app)
@@ -121,6 +124,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun renkAciklamasiAc() { renkAciklamasiAcik = true }
 
     fun renkAciklamasiKapat() { renkAciklamasiAcik = false; ipuclari.edit().putBoolean(RENK_ACIKLAMASI, true).apply() }
+
+    // ---------------------------------------------------------------- porte görünümü (Görev 7 §5.1, K-083)
+
+    private val gorunumAyar get() = getApplication<Application>().getSharedPreferences("calisma_gorunum", android.content.Context.MODE_PRIVATE)
+
+    /** Çalışma ekranının görünümü: porte (varsayılan) ya da piyano rulosu; seçim hatırlanır. */
+    var gorunum by mutableStateOf(if (gorunumAyar.getString(GORUNUM, null) == CalismaGorunumu.RULO.name) CalismaGorunumu.RULO else CalismaGorunumu.PORTE)
+        private set
+
+    fun gorunumSec(g: CalismaGorunumu) { gorunum = g; gorunumAyar.edit().putString(GORUNUM, g.name).apply() }
+
+    /** Portede öbür partiler gizli mi (değilse soluk). */
+    var digerleriGizli by mutableStateOf(gorunumAyar.getBoolean(DIGERLERI_GIZLI, false))
+        private set
+
+    fun digerleriGizle(gizli: Boolean) { digerleriGizli = gizli; gorunumAyar.edit().putBoolean(DIGERLERI_GIZLI, gizli).apply() }
+
+    /** Porte WebView'ı: eser ekranı açılınca önceden kurulur (kütüphane çalışma ekranından önce yüklenir). */
+    internal val porte = PorteOnYukleyici()
+
+    private fun porteOnYukle() {
+        if (gorunum != CalismaGorunumu.PORTE) return
+        runCatching { porte.hazirla(getApplication()) }
+    }
 
     // ---------------------------------------------------------------- korist (Görev 6 D1–D2)
 
@@ -748,6 +775,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 kalinanYeriUygula(entry.id, score.measures.size) // EK2 E4
                 screen = Screen.Piece
                 hazirla() // Görev 6 D6
+                porteOnYukle() // Görev 7 §5.1
             } catch (e: Throwable) {
                 message = (e as? ScoreFormatException)?.message ?: m(R.string.eser_acilamadi)
             } finally {
@@ -1543,7 +1571,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
-    override fun onCleared() { arkaPlanKapat(); soyleSorusunuKapat(); stopEngine(); silmeyiKesinlestir() }
+    override fun onCleared() { arkaPlanKapat(); soyleSorusunuKapat(); stopEngine(); silmeyiKesinlestir(); porte.birak() }
 
     // ---------------------------------------------------------------- EK2 E4: arka planda ve kapalıyken çalışma
 

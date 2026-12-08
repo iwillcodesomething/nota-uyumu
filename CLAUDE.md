@@ -25,7 +25,8 @@ Koro çalışma uygulaması (Android Compose + web TS/Vite + ortak Kotlin çekir
 | `SOZLUK.md` | Terimler |
 | `OGRENILENLER.md` | Süreç ve ortam dersleri |
 | `MIMARI.md` | Modüller ve dosyaların yeri |
-| `DEVIR.md` | Şu an ne yapılıyor, hipotezler, sıradaki 3 adım, dikkat, Ekrem'den beklenen |
+| `DEVIR.md` | Son özet, karar bekleyenler, açık işler, dikkat, takvim (kısa; eskiler `arsiv/`) |
+| `DIZIN-*.md` | KARARLAR, YASAKLI, PROGRESS için numara + tek satır (`scripts/hafiza_dizin.py` üretir) |
 
 ## Kritik kurallar
 
@@ -37,23 +38,27 @@ Koro çalışma uygulaması (Android Compose + web TS/Vite + ortak Kotlin çekir
 5. main'e doğrudan push yok; değişiklik PR ile (uyum + testler yeşilse kendin birleştir). Dal: `ccr-c625953d-t56843`.
 6. Ağır ölçümler yalnız kuyruktan: `python3 scripts/olcum_kuyrugu.py ekle ...` (çalıştırıcı ana oturumda, tek).
    `./gradlew --stop` asla; aynı worktree'de iki Gradle aynı anda koşmaz.
-7. Alt ajan en fazla 3 (X5 süresince 5, K-063); alt ajanlar yalnız kod ve hızlı test çalıştırır.
+7. Alt ajan aynı anda en fazla 2 (Ekrem 07.12, limit tasarrufu); alt ajanlar yalnız kod ve hızlı test çalıştırır.
+   Birleşmiş dallar ve worktree'leri silinir. Uzun çıktı ve ölçüm tabloları bağlama dökülmez (dosyaya yazılır).
 8. Commit'te model kimliği yok; Co-Authored-By ve Claude-Session satırları eklenir.
 
 ## Oturum başlangıcı (protokol)
 
-1. Bu dosyayı, sonra `docs/hafiza/DEVIR.md`'yi oku; etkin görevi ve sıradaki adımı oradan al.
-2. `PROGRESS.md` DoD tablosuna ve "Aktif iş"e bak; `python3 scripts/olcum_kuyrugu.py durum` ile kuyruğu gör.
-3. Yeni bir yönteme başlamadan `docs/hafiza/YASAKLI-YONTEMLER.md`'de ara (anahtar sözcükler tablonun altında).
+1. YALNIZ bu dosya + `docs/hafiza/DEVIR.md`'nin üstü (özet, açık işler) + etkin görev dosyası okunur (alt ajanlar da).
+   Geri kalanı ihtiyaç hâlinde ilgili bölüm: önce `docs/hafiza/DIZIN-KARARLAR.md`, `DIZIN-YASAKLI.md`,
+   `DIZIN-PROGRESS.md` (numara + tek satır), tam metin grep ile. Eski devirler `docs/hafiza/arsiv/`.
+2. `python3 scripts/olcum_kuyrugu.py durum` ile kuyruğu gör.
+3. Yeni bir yönteme başlamadan `DIZIN-YASAKLI.md`'de ara; ilgili satırın tam metnini grep'le oku.
 4. Ortam: `testdata-ozel/` boşsa PROGRESS "Oturum başlangıcı" adımlarıyla geri yükle; skill'ler `scripts/skills_kur.sh`.
 5. Çalışan alt ajan ya da kuyruk işi varsa önce onların sonucunu al; aynı işi ikinci kez başlatma.
 
 ## Oturum bitişi (protokol)
 
-1. `docs/hafiza/DEVIR.md`'yi A.3 biçiminde güncelle (beş başlığın hepsi; tarih).
+1. `docs/hafiza/DEVIR.md` kısa kalır: yalnız son "EKREM İÇİN ÖZET", karar bekleyenler, açık işler, dikkat, takvim.
+   Eski özetler `docs/hafiza/arsiv/`'e taşınır.
 2. Yeni karar → `KARARLAR.md`; geri alınan yöntem → `YASAKLI-YONTEMLER.md`; süreç dersi → `OGRENILENLER.md`;
    yeni terim → `SOZLUK.md`.
-3. `python3 scripts/durum_tablosu.py` ile PROGRESS tablosunu yenile; `dod-elle-v41.json`'daki durumları güncelle.
+3. `python3 scripts/durum_tablosu.py` ile PROGRESS tablosunu, `python3 scripts/hafiza_dizin.py` ile dizinleri yenile; `dod-elle-v41.json`'daki durumları güncelle.
 4. `python3 scripts/uyum_kontrol.py` yeşil; commit ve ana kopyadan push (pre-push kancası testleri koşturur).
 5. Ekrem'e Türkçe, görev belgesinin satır sınırına uyan rapor.
 

@@ -135,6 +135,9 @@ export const M = {
     baslik: 'Cihaz kontrolü',
     ayarAciklama: 'Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsiniz. Ses kaydı saklanmaz.',
     adimSayaci: (i: number, n: number) => `Adım ${i} / ${n}`,
+    /** Tarayıcı adı tanınmazsa rapor satırındaki ad; adım özetinde rapor satırlarının başlangıçları (çekirdek rapor metniyle aynı). */
+    tarayici: 'Tarayıcı',
+    adimOnek: { sesli: ['Mikrofon'], gecikme: ['Hoparlör'], cikis: ['Kulaklık'], dinle: ['Dinle'], ekran: ['Ekran', 'Kaydırma'] } as Record<string, string[]>,
     basla: 'Başla', olc: 'Ölç', sonraki: 'Sonraki', atla: 'Bu adımı atla', atlandi: 'kullanıcı atladı',
     olculuyor: 'Ölçülüyor…', yapilamadi: (n: string) => `Önceki adım yapılamadı: ${n}`, kayitAlindi: 'Kayıt alındı.',
     paylas: 'Raporu paylaş', bitir: 'Bitir', panoya: 'Özet panoya kopyalandı.', satir: (i: number) => `Satır ${i}`,
@@ -381,6 +384,12 @@ export const M = {
     soyluyorsun: 'Söylüyorsun',
     tempo: (metin: string) => `, ${metin}`,
     porte: 'Kayan porte: hedef notalar ve senin sesin',
+    /** Görev 7 §5.1: görünüm seçimi (porte varsayılan, piyano rulosu ikinci görünüm). */
+    gorunum: 'Görünüm',
+    gorunumPorte: 'Porte',
+    gorunumRulo: 'Piyano rulosu',
+    digerleriniGizle: 'Öbür partileri gizle',
+    porteGorunumu: (parti: string) => `Nota: ${parti} partisi vurgulu, imleç çalınan yerde`,
     /** EK3 X2: Söyle sonrası kayıttan ölçüm sürerken (ilerleme göstergesi ve ekran okuyucu metni). */
     inceleniyor: 'Söylediğin inceleniyor, biraz bekle…',
     kendiOnde: 'Kendi partin önde çalıyor.',
@@ -431,7 +440,7 @@ export const M = {
     /** Görev 7 §6.2: paketteki parti kaydında öbür partiler duyuluyor (Android kayit_kalitesi_notu ile aynı). */
     kayitKalitesi: 'Bu eserin çalışma kaydında öbür partiler de duyuluyor; puanlar yol gösterici.',
     gecmisBaslik: 'Son denemelerin',
-    gecmisAciklama: (n: number, yuzdeler: number[]) => `Son ${n} denemenin genel sonucu, eskiden yeniye: ${yuzdeler.map((y) => `%${y}`).join(', ')}.`,
+    gecmisAciklama: (n: number, ...yuzdeler: number[]) => `Son ${n} denemenin genel sonucu, eskiden yeniye: ${yuzdeler.map((y) => `%${y}`).join(', ')}.`,
     gecmisGelisme: (bolum: boolean, etiket: string, once: number, sonra: number) =>
       `Geçen haftaya göre en çok gelişen ${bolum ? 'bölüm' : 'ölçü'} ${etiket}: yüzde ${once} iken şimdi yüzde ${sonra}.`,
     puanVerilmedi: (oran: number) => `Notaların yalnız ${yuzdeIyelik(oran)} hoparlör yüzünden güvenle değerlendirilebildi; puan verilmedi. Puan için kulaklık tak.`,

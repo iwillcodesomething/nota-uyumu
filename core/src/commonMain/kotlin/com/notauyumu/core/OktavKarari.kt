@@ -45,6 +45,10 @@ class OktavKarari(
      * ([BasAyar.KorSinif.BESLI]) ve ayrıca ±1 yarım ses ([BasAyar.KorSinif.HEPSI]) adaylarını da Basic Pitch'e sorar.
      */
     val korSinif: BasAyar.KorSinif = BasAyar.KorSinif.KAPALI,
+    /** K-082 O ([OktavAyar]; ön-kayıt k082-O-onkayit.md; varsayılan kapalı, çıktı bit bit eskisiyle aynı). */
+    val oktavAyar: OktavAyar = OktavAyar.URUN,
+    /** K-082 O2: eser zamanındaki karenin kestirici (SwiftF0) güveni ([OktavAyar.guvenIslevi]); null: O2 çalışmaz. */
+    private val guven: ((Double) -> Double?)? = null,
 ) {
     private val partiBas = BasAraligi.basPartisi(parti)
     /** [zaman] her karenin eser zamanı (sn); [olasilik] kare × 88 perde (MIDI 21–108). */
@@ -57,8 +61,47 @@ class OktavKarari(
     var bakilan = 0; private set
     var duzeltilen = 0; private set
 
-    fun duzelt(ornekler: List<PitchSample>): List<PitchSample> {
+    /** K-082 O: O2'de perdesi silinen kare ve nota sayısı; O3'te çelişki nedeniyle gri olan nota sayısı (son [duzelt]). */
+    var cogunlukKare = 0; private set
+    var cogunlukNota = 0; private set
+    var korCeliski = 0; private set
+
+    /**
+     * K-082 O2 (nota içi güven ağırlıklı çoğunluk; [OktavAyar.cogunluk]). Yazılı perde kullanılmaz: notanın yazılı ZAMAN
+     * aralığındaki sesli, güvenilir karelerin güven ağırlıklı ortancası çoğunluk kümesinin merkezidir; ondan
+     * ≥ [OktavAyar.cogunlukCent] uzak kareler azınlıktır. Azınlığın toplam güveni çoğunluğunkinin [OktavAyar.cogunluk] katını
+     * aşmıyorsa (ve varsa ortalama güveni ≤ [OktavAyar.cogunlukGuven]) azınlık karelerinin perdesi silinir ("ses yok").
+     * Notanın tamamı başka oktavdaysa tek küme vardır, hiçbir şey silinmez (R-2).
+     */
+    private fun cogunluk(ornekler: List<PitchSample>): List<PitchSample> {
+        cogunlukKare = 0; cogunlukNota = 0
+        val oran = oktavAyar.cogunluk ?: return ornekler
+        val g = guven ?: return ornekler
+        val out = ornekler.toMutableList()
+        val sirali = ornekler.indices.sortedBy { ornekler[it].timeSec }
+        for (n in parti.notes) {
+            val ic = sirali.filter { val s = ornekler[it]; s.timeSec >= n.startSec && s.timeSec < n.endSec && s.midi != null && s.guvenilir }
+            if (ic.size < 3) continue
+            val w = DoubleArray(ic.size) { g(ornekler[ic[it]].timeSec) ?: Double.NaN }
+            if (w.any { it.isNaN() }) continue
+            // güven ağırlıklı ortanca
+            val sira = ic.indices.sortedBy { ornekler[ic[it]].midi!! }
+            val yari = w.sum() / 2
+            var top = 0.0; var merkez = ornekler[ic[sira.last()]].midi!!
+            for (j in sira) { top += w[j]; if (top >= yari) { merkez = ornekler[ic[j]].midi!!; break } }
+            var wUzak = 0.0; var wYakin = 0.0; var nUzak = 0
+            for (j in ic.indices) if (abs(ornekler[ic[j]].midi!! - merkez) * 100 >= oktavAyar.cogunlukCent) { wUzak += w[j]; nUzak++ } else wYakin += w[j]
+            if (nUzak == 0 || wUzak > oran * wYakin) continue
+            if (oktavAyar.cogunlukGuven != null && wUzak / nUzak > oktavAyar.cogunlukGuven) continue
+            cogunlukNota++
+            for (j in ic.indices) if (abs(ornekler[ic[j]].midi!! - merkez) * 100 >= oktavAyar.cogunlukCent) { out[ic[j]] = ornekler[ic[j]].copy(midi = null); cogunlukKare++ }
+        }
+        return out
+    }
+
+    fun duzelt(olcumler: List<PitchSample>): List<PitchSample> {
         supheli = 0; bakilan = 0; duzeltilen = 0
+        val ornekler = if (oktavAyar.cogunluk != null) cogunluk(olcumler) else olcumler
         val out = ornekler.toMutableList()
         val sirali = ornekler.indices.sortedBy { ornekler[it].timeSec }
         for (n in parti.notes) {
@@ -88,7 +131,7 @@ class OktavKarari(
                 out[i] = s.copy(midi = s.midi!! - o)
             }
         }
-        if (korOktav) kor(out, sirali)
+        if (korOktav && !oktavAyar.korKapali) kor(out, sirali)
         if (sinirDenetimi) sinir(out, sirali)
         return out
     }
@@ -113,7 +156,10 @@ class OktavKarari(
      * şey değişmez (eski davranış: aykırı kareleri puanlama atar).
      */
     private fun kor(out: MutableList<PitchSample>, sirali: List<Int>) {
-        korBakilan = 0; korDuzeltilen = 0; korSinifTasinan = 0
+        korBakilan = 0; korDuzeltilen = 0; korSinifTasinan = 0; korCeliski = 0
+        // K-082 O1/O3 ([OktavAyar]); ikisi de kapalıyken kareEsik = korEnAzKare ve celiskiGri = false: eski davranış
+        val celiskiGri = oktavAyar.korCeliskiGri
+        val kareEsik = oktavAyar.korBolunme ?: if (celiskiGri) KOR_EN_AZ_KARE else korEnAzKare
         for (n in parti.notes) {
             val bas = n.startSec + minOf(0.2 * n.durationSec, 0.12); val son = n.endSec - 0.04
             if (son <= bas) continue
@@ -126,9 +172,10 @@ class OktavKarari(
                 if (say > enSay) { enSay = say; enO = o }
             }
             // Aday oktav: ölçümlerin kendisinin gösterdiği öbür küme; korEnAzKare = 0 ise küme yoksa bir oktav altı ve üstü
+            val bolunmus = enO != 0 && enSay >= maxOf(1, kareEsik)
             val adaylar = when {
-                enO != 0 && enSay >= maxOf(1, korEnAzKare) -> intArrayOf(enO)
-                korEnAzKare == 0 -> intArrayOf(-12, 12)
+                bolunmus -> intArrayOf(enO)
+                kareEsik == 0 || celiskiGri -> intArrayOf(-12, 12)
                 else -> continue
             }
             val k = kanit(n.startSec, n.endSec) ?: continue
@@ -139,6 +186,12 @@ class OktavKarari(
             for (o in adaylar) { val v = yakin(k, a + o, bas, son) ?: continue; if (v > kB) { kB = v; secilen = o } }
             if (secilen == 0 || kB < esik || kB < korOran * kA) {
                 if (korSinif != BasAyar.KorSinif.KAPALI && BasAraligi.kapsamda(ortanca, n, partiBas)) korSinifUygula(out, ic, k, ortanca, bas, son)
+                continue
+            }
+            if (celiskiGri && !bolunmus) {
+                // O3: ölçümler tek oktavda, Basic Pitch öbür oktavı gösteriyor: iki kanıt çelişiyor, nota değerlendirilemedi
+                korCeliski++
+                for (i in ic) out[i] = out[i].copy(guvenilir = false)
                 continue
             }
             korDuzeltilen++

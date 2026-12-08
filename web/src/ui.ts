@@ -16,6 +16,7 @@ import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPen
 import { kontrolHedefle, kontrolRozetleri, sekmeler, sekmeleriBagla } from './kontrol'
 import { cihazKontroluEkrani } from './cihaz'
 import { soyleSonrasiGerekir, soyleSonrasiOlc, sonYol, x2KayitGerekir, type X2Girdi } from './x2'
+import { DILIM_BOYU, digerleriOku, digerleriYaz, gorunumOku, gorunumYaz, porteOnYukle, porteYukle, type Gorunum, type Porte } from './porte'
 
 const KAYNAK = 'https://github.com/iwillcodesomething/nota-uyumu'
 const app = () => document.getElementById('app')!
@@ -637,6 +638,7 @@ function tempoYazisi(s: Secim): string {
 
 async function eserEkrani() {
   const s = secim!
+  porteOnYukle() // Görev 7 §5.1: porte kütüphanesi çalışma ekranı açılmadan yüklenir
   const o = s.ozet
   const E = M.eser
   const rekor = await enIyi()
@@ -955,6 +957,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     },
     olcum: (t, midi, guv = true) => {
       const d = calisma.ornekEkleG(t, midi, guv)
+      calisma.notaIsabetiEkle(t, midi, guv, d) // porte nota başı rengi için sayaç (Android noteStats ile aynı; gösterim)
       // Görev 7 §5.2: çizgi gösterim için yumuşatılmış perdeyle (puan ham ölçümle); kopuk noktaya çizgi çekilmez
       canli.push({ t, midi: calisma.cizgiMidi, derece: d, kopuk: calisma.cizgiKopuk })
       if (canli.length > 4000) canli.splice(0, 1000)
@@ -964,6 +967,12 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   oturum?.durdur()
   oturum = yeni
   const partiAdi = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? ''
+  // Görev 7 §5.1: porte (varsayılan) ya da piyano rulosu; seçim hatırlanır
+  let gorunum: Gorunum = await gorunumOku()
+  const digerleriModu = await digerleriOku()
+  const C0 = M.calisma
+  let porte: Porte | null = null
+  const porteYik = () => { porte?.yik(); porte = null; window.__nuPorte = undefined }
   ekran('calisma', `
     <div class="ust"><button class="geri" id="geri" aria-label="${M.calisma.geri}">${GERI_SIMGESI}</button>
       <div class="bosluk"><h1 class="ust-baslik">${esc(partiAdi)}</h1><div class="alt">${dinle ? M.calisma.dinliyorsun : M.calisma.soyluyorsun}${M.calisma.tempo(tempoYazisi(s))}</div></div>
@@ -979,7 +988,15 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     <div class="geri-sayim" id="sayim" aria-live="assertive"></div>
     ${esliksiz ? `<div id="vurus" role="img" aria-label="${M.calisma.vurusGostergesi}" style="display:flex;align-items:center;justify-content:center;gap:16px;min-height:48px">
       <span id="vurus-noktalar" aria-hidden="true" style="display:flex;align-items:center;gap:16px"></span><span class="alt" id="vurus-metni" aria-hidden="true"></span></div>` : ''}
-    <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}"></canvas>
+    <div class="gorunum-satiri">
+      <div class="secim" role="group" aria-label="${C0.gorunum}">
+        <button id="gorunum-porte" aria-pressed="${gorunum === 'porte'}">${C0.gorunumPorte}</button>
+        <button id="gorunum-rulo" aria-pressed="${gorunum === 'rulo'}">${C0.gorunumRulo}</button>
+      </div>
+      <label class="digerleri" id="digerleri-satiri" ${gorunum === 'porte' ? '' : 'hidden'}><input type="checkbox" id="digerleri-gizle" ${digerleriModu === 'gizli' ? 'checked' : ''}> ${C0.digerleriniGizle}</label>
+    </div>
+    <div class="porte" id="porte" role="img" aria-label="${esc(C0.porteGorunumu(partiAdi))}" tabindex="0" ${gorunum === 'porte' ? '' : 'hidden'}></div>
+    <canvas class="serit" id="serit" role="img" aria-label="${M.calisma.porte}" data-gri="${esc(griEtiketler)}" ${gorunum === 'rulo' ? '' : 'hidden'}></canvas>
     <div class="gosterge"><span class="alt" id="durum">${dinle ? M.calisma.kendiOnde : hoparlor ? M.calisma.hoparlorAyar : esliksiz ? M.calisma.esliksizDurum : ''}</span><span class="cent" id="cent" aria-live="off"></span></div>
     <div class="alt" id="oturmadi" aria-live="polite"></div>
     ${x2KayitGerekir && !dinle && !hoparlor ? '<div class="x2-bekle" id="x2-bekle" role="status" aria-live="polite"></div>' : ''}
@@ -987,7 +1004,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     <div class="alt-cubuk"><div class="ic"><button class="dugme ${dinle ? 'ikincil' : 'birincil'}" id="bitir">${dinle ? M.calisma.durdur : M.calisma.bitir}</button></div></div>
   `)
   let medyaBirak = () => {} // EK2 E4: kilit ekranı denetimleri (yalnız Dinle)
-  on('#geri', 'click', () => { medyaBirak(); yeni.durdur(); oturum = null; void eserEkrani() })
+  on('#geri', 'click', () => { porteYik(); medyaBirak(); yeni.durdur(); oturum = null; void eserEkrani() })
   on('#bitir', 'click', () => bitir(true))
   // Görev 7 §5.3: renk açıklaması ilk Söyle'de bir kez, sonra "?" ile (Android ile aynı)
   const renkKart = $('#renk-aciklamasi'), renkDugme = $('#renk-yardim')
@@ -1012,6 +1029,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   const kesintiBirak = kesintiIzle(sesBaglami, { kulaklikIzlensin: dinle || yol === 'kulaklik', gizlenmeIzlensin: !dinle, duraklatildi: () => medyaDuraklatildi }, (n) => {
     if (bitirildi || oturum !== yeni) return
     bitirildi = true
+    porteYik()
     medyaBirak()
     yeni.durdur(); oturum = null
     bildir(n === 'kulaklik' ? M.kesinti.kulaklik : n === 'arama' ? M.kesinti.arama : M.kesinti.gizlendi)
@@ -1064,9 +1082,71 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   const R = (ad: string) => css.getPropertyValue('--' + ad).trim()
   const renkler = { porte: R('porte'), cizgi: R('cizgi'), hedef: R('hedef'), vurgu: R('vurgu'), metin: R('metin'), soluk: R('soluk'), dogru: R('dogru'), yakin: R('yakin'), uzak: R('uzak') }
 
+  // ---- Görev 7 §5.1: porte görünümü (OSMD, ölçü dilimleriyle; sürücü Android ile ortak)
+  const porteKap = $<HTMLElement>('#porte')
+  let porteKuruluyor = false
+  const porteRenkleri: Array<string | null> = []
+  let renkZamani = 0
+  const porteBaslat = async () => {
+    if (porte || porteKuruluyor) return
+    porteKuruluyor = true
+    try {
+      const P = await porteYukle()
+      if (bitirildi || oturum !== yeni) return
+      const ayar = JSON.parse(calisma.porteAyari(DILIM_BOYU)) as { dilimler: number[][] }
+      porte = new P(porteKap, ayar, {
+        xml: (i) => calisma.porteDilimi(ayar.dilimler[i][0], ayar.dilimler[i][1]),
+        renkler: { metin: renkler.metin, vurgu: renkler.vurgu, zemin: R('yuzey'), bant: 'color-mix(in srgb, var(--vurgu) 10%, transparent)' },
+        digerleri: ($<HTMLInputElement>('#digerleri-gizle').checked ? 'gizli' : 'soluk'),
+        baslangicOlcu: s.ilk,
+      })
+      window.__nuPorte = porte
+      porteRenkleri.length = 0
+    } catch {
+      // Kütüphane yüklenemedi (ör. eski tarayıcı): rulo gösterilir, tercih değişmez
+      gorunumUygula('rulo')
+    } finally { porteKuruluyor = false }
+  }
+  /** Porte imleci ve nota başı renkleri. Renk mevcut canlı veriden (Android'deki rulo ile aynı kural); porte yalnız gösterir. */
+  const porteGuncelle = (now: number) => {
+    if (!porte) return
+    porte.zaman(now)
+    if (performance.now() - renkZamani < 100) return
+    renkZamani = performance.now()
+    const isabet = dinle ? null : calisma.notaIsabetleri()
+    for (let k = 0; k * 4 < notalar.length; k++) {
+      const st = notalar[k * 4], du = notalar[k * 4 + 1]
+      const gri = guvensiz.has(notalar[k * 4 + 3])
+      let r: string | null = null
+      if (gri) r = renkler.soluk
+      else if (st <= now && now < st + du) r = renkler.vurgu
+      else if (st + du <= now && isabet && !Number.isNaN(isabet[k])) r = renk(isabet[k])
+      if (porteRenkleri[k] !== r) { porteRenkleri[k] = r; porte.renk(k, r) }
+    }
+  }
+  const gorunumUygula = (g: Gorunum) => {
+    gorunum = g
+    porteKap.hidden = g !== 'porte'
+    canvas.hidden = g !== 'rulo'
+    $('#gorunum-porte').setAttribute('aria-pressed', String(g === 'porte'))
+    $('#gorunum-rulo').setAttribute('aria-pressed', String(g === 'rulo'))
+    $('#digerleri-satiri').hidden = g !== 'porte'
+    if (g === 'porte') void porteBaslat()
+  }
+  on('#gorunum-porte', 'click', () => { gorunumUygula('porte'); void gorunumYaz('porte') })
+  on('#gorunum-rulo', 'click', () => { gorunumUygula('rulo'); void gorunumYaz('rulo') })
+  on('#digerleri-gizle', 'change', (e) => {
+    const m = (e.target as HTMLInputElement).checked ? 'gizli' : 'soluk'
+    void digerleriYaz(m)
+    porte?.digerleri(m)
+    porteRenkleri.length = 0
+  })
+  if (gorunum === 'porte') void porteBaslat()
+
   function bitir(elle: boolean) {
     if (bitirildi) return
     bitirildi = true
+    porteYik()
     kesintiBirak()
     medyaBirak()
     const son = yeni.eserZamani()
@@ -1086,6 +1166,11 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   const ciz = () => {
     if (bitirildi || oturum !== yeni) return
     const now = yeni.eserZamani()
+    if (gorunum === 'porte') porteGuncelle(now)
+    else ruloCiz(now)
+    sonKare(now)
+  }
+  const ruloCiz = (now: number) => {
     const dpr = window.devicePixelRatio || 1
     const W = canvas.clientWidth, H = canvas.clientHeight
     if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr) }
@@ -1147,7 +1232,8 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     // şimdi çizgisi
     g.strokeStyle = renkler.metin; g.lineWidth = 2
     g.beginPath(); g.moveTo(x(now), 0); g.lineTo(x(now), H); g.stroke()
-
+  }
+  const sonKare = (now: number) => {
     vurusCiz(now)
     const sayim = $('#sayim')
     if (now < calisma.baslangic) {
@@ -1231,7 +1317,7 @@ function gecmisHtml(g: GecmisOzeti, kayittan: boolean): string {
     const yol = g.genel.map((_, i) => nokta(i).map((v) => v.toFixed(1)).join(',')).join(' ')
     const daireler = g.genel.map((v, i) => { const [x, y] = nokta(i); const son = i === n - 1
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${son ? 5 : 3.5}" fill="${son ? 'var(--vurgu)' : renk(v)}"/>` }).join('')
-    const aciklama = S.gecmisAciklama(n, g.genel.map((v) => Math.round(v * 100)))
+    const aciklama = S.gecmisAciklama(n, ...g.genel.map((v) => Math.round(v * 100)))
     html += `<section class="not-kutusu" id="gecmis"><h2 class="ara" style="margin-top:0">${S.gecmisBaslik}</h2>
       <svg id="gecmis-grafigi" role="img" aria-label="${esc(aciklama)}" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none">
       <line x1="${p}" x2="${W - p}" y1="${H - p}" y2="${H - p}" stroke="var(--cizgi)" stroke-width="1"/>
