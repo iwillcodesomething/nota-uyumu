@@ -11,6 +11,7 @@ kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerek
 4. v5 test kümesi (bir kez): eşliksiz haksız %0,6, kulaklık %1,4, susarken puanlanan 0; açık: eşliksiz yakalama %95,2 < %99.
 5. S25+'ta dene: Söyle'de bir parçayı söyle; renk titremeden mi geliyor, ~0,5 sn gecikme rahatsız ediyor mu, pil/ısı nasıl.
 6. Kontrol'de kulaklıksız (eşliksiz) kendi kaydını yükle; doğru notalar kırmızı mı, bilerek yanlış söylediğin nota yakalanıyor mu.
+Sürüm: v5.476 (main CI #476, imzalı APK + Türkçe not; PR #13, #14). `v5.0` etiketi vekilde 403 (etiket push'u yasak): istenirse Ekrem GitHub'da elle oluşturur.
 Varsayımlar: "hata yakalama" kesin sonuç sayıldı; web D yalnız sentetikte ölçüldü; yeniden üretilen Kontrol külliyatı sha256 ile doğrulanamadı.
 
 ## ESKİ: EKREM'İN KARARI GEREKİYOR (07.12) — kapandı: canlı gösterge K-087 ile açıldı; eşlikli gösterim ve göreli perde K-088 "öneri kabul"
