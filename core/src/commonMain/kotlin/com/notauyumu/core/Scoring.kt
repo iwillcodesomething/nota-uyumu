@@ -78,6 +78,11 @@ data class ScoringSettings(
      * ([CanliGosterge]). null: her kare [Scorer.canliDerece] ile (eski davranış). Söyle sonucunu ve Kontrol'ü etkilemez.
      */
     val canliAlgisal: CanliAlgisalAyar? = null,
+    /**
+     * K-082 yöntem C (deney, varsayılan kapalı = null): akort kayması kestirimi adayı ([AkortKaymasi]). null: Karar #3
+     * kestirimi (ya da [akortIzgaraSn]); puanlama bit bit aynı. [adaptTuning] kapalıysa etkisiz.
+     */
+    val akortKaymasi: AkortKaymaAyar? = null,
 ) {
     companion object {
         /**
@@ -186,6 +191,8 @@ data class PerformanceReport(
      * [evaluatedRatio] ile aynı payda). Kapı kapalıyken 0.
      */
     val kapiDegerlendirilemeyenOran: Double = 0.0,
+    /** K-082 C: [ScoringSettings.akortKaymasi] açıkken kestirilen akort kaymasının özeti (ayrıca bildirilir); kapalıyken null. */
+    val akortKaymasi: AkortKaymaOzeti? = null,
 ) {
     /**
      * 2.9: puan gösterilebilir mi. Hoparlörde notaların yarısından azı güvenle değerlendirildiyse (ör. eserin çoğu
@@ -382,7 +389,7 @@ object Scorer {
         var kapiWeight = 0.0
 
         // Akort kayması: her ölçüm için çevresindeki ±6 sn'deki hedefe göre medyan sapma
-        val offsetAt: (Double) -> Double = if (!s.adaptTuning) { _ -> 0.0 } else if (s.akortIzgaraSn > 0) {
+        val offsetUrun: (Double) -> Double = if (!s.adaptTuning) { _ -> 0.0 } else if (s.akortIzgaraSn > 0) {
             AkortIzgarasi.ofset(samples, s.akortIzgaraSn, s.maxTuningCents)
         } else {
             val devs = ArrayList<Pair<Double, Double>>()
@@ -409,6 +416,32 @@ object Scorer {
             }
             ::off
         }
+        // K-082 C (varsayılan kapalı): akort kayması adayı. null iken offsetAt = offsetUrun (bit bit aynı).
+        val ak = if (s.adaptTuning) s.akortKaymasi else null
+        val offsetAt: (Double) -> Double = when (ak?.yontem) {
+            null, AkortKaymaAyar.Yontem.IZGARA -> offsetUrun
+            AkortKaymaAyar.Yontem.IZLE -> {
+                // Karar #3 ile aynı kareler (hedefi olan her sesli ölçümün en yakın hedefe sapması); kabul süzgeci izleyicide
+                val zt = ArrayList<Double>(); val zs = ArrayList<Double>()
+                for (p in samples) {
+                    val m = p.midi ?: continue
+                    val tg = targetsAt(line, p.timeSec)
+                    if (tg.isEmpty()) continue
+                    zt += p.timeSec; zs += tg.map { Pitch.centsOff(m, it.midi, s.forgiveOctave) }.minBy { abs(it) }
+                }
+                AkortKaymasi.izle(zt.toDoubleArray(), zs.toDoubleArray(), ak!!, s.akortKabulCent)
+            }
+            AkortKaymaAyar.Yontem.NOTA -> {
+                // İlk geçiş kayma düşülmeden; kırmızı olmayan (kısa olmayan, değerlendirilmiş) birimlerin merkezleri
+                val ilk = evaluate(line, measures, samples, s.copy(akortKaymasi = null, adaptTuning = false), fromSec, untilSec)
+                val merkezler = ilk.notes.filter { it.evaluated && !it.kisaBirim && it.medyanSapma != null && abs(it.medyanSapma) < s.hataCent }
+                    .distinctBy { if (it.grup >= 0) "g${it.grup}" else "n${it.note.chordGroup}" }
+                    .map { (it.note.startSec + it.note.durationSec / 2) to it.medyanSapma!! }.sortedBy { it.first }
+                AkortKaymasi.nota(merkezler, samples.firstOrNull()?.timeSec ?: 0.0, samples.lastOrNull()?.timeSec ?: 0.0, ak!!)
+            }
+        }
+        // C2: hedefsiz ızgara ikinci kestirim; birimde ortancası hedefe yakın olan kullanılır (yalnız lehte)
+        val offsetAlt: ((Double) -> Double)? = if (ak?.yontem == AkortKaymaAyar.Yontem.IZGARA) AkortIzgarasi.ofset(samples, ak!!.pencereSn, ak.enCok) else null
 
         // Görev 4: puanlama birimleri (bağ, aynı perdeli legato, kısa nota, melizma); her birim tek bir merkez perdeyle
         val sozVar = notes.count { it.lyric != null } * 2 > notes.size
@@ -528,6 +561,12 @@ object Scorer {
                 sapmalar += p.timeSec to d
                 if (abs(d) <= s.toleranceCents) hits++
             }
+            if (offsetAlt != null && sapmalar.isNotEmpty()) {
+                // K-082 C2: aynı kareler ızgara kaymasıyla; ortancası hedefe daha yakınsa birim onunla değerlendirilir
+                val alt = sapmalar.map { (t, d) -> t to d + offsetAt(t) - offsetAlt(t) }
+                fun ort(l: List<Pair<Double, Double>>) = l.map { it.second }.sorted()[l.size / 2]
+                if (abs(ort(alt)) < abs(ort(sapmalar))) { sapmalar.clear(); sapmalar += alt; hits = alt.count { abs(it.second) <= s.toleranceCents } }
+            }
             if (s.enAzSesliSn > 0 && window.size >= 2) {
                 val dt = (window.last().timeSec - window.first().timeSec) / (window.size - 1)
                 if (sapmalar.size * dt < s.enAzSesliSn) { tumNotalar.forEach { results += NoteResult(it, 0.0, null, 0.0, evaluated = false, grup = grupNo) }; continue }
@@ -632,6 +671,7 @@ object Scorer {
             degerlendirilenOlcuOrani = if (notaliOlculer.isEmpty()) 1.0 else notaliOlculer.count { it !in guvensiz }.toDouble() / notaliOlculer.size,
             kayitKontrolOnerilir = guvensiz.isNotEmpty() && OlcuGuveni.kontrolOnerilir(measures, fromSec, untilSec),
             kapiDegerlendirilemeyenOran = if (allWeight > 0) kapiWeight / allWeight else 0.0,
+            akortKaymasi = if (ak == null || samples.isEmpty()) null else AkortKaymasi.ozet(offsetAlt ?: offsetAt, samples.first().timeSec, samples.last().timeSec),
         )
     }
 
