@@ -952,3 +952,19 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Bayraklar (`notaBagimsizBas`, `genisBolge`, `genisSayfaBasi`) varsayılan kapalı; ürün bağlaması değişmedi.
   Sonraki adım dış harcamadan: eğitim-bozulmuş kalan kaçaklar ya da yeni dış küme (ana oturum / Ekrem kararı).
   Eğitim-bozulmuş tanısı porte bulucunun düşük çözünürlükte üst porteleri kaçırdığını gösterdi (ayrı iş).
+
+## K-097 — v6 nota okuma dördüncü parça: düşük çözünürlük ve telefon fotoğrafında porte bulma (ENGEL; 11.12.2026)
+
+- Ekrem onayıyla (porte bulmayı düzelt; önce ön-kayıt, sonra ölç; main'e birleştirme yok). Ön-kayıt
+  `docs/olcumler/v6-porte-onkayit.md`, sonuç `docs/olcumler/v6-porte-sonuc.md`. Ayar yalnız dev eğitimde ve K-096'nın
+  eğitim-bozulmuş kümesinde; dış her yöntem için bir kez; test kümesi koşulmadı. Doğru porte düzeni Verovio'dan
+  (depo dışı betik, `testdata-ozel`), ölçüm `PorteBulmaKulliyatTest`.
+- P1 (koyulaştırılmış sayfada yedek arama), P2 (+ eğimli şerit), P3 (+ eğime dik sistem çizgisi). Bugünkü yol tam
+  bulduğunda yedek seçilmez. P3: porte bulma eğitim-bozulmuş %67,88 → %100, dış %84,10 → %100; Tesseract'sız tempo dış
+  %89,19 → %97,62 / %2,38 (eğitim %95,74 / %4,26; değ. yok %0); nota doğruluğu dış %76,40 → %93,29.
+- **Ön-kayıt kuralıyla ENGEL (Y-149):** P2/P3 eğitimde bağ aynıda geriledi (%99,17 → %99,09); kuralla seçilen P1 dışta
+  bağ aynı, bağ bulma ve formlu formda geriledi; tempo hedefini de tutmadı (%87,80). Düşüş bileşim etkisi (yeni okunan
+  parçalar, eşleşen nota artışı); ölçüt gevşetilmedi.
+- Bayraklar varsayılan kapalı; `OmrPipeline` `StaffFinder.sayfaPorteleri`'ni çağırıyor (kapalıyken eski yolla aynı).
+  Ürün bağlaması değişmedi. Karar bekleyen (ana oturum / Ekrem): bağ ölçütünün okunan nota arttığında karşılaştırma
+  tabanı. Yeni ön-kayıt ve yeni dış kümeyle P3 yeniden değerlendirilebilir.

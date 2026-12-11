@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (93 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (94 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -95,3 +95,4 @@
 - K-094: v6 nota okuma ilk parça: görüntüden tempo işareti (ENGEL; 11.12.2026)
 - K-095: v6 nota okuma ikinci parça: Tesseract'sız rakam tanıma (birleşik TUTTU, Tesseract'sız ENGEL; 11.12.2026)
 - K-096: v6 nota okuma üçüncü parça: Tesseract'sız yolda düşük çözünürlük / fotoğraf (ENGEL; 11.12.2026)
+- K-097: v6 nota okuma dördüncü parça: düşük çözünürlük ve telefon fotoğrafında porte bulma (ENGEL; 11.12.2026)

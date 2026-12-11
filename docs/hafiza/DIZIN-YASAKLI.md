@@ -1,6 +1,6 @@
 # Yasaklı yöntemler dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (109 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (110 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - Y-1: Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş)
 - Y-2: Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma
@@ -84,6 +84,7 @@
 - Y-146: v6 R1Y–R3Y (K-095): Tesseract'sız tempo işareti — Verovio çiziminden şablonlarla "=" + eş aralıklı 2–3 rakam (R1), "rit."/"rall."/"a tempo" sözcük şa…
 - Y-147: v6 K-095 R3 tanısı: tempo bandını yazı/u × {0,88; 1; 1,12} ölçeklerinde ayrıca okuyup aynı yerdeki en yüksek puanlıyı almak
 - Y-148: v6 D1–D3 (K-096): Tesseract'sız tempo işaretinde işaret başını ♩ benzerliğinden bağımsız beklenen ♩ yerinden başlatmak (D1); eğik/düz bant sayılı ver…
+- Y-149: v6 P1–P3 (K-097): porte bulucuda yedek arama — bugünkü yol kesin olarak daha az porte bulursa kâğıt beyaza çekilip γ 2/3 koyulaştırılmış sayfada aram…
 - Y-150: K-082 D canlı gösterge "kural adayı": nedensel X2 kapısı + algısal pencere 150 ms + histerezis 250 ms + geçiş payı 300 ms (önceki/sonraki nota perdes…
 - Y-151: K-082 D: canlıda X2 kapısının nedensel karşılığı (mn04 lojistik, en son biten 1 sn pencere; SWK girdisi)
 - Y-152: K-082 D: göstergede kareleri son 500 ms ortancasına en yakın oktava katlama (O1)
