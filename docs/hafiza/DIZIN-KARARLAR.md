@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (96 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (97 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -98,3 +98,4 @@
 - K-097: v6 nota okuma dördüncü parça: düşük çözünürlük ve telefon fotoğrafında porte bulma (ENGEL; 11.12.2026)
 - K-098: v6 porte bulma P3 yeni dış kümede yeniden değerlendirme (TUTTU; 11.12.2026)
 - K-099: v6 telefon yolu deneme sürümünde açık (11.12.2026)
+- K-100: v6 sistem gruplaması S2 (ön-kayda göre TUTTU, yeni dışta etki yok; 11.12.2026)

@@ -993,3 +993,17 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   uyumlu). Çekirdekte bayraklar varsayılan kapalı kalır; yalnız uygulama açar.
 - Yalnız ayrı deneme sürümü (ccr- dalı); main'e birleştirme yok. Ölçülmeyen: telefonda süre (porte bulma bulut
   makinesinde yaklaşık iki kat) ve gerçek telefon fotoğrafı. Deneme sürümünde Ekrem'in denemesiyle bakılır.
+
+## K-100 — v6 sistem gruplaması S2 (ön-kayda göre TUTTU, yeni dışta etki yok; 11.12.2026)
+
+- K-097 / K-098 açık kalanı: P3 açıkken eğitim-bozulmuşta 3 telefon sayfasında porteler sistemlere yanlış bölünüyordu.
+  Sınıflandırma: 2 sistem sol baş (porte izi köşeli ayraç / sayfa kenarına taşıyor, 4 birim kapısı aşılıyor), 1 sistem
+  perspektif (sistem çizgisi ≈ 0,06 eğik). Ön-kayıt `docs/olcumler/v6-sistem-onkayit.md`, sonuç
+  `docs/olcumler/v6-sistem-sonuc.md`; ölçütler K-098 ile aynı, taban P3, ek satır doğru gruplanan sistem oranı.
+- Yöntem: yalnız sistem boyları tutarsızsa yeniden gruplama; S1 düzeltilmiş sol baş (`StaffFinder.sistemSolBas`),
+  S2 + sol başları birleştiren eğim (`sistemPerspektif`). S2: eğitim-bozulmuşta sistem %98,53 → %100, tam sayfa
+  %96,59 → %100, parti 97,22 → 98,61, form (formlu) 77,78 (60,53) → 80,56 (65,79), nota doğruluğu 93,498 → 93,560;
+  dev eğitimde çıktı aynı; tempo ve bağ her yerde aynı.
+- Yeni dışta (bir kez) S2 çıktısı P3 ile birebir aynı: gerileme yok, tempo hedefi tutuyor, ama iyileşme de yok.
+  Bayraklar varsayılan kapalı; `OmrTelefonAyari.ac()`'ta açılması ayrı commit olarak önerildi, yapılmadı (ana oturum /
+  Ekrem kararı). Süre farkı yok.
