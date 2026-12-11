@@ -626,7 +626,9 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val (enc, dec) = homrModelFiles { f -> progress(f * 0.05f, context.getString(R.string.asama_nota_okuyucu_hazirlaniyor)) }
         val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
             val okuyucu = OmrPipeline.Reader { g -> porteOkuyucu?.invoke(g) { m.read(it) } ?: m.read(g) }
-            OmrPipeline.oku(title, sayfaSayisi, sayfa, okuyucu, durdur = durdur) { f, msg -> progress(0.05f + f * 0.95f, msg) }
+            // K-099 (v6): ölçülmüş telefon yolu, porte yedekleri P3 ve Tesseract'sız tempo işareti okuma (K-098)
+            com.notauyumu.core.omr.OmrTelefonAyari.ac()
+            OmrPipeline.oku(title, sayfaSayisi, sayfa, okuyucu, durdur = durdur, tempoMetin = com.notauyumu.core.omr.OmrTelefonAyari.BOS_METIN) { f, msg -> progress(0.05f + f * 0.95f, msg) }
         }
         return OkumaSonucu(taranmisEserYaz(sonuc.score, sabitId), sonuc.okunanSayfa, sonuc.toplamSayfa)
     }

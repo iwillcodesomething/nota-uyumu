@@ -984,3 +984,12 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   parçalar bağ aynı %98,90 → %98,97 (bilgi); porte bulma %83,55 → %99,47.
 - Bayraklar varsayılan kapalı, ürün bağlaması değişmedi, main'e birleştirme yok. Karar bekleyen (Ekrem / ana oturum):
   P3'ü ürüne bağlama (süre yaklaşık iki kat, telefonda ölçülmedi) ve ortak küme bağ tanımının kalıcı ölçüt olması.
+
+## K-099 — v6 telefon yolu deneme sürümünde açık (11.12.2026)
+
+- K-098'de tutan yol uygulamaya bağlandı: `OmrTelefonAyari.ac()` (porte yedekleri P3 + Tesseract'sız tempo işareti
+  okuma R3Y; NotaOkumaKulliyatTest'in `NOTA_PORTE=P3`, `NOTA_TEMPO=R3Y` koşusuyla aynı ayar, `OmrTelefonAyariTest`
+  denetler) ve `Library.importScanned` tempo işaretlerini boş yazı okuyucusuyla okur. Telefonda Tesseract yok (K-019 ile
+  uyumlu). Çekirdekte bayraklar varsayılan kapalı kalır; yalnız uygulama açar.
+- Yalnız ayrı deneme sürümü (ccr- dalı); main'e birleştirme yok. Ölçülmeyen: telefonda süre (porte bulma bulut
+  makinesinde yaklaşık iki kat) ve gerçek telefon fotoğrafı. Deneme sürümünde Ekrem'in denemesiyle bakılır.
