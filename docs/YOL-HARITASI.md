@@ -21,7 +21,7 @@ Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 |---|---|---|
 | **v5** | **Kontrol:** koristin herhangi bir kaydı (dosya, WhatsApp sesli mesajı, prova kaydı) nota/PDF'e ya da hocanın referans sesine göre; hata listesi, A/B dinleme, "Bu bölümü çalış" | `docs/gorevler/GOREV-v5-KONTROL.md` |
 | v6 | Nota okuma | — |
-| v7 | Pedagoji | — |
+| v7 | Pedagoji (ilk parça K-091, 11.12.2026) | `docs/gorevler/GOREV-v7-PEDAGOJI.md` |
 | v8 | Koro katmanı (koro geneli, şef paneli) | — |
 | v9 | Ses | — |
 | v10 | Platform | — |

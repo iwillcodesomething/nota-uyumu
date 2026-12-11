@@ -461,6 +461,13 @@ export const M = {
     // GOREV-5 T5: en fazla 3 döngü, her biri en fazla 2 ölçü
     zorBaslik: 'Zor yerleri çalış',
     zorYer: (aralik: string) => `Zor yeri çalış: ${aralik}`,
+    // K-091 (v7): oturumlar arası çalışma planı (Android strings.xml calisma_plani_* ile aynı metin)
+    planBaslik: 'Birkaç denemedir zorlandığın yerler',
+    planDugme: (aralik: string, tempo: number | null) => (tempo == null ? aralik : `${aralik}, tempo %${tempo}`),
+    planNot: (deneme: number, zayif: number, tempo: number | null) => `Son ${deneme} denemenin ${zayif} tanesinde zayıf kaldı.` +
+      (tempo == null ? '' : ` Önce yavaş tempoda oturtmak için tempo %${tempo} önerilir.`),
+    planOturan: (bolum: boolean, etiket: string, once: number, simdi: number) =>
+      `${etiket}. ${bolum ? 'bölüm' : 'ölçü'} artık oturdu: önceki denemelerde yüzde ${once} iken son iki denemede yüzde ${simdi}.`,
     // GOREV-5 T6: tavsiye yalnız eğilim en az 15 cent ve notaların en az %30'u sarı ya da kırmızıysa (karar çekirdekte)
     egilimTiz: (cent: number) => `Notaların çoğunda biraz tiz kalıyorsun, ortalama ${cent} cent.`,
     egilimPes: (cent: number) => `Notaların çoğunda biraz pes kalıyorsun, ortalama ${cent} cent.`,

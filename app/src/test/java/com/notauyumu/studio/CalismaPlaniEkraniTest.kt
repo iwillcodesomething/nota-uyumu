@@ -1,0 +1,65 @@
+package com.notauyumu.studio
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.notauyumu.core.Deneme
+import com.notauyumu.core.MeasureResult
+import com.notauyumu.core.OlcuPuani
+import com.notauyumu.core.PerformanceReport
+import com.notauyumu.core.Score
+import com.notauyumu.studio.ui.CALISMA_PLANI
+import com.notauyumu.studio.ui.NotaUyumuTheme
+import com.notauyumu.studio.ui.ResultContent
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** K-091 (v7 pedagoji): sonuç ekranındaki çalışma planı geçmişten çizilir ve döngüyü önerilen tempoyla açar (Robolectric). */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+class CalismaPlaniEkraniTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val rapor = PerformanceReport(
+        "Bas", 0.75, emptyList(),
+        listOf(MeasureResult(1, "1", 0.92), MeasureResult(2, "2", 0.90), MeasureResult(3, "3", 0.30)),
+        tendencyCents = null, voicedRatio = 1.0,
+    )
+
+    private fun deneme(t: Long, ucuncu: Double) = Deneme(t, 0.7, listOf(OlcuPuani(1, "1", 0.92), OlcuPuani(2, "2", 0.9), OlcuPuani(3, "3", ucuncu)))
+
+    private fun ciz(gecmis: List<Deneme>, secilen: (IntRange, Int?) -> Unit = { _, _ -> }) {
+        rule.setContent {
+            NotaUyumuTheme {
+                ResultContent(rapor, Score("Deneme", null, emptyList(), emptyList(), 72.0), newRecord = false, toleransCent = 25.0,
+                    onBack = {}, onPracticeMeasures = {}, onShareResult = {}, onExportCsv = {}, onSingAgain = {},
+                    gecmis = gecmis, simdiMs = 10_000L, tempoYuzde = 100, onCalismaPlani = secilen)
+            }
+        }
+        rule.mainClock.advanceTimeBy(2000)
+    }
+
+    @Test
+    fun israrliZayifOlcuYavasTempoylaAcilir() {
+        var aralik: IntRange? = null; var tempo: Int? = null
+        ciz(listOf(deneme(1_000, 0.3), deneme(2_000, 0.4), deneme(3_000, 0.3))) { r, t -> aralik = r; tempo = t }
+        rule.onAllNodesWithTag(CALISMA_PLANI).assertCountEquals(1)
+        rule.onNodeWithText("3. ölçü, tempo %70").performScrollTo().performClick()
+        assertEquals(3..3, aralik)
+        assertEquals(70, tempo)
+    }
+
+    @Test
+    fun ikiDenemedePlanYok() {
+        ciz(listOf(deneme(1_000, 0.3), deneme(2_000, 0.3)))
+        rule.onAllNodesWithTag(CALISMA_PLANI).assertCountEquals(0)
+    }
+}

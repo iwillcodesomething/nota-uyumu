@@ -80,6 +80,7 @@ fun ResultScreen(vm: AppViewModel) {
         hataGorunur = vm.korist.hataDugmesiGorunur, onHataPaketi = vm::hataPaketiPaylas,
         gecmis = vm.gecmis, simdiMs = remember(r) { System.currentTimeMillis() },
         kayitKalitesiNotu = remember(piece) { vm.library.kayitKalitesiNotu(piece.entry.id) },
+        tempoYuzde = vm.prefs.tempoPercent, onCalismaPlani = vm::calismaPlaniniUygula,
     )
 }
 
@@ -106,6 +107,9 @@ internal fun ResultContent(
     simdiMs: Long = 0L,
     /** Görev 7 §6.2: eserin parti kaydında öbür partiler duyuluyor; puanlar yol gösterici (küçük not). */
     kayitKalitesiNotu: Boolean = false,
+    /** K-091 (v7): şimdiki tempo yüzdesi ve çalışma planı düğmesi (aralık, önerilen tempo ya da null). */
+    tempoYuzde: Int = 100,
+    onCalismaPlani: (IntRange, Int?) -> Unit = { r, _ -> onPracticeMeasures(r) },
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -223,6 +227,42 @@ internal fun ResultContent(
                     }
                 }
             }
+            // K-091 (v7 pedagoji): son denemelerde ısrarla zayıf kalan yerler ve tempo önerisi (karar çekirdekte)
+            val plan = remember(gecmis, tempoYuzde) { com.notauyumu.core.CalismaPlani.oner(gecmis, tempoYuzde) }
+            if (plan != null) Column(Modifier.fillMaxWidth().testTag(CALISMA_PLANI)) {
+                plan.oturan?.let { o ->
+                    Insight(
+                        stringResource(if (score.fromRecording) R.string.calisma_plani_oturan_bolum else R.string.calisma_plani_oturan, o.etiket,
+                            (o.once * 100).roundToInt(), (o.simdi * 100).roundToInt()),
+                        Modifier.fillMaxWidth(),
+                    )
+                    if (plan.yerler.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                }
+                if (plan.yerler.isNotEmpty()) {
+                    SectionLabel(stringResource(R.string.calisma_plani_baslik))
+                    Spacer(Modifier.height(6.dp))
+                    plan.yerler.forEachIndexed { i, y ->
+                        val tempo = if (i == 0) plan.tempoYuzde else null
+                        val yer = when {
+                            y.ilk == y.son -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, y.ilkEtiket)
+                            else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, y.ilkEtiket, y.sonEtiket)
+                        }
+                        OutlinedButton(
+                            onClick = { onCalismaPlani(y.ilk..y.son, tempo) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small,
+                        ) {
+                            Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp))
+                            Text(if (tempo != null) stringResource(R.string.calisma_plani_tempo, yer, tempo) else yer)
+                        }
+                        Text(
+                            if (tempo != null) stringResource(R.string.calisma_plani_not_tempo, y.denemeSayisi, y.zayifDeneme, tempo)
+                            else stringResource(R.string.calisma_plani_not, y.denemeSayisi, y.zayifDeneme),
+                            style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
             OutlinedButton(onClick = onShareResult, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
@@ -246,6 +286,7 @@ const val PUAN_GOSTERGESI = "puan-gostergesi"
 const val OLCU_KUTUSU = "olcu-kutusu"
 const val GECMIS_GRAFIGI = "gecmis-grafigi"
 const val GECMIS_GELISME = "gecmis-gelisme"
+const val CALISMA_PLANI = "calisma-plani"
 const val KAYIT_KALITESI_NOTU = "kayit-kalitesi-notu"
 const val CSV_DUGMESI = "csv-aktar"
 

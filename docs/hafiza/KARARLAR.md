@@ -879,3 +879,17 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   - Yanlış notayı kırmızı gösterme (yanlış perdenin kendi kareleri): her satırda aynı ya da daha iyi (ör. 80 ms yavaş
     %61,7 → %76,7), ±1 nota (n = 120) farkla eşit olanlar: 250 ms yavaş %78,3 → %77,5, −80 ms hızlı %51,7 → %50,8.
 - AÇIK: gerçek kayıt ve S25+ denemesi yapılmadı (veri yok); merge'den önce ölçülmeli.
+
+## K-091 — v7 pedagoji ilk parça: oturumlar arası çalışma planı (taslak; 11.12.2026)
+
+- Ekrem'in talimatı (11.12.2026): v6 ve v7'ye veri istemeden başla. Kapsam: `docs/gorevler/GOREV-v7-PEDAGOJI.md`.
+- `CalismaPlani.oner` (ortak çekirdek): ilerleme geçmişinin son 5 denemesi; bir ölçü en az 3 denemede puanlı,
+  denemelerin en az %60'ında ve son denemede `Sonuc.ZOR_ESIK` (0,85) altındaysa kalıcı zor yerdir. Komşu kalıcı ölçüler
+  en fazla 4 ölçülük döngüye birleşir, en fazla 2 döngü (en düşük ortalama önce). İlk döngüye tempo önerisi: ortalama
+  < 0,60 → şimdiki tempo × 0,70, < 0,75 → × 0,85 (5'e yuvarlanır, en az %40, hızlandırmaz). Son iki denemede eşiği
+  geçen ve önceki denemelerin çoğunda altında kalan ölçü "oturdu" bilgisi olarak gösterilir.
+- Neden yalnız yavaşlatma: geçmiş denemelerin temposunu saklamıyor; hangi puanın hangi tempoda alındığı bilinmeden
+  hızlandırma önerilmez (P2'de geçmiş biçimi tempo ile genişleyecek).
+- Sonuç ekranı (Android `ResultScreen`, web `sonucEkrani`): "Birkaç denemedir zorlandığın yerler" düğmeleri döngüyü
+  önerilen tempoyla açar. Kurallar ölçülmüş iddia değildir; metin "önerilir" der.
+- Testler: core `CalismaPlaniTest` (9), app `CalismaPlaniEkraniTest` (2).

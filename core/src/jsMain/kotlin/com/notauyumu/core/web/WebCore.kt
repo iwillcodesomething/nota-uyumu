@@ -129,6 +129,23 @@ fun gecmisOzeti(gecmisJson: String?, anahtar: String, simdiMs: Double): String {
     ))
 }
 
+/**
+ * K-091 (v7 pedagoji): sonuç ekranının çalışma planı, Android ile aynı karar ([com.notauyumu.core.CalismaPlani]).
+ * `{"yerler": [{"ilk", "son", "ilkEtiket", "sonEtiket", "ortalama", "zayif", "deneme"}], "tempo": Int | null,
+ * "oturan": {"etiket", "once", "simdi"} | null}` ya da plan yoksa `null`.
+ */
+@JsExport
+fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String {
+    val p = com.notauyumu.core.CalismaPlani.oner(com.notauyumu.core.IlerlemeGecmisi.oku(gecmisJson)[anahtar].orEmpty(), tempoYuzde)
+        ?: return "null"
+    return com.notauyumu.core.paket.Json.write(linkedMapOf(
+        "yerler" to p.yerler.map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket,
+            "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi) },
+        "tempo" to p.tempoYuzde,
+        "oturan" to p.oturan?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "simdi" to it.simdi) },
+    ))
+}
+
 /** Kaydı perdesi korunarak [oran] hızına esnetir (0.5 = yarı hız). Android ile aynı yöntem (TimeStretch). */
 @JsExport
 fun esnet(veri: FloatArray, ornekHizi: Int, oran: Double): FloatArray = com.notauyumu.core.TimeStretch.stretch(veri, ornekHizi, oran)

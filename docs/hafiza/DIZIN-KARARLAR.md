@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (87 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (88 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -89,3 +89,4 @@
 - K-088: Bekleyen iki karar: "Ekrem: öneri kabul" (08.12.2026)
 - K-089: Kayıt gecikmesi ve kısa nota zinciri: doğru söyleneni hata sayma (aday, 11.12.2026)
 - K-090: Canlı göstergede oturum içi gecikme kestirimi (taslak; 11.12.2026)
+- K-091: v7 pedagoji ilk parça: oturumlar arası çalışma planı (taslak; 11.12.2026)
