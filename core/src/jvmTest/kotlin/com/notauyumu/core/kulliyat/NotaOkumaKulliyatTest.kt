@@ -20,8 +20,10 @@ import java.security.MessageDigest
  * hatların [ölçü, midi, hece] dizileri JSON'a yazılır. Puanlama `scripts/v43_olc.py` (doğru: bilgi.json, nota.json).
  *
  * Ortam: NOTA_OKUMA=1, KULLIYAT_KUME=dev|test, NOTA_YARI=egitim|dis|hepsi (ad sırasında çift/tek indeks),
- * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094)|R1|R2|R3 ve R1Y|R2Y|R3Y (K-095)|D1…D3 ve D1Y…D3Y (K-096), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
- * Çıktı: <külliyat>/sonuc/<küme>/v43/<tempo>-<söz>-<yarı>.json. Gerçek eser: NOTA_GERCEK=1 (cikti/sayfalar).
+ * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094)|R1|R2|R3 ve R1Y|R2Y|R3Y (K-095)|D1…D3 ve D1Y…D3Y (K-096), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı,
+ * NOTA_PORTE=P0|P1|P2|P3 (K-097 porte bulma yedekleri; P0 bugünkü).
+ * Çıktı: <külliyat>/sonuc/<küme>/v43/<tempo>[+<porte>]-<söz>-<yarı>.json (parça başına KulliyatOmrTest nota akışı
+ * ölçütleri "omr" altında). Gerçek eser: NOTA_GERCEK=1 (cikti/sayfalar).
  */
 class NotaOkumaKulliyatTest {
     @Test
@@ -31,6 +33,10 @@ class NotaOkumaKulliyatTest {
         val soz = System.getenv("NOTA_SOZ") ?: "yok"
         val sozEtiket = soz + (if (System.getenv("NOTA_S4") == "1") "+S4" else "") + (if (System.getenv("NOTA_S5") == "1") "+S5" else "")
         val yari = System.getenv("NOTA_YARI") ?: "egitim"
+        // K-097: porte bulma yöntemi (P0 = bugünkü); P0 dışındakiler çıktı adında "+Pn" eki alır
+        val porte = System.getenv("NOTA_PORTE") ?: "P0"
+        porteYontemi(porte)
+        val etiket = tempo + (if (porte != "P0") "+$porte" else "")
         val gercek = System.getenv("NOTA_GERCEK") == "1"
         val ozel = listOf(File("../testdata-ozel"), File("testdata-ozel")).first { it.exists() }
         fun f(n: String) = listOf("../app/src/main/assets/homr/$n", "app/src/main/assets/homr/$n").map(::File).first { it.exists() }.path
@@ -81,11 +87,12 @@ class NotaOkumaKulliyatTest {
 
         val girdiler: List<Pair<String, List<File>>>
         val cikis: File
+        val parcaDizini = HashMap<String, File>()
         if (gercek) {
             girdiler = listOf("Bisiklet_SSATB", "k_z_lc_klar_oldu_mu_1").map { ad ->
                 ad to File(ozel, "cikti/sayfalar/$ad").listFiles { x -> x.extension == "png" }!!.sorted()
             }
-            cikis = File(ozel, "cikti/v43/$tempo-$sozEtiket-gercek.json")
+            cikis = File(ozel, "cikti/v43/$etiket-$sozEtiket-gercek.json")
         } else {
             val kok = KulliyatVeri.kok() ?: return
             val kume = KulliyatVeri.kume()
@@ -93,8 +100,9 @@ class NotaOkumaKulliyatTest {
             val secili = when (yari) { "egitim" -> hepsi.filterIndexed { i, _ -> i % 2 == 0 }; "dis" -> hepsi.filterIndexed { i, _ -> i % 2 == 1 }; else -> hepsi }
                 .let { l -> System.getenv("NOTA_SINIR")?.toIntOrNull()?.let { l.take(it) } ?: l }
                 .let { l -> System.getenv("NOTA_PARCA")?.split(',')?.toSet()?.let { k -> l.filter { it.name in k } } ?: l }
+            secili.forEach { parcaDizini[it.name] = it }
             girdiler = secili.map { p -> p.name to File(p, "gravur").listFiles { x -> x.name.startsWith("sayfa-") }!!.sortedBy { it.name.filter(Char::isDigit).toInt() } }
-            cikis = File(kok, "sonuc/$kume/v43/$tempo-$sozEtiket-$yari" + (if (System.getenv("NOTA_PARCA") != null || System.getenv("NOTA_SINIR") != null) "-deneme" else "") + ".json")
+            cikis = File(kok, "sonuc/$kume/v43/$etiket-$sozEtiket-$yari" + (if (System.getenv("NOTA_PARCA") != null || System.getenv("NOTA_SINIR") != null) "-deneme" else "") + ".json")
         }
         cikis.parentFile.mkdirs()
         if (System.getenv("NOTA_AYRINTI") == "1") { TempoIsaretOkuyucu.ayrinti = { println("TEMPO| $it") }; TempoRakamTanici.ayrinti = { println("TEMPO| $it") }; SozOkuyucu.ayrinti = { println("SOZ| $it") } }
@@ -112,6 +120,14 @@ class NotaOkumaKulliyatTest {
                 val s = r.getOrNull()
                 if (s == null) { satirlar += linkedMapOf("parca" to ad, "hata" to (r.exceptionOrNull()?.message ?: "?")); println("V43 $ad HATA"); return@paralelSirali }
                 val sc = s.score
+                // K-097: KulliyatOmrTest'in nota akışı ölçütleri (aynı tanımlar: karsilastir, formAyni)
+                val omr = parcaDizini[ad]?.let { d ->
+                    val dogru = KulliyatVeri.skor(d)
+                    val k = KulliyatOmrTest.karsilastir(dogru, sc)
+                    linkedMapOf("benzerlik" to k.benzerlik, "parti" to k.partiDogru, "piyano" to (dogru.hasAccompaniment == sc.hasAccompaniment),
+                        "form" to KulliyatOmrTest.formAyni(dogru.form, sc.form), "formlu" to (dogru.form != null && !dogru.form!!.bos),
+                        "bag_ayni" to k.bagAyni, "bag_toplam" to k.bagToplam, "bag_gercek" to k.bagGercek, "bag_bulunan" to k.bagBulunan)
+                }
                 satirlar += linkedMapOf(
                     "parca" to ad,
                     "tempolar" to s.tempoIsaretleri.map { linkedMapOf("tur" to it.tur.name, "olcu" to it.olcu, "bpm" to it.bpm, "metin" to it.metin) },
@@ -119,15 +135,24 @@ class NotaOkumaKulliyatTest {
                     "olculer" to sc.measures.map { listOf(it.quarters, it.startSec, it.endSec) },
                     "hatlar" to sc.lines.filter { !it.accompaniment }.map { l -> linkedMapOf("id" to l.id, "ad" to l.name, "notalar" to l.notes.map { listOf(it.measureIndex, it.midi, it.lyric) }) },
                     "nota_ozet" to ozet(sc.lines.joinToString("|") { l -> l.notes.joinToString(",") { "${it.measureIndex}:${it.midi}" } }),
+                    "omr" to omr,
                 )
                 println("V43 $ad tempo=${s.tempoIsaretleri.size} hece=${sc.lines.sumOf { l -> l.notes.count { it.lyric != null } }}")
             }
         }
-        cikis.writeText(Json.write(linkedMapOf("tempo" to tempo, "soz" to sozEtiket, "yari" to yari, "sure_sn" to (System.nanoTime() - t0) / 1e9, "parcalar" to satirlar)))
+        cikis.writeText(Json.write(linkedMapOf("tempo" to tempo, "porte" to porte, "soz" to sozEtiket, "yari" to yari, "sure_sn" to (System.nanoTime() - t0) / 1e9, "parcalar" to satirlar)))
         println("V43 bitti: ${satirlar.size} parça, ${"%.0f".format((System.nanoTime() - t0) / 1e9)} sn → $cikis")
     }
 
     companion object {
+        /** K-097: porte bulma yöntemi (v6-porte-onkayit.md); P0 = bugünkü porte bulucu (bayraklar kapalı). */
+        fun porteYontemi(y: String) {
+            val no = y.drop(1).toIntOrNull() ?: 0
+            com.notauyumu.core.omr.StaffFinder.yedekKoyulastirma = no >= 1
+            com.notauyumu.core.omr.StaffFinder.yedekEgim = no >= 2
+            com.notauyumu.core.omr.StaffFinder.yedekSistemEgim = no >= 3
+        }
+
         fun ozet(s: String): String = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
 
         /** Tesseract komut satırı, disk önbellekli (görüntü + argüman özeti). Küçük kırpıntı [hedefBoy] piksele büyütülür. */

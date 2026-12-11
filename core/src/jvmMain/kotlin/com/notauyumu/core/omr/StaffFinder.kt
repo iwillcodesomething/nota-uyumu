@@ -77,6 +77,83 @@ class Staff(val xs: DoubleArray, val tops: DoubleArray, val bottoms: DoubleArray
  */
 object StaffFinder {
     const val PAGE_WIDTH = 1920
+
+    /**
+     * K-097 (DENEYSEL, varsayılan kapalı; `docs/olcumler/v6-porte-onkayit.md`): düşük çözünürlük / telefon fotoğrafında
+     * porte bulma yedekleri. Hepsi kapalıyken [sayfaPorteleri] = preparePage sonucu + [find] + [systems] (bugünkü yol).
+     * Açıkken yedek yol yalnız bugünkü yoldan kesin olarak daha çok porte bulursa seçilir (eşitlikte bugünkü yol).
+     * [yedekKoyulastirma] (P1): soluk çizgiler için koyulaştırılmış sayfa ([koyulastir]) üstünde aynı arama.
+     */
+    @Volatile var yedekKoyulastirma = false
+    /** P1 koyulaştırma üsleri (v' = 255·(v/255)^γ); her biri ayrı denenir, en çok porte bulan seçilir. */
+    @Volatile var koyulastirmaUsleri = listOf(2.0, 3.0)
+    /**
+     * [yedekEgim] (P2, P1 üstüne): yedek aramada her şerit [egimler] eğimlerinde (piksel/piksel) kaydırılarak taranır,
+     * en çok porte veren eğim alınır (telefonda perspektif ve kâğıt eğriliği yüzünden porte sayfa eğikliği
+     * düzeltildikten sonra da yerel olarak eğik kalır; 80 px şeritte çizgi satırı kaplamıyor). Koyulaştırılmamış sayfa
+     * da eğimli yedekle denenir.
+     */
+    @Volatile var yedekEgim = false
+    @Volatile var egimler = listOf(-0.08, -0.06, -0.04, -0.02, 0.0, 0.02, 0.04, 0.06, 0.08)
+    /**
+     * [yedekSistemEgim] (P3, P2 üstüne): yedek yolda sistem çizgisi (portelerin sol başındaki dikey çizgi) portenin
+     * kendi eğimine dik de aranır (eğim portenin üst çizgisinden ölçülür; bugünkü yol yalnız ±0,03 dener, onlar da kalır).
+     */
+    @Volatile var yedekSistemEgim = false
+
+    /** Bir sayfanın porte bulma sonucu; [page] sonraki her adımda (model girdisi, düzen, işaretler) kullanılacak görüntü. */
+    class SayfaPorte(val page: GrayImage, val staves: List<Staff>, val systems: List<List<Staff>>)
+
+    /** Hazırlanmış sayfada porteler ve sistemler; yedekler kapalıyken bugünkü yol. */
+    fun sayfaPorteleri(page: GrayImage): SayfaPorte {
+        val staves = find(page)
+        var best = SayfaPorte(page, staves, systems(page, staves))
+        val denemeler = ArrayList<Pair<Double, Boolean>>() // (γ, eğimli); γ = 1: koyulaştırmasız
+        if (yedekEgim) denemeler += 1.0 to true
+        if (yedekKoyulastirma) for (g in koyulastirmaUsleri) { denemeler += g to false; if (yedekEgim) denemeler += g to true }
+        for ((g, egimli) in denemeler) {
+            val p = if (g == 1.0) page else koyulastir(page, g)
+            val st = find(p, egimli = egimli)
+            if (st.size > best.staves.size && makul(p, st)) runCatching { SayfaPorte(p, st, systems(p, st, egimli = yedekSistemEgim)) }.getOrNull()?.let { best = it }
+        }
+        return best
+    }
+
+    /**
+     * Yedek yolun sonucu bir nota sayfası gibi mi: porte aralıkları birbirine yakın (en büyük / en küçük ≤ 1,3) ve hiçbir
+     * iki porte üst üste binmiyor (alttakinin üstü, üsttekinin altından en az bir aralık aşağıda); porteler sayfanın
+     * içinde. Kâğıt dokusu ya da gölge koyulaşınca çıkan sahte "porteler" bu şartları bozar.
+     */
+    fun makul(img: GrayImage, st: List<Staff>): Boolean {
+        if (st.isEmpty()) return false
+        val u = st.map { it.unit }
+        if (u.max() > 1.3 * u.min()) return false
+        for (s in st) for (x in listOf(s.x0, (s.x0 + s.x1) / 2, s.x1)) {
+            if (s.top(x.toDouble()) < 0 || s.bottom(x.toDouble()) > img.height - 1) return false
+        }
+        for (k in 1 until st.size) {
+            val a = st[k - 1]; val b = st[k]
+            if (a.x1 < b.x0 || b.x1 < a.x0) continue
+            val x = (maxOf(a.x0, b.x0) + minOf(a.x1, b.x1)) / 2.0
+            if (b.top(x) - a.bottom(x) < b.unit) return false
+        }
+        return true
+    }
+
+    /**
+     * Kâğıt beyaza çekilir (sayfanın %60'lık dilimi 255 sayılır), sonra v' = 255·(v/255)^γ (γ > 1 griyi koyulaştırır,
+     * beyazı korur).
+     */
+    fun koyulastir(img: GrayImage, gamma: Double): GrayImage {
+        val hist = IntArray(256); for (b in img.pixels) hist[b.toInt() and 0xFF]++
+        var acc = 0L; var kagit = 0
+        while (kagit < 255 && acc + hist[kagit] < img.pixels.size * 0.6) { acc += hist[kagit]; kagit++ }
+        kagit = kagit.coerceAtLeast(128)
+        val lut = ByteArray(256) { v -> (255.0 * Math.pow(minOf(1.0, v / kagit.toDouble()), gamma)).roundToInt().coerceIn(0, 255).toByte() }
+        val out = ByteArray(img.pixels.size)
+        for (i in out.indices) out[i] = lut[img.pixels[i].toInt() and 0xFF]
+        return GrayImage(img.width, img.height, out)
+    }
     /** İnce, döndürülmüş ya da bulanık çizgiler griye döner; çizgi aramada daha cömert eşik. */
     private const val LINE_DARK = 215
 
@@ -189,13 +266,33 @@ object StaffFinder {
 
     private class StripStaff(val top: Double, val bottom: Double, val unit: Double) { val mid get() = (top + bottom) / 2 }
 
-    private fun stavesInStrip(img: GrayImage, sx0: Int, sx1: Int): List<StripStaff> {
+    /** P2: şeridi [egimler]in her birinde tarar; en çok porte veren (eşitlikte en düz) eğimin sonucu. */
+    private fun stavesInStripEgimli(img: GrayImage, sx0: Int, sx1: Int): List<StripStaff> {
+        var best = stavesInStrip(img, sx0, sx1)
+        for (k in egimler.sortedBy { abs(it) }) {
+            if (k == 0.0) continue
+            val r = stavesInStrip(img, sx0, sx1, k)
+            if (r.size > best.size) best = r
+        }
+        return best
+    }
+
+    /** [egim]: şeridin ortasına göre y kayması (piksel/piksel); 0 bugünkü yol. Bulunan çizgiler şerit ortasındaki y'dir. */
+    private fun stavesInStrip(img: GrayImage, sx0: Int, sx1: Int, egim: Double = 0.0): List<StripStaff> {
         val w = sx1 - sx0
         val lineRows = BooleanArray(img.height)
+        val xc = (sx0 + sx1) / 2.0
         for (y in 0 until img.height) {
             var dark = 0
-            val row = y * img.width
-            for (x in sx0 until sx1) if ((img.pixels[row + x].toInt() and 0xFF) < LINE_DARK) dark++
+            if (egim == 0.0) {
+                val row = y * img.width
+                for (x in sx0 until sx1) if ((img.pixels[row + x].toInt() and 0xFF) < LINE_DARK) dark++
+            } else {
+                for (x in sx0 until sx1) {
+                    val yy = (y + egim * (x - xc)).roundToInt()
+                    if (yy in 0 until img.height && (img.pixels[yy * img.width + x].toInt() and 0xFF) < LINE_DARK) dark++
+                }
+            }
             // Porte çizgisi şeridin tamamını kaplar; yardımcı (ledger) çizgiler kısadır
             lineRows[y] = dark >= 0.75 * w
         }
@@ -214,9 +311,9 @@ object StaffFinder {
         return out
     }
 
-    fun find(img: GrayImage, strips: Int = 24): List<Staff> {
+    fun find(img: GrayImage, strips: Int = 24, egimli: Boolean = false): List<Staff> {
         val sw = img.width / strips
-        val perStrip = (0 until strips).map { k -> stavesInStrip(img, k * sw, (k + 1) * sw) }
+        val perStrip = (0 until strips).map { k -> if (egimli) stavesInStripEgimli(img, k * sw, (k + 1) * sw) else stavesInStrip(img, k * sw, (k + 1) * sw) }
         val centers = DoubleArray(strips) { k -> k * sw + sw / 2.0 }
         // Her şerit tohum olabilir (kısa son sistemler ve bazı şeritlerde kaçan porteler için);
         // en çok porte bulunan ve ortaya yakın şeritlerden başlanır.
@@ -298,12 +395,12 @@ object StaffFinder {
     }
 
     /** İki porte sol kenarlarında dikey çizgiyle bağlıysa aynı sistemdedir. */
-    fun systems(img: GrayImage, staves: List<Staff>): List<List<Staff>> {
+    fun systems(img: GrayImage, staves: List<Staff>, egimli: Boolean = false): List<List<Staff>> {
         if (staves.isEmpty()) return emptyList()
         val out = ArrayList<MutableList<Staff>>()
         out += mutableListOf(staves[0])
         for (k in 1 until staves.size) {
-            if (connected(img, staves[k - 1], staves[k])) out.last() += staves[k] else out += mutableListOf(staves[k])
+            if (connected(img, staves[k - 1], staves[k], egimli)) out.last() += staves[k] else out += mutableListOf(staves[k])
         }
         if (staves.size >= 4) {
             // Sistem çizgisi her yerde görülemeyebilir (soluk fotoğraf): bağlantıyla bulunan gruplar
@@ -337,15 +434,22 @@ object StaffFinder {
         return if (common.key >= 2 && common.value * 2 >= out.size) out else null
     }
 
-    private fun connected(img: GrayImage, a: Staff, b: Staff): Boolean {
+    private fun connected(img: GrayImage, a: Staff, b: Staff, egimli: Boolean = false): Boolean {
         if (abs(a.x0 - b.x0) > 4 * a.unit) return false
+        // P3: bugünkü eğimlere ek olarak portenin eğimine dik çizgi (y bir artınca x −k kayar) ve çevresi
+        val temel = doubleArrayOf(-0.03, -0.015, 0.0, 0.015, 0.03)
+        val egimler = if (!egimli) temel else {
+            val d = 10 * a.unit
+            val k = (a.top(a.x0 + d) - a.top(a.x0.toDouble())) / d
+            temel + temel.map { it - k }.filter { e -> temel.none { abs(it - e) < 0.005 } }
+        }
         val xFrom = maxOf(0, minOf(a.x0, b.x0) - (2 * a.unit).toInt())
         val xTo = minOf(img.width - 1, maxOf(a.x0, b.x0) + (2 * a.unit).toInt())
         for (x in xFrom..xTo) {
             val y0 = a.bottom(x.toDouble()).toInt() + 2; val y1 = b.top(x.toDouble()).toInt() - 2
             if (y1 <= y0) return true
             // Fotoğrafta çizgi hafif eğik olabilir: her eğim için ayrı dene
-            for (slope in doubleArrayOf(-0.03, -0.015, 0.0, 0.015, 0.03)) {
+            for (slope in egimler) {
                 var dark = 0
                 for (yy in y0..y1) {
                     val cx = x + slope * (yy - y0)

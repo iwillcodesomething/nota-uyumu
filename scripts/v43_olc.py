@@ -173,6 +173,18 @@ def puanla(dokum, kume, dizin=None):
                   "eski_olcu_tempo_10": yuzde(ot[0], ot[1])},
         "parca": len(dokum["parcalar"]), "okunamayan_parca": sum("hata" in p for p in dokum["parcalar"]),
     }
+    # K-097: KulliyatOmrTest nota akışı ölçütleri (dökümde parça başına "omr" varsa; okunamayan parça benzerlik 0)
+    if any("omr" in p for p in dokum["parcalar"]):
+        sat = [p.get("omr") for p in dokum["parcalar"]]
+        n = len(sat)
+        ok = [o for o in sat if o]
+        bt = sum(o["bag_toplam"] for o in ok); bg = sum(o["bag_gercek"] for o in ok)
+        formlu = [o for o in ok if o["formlu"]]
+        ozet["omr"] = {"nota_dogrulugu": round(100.0 * sum(o["benzerlik"] for o in ok) / n, 3) if n else None,
+                       "parti_esleme": yuzde(sum(o["parti"] for o in ok), n), "piyano_ayrimi": yuzde(sum(o["piyano"] for o in ok), n),
+                       "form": yuzde(sum(o["form"] for o in ok), n), "form_formlu": yuzde(sum(o["form"] for o in formlu), len(formlu)),
+                       "bag_ayni": yuzde(sum(o["bag_ayni"] for o in ok), bt), "bag_bulma": yuzde(sum(o["bag_bulunan"] for o in ok), bg),
+                       "okunamayan": yuzde(n - len(ok), n), "n": n}
     if st is not None:
         hiza = st["hece"] + st["melizma"]
         ozet["soz"] = {"esleme": yuzde(st["hece_dogru"] + st["melizma_dogru"], hiza), "hece_esleme": yuzde(st["hece_dogru"], st["hece"]),

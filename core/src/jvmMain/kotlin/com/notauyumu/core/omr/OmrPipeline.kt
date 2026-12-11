@@ -54,9 +54,9 @@ object OmrPipeline {
         for (pi in 0 until sayfaSayisi) {
             if (pi > 0 && durdur()) break
             progress(ilerleme(pi, 0f), "Sayfa ${pi + 1} hazırlanıyor")
-            val page = StaffFinder.preparePage(sayfa(pi))
-            val staves = StaffFinder.find(page)
-            val sys = StaffFinder.systems(page, staves)
+            // K-097: yedekler (StaffFinder.yedek…) kapalıyken preparePage + find + systems ile aynı
+            val sp = StaffFinder.sayfaPorteleri(StaffFinder.preparePage(sayfa(pi)))
+            val page = sp.page; val staves = sp.staves; val sys = sp.systems
             var k = 0
             for (system in sys) {
                 sistemYerleri += pi to system
