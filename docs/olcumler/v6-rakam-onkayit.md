@@ -65,3 +65,32 @@ Bayraklar (`TempoIsaretOkuyucu.rakamTanici`, `sozcukSablon`) varsayılan kapalı
 değişmez. Tanıyıcı Tesseract'sız olduğu için K-019'un engeli bu yolda yok, ama telefona bağlama Ekrem kararıdır.
 Sınır: şablonlar külliyatın tek metin yazı tipinden (librsvg'nin seçtiği serif); gerçek basılı notalarda başka yazı
 tipleriyle genelleme bu ölçümle sınanmaz.
+
+## Değişiklik 1 (11.12.2026; R1/R2 eğitim sonucundan sonra, R3 ölçümünden önce commit)
+
+- **R1'de iki uygulama hatası düzeltildi (eğitim tanısıyla):** (a) "=" araması satır adayının solundan 1u başlıyordu;
+  "=" ve ♩ rakam boyunda olmadığından satır adayına girmez, "=" rakamların 1,5u'ya kadar solunda → arama 3u'dan başlar.
+  (b) Rakamlar eş genişlikli (tabular): basamak araması şablon sağ kenarından değil, merkezden merkeze aralıkla
+  (`TempoSablonlari.ESIT_ADIM`, `RAKAM_ADIM`, `NOTA_ADIM`; şablon betiği aynı Verovio çiziminden ölçer), ±4 px.
+  İlk (hatalı) koşu: R1Y eğitim %62,22 / %4,44 ("112" → "142": "1"in dar kutusu yüzünden ikinci basamak kayıyordu).
+  Ölçülen ve seçilen R1 düzeltilmiş hâlidir; eşikler başlangıç değerlerinde (0,55 / 0,55 / 0,65 / 0,6).
+- Eğitim (değerlendirilemedi %4,26 her koşuda, nota akışı T0 ile aynı):
+
+  | Yöntem | Birleşik okuma / yanlış | Tesseract'sız okuma / yanlış |
+  |---|---|---|
+  | T7 (taban) | %88,89 / %0 (40/45) | – |
+  | R1 | **%93,33 / %0** (42/45) | %68,89 / %0 (31/45) |
+  | R2 | %93,33 / %0 (42/45) | **%84,44 / %0** (38/45; 7 "rit." da okundu) |
+
+  R1 ve R2 kalma şartını sağlıyor (R2'de birleşik aynı, Tesseract'sız artıyor).
+- R2Y'nin eğitimdeki 7 kaçağı: 5'i düşük çözünürlük / tarama / telefon (bulanık "=" bitişik çubukları ve rakamlar;
+  "=" benzerliği 0,22–0,50), bwv197.5 (540 px sayfa, bant yanlış sisteme düşüyor; K-094 sınıf A) ve pro-02137 ölçü 1
+  (OMR yanlış üst porte; sınıf E).
+- **R3 (R2 üstüne): bulanık şablon kopyaları.** Rakam, "=" ve ♩ şablonlarının Gauss bulanık kopyaları da denenir (σ
+  ∈ {0; 1,0; 1,8} şablon pikseli, kopyalar kodda üretilir, ek veri yok); her konumda kopyaların en iyisi. Bulanık
+  kopyalar sahte eşleşmeyi artırdığı için R3'te eşikler `esikEsit` 0,65, `esikRakam` 0,65, `esikUcuncu` 0,70
+  (sözcük şablonları bulanık kopyasız, `esikSozcuk` 0,6 aynı). Bu değerler yalnız eğitim yarısının bant dökümleriyle
+  seçildi (doğru okumalar 0,74–0,91; sahte sayılılar ≤ 0,61). Ölçek araması (yazı/u × {0,88; 1; 1,12}) eğitim
+  dökümünde sahte okumayı artırdı (sözcük 0,77'ye, sayılı 0,62'ye) ve kaçak kazandırmadı → R3'e alınmadı (`olcekler`
+  = {1}). Farkı: R1/R2 tek keskin şablon; R3 bulanık görüntüye bulanık şablon.
+- **Dış koşusu için son değerler:** R1/R2 başlangıç eşikleriyle, R3 yukarıdaki eşiklerle; dış her yöntem için bir kez.

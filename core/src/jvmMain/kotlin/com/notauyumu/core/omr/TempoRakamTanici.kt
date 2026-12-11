@@ -35,16 +35,36 @@ object TempoRakamTanici {
         val w get() = x1 - x0; val h get() = y1 - y0
     }
 
+    /**
+     * R3 (K-095): rakam, "=" ve ♩ şablonlarının bulanık kopyaları (Gauss σ, şablon pikseli; 0 = yalnız kendisi) ve bandın denenen ölçekleri
+     * (yazı / u oranı beklenenin katı). Her konumda kopyaların en iyisi; ölçekler arası aynı yerdeki bulgulardan en
+     * yüksek puanlı kalır.
+     */
+    var bulanikSigma: List<Double> = listOf(0.0)
+    var olcekler: List<Double> = listOf(1.0)
+
+    /** Sözcük şablonları bulanık kopyasız (R2 ile aynı). */
+    private val SOZCUK_SIGMA = listOf(0.0)
+
     fun oku(bant: GrayImage, u: Double, sozcuk: Boolean = false): List<Bulgu> {
         if (u <= 0 || bant.width < 8 || bant.height < 8) return emptyList()
+        val tum = olcekler.flatMap { k -> okuOlcek(bant, u * k, sozcuk) }.sortedByDescending { it.puan }
+        val out = ArrayList<Bulgu>()
+        for (b in tum) if (out.none { it.tur == b.tur && abs(it.x - b.x) < 2 * u }) out += b
+        return out.sortedBy { it.x }
+    }
+
+    private fun okuOlcek(bant: GrayImage, u: Double, sozcuk: Boolean): List<Bulgu> {
         val f = TempoSablonlari.U / u
         val w = max(1, (bant.width * f).roundToInt()); val h = max(1, (bant.height * f).roundToInt())
         val g = bant.resized(w, h)
         val ink = murekkep(g)
+        ayrinti?.invoke(" tanıyıcı bant ${bant.width}x${bant.height} u=${iki(u)}")
         val satirlar = satirlar(ink)
         val out = ArrayList<Bulgu>()
         for ((tab, bil) in satirlar) {
             val gx0 = bil.minOf { it.x0 }; val gx1 = bil.maxOf { it.x1 }
+            ayrinti?.invoke("  satır taban=$tab x=$gx0..$gx1 h=${bil.map { it.h }}")
             out += sayili(ink, tab, gx0, gx1, bil).map { it.copy(x = (it.x / f).roundToInt()) }
             if (sozcuk) out += sozcukler(ink, tab, gx0, gx1).map { it.copy(x = (it.x / f).roundToInt()) }
         }
@@ -114,8 +134,34 @@ object TempoRakamTanici {
         return out
     }
 
-    /** Şablonun ([s]) alt kenarı `taban + altTaban` olacak biçimde x'e yerleşince Pearson benzerliği. */
-    private fun benzerlik(ink: Harita, s: TempoSablonlari.Sablon, x: Int, taban: Int): Double {
+    /** Şablonun bir kopyası (σ = 0: kendisi); [pad] her yandaki ek kenar. */
+    private class Kopya(val w: Int, val h: Int, val altTaban: Int, val pad: Int, val m: FloatArray)
+
+    private val kopyalar = HashMap<Pair<String, Double>, Kopya>()
+
+    private fun kopya(s: TempoSablonlari.Sablon, sigma: Double): Kopya = kopyalar.getOrPut(s.ad to sigma) {
+        if (sigma <= 0.0) return@getOrPut Kopya(s.w, s.h, s.altTaban, 0, s.m)
+        val p = kotlin.math.ceil(2 * sigma).toInt()
+        val w = s.w + 2 * p; val h = s.h + 2 * p
+        val r = kotlin.math.ceil(3 * sigma).toInt()
+        val k = DoubleArray(2 * r + 1) { kotlin.math.exp(-((it - r) * (it - r)) / (2 * sigma * sigma)) }.let { a -> val t = a.sum(); DoubleArray(a.size) { a[it] / t } }
+        val a = FloatArray(w * h); for (y in 0 until s.h) for (x in 0 until s.w) a[(y + p) * w + x + p] = s.m[y * s.w + x]
+        val b = FloatArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) { var t = 0.0; for (i in -r..r) { val xx = x + i; if (xx in 0 until w) t += k[i + r] * a[y * w + xx] }; b[y * w + x] = t.toFloat() }
+        val c = FloatArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) { var t = 0.0; for (i in -r..r) { val yy = y + i; if (yy in 0 until h) t += k[i + r] * b[yy * w + x] }; c[y * w + x] = t.toFloat() }
+        Kopya(w, h, s.altTaban + p, p, c)
+    }
+
+    /** Şablonun ([s]) alt kenarı `taban + altTaban` olacak biçimde x'e yerleşince Pearson benzerliği (kopyaların en iyisi). */
+    private fun benzerlik(ink: Harita, s: TempoSablonlari.Sablon, x: Int, taban: Int, sigmalar: List<Double>): Double {
+        var best = -1.0
+        for (sg in sigmalar) best = max(best, benzerlik(ink, kopya(s, sg), x, taban))
+        return best
+    }
+
+    private fun benzerlik(ink: Harita, s: Kopya, x0: Int, taban: Int): Double {
+        val x = x0 - s.pad
         val yTop = taban + s.altTaban - s.h
         var st = 0.0; var ss = 0.0; var stt = 0.0; var sss = 0.0; var sts = 0.0
         val n = s.w * s.h
@@ -133,10 +179,10 @@ object TempoRakamTanici {
     private data class Yer(val p: Double, val x: Int, val taban: Int)
 
     /** [x] aralığında, taban ±2 içinde en iyi yer. */
-    private fun enIyi(ink: Harita, s: TempoSablonlari.Sablon, xa: Int, xb: Int, taban: Int): Yer {
+    private fun enIyi(ink: Harita, s: TempoSablonlari.Sablon, xa: Int, xb: Int, taban: Int, sigmalar: List<Double> = bulanikSigma): Yer {
         var best = Yer(-1.0, xa, taban)
         for (x in xa..xb) for (dy in -2..2) {
-            val p = benzerlik(ink, s, x, taban + dy)
+            val p = benzerlik(ink, s, x, taban + dy, sigmalar)
             if (p > best.p) best = Yer(p, x, taban + dy)
         }
         return best
@@ -145,29 +191,32 @@ object TempoRakamTanici {
     private fun sayili(ink: Harita, taban: Int, gx0: Int, gx1: Int, bil: List<Bilesen>): List<Bulgu> {
         val U = TempoSablonlari.U
         val es = TempoSablonlari.ESIT
-        val xa = max(0, gx0 - U); val xb = min(ink.w - es.w, gx1)
+        val xa = max(0, gx0 - 3 * U); val xb = min(ink.w - es.w, gx1)
         if (xb < xa) return emptyList()
         // "=" adayları: her x'te taban ±2 içinde en iyi; yerel en büyükler (±0,5u)
         val p = DoubleArray(xb - xa + 1); val ty = IntArray(p.size)
         for (i in p.indices) { val y = enIyi(ink, es, xa + i, xa + i, taban); p[i] = y.p; ty[i] = y.taban }
         val out = ArrayList<Bulgu>()
         val r = U / 2
+        if (ayrinti != null) { val im = p.indices.maxByOrNull { p[it] }; if (im != null) ayrinti?.invoke("   en iyi '=' x=${xa + im} p=${iki(p[im])}") }
         for (i in p.indices) {
             if (p[i] < esikEsit) continue
             if ((max(0, i - r)..min(p.size - 1, i + r)).any { p[it] > p[i] || (p[it] == p[i] && it < i) }) continue
             val xe = xa + i; val tb = ty[i]
             val rakamlar = ArrayList<Pair<Int, Yer>>()
-            var x = xe + es.w
+            // Rakamlar eş genişlikli: beklenen merkez "=" merkezinden ESIT_ADIM, sonra her basamakta RAKAM_ADIM (±4 px)
+            var c = xe + es.w / 2.0 + TempoSablonlari.ESIT_ADIM
             for (k in 0 until 3) {
                 var best: Pair<Int, Yer>? = null
                 for ((d, s) in TempoSablonlari.RAKAMLAR.withIndex()) {
-                    val y = enIyi(ink, s, x - 4, x + if (k == 0) 8 else 5, tb)
+                    val x = (c - s.w / 2.0).roundToInt()
+                    val y = enIyi(ink, s, x - 4, x + 4, tb)
                     if (best == null || y.p > best.second.p) best = d to y
                 }
                 val esik = if (k < 2) esikRakam else esikUcuncu
                 if (best == null || best.second.p < esik) break
                 rakamlar += best
-                x = best.second.x + TempoSablonlari.RAKAMLAR[best.first].w
+                c = best.second.x + TempoSablonlari.RAKAMLAR[best.first].w / 2.0 + TempoSablonlari.RAKAM_ADIM
             }
             if (rakamlar.size < 2) continue
             var deger = rakamlar.take(2).fold(0) { a, d -> a * 10 + d.first }
@@ -180,7 +229,8 @@ object TempoRakamTanici {
             val puan = min(p[i], rakamlar.take(kullan).minOf { it.second.p })
             // İşaretin başı: ♩ (varsa) ve aynı tabanda bitişik sözcük
             val nota = TempoSablonlari.NOTA
-            val ny = enIyi(ink, nota, max(0, xe - nota.w - 6), max(0, xe - nota.w + 2), tb)
+            val nx = (xe + es.w / 2.0 - TempoSablonlari.NOTA_ADIM - nota.w / 2.0).roundToInt()
+            val ny = enIyi(ink, nota, max(0, nx - 4), max(0, nx + 4), tb)
             var bas = if (ny.p >= esikRakam) ny.x else xe
             var degisti = true
             while (degisti) {
@@ -201,7 +251,7 @@ object TempoRakamTanici {
                                 TempoSablonlari.ATEMPO to TempoIsaretOkuyucu.Tur.DONUS)) {
             val xa = max(0, gx0 - U / 2); val xb = min(ink.w - s.w, gx1 - s.w / 2)
             if (xb < xa) continue
-            val p = DoubleArray(xb - xa + 1) { enIyi(ink, s, xa + it, xa + it, taban).p }
+            val p = DoubleArray(xb - xa + 1) { enIyi(ink, s, xa + it, xa + it, taban, SOZCUK_SIGMA).p }
             for (i in p.indices) {
                 if (p[i] < esikSozcuk) continue
                 if ((max(0, i - s.w / 2)..min(p.size - 1, i + s.w / 2)).any { p[it] > p[i] || (p[it] == p[i] && it < i) }) continue

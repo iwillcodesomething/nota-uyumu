@@ -53,6 +53,11 @@ class NotaOkumaKulliyatTest {
         TempoIsaretOkuyucu.ikiBant = tempo == "T7" || rYontem
         TempoIsaretOkuyucu.rakamTanici = rYontem
         TempoIsaretOkuyucu.sozcukSablon = rYontem && tempo.removeSuffix("Y") in setOf("R2", "R3")
+        val r3 = rYontem && tempo.removeSuffix("Y") == "R3"
+        TempoRakamTanici.bulanikSigma = if (r3) listOf(0.0, 1.0, 1.8) else listOf(0.0)
+        TempoRakamTanici.esikEsit = if (r3) 0.65 else 0.55
+        TempoRakamTanici.esikRakam = if (r3) 0.65 else 0.55
+        TempoRakamTanici.esikUcuncu = if (r3) 0.7 else 0.65
         TempoIsaretOkuyucu.satirMetin = if (tempo == "T6" || tempo == "T7" || (rYontem && !tesseractsiz)) Tsv(ocrOnbellek, "eng+ita", "7") else null
         val tempoMetin0 = when {
             tesseractsiz -> FormIsaretBulucu.MetinOkuyucu { emptyList() }

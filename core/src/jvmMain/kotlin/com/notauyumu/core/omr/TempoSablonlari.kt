@@ -6,6 +6,11 @@ package com.notauyumu.core.omr
 internal object TempoSablonlari {
     const val U = 14
 
+    /** Merkezden merkeze aralık (px): ♩ → "=", "=" → ilk rakam, rakam → rakam (eş genişlikli rakamlar). */
+    const val NOTA_ADIM = 21.93
+    const val ESIT_ADIM = 24.18
+    const val RAKAM_ADIM = 21.93
+
     /** [ad], genişlik, yükseklik, alt kenarın rakam tabanından uzaklığı (aşağı +), satırlar. */
     class Sablon(val ad: String, val w: Int, val h: Int, val altTaban: Int, satirlar: List<String>) {
         val m: FloatArray = FloatArray(w * h) { satirlar[it / w][it % w].digitToInt() / 9f }

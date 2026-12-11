@@ -116,8 +116,10 @@ def main():
     glif = {}
     taban = None
     i = 0
+    merk = []  # (ad, merkez x) metronom sırasıyla
     for ad in beklenen:
         b = isaret[i]; i += 1
+        merk.append((ad, (b[0] + b[2]) / 2))
         if ad.isdigit():
             taban = b[3] if taban is None else taban
         glif.setdefault(ad, []).append(b)
@@ -141,6 +143,13 @@ def main():
     for ad, b in zip(["rit", "rall", "atempo"], birlesik):
         glif[ad] = [b]
     f = SABLON_U / u
+    # Aralıklar (merkezden merkeze; rakamlar eş genişlikli): ♩ → "=", "=" → ilk rakam, rakam → rakam
+    adim = {"nota": [], "esit": [], "rakam": []}
+    for (a1, m1), (a2, m2) in zip(merk, merk[1:]):
+        if a1 == "nota" and a2 == "esit": adim["nota"].append(m2 - m1)
+        elif a1 == "esit" and a2.isdigit(): adim["esit"].append(m2 - m1)
+        elif a1.isdigit() and a2.isdigit(): adim["rakam"].append(m2 - m1)
+    adim = {k: float(np.median(v)) * f for k, v in adim.items()}
     kayit = []
     for ad, kutular in glif.items():
         b = kutular[0]  # ilk örnek (aynı yazı tipi; örnekler özdeş)
@@ -158,6 +167,8 @@ def main():
         o.write("// Verovio'nun külliyatla aynı yolla çizdiği tempo işaretleri; u = %d px, mürekkep 0–9.\n\n" % SABLON_U)
         o.write("internal object TempoSablonlari {\n")
         o.write("    const val U = %d\n\n" % SABLON_U)
+        o.write("    /** Merkezden merkeze aralık (px): ♩ → \"=\", \"=\" → ilk rakam, rakam → rakam (eş genişlikli rakamlar). */\n")
+        o.write("    const val NOTA_ADIM = %.2f\n    const val ESIT_ADIM = %.2f\n    const val RAKAM_ADIM = %.2f\n\n" % (adim["nota"], adim["esit"], adim["rakam"]))
         o.write("    /** [ad], genişlik, yükseklik, alt kenarın rakam tabanından uzaklığı (aşağı +), satırlar. */\n")
         o.write("    class Sablon(val ad: String, val w: Int, val h: Int, val altTaban: Int, satirlar: List<String>) {\n")
         o.write("        val m: FloatArray = FloatArray(w * h) { satirlar[it / w][it % w].digitToInt() / 9f }\n    }\n\n")
@@ -169,6 +180,7 @@ def main():
             o.write("    ))\n")
         o.write("\n    val RAKAMLAR = listOf(" + ", ".join(f"R{d}" for d in range(10)) + ")\n")
         o.write("}\n")
+    print(f"aralıklar {adim}")
     print(f"u = {u:.2f} px, {len(kayit)} şablon → {os.path.relpath(CIKTI, KOK)}")
     for ad, w, h, dy, _ in sorted(kayit):
         print(f"  {ad}: {w}x{h} alt {dy}")
