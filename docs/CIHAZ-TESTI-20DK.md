@@ -28,6 +28,18 @@ Ayrıntılı uzun liste `docs/CIHAZ-KONTROL.md`'de. Bu plan onun en önemli kıs
 | 1.10 | Gelişmiş ayarlar, **Gecikmeyi ölç** (kulaklıksız, sessiz oda) | Yaklaşık 7 saniye bip; "Gecikme … ms ölçüldü". **Değeri yaz** (beklenen 80–200 ms) | |
 | 1.11 | 1.8'in sonuç ekranında **Nota nota ayrıntıyı dışa aktar (CSV)**, bana gönder | CSV açılır; her nota için sapma ve puan yazar | |
 
+## 1b. Çalışma planı ve öneriler (v7), 5 dakika (S25+)
+
+Aynı eserde aynı partiyi en az üç kez söylemek gerekir; planlar geçmişe bakar.
+
+| # | Şunu yap | Şunu görmelisin | Sonuç |
+|---|---|---|---|
+| 1b.1 | Kulaklıkla bir bölümü üç kez söyle, her seferinde aynı ölçüde bilerek yanlış söyle | Üçüncü sonuçta "Birkaç denemedir zorlandığın yerler" altında o ölçü ve yavaş tempo önerisi (K-091) | |
+| 1b.2 | O ölçüde çok kötü söyle (ortalama %60'ın altı) | Aynı yerin altında "Önce dinle" düğmesi; dokununca parti o ölçülerde, önerilen tempoda çalar (K-105) | |
+| 1b.3 | Geniş atlamalı bir yerde atlamadan sonraki notaları bilerek kaçır | Zor yer altında "geniş bir atlamadan sonra geliyor (en genişi …)" ipucu (K-104) | |
+| 1b.4 | Kitaplığa dön | En üstte "Bugünün çalışması": eser adı, ölçüler ve tempo; dokununca eser o parti, ölçüler ve tempoyla açılır (K-106) | |
+| 1b.5 | Önerilen yavaş tempoda iki kez temiz söyle | "Bir basamak hızlandırmak önerilir" ve "Tempo %… ile çalış" (K-092) | |
+
 ## 2. Galaxy Tab S10+, 3 dakika
 
 | # | Şunu yap | Şunu görmelisin | Sonuç |
