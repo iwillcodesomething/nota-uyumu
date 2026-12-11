@@ -57,3 +57,15 @@ En büyük kalem A + B (8/14). E OMR nota akışına dokunmadan düzeltilemez; b
 
 Bayraklar varsayılan kapalı; uygulamada yazı okuma yok (K-019), `IsTurleri` bağlaması değişmez. Hedef tutsa bile
 telefona bağlama Ekrem kararıdır.
+
+## Değişiklik 1 (11.12.2026; T5/T6 eğitim sonucundan sonra, T7 ölçümünden önce commit)
+
+- Eğitim: T5 %71,11 / %2,22 (32/45; +6 kazanç, −5 kayıp: Tesseract psm 11 okuması bant geometrisindeki küçük
+  değişime çok duyarlı) → şart tutuyor, kalır. T6 (T5 üstüne) %80,0 / %0 (36/45) → kalır. Değerlendirilemedi %4,26,
+  nota akışı T0 ile aynı (ikisinde de).
+- T6'da kalan 9 işaretin 4'ünü (bwv244.54, bwv396, pro-02171, pro-02185) T1'in düz bandı doğru okuyordu.
+- **T7 (T6 üstüne): iki bandın birleşimi.** Aynı sistem hem eğik (T5) hem düz (T1) bantla okunur; ikisinde de psm 11 +
+  satır psm 7 (T6). Birleşim önceliği, ölçü başına: sayılı işaret eğik bant psm 11 → düz bant psm 11 → eğik bant
+  satır → düz bant satır (ilk bulunan; aynı ölçüde ikinci sayılı eklenmez). Yavaşlama/dönüş/sözlü: iki bandın psm 11
+  okumasının birleşimi, aynı ölçüde aynı tür tekillenir. Farkı: Y-140/141/144 tek bandın içeriğini değiştirdi; T7
+  okumayı değiştirmez, iki geometriden gelen okumaları birleştirir.
