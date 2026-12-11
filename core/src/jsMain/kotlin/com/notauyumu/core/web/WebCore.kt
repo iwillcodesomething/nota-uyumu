@@ -101,7 +101,7 @@ fun perdeAdi(midi: Int): String = Pitch.name(midi)
  * [olculerJson]: `[[sira, "etiket", dogruluk], ...]`.
  */
 @JsExport
-fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Double, olculerJson: String): String {
+fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Double, olculerJson: String, tempoYuzde: Int): String {
     val G = com.notauyumu.core.IlerlemeGecmisi
     val olculer = (com.notauyumu.core.paket.Json.parse(olculerJson) as List<*>).mapNotNull { e ->
         val a = e as? List<*> ?: return@mapNotNull null
@@ -109,7 +109,7 @@ fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Do
         if (!d.isFinite()) null else com.notauyumu.core.OlcuPuani((a[0] as Number).toInt(), a[1] as String, d)
     }
     val hepsi = G.oku(gecmisJson).toMutableMap()
-    hepsi[anahtar] = G.ekle(hepsi[anahtar].orEmpty(), com.notauyumu.core.Deneme(zamanMs.toLong(), if (genel.isFinite()) genel else 0.0, olculer))
+    hepsi[anahtar] = G.ekle(hepsi[anahtar].orEmpty(), com.notauyumu.core.Deneme(zamanMs.toLong(), if (genel.isFinite()) genel else 0.0, olculer, tempoYuzde))
     return G.yaz(hepsi)
 }
 
@@ -132,7 +132,8 @@ fun gecmisOzeti(gecmisJson: String?, anahtar: String, simdiMs: Double): String {
 /**
  * K-091 (v7 pedagoji): sonuç ekranının çalışma planı, Android ile aynı karar ([com.notauyumu.core.CalismaPlani]).
  * `{"yerler": [{"ilk", "son", "ilkEtiket", "sonEtiket", "ortalama", "zayif", "deneme"}], "tempo": Int | null,
- * "oturan": {"etiket", "once", "simdi"} | null}` ya da plan yoksa `null`.
+ * "oturan": {"etiket", "once", "simdi"} | null, "hizlandir": Int | null, "hizlandirIlk", "hizlandirSon"}` ya da plan
+ * yoksa `null` (K-092 tempo basamağı).
  */
 @JsExport
 fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String {
@@ -143,6 +144,9 @@ fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String 
             "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi) },
         "tempo" to p.tempoYuzde,
         "oturan" to p.oturan?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "simdi" to it.simdi) },
+        "hizlandir" to p.hizlandir,
+        "hizlandirIlk" to p.hizlandirAralik?.first,
+        "hizlandirSon" to p.hizlandirAralik?.last,
     ))
 }
 

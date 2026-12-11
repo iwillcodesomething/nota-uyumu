@@ -92,4 +92,30 @@ class CalismaPlaniTest {
         val g = listOf(deneme(1, 3 to 0.4), deneme(2, 3 to 0.4), deneme(3, 3 to 0.4)) + (4L..8L).map { deneme(it) }
         assertNull(CalismaPlani.oner(g, 100))
     }
+
+    private fun temiz(t: Long, tempo: Int?, ilk: Int = 1, son: Int = 8) = Deneme(t, 0.95, (ilk..son).map { OlcuPuani(it, "$it", 0.92) }, tempo)
+
+    @Test
+    fun yavasTempodaIkiTemizDenemeBasamakOnerir() {
+        val g = listOf(deneme(1, 3 to 0.5), temiz(2, 70, 3, 4), temiz(3, 70, 3, 4))
+        val p = assertNotNull(CalismaPlani.oner(g, 70))
+        assertEquals(80, p.hizlandir)
+        assertEquals(3..4, p.hizlandirAralik)
+    }
+
+    @Test
+    fun basamakIcinTempoBilgisiVeAyniTempoGerekir() {
+        assertNull(CalismaPlani.oner(listOf(temiz(1, null), temiz(2, null), temiz(3, null)), 70), "tempo bilinmiyor")
+        assertNull(CalismaPlani.oner(listOf(temiz(1, 70), temiz(2, 60), temiz(3, 70)), 70)?.hizlandir, "son iki deneme farklı tempoda")
+        assertNull(CalismaPlani.oner(listOf(temiz(1, 70), temiz(2, 70), temiz(3, 70)), 80)?.hizlandir, "şimdiki tempo değişmiş")
+        assertNull(CalismaPlani.oner(listOf(temiz(1, 100), temiz(2, 100), temiz(3, 100)), 100), "zaten %100")
+        assertEquals(100, CalismaPlani.oner(listOf(temiz(1, 95), temiz(2, 95), temiz(3, 95)), 95)!!.hizlandir)
+        assertNull(CalismaPlani.oner(listOf(temiz(1, 70), temiz(2, 70, 1, 4), temiz(3, 70, 5, 8)), 70)?.hizlandir, "farklı aralık")
+    }
+
+    @Test
+    fun zayifOlcuVarkenBasamakYok() {
+        val g = listOf(deneme(1), Deneme(2, 0.8, (1..8).map { OlcuPuani(it, "$it", if (it == 2) 0.8 else 0.95) }, 70), temiz(3, 70))
+        assertNull(CalismaPlani.oner(g, 70)?.hizlandir)
+    }
 }

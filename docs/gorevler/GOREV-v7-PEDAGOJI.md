@@ -15,7 +15,7 @@ zor yerlerini zaten öneriyor (GOREV-5 T5, `Sonuc.zorYerler`); v7 bunu oturumlar
    ölçüler (çoğunda ve son denemede %85'in altında) en fazla 4 ölçülük döngülere toplanır; en fazla iki döngü önerilir.
    İlk döngü için yavaş tempo önerisi (ortalama < %60 → şimdiki tempo × 0,70; < %75 → × 0,85). Son iki denemede eşiği
    geçen, önceden zayıf ölçü "artık oturdu" diye gösterilir. Android ve web aynı çekirdek kararı kullanır.
-2. **P2 — Tempo basamakları (sonraki).** Döngü önerilen tempoda iki kez %85'i geçince bir sonraki basamak (+%10) önerilir.
+2. **P2 — Tempo basamakları (K-092).** Döngü önerilen tempoda iki kez %85'i geçince bir sonraki basamak (+%10) önerilir.
    Bunun için geçmiş denemenin tempo yüzdesini ve aralığını da saklamalı (geçmiş biçimi v5; v4 okunmaya devam eder).
 3. **P3 — Hata türüne göre ipucu (sonraki).** Ölçüdeki notaların yönü (sürekli pes/tiz), giriş gecikmesi ve uzun notada
    düşme için kısa, ölçüye özgü çalışma ipucu. Yalnız puanlamanın zaten verdiği bilgilerle; yeni iddia ölçmeden yok.

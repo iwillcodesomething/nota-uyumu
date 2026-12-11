@@ -238,6 +238,15 @@ internal fun ResultContent(
                     )
                     if (plan.yerler.isNotEmpty()) Spacer(Modifier.height(10.dp))
                 }
+                if (plan.hizlandir != null && plan.hizlandirAralik != null) {
+                    Insight(stringResource(R.string.calisma_plani_hizlandir), Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { onCalismaPlani(plan.hizlandirAralik!!, plan.hizlandir) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small,
+                    ) { Text(stringResource(R.string.calisma_plani_hizlandir_dugme, plan.hizlandir!!)) }
+                    if (plan.yerler.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                }
                 if (plan.yerler.isNotEmpty()) {
                     SectionLabel(stringResource(R.string.calisma_plani_baslik))
                     Spacer(Modifier.height(6.dp))

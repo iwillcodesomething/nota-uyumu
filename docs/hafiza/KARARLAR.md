@@ -893,3 +893,13 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Sonuç ekranı (Android `ResultScreen`, web `sonucEkrani`): "Birkaç denemedir zorlandığın yerler" düğmeleri döngüyü
   önerilen tempoyla açar. Kurallar ölçülmüş iddia değildir; metin "önerilir" der.
 - Testler: core `CalismaPlaniTest` (9), app `CalismaPlaniEkraniTest` (2).
+
+## K-092 — v7 pedagoji: tempo basamağı (taslak; 11.12.2026)
+
+- İlerleme geçmişi denemenin tempo yüzdesini de saklar (`Deneme.tempo`, JSON'da isteğe bağlı "p"; eski kayıt null
+  okunur, eski sürüm anahtarı yok sayar; biçim sürümü değişmedi).
+- `CalismaPlani`: son iki deneme şimdiki tempoda (100'ün altında), aynı ölçü aralığında ve her ölçüsü 0,85'in
+  üstündeyse tempo 10 artırılması önerilir (en çok 100). Tempo bilgisi olmayan denemeyle önerilmez. Sonuç ekranında
+  "Tempo %N ile çalış" düğmesi aynı aralığı yeni tempoyla açar (Android ve web).
+- Testler: core `CalismaPlaniTest` (+3), `IlerlemeGecmisiTest` (+1); app `CalismaPlaniEkraniTest` (+1).
+

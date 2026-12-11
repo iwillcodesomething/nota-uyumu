@@ -69,6 +69,7 @@ interface CalismaPlani {
   yerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; ortalama: number; zayif: number; deneme: number }>
   tempo: number | null
   oturan: { etiket: string; once: number; simdi: number } | null
+  hizlandir: number | null; hizlandirIlk: number | null; hizlandirSon: number | null
 }
 let sonPlan: CalismaPlani | null = null
 let sonGecmis: GecmisOzeti = { genel: [], gelisme: null }
@@ -1309,7 +1310,7 @@ async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null
     const k = s.eser.id + '|' + s.parti, simdi = Date.now()
     let metin = await db.oku<string | null>('gecmis', null)
     if (r.notaSayisi > 0) {
-      metin = gecmiseEkle(metin, k, simdi, r.genel, JSON.stringify(r.olculer.map((m) => [m.sira, m.etiket, m.dogruluk])))
+      metin = gecmiseEkle(metin, k, simdi, r.genel, JSON.stringify(r.olculer.map((m) => [m.sira, m.etiket, m.dogruluk])), ayarlar.tempo)
       await db.yaz('gecmis', metin)
     }
     sonGecmis = JSON.parse(gecmisOzeti(metin, k, simdi)) as GecmisOzeti
@@ -1344,6 +1345,8 @@ function planHtml(p: CalismaPlani | null, kayittan: boolean): string {
   const S = M.sonuc
   let html = ''
   if (p.oturan) html += `<div class="not-kutusu" id="plan-oturan">${esc(S.planOturan(kayittan, p.oturan.etiket, Math.round(p.oturan.once * 100), Math.round(p.oturan.simdi * 100)))}</div>`
+  if (p.hizlandir != null) html += `<div class="not-kutusu" id="plan-hizlandir">${S.planHizlandir}</div>
+    <p><button class="dugme ikincil tam" id="plan-hizlandir-dugme">${esc(S.planHizlandirDugme(p.hizlandir))}</button></p>`
   if (p.yerler.length) html += `<section id="calisma-plani"><h2 class="ara">${S.planBaslik}</h2>${p.yerler.map((y, i) => {
     const tempo = i === 0 ? p.tempo : null
     return `<p><button class="dugme ikincil tam plan" data-plan="${i}">${esc(S.planDugme(olcuAraligi(y.ilkEtiket, y.sonEtiket), tempo))}</button></p>
@@ -1394,6 +1397,12 @@ function sonucEkrani() {
   app().querySelectorAll<HTMLButtonElement>('.olcu').forEach((b) => b.addEventListener('click', () => {
     const k = Number(b.dataset.sira); s.ilk = k; s.son = k; void eserEkrani()
   }))
+  on('#plan-hizlandir-dugme', 'click', () => {
+    const p = sonPlan!
+    if (p.hizlandir == null || p.hizlandirIlk == null || p.hizlandirSon == null) return
+    ayarlar.tempo = p.hizlandir; ayarKaydet()
+    s.ilk = p.hizlandirIlk; s.son = p.hizlandirSon; void eserEkrani()
+  })
   app().querySelectorAll<HTMLButtonElement>('.plan').forEach((b) => b.addEventListener('click', () => {
     const i = Number(b.dataset.plan), y = sonPlan!.yerler[i], t = i === 0 ? sonPlan!.tempo : null
     if (t != null && t !== ayarlar.tempo) { ayarlar.tempo = t; ayarKaydet() }

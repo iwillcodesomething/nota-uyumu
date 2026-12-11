@@ -1216,7 +1216,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun gecmiseYaz(p: LoadedPiece?, lineId: String, r: PerformanceReport): List<com.notauyumu.core.Deneme> {
         if (p == null) return emptyList()
         if (r.notes.isEmpty()) return library.gecmis(p.entry.id, lineId)
-        return runCatching { library.gecmiseEkle(p.entry.id, lineId, com.notauyumu.core.IlerlemeGecmisi.denemeOf(r, System.currentTimeMillis())) }
+        return runCatching { library.gecmiseEkle(p.entry.id, lineId, com.notauyumu.core.IlerlemeGecmisi.denemeOf(r, System.currentTimeMillis(), prefs.tempoPercent)) }
             .getOrElse { library.gecmis(p.entry.id, lineId) }
     }
 

@@ -17,9 +17,14 @@ data class OturanOlcu(val sira: Int, val etiket: String, val once: Double, val s
 
 /**
  * Sonuç ekranının çalışma planı: [yerler] öncelik sırasıyla (en düşük ortalama önce), [tempoYuzde] ilk yer için
- * önerilen tempo (şimdiki tempodan farklıysa; yoksa null), [oturan] en çok gelişen oturmuş ölçü (yoksa null).
+ * önerilen tempo (şimdiki tempodan farklıysa; yoksa null), [oturan] en çok gelişen oturmuş ölçü (yoksa null),
+ * [hizlandir] tempo basamağı (K-092): son iki deneme aynı yavaş tempoda ve her ölçüsü eşiğin üstündeyse bir sonraki
+ * tempo, [hizlandirAralik] o denemelerin ölçü aralığı.
  */
-data class CalismaOnerisi(val yerler: List<KaliciZorYer>, val tempoYuzde: Int?, val oturan: OturanOlcu?)
+data class CalismaOnerisi(
+    val yerler: List<KaliciZorYer>, val tempoYuzde: Int?, val oturan: OturanOlcu?,
+    val hizlandir: Int? = null, val hizlandirAralik: IntRange? = null,
+)
 
 /**
  * v7 pedagoji (K-091): oturumlar arası çalışma planı. [Sonuc.zorYerler] yalnız son denemeye bakar; tek bir dikkatsizlik
@@ -30,6 +35,10 @@ data class CalismaOnerisi(val yerler: List<KaliciZorYer>, val tempoYuzde: Int?, 
  * Tempo önerisi bir çalışma kuralıdır, ölçülmüş bir iddia değildir: döngünün ortalaması [COK_ZAYIF]'ın altındaysa şimdiki
  * temponun %70'i, [ZAYIF]'ın altındaysa %85'i (5'e yuvarlanır, en az 40). Daha hızlı tempo önerilmez: geçmiş tempoyu
  * kaydetmez, hangi denemenin hangi tempoda olduğu bilinmez.
+ *
+ * Tempo basamağı (K-092): son iki deneme şimdiki tempoda (100'ün altında), aynı ölçü aralığında ve her ölçüsü
+ * eşiğin üstündeyse tempo [BASAMAK] artırılması önerilir (en çok 100). Tempo yüzdesi geçmişte K-092'den beri saklanır;
+ * tempo bilgisi olmayan denemeyle basamak önerilmez.
  *
  * Çekirdek metin üretmez; Android ve web aynı kararı kullanır.
  */
@@ -42,6 +51,7 @@ object CalismaPlani {
     const val COK_ZAYIF = 0.6
     const val ZAYIF = 0.75
     const val EN_DUSUK_TEMPO = 40
+    const val BASAMAK = 10
 
     /**
      * [gecmis] eser ve partinin denemeleri (eski önce; son deneme şimdi bitirilen), [tempoYuzde] şimdiki tempo.
@@ -88,7 +98,11 @@ object CalismaPlani {
                 else OturanOlcu(sira, etiket.getValue(sira), o.average(), s.average())
             }.maxWithOrNull(compareBy<OturanOlcu> { it.simdi - it.once }.thenByDescending { it.sira })
         }
-        if (yerler.isEmpty() && oturan == null) return null
-        return CalismaOnerisi(yerler, tempo, oturan)
+        val sonIki = son.takeLast(2)
+        val aralik = sonIki.map { d -> d.olculer.map { it.sira }.let { if (it.isEmpty()) null else it.min()..it.max() } }.distinct().singleOrNull()
+        val hizlandir = if (aralik != null && sonIki.all { d -> d.tempo == tempoYuzde && d.olculer.isNotEmpty() && d.olculer.all { it.dogruluk >= esik } } &&
+            tempoYuzde < 100) minOf(100, tempoYuzde + BASAMAK) else null
+        if (yerler.isEmpty() && oturan == null && hizlandir == null) return null
+        return CalismaOnerisi(yerler, tempo, oturan, hizlandir, if (hizlandir != null) aralik else null)
     }
 }

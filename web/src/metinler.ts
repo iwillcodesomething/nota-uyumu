@@ -466,6 +466,8 @@ export const M = {
     planDugme: (aralik: string, tempo: number | null) => (tempo == null ? aralik : `${aralik}, tempo %${tempo}`),
     planNot: (deneme: number, zayif: number, tempo: number | null) => `Son ${deneme} denemenin ${zayif} tanesinde burada zorlandın.` +
       (tempo == null ? '' : ` Önce yavaş tempoda oturtmak için tempo %${tempo} önerilir.`),
+    planHizlandir: 'Bu tempoda son iki denemeni temiz söyledin. Bir basamak hızlandırmak önerilir.',
+    planHizlandirDugme: (tempo: number) => `Tempo %${tempo} ile çalış`,
     planOturan: (bolum: boolean, etiket: string, once: number, simdi: number) =>
       `${etiket}. ${bolum ? 'bölüm' : 'ölçü'} artık oturdu: önceki denemelerde yüzde ${once} iken son iki denemede yüzde ${simdi}.`,
     // GOREV-5 T6: tavsiye yalnız eğilim en az 15 cent ve notaların en az %30'u sarı ya da kırmızıysa (karar çekirdekte)

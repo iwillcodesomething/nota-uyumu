@@ -36,12 +36,12 @@ class CalismaPlaniEkraniTest {
 
     private fun deneme(t: Long, ucuncu: Double) = Deneme(t, 0.7, listOf(OlcuPuani(1, "1", 0.92), OlcuPuani(2, "2", 0.9), OlcuPuani(3, "3", ucuncu)))
 
-    private fun ciz(gecmis: List<Deneme>, secilen: (IntRange, Int?) -> Unit = { _, _ -> }) {
+    private fun ciz(gecmis: List<Deneme>, tempo: Int = 100, secilen: (IntRange, Int?) -> Unit = { _, _ -> }) {
         rule.setContent {
             NotaUyumuTheme {
                 ResultContent(rapor, Score("Deneme", null, emptyList(), emptyList(), 72.0), newRecord = false, toleransCent = 25.0,
                     onBack = {}, onPracticeMeasures = {}, onShareResult = {}, onExportCsv = {}, onSingAgain = {},
-                    gecmis = gecmis, simdiMs = 10_000L, tempoYuzde = 100, onCalismaPlani = secilen)
+                    gecmis = gecmis, simdiMs = 10_000L, tempoYuzde = tempo, onCalismaPlani = secilen)
             }
         }
         rule.mainClock.advanceTimeBy(2000)
@@ -50,7 +50,7 @@ class CalismaPlaniEkraniTest {
     @Test
     fun israrliZayifOlcuYavasTempoylaAcilir() {
         var aralik: IntRange? = null; var tempo: Int? = null
-        ciz(listOf(deneme(1_000, 0.3), deneme(2_000, 0.4), deneme(3_000, 0.3))) { r, t -> aralik = r; tempo = t }
+        ciz(listOf(deneme(1_000, 0.3), deneme(2_000, 0.4), deneme(3_000, 0.3)), 100) { r, t -> aralik = r; tempo = t }
         rule.onAllNodesWithTag(CALISMA_PLANI).assertCountEquals(1)
         rule.onNodeWithText("3. ölçü, tempo %70").performScrollTo().performClick()
         assertEquals(3..3, aralik)
@@ -61,5 +61,15 @@ class CalismaPlaniEkraniTest {
     fun ikiDenemedePlanYok() {
         ciz(listOf(deneme(1_000, 0.3), deneme(2_000, 0.3)))
         rule.onAllNodesWithTag(CALISMA_PLANI).assertCountEquals(0)
+    }
+
+    @Test
+    fun yavasTempodaTemizIkiDenemeBasamakDugmesi() {
+        fun temiz(t: Long) = Deneme(t, 0.95, listOf(OlcuPuani(2, "2", 0.9), OlcuPuani(3, "3", 0.92)), tempo = 70)
+        var aralik: IntRange? = null; var tempo: Int? = null
+        ciz(listOf(deneme(1_000, 0.3), temiz(2_000), temiz(3_000)), 70) { r, t -> aralik = r; tempo = t }
+        rule.onNodeWithText("Tempo %80 ile çalış").performScrollTo().performClick()
+        assertEquals(2..3, aralik)
+        assertEquals(80, tempo)
     }
 }
