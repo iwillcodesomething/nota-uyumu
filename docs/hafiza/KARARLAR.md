@@ -993,3 +993,19 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   uyumlu). Çekirdekte bayraklar varsayılan kapalı kalır; yalnız uygulama açar.
 - Yalnız ayrı deneme sürümü (ccr- dalı); main'e birleştirme yok. Ölçülmeyen: telefonda süre (porte bulma bulut
   makinesinde yaklaşık iki kat) ve gerçek telefon fotoğrafı. Deneme sürümünde Ekrem'in denemesiyle bakılır.
+
+## K-101 — v6 telefon yolunun hızı, çıktı değişmeden (11.12.2026)
+
+- K-099'un telefon yolunda (porte P3 + Tesseract'sız tempo R3Y) homr dışındaki süre, çıktı birebir aynı kalarak
+  düşürüldü. Sonuç `docs/olcumler/v6-hiz-sonuc.md`; döküm `HizOlcumKulliyatTest` (tek iş parçacığı, CPU saati, homr
+  önbellekten), karşılaştırma `scripts/hiz_karsilastir.py`.
+- Profil (önce): eğimli şerit taraması %60, boxMax %12, 1920 px'e boyutlama %9. Değişiklikler: şerit taraması koyu piksel
+  sütun dizini üstünde (yuvarlama eşitliği kanıtlı; şüpheli sütun eski yoldan), dizin / koyulaştırılmış sayfa / kâğıt
+  düzeyi denemeler arasında paylaşılır, boxMax kayan en büyük, boyutlamada konumlar bir kez, ışık dengelemede tablolar,
+  tempo tanıyıcıda şablon kopyası ve toplamları bir kez. İsteğe bağlı `OmrPipeline.asamaOlayi` (aşama süresi için).
+- Sayfa başına CPU ortancası (3 tekrar) önce → sonra: eğitim hazırlama + porte 746 → 149 ms (porte 528 → 52), tempo
+  86 → 48 ms; eğitim-bozulmuş 740 → 143 ms (porte 513 → 49), tempo 100 → 46 ms; dış-yeni (bir kez) 728 → 131 ms,
+  tempo 90 → 46 ms. Sistem boyları, porte sayıları, nota özeti ve tempo işaretleri üç kümede bütün koşularda birebir
+  aynı; omr testleri yeşil, test beklentisi değişmedi.
+- Açık: telefonda (ART) süre ve bellek ölçülmedi (dizin en kötü sayfada ≈ 6,6 MB geçici). Çıktıyı değiştirebilecek
+  hızlandırmalar (yedekleri tutarlı sayfada atlamak, daha az eğim) yalnız öneri, ayrı ön-kayıt ister.

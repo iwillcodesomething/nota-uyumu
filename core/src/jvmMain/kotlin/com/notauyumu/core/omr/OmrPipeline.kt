@@ -7,6 +7,13 @@ import com.notauyumu.core.ScoreFormatException
 object OmrPipeline {
     fun interface Reader { fun read(staffImage: GrayImage): List<OmrSymbol> }
 
+    /**
+     * K-101: isteğe bağlı aşama olayı (aşama, başlangıç mı): "hazirla" (preparePage), "porte" (porte ve sistem bulma),
+     * "tempo" (tempo işaretleri) önce true, bitince false ile çağrılır; süreyi dinleyen ölçer (duvar ya da iş parçacığı
+     * CPU saati). null iken hiçbir şey yapılmaz; çıktıyı etkilemez (ölçüm ve telefonda süre için).
+     */
+    @Volatile var asamaOlayi: ((String, Boolean) -> Unit)? = null
+
     /** [progress]: (0..1, açıklama). */
     /** [metin]: isteğe bağlı OCR; form metinlerini ("D.S. al Coda", "Fine", "To Coda") okumak için (Görev 3 A). */
     /** [soz]: isteğe bağlı hece OCR'ı; şarkı sözünü okur (G5 T11, DENEYSEL: uygulamada verilmez, K-019). */
@@ -55,7 +62,13 @@ object OmrPipeline {
             if (pi > 0 && durdur()) break
             progress(ilerleme(pi, 0f), "Sayfa ${pi + 1} hazırlanıyor")
             // K-097: yedekler (StaffFinder.yedek…) kapalıyken preparePage + find + systems ile aynı
-            val sp = StaffFinder.sayfaPorteleri(StaffFinder.preparePage(sayfa(pi)))
+            val ham = sayfa(pi)
+            val ao = asamaOlayi
+            ao?.invoke("hazirla", true)
+            val hazir = StaffFinder.preparePage(ham)
+            ao?.invoke("hazirla", false); ao?.invoke("porte", true)
+            val sp = StaffFinder.sayfaPorteleri(hazir)
+            ao?.invoke("porte", false)
             val page = sp.page; val staves = sp.staves; val sys = sp.systems
             var k = 0
             for (system in sys) {
@@ -92,7 +105,9 @@ object OmrPipeline {
         // §7.1 (DENEYSEL): görüntüden tempo işaretleri; yalnız okuyucu verildiğinde (K-019)
         var tempolar = emptyList<TempoIsaretOkuyucu.Isaret>()
         if (tempoMetin != null && sistemUstleri.size == sistemOlculeri.size) {
+            asamaOlayi?.invoke("tempo", true)
             tempolar = runCatching { tempoIsaretleri(score, sistemUstleri, sistemOlculeri, tempoMetin, rakam, sayfaPorteleri) }.getOrDefault(emptyList())
+            asamaOlayi?.invoke("tempo", false)
             score = runCatching { TempoIsaretOkuyucu.uygula(score, tempolar) }.getOrDefault(score)
         }
         acik = null
