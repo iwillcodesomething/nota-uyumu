@@ -374,8 +374,10 @@ private fun PianoRoll(vm: AppViewModel, s: SessionView, modifier: Modifier) {
             }
             val last = s.live.lastOrNull()
             val lastMidi = last?.shownMidi
-            if (last != null && lastMidi != null && now - last.timeSec < 0.4) {
-                val c = Offset(px, y(lastMidi))
+            // K-089: yeni canlı göstergede (SwiftF0) ölçüm okuma çizgisinin ~0,3–0,6 sn gerisinden gelir; "son 0,4 sn"
+            // ölçütü bu yüzden noktayı hiç çizdirmiyordu. Ölçüm akışı sürüyorsa nokta, ölçümün kendi zamanında çizilir.
+            if (last != null && lastMidi != null && now - s.sonKareGelisi < 0.4) {
+                val c = Offset(x(last.timeSec), y(lastMidi))
                 drawCircle(Palette.grade(last.grade).copy(alpha = 0.25f), 14.dp.toPx(), c)
                 drawCircle(Palette.grade(last.grade), 6.dp.toPx(), c)
             }
@@ -402,7 +404,10 @@ private data class HudDurumu(val hedef: String?, val soz: String?, val varHedef:
 
 /** GOREV-5 T4: o anki sapma, hedefe göre (Android ve web aynı çekirdek fonksiyonu kullanır). */
 private fun SessionView.canliSapma(): CanliSapma? =
-    Gosterge.sapma(lastSungMidi, targetsAt(now).map { it.midi }, settings.forgiveOctave)
+    // K-089: söylenen perde, ölçüldüğü andaki hedefle karşılaştırılır (ölçüm gecikmeli gelir; nota geçişinde yanlış yön olmasın).
+    // Ölçüm akışı durduysa (susunca) eski değer gösterilmez.
+    if (now - sonKareGelisi >= 0.4) null
+    else Gosterge.sapma(lastSungMidi, targetsAt(lastSungT ?: now).map { it.midi }, settings.forgiveOctave)
 
 @Composable
 private fun Hud(vm: AppViewModel, s: SessionView) {

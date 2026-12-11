@@ -44,6 +44,10 @@ Ayrı dal `v5-kontrol`; önizleme `v5.0.0-deneme.N`. F0 (araştırma/tasarım) v
 
 Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` üretir; PROGRESS'te tek DoD tablosu kuralı).
 
+## Yerel ön denetim atlandı (11.12.2026, k089-mikrofon-gostergesi)
+
+Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in onayıyla `ON_KONTROL=0` ile gönderildi. Aynı denetimler (çekirdek JVM/JS testleri, Android derlemesi, Robolectric, lint) CI'da "Test ve APK" iş akışında koşar.
+
 ## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
 
 - **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı
