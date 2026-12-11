@@ -100,6 +100,16 @@ object StaffFinder {
      * kendi eğimine dik de aranır (eğim portenin üst çizgisinden ölçülür; bugünkü yol yalnız ±0,03 dener, onlar da kalır).
      */
     @Volatile var yedekSistemEgim = false
+    /**
+     * K-100 (DENEYSEL, varsayılan kapalı; `docs/olcumler/v6-sistem-onkayit.md`): sistem gruplaması. Yalnız bağlantıyla
+     * bulunan sistemlerin boyları birbirinden farklıysa (tutarsız gruplama) gruplama yeniden yapılır; yeni gruplamanın
+     * farklı boy sayısı kesin olarak azsa o alınır. Sistemler tutarlıyken çıktı değişmez.
+     * [sistemSolBas] (S1): yeniden gruplamada her portenin sol başı [solBas] ile düzeltilir (iz, köşeli ayraç / sayfa
+     * kenarı / kâğıt dışı dokuya taşmış olabilir); sistem çizgisi ve 4 birim kapısı bu başa göre.
+     */
+    @Volatile var sistemSolBas = false
+    /** [sistemPerspektif] (S2, S1 üstüne): sistem çizgisi iki portenin düzeltilmiş sol başlarını birleştiren eğimde de aranır. */
+    @Volatile var sistemPerspektif = false
 
     /** Bir sayfanın porte bulma sonucu; [page] sonraki her adımda (model girdisi, düzen, işaretler) kullanılacak görüntü. */
     class SayfaPorte(val page: GrayImage, val staves: List<Staff>, val systems: List<List<Staff>>)
@@ -411,7 +421,82 @@ object StaffFinder {
                 if (g != null && (g.map { it.size }.toSet().size < sizes.size || out.all { it.size == 1 })) return g
             }
         }
+        if (sistemSolBas && out.size > 1 && out.map { it.size }.toSet().size > 1) {
+            val yeni = solBasGruplama(img, staves, egimli)
+            if (yeni.map { it.size }.toSet().size < out.map { it.size }.toSet().size) return yeni
+        }
         return out
+    }
+
+    /** K-100 S1/S2: portelerin düzeltilmiş sol başlarıyla bağlantı gruplaması (bkz. [sistemSolBas]). */
+    private fun solBasGruplama(img: GrayImage, staves: List<Staff>, egimli: Boolean): List<List<Staff>> {
+        val bas = staves.map { solBas(img, it) }
+        val out = ArrayList<MutableList<Staff>>()
+        out += mutableListOf(staves[0])
+        for (k in 1 until staves.size) {
+            if (connectedBas(img, staves[k - 1], staves[k], bas[k - 1], bas[k], egimli)) out.last() += staves[k] else out += mutableListOf(staves[k])
+        }
+        return out
+    }
+
+    /**
+     * Portenin gerçek sol başı: izin bulduğu x0'dan sağa doğru ilk "yalnız çizgi" sütun dizisi (beş çizgiden en az dördü
+     * koyu, dört aralık ortasından en az üçü açık; en az 3 ardışık sütun). Köşeli ayraç, sistem çizgisi, sayfa kenarı ve
+     * kâğıt dışı doku aralıkları da koyulaştırdığı için atlanır. 15 birim içinde bulunmazsa x0.
+     */
+    fun solBas(img: GrayImage, s: Staff): Int {
+        val son = minOf(s.x1, s.x0 + (15 * s.unit).toInt(), img.width - 1)
+        var dizi = 0
+        for (x in maxOf(0, s.x0)..son) {
+            val t = s.top(x.toDouble()); val b = s.bottom(x.toDouble())
+            var cizgi = 0; var acik = 0
+            for (k in 0..8) {
+                val ly = t + (b - t) * k / 8
+                if (k % 2 == 0) {
+                    var d = false
+                    for (dy in -1..1) { val yy = (ly + dy).roundToInt(); if (yy in 0 until img.height && img[x, yy] < LINE_DARK) { d = true; break } }
+                    if (d) cizgi++
+                } else {
+                    val yy = ly.roundToInt()
+                    if (yy in 0 until img.height && img[x, yy] >= LINE_DARK) acik++
+                }
+            }
+            if (cizgi >= 4 && acik >= 3) { if (++dizi >= 3) return x - 2 } else dizi = 0
+        }
+        return s.x0
+    }
+
+    private fun connectedBas(img: GrayImage, a: Staff, b: Staff, sa: Int, sb: Int, egimli: Boolean): Boolean {
+        if (abs(sa - sb) > 4 * a.unit) return false
+        val temel = doubleArrayOf(-0.03, -0.015, 0.0, 0.015, 0.03)
+        var egimler = temel.toList()
+        if (egimli) {
+            val d = 10 * a.unit
+            val k = (a.top(a.x0 + d) - a.top(a.x0.toDouble())) / d
+            egimler = egimler + temel.map { it - k }
+        }
+        if (sistemPerspektif) {
+            val dy = b.top(sb.toDouble()) - a.top(sa.toDouble())
+            if (dy > 0) { val e = (sb - sa) / dy; egimler = egimler + listOf(e - 0.015, e, e + 0.015) }
+        }
+        val eg = egimler.fold(ArrayList<Double>()) { l, e -> if (l.none { abs(it - e) < 0.005 }) l += e; l }
+        val xFrom = maxOf(0, minOf(sa, sb) - (2 * a.unit).toInt())
+        val xTo = minOf(img.width - 1, maxOf(sa, sb) + (2 * a.unit).toInt())
+        for (x in xFrom..xTo) {
+            val y0 = a.bottom(x.toDouble()).toInt() + 2; val y1 = b.top(x.toDouble()).toInt() - 2
+            if (y1 <= y0) return true
+            for (slope in eg) {
+                var dark = 0
+                for (yy in y0..y1) {
+                    val cx = x + slope * (yy - y0)
+                    var d = false
+                    for (dx in -1..1) { val xx = (cx + dx).roundToInt(); if (xx in 0 until img.width && img[xx, yy] < LINE_DARK) d = true }
+                    if (d) dark++
+                }
+                if (dark >= 0.85 * (y1 - y0 + 1)) return true
+            }
+        }
+        return false
     }
 
     /**

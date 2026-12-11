@@ -146,11 +146,16 @@ class NotaOkumaKulliyatTest {
 
     companion object {
         /** K-097: porte bulma yöntemi (v6-porte-onkayit.md); P0 = bugünkü porte bulucu (bayraklar kapalı). */
+        /** P0…P3 (K-097); S1…S2 (K-100) = P3 + sistem gruplaması yöntemleri (`v6-sistem-onkayit.md`). */
         fun porteYontemi(y: String) {
-            val no = y.drop(1).toIntOrNull() ?: 0
+            val s = y.startsWith("S")
+            val no = if (s) 3 else y.drop(1).toIntOrNull() ?: 0
+            val sNo = if (s) y.drop(1).toIntOrNull() ?: 0 else 0
             com.notauyumu.core.omr.StaffFinder.yedekKoyulastirma = no >= 1
             com.notauyumu.core.omr.StaffFinder.yedekEgim = no >= 2
             com.notauyumu.core.omr.StaffFinder.yedekSistemEgim = no >= 3
+            com.notauyumu.core.omr.StaffFinder.sistemSolBas = sNo >= 1
+            com.notauyumu.core.omr.StaffFinder.sistemPerspektif = sNo >= 2
         }
 
         fun ozet(s: String): String = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
