@@ -464,7 +464,7 @@ export const M = {
     // K-091 (v7): oturumlar arası çalışma planı (Android strings.xml calisma_plani_* ile aynı metin)
     planBaslik: 'Birkaç denemedir zorlandığın yerler',
     planDugme: (aralik: string, tempo: number | null) => (tempo == null ? aralik : `${aralik}, tempo %${tempo}`),
-    planNot: (deneme: number, zayif: number, tempo: number | null) => `Son ${deneme} denemenin ${zayif} tanesinde zayıf kaldı.` +
+    planNot: (deneme: number, zayif: number, tempo: number | null) => `Son ${deneme} denemenin ${zayif} tanesinde burada zorlandın.` +
       (tempo == null ? '' : ` Önce yavaş tempoda oturtmak için tempo %${tempo} önerilir.`),
     planOturan: (bolum: boolean, etiket: string, once: number, simdi: number) =>
       `${etiket}. ${bolum ? 'bölüm' : 'ölçü'} artık oturdu: önceki denemelerde yüzde ${once} iken son iki denemede yüzde ${simdi}.`,

@@ -262,8 +262,8 @@
     <string name="zor_yer_bolumler">%1$s–%2$s. bölümler</string>
     <string name="calisma_plani_baslik">Birkaç denemedir zorlandığın yerler</string>
     <string name="calisma_plani_tempo">%1$s, tempo %%%2$d</string>
-    <string name="calisma_plani_not">Son %1$d denemenin %2$d tanesinde zayıf kaldı.</string>
-    <string name="calisma_plani_not_tempo">Son %1$d denemenin %2$d tanesinde zayıf kaldı. Önce yavaş tempoda oturtmak için tempo %%%3$d önerilir.</string>
+    <string name="calisma_plani_not">Son %1$d denemenin %2$d tanesinde burada zorlandın.</string>
+    <string name="calisma_plani_not_tempo">Son %1$d denemenin %2$d tanesinde burada zorlandın. Önce yavaş tempoda oturtmak için tempo %%%3$d önerilir.</string>
     <string name="calisma_plani_oturan">%1$s. ölçü artık oturdu: önceki denemelerde yüzde %2$d iken son iki denemede yüzde %3$d.</string>
     <string name="calisma_plani_oturan_bolum">%1$s. bölüm artık oturdu: önceki denemelerde yüzde %2$d iken son iki denemede yüzde %3$d.</string>
     <!-- GOREV-5 T6: perde eğilimi; tavsiye yalnız eğilim ≥ 15 cent ve notaların en az %30'u sarı ya da kırmızıysa -->
