@@ -98,6 +98,17 @@ data class ScoringSettings(
      * birimden yalnız yeterince güvenilir kare kalırsa çıkarılır, kalmazsa eski hâliyle sayılır (gri üretmez).
      */
     val perdeGuveni: PerdeGuveniAyar? = null,
+    /**
+     * K-089 (varsayılan AÇIK): kaydın genel zaman kayması (kulaklık/Bluetooth gecikmesinin telafiden farkı, eşliğin
+     * arkasından gelme) söylenen perde izinden kestirilir, ölçümler eser zamanına taşınır ([ZamanKaymasi]). Kayma yoksa
+     * (kazanç eşiği) ölçümler aynen kalır. null: kapalı (eski davranış).
+     */
+    val zamanKaymasi: ZamanKaymasi.Ayar? = ZamanKaymasi.URUN,
+    /**
+     * K-089 (varsayılan AÇIK): kısa nota kuralı birimleri zincirlemez; birimde en çok bir farklı perdeli uzun (≥ 150 ms)
+     * nota olur, kısa notalar ona katılır ([Scorer.birimler]). false: eski zincir (kısa notalar uzunları birbirine bağlar).
+     */
+    val zincirSinirli: Boolean = true,
 ) {
     companion object {
         /**
@@ -296,7 +307,9 @@ object Scorer {
      */
     fun birimler(groups: List<List<Note>>, sozVar: Boolean, zincirKes: Boolean = false, tekrarAyri: Boolean = false,
                  /** X5 (p): true dönen grup hiçbir kuralla komşusuyla birleşmez (nota düzeyi karar verildi). */
-                 ayri: ((List<Note>) -> Boolean)? = null): List<List<List<Note>>> {
+                 ayri: ((List<Note>) -> Boolean)? = null,
+                 /** K-089 (ürün: açık): kısa notalar zinciri uzun notaları birbirine bağlamaz ([ScoringSettings.zincirSinirli]). */
+                 zincirSinirli: Boolean = false): List<List<List<Note>>> {
         val out = ArrayList<MutableList<List<Note>>>()
         for (g in groups) {
             val son = out.lastOrNull()?.last()
@@ -305,7 +318,12 @@ object Scorer {
             val ayniPerde = !tekrarAyri && son != null && son.map { it.midi }.sorted() == g.map { it.midi }.sorted()
             // X5.2 (c) [zincirKes]: her nota kendi biriminde; yalnız aynı perdeli bitişik notalar (bağ, legato) birleşir.
             // Gerçekten ölçülemeyen kısa nota sonra komşuya katılır ([evaluate]).
-            val kisa = !zincirKes && son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
+            // K-089: zincir yalnız kısa notalarla uzamaz; birimde farklı perdeli bir uzun nota varken gelen ikinci uzun nota yeni
+            // birim başlatır (eskiden kısa notalar araya girince 6–10 notalık tek birim oluşuyordu: içindeki yanlış nota
+            // gizleniyor, zamanlama yüzünden kırmızı olan birim bütün zinciri kırmızıya boyuyordu).
+            val ikinciUzun = zincirSinirli && son != null && g.first().durationSec >= KISA_NOTA_SN &&
+                out.last().any { it.first().durationSec >= KISA_NOTA_SN && it.map { n -> n.midi }.sorted() != g.map { n -> n.midi }.sorted() }
+            val kisa = !zincirKes && !ikinciUzun && son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
             val melizma = !zincirKes && sozVar && son != null && g.first().lyric == null
             if (bitisik && (ayniPerde || kisa || melizma)) out.last() += g else out += mutableListOf(g)
         }
@@ -390,9 +408,11 @@ object Scorer {
         /** X5.1 teşhisi (yalnız gözlem; sonuç aynı kalır): her puanlama biriminin kare kare ayrıntısı. */
         tani: ((BirimTani) -> Unit)? = null,
     ): PerformanceReport {
+        // K-089: kaydın genel gecikmesi (kulaklık gecikmesi, eşliğin arkasından gelme) eser zamanından düşülür
+        val samples0 = s.zamanKaymasi?.let { ZamanKaymasi.uygula(line, samples, it) } ?: samples
         // K-082 B: zamanlama sapması perde kırmızısı üretmesin (kapalıyken ölçümler aynen)
         @Suppress("NAME_SHADOWING")
-        val samples = s.zamanPenceresi?.let { ZamanPenceresi.uygula(line, measures, samples, it, s.forgiveOctave) } ?: samples
+        val samples = s.zamanPenceresi?.let { ZamanPenceresi.uygula(line, measures, samples0, it, s.forgiveOctave) } ?: samples0
         val notes = line.notes.filter { it.startSec >= fromSec - 1e-6 && it.startSec < untilSec - 1e-6 }
         // Akorlarda: aynı grupta her an tek bir "en yakın" nota ile değerlendirilir; akor üyelerini tek nota sayıyoruz.
         val groups = notes.groupBy { it.chordGroup }.values.map { g -> g.sortedByDescending { it.midi } }
@@ -453,7 +473,7 @@ object Scorer {
             }
             AkortKaymaAyar.Yontem.NOTA -> {
                 // İlk geçiş kayma düşülmeden; kırmızı olmayan (kısa olmayan, değerlendirilmiş) birimlerin merkezleri
-                val ilk = evaluate(line, measures, samples, s.copy(akortKaymasi = null, adaptTuning = false), fromSec, untilSec)
+                val ilk = evaluate(line, measures, samples, s.copy(akortKaymasi = null, adaptTuning = false, zamanKaymasi = null), fromSec, untilSec)
                 val merkezler = ilk.notes.filter { it.evaluated && !it.kisaBirim && it.medyanSapma != null && abs(it.medyanSapma) < s.hataCent }
                     .distinctBy { if (it.grup >= 0) "g${it.grup}" else "n${it.note.chordGroup}" }
                     .map { (it.note.startSec + it.note.durationSec / 2) to it.medyanSapma!! }.sortedBy { it.first }
@@ -469,7 +489,8 @@ object Scorer {
         val konturAcik = s.faktorKontur && !x5.d
         // X5 aile 1 (p): hızlı notanın nota düzeyi kararı (nota başından nota başına); karar verilen nota komşuya katılmaz
         val pKarar = if (x5.p) X5NotaDuzeyi.kararlar(groups, samples, s, offsetAt) else emptyMap()
-        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h, ayri = if (pKarar.isEmpty() || !x5.pAyir) null else { g -> g.first() in pKarar })
+        val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h, ayri = if (pKarar.isEmpty() || !x5.pAyir) null else { g -> g.first() in pKarar },
+            zincirSinirli = s.zincirSinirli)
         // X5.2 (c): ölçülemeyen nota komşuya katılır; (b) açıksa katılmaz, aşağıda gri olur
         val birimler = if (x5.c && !x5.b) olculemeyeniKat(birimler0, samples, s) else birimler0
         for ((bi, birim) in birimler.withIndex()) {
@@ -615,10 +636,17 @@ object Scorer {
                 continue
             }
             var degYok: NedenKodu? = null
+            // K-089: farklı perdeli kısa notalar bir uzun notaya katıldıysa birimin merkezi uzun notanın karelerinden. Kısa notalar
+            // tek başına güvenilir ölçülemedikleri için birime katılır; kareleri uzun notanın kararını (doğru ya da yanlış)
+            // örtmez. Uzun notanın < 3 karesi varsa eski yol (bütün kareler).
+            val anaSapmalar: List<Double>? = if (!s.zincirSinirli || birim.size < 2 || birim.map { g -> g.map { it.midi }.sorted() }.distinct().size < 2) null else {
+                val uzun = birim.filter { it.first().durationSec >= KISA_NOTA_SN }.map { it.first() }
+                sapmalar.filter { (t, _) -> uzun.any { t >= it.startSec && t < it.endSec } }.map { it.second }.takeIf { uzun.isNotEmpty() && it.size >= 3 }
+            }
             val merkez0 = if (!s.notaDuzeyinde) merkezPerde(sapmalar.map { it.second }, s) else {
                 val pm = if (s.faktorPlatoMerkez || s.faktorGuvenlik) platoMerkezi(sapmalar) else null
                 if (s.faktorGuvenlik && !kisa && pm != null && pm.second != null) degYok = pm.second
-                if (s.faktorPlatoMerkez && pm?.first != null) pm.first else merkezPerde(sapmalar.map { it.second }, s)
+                if (s.faktorPlatoMerkez && pm?.first != null) pm.first else merkezPerde(anaSapmalar ?: sapmalar.map { it.second }, s)
             }
             // K-082 A: tek perdeli birimde merkez algısal perdeden (eğri hedeften bağımsız işlenir; hedef yalnız sapmada)
             val alg = if (s.algisalPerde != null && s.notaDuzeyinde && degYok == null && algisalUygun(birim))

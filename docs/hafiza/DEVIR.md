@@ -3,6 +3,17 @@
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
 kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 07.12.2026 13:40 İstanbul.
 
+## EKREM İÇİN ÖZET — K-089 taslak PR (11.12): doğru söyleneni hata sayma
+
+1. Neden: Söyle'de kayıt eser zamanına sabit 120 ms gecikmeyle konuyor; kulaklık (özellikle Bluetooth) ya da korist
+   bundan geç kalınca hızlı notalarda doğru notalar kırmızı oluyordu. Eşliksizde tempo kayması da aynı etkiyi yapıyordu.
+   Ayrıca kısa notalar uzun bir zincir kurup yanlış notayı gizliyor, kırmızıyı komşu notalara taşıyordu.
+2. Çözüm: `ZamanKaymasi` (kaymayı perde izinden kestirip geri alır) + kısa nota zincirinin sınırı (`zincirSinirli`).
+3. Benzetim: haksız kırmızı gecikmede %4–41 → %0, tempo kaymasında %28–53 → %1–2; hızlı notada hata yakalama %50–61 → %90–94.
+4. AÇIK: gerçek kayıt ölçümü (testdata-ozel, A2, tam gerileme) yapılmadı; merge'den önce koşulmalı (K-087).
+5. S25+'ta dene: kulaklıkla (varsa Bluetooth da) bildiğin hızlı bir pasajı doğru söyle → doğru notalar kırmızı olmamalı;
+   bir notayı bilerek yarım ses pes söyle → o nota kırmızı, komşuları değil; eşliksizde biraz yavaşlayarak söyle → kırmızı yağmuru olmamalı.
+
 ## EKREM İÇİN ÖZET — v5.0 (K-087, 08.12)
 
 1. Açıldı (varsayılan, Android + web): D canlı gösterge (Söyle) ve Kontrol A1E+A2E (eşliksiz kayıtta haksız hata azaltma).
