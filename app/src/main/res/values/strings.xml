@@ -277,6 +277,8 @@
     <string name="calisma_plani_tempo">%1$s, tempo %%%2$d</string>
     <string name="calisma_plani_not">Son %1$d denemenin %2$d tanesinde burada zorlandın.</string>
     <string name="calisma_plani_not_tempo">Son %1$d denemenin %2$d tanesinde burada zorlandın. Önce yavaş tempoda oturtmak için tempo %%%3$d önerilir.</string>
+    <string name="calisma_plani_once_dinle_not">Bu ölçülerde ortalaman %%%1$d. Söylemeden önce partini burada bir kez dinlemek önerilir.</string>
+    <string name="calisma_plani_once_dinle">Önce dinle</string>
     <string name="calisma_plani_hizlandir">Bu tempoda son iki denemeni temiz söyledin. Bir basamak hızlandırmak önerilir.</string>
     <string name="calisma_plani_hizlandir_dugme">Tempo %%%1$d ile çalış</string>
     <string name="calisma_plani_oturan">%1$s. ölçü artık oturdu: önceki denemelerde yüzde %2$d iken son iki denemede yüzde %3$d.</string>

@@ -81,6 +81,7 @@ fun ResultScreen(vm: AppViewModel) {
         gecmis = vm.gecmis, simdiMs = remember(r) { System.currentTimeMillis() },
         kayitKalitesiNotu = remember(piece) { vm.library.kayitKalitesiNotu(piece.entry.id) },
         tempoYuzde = vm.prefs.tempoPercent, onCalismaPlani = vm::calismaPlaniniUygula,
+        onCalismaPlaniDinle = vm::calismaPlaniniDinle,
     )
 }
 
@@ -110,6 +111,8 @@ internal fun ResultContent(
     /** K-091 (v7): şimdiki tempo yüzdesi ve çalışma planı düğmesi (aralık, önerilen tempo ya da null). */
     tempoYuzde: Int = 100,
     onCalismaPlani: (IntRange, Int?) -> Unit = { r, _ -> onPracticeMeasures(r) },
+    /** K-105 (v7): çok zayıf döngüde "Önce dinle" (aralık, önerilen tempo ya da null). */
+    onCalismaPlaniDinle: (IntRange, Int?) -> Unit = { _, _ -> },
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -284,6 +287,17 @@ internal fun ResultContent(
                             else stringResource(R.string.calisma_plani_not, y.denemeSayisi, y.zayifDeneme),
                             style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                         )
+                        // K-105 (v7 P5): çok zayıf döngüde söylemeden önce dinleme önerisi (karar çekirdekte)
+                        if (y.onceDinle) {
+                            Text(
+                                stringResource(R.string.calisma_plani_once_dinle_not, (y.ortalama * 100).roundToInt()),
+                                style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, modifier = Modifier.padding(top = 4.dp),
+                            )
+                            TextButton(
+                                onClick = { onCalismaPlaniDinle(y.ilk..y.son, tempo) },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag(ONCE_DINLE),
+                            ) { Text(stringResource(R.string.calisma_plani_once_dinle)) }
+                        }
                         Spacer(Modifier.height(8.dp))
                     }
                 }
@@ -313,6 +327,7 @@ const val GECMIS_GRAFIGI = "gecmis-grafigi"
 const val GECMIS_GELISME = "gecmis-gelisme"
 const val CALISMA_PLANI = "calisma-plani"
 const val ZOR_YER_IPUCU = "zor-yer-ipucu"
+const val ONCE_DINLE = "once-dinle"
 
 /** K-104: aralığın adı (yarım ses; 5..12, daha genişi tek ad). Web'de metinler.ts aralikAdi ile aynı. */
 @Composable

@@ -66,7 +66,7 @@ let sonYeniRekor = false
 /** Görev 7 §6.1: sonuç ekranındaki eser ve partinin son denemeleri (genel puan) ve geçen haftaya göre gelişme. */
 interface GecmisOzeti { genel: number[]; gelisme: { etiket: string; once: number; sonra: number } | null }
 interface CalismaPlani {
-  yerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; ortalama: number; zayif: number; deneme: number }>
+  yerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; ortalama: number; zayif: number; deneme: number; onceDinle?: boolean }>
   tempo: number | null
   oturan: { etiket: string; once: number; simdi: number } | null
   hizlandir: number | null; hizlandirIlk: number | null; hizlandirSon: number | null
@@ -1350,7 +1350,9 @@ function planHtml(p: CalismaPlani | null, kayittan: boolean): string {
   if (p.yerler.length) html += `<section id="calisma-plani"><h2 class="ara">${S.planBaslik}</h2>${p.yerler.map((y, i) => {
     const tempo = i === 0 ? p.tempo : null
     return `<p><button class="dugme ikincil tam plan" data-plan="${i}">${esc(S.planDugme(olcuAraligi(y.ilkEtiket, y.sonEtiket), tempo))}</button></p>
-    <p class="alt">${esc(S.planNot(y.deneme, y.zayif, tempo))}</p>`
+    <p class="alt">${esc(S.planNot(y.deneme, y.zayif, tempo))}</p>${y.onceDinle ? `
+    <p class="alt plan-once-dinle-not">${esc(S.planOnceDinleNot(Math.round(y.ortalama * 100)))}</p>
+    <p><button class="dugme ikincil plan-dinle" data-plan="${i}">${S.planOnceDinle}</button></p>` : ''}`
   }).join('')}</section>`
   return html
 }
@@ -1408,6 +1410,12 @@ function sonucEkrani() {
     const i = Number(b.dataset.plan), y = sonPlan!.yerler[i], t = i === 0 ? sonPlan!.tempo : null
     if (t != null && t !== ayarlar.tempo) { ayarlar.tempo = t; ayarKaydet() }
     s.ilk = y.ilk; s.son = y.son; void eserEkrani()
+  }))
+  // K-105 (v7): çok zayıf döngüde önce dinle
+  app().querySelectorAll<HTMLButtonElement>('.plan-dinle').forEach((b) => b.addEventListener('click', async () => {
+    const i = Number(b.dataset.plan), y = sonPlan!.yerler[i], t = i === 0 ? sonPlan!.tempo : null
+    if (t != null && t !== ayarlar.tempo) { ayarlar.tempo = t; ayarKaydet() }
+    s.ilk = y.ilk; s.son = y.son; await eserEkrani(); await calis(true)
   }))
   app().querySelectorAll<HTMLButtonElement>('.zor').forEach((b) => b.addEventListener('click', () => {
     const z = zor[Number(b.dataset.zor)]; s.ilk = z.ilk; s.son = z.son; void eserEkrani()

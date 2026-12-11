@@ -141,7 +141,7 @@ fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String 
         ?: return "null"
     return com.notauyumu.core.paket.Json.write(linkedMapOf(
         "yerler" to p.yerler.map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket,
-            "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi) },
+            "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi, "onceDinle" to it.onceDinle) },
         "tempo" to p.tempoYuzde,
         "oturan" to p.oturan?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "simdi" to it.simdi) },
         "hizlandir" to p.hizlandir,

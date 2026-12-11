@@ -5,11 +5,13 @@ import kotlin.math.roundToInt
 /**
  * Birkaç denemedir zorlanılan yer (v7 pedagoji, K-091): [ilk]..[son] ölçü sırası (1 tabanlı, komşu ölçüler),
  * [ortalama] bu ölçülerin son denemelerdeki ortalama puanı, [zayifDeneme]/[denemeSayisi] kaç denemede eşiğin altında
- * kaldığı (ölçüler içinde en çok zorlanılanın sayısı).
+ * kaldığı (ölçüler içinde en çok zorlanılanın sayısı). [onceDinle] (K-105): ortalama [CalismaPlani.COK_ZAYIF]'ın
+ * altında; söylemeden önce partiyi bu ölçülerde bir kez dinlemek önerilir (çalışma kuralı, ölçülmüş iddia değil).
  */
 data class KaliciZorYer(
     val ilk: Int, val son: Int, val ilkEtiket: String, val sonEtiket: String,
     val ortalama: Double, val zayifDeneme: Int, val denemeSayisi: Int,
+    val onceDinle: Boolean = false,
 )
 
 /** Önceden zorlanılan, son denemelerde eşiği geçen ölçü ("artık oturdu"). */
@@ -79,6 +81,7 @@ object CalismaPlani {
             KaliciZorYer(
                 g.first(), g.last(), etiket.getValue(g.first()), etiket.getValue(g.last()),
                 hep.average(), g.maxOf { s -> kalici.getValue(s).count { it < esik } }, g.maxOf { kalici.getValue(it).size },
+                onceDinle = hep.average() < COK_ZAYIF,
             )
         }.sortedWith(compareBy<KaliciZorYer> { it.ortalama }.thenBy { it.ilk }).take(EN_FAZLA_YER)
 

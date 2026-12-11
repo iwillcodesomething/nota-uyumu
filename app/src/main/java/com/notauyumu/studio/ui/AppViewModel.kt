@@ -1493,6 +1493,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         practiceMeasures(r)
     }
 
+    /** K-105 (v7): çalışma planının döngüsünü önerilen tempoyla aç ve partiyi o ölçülerde dinlet. */
+    fun calismaPlaniniDinle(r: IntRange, tempoYuzde: Int?) {
+        calismaPlaniniUygula(r, tempoYuzde)
+        startSession(Mode.LISTEN)
+    }
+
     /** Android'in ham mikrofon kaynağı (AudioSource.UNPROCESSED) bu cihazda destekleniyor mu (2.3). */
     private fun hamMikrofon(): Boolean = runCatching {
         val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager

@@ -118,4 +118,14 @@ class CalismaPlaniTest {
         val g = listOf(deneme(1), Deneme(2, 0.8, (1..8).map { OlcuPuani(it, "$it", if (it == 2) 0.8 else 0.95) }, 70), temiz(3, 70))
         assertNull(CalismaPlani.oner(g, 70)?.hizlandir)
     }
+
+    @Test
+    fun cokZayifDongudeOnceDinleOnerilir() {
+        // K-105: ortalama 0,6'nın altı -> önce dinle; 0,7 civarı -> yalnız tempo önerisi
+        val g = listOf(deneme(1, 1 to 0.3, 7 to 0.7), deneme(2, 1 to 0.4, 7 to 0.72), deneme(3, 1 to 0.35, 7 to 0.7))
+        val p = assertNotNull(CalismaPlani.oner(g, 100))
+        val bir = p.yerler.first { it.ilk == 1 }; val yedi = p.yerler.first { it.ilk == 7 }
+        assertTrue(bir.onceDinle, "ortalama 0,35")
+        assertTrue(!yedi.onceDinle, "ortalama 0,71")
+    }
 }

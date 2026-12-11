@@ -475,6 +475,9 @@ export const M = {
     planDugme: (aralik: string, tempo: number | null) => (tempo == null ? aralik : `${aralik}, tempo %${tempo}`),
     planNot: (deneme: number, zayif: number, tempo: number | null) => `Son ${deneme} denemenin ${zayif} tanesinde burada zorlandın.` +
       (tempo == null ? '' : ` Önce yavaş tempoda oturtmak için tempo %${tempo} önerilir.`),
+    /** K-105 (v7 P5): Android calisma_plani_once_dinle_* ile aynı metin. */
+    planOnceDinleNot: (ortalama: number) => `Bu ölçülerde ortalaman %${ortalama}. Söylemeden önce partini burada bir kez dinlemek önerilir.`,
+    planOnceDinle: 'Önce dinle',
     planHizlandir: 'Bu tempoda son iki denemeni temiz söyledin. Bir basamak hızlandırmak önerilir.',
     planHizlandirDugme: (tempo: number) => `Tempo %${tempo} ile çalış`,
     planOturan: (bolum: boolean, etiket: string, once: number, simdi: number) =>

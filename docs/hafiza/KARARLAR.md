@@ -1060,3 +1060,13 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   ve testleri değişmedi (ZorYerIpucuTest +6 test).
 - Android `zor_yer_ipucu_atlama` + `aralik_*`, web `metinler.ts` `zorIpucu`/`aralikAdi` aynı metin; WebCore ipucuna
   `yarimSes` alanı. Yalnız deneme sürümü (ccr- dalı); main'e birleştirme Ekrem onayıyla.
+
+## K-105 — v7 pedagoji P5: çok zayıf döngüde "Önce dinle" (taslak; 11.12.2026)
+
+- Çalışma planındaki (K-091) bir döngünün ortalaması [CalismaPlani.COK_ZAYIF] (0,60) altındaysa `KaliciZorYer.onceDinle`;
+  sonuç ekranı "Bu ölçülerde ortalaman %N. Söylemeden önce partini burada bir kez dinlemek önerilir." notu ve
+  "Önce dinle" düğmesini gösterir. Düğme döngüyü (ilk döngüde önerilen tempoyla) seçip Dinle'yi başlatır
+  (Android `calismaPlaniniDinle`, web `.plan-dinle`).
+- Çalışma kuralıdır (model → taklit: önce duy, sonra söyle), ölçülmüş iddia değildir. Eşik yavaş tempo önerisinin
+  %70 basamağıyla aynı; yeni eşik yok. Mevcut plan davranışı değişmedi.
+- Testler: CalismaPlaniTest +1, CalismaPlaniEkraniTest +3 (önce dinle düğmesi, orta zayıflıkta yok, K-104 atlama metni).

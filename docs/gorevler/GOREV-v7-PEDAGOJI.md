@@ -25,6 +25,9 @@ zor yerlerini zaten öneriyor (GOREV-5 T5, `Sonuc.zorYerler`); v7 bunu oturumlar
 4. **P4 — Atlama ipucu (K-104).** Zor yerdeki sapan notaların çoğu geniş bir atlamanın (≥ tam dörtlü) vardığı notaysa
    ve yön/ses türü yoksa: "Atlamanın iki notasını önce ayrı ayrı, yavaşça söylemek önerilir" (aralığın adıyla).
 
+5. **P5 — Önce dinle (K-105).** Planın döngüsü çok zayıfsa (ortalama < %60) söylemeden önce partiyi o ölçülerde bir
+   kez dinleme önerisi ve "Önce dinle" düğmesi.
+
 ## Kurallar
 
 - Öneriler çalışma kuralıdır, ölçülmüş iddia değildir; metin "önerilir" der, "yaparsan düzelir" demez.
