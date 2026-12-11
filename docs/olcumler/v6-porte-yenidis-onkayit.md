@@ -95,3 +95,15 @@ parça sayısı; yeni okunan parçaların bağ toplamları; bozulma türüne gö
 ## 5. Sınır
 
 Bozulmalar üretecin benzetimi, gerçek telefon fotoğrafı değil. Yeni dış küme eski dışla aynı dağılımdan; tek koşu.
+
+## Ek 1 (11.12.2026; üretimden sonra, ölçümden önce commit)
+
+- `dis-yeni` üretildi: 72 parça (Bach 48, prosedürel 24), 94 sayfa (eski dış 36 parça, 47 sayfa); kaynak × bozulma
+  §2'deki kotayla birebir. Kapalı porte 29, eşlikli 15. Doğru porte düzeni: 754 porte
+  (`testdata-ozel/kulliyat/sonuc/porte-dogru-dis-yeni.json`).
+- Seçimde elenen aday: test kümesine düşen kimlik 98, eski kimlik 20, nota imzası 0, aynı aralık dizisi 4, ezgi
+  benzerliği ≥ 0,90 22, kota dolu 34; okunamayan 0. Prosedürel tohumlar 30001–30070 arasından.
+- Üretim sonrası doğrulama (yazılan `nota.json` / `bilgi.json` dosyalarından): yeni kimliklerin eski dev gravürlü,
+  test, eğitim-bozulmuş ve duman kimlikleriyle kesişimi 0; nota imzası eskiyle 0, yeni içinde tekrar 0; aralık dizisi
+  eskiyle 0, yeni içinde tekrar 0; eski parçalara en yüksek ezgi benzerliği 0,894 (< 0,90); bütün kimlikler `dev`
+  kümesinde; bütün sayfa görüntüleri var. Görüntülere bakılmadı.
