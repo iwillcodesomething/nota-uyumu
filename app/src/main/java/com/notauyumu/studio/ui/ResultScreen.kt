@@ -235,6 +235,7 @@ internal fun ResultContent(
                                 com.notauyumu.core.IpucuTuru.PES -> stringResource(R.string.zor_yer_ipucu_pes, etiketler[i], ip.cent)
                                 com.notauyumu.core.IpucuTuru.TIZ -> stringResource(R.string.zor_yer_ipucu_tiz, etiketler[i], ip.cent)
                                 com.notauyumu.core.IpucuTuru.SESSIZ -> stringResource(R.string.zor_yer_ipucu_sessiz, etiketler[i])
+                                com.notauyumu.core.IpucuTuru.ATLAMA -> stringResource(R.string.zor_yer_ipucu_atlama, etiketler[i], aralikAdi(ip.yarimSes)) // K-104
                             },
                             style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                             modifier = Modifier.padding(top = 6.dp).testTag(ZOR_YER_IPUCU),
@@ -312,6 +313,16 @@ const val GECMIS_GRAFIGI = "gecmis-grafigi"
 const val GECMIS_GELISME = "gecmis-gelisme"
 const val CALISMA_PLANI = "calisma-plani"
 const val ZOR_YER_IPUCU = "zor-yer-ipucu"
+
+/** K-104: aralığın adı (yarım ses; 5..12, daha genişi tek ad). Web'de metinler.ts aralikAdi ile aynı. */
+@Composable
+fun aralikAdi(yarimSes: Int): String = stringResource(
+    when (yarimSes) {
+        5 -> R.string.aralik_5; 6 -> R.string.aralik_6; 7 -> R.string.aralik_7; 8 -> R.string.aralik_8
+        9 -> R.string.aralik_9; 10 -> R.string.aralik_10; 11 -> R.string.aralik_11; 12 -> R.string.aralik_12
+        else -> R.string.aralik_genis
+    }
+)
 const val KAYIT_KALITESI_NOTU = "kayit-kalitesi-notu"
 const val CSV_DUGMESI = "csv-aktar"
 

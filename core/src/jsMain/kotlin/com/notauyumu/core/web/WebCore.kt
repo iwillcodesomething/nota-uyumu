@@ -538,7 +538,7 @@ class Calisma(
             "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map {
                 val ip = com.notauyumu.core.Sonuc.zorYerIpucu(r, it.ilk, it.son, settings.toleranceCents) // K-093
                 linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan,
-                    "ipucu" to ip?.let { i -> linkedMapOf("tur" to i.tur.name.lowercase(), "cent" to i.cent) })
+                    "ipucu" to ip?.let { i -> linkedMapOf("tur" to i.tur.name.lowercase(), "cent" to i.cent, "yarimSes" to i.yarimSes) })
             },
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,

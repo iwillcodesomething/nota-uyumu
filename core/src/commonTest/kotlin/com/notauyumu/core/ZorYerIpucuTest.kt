@@ -46,4 +46,46 @@ class ZorYerIpucuTest {
         val r = rapor(nota(1, 1, -20.0), nota(2, 1, -18.0), nota(3, 1, -22.0))
         assertNull(Sonuc.zorYerIpucu(r, 1, 1, 25.0))
     }
+
+    // K-104 (v7 P4): atlama ipucu
+    private fun notaM(i: Int, olcu: Int, midi: Int, sapma: Double?, bas: Double = i.toDouble(), sure: Double = 1.0) =
+        NoteResult(Note(midi, bas, sure, olcu, null, i), 0.3, sapma, 1.0, evaluated = true, medyanSapma = sapma)
+
+    @Test
+    fun genisAtlamaninVardigiNotalardaKarisikHataAtlama() {
+        // 60 -> 67 (beşli, tiz kaçırma), 67 -> 60 (pes kaçırma), 60 -> 72 (oktav, pes kaçırma); yön karışık
+        val r = rapor(notaM(1, 1, 60, 5.0), notaM(2, 1, 67, 60.0), notaM(3, 1, 60, -55.0), notaM(4, 2, 72, -70.0), notaM(5, 2, 72, 3.0))
+        assertEquals(ZorYerIpucu(IpucuTuru.ATLAMA, 0, 12), Sonuc.zorYerIpucu(r, 1, 2, 25.0))
+    }
+
+    @Test
+    fun zorYerinIlkNotasinaAtlamaOncekiOlcudenSayilir() {
+        val r = rapor(notaM(1, 1, 55, 0.0), notaM(2, 2, 62, 50.0), notaM(3, 2, 62, 2.0), notaM(4, 2, 55, -60.0))
+        assertEquals(IpucuTuru.ATLAMA, Sonuc.zorYerIpucu(r, 2, 2, 25.0)?.tur)
+    }
+
+    @Test
+    fun adimHareketindeAtlamaYok() {
+        val r = rapor(notaM(1, 1, 60, 50.0), notaM(2, 1, 62, -50.0), notaM(3, 1, 64, 45.0), notaM(4, 1, 62, -40.0))
+        assertNull(Sonuc.zorYerIpucu(r, 1, 1, 25.0))
+    }
+
+    @Test
+    fun uzunSusmadanSonrakiGirisAtlamaSayilmaz() {
+        // ikinci ve üçüncü nota uzun susmadan sonra geliyor: giriş, atlama değil
+        val r = rapor(notaM(1, 1, 60, 0.0, 0.0), notaM(2, 1, 67, 50.0, 2.0), notaM(3, 1, 60, -50.0, 4.0), notaM(4, 1, 60, 0.0, 5.0))
+        assertNull(Sonuc.zorYerIpucu(r, 1, 1, 25.0))
+    }
+
+    @Test
+    fun yonVarsaAtlamaYerineYonIpucu() {
+        val r = rapor(notaM(1, 1, 60, -40.0), notaM(2, 1, 67, -50.0), notaM(3, 1, 60, -45.0))
+        assertEquals(IpucuTuru.PES, Sonuc.zorYerIpucu(r, 1, 1, 25.0)?.tur)
+    }
+
+    @Test
+    fun tekAtlamaHatasiYetmez() {
+        val r = rapor(notaM(1, 1, 60, 0.0), notaM(2, 1, 67, 50.0), notaM(3, 1, 67, 2.0), notaM(4, 1, 65, -3.0))
+        assertNull(Sonuc.zorYerIpucu(r, 1, 1, 25.0))
+    }
 }

@@ -263,6 +263,16 @@
     <string name="zor_yer_ipucu_pes">%1$s: notaların çoğu pes kaldı (ortanca %2$d cent).</string>
     <string name="zor_yer_ipucu_tiz">%1$s: notaların çoğu tiz kaldı (ortanca %2$d cent).</string>
     <string name="zor_yer_ipucu_sessiz">%1$s: notaların çoğunda sesin duyulmadı. Girişleri ve nefes yerlerini kontrol et.</string>
+    <string name="zor_yer_ipucu_atlama">%1$s: sapan notaların çoğu geniş bir atlamadan sonra geliyor (en genişi %2$s). Atlamanın iki notasını önce ayrı ayrı, yavaşça söylemek önerilir.</string>
+    <string name="aralik_5">tam dörtlü</string>
+    <string name="aralik_6">triton</string>
+    <string name="aralik_7">tam beşli</string>
+    <string name="aralik_8">küçük altılı</string>
+    <string name="aralik_9">büyük altılı</string>
+    <string name="aralik_10">küçük yedili</string>
+    <string name="aralik_11">büyük yedili</string>
+    <string name="aralik_12">oktav</string>
+    <string name="aralik_genis">oktavdan geniş</string>
     <string name="calisma_plani_baslik">Birkaç denemedir zorlandığın yerler</string>
     <string name="calisma_plani_tempo">%1$s, tempo %%%2$d</string>
     <string name="calisma_plani_not">Son %1$d denemenin %2$d tanesinde burada zorlandın.</string>
