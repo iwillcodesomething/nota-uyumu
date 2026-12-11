@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -72,6 +72,8 @@ interface CalismaPlani {
   hizlandir: number | null; hizlandirIlk: number | null; hizlandirSon: number | null
 }
 let sonPlan: CalismaPlani | null = null
+/** K-106 (v7 P6): kitaplığın "Bugünün çalışması" önerisi (çekirdek `GunlukCalisma`). */
+interface GunlukOneri { eser: string; parti: string; ilk: number; son: number; ilkEtiket: string; sonEtiket: string; ortalama: number; tempo: number }
 let sonGecmis: GecmisOzeti = { genel: [], gelisme: null }
 
 /**
@@ -400,11 +402,17 @@ export async function kitaplik() {
   list.sort((a, b) => Math.max(son[b.id] ?? 0, b.eklenme) - Math.max(son[a.id] ?? 0, a.eklenme))
   const K = M.kitaplik
   const rozetler = await kontrolRozetleri()
+  let gunluk: GunlukOneri | null = null
+  try { gunluk = JSON.parse(gunlukOneri(await db.oku<string | null>('gecmis', null), JSON.stringify(list.map((e) => e.id)), Date.now())) as GunlukOneri | null } catch { /* geçmiş okunamadı: öneri yok */ }
+  const gunlukEser = gunluk ? list.find((e) => e.id === gunluk!.eser) : undefined
   ekran('kitaplik', `
     <div class="ust kitaplik-ust"><h1 class="kucuk">${M.uygulama.ad}</h1><span class="bosluk"></span>
       <button class="geri simge" id="ayarlar" aria-label="${K.ayarlar}">${AYAR_SIMGESI}</button></div>
     ${sekmeler('calis')}
     ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ''}
+    ${gunluk && gunlukEser ? `<section id="gunluk-calisma"><h2 class="ara">${K.gunlukBaslik}</h2>
+      <p><button class="dugme ikincil tam" id="gunluk-dugme">${esc(K.gunlukDugme(gunlukEser.baslik, olcuAraligi(gunluk.ilkEtiket, gunluk.sonEtiket), gunluk.tempo))}</button></p>
+      <p class="alt">${esc(K.gunlukNot(Math.round(gunluk.ortalama * 100)))}</p></section>` : ''}
     ${list.length > 0 ? `<div class="liste" id="eserler" role="list" aria-label="${K.eserlerin}">
       ${list.map((e) => `
         <div role="listitem"><button class="satir-btn eser" data-id="${esc(e.id)}">
@@ -451,8 +459,21 @@ export async function kitaplik() {
     await istek.prompt()
     void kitaplik()
   })
+  on('#gunluk-dugme', 'click', () => { if (gunluk) void gunlukAc(gunluk) })
   on('#gizlilik', 'click', (e) => { e.preventDefault(); gizlilikGoster() })
   on('#ayarlar', 'click', () => void ayarlarEkrani())
+}
+
+/** K-106: öneriyi aç: eser, o parti, o ölçüler ve önerilen tempo (eser açılışı tempoyu sıfırlasa da öneri uygulanır). */
+async function gunlukAc(o: GunlukOneri) {
+  await eserAc(o.eser)
+  if (!secim || secim.eser.id !== o.eser) return
+  const n = secim.ozet.olculer.length
+  if (o.son > n) return
+  if (secim.ozet.partiler.some((p) => p.id === o.parti && !p.eslik)) secim.parti = o.parti
+  if (o.tempo !== ayarlar.tempo) { ayarlar.tempo = o.tempo; ayarKaydet() }
+  secim.ilk = o.ilk; secim.son = o.son
+  await eserEkrani()
 }
 
 // ------------------------------------------------------------------ ayarlar (Görev 6 D1, D2)

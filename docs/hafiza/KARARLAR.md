@@ -1070,3 +1070,18 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Çalışma kuralıdır (model → taklit: önce duy, sonra söyle), ölçülmüş iddia değildir. Eşik yavaş tempo önerisinin
   %70 basamağıyla aynı; yeni eşik yok. Mevcut plan davranışı değişmedi.
 - Testler: CalismaPlaniTest +1, CalismaPlaniEkraniTest +3 (önce dinle düğmesi, orta zayıflıkta yok, K-104 atlama metni).
+
+## K-106 — v7 pedagoji P6: kitaplıkta "Bugünün çalışması" (taslak; 11.12.2026)
+
+- Çalışma planı (K-091) yalnız sonuç ekranında, bitirilen eser ve parti için görünüyordu; kitaplığı açan koristin
+  "nereden başlayayım" sorusunun cevabı yoktu. Çekirdek `GunlukCalisma.sec` ilerleme geçmişindeki her eser ve parti için
+  `CalismaPlani.oner`'i çalıştırır, en düşük ortalamalı kalıcı zor yeri seçer (eşitlikte son denenen önce).
+- Aday: kitaplıkta duran eser, son denemesi son 14 gün içinde (`TAZE_GUN`). Tempo: o partinin son denemesindeki tempo
+  (yoksa %100) şimdiki tempo sayılır; öneri CalismaPlani'nın %70/%85 kuralı, öneri yoksa o tempo.
+- Kitaplıkta "Bugünün çalışması" başlığı, "{eser}: {ölçüler}, tempo %N" düğmesi ve "Son denemelerinde en çok burada
+  zorlandın (ortalama %N)..." notu. Dokununca eser açılır, geçmişteki parti (eserde varsa), döngü ve tempo uygulanır
+  (Android `gunlukOneriyiAc`, web `gunlukAc`). Geçmiş yoksa ya da okunamazsa kart görünmez.
+- Çalışma kuralıdır, ölçülmüş iddia değildir; yeni eşik yok (14 gün geçmişin "bugünü anlatma" sınırı). Mevcut davranış
+  değişmedi.
+- Testler: GunlukCalismaTest (7), GunlukCalismaEkraniTest (2, Robolectric), web gunluk-calisma.spec.ts (1, Playwright).
+

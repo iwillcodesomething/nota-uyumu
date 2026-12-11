@@ -72,6 +72,10 @@ export const M = {
     dosyaSecEtiketi: 'Koro Paketi dosyası seç',
     dosyaIpucu: 'Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.',
     eserlerin: 'Eserlerin',
+    /** K-106 (v7 P6): eserler arası tek çalışma önerisi */
+    gunlukBaslik: 'Bugünün çalışması',
+    gunlukDugme: (eser: string, aralik: string, tempo: number) => `${eser}: ${aralik}, tempo %${tempo}`,
+    gunlukNot: (ortalama: number) => `Son denemelerinde en çok burada zorlandın (ortalama %${ortalama}). Dokununca eser bu ölçülerle ve bu tempoyla açılır.`,
     bosOrnekli: 'Gruptan gelen eser dosyası yoksa örnek eserle dene.',
     bos: 'Henüz eser yok.',
     ornekAc: 'Örnek eseri aç',

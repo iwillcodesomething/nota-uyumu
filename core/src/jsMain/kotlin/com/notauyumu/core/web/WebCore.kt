@@ -150,6 +150,20 @@ fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String 
     ))
 }
 
+/**
+ * K-106 (v7 P6): kitaplığın "Bugünün çalışması" önerisi ([com.notauyumu.core.GunlukCalisma]); [eserlerJson] kitaplıktaki
+ * eser kimliklerinin JSON dizisi. Öneri yoksa "null".
+ */
+@JsExport
+fun gunlukOneri(gecmisJson: String?, eserlerJson: String, simdiMs: Double): String {
+    val eserler = (com.notauyumu.core.paket.Json.parse(eserlerJson) as? List<*>).orEmpty().filterIsInstance<String>().toSet()
+    val o = com.notauyumu.core.GunlukCalisma.sec(com.notauyumu.core.IlerlemeGecmisi.oku(gecmisJson), eserler, simdiMs.toLong()) ?: return "null"
+    return com.notauyumu.core.paket.Json.write(linkedMapOf(
+        "eser" to o.eserId, "parti" to o.parti, "ilk" to o.yer.ilk, "son" to o.yer.son,
+        "ilkEtiket" to o.yer.ilkEtiket, "sonEtiket" to o.yer.sonEtiket, "ortalama" to o.yer.ortalama, "tempo" to o.tempoYuzde,
+    ))
+}
+
 /** Kaydı perdesi korunarak [oran] hızına esnetir (0.5 = yarı hız). Android ile aynı yöntem (TimeStretch). */
 @JsExport
 fun esnet(veri: FloatArray, ornekHizi: Int, oran: Double): FloatArray = com.notauyumu.core.TimeStretch.stretch(veri, ornekHizi, oran)

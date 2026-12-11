@@ -28,6 +28,9 @@ zor yerlerini zaten öneriyor (GOREV-5 T5, `Sonuc.zorYerler`); v7 bunu oturumlar
 5. **P5 — Önce dinle (K-105).** Planın döngüsü çok zayıfsa (ortalama < %60) söylemeden önce partiyi o ölçülerde bir
    kez dinleme önerisi ve "Önce dinle" düğmesi.
 
+6. **P6 — Bugünün çalışması (K-106).** Kitaplıkta, son 14 günün geçmişinden eserler arası en zayıf kalıcı döngü; tek
+   dokunuşla eser, parti, ölçüler ve önerilen tempo açılır.
+
 ## Kurallar
 
 - Öneriler çalışma kuralıdır, ölçülmüş iddia değildir; metin "önerilir" der, "yaparsan düzelir" demez.

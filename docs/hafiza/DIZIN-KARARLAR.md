@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (102 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (103 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -104,3 +104,4 @@
 - K-103: v7 pedagoji P3: giriş gecikmesi ve uzun notada düşme ipucu EKLENMEDİ (veri yok; 11.12.2026)
 - K-104: v7 pedagoji P4: zor yerde atlama (aralık) ipucu (taslak; 11.12.2026)
 - K-105: v7 pedagoji P5: çok zayıf döngüde "Önce dinle" (taslak; 11.12.2026)
+- K-106: v7 pedagoji P6: kitaplıkta "Bugünün çalışması" (taslak; 11.12.2026)
