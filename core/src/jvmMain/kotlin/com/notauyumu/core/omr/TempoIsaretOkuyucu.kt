@@ -3,6 +3,7 @@ package com.notauyumu.core.omr
 import com.notauyumu.core.Score
 import com.notauyumu.core.TempoIsaretleri
 import com.notauyumu.core.TempoMap
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -44,6 +45,16 @@ object TempoIsaretOkuyucu {
     /** v6 T7 (DENEYSEL, K-094): [egimBant] ile birlikte düz bant da okunur, iki okuma birleştirilir. */
     var ikiBant = false
 
+    /**
+     * v6 R1 (DENEYSEL, K-095): sayılı "♩ = NN" ayrıca yazı okuyucusuz [TempoRakamTanici] ile okunur (verilen bantların
+     * hepsinde); tanıyıcının sayılı işareti önce gelir, yazı okuyucunun sayılısı yalnız ±1 ölçüde tanıyıcı bulmadıysa.
+     * Yazı okuyucu boş dönerse (Tesseract'sız yol) yalnız tanıyıcı.
+     */
+    var rakamTanici = false
+
+    /** v6 R2 (DENEYSEL, K-095): [rakamTanici] ile birlikte "rit." / "rall." / "a tempo" sözcük şablonları da aranır. */
+    var sozcukSablon = false
+
     private val BITISIK = Regex("^[1Jjdl|4♩][=3:](\\d{2,3})$")
 
     private val YAVAS = Regex("^(rit|ritard|ritardando|rall|rallentando|riten|ritenuto|allarg|allargando)\\b")
@@ -62,17 +73,33 @@ object TempoIsaretOkuyucu {
         val sinirlar = FormIsaretBulucu.olcuSinirlari(page, sistem, olcuUzunluklari)
         fun olcuOf(x: Int): Int = sinirlar.indexOfLast { it <= x + u }.coerceIn(0, olcuUzunluklari.size - 1)
         val bant = if (egimBant) egikBant(page, ust, x0, x1, u) else kirp(page, x0, y0, x1, y1)
+        val duz = if (egimBant && ikiBant) kirp(page, x0, y0, x1, y1) else null
         val (ana, satir) = bantOku(bant, "x=$x0..$x1 y=$y0..$y1", u, metin, rakam) { olcuOf(it + x0) }
-        if (!(ikiBant && egimBant)) return tekille(ana + satir)
-        // T7: düz bant da okunur; sayılı işaret ölçü başına öncelikle (eğik ana → düz ana → eğik satır → düz satır)
-        val (anaD, satirD) = bantOku(kirp(page, x0, y0, x1, y1), "düz", u, metin, rakam) { olcuOf(it + x0) }
-        val sayili = HashSet<Int>()
-        val out = ArrayList<Isaret>()
-        for (i in ana + anaD.filter { it.tur == Tur.SAYILI } + satir + satirD) {
-            if (i.tur == Tur.SAYILI) { if (sayili.add(i.olcu)) out += i } else out += i
+        val yazi = if (duz == null) tekille(ana + satir) else {
+            // T7: düz bant da okunur; sayılı işaret ölçü başına öncelikle (eğik ana → düz ana → eğik satır → düz satır)
+            val (anaD, satirD) = bantOku(duz, "düz", u, metin, rakam) { olcuOf(it + x0) }
+            val sayili = HashSet<Int>()
+            val out = ArrayList<Isaret>()
+            for (i in ana + anaD.filter { it.tur == Tur.SAYILI } + satir + satirD) {
+                if (i.tur == Tur.SAYILI) { if (sayili.add(i.olcu)) out += i } else out += i
+            }
+            out += anaD.filter { it.tur != Tur.SAYILI }
+            tekille(out)
         }
-        out += anaD.filter { it.tur != Tur.SAYILI }
-        return tekille(out)
+        if (!rakamTanici) return yazi
+        // R1/R2 (K-095): kendi tanıyıcı; bantlar sırayla (eğik → düz), sayılı işaret ±1 ölçüde tekilleşir
+        val oz = ArrayList<Isaret>()
+        for ((ad, b) in listOfNotNull("eğik" to bant, duz?.let { "düz" to it })) {
+            val bul = TempoRakamTanici.oku(b, u, sozcukSablon)
+            ayrinti?.invoke("tanıyıcı $ad ${bul.map { "${it.metin}@${olcuOf(it.x + x0)}" }}")
+            for (z in bul) {
+                val i = Isaret(z.tur, olcuOf(z.x + x0), z.bpm, z.metin)
+                if (oz.none { it.tur == i.tur && abs(it.olcu - i.olcu) <= 1 }) oz += i
+            }
+        }
+        // Yazı okuyucunun işaretleri: sayılı yalnız tanıyıcının ±1 ölçüde sayılı bulmadığı yerde; öbürleri aynen
+        val ek = yazi.filter { y -> oz.none { it.tur == y.tur && abs(it.olcu - y.olcu) <= 1 } }
+        return tekille(oz + ek)
     }
 
     /**

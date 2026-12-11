@@ -8,6 +8,7 @@ import com.notauyumu.core.omr.HomrModel
 import com.notauyumu.core.omr.OmrPipeline
 import com.notauyumu.core.omr.SozOkuyucu
 import com.notauyumu.core.omr.TempoIsaretOkuyucu
+import com.notauyumu.core.omr.TempoRakamTanici
 import com.notauyumu.core.paket.Json
 import org.junit.Test
 import java.io.File
@@ -19,7 +20,7 @@ import java.security.MessageDigest
  * hatların [ölçü, midi, hece] dizileri JSON'a yazılır. Puanlama `scripts/v43_olc.py` (doğru: bilgi.json, nota.json).
  *
  * Ortam: NOTA_OKUMA=1, KULLIYAT_KUME=dev|test, NOTA_YARI=egitim|dis|hepsi (ad sırasında çift/tek indeks),
- * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
+ * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094)|R1|R2|R3 ve R1Y|R2Y|R3Y (K-095), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
  * Çıktı: <külliyat>/sonuc/<küme>/v43/<tempo>-<söz>-<yarı>.json. Gerçek eser: NOTA_GERCEK=1 (cikti/sayfalar).
  */
 class NotaOkumaKulliyatTest {
@@ -44,11 +45,21 @@ class NotaOkumaKulliyatTest {
             "S1", "S2", "S3" -> Hece(ocrOnbellek, "tur+ita+lat+eng+fra", satirKipi = true)
             else -> null
         }
+        // K-095: R1…R3 = T7 + kendi tanıyıcı (birleşik); "Y" son ekli (R1Y…) = yalnız kendi tanıyıcı (Tesseract'sız yol)
+        val rYontem = tempo.startsWith("R")
+        val tesseractsiz = rYontem && tempo.endsWith("Y")
         TempoIsaretOkuyucu.bitisikSayi = tempo == "T3" || tempo == "T4"
-        TempoIsaretOkuyucu.egimBant = tempo == "T5" || tempo == "T6" || tempo == "T7"
-        TempoIsaretOkuyucu.ikiBant = tempo == "T7"
-        TempoIsaretOkuyucu.satirMetin = if (tempo == "T6" || tempo == "T7") Tsv(ocrOnbellek, "eng+ita", "7") else null
-        val tempoMetin0 = when (tempo) { "T1", "T2", "T4", "T5", "T6", "T7" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
+        TempoIsaretOkuyucu.egimBant = tempo == "T5" || tempo == "T6" || tempo == "T7" || rYontem
+        TempoIsaretOkuyucu.ikiBant = tempo == "T7" || rYontem
+        TempoIsaretOkuyucu.rakamTanici = rYontem
+        TempoIsaretOkuyucu.sozcukSablon = rYontem && tempo.removeSuffix("Y") in setOf("R2", "R3")
+        TempoIsaretOkuyucu.satirMetin = if (tempo == "T6" || tempo == "T7" || (rYontem && !tesseractsiz)) Tsv(ocrOnbellek, "eng+ita", "7") else null
+        val tempoMetin0 = when {
+            tesseractsiz -> FormIsaretBulucu.MetinOkuyucu { emptyList() }
+            tempo in setOf("T1", "T2", "T4", "T5", "T6", "T7") || rYontem -> Tsv(ocrOnbellek, "eng+ita", "11")
+            tempo == "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168)
+            else -> null
+        }
         // Tanı (yalnız eğitim yarısında kullanılır): NOTA_BANT_DIZIN verilirse her tempo bandı PNG olarak yazılır
         val bantDizin = System.getenv("NOTA_BANT_DIZIN")?.let { File(it).apply { mkdirs() } }
         val tempoMetin = if (bantDizin == null || tempoMetin0 == null) tempoMetin0 else FormIsaretBulucu.MetinOkuyucu { img ->
@@ -75,7 +86,7 @@ class NotaOkumaKulliyatTest {
             cikis = File(kok, "sonuc/$kume/v43/$tempo-$sozEtiket-$yari" + (if (System.getenv("NOTA_PARCA") != null || System.getenv("NOTA_SINIR") != null) "-deneme" else "") + ".json")
         }
         cikis.parentFile.mkdirs()
-        if (System.getenv("NOTA_AYRINTI") == "1") { TempoIsaretOkuyucu.ayrinti = { println("TEMPO| $it") }; SozOkuyucu.ayrinti = { println("SOZ| $it") } }
+        if (System.getenv("NOTA_AYRINTI") == "1") { TempoIsaretOkuyucu.ayrinti = { println("TEMPO| $it") }; TempoRakamTanici.ayrinti = { println("TEMPO| $it") }; SozOkuyucu.ayrinti = { println("SOZ| $it") } }
         val t0 = System.nanoTime()
         val satirlar = ArrayList<Map<String, Any?>>()
         HomrModel(f("encoder.onnx"), f("decoder.onnx")).use { m ->
