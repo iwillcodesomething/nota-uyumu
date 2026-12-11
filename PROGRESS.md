@@ -44,7 +44,7 @@ Ayrı dal `v5-kontrol`; önizleme `v5.0.0-deneme.N`. F0 (araştırma/tasarım) v
 
 Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` üretir; PROGRESS'te tek DoD tablosu kuralı).
 
-## Yerel ön denetim atlandı (11.12.2026, k089-mikrofon-gostergesi, k090-canli-kayma, k091-calisma-plani, k092-tempo-basamagi, k093-zor-yer-ipucu, k094-v6-nota-okuma, k095-v6-rakam-tanima, k096-v6-dusuk-cozunurluk, k097-v6-porte-bulma)
+## Yerel ön denetim atlandı (11.12.2026, k089-mikrofon-gostergesi, k090-canli-kayma, k091-calisma-plani, k092-tempo-basamagi, k093-zor-yer-ipucu, k094-v6-nota-okuma, k095-v6-rakam-tanima, k096-v6-dusuk-cozunurluk, k097-v6-porte-bulma, k098-v6-porte-yeni-dis)
 
 Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in onayıyla `ON_KONTROL=0` ile gönderildi. Aynı denetimler (çekirdek JVM/JS testleri, Android derlemesi, Robolectric, lint) CI'da "Test ve APK" iş akışında koşar.
 

@@ -968,3 +968,19 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Bayraklar varsayılan kapalı; `OmrPipeline` `StaffFinder.sayfaPorteleri`'ni çağırıyor (kapalıyken eski yolla aynı).
   Ürün bağlaması değişmedi. Karar bekleyen (ana oturum / Ekrem): bağ ölçütünün okunan nota arttığında karşılaştırma
   tabanı. Yeni ön-kayıt ve yeni dış kümeyle P3 yeniden değerlendirilebilir.
+
+## K-098 — v6 porte bulma P3 yeni dış kümede yeniden değerlendirme (TUTTU; 11.12.2026)
+
+- Ekrem'in seçimi (K-097 ENGEL'inden sonra): aynı telifsiz üreteçle yeni dış küme, önce ön-kayıt, bağ ölçütleri
+  (bağ aynı, bağ bulma) yalnız P0 ve P3'ün ikisinin de okuduğu parçalarda (ortak küme); tüm parçalardaki bağ bilgi
+  satırı. **Ölçüt değişikliği Ekrem onayıyla**; diğer ölçütler K-097 ile aynı. Ön-kayıt
+  `docs/olcumler/v6-porte-yenidis-onkayit.md`, sonuç `docs/olcumler/v6-porte-yenidis-sonuc.md`. Kodda değişiklik yok.
+- Yeni dış `testdata-ozel/kulliyat/dis-yeni` (commit edilmez): 72 parça / 94 sayfa (eski dışın kaynak × bozulma
+  sayılarının iki katı), yalnız `dev` kimlikleri; eski eğitim/dış, bütün test ve duman parçalarıyla kimlik, nota
+  imzası ve ezgi (benzerlik < 0,90) çakışması yok. P0 ve P3 birer kez koşuldu.
+- P0 → P3: tempo birleşik %91,36 / %0 → %96,70 / %2,20, Tesseract'sız %90,12 / %0 → %95,60 / %2,20 (değ. yok
+  %10,99 → %0); nota doğruluğu 80,05 → 94,64, parti 83,33 → 98,61, piyano 88,89 → 100, form 70,83 → 83,33 (formlu
+  55,56 → 60,71), okunamayan %9,72 → %0; ortak küme (65) bağ aynı %98,90 → %99,00, bağ bulma %58,62 → %62,75; tüm
+  parçalar bağ aynı %98,90 → %98,97 (bilgi); porte bulma %83,55 → %99,47.
+- Bayraklar varsayılan kapalı, ürün bağlaması değişmedi, main'e birleştirme yok. Karar bekleyen (Ekrem / ana oturum):
+  P3'ü ürüne bağlama (süre yaklaşık iki kat, telefonda ölçülmedi) ve ortak küme bağ tanımının kalıcı ölçüt olması.
