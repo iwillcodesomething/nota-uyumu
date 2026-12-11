@@ -45,7 +45,13 @@ class NotaOkumaKulliyatTest {
             else -> null
         }
         TempoIsaretOkuyucu.bitisikSayi = tempo == "T3" || tempo == "T4"
-        val tempoMetin = when (tempo) { "T1", "T2", "T4" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
+        val tempoMetin0 = when (tempo) { "T1", "T2", "T4" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
+        // Tanı (yalnız eğitim yarısında kullanılır): NOTA_BANT_DIZIN verilirse her tempo bandı PNG olarak yazılır
+        val bantDizin = System.getenv("NOTA_BANT_DIZIN")?.let { File(it).apply { mkdirs() } }
+        val tempoMetin = if (bantDizin == null || tempoMetin0 == null) tempoMetin0 else FormIsaretBulucu.MetinOkuyucu { img ->
+            val ad = ozet(img.pixels.joinToString(",") { it.toString() } + "${img.width}")
+            yaz(img, File(bantDizin, "$ad.png")); TempoIsaretOkuyucu.ayrinti?.invoke("bant $ad"); tempoMetin0.oku(img)
+        }
         val rakam = if (tempo == "T2") Rakam(ocrOnbellek) else null
 
         val girdiler: List<Pair<String, List<File>>>
@@ -122,6 +128,12 @@ class NotaOkumaKulliyatTest {
             } catch (e: Exception) { "" } finally { tmp.delete() }
             f.parentFile.mkdirs(); f.writeText(out)
             return out to k
+        }
+
+        fun yaz(img: GrayImage, f: File) {
+            val bi = java.awt.image.BufferedImage(img.width, img.height, java.awt.image.BufferedImage.TYPE_BYTE_GRAY)
+            for (y in 0 until img.height) for (x in 0 until img.width) bi.raster.setSample(x, y, 0, img[x, y])
+            javax.imageio.ImageIO.write(bi, "png", f)
         }
 
         /** TSV çıktısından sözcükler (kırpıntı koordinatında; büyütme ve kenar geri alınır). */
