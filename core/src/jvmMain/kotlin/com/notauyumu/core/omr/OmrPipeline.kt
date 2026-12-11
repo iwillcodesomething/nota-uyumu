@@ -92,7 +92,7 @@ object OmrPipeline {
         // §7.1 (DENEYSEL): görüntüden tempo işaretleri; yalnız okuyucu verildiğinde (K-019)
         var tempolar = emptyList<TempoIsaretOkuyucu.Isaret>()
         if (tempoMetin != null && sistemUstleri.size == sistemOlculeri.size) {
-            tempolar = runCatching { tempoIsaretleri(score, sistemUstleri, sistemOlculeri, tempoMetin, rakam) }.getOrDefault(emptyList())
+            tempolar = runCatching { tempoIsaretleri(score, sistemUstleri, sistemOlculeri, tempoMetin, rakam, sayfaPorteleri) }.getOrDefault(emptyList())
             score = runCatching { TempoIsaretOkuyucu.uygula(score, tempolar) }.getOrDefault(score)
         }
         acik = null
@@ -126,12 +126,13 @@ object OmrPipeline {
 
     /** Sistemlerdeki tempo işaretleri, ölçüleri eserin 1 tabanlı sırasında. */
     private fun tempoIsaretleri(score: Score, sistemler: List<Pair<GrayImage, List<Staff>>>, olcuSayilari: List<Int>,
-                                metin: FormIsaretBulucu.MetinOkuyucu, rakam: TempoIsaretOkuyucu.RakamOkuyucu?): List<TempoIsaretOkuyucu.Isaret> {
+                                metin: FormIsaretBulucu.MetinOkuyucu, rakam: TempoIsaretOkuyucu.RakamOkuyucu?,
+                                sayfaPorteleri: List<List<Staff>> = emptyList()): List<TempoIsaretOkuyucu.Isaret> {
         val out = ArrayList<TempoIsaretOkuyucu.Isaret>()
         var bas = 0
         for ((i, sp) in sistemler.withIndex()) {
             val uz = (bas until bas + olcuSayilari[i]).map { score.measures.getOrNull(it)?.quarters ?: 4.0 }
-            TempoIsaretOkuyucu.sistemde(sp.first, sp.second, uz, metin, rakam).forEach { out += it.copy(olcu = bas + it.olcu + 1) }
+            TempoIsaretOkuyucu.sistemde(sp.first, sp.second, uz, metin, rakam, sayfaPorteleri.getOrNull(i) ?: emptyList()).forEach { out += it.copy(olcu = bas + it.olcu + 1) }
             bas += olcuSayilari[i]
         }
         return out

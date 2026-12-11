@@ -41,6 +41,13 @@ object TempoRakamTanici {
      * yüksek puanlı kalır.
      */
     var bulanikSigma: List<Double> = listOf(0.0)
+
+    /**
+     * D1 (K-096): işaretin başı ♩ benzerliğinden bağımsız: ♩'nun beklenen yerinden (`=` merkezinden [TempoSablonlari.NOTA_ADIM]
+     * solda) başlar, sonra bitişik sözcük zinciri. K-095 R3'te ♩ eşiği rakam eşiğine (0,65) bağlıydı; ♩ bulunamayınca baş
+     * "="de kalıyor ve önündeki terime ("Andante") uzamıyordu.
+     */
+    var notaBagimsizBas = false
     var olcekler: List<Double> = listOf(1.0)
 
     /** Sözcük şablonları bulanık kopyasız (R2 ile aynı). */
@@ -231,7 +238,7 @@ object TempoRakamTanici {
             val nota = TempoSablonlari.NOTA
             val nx = (xe + es.w / 2.0 - TempoSablonlari.NOTA_ADIM - nota.w / 2.0).roundToInt()
             val ny = enIyi(ink, nota, max(0, nx - 4), max(0, nx + 4), tb)
-            var bas = if (ny.p >= esikRakam) ny.x else xe
+            var bas = if (notaBagimsizBas) min(xe, max(0, nx)) else if (ny.p >= esikRakam) ny.x else xe
             var degisti = true
             while (degisti) {
                 degisti = false

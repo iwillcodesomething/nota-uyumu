@@ -55,6 +55,16 @@ object TempoIsaretOkuyucu {
     /** v6 R2 (DENEYSEL, K-095): [rakamTanici] ile birlikte "rit." / "rall." / "a tempo" sözcük şablonları da aranır. */
     var sozcukSablon = false
 
+    /**
+     * v6 D2 (DENEYSEL, K-096): [rakamTanici] eğik/düz bantlarda sayılı işaret bulamazsa geniş arama bölgesi de okunur:
+     * x sayfanın solundan sistemin sağına, y üst portenin üstünden ([sistemde]'ye verilen sayfa portelerinden) bu
+     * sistemin üstündeki en yakın portenin altına (yoksa sayfa başına), en çok [GENIS_YUKSEKLIK]u. Düşük çözünürlük ve
+     * telefon fotoğrafında porte bulucu sistemin üst portelerini (ya da sol kısmını) kaçırınca işaret bandın dışında
+     * kalıyor (eğitim-bozulmuş tanısı); bu bölge onu kapsar. Bulunan işaretler ±1 ölçüde aynı tür yoksa eklenir.
+     */
+    var genisBolge = false
+    const val GENIS_YUKSEKLIK = 40.0
+
     private val BITISIK = Regex("^[1Jjdl|4♩][=3:](\\d{2,3})$")
 
     private val YAVAS = Regex("^(rit|ritard|ritardando|rall|rallentando|riten|ritenuto|allarg|allargando)\\b")
@@ -62,7 +72,7 @@ object TempoIsaretOkuyucu {
 
     /** Sistemdeki işaretler; [Isaret.olcu] burada sistem içi sıra (0 tabanlı). */
     fun sistemde(page: GrayImage, sistem: List<Staff>, olcuUzunluklari: List<Double>, metin: FormIsaretBulucu.MetinOkuyucu,
-                 rakam: RakamOkuyucu? = null): List<Isaret> {
+                 rakam: RakamOkuyucu? = null, sayfaPorteleri: List<Staff> = emptyList()): List<Isaret> {
         val ust = sistem.first()
         if (olcuUzunluklari.isEmpty()) return emptyList()
         val u = ust.unit
@@ -95,6 +105,16 @@ object TempoIsaretOkuyucu {
             for (z in bul) {
                 val i = Isaret(z.tur, olcuOf(z.x + x0), z.bpm, z.metin)
                 if (oz.none { it.tur == i.tur && abs(it.olcu - i.olcu) <= 1 }) oz += i
+            }
+        }
+        if (genisBolge && oz.none { it.tur == Tur.SAYILI }) {
+            genis(page, sistem, sayfaPorteleri, x1, y1, u)?.let { (gx0, g) ->
+                val bul = TempoRakamTanici.oku(g, u, sozcukSablon)
+                ayrinti?.invoke("tanıyıcı geniş ${g.width}x${g.height} ${bul.map { "${it.metin}@${olcuOf(it.x + gx0)}" }}")
+                for (z in bul) {
+                    val i = Isaret(z.tur, olcuOf(z.x + gx0), z.bpm, z.metin)
+                    if (oz.none { it.tur == i.tur && abs(it.olcu - i.olcu) <= 1 }) oz += i
+                }
             }
         }
         // Yazı okuyucunun işaretleri: sayılı yalnız tanıyıcının ±1 ölçüde sayılı bulmadığı yerde; öbürleri aynen
@@ -243,6 +263,21 @@ object TempoIsaretOkuyucu {
             measures = score.measures.map { m -> m.copy(startSec = sn(m.startSec), endSec = sn(m.endSec), beats = m.beats.map { sn(it) }) },
             tempoBpm = tm.initialBpm,
         )
+    }
+
+    /**
+     * D2: geniş arama bölgesi (sol x, görüntü). Alt kenar normal bandınki ([y1]); üst kenar sistemin üstündeki en yakın
+     * sayfa portesinin (sistemin dışında, ortası üst portenin üstünde) en alt noktası, yoksa sayfa başı; en çok
+     * [GENIS_YUKSEKLIK]u. Sol kenar sayfa başı, sağ kenar normal bandınki.
+     */
+    private fun genis(page: GrayImage, sistem: List<Staff>, sayfaPorteleri: List<Staff>, x1: Int, y1: Int, u: Double): Pair<Int, GrayImage>? {
+        val ust = sistem.first()
+        val ustY = ust.top((ust.x0 + ust.x1) / 2.0)
+        val ustteki = sayfaPorteleri.filter { s -> s !in sistem && s.midY < ustY }
+        val sinir = ustteki.maxOfOrNull { s -> max(s.bottom(s.x0.toDouble()), s.bottom(s.x1.toDouble())) }?.toInt() ?: 0
+        val y0 = max(max(0, sinir), (y1 - GENIS_YUKSEKLIK * u).toInt())
+        if (y1 - y0 < 3 * u || x1 < 8) return null
+        return 0 to kirp(page, 0, y0, x1, y1)
     }
 
     /** T5: sütun başına kaydırılmış bant; satır r, x sütununda `top(x) − 0,3u − H + r` (H = 7u). Dışarısı beyaz. */

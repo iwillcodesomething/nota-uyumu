@@ -20,7 +20,7 @@ import java.security.MessageDigest
  * hatların [ölçü, midi, hece] dizileri JSON'a yazılır. Puanlama `scripts/v43_olc.py` (doğru: bilgi.json, nota.json).
  *
  * Ortam: NOTA_OKUMA=1, KULLIYAT_KUME=dev|test, NOTA_YARI=egitim|dis|hepsi (ad sırasında çift/tek indeks),
- * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094)|R1|R2|R3 ve R1Y|R2Y|R3Y (K-095), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
+ * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094)|R1|R2|R3 ve R1Y|R2Y|R3Y (K-095)|D1…D3 ve D1Y…D3Y (K-096), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
  * Çıktı: <külliyat>/sonuc/<küme>/v43/<tempo>-<söz>-<yarı>.json. Gerçek eser: NOTA_GERCEK=1 (cikti/sayfalar).
  */
 class NotaOkumaKulliyatTest {
@@ -46,14 +46,19 @@ class NotaOkumaKulliyatTest {
             else -> null
         }
         // K-095: R1…R3 = T7 + kendi tanıyıcı (birleşik); "Y" son ekli (R1Y…) = yalnız kendi tanıyıcı (Tesseract'sız yol)
-        val rYontem = tempo.startsWith("R")
+        // K-096: D1…D3 (ve D1Y…D3Y) = R3 üstüne düşük çözünürlük / fotoğraf yöntemleri (v6-dusuk-onkayit.md)
+        val dYontem = tempo.startsWith("D")
+        val dNo = if (dYontem) tempo.removeSuffix("Y").drop(1).toIntOrNull() ?: 0 else 0
+        val rYontem = tempo.startsWith("R") || dYontem
         val tesseractsiz = rYontem && tempo.endsWith("Y")
         TempoIsaretOkuyucu.bitisikSayi = tempo == "T3" || tempo == "T4"
         TempoIsaretOkuyucu.egimBant = tempo == "T5" || tempo == "T6" || tempo == "T7" || rYontem
         TempoIsaretOkuyucu.ikiBant = tempo == "T7" || rYontem
         TempoIsaretOkuyucu.rakamTanici = rYontem
-        TempoIsaretOkuyucu.sozcukSablon = rYontem && tempo.removeSuffix("Y") in setOf("R2", "R3")
-        val r3 = rYontem && tempo.removeSuffix("Y") == "R3"
+        TempoIsaretOkuyucu.sozcukSablon = rYontem && (dYontem || tempo.removeSuffix("Y") in setOf("R2", "R3"))
+        val r3 = rYontem && (dYontem || tempo.removeSuffix("Y") == "R3")
+        TempoRakamTanici.notaBagimsizBas = dNo >= 1
+        TempoIsaretOkuyucu.genisBolge = dNo >= 2
         TempoRakamTanici.bulanikSigma = if (r3) listOf(0.0, 1.0, 1.8) else listOf(0.0)
         TempoRakamTanici.esikEsit = if (r3) 0.65 else 0.55
         TempoRakamTanici.esikRakam = if (r3) 0.65 else 0.55
