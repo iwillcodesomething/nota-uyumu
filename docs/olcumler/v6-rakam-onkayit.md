@@ -94,3 +94,10 @@ tipleriyle genelleme bu ölçümle sınanmaz.
   dökümünde sahte okumayı artırdı (sözcük 0,77'ye, sayılı 0,62'ye) ve kaçak kazandırmadı → R3'e alınmadı (`olcekler`
   = {1}). Farkı: R1/R2 tek keskin şablon; R3 bulanık görüntüye bulanık şablon.
 - **Dış koşusu için son değerler:** R1/R2 başlangıç eşikleriyle, R3 yukarıdaki eşiklerle; dış her yöntem için bir kez.
+
+## Değişiklik 2 (11.12.2026; dış sonuçtan sonra, yalnız kayıt)
+
+- Eğitim: R3 birleşik %95,56 / %0, Tesseract'sız %95,56 / %0 (43/45) → kalır (seçilen). Dış (her yöntem bir kez, ayar
+  yok; birleşik / Tesseract'sız): R1 %91,89 / %0 ve %83,78 / %0; R2 %91,89 / %0 ve %89,19 / %0; R3 %91,89 / %2,70 ve
+  %89,19 / %2,70. Birleşik hedef iki yarıda tuttu; Tesseract'sız hedef dışta tutmadı; 3 yöntem kullanıldı → o satır
+  için gerekçeli ENGEL (`v6-rakam-sonuc.md`). Dışta tanı koşusu yapılmadı.

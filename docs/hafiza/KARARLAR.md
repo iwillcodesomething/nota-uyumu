@@ -923,3 +923,18 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   (Y-145). Nota akışı değişmedi; test kümesi koşulmadı.
 - Bayraklar (`TempoIsaretOkuyucu.egimBant`, `satirMetin`, `ikiBant`) varsayılan kapalı; uygulamada yazı okuma yok
   (K-019), ürün bağlaması değişmedi.
+
+## K-095 — v6 nota okuma ikinci parça: Tesseract'sız rakam tanıma (birleşik TUTTU, Tesseract'sız ENGEL; 11.12.2026)
+
+- GOREV-7 §7.1 / UYUM #186. Ön-kayıt `docs/olcumler/v6-rakam-onkayit.md` (Değişiklik 1–2), sonuç
+  `docs/olcumler/v6-rakam-sonuc.md`. K-094'ün kökü (Tesseract küçük "♩=NN"'yi okuyamıyor; telefonda Tesseract yok).
+- `TempoRakamTanici`: saf Kotlin şablon eşleme ("=" + eş aralıklı rakamlar, ♩, "rit."/"rall."/"a tempo"); şablonlar
+  `scripts/v6_rakam_sablon.py` ile Verovio'nun külliyatla aynı yolla çizdiği el yapımı MusicXML'den
+  (`TempoSablonlari.kt`). Ağsız, yeni bağımlılıksız.
+- Seçilen R3 (rakam şablonları + sözcük şablonları + bulanık kopyalar): birleşik yol (T7 + tanıyıcı) eğitim
+  %95,56 / %0, dış %91,89 / %2,70 → hedef TUTTU. Tesseract'sız yol eğitim %95,56 / %0, dış %89,19 / %2,70 → dışta 1
+  işaretle tutmadı → ENGEL (Y-146). Nota akışı değişmedi; test kümesi koşulmadı.
+- Bayraklar (`TempoIsaretOkuyucu.rakamTanici`, `sozcukSablon`, `TempoRakamTanici.bulanikSigma`) varsayılan kapalı;
+  uygulamada yazı okuma yok (K-019), ürün bağlaması değişmedi. Birleşik yol Tesseract istediği için telefona
+  uygulanamaz; Tesseract'sız yol hedefe ulaşmadan bağlama önerilmez (Ekrem kararı). Şablonlar tek yazı tipinden:
+  gerçek basılı sayfalarla genelleme ölçülmedi.
