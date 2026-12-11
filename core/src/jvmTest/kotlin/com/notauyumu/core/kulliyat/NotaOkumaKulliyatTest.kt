@@ -19,7 +19,7 @@ import java.security.MessageDigest
  * hatların [ölçü, midi, hece] dizileri JSON'a yazılır. Puanlama `scripts/v43_olc.py` (doğru: bilgi.json, nota.json).
  *
  * Ortam: NOTA_OKUMA=1, KULLIYAT_KUME=dev|test, NOTA_YARI=egitim|dis|hepsi (ad sırasında çift/tek indeks),
- * NOTA_TEMPO=T0|T1|T2, NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
+ * NOTA_TEMPO=T0|T1|T2|T3|T4|T5|T6|T7 (v6, K-094), NOTA_SOZ=yok|S0|S1|S2|S3, NOTA_SINIR=N, KULLIYAT_IS=iş parçacığı.
  * Çıktı: <külliyat>/sonuc/<küme>/v43/<tempo>-<söz>-<yarı>.json. Gerçek eser: NOTA_GERCEK=1 (cikti/sayfalar).
  */
 class NotaOkumaKulliyatTest {
@@ -45,7 +45,10 @@ class NotaOkumaKulliyatTest {
             else -> null
         }
         TempoIsaretOkuyucu.bitisikSayi = tempo == "T3" || tempo == "T4"
-        val tempoMetin0 = when (tempo) { "T1", "T2", "T4" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
+        TempoIsaretOkuyucu.egimBant = tempo == "T5" || tempo == "T6" || tempo == "T7"
+        TempoIsaretOkuyucu.ikiBant = tempo == "T7"
+        TempoIsaretOkuyucu.satirMetin = if (tempo == "T6" || tempo == "T7") Tsv(ocrOnbellek, "eng+ita", "7") else null
+        val tempoMetin0 = when (tempo) { "T1", "T2", "T4", "T5", "T6", "T7" -> Tsv(ocrOnbellek, "eng+ita", "11"); "T3" -> Tsv(ocrOnbellek, "eng+ita", "11", hedefBoy = 168); else -> null }
         // Tanı (yalnız eğitim yarısında kullanılır): NOTA_BANT_DIZIN verilirse her tempo bandı PNG olarak yazılır
         val bantDizin = System.getenv("NOTA_BANT_DIZIN")?.let { File(it).apply { mkdirs() } }
         val tempoMetin = if (bantDizin == null || tempoMetin0 == null) tempoMetin0 else FormIsaretBulucu.MetinOkuyucu { img ->

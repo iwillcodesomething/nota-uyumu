@@ -29,6 +29,21 @@ object TempoIsaretOkuyucu {
 
     /** v4.3 T3 (DENEYSEL): "=" okunamayıp nota simgesiyle birleşen ilk sözcük ("1374" → 74). */
     var bitisikSayi = false
+    /**
+     * v6 T5 (DENEYSEL, K-094): bant her sütunda üst portenin o sütundaki üst çizgisine göre kurulur (eğik sayfada işaretin
+     * altı kesilmesin) ve bölünmüş yavaşlama terimi ("ri" + "t.") birleştirilir.
+     */
+    var egimBant = false
+
+    /**
+     * v6 T6 (DENEYSEL, K-094): verilirse bant yatay izdüşümle metin satırlarına bölünür, her satır (0,8u–3u) bu
+     * okuyucuyla (tek satır kipi) ikinci kez okunur; ana okumanın sayılı işaret bulmadığı ölçüye sayılı işaret eklenir.
+     */
+    var satirMetin: FormIsaretBulucu.MetinOkuyucu? = null
+
+    /** v6 T7 (DENEYSEL, K-094): [egimBant] ile birlikte düz bant da okunur, iki okuma birleştirilir. */
+    var ikiBant = false
+
     private val BITISIK = Regex("^[1Jjdl|4♩][=3:](\\d{2,3})$")
 
     private val YAVAS = Regex("^(rit|ritard|ritardando|rall|rallentando|riten|ritenuto|allarg|allargando)\\b")
@@ -46,14 +61,62 @@ object TempoIsaretOkuyucu {
         if (y1 - y0 < 3 * u) return emptyList()
         val sinirlar = FormIsaretBulucu.olcuSinirlari(page, sistem, olcuUzunluklari)
         fun olcuOf(x: Int): Int = sinirlar.indexOfLast { it <= x + u }.coerceIn(0, olcuUzunluklari.size - 1)
-        val bant = kirp(page, x0, y0, x1, y1)
+        val bant = if (egimBant) egikBant(page, ust, x0, x1, u) else kirp(page, x0, y0, x1, y1)
+        val (ana, satir) = bantOku(bant, "x=$x0..$x1 y=$y0..$y1", u, metin, rakam) { olcuOf(it + x0) }
+        if (!(ikiBant && egimBant)) return tekille(ana + satir)
+        // T7: düz bant da okunur; sayılı işaret ölçü başına öncelikle (eğik ana → düz ana → eğik satır → düz satır)
+        val (anaD, satirD) = bantOku(kirp(page, x0, y0, x1, y1), "düz", u, metin, rakam) { olcuOf(it + x0) }
+        val sayili = HashSet<Int>()
+        val out = ArrayList<Isaret>()
+        for (i in ana + anaD.filter { it.tur == Tur.SAYILI } + satir + satirD) {
+            if (i.tur == Tur.SAYILI) { if (sayili.add(i.olcu)) out += i } else out += i
+        }
+        out += anaD.filter { it.tur != Tur.SAYILI }
+        return tekille(out)
+    }
+
+    /**
+     * Bir bandın okuması: (ana psm okuması, [satirMetin] verilmişse ana okumanın sayılı bulmadığı ölçülere satır
+     * okumasından gelen sayılı işaretler). [olcu] eserin sistem içi ölçüsü.
+     */
+    private fun bantOku(bant: GrayImage, ad: String, u: Double, metin: FormIsaretBulucu.MetinOkuyucu, rakam: RakamOkuyucu?,
+                        olcuOf: (Int) -> Int): Pair<List<Isaret>, List<Isaret>> {
         val kel = metin.oku(bant)
-        ayrinti?.invoke("tempo bant x=$x0..$x1 y=$y0..$y1 sözcük=${kel.map { it.metin }}")
-        return ayristir(kel, u).map { (isr, x) ->
-            var i = isr.copy(olcu = olcuOf(x + x0))
+        ayrinti?.invoke("tempo bant $ad sözcük=${kel.map { it.metin }}")
+        val ana = ayristir(kel, u).map { (isr, x) ->
+            var i = isr.copy(olcu = olcuOf(x))
             if (rakam != null && i.tur == Tur.SAYILI) i = rakamla(bant, kel, i, u, rakam)
             i
-        }.let { tekille(it) }
+        }
+        val sm = satirMetin ?: return ana to emptyList()
+        val sayili = ana.filter { it.tur == Tur.SAYILI }.map { it.olcu }.toMutableSet()
+        val ek = ArrayList<Isaret>()
+        for ((a, b) in metinSatirlari(bant, u)) {
+            val ya = max(0, (a - 0.2 * u).toInt()); val yb = min(bant.height - 1, (b + 0.2 * u).toInt())
+            val sk = sm.oku(kirp(bant, 0, ya, bant.width - 1, yb)).map { it.copy(y0 = it.y0 + ya, y1 = it.y1 + ya) }
+            ayrinti?.invoke("  satır y=$ya..$yb sözcük=${sk.map { it.metin }}")
+            for ((isr, x) in ayristir(sk, u)) {
+                if (isr.tur != Tur.SAYILI) continue
+                val o = olcuOf(x)
+                if (o !in sayili) { ek += isr.copy(olcu = o); sayili += o }
+            }
+        }
+        return ana to ek
+    }
+
+    /** T6: koyu piksel satırlarından metin satırı adayları [başlangıç, bitiş) (yükseklik 0,8u–3u). */
+    private fun metinSatirlari(img: GrayImage, u: Double): List<Pair<Int, Int>> {
+        val esik = max(2, (0.003 * img.width).toInt())
+        val dolu = BooleanArray(img.height) { y -> var n = 0; for (x in 0 until img.width) if (img[x, y] < 128) n++; n >= esik }
+        val out = ArrayList<Pair<Int, Int>>()
+        var y = 0
+        while (y < img.height) {
+            if (!dolu[y]) { y++; continue }
+            val a = y
+            while (y < img.height && dolu[y]) y++
+            if (y - a >= 0.8 * u && y - a <= 3 * u) out += a to y
+        }
+        return out
     }
 
     /**
@@ -82,10 +145,18 @@ object TempoIsaretOkuyucu {
                     out += Isaret(Tur.SAYILI, 0, it.toDouble(), ortak) to s.first().x0
                 }
             }
+            var atla = false
             for ((i, k) in s.withIndex()) {
+                if (atla) { atla = false; continue }
                 val t = k.metin.trim().lowercase().trim('.', ',', ':', ';', '(', ')')
+                val sonraki = s.getOrNull(i + 1)
+                val birlesik = if (egimBant && sonraki != null && sonraki.x0 - k.x1 < 1.5 * u)
+                    (k.metin.trim() + sonraki.metin.trim()).lowercase().trim('.', ',', ':', ';', '(', ')') else null
                 when {
                     YAVAS.containsMatchIn(t) -> out += Isaret(Tur.YAVASLAMA, 0, null, k.metin) to k.x0
+                    birlesik != null && !YAVAS.containsMatchIn(t) && YAVAS.containsMatchIn(birlesik) -> {
+                        out += Isaret(Tur.YAVASLAMA, 0, null, k.metin + sonraki!!.metin) to k.x0; atla = true
+                    }
                     t == "a" && s.getOrNull(i + 1)?.metin?.trim()?.lowercase()?.startsWith("tempo") == true -> out += Isaret(Tur.DONUS, 0, null, "a tempo") to k.x0
                     t.length >= 4 -> TempoIsaretleri.sozluTempo(t)?.let { b -> if (m == null) out += Isaret(Tur.SOZLU, 0, b, k.metin) to k.x0 }
                 }
@@ -145,6 +216,20 @@ object TempoIsaretOkuyucu {
             measures = score.measures.map { m -> m.copy(startSec = sn(m.startSec), endSec = sn(m.endSec), beats = m.beats.map { sn(it) }) },
             tempoBpm = tm.initialBpm,
         )
+    }
+
+    /** T5: sütun başına kaydırılmış bant; satır r, x sütununda `top(x) − 0,3u − H + r` (H = 7u). Dışarısı beyaz. */
+    private fun egikBant(page: GrayImage, ust: Staff, x0: Int, x1: Int, u: Double): GrayImage {
+        val w = x1 - x0 + 1; val h = (7 * u).toInt()
+        val p = ByteArray(w * h) { -1 }
+        for (x in x0..x1) {
+            val alt = (ust.top(x.coerceIn(ust.x0, ust.x1).toDouble()) - 0.3 * u).toInt()
+            for (r in 0 until h) {
+                val y = alt - h + r
+                if (y in 0 until page.height) p[r * w + (x - x0)] = page.pixels[y * page.width + x]
+            }
+        }
+        return GrayImage(w, h, p)
     }
 
     private fun kirp(img: GrayImage, x0: Int, y0: Int, x1: Int, y1: Int): GrayImage {

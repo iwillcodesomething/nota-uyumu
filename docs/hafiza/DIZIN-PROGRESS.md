@@ -4,7 +4,7 @@
 
 - satır 9: Definition of Done (etkin görev: v4.1, EK2 + Görev 7 + Ek 1)
 - satır 41: v5 — Kontrol DoD (K-049; GOREV-v5-KONTROL §E; v4.3'ten sonra etkin görev)
-- satır 47: Yerel ön denetim atlandı (11.12.2026, k089-mikrofon-gostergesi, k090-canli-kayma, k091-calisma-plani, k092-tempo-basamagi)
+- satır 47: Yerel ön denetim atlandı (11.12.2026, k089-mikrofon-gostergesi, k090-canli-kayma, k091-calisma-plani, k092-tempo-basamagi, k093-zor-yer-ipucu)
 - satır 51: X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
 - satır 141: X4 (C) tur 3 resmî ölçüm (kuyruk #55, c75b20c, dışarıda tutulan dev tek yarı 540 kayıt + gerçek 13; 04.12.2026)
 - satır 152: A3/A4 tutti tur (K-066) — önceden kayıt (04.12.2026, ölçümden önce)

@@ -912,3 +912,14 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Yalnız puanlamanın zaten verdiği bilgilerle; yeni ölçüm iddiası yok. Android ve web aynı karar ve metin.
 - Testler: core `ZorYerIpucuTest` (6), app `CalismaPlaniEkraniTest` (+1).
 
+
+## K-094 — v6 nota okuma ilk parça: görüntüden tempo işareti (ENGEL; 11.12.2026)
+
+- GOREV-7 §7.1 / UYUM #186. Ön-kayıt `docs/olcumler/v6-tempo-onkayit.md`, sonuç `docs/olcumler/v6-tempo-sonuc.md`.
+- Taban bu makinede yeniden üretildi (cairosvg yok; SVG sistem librsvg ile çizildi, depo dışı yedek): T1 eğitim
+  %68,89 / %0, dış %62,16 / %0 (v4.3: %75,0 / %2,27 ve %56,76 / %0; fark görüntü çiziminden).
+- Üç yöntem (T5 eğik bant + bölünmüş rit., T6 satır psm 7, T7 iki bant birleşimi) her biri eğitimde iyileştirdi;
+  seçilen T7: eğitim %88,89 / %0, dış %81,08 / %2,70. Hedef (≥ %90, ≤ %5, iki yarıda) tutmadı → gerekçeli ENGEL
+  (Y-145). Nota akışı değişmedi; test kümesi koşulmadı.
+- Bayraklar (`TempoIsaretOkuyucu.egimBant`, `satirMetin`, `ikiBant`) varsayılan kapalı; uygulamada yazı okuma yok
+  (K-019), ürün bağlaması değişmedi.

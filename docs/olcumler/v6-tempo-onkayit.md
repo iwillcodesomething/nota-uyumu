@@ -69,3 +69,8 @@ telefona bağlama Ekrem kararıdır.
   satır → düz bant satır (ilk bulunan; aynı ölçüde ikinci sayılı eklenmez). Yavaşlama/dönüş/sözlü: iki bandın psm 11
   okumasının birleşimi, aynı ölçüde aynı tür tekillenir. Farkı: Y-140/141/144 tek bandın içeriğini değiştirdi; T7
   okumayı değiştirmez, iki geometriden gelen okumaları birleştirir.
+
+## Değişiklik 2 (11.12.2026; dış sonuçtan sonra, yalnız kayıt)
+
+- Eğitim: T7 %88,89 / %0 (40/45) → kalır. Dış (her yöntem bir kez, ayar yok): T5 %64,86 / %0, T6 %72,97 / %0, T7
+  %81,08 / %2,70. Hedef iki yarıda da tutmadı; 3 yöntem kullanıldı → gerekçeli ENGEL (`v6-tempo-sonuc.md`).

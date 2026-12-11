@@ -1,6 +1,6 @@
 # Yasaklı yöntemler dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (105 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (106 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - Y-1: Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş)
 - Y-2: Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma
@@ -80,6 +80,7 @@
 - Y-142: v4.3 S2: söz satırında Türkçe hece kalıbı denetimi (ünlüsüz at, çok ünlülüyü turkceHecele ile böl)
 - Y-143: v4.3 S3: esle DP'de uzatma çizgisinden sonra melizma 0 maliyet + tire ölçü kısıtı (S1 üstüne)
 - Y-144: v4.3 T4: yalnız bitişik sayı kalıbı, büyütmesiz (T1 üstüne)
+- Y-145: v6 T5–T7 (K-094): tempo bandını eğimi izleyerek kurmak + bölünmüş "ri t." birleştirme (T5), bandı metin satırlarına bölüp psm 7 ikinci okuma (T6), eğ…
 - Y-150: K-082 D canlı gösterge "kural adayı": nedensel X2 kapısı + algısal pencere 150 ms + histerezis 250 ms + geçiş payı 300 ms (önceki/sonraki nota perdes…
 - Y-151: K-082 D: canlıda X2 kapısının nedensel karşılığı (mn04 lojistik, en son biten 1 sn pencere; SWK girdisi)
 - Y-152: K-082 D: göstergede kareleri son 500 ms ortancasına en yakın oktava katlama (O1)
