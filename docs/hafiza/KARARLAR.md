@@ -938,3 +938,17 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   uygulamada yazı okuma yok (K-019), ürün bağlaması değişmedi. Birleşik yol Tesseract istediği için telefona
   uygulanamaz; Tesseract'sız yol hedefe ulaşmadan bağlama önerilmez (Ekrem kararı). Şablonlar tek yazı tipinden:
   gerçek basılı sayfalarla genelleme ölçülmedi.
+
+## K-096 — v6 nota okuma üçüncü parça: Tesseract'sız yolda düşük çözünürlük / fotoğraf (ENGEL; 11.12.2026)
+
+- Ön-kayıt `docs/olcumler/v6-dusuk-onkayit.md` (Değişiklik 1), sonuç `docs/olcumler/v6-dusuk-sonuc.md`. Hedef K-095'te
+  dışta 1 işaretle kalan Tesseract'sız yol; dış kaçaklarının sınıfı (telefon / düşük çözünürlük; ♩ yerleştirme)
+  ön-kayıtta beyan edildi, ayar yalnız eğitimde ve eğitim parçalarından üretilmiş 72 bozulmuş kopyada (üretecin kendi
+  "telefon"/"dusuk" yolu, depo dışı betik, commit edilmez).
+- D1 (♩'dan bağımsız işaret başı), D2 (bantlar sayılı vermezse sayfa portelerine göre sınırlı geniş arama bölgesi),
+  D3 (üstte porte yoksa sayfa başına). Eğitim %95,56 → %97,78 / %0, eğitim-bozulmuş Tesseract'sız %73,33 → %88,00;
+  ama dışta üçünün çıktısı R3Y ile birebir aynı (%89,19 / %2,70) → ENGEL (Y-148). Birleşik yol ve nota akışı
+  değişmedi; test kümesi koşulmadı.
+- Bayraklar (`notaBagimsizBas`, `genisBolge`, `genisSayfaBasi`) varsayılan kapalı; ürün bağlaması değişmedi.
+  Sonraki adım dış harcamadan: eğitim-bozulmuş kalan kaçaklar ya da yeni dış küme (ana oturum / Ekrem kararı).
+  Eğitim-bozulmuş tanısı porte bulucunun düşük çözünürlükte üst porteleri kaçırdığını gösterdi (ayrı iş).
