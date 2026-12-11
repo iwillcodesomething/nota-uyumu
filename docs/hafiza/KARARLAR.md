@@ -1031,3 +1031,18 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   karşılaştırılır (nota özeti, tempo işaretleri, porte/sistem sayıları birebir aynı olmalı); sonuç
   `docs/olcumler/v6-hiz-sonuc.md` sonuna eklenir.
 - Yalnız ayrı deneme sürümü; main'e birleştirme yok. Telefonda süre ve gerçek fotoğraf hâlâ ölçülmedi.
+
+## K-103 — v7 pedagoji P3: giriş gecikmesi ve uzun notada düşme ipucu EKLENMEDİ (veri yok; 11.12.2026)
+
+- K-093'ün zor yer ipucuna GEC_GIRIS ve UZUN_NOTA_DUSME türleri eklenecekti, yalnız puanlamanın zaten hesapladığı
+  alanlarla. Puanlama bu bilgiyi vermiyor: `NoteResult` yalnız accuracy, meanCents, voicedRatio, evaluated, medyanSapma,
+  hizalamaGuvensiz, kisaBirim, neden, grup taşıyor; `PerformanceReport`'ta nota başına başlangıç sapması ya da nota
+  içi perde gidişi (son kısım sapması, eğim) yok. `ZamanKaymasi` bütün kayıt için tek (ya da yavaş değişen) bir
+  kayma kestirir, notaya ya da ölçüye özgü değildir ve rapora girmez; `Scorer` içindeki plato ve kare tanısı
+  (`BirimTani`) da rapora çıkmaz.
+- Bu yüzden iki tür de eklenmedi (yeni ölçüm iddiası yok, R-3, kural 3). meanCents ile medyanSapma farkından "sonda
+  düştü" çıkarmak denenmedi: fark başta aşağıdan giriş (scoop) ya da akort kayması düşümünden de gelir, ölçülmeden
+  söylenemez. Mevcut ipucu davranışı (SESSIZ > PES/TIZ) ve testleri değişmedi.
+- Açık iş: bu iki ipucu için puanlamaya nota başına alan eklemek (ör. ilk sesli karenin nota başına göre gecikmesi,
+  uzun notanın son üçte birindeki ortanca sapmanın plato merkezine farkı) ayrı bir ölçüm işidir; insan doğrusu
+  kayıtlarında (K-082) yanlış ipucu oranı ölçülmeden ürüne girmez.

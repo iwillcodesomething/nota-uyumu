@@ -19,6 +19,8 @@ zor yerlerini zaten öneriyor (GOREV-5 T5, `Sonuc.zorYerler`); v7 bunu oturumlar
    Bunun için geçmiş denemenin tempo yüzdesini ve aralığını da saklamalı (geçmiş biçimi v5; v4 okunmaya devam eder).
 3. **P3 — Hata türüne göre ipucu (K-093; ilk biçim: yön ve duyulmayan ses).** Ölçüdeki notaların yönü (sürekli pes/tiz), giriş gecikmesi ve uzun notada
    düşme için kısa, ölçüye özgü çalışma ipucu. Yalnız puanlamanın zaten verdiği bilgilerle; yeni iddia ölçmeden yok.
+   Giriş gecikmesi ve uzun notada düşme (K-103): puanlama nota başına başlangıç sapması ya da nota içi perde gidişi
+   vermediği için eklenmedi; önce puanlamaya bu alanlar eklenip yanlış ipucu oranı ölçülmeli (ayrı iş).
 
 ## Kurallar
 
