@@ -249,6 +249,7 @@ class Calisma(
      */
     fun soyleSonrasiKareleriKoy(kareler: DoubleArray): Int {
         samples.clear()
+        canliKayma = null; sonZaman = Double.NaN
         samples += karelerCoz(kareler)
         return samples.size
     }
@@ -257,6 +258,9 @@ class Calisma(
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set
     var sonCent: Double = Double.NaN; private set
+    /** K-090: son ölçümün göstergede kullanılan eser zamanı (gecikme kestirimi düşülmüş); çizim ve nota sayacı bununla. */
+    var sonZaman: Double = Double.NaN; private set
+    private var canliKayma: com.notauyumu.core.CanliKayma? = null
     var gosterilenMidi: Double = Double.NaN; private set
     /** Görev 7 §5.2: çizilecek perde (50 ms ortanca + üstel yumuşatma; Android ile aynı [com.notauyumu.core.PerdeCizgisi]); ses yoksa NaN. */
     var cizgiMidi: Double = Double.NaN; private set
@@ -390,9 +394,13 @@ class Calisma(
     fun ornekEkle(t: Double, midi: Double): Int = ornekEkleG(t, midi, true)
 
     /** [guvenilir] false: hoparlör yüzünden değerlendirilemeyen an (puana katılmaz). */
-    fun ornekEkleG(t: Double, midi: Double, guvenilir: Boolean): Int {
+    fun ornekEkleG(t0: Double, midi: Double, guvenilir: Boolean): Int {
         val m = if (midi.isNaN() || !guvenilir) null else midi
-        samples += PitchSample(t, if (midi.isNaN()) null else midi, guvenilir)
+        val ham = PitchSample(t0, if (midi.isNaN()) null else midi, guvenilir)
+        samples += ham
+        // K-090: gösterge ölçümü oturum içi kestirilen gecikmeyle eser zamanına taşır (puan ham ölçümle; Android ile aynı)
+        val t = if (settings.canliAlgisal != null) (canliKayma ?: com.notauyumu.core.CanliKayma(line.notes).also { canliKayma = it }).ekle(ham) else t0
+        sonZaman = t
         val targets = Scorer.targetsAt(line, t)
         if (m != null && targets.isNotEmpty()) {
             tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
@@ -422,7 +430,8 @@ class Calisma(
      */
     fun canliSapma(): String {
         val p = samples.lastOrNull() ?: return "null"
-        val s = com.notauyumu.core.Gosterge.sapma(p.midi.takeIf { p.guvenilir }, Scorer.targetsAt(line, p.timeSec).map { it.midi }, settings.forgiveOctave)
+        val te = if (sonZaman.isNaN()) p.timeSec else sonZaman
+        val s = com.notauyumu.core.Gosterge.sapma(p.midi.takeIf { p.guvenilir }, Scorer.targetsAt(line, te).map { it.midi }, settings.forgiveOctave)
             ?: return "null"
         return Json.write(linkedMapOf("hedef" to Pitch.name(s.hedefMidi), "hedefden" to s.hedefden, "cent" to s.gosterilenCent, "isaretli" to s.cent, "yon" to s.yon.name.lowercase(), "yakina" to s.yakina))
     }

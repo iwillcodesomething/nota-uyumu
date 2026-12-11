@@ -957,9 +957,12 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     },
     olcum: (t, midi, guv = true) => {
       const d = calisma.ornekEkleG(t, midi, guv)
-      calisma.notaIsabetiEkle(t, midi, guv, d) // porte nota başı rengi için sayaç (Android noteStats ile aynı; gösterim)
+      // K-090: gösterge zamanı (oturum içi gecikme kestirimi düşülmüş; puan ham ölçümle)
+      const te = calisma.sonZaman
+      calisma.notaIsabetiEkle(te, midi, guv, d) // porte nota başı rengi için sayaç (Android noteStats ile aynı; gösterim)
       // Görev 7 §5.2: çizgi gösterim için yumuşatılmış perdeyle (puan ham ölçümle); kopuk noktaya çizgi çekilmez
-      canli.push({ t, midi: calisma.cizgiMidi, derece: d, kopuk: calisma.cizgiKopuk })
+      const geri = canli.length > 0 && te < canli[canli.length - 1].t // kestirim değişince geri sıçrama: çizgi çekilmez
+      canli.push({ t: te, midi: calisma.cizgiMidi, derece: d, kopuk: calisma.cizgiKopuk || geri })
       if (canli.length > 4000) canli.splice(0, 1000)
       sonSapma = JSON.parse(calisma.canliSapma()) as CanliSapma | null
     },

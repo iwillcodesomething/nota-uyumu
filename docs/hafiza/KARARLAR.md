@@ -863,3 +863,19 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   - Hata yakalama: yavaş %97,5–99,4 → %100; hızlı %50–61 → %90–94. Gri artmadı (%0–0,6).
 - AÇIK (K-087 koşulu): gerçek kayıt ölçümü (testdata-ozel, A2 ≥ %99, tam gerileme) bu ortamda koşulamadı (veri yok,
   Android derlemesi dl.google.com'a erişemedi). Merge'den önce gerçek kayıtla ölçülmeli; gerilerse bayrak kapatılır.
+
+## K-090 — Canlı göstergede oturum içi gecikme kestirimi (taslak; 11.12.2026)
+
+- Sorun: K-089 son puanda kaydın gecikmesini kendisi buluyor; canlı rulo ve renk ise ölçümü ayardaki sabit gecikmeyle
+  eser zamanına koyuyordu. Gerçek gecikme farklıysa her nota geçişinde komşu notanın perdesi bu notanın penceresine düşer,
+  doğru söyleyiş canlıda kırmızı yanıp söner.
+- Çözüm (ortak çekirdek, Android `SessionView` + web `WebCore` aynı): `CanliKayma` son 7,5 sn'nin güvenilir sesli
+  karelerinden her 1 sn'de `ZamanKaymasi.kestir`'in genel kaymasını bulur (aynı aday aralığı, akorttan bağımsız eşleşme,
+  kazanç eşiği), son üç kestirimin ortancasını kullanır. Yalnız yeni canlı göstergede (canliAlgisal açıkken); puan ham
+  ölçümle hesaplanır. Kestirim değişince geri sıçrayan noktaya çizgi çekilmez.
+- Benzetim (core jvmTest `CanliKaymaOlcumTest`, K-082 D ürün adayı, 30 eser; ölçüt değil):
+  - Doğru söyleyişte kırmızıya geçiş: gecikme 150 ms yavaş 3,6 → 0,5/dk, hızlı 2,7 → 0,5; 250 ms yavaş 41,5 → 1,1,
+    hızlı 38,6 → 1,7; tempo kayması %3 + 150 ms 58,9 → 31,1/dk (haksız kare %22,8 → %7,8). 0, 80, −80 ms'de 0 → ≤ 0,1.
+  - Yanlış notayı kırmızı gösterme (yanlış perdenin kendi kareleri): her satırda aynı ya da daha iyi (ör. 80 ms yavaş
+    %61,7 → %76,7), ±1 nota (n = 120) farkla eşit olanlar: 250 ms yavaş %78,3 → %77,5, −80 ms hızlı %51,7 → %50,8.
+- AÇIK: gerçek kayıt ve S25+ denemesi yapılmadı (veri yok); merge'den önce ölçülmeli.
