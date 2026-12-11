@@ -47,7 +47,7 @@ interface Rapor {
   /** GOREV-5 T6: eğilim kararı (çekirdek); tavsiye yoksa null. */
   egilim: { yon: 'pes' | 'tiz' | 'dengede'; cent: number; biraz: boolean } | null
   /** GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce. */
-  zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number }>
+  zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number; ipucu?: { tur: 'pes' | 'tiz' | 'sessiz'; cent: number } | null }>
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
   /** EK3 X2: puan yoksa nedeni (WebCore degerlendir). */
   puanYokNedeni?: 'hoparlor' | 'kapi' | null
@@ -1385,7 +1385,8 @@ function sonucEkrani() {
     <div class="zor-yerler" style="display:flex;flex-wrap:wrap;gap:8px">${zor.map((z, i) => {
       const aralik = olcuAraligi(z.ilkEtiket, z.sonEtiket)
       return `<button class="dugme ikincil zor" data-zor="${i}" aria-label="${esc(S.zorYer(aralik))}">${esc(aralik)}</button>`
-    }).join('')}</div>` : ''}
+    }).join('')}</div>
+    ${zor.map((z) => z.ipucu ? `<p class="alt zor-ipucu">${esc(S.zorIpucu(olcuAraligi(z.ilkEtiket, z.sonEtiket), z.ipucu.tur, z.ipucu.cent))}</p>` : '').join('')}` : ''}
     ${planHtml(sonPlan, s.ozet.kayittan)}
     <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
     <p class="gizlilik">${S.gonderNot}</p>

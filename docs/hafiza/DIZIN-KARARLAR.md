@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (89 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (90 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -91,3 +91,4 @@
 - K-090: Canlı göstergede oturum içi gecikme kestirimi (taslak; 11.12.2026)
 - K-091: v7 pedagoji ilk parça: oturumlar arası çalışma planı (taslak; 11.12.2026)
 - K-092: v7 pedagoji: tempo basamağı (taslak; 11.12.2026)
+- K-093: v7 pedagoji: zor yerin türü (taslak; 11.12.2026)

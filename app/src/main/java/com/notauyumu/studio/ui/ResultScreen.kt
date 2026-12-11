@@ -214,16 +214,31 @@ internal fun ResultContent(
                 Column(Modifier.fillMaxWidth()) {
                     SectionLabel(stringResource(R.string.zor_yerler_baslik))
                     Spacer(Modifier.height(6.dp))
+                    val etiketler = zor.map { z ->
+                        when {
+                            z.ilk == z.son -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, z.ilkEtiket)
+                            else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, z.ilkEtiket, z.sonEtiket)
+                        }
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        zor.forEach { z ->
-                            val label = when {
-                                z.ilk == z.son -> stringResource(if (score.fromRecording) R.string.zor_yer_bolum else R.string.zor_yer_olcu, z.ilkEtiket)
-                                else -> stringResource(if (score.fromRecording) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, z.ilkEtiket, z.sonEtiket)
-                            }
+                        zor.forEachIndexed { i, z ->
                             OutlinedButton(onClick = { onPracticeMeasures(z.ilk..z.son) }, modifier = Modifier.heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
-                                Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(label)
+                                Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp)); Text(etiketler[i])
                             }
                         }
+                    }
+                    // K-093 (v7 P3): zor yerin türü (aynı yöne sapma ya da duyulmayan ses); karar çekirdekte
+                    val ipuclari = remember(r, toleransCent) { zor.map { Sonuc.zorYerIpucu(r, it.ilk, it.son, toleransCent) } }
+                    ipuclari.forEachIndexed { i, ip ->
+                        if (ip != null) Text(
+                            when (ip.tur) {
+                                com.notauyumu.core.IpucuTuru.PES -> stringResource(R.string.zor_yer_ipucu_pes, etiketler[i], ip.cent)
+                                com.notauyumu.core.IpucuTuru.TIZ -> stringResource(R.string.zor_yer_ipucu_tiz, etiketler[i], ip.cent)
+                                com.notauyumu.core.IpucuTuru.SESSIZ -> stringResource(R.string.zor_yer_ipucu_sessiz, etiketler[i])
+                            },
+                            style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
+                            modifier = Modifier.padding(top = 6.dp).testTag(ZOR_YER_IPUCU),
+                        )
                     }
                 }
             }
@@ -296,6 +311,7 @@ const val OLCU_KUTUSU = "olcu-kutusu"
 const val GECMIS_GRAFIGI = "gecmis-grafigi"
 const val GECMIS_GELISME = "gecmis-gelisme"
 const val CALISMA_PLANI = "calisma-plani"
+const val ZOR_YER_IPUCU = "zor-yer-ipucu"
 const val KAYIT_KALITESI_NOTU = "kayit-kalitesi-notu"
 const val CSV_DUGMESI = "csv-aktar"
 

@@ -461,6 +461,10 @@ export const M = {
     // GOREV-5 T5: en fazla 3 döngü, her biri en fazla 2 ölçü
     zorBaslik: 'Zor yerleri çalış',
     zorYer: (aralik: string) => `Zor yeri çalış: ${aralik}`,
+    /** K-093 (v7 P3): zor yerin türü (Android strings.xml zor_yer_ipucu_* ile aynı metin). */
+    zorIpucu: (aralik: string, tur: 'pes' | 'tiz' | 'sessiz', cent: number) => tur === 'sessiz'
+      ? `${aralik}: notaların çoğunda sesin duyulmadı. Girişleri ve nefes yerlerini kontrol et.`
+      : `${aralik}: notaların çoğu ${tur} kaldı (ortanca ${cent} cent).`,
     // K-091 (v7): oturumlar arası çalışma planı (Android strings.xml calisma_plani_* ile aynı metin)
     planBaslik: 'Birkaç denemedir zorlandığın yerler',
     planDugme: (aralik: string, tempo: number | null) => (tempo == null ? aralik : `${aralik}, tempo %${tempo}`),

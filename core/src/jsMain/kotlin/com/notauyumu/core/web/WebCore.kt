@@ -535,7 +535,11 @@ class Calisma(
             // GOREV-5 T6: karar çekirdekte, metin web/src/metinler.ts'te. yon: "pes" | "tiz" | "dengede"; söylenecek yoksa null
             "egilim" to com.notauyumu.core.Sonuc.egilim(r, settings.toleranceCents)?.let { linkedMapOf("yon" to it.yon.name.lowercase(), "cent" to it.cent, "biraz" to it.biraz) },
             // GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce
-            "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan) },
+            "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map {
+                val ip = com.notauyumu.core.Sonuc.zorYerIpucu(r, it.ilk, it.son, settings.toleranceCents) // K-093
+                linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan,
+                    "ipucu" to ip?.let { i -> linkedMapOf("tur" to i.tur.name.lowercase(), "cent" to i.cent) })
+            },
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,

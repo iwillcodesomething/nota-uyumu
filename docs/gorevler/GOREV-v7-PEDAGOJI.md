@@ -17,7 +17,7 @@ zor yerlerini zaten öneriyor (GOREV-5 T5, `Sonuc.zorYerler`); v7 bunu oturumlar
    geçen, önceden zayıf ölçü "artık oturdu" diye gösterilir. Android ve web aynı çekirdek kararı kullanır.
 2. **P2 — Tempo basamakları (K-092).** Döngü önerilen tempoda iki kez %85'i geçince bir sonraki basamak (+%10) önerilir.
    Bunun için geçmiş denemenin tempo yüzdesini ve aralığını da saklamalı (geçmiş biçimi v5; v4 okunmaya devam eder).
-3. **P3 — Hata türüne göre ipucu (sonraki).** Ölçüdeki notaların yönü (sürekli pes/tiz), giriş gecikmesi ve uzun notada
+3. **P3 — Hata türüne göre ipucu (K-093; ilk biçim: yön ve duyulmayan ses).** Ölçüdeki notaların yönü (sürekli pes/tiz), giriş gecikmesi ve uzun notada
    düşme için kısa, ölçüye özgü çalışma ipucu. Yalnız puanlamanın zaten verdiği bilgilerle; yeni iddia ölçmeden yok.
 
 ## Kurallar

@@ -10,19 +10,24 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.notauyumu.core.Deneme
 import com.notauyumu.core.MeasureResult
+import com.notauyumu.core.Note
+import com.notauyumu.core.NoteResult
 import com.notauyumu.core.OlcuPuani
 import com.notauyumu.core.PerformanceReport
 import com.notauyumu.core.Score
 import com.notauyumu.studio.ui.CALISMA_PLANI
 import com.notauyumu.studio.ui.NotaUyumuTheme
 import com.notauyumu.studio.ui.ResultContent
+import com.notauyumu.studio.ui.ZOR_YER_IPUCU
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertTextEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** K-091 (v7 pedagoji): sonuç ekranındaki çalışma planı geçmişten çizilir ve döngüyü önerilen tempoyla açar (Robolectric). */
+/** K-091–K-093 (v7 pedagoji): sonuç ekranındaki çalışma planı, tempo basamağı ve zor yer ipucu (Robolectric). */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class CalismaPlaniEkraniTest {
@@ -71,5 +76,19 @@ class CalismaPlaniEkraniTest {
         rule.onNodeWithText("Tempo %80 ile çalış").performScrollTo().performClick()
         assertEquals(2..3, aralik)
         assertEquals(80, tempo)
+    }
+
+    @Test
+    fun zorYerinPesIpucuGorunur() {
+        val notalar = (1..3).map { NoteResult(Note(60, it.toDouble(), 1.0, 3, null, it), 0.2, -40.0, 1.0, medyanSapma = -40.0) }
+        val r = rapor.copy(notes = notalar)
+        rule.setContent {
+            NotaUyumuTheme {
+                ResultContent(r, Score("Deneme", null, emptyList(), emptyList(), 72.0), newRecord = false, toleransCent = 25.0,
+                    onBack = {}, onPracticeMeasures = {}, onShareResult = {}, onExportCsv = {}, onSingAgain = {})
+            }
+        }
+        rule.mainClock.advanceTimeBy(2000)
+        rule.onNodeWithTag(ZOR_YER_IPUCU).performScrollTo().assertTextEquals("3. ölçü: notaların çoğu pes kaldı (ortanca 40 cent).")
     }
 }

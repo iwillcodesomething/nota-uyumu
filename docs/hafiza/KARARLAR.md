@@ -903,3 +903,12 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   "Tempo %N ile çalış" düğmesi aynı aralığı yeni tempoyla açar (Android ve web).
 - Testler: core `CalismaPlaniTest` (+3), `IlerlemeGecmisiTest` (+1); app `CalismaPlaniEkraniTest` (+1).
 
+## K-093 — v7 pedagoji: zor yerin türü (taslak; 11.12.2026)
+
+- Sonuç ekranı zor yeri gösteriyor ama ne tür hata olduğunu söylemiyordu. `Sonuc.zorYerIpucu` (ortak çekirdek): zor
+  yerin değerlendirilen notalarından (gri notalar sayılmaz, R-3; en az 3 nota) en az %60'ında ses %40'ın altındaysa
+  "sesin duyulmadı"; değilse sesi olan notaların en az %60'ı aynı yöne tolerans dışında ve ortanca sapma en az 15 cent
+  ise "notaların çoğu pes/tiz kaldı (ortanca N cent)". Karışık hatada söylenecek tek şey olmadığı için ipucu yok.
+- Yalnız puanlamanın zaten verdiği bilgilerle; yeni ölçüm iddiası yok. Android ve web aynı karar ve metin.
+- Testler: core `ZorYerIpucuTest` (6), app `CalismaPlaniEkraniTest` (+1).
+

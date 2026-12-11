@@ -260,6 +260,9 @@
     <string name="zor_yer_olculer">%1$s–%2$s. ölçüler</string>
     <string name="zor_yer_bolum">%1$s. bölüm</string>
     <string name="zor_yer_bolumler">%1$s–%2$s. bölümler</string>
+    <string name="zor_yer_ipucu_pes">%1$s: notaların çoğu pes kaldı (ortanca %2$d cent).</string>
+    <string name="zor_yer_ipucu_tiz">%1$s: notaların çoğu tiz kaldı (ortanca %2$d cent).</string>
+    <string name="zor_yer_ipucu_sessiz">%1$s: notaların çoğunda sesin duyulmadı. Girişleri ve nefes yerlerini kontrol et.</string>
     <string name="calisma_plani_baslik">Birkaç denemedir zorlandığın yerler</string>
     <string name="calisma_plani_tempo">%1$s, tempo %%%2$d</string>
     <string name="calisma_plani_not">Son %1$d denemenin %2$d tanesinde burada zorlandın.</string>
