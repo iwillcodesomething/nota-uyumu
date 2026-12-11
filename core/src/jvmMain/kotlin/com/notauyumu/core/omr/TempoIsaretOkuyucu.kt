@@ -65,6 +65,13 @@ object TempoIsaretOkuyucu {
     var genisBolge = false
     const val GENIS_YUKSEKLIK = 40.0
 
+    /**
+     * v6 D3 (DENEYSEL, K-096): [genisBolge] ile; sistemin üstünde hiç sayfa portesi yoksa (sayfada bulunan ilk sistem)
+     * bölge [GENIS_YUKSEKLIK] sınırı olmadan sayfa başına kadar uzar (telefon fotoğrafında porte bulucu üst sistemleri
+     * tümden kaçırınca işaret 40u'dan yukarıda kalıyor; eğitim-bozulmuş tanısı).
+     */
+    var genisSayfaBasi = false
+
     private val BITISIK = Regex("^[1Jjdl|4♩][=3:](\\d{2,3})$")
 
     private val YAVAS = Regex("^(rit|ritard|ritardando|rall|rallentando|riten|ritenuto|allarg|allargando)\\b")
@@ -275,7 +282,7 @@ object TempoIsaretOkuyucu {
         val ustY = ust.top((ust.x0 + ust.x1) / 2.0)
         val ustteki = sayfaPorteleri.filter { s -> s !in sistem && s.midY < ustY }
         val sinir = ustteki.maxOfOrNull { s -> max(s.bottom(s.x0.toDouble()), s.bottom(s.x1.toDouble())) }?.toInt() ?: 0
-        val y0 = max(max(0, sinir), (y1 - GENIS_YUKSEKLIK * u).toInt())
+        val y0 = if (genisSayfaBasi && ustteki.isEmpty()) 0 else max(max(0, sinir), (y1 - GENIS_YUKSEKLIK * u).toInt())
         if (y1 - y0 < 3 * u || x1 < 8) return null
         return 0 to kirp(page, 0, y0, x1, y1)
     }

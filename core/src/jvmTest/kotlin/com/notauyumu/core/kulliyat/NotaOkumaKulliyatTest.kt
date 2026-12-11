@@ -59,6 +59,7 @@ class NotaOkumaKulliyatTest {
         val r3 = rYontem && (dYontem || tempo.removeSuffix("Y") == "R3")
         TempoRakamTanici.notaBagimsizBas = dNo >= 1
         TempoIsaretOkuyucu.genisBolge = dNo >= 2
+        TempoIsaretOkuyucu.genisSayfaBasi = dNo >= 3
         TempoRakamTanici.bulanikSigma = if (r3) listOf(0.0, 1.0, 1.8) else listOf(0.0)
         TempoRakamTanici.esikEsit = if (r3) 0.65 else 0.55
         TempoRakamTanici.esikRakam = if (r3) 0.65 else 0.55

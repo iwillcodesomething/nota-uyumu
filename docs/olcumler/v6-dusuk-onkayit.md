@@ -63,3 +63,28 @@ aynı. Sonradan değişen her şey "Değişiklik" başlığı altında, tarih ve
 Bayraklar varsayılan kapalı; `IsTurleri` / uygulama bağlaması değişmez (tempo okuması uygulamada çağrılmaz, K-019).
 Sınır K-095 ile aynı: şablonlar külliyatın tek yazı tipinden; bozulmalar üretecin benzetimi, gerçek telefon fotoğrafı
 değil.
+
+## Değişiklik 1 (11.12.2026; D1/D2 eğitim sonucundan sonra, D3 tanımı, dış koşusundan önce commit)
+
+- Eğitim ve eğitim-bozulmuş (değerlendirilemedi eğitim %4,26, eğitim-bozulmuş %20,21 her koşuda; nota akışı her
+  koşuda kendi T0'ıyla aynı; okuma / yanlış):
+
+  | Yöntem | Eğitim birleşik | Eğitim Tesseract'sız | Eğ.-bozulmuş birleşik | Eğ.-bozulmuş Tesseract'sız |
+  |---|---|---|---|---|
+  | R3 (taban) | %95,56 / %0 (43/45) | %95,56 / %0 (43/45) | %74,67 / %5,33 (56/75) | %73,33 / %5,33 (55/75) |
+  | D1 | %95,56 / %0 | %95,56 / %0 | %74,67 / %5,33 | %73,33 / %5,33 |
+  | D2 | **%97,78 / %0** (44/45) | **%97,78 / %0** (44/45) | %84,00 / %5,33 (63/75) | %82,67 / %5,33 (62/75) |
+
+- **D1 eğitimde etkisiz** (iki kümede de çıktı R3 ile aynı): eğitimde ♩'sı eşiğin altında kalıp önünde terim olan
+  işaret yok. Tek başına kalma şartını sağlamıyor; D2 ön-kayıtta "D1 + geniş bölge" olarak tanımlandığı için D2 ve D3
+  içinde kalıyor. Dışta D1'in katkısı (R3Y'ye göre) eğitimden kanıtı olmayan bir kazançtır; sonuçta ayrıca belirtilir.
+- **D2 kalır** (eğitim +1: pro-02137 ölçü 1, K-094 sınıf E "OMR yanlış üst porte", geniş bölgeyle okundu;
+  eğitim-bozulmuş +7 / +7; yanlış ve uydurma aynı).
+- D2Y'nin eğitim-bozulmuş kaçakları (tanı yalnız bu kümede): 4 telefon kopyasında porte bulucu sayfanın üst
+  sistemlerini tümden kaçırıyor; bulunan ilk sistem sayfa ortasında, işaret 40u sınırının üstünde kalıyor. Kalanlar
+  540 px sayfa (bwv197.5, K-094 sınıf A), rakam karışması (86 → 89) ve telefon sayfasında ölçü kayması.
+- **D3 (D2 üstüne): sayfa başına uzama.** Sistemin üstünde hiç sayfa portesi yoksa geniş bölge 40u sınırı olmadan
+  sayfa başına uzar (`TempoIsaretOkuyucu.genisSayfaBasi`). Eğitim: birleşik ve Tesseract'sız %97,78 / %0 (aynı);
+  eğitim-bozulmuş: birleşik %89,33 / %5,33 (67/75), Tesseract'sız %88,00 / %5,33 (66/75); uydurma aynı (2). Kalma
+  şartını sağlıyor. Eşikler ve bulanık kopyalar R3 ile aynı; başka ayar yok.
+- **Dış koşusu için son tanım:** D1, D2, D3 yukarıdaki gibi; dış her yöntem için bir kez (birleşik ve Tesseract'sız).
