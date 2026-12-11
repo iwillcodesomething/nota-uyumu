@@ -1023,3 +1023,11 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   aynı; omr testleri yeşil, test beklentisi değişmedi.
 - Açık: telefonda (ART) süre ve bellek ölçülmedi (dizin en kötü sayfada ≈ 6,6 MB geçici). Çıktıyı değiştirebilecek
   hızlandırmalar (yedekleri tutarlı sayfada atlamak, daha az eğim) yalnız öneri, ayrı ön-kayıt ister.
+
+## K-102 — v6 telefon yolu: sistem gruplaması S2 ve hız birlikte (11.12.2026)
+
+- K-100 (S2, ön-kayda göre tuttu) `OmrTelefonAyari.ac()` içinde açıldı; K-101 hız değişiklikleri (çıktı birebir aynı)
+  aynı dalda birleştirildi. Birleşimden sonra S2 + R3Y yolunun çıktısı eğitim-bozulmuş kümede K-100'ün S2 dökümüyle
+  karşılaştırılır (nota özeti, tempo işaretleri, porte/sistem sayıları birebir aynı olmalı); sonuç
+  `docs/olcumler/v6-hiz-sonuc.md` sonuna eklenir.
+- Yalnız ayrı deneme sürümü; main'e birleştirme yok. Telefonda süre ve gerçek fotoğraf hâlâ ölçülmedi.

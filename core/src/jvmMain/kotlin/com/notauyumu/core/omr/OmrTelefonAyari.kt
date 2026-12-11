@@ -14,6 +14,9 @@ object OmrTelefonAyari {
         StaffFinder.yedekKoyulastirma = true
         StaffFinder.yedekEgim = true
         StaffFinder.yedekSistemEgim = true
+        // K-100 (S2): tutarsız gruplamada düzeltilmiş sol baş + perspektif eğimi
+        StaffFinder.sistemSolBas = true
+        StaffFinder.sistemPerspektif = true
         TempoIsaretOkuyucu.bitisikSayi = false
         TempoIsaretOkuyucu.egimBant = true
         TempoIsaretOkuyucu.ikiBant = true
@@ -35,6 +38,8 @@ object OmrTelefonAyari {
         StaffFinder.yedekKoyulastirma = false
         StaffFinder.yedekEgim = false
         StaffFinder.yedekSistemEgim = false
+        StaffFinder.sistemSolBas = false
+        StaffFinder.sistemPerspektif = false
         TempoIsaretOkuyucu.bitisikSayi = false
         TempoIsaretOkuyucu.egimBant = false
         TempoIsaretOkuyucu.ikiBant = false

@@ -104,3 +104,10 @@ Aşama payları (CPU, sayfa başına ortancalardan; eğitim ve eğitim-bozulmuş
 - Eğim kümesini daraltmak (9 → 5) ya da γ = 2'yi γ = 3 başarısızsa denemek; ilk "daha çok ve makul" denemede durmak.
 - Tempo: bulanık şablon kopyalarını (σ = 1,0 / 1,8) yalnız σ = 0 bir eşiğe yakınsa denemek.
 - Hazırlama: 1920 px yerine daha küçük çalışma çözünürlüğünde porte arama (homr girdisini etkiler; ayrı ölçüm gerekir).
+
+## K-102 birleşim denetimi (11.12.2026)
+
+k100 (S2) ve k101 (hız) `k102-v6-birlesik` dalında birleşti. `NotaOkumaKulliyatTest` eğitim-bozulmuş kümede
+(`KULLIYAT_KUME=egitim-bozuk`, `NOTA_YARI=hepsi`, `NOTA_PORTE=S2`, `NOTA_TEMPO=R3Y`) bir kez koşuldu ve K-100'ün aynı
+ayarlı dökümüyle karşılaştırıldı: 72 parçanın 72'sinde nota özeti, tempo işaretleri, ölçüler, nota akışı ölçütleri
+(`omr`) ve hata alanı birebir aynı (fark 0). Koşu süresi (homr önbellekli, aynı makine, tek koşu) 35,5 sn → 13,1 sn.

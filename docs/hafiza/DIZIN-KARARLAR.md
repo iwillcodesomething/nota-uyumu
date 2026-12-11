@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (98 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (99 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -100,3 +100,4 @@
 - K-099: v6 telefon yolu deneme sürümünde açık (11.12.2026)
 - K-100: v6 sistem gruplaması S2 (ön-kayda göre TUTTU, yeni dışta etki yok; 11.12.2026)
 - K-101: v6 telefon yolunun hızı, çıktı değişmeden (11.12.2026)
+- K-102: v6 telefon yolu: sistem gruplaması S2 ve hız birlikte (11.12.2026)
