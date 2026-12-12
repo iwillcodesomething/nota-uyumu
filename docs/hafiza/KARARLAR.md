@@ -1118,11 +1118,13 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 
 - Bitti tanımı C (sessiz kayıtta açık Türkçe ileti). Mikrofonu kapalı ya da tıkalı kayıt, ya da yanlış dosya, analize
   giriyor; kullanıcı "başlangıç ölçüsünü seç" sorusu ya da bütünüyle gri sonuçla karşılaşıyordu.
-- Çekirdek `SesDenetimi.sessiz`: 50 ms pencerelerin RMS'lerinin %95'lik dilimi 0,003 (≈ −50 dBFS) altındaysa sessiz.
-  Tek tık kaydı sesli yapmaz; −40 dBFS'lik, kaydın %20'sinde söylenen ses sesli sayılır (SesDenetimiTest). Android
+- Çekirdek `SesDenetimi.sessiz`: RMS'i 0,003 (≈ −50 dBFS) üstünde olan 50 ms pencereler toplam 0,5 sn'den kısaysa
+  sessiz. Tek tık kaydı sesli yapmaz; −40 dBFS'lik ses ve 3 dakikalık kaydın yalnız 10 sn'sinde söylenen ses sesli
+  sayılır (SesDenetimiTest). İlk biçim "%95'lik dilim" idi; kaydın %95'inden fazlası sessizken söylenmiş kaydı da
+  reddediyordu, CI'da KontrolHikayeTest.hikaye8 (3 dk kayıt, 10 sn ses) bunu yakaladı (12.12, #521). Android
   `KontrolTuru` "coz" adımında (dosya ve mikrofon kaydı), web `analizBaslat`'ta aynı işlev; ileti iki yerde aynı
   ("Kayıtta ses duyulmadı. Mikrofonun önü açık olsun, ...").
 - Puanlama ya da Kontrol motoru değişmedi (yalnız girişte reddetme). Eşik ölçülmüş ürün iddiası değil; sesli kaydı
-  reddetmeyecek kadar düşük seçildi. Testler: SesDenetimiTest (4), KontrolHikayeTest.hikaye9, web kontrol-hikaye.spec.ts.
+  reddetmeyecek kadar düşük seçildi. Testler: SesDenetimiTest (6), KontrolHikayeTest.hikaye9, web kontrol-hikaye.spec.ts.
 - Notasız ya da bozuk PDF zaten anlaşılır iletiyle duruyor (OmrPipeline "Sayfada porte bulunamadı...", `pdf_sifreli`);
   değişiklik gerekmedi.

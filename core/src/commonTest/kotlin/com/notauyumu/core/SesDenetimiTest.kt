@@ -46,4 +46,19 @@ class SesDenetimiTest {
         for (i in x.indices) x[i] += (0.2 * sin(2 * PI * 196 * i / sr)).toFloat()
         assertFalse(SesDenetimi.sessiz(x, sr))
     }
+
+    @Test
+    fun uzunKayittaKisaSoylenmisBolumSesli() {
+        // 3 dakikalık kayıt, yalnız ilk 10 saniyede söylenmiş (KontrolHikayeTest.hikaye8'in kaydı gibi)
+        val x = gurultu(180.0, -60.0)
+        for (i in 0 until 10 * sr) x[i] += (0.2 * sin(2 * PI * 196 * i / sr)).toFloat()
+        assertFalse(SesDenetimi.sessiz(x, sr))
+    }
+
+    @Test
+    fun yarimSaniyedenKisaSesSessiz() {
+        val x = gurultu(5.0, -60.0)
+        for (i in 0 until (0.3 * sr).toInt()) x[i] += (0.2 * sin(2 * PI * 196 * i / sr)).toFloat()
+        assertTrue(SesDenetimi.sessiz(x, sr), "0,3 sn ses (öksürük, dokunma) kaydı sesli yapmaz")
+    }
 }
