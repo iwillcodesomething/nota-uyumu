@@ -1146,3 +1146,11 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - `docs/DURUM.md` (yeni): Bitti tanımının madde madde durumu ve kanıtı. `DURUM-ANALIZI.md` görev başındaki analiz olarak
   kalır. `YOL-HARITASI.md` ve `CLAUDE.md` etkin görev satırı koro sürümüne işaret eder.
 - İmzalı sürüm APK'sı main birleşmesiyle çıkar; birleştirme Ekrem'in onayına bağlı.
+
+## K-112 — Koristin bütün akışı tek uçtan uca testte (taslak; 12.12.2026)
+
+- Bitti tanımı B1. Akışın parçaları ayrı ayrı testliydi (UcuncuUcTest t05 PDF, t18 eşliksiz Söyle), birlikte değil.
+- `KoroAkisiTest` (androidTest, emülatör ana işi): PDF (PdfRenderer + homr) → dört ardışık notalı ölçüsü olan ilk parti →
+  Dinle (eser zamanı ilerler) → enjekte sentetik sesle eşliksiz Söyle, bir ölçü bütünüyle yarım ses pes → yalnız o ölçü
+  kırmızı, `Sonuc.zorYerler` onu önerir, `zorYerIpucu` PES der → `practiceMeasures` (sonuçta ölçüye dokunmakla aynı eylem)
+  → o ölçü doğru söylenince kırmızı kalmaz. Ürün kodu değişmedi.
