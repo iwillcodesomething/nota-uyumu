@@ -109,6 +109,12 @@ data class ScoringSettings(
      * nota olur, kısa notalar ona katılır ([Scorer.birimler]). false: eski zincir (kısa notalar uzunları birbirine bağlar).
      */
     val zincirSinirli: Boolean = true,
+    /**
+     * K-107 (ön-kayıt docs/olcumler/k107-kisa-uye-onkayit.md): karışık birim (merkez uzun notanın karelerinden, K-089)
+     * kırmızıysa, farklı perdeli kısa üye bu kararı devralmaz; kendi penceresinde ≥ 3 güvenilir kare varsa kendi
+     * karelerinden puanlanır (yoksa eskisi gibi devralır, gri üretilmez). Birim yeşilse hiçbir şey değişmez.
+     */
+    val kisaUyeAyri: Boolean = true,
 ) {
     companion object {
         /**
@@ -664,7 +670,25 @@ object Scorer {
             totalWindow += window.size; totalVoiced += voiced
             weighted += acc * sure; totalWeight += sure
             val kod = sonucKodu(merkez, acc, s)
-            tumNotalar.forEach { results += NoteResult(it, acc, mean, voiced.toDouble() / window.size, medyanSapma = merkez, grup = grupNo, kisaBirim = kisa, neden = kod) }
+            // K-107: kırmızı karışık birimde kısa üye kendi karelerinden (kırmızı uzun notadan komşu kısa notaya taşmaz)
+            val uyeAyri = s.kisaUyeAyri && anaSapmalar != null && acc < 0.5
+            val uzunPerdeler = if (uyeAyri) birim.filter { it.first().durationSec >= KISA_NOTA_SN }.map { g -> g.map { it.midi }.sorted() } else emptyList()
+            tumNotalar.forEach { n ->
+                val kendi = if (!uyeAyri || n.durationSec >= KISA_NOTA_SN || uzunPerdeler.any { it.contains(n.midi) }) null else {
+                    val bas = n.startSec + minOf(0.03, n.durationSec * 0.25)
+                    // Notanın kendi yazılı penceresinin bütünü (birim penceresinin baş/son payı kısa notayı kırpmasın)
+                    val kendiKare = samplesBetween(samples, bas, n.endSec)
+                    val kendiSapma = kendiKare.filter { it.guvenilir && !it.kapandi && it.midi != null }
+                        .map { Pitch.centsOff(it.midi!!, n.midi, s.forgiveOctave) - offsetAt(it.timeSec) }
+                    if (kendiSapma.size < 3) null else {
+                        val m = merkezPerde(kendiSapma, s)
+                        val pencere = kendiKare.size
+                        val a = notaPuani(m, kendiSapma.size, maxOf(pencere, kendiSapma.size), s)
+                        NoteResult(n, a, kendiSapma.average(), kendiSapma.size.toDouble() / maxOf(pencere, kendiSapma.size), medyanSapma = m, grup = grupNo, kisaBirim = kisa, neden = sonucKodu(m, a, s))
+                    }
+                }
+                results += kendi ?: NoteResult(n, acc, mean, voiced.toDouble() / window.size, medyanSapma = merkez, grup = grupNo, kisaBirim = kisa, neden = kod)
+            }
         }
 
         // Görev 7 Ek 1 §1.2: kısa birimler için kontur denetimi. Kısa sürede perde algısı kabadır; birimin merkezi önceki
