@@ -1140,3 +1140,11 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   `uzunOturumDk` argümanı süreyi kısaltır.
 - Pil, ekran kilidi ve uygulama kapatma emülatörde güvenilir ölçülemez: `docs/S25-DENEME.md` 6 adımlık, kayıt istemeyen
   5 dakikalık S25+ denemesi.
+
+## K-111 — Koro sürümü belgeleri: sürüm notu, korist belgesi, DURUM (taslak; 12.12.2026)
+
+- Bitti tanımı E3/E4. `yenilikler.txt` Sürüm 5'e K-107…K-109'un kullanıcıya görünen değişiklikleri eklendi.
+  `docs/KORISTLER-ICIN.md` kısa mesajına zor ölçüyü çalışma ve Kontrol (yalnız kendi sesinin olduğu kayıt) eklendi.
+- `docs/DURUM.md` (yeni): Bitti tanımının madde madde durumu ve kanıtı. `DURUM-ANALIZI.md` görev başındaki analiz olarak
+  kalır. `YOL-HARITASI.md` ve `CLAUDE.md` etkin görev satırı koro sürümüne işaret eder.
+- İmzalı sürüm APK'sı main birleşmesiyle çıkar; birleştirme Ekrem'in onayına bağlı.

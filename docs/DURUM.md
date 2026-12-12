@@ -1,0 +1,29 @@
+# Durum (12.12.2026)
+
+Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-111).
+
+## Koro sürümü: Bitti tanımına göre
+
+| Madde | Durum | Kanıt |
+|---|---|---|
+| A1 Doğru söyleme ≥ %95 doğru, yanlış ≥ %90 yakalanır, CI'da rapor | Karşılandı (sentetik) | `PuanlamaKabulTest`: kabul %98,1, yakalama %96,9, gri %1,6 (dev tohum 0–1); her PR'da tablo, gerileme tabanı CI'da (K-107) |
+| A2 Komşu notaya taşma yok | Karşılandı (sentetik) | Taşma %3,9 → %0,8; hızlı geçişte %21,9 → %3,1 (K-107) |
+| A3 Bas düşük frekans | Karşılandı (sentetik) | Bas kabul %98,0, yakalama %95,8 |
+| B1 PDF → parti → dinle → söyle → puan → ipucu → tekrar | Parçalar testli | Uçtan uca tek test açık |
+| B2 Kontrol kendi kaydıyla | Karşılandı | KontrolHikayeTest; sessiz kayıt iletisi (K-109) |
+| B3 Kısa, Türkçe, atlanabilir tanıtım | Karşılandı | TanitimTest, tanitim.spec.ts (K-108) |
+| B4 Mikrofon ve bildirim izni anlaşılır | Karşılandı | "Ayarları aç" eylemi, bildirim reddi iletisi (K-108) |
+| C1 Çökme yok, 30 dk bellek/pil, arka plan | Emülatörde otomatik; pil cihazda | `UzunOturumTest` (K-110); `docs/S25-DENEME.md` 5 dk |
+| C2 Bozuk PDF, sessiz kayıt, izin reddi iletileri | Karşılandı | K-109, K-108; OMR iletileri |
+| D1 Terim birliği | Ekranda tek terim | Döngü için ekranda "bölüm" / "ölçü"; Ekrem'in kararı bekleniyor |
+| D2 Kontrast, dokunma hedefi, ekran okuyucu | Karşılandı | `scripts/kontrast.py`, lint, axe, `uyum_kontrol.py` CI'da |
+| E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil) |
+| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21; her dal bir öncekini içerir |
+| E3 İmzalı sürüm APK, sürüm notu, korist belgesi | Not ve belge hazır | İmzalı sürüm main birleşmesinden sonra (Ekrem onayı) |
+| E4 DURUM ve yol haritası | Bu belge | |
+
+## Açık
+
+- Hızlı geçişte yakalama %87,5 (held-out %84,4): genel hedefin üstünde, senaryo bazında en zayıf satır.
+- Nefes senaryosunda gri ≈ %4,2.
+- Sentetik ses insan sesi değildir; gerçek koro kayıtlarıyla gerileme (K-087) bulut oturumunda koşulamıyor.
