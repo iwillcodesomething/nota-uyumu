@@ -248,7 +248,10 @@
     <string name="gecmis_aciklama">Son %1$d denemenin genel sonucu, eskiden yeniye: %2$s.</string>
     <string name="gecmis_gelisme">Geçen haftaya göre en çok gelişen ölçü %1$s: yüzde %2$d iken şimdi yüzde %3$d.</string>
     <string name="gecmis_gelisme_bolum">Geçen haftaya göre en çok gelişen bölüm %1$s: yüzde %2$d iken şimdi yüzde %3$d.</string>
-    <string name="hoparlor_degerlendirilemedi">Arka planda başka sesler duyulduğu için notaların %%%1$d kadarı güvenle değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.</string>
+    <!-- K-115: gri notalar tek kutuda; neden biliniyorsa neden_ozet_bas + puan_tabani, bilinmiyorsa gri_puan_tabani -->
+    <string name="gri_puan_tabani">Notaların %%%1$d kadarı değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı.</string>
+    <string name="puan_tabani">Puan, değerlendirilen %%%1$d kadarından hesaplandı.</string>
+    <string name="sessiz_yer_onerisi">Sessiz bir yerde daha doğru sonuç alırsın.</string>
     <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
     <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
     <string name="bu_bolumu_calis">Bu bölümü çalış</string>
@@ -597,7 +600,7 @@
     <string name="neden_arkaplan">%1$d notada başka sesler duyuldu</string>
     <!-- Görev 7 §6.3: cihaz kontrolü sihirbazı -->
     <string name="cihaz_kontrolu">Cihaz kontrolü</string>
-    <string name="cihaz_kontrolu_aciklama">Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsiniz. Ses kaydı saklanmaz.</string>
+    <string name="cihaz_kontrolu_aciklama">Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsin. Ses kaydı saklanmaz.</string>
     <string name="cihaz_adim_sayaci">Adım %1$d / %2$d</string>
     <string name="cihaz_basla">Başla</string>
     <string name="cihaz_olc">Ölç</string>
@@ -610,26 +613,26 @@
     <string name="cihaz_paylas">Raporu paylaş</string>
     <string name="cihaz_bitir">Bitir</string>
     <string name="cihaz_ekran_satiri">Satır %1$d</string>
-    <string name="cihaz_giris_baslik">Cihazınızı adım adım kontrol edin</string>
+    <string name="cihaz_giris_baslik">Cihazını adım adım kontrol et</string>
     <string name="cihaz_neden_mikrofon">mikrofon açılamadı</string>
     <string name="cihaz_neden_bip">bipler duyulmadı</string>
     <string name="cihaz_neden_dinle">çalma zamanı alınamadı</string>
     <string name="cihaz_neden_omr">nota okunamadı</string>
-    <string name="cihaz_giris_aciklama">Birkaç kısa ölçüm yapılır: ortamın gürültüsü, sesinizin seviyesi, hoparlör ile mikrofon arasındaki gecikme, takılı kulaklık ve ekranın akıcılığı. Her adımı atlayabilirsiniz. Ölçümler yalnız bu cihazda kalır; raporu siz paylaşmadıkça hiçbir yere gitmez.</string>
+    <string name="cihaz_giris_aciklama">Birkaç kısa ölçüm yapılır: ortamın gürültüsü, sesinin seviyesi, hoparlör ile mikrofon arasındaki gecikme, takılı kulaklık ve ekranın akıcılığı. Her adımı atlayabilirsin. Ölçümler yalnız bu cihazda kalır; raporu sen paylaşmadıkça hiçbir yere gitmez.</string>
     <string name="cihaz_sessiz_baslik">Sessizlik</string>
-    <string name="cihaz_sessiz_aciklama">Ölç\'e basın ve iki saniye hiç ses çıkarmayın. Ortamın gürültüsü ölçülür.</string>
-    <string name="cihaz_sesli_baslik">Bir nota söyleyin</string>
-    <string name="cihaz_sesli_aciklama">Ölç\'e basın ve iki saniye rahat bir sesle "aaa" diye söyleyin. Sesinizle gürültü arasındaki fark ölçülür.</string>
+    <string name="cihaz_sessiz_aciklama">Ölç\'e bas ve iki saniye hiç ses çıkarma. Ortamın gürültüsü ölçülür.</string>
+    <string name="cihaz_sesli_baslik">Bir nota söyle</string>
+    <string name="cihaz_sesli_aciklama">Ölç\'e bas ve iki saniye rahat bir sesle "aaa" diye söyle. Sesinle gürültü arasındaki fark ölçülür.</string>
     <string name="cihaz_gecikme_baslik">Hoparlör ve mikrofon gecikmesi</string>
-    <string name="cihaz_gecikme_aciklama">Kulaklığı çıkarın, sesi açın ve Ölç\'e basın. Telefon sekiz kısa bip çalar ve mikrofonla dinler; yaklaşık on saniye sürer.</string>
+    <string name="cihaz_gecikme_aciklama">Kulaklığı çıkar, sesi aç ve Ölç\'e bas. Telefon sekiz kısa bip çalar ve mikrofonla dinler; yaklaşık on saniye sürer.</string>
     <string name="cihaz_cikis_baslik">Ses çıkışları</string>
-    <string name="cihaz_cikis_aciklama">Kulaklıkla çalışacaksanız şimdi takın, sonra Ölç\'e basın. Takılı kulaklık ve diğer ses çıkışları listelenir.</string>
+    <string name="cihaz_cikis_aciklama">Kulaklıkla çalışacaksan şimdi tak, sonra Ölç\'e bas. Takılı kulaklık ve diğer ses çıkışları listelenir.</string>
     <string name="cihaz_dinle_baslik">Dinle gecikmesi</string>
-    <string name="cihaz_dinle_aciklama">Ölç\'e basın. Sesin çalınmasıyla hoparlörden ya da kulaklıktan çıkması arasındaki süre ölçülür (ses duyulmaz).</string>
+    <string name="cihaz_dinle_aciklama">Ölç\'e bas. Sesin çalınmasıyla hoparlörden ya da kulaklıktan çıkması arasındaki süre ölçülür (ses duyulmaz).</string>
     <string name="cihaz_omr_baslik">Nota okuma</string>
-    <string name="cihaz_omr_aciklama">Ölç\'e basın. Isınma Korali sayfası nota okuyucudan geçirilir; süre ve bellek ölçülür. Eser kitaplığa eklenmez. Bir dakika kadar sürebilir.</string>
+    <string name="cihaz_omr_aciklama">Ölç\'e bas. Isınma Korali sayfası nota okuyucudan geçirilir; süre ve bellek ölçülür. Eser kitaplığa eklenmez. Bir dakika kadar sürebilir.</string>
     <string name="cihaz_ekran_baslik">Ekran akıcılığı</string>
-    <string name="cihaz_ekran_aciklama">Aşağıdaki liste üç saniye kendiliğinden kayar; ekrana dokunmayın.</string>
+    <string name="cihaz_ekran_aciklama">Aşağıdaki liste üç saniye kendiliğinden kayar; ekrana dokunma.</string>
     <string name="cihaz_rapor_baslik">Rapor hazır</string>
-    <string name="cihaz_rapor_aciklama">Raporu grubun sorumlusuyla ya da geliştiriciyle paylaşabilirsiniz. Paylaşılan dosya yalnız aşağıdaki sayıları içerir.</string>
+    <string name="cihaz_rapor_aciklama">Raporu grubun sorumlusuyla ya da geliştiriciyle paylaşabilirsin. Paylaşılan dosya yalnız aşağıdaki sayıları içerir.</string>
 </resources>

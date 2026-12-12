@@ -145,7 +145,7 @@ export const M = {
   /** Görev 7 §6.3: cihaz kontrolü sihirbazı (Android ile aynı adımlar; web'de nota okuma yok). */
   cihaz: {
     baslik: 'Cihaz kontrolü',
-    ayarAciklama: 'Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsiniz. Ses kaydı saklanmaz.',
+    ayarAciklama: 'Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsin. Ses kaydı saklanmaz.',
     adimSayaci: (i: number, n: number) => `Adım ${i} / ${n}`,
     /** Tarayıcı adı tanınmazsa rapor satırındaki ad; adım özetinde rapor satırlarının başlangıçları (çekirdek rapor metniyle aynı). */
     tarayici: 'Tarayıcı',
@@ -156,14 +156,14 @@ export const M = {
     bipDuyulmadi: 'bipler duyulmadı', cikisYok: 'tarayıcı ses çıkışlarını listelemiyor', dinleYok: 'tarayıcı çalma gecikmesini bildirmiyor',
     izinYok: 'mikrofon izni verilmedi',
     adimlar: {
-      giris: { baslik: 'Cihazınızı adım adım kontrol edin', aciklama: 'Birkaç kısa ölçüm yapılır: ortamın gürültüsü, sesinizin seviyesi, hoparlör ile mikrofon arasındaki gecikme, ses çıkışları ve ekranın akıcılığı. Her adımı atlayabilirsiniz. Ölçümler yalnız bu cihazda kalır; raporu siz paylaşmadıkça hiçbir yere gitmez.' },
-      sessiz: { baslik: 'Sessizlik', aciklama: 'Ölç\'e basın ve iki saniye hiç ses çıkarmayın. Ortamın gürültüsü ölçülür.' },
-      sesli: { baslik: 'Bir nota söyleyin', aciklama: 'Ölç\'e basın ve iki saniye rahat bir sesle "aaa" diye söyleyin. Sesinizle gürültü arasındaki fark ölçülür.' },
-      gecikme: { baslik: 'Hoparlör ve mikrofon gecikmesi', aciklama: 'Kulaklığı çıkarın, sesi açın ve Ölç\'e basın. Sekiz kısa bip çalınır ve mikrofonla dinlenir; yaklaşık on saniye sürer.' },
-      cikis: { baslik: 'Ses çıkışları', aciklama: 'Kulaklıkla çalışacaksanız şimdi takın, sonra Ölç\'e basın. Tarayıcının gösterdiği ses çıkışları listelenir.' },
-      dinle: { baslik: 'Dinle gecikmesi', aciklama: 'Ölç\'e basın. Tarayıcının bildirdiği çalma gecikmesi okunur (ses duyulmaz).' },
-      ekran: { baslik: 'Ekran akıcılığı', aciklama: 'Aşağıdaki liste üç saniye kendiliğinden kayar; ekrana dokunmayın.' },
-      rapor: { baslik: 'Rapor hazır', aciklama: 'Raporu grubun sorumlusuyla ya da geliştiriciyle paylaşabilirsiniz. Paylaşılan dosya yalnız aşağıdaki sayıları içerir.' },
+      giris: { baslik: 'Cihazını adım adım kontrol et', aciklama: 'Birkaç kısa ölçüm yapılır: ortamın gürültüsü, sesinin seviyesi, hoparlör ile mikrofon arasındaki gecikme, ses çıkışları ve ekranın akıcılığı. Her adımı atlayabilirsin. Ölçümler yalnız bu cihazda kalır; raporu sen paylaşmadıkça hiçbir yere gitmez.' },
+      sessiz: { baslik: 'Sessizlik', aciklama: 'Ölç\'e bas ve iki saniye hiç ses çıkarma. Ortamın gürültüsü ölçülür.' },
+      sesli: { baslik: 'Bir nota söyle', aciklama: 'Ölç\'e bas ve iki saniye rahat bir sesle "aaa" diye söyle. Sesinle gürültü arasındaki fark ölçülür.' },
+      gecikme: { baslik: 'Hoparlör ve mikrofon gecikmesi', aciklama: 'Kulaklığı çıkar, sesi aç ve Ölç\'e bas. Sekiz kısa bip çalınır ve mikrofonla dinlenir; yaklaşık on saniye sürer.' },
+      cikis: { baslik: 'Ses çıkışları', aciklama: 'Kulaklıkla çalışacaksan şimdi tak, sonra Ölç\'e bas. Tarayıcının gösterdiği ses çıkışları listelenir.' },
+      dinle: { baslik: 'Dinle gecikmesi', aciklama: 'Ölç\'e bas. Tarayıcının bildirdiği çalma gecikmesi okunur (ses duyulmaz).' },
+      ekran: { baslik: 'Ekran akıcılığı', aciklama: 'Aşağıdaki liste üç saniye kendiliğinden kayar; ekrana dokunma.' },
+      rapor: { baslik: 'Rapor hazır', aciklama: 'Raporu grubun sorumlusuyla ya da geliştiriciyle paylaşabilirsin. Paylaşılan dosya yalnız aşağıdaki sayıları içerir.' },
     },
   },
   ayarlar: {
@@ -462,8 +462,11 @@ export const M = {
     nedenOzet: (n: Array<[string, number]>) => 'Değerlendirmediğim notalar: ' + n.map(([k, s]) =>
       k === 'kisa' ? `${s} nota çok kısaydı` : k === 'belirsiz' ? `${s} notada perdeni güvenle ölçemedim`
         : k === 'hizalama' ? `${s} notada kayıt notaya tam oturmadı` : `${s} notada başka sesler duyuldu`).join(', ') + '.',
+    /** K-115: gri notalar tek kutuda (Android gri_puan_tabani / puan_tabani / sessiz_yer_onerisi ile aynı metin). */
     kismen: (disarida: number, icerde: number) =>
-      `Arka planda başka sesler duyulduğu için notaların ${yuzdeIyelik(disarida)} güvenle değerlendirilemedi. Puan yalnız değerlendirilen ${yuzdeAyrilma(icerde)} hesaplandı; bu oturumda puan yol göstericidir. Sessiz bir yerde daha doğru sonuç alırsın.`,
+      `Notaların %${disarida} kadarı değerlendirilemedi (gri). Puan, değerlendirilen %${icerde} kadarından hesaplandı.`,
+    puanTabani: (icerde: number) => `Puan, değerlendirilen %${icerde} kadarından hesaplandı.`,
+    sessizYer: 'Sessiz bir yerde daha doğru sonuç alırsın.',
     olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.`,
     kayitKontrol: 'Bir bölümün yarısından çoğunda kayıt notaya oturmadı. Kaydın bu esere ait olduğunu ve formun (tekrarlar, dolaplar, D.S.) doğru okunduğunu kontrol et.',
     azDuyuldu: (oran: number) => `Mikrofon seni notaların yalnız ${yuzdeIyelikBulunma(oran)} duydu. Telefonu biraz yaklaştır ya da daha gür söyle.`,

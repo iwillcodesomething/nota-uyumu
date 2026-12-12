@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (110 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (112 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -112,3 +112,5 @@
 - K-111: Koro sürümü belgeleri: sürüm notu, korist belgesi, DURUM (taslak; 12.12.2026)
 - K-112: Koristin bütün akışı tek uçtan uca testte (taslak; 12.12.2026)
 - K-113: Hızlı geçişte birim içi aday payı: denendi, açılmadı (12.12.2026)
+- K-114: Birimde ikinci uzun nota yeni birim: hızlı geçişte yakalama %93,8 (12.12.2026)
+- K-115: Korist gözüyle ekran denetimi: hitap birliği, tek gri kutusu, koroya sunum belgesi (12.12.2026)

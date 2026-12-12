@@ -164,8 +164,9 @@ internal fun ResultContent(
             // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
             if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
-            // Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri, sade
+            // Görev 7 Ek 1 §1.4 + K-115: değerlendirilemeyen (gri) notalar tek kutuda; neden biliniyorsa neden ve puan tabanı
             val nedenler = remember(r) { com.notauyumu.core.NedenKodu.degerlendirilemeyenOzeti(r.notes) }
+            val icerde = (r.evaluatedRatio * 100).roundToInt()
             if (nedenler.isNotEmpty()) {
                 val parcalar = nedenler.map { (k, n) ->
                     when (k) {
@@ -175,9 +176,16 @@ internal fun ResultContent(
                         else -> stringResource(R.string.neden_arkaplan, n)
                     }
                 }
-                Insight(stringResource(R.string.neden_ozet_bas, parcalar.joinToString(", ")), Modifier.fillMaxWidth())
+                val arkaplan = nedenler.any { (k, _) -> k != "kisa" && k != "belirsiz" && k != "hizalama" }
+                val metin = listOfNotNull(
+                    stringResource(R.string.neden_ozet_bas, parcalar.joinToString(", ")),
+                    if (r.evaluatedRatio < 0.999) stringResource(R.string.puan_tabani, icerde) else null,
+                    if (arkaplan) stringResource(R.string.sessiz_yer_onerisi) else null,
+                ).joinToString(" ")
+                Insight(metin, Modifier.fillMaxWidth())
+            } else if (r.evaluatedRatio < 0.999) {
+                Insight(stringResource(R.string.gri_puan_tabani, 100 - icerde, icerde), Modifier.fillMaxWidth())
             }
-            if (r.evaluatedRatio < 0.999) Insight(stringResource(R.string.hoparlor_degerlendirilemedi, (100 - r.evaluatedRatio * 100).roundToInt(), (r.evaluatedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
             if (kayitKalitesiNotu) Text(stringResource(R.string.kayit_kalitesi_notu), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted,
                 modifier = Modifier.fillMaxWidth().testTag(KAYIT_KALITESI_NOTU))
             if (r.voicedRatio < 0.45) Insight(stringResource(R.string.mikrofon_az_duydu, (r.voicedRatio * 100).roundToInt()), Modifier.fillMaxWidth())
