@@ -88,3 +88,6 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
   başlatmada kaybolabilir: oturum başında `list_triggers` ile doğrula.
 - (07.12) `agir_is.sh` kilidi rastgele sıralıdır; 4–5 alt ajan ölçüm koşarken ana oturumun push'u (pre-push testleri)
   15+ dk bekleyebilir. Push'u arka planda başlat, beklerken belge işi yap; önizleme zamanlaması buna göre planlanır.
+- (12.12) Yalnız PR koşularında düşen "kararsız" test bir yarıştı: ses bağlamının `statechange` olayı geç işlenince durum
+  bayrağı çoktan değişmişti. Olay işleyicisi bayrağa değil, olayın gerçekten bizim isteğimizden mi geldiğine bakmalı;
+  yarışı testte belirlenimci üretmek için yavaş adım (burada `resume()`) yapay geciktirilir.

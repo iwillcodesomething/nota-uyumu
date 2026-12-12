@@ -894,7 +894,10 @@ function dinleDenetimleri(s: Secim, partiAdi: string, o: Oturum, c: AudioContext
   duraklatildi: (d: boolean) => void, bitirAl: () => boolean, durdur: () => void): () => void {
   let durdu = false
   const birak = medyaOturumuKur(s.eser.baslik, partiAdi, {
-    oynat: () => { durdu = false; duraklatildi(false); void c.resume() },
+    // Duraklatma bayrağı resume() bitene kadar kalkmaz: suspend()'in statechange olayı geç işlenirse (yavaş makine,
+    // hızlı duraklat-oynat) ses bağlamı hâlâ 'suspended' görünür; bayrak erken inerse kesinti izleyicisi bunu arama
+    // sanıp Dinle'yi bitirirdi. Bu arada yeniden duraklatıldıysa bayrak inmez.
+    oynat: () => { durdu = false; void c.resume().catch(() => { /* bağlam kapanmış */ }).finally(() => { if (!durdu) duraklatildi(false) }) },
     duraklat: () => { durdu = true; duraklatildi(true); void c.suspend() },
     olcuAtla: (fark) => {
       if (!bitirAl()) return
