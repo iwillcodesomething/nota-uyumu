@@ -403,4 +403,20 @@ class KontrolHikayeTest {
         assertTrue(vm.kontrol.acik!!.kayit.sonuc.yer is YerSonucu.Bulundu)
         assertNull("iş klasörü temizlendi", AgirIsler.isler(app).firstOrNull { it.first == is_ })
     }
+
+    /** K-109 (Bitti C): mikrofon kapalıyken alınmış sessiz kayıt analize girmez; ne yapılacağını söyleyen ileti görünür. */
+    @Test fun hikaye9_sessizKayittaAnlasilirIleti() {
+        KontrolMotorlari.coz = { _, _ -> FloatArray(HIZ * 6) to HIZ }
+        val vm = AppViewModel(app)
+        val id = eserAc(vm)
+        gelenVeOnay(vm)
+        vm.kontrol.eserSecildi(vm.entries.first { it.id == id })
+        bekle("parti sorulur") { vm.kontrol.asama == KontrolDurumu.Asama.PARTI }
+        vm.kontrol.partiSecildi(vm.kontrol.partiler.single())
+        val ileti = app.getString(R.string.kontrol_kayit_sessiz)
+        bekle("sessiz kayıt iletisi") { vm.message == ileti }
+        assertEquals("Kayıtta ses duyulmadı. Mikrofonun önü açık olsun, telefonu yakına koyup yeniden kaydet ya da başka bir kayıt seç.", ileti)
+        assertNull("başlangıç ölçüsü sorulmadı", vm.kontrol.soru)
+        assertTrue("geçmişe sonuç yazılmadı", vm.kontrol.depo.liste().isEmpty())
+    }
 }
