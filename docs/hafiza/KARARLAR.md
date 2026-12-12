@@ -1126,3 +1126,15 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   reddetmeyecek kadar düşük seçildi. Testler: SesDenetimiTest (4), KontrolHikayeTest.hikaye9, web kontrol-hikaye.spec.ts.
 - Notasız ya da bozuk PDF zaten anlaşılır iletiyle duruyor (OmrPipeline "Sayfada porte bulunamadı...", `pdf_sifreli`);
   değişiklik gerekmedi.
+
+## K-110 — 30 dakikalık Söyle oturumu emülatörde otomatik; S25+ için 5 dakikalık deneme (taslak; 12.12.2026)
+
+- Bitti tanımı C (30 dk bellek ve pil, arka plan ve kapalı uygulama). Uzun oturum hiç otomatik koşmuyordu.
+- `UzunOturumTest` (androidTest): `vm.testMikrofonu` ile gerçek zamanlı yapay ses (6 harmonik, 5,5 Hz vibrato, nota
+  perdesinde) besleyerek 750 ölçülük tek partili eserde 30 dk eşliksiz Söyle; dakikada bir PSS yazar ("NU_TEST K110"),
+  sonra oturumu bitirip analiz sonucunu bekler. Ölçüt: analiz biter ve 5. dakikadan sona PSS artışı ≤ 120 MB. Sınır
+  sızıntı yakalamak için, ölçülmüş ürün iddiası değil; ilk koşunun değerleri gelince daraltılabilir.
+- cihaz-testi iş akışında ayrı `emulator-uzun-oturum` işi (ana işte bu sınıf hariç); bellek satırları iş özetine yazılır.
+  `uzunOturumDk` argümanı süreyi kısaltır.
+- Pil, ekran kilidi ve uygulama kapatma emülatörde güvenilir ölçülemez: `docs/S25-DENEME.md` 6 adımlık, kayıt istemeyen
+  5 dakikalık S25+ denemesi.
