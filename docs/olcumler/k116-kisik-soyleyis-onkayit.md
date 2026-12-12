@@ -39,4 +39,14 @@ Tutmazsa kod geri alınır, YASAKLI'ya yazılır.
 
 ## Sonuç
 
-(ölçümden sonra eklenecek)
+Dev tohum 0–1, bayrak açık (ek senaryolarda kapalı değerler yukarıdaki gözlem tablosu):
+
+| Senaryo | Kabul | Gri | Yakalama |
+|---|---|---|---|
+| dinamik | %82,0 → %91,1 | %17,4 → %8,2 | %90,6 → %100 |
+| kısık12 | %95,9 → %94,6 | %3,4 → %4,8 | %93,8 → %87,5 |
+| kısık20 | %55,9 → %90,0 | %43,9 → %9,3 | %62,5 → %87,5 |
+
+Ölçüt 1 ve 2 dev'de tutmadı (gri > %5, kabul < %95); kısık12 kötüleşti. Held-out harcanmadı, temel senaryo karşılaştırması
+yapılmadı. Kod geri alındı (YASAKLI Y-241). Olası kök (ölçülmedi): sessiz aralıklar da +24 dB yükseltildiği için kapının 1 sn
+pencerelerine cümle başı ve sonunda yükseltilmiş taban gürültüsü giriyor.
