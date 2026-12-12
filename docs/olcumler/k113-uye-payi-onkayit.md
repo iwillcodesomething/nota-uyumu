@@ -41,3 +41,20 @@ Tutmazsa bayrak kapalı kalır, yöntem `YASAKLI-YONTEMLER`'e yazılır.
 
 - **Y-36** (x5.c zincir kesme): birimleri bölüyordu. Burada birimler aynı; yalnız birim içinde komşuya sayma penceresi
   üyenin kendi süresine iner.
+
+## Sonuç (12.12.2026)
+
+| Küme | Koşul | Kabul | Gri | Yakalama | Taşma | `hizli` kabul | `hizli` yakalama |
+|---|---|---|---|---|---|---|---|
+| Dev (tohum 0–1) | kapalı | %98,1 | %1,6 | %96,9 | %0,8 | %98,0 | %87,5 (28/32) |
+| Dev | açık | %98,0 | %1,6 | %97,4 | %0,8 | %97,7 | %90,6 (29/32) |
+| Held-out (10–11) | kapalı | %97,3 | %2,4 | %96,9 | %0,8 | %96,6 | %84,4 (27/32) |
+| Held-out | açık | %97,3 | %2,4 | %96,9 | %0,8 | %96,6 | %84,4 (27/32) |
+
+Dev'de bir yanlış nota daha yakalandı (Soprano), Alto `hizli`'de 2 doğru nota haksız kırmızı oldu (%0 → %1,2). Held-out'ta
+hiçbir sayı değişmedi. Ölçüt 1 (`hizli` yakalama dev VE held-out'ta artar) tutmadı: bayrak açılmadı, kod geri alındı,
+YASAKLI Y-240. Teşhis satırı (`KACAN`, `KABUL_TESHIS=1`) testte kaldı.
+
+Kök kesinleşmedi: dev teşhisinde kaçan 4 notanın 3'ünde yanlış perde birimdeki komşu üyeninkine eşitti, ama düzeltme
+bunlardan yalnız birini yakaladı. Geri kalanları neyin doğru gösterdiği ölçülmedi (aday açıklamalar: legato kayışı, K-089
+birim merkezinin uzun notanın karelerinden alınması). Sonraki deneme ayrı ön-kayıtla ve önce kare düzeyinde teşhisle.
