@@ -3,7 +3,7 @@
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
 kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 12.12.2026 13:00 İstanbul.
 
-## EKREM İÇİN ÖZET — koro sürümü (12.12): taslak PR #17–#21
+## EKREM İÇİN ÖZET — koro sürümü (12.12): taslak PR #17–#23
 
 1. K-106: iPhone WebKit testindeki yarış kökten düzeltildi (PR #16; #496 kırmızı → #498 yeşil, deneme.497).
 2. K-107 (PR #17): `PuanlamaKabulTest` sentetik insan sesiyle dört partide kabul %98,1, yakalama %96,9, gri %1,6; taşma
@@ -12,8 +12,11 @@ kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerek
 4. K-109 (PR #19): Kontrol'de sessiz kayıt iletisi.
 5. K-110 (PR #20): emülatörde 30 dk Söyle bellek testi; `docs/S25-DENEME.md` 5 dk S25+ denemesi.
 6. K-111 (PR #21): sürüm notu, korist belgesi (Kontrol ve zor ölçü), `docs/DURUM.md`, yol haritası.
-7. Açık: uçtan uca tek akış testi; hızlı geçişte yakalama %87,5; terim kararı (döngü → ekranda "bölüm"); imzalı sürüm
-   Ekrem'in main birleştirme onayından sonra.
+7. K-112 (PR #22): `KoroAkisiTest` PDF → Dinle → Söyle → pes ölçü kırmızı + "pes" ipucu → yeniden çalış; emülatörde yeşil.
+8. K-113 (PR #23): hızlı geçişte kaçan yanlış notalar için ön-kayıtlı yöntem held-out'ta etkisiz, açılmadı (Y-240).
+9. Emülatör: 30 dk Söyle PSS tepe 291 MB, 5. dk'dan sona +39 MB (cihaz-testi #90).
+10. Açık: terim kararı (döngü → ekranda "bölüm"); hızlı geçişte yakalama %87,5; imzalı sürüm Ekrem'in main
+    birleştirme onayından sonra; pil ve kapalı uygulama S25+'ta (`docs/S25-DENEME.md`).
 
 ## EKREM İÇİN ÖZET — v7 P4–P6 taslak PR #16 (11.12): atlama ipucu, Önce dinle, Bugünün çalışması
 
