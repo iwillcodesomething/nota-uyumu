@@ -35,12 +35,22 @@ fun App(vm: AppViewModel) {
     val snackbar = remember { SnackbarHostState() }
     // İleti kalıcı durum: gösterildikten sonra arayüz siler (geçmişe yazmak görünüm modelinin işi)
     val ayrintilarEtiketi = stringResource(R.string.ice_ayrintilar)
+    val ayarlarEtiketi = stringResource(R.string.izin_ayarlari_ac)
+    val baglam = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(vm.message) {
         vm.message?.let { metin ->
             // EK2 E1: dosya reddinde teknik ayrıntı iletide değil, "Ayrıntılar" düğmesinin arkasında
             val ayrinti = vm.iletiAyrintisi
             vm.iletiAyrintisi = null
-            if (ayrinti == null) snackbar.showSnackbar(metin)
+            // K-108 (B): izin bir daha sorulmayacaksa iletide uygulamanın ayar sayfasına giden düğme
+            val ayarlar = vm.iletiAyarlar
+            vm.iletiAyarlar = false
+            if (ayarlar) {
+                if (snackbar.showSnackbar(metin, actionLabel = ayarlarEtiketi, withDismissAction = true,
+                        duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed)
+                    runCatching { baglam.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", baglam.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            } else if (ayrinti == null) snackbar.showSnackbar(metin)
             else if (snackbar.showSnackbar(metin, actionLabel = ayrintilarEtiketi, withDismissAction = true,
                     duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.acikAyrinti = ayrinti
             vm.message = null

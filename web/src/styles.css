@@ -129,6 +129,9 @@ h2[tabindex="-1"]:focus { outline: none; }
 .secenek-izgara .genis { grid-column: 1 / -1; }
 .secenek-izgara .secenek[aria-checked="true"] { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-ustu); }
 dialog h3 { margin-top: var(--b4); }
+.tanitim { border: 1px solid var(--cizgi); border-radius: var(--kose-panel); background: var(--yuzey2); padding: var(--b2) var(--b3); margin: var(--b3) 0; }
+.tanitim-adimlar { margin: var(--b1) 0; padding-left: 1.4em; display: grid; gap: var(--b1); }
+.tanitim p { margin: 0; text-align: right; }
 .rehber-adimlar { list-style: none; padding: 0; margin: var(--b2) 0; display: grid; gap: var(--b3); counter-reset: adim; }
 .rehber-adimlar li { counter-increment: adim; }
 .rehber figure { margin: 0; }

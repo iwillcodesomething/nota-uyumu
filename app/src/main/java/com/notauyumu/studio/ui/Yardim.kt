@@ -123,8 +123,25 @@ fun CokmeSorusu(vm: AppViewModel) {
  * GOREV-6 D5: mikrofon izni reddedildi. Android bir daha sormayacaksa (ikinci ret ya da "bir daha sorma") izin yalnız
  * ayarlardan verilebilir; o zaman yol tarif edilir, değilse Söyle'ye yeniden basması yeter.
  */
-internal fun mikrofonReddiMetni(ctx: android.content.Context): Int {
+internal fun mikrofonReddiMetni(ctx: android.content.Context): Int =
+    if (mikrofonAyarlardan(ctx)) R.string.mikrofon_izni_ayarlar else R.string.mikrofon_izni_soyle
+
+/** true: Android mikrofon iznini bir daha sormayacak; izin yalnız uygulamanın ayar sayfasından verilir. */
+internal fun mikrofonAyarlardan(ctx: android.content.Context): Boolean {
     val etkinlik = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
-    val yenidenSorulur = etkinlik != null && androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(etkinlik, android.Manifest.permission.RECORD_AUDIO)
-    return if (yenidenSorulur) R.string.mikrofon_izni_soyle else R.string.mikrofon_izni_ayarlar
+    return !(etkinlik != null && androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(etkinlik, android.Manifest.permission.RECORD_AUDIO))
+}
+
+/**
+ * K-108 (B): izin sonucu. Mikrofon reddedildiyse ileti (Android bir daha sormayacaksa "Ayarları aç" düğmesiyle);
+ * mikrofon verildi ama bildirim reddedildiyse kayıt bildirimi olmayacağı söylenir. Mikrofon verildiyse true.
+ */
+internal fun izinSonucu(vm: AppViewModel, ctx: android.content.Context, sonuc: Map<String, Boolean>, redMetni: Int = mikrofonReddiMetni(ctx)): Boolean {
+    if (sonuc[android.Manifest.permission.RECORD_AUDIO] != true) {
+        vm.iletiAyarlar = mikrofonAyarlardan(ctx)
+        vm.message = ctx.getString(redMetni)
+        return false
+    }
+    if (android.os.Build.VERSION.SDK_INT >= 33 && sonuc[android.Manifest.permission.POST_NOTIFICATIONS] == false) vm.message = ctx.getString(R.string.bildirim_izni_kapali)
+    return true
 }
