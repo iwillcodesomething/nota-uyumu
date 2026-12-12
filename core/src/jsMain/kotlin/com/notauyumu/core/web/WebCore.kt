@@ -141,12 +141,26 @@ fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String 
         ?: return "null"
     return com.notauyumu.core.paket.Json.write(linkedMapOf(
         "yerler" to p.yerler.map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket,
-            "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi) },
+            "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi, "onceDinle" to it.onceDinle) },
         "tempo" to p.tempoYuzde,
         "oturan" to p.oturan?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "simdi" to it.simdi) },
         "hizlandir" to p.hizlandir,
         "hizlandirIlk" to p.hizlandirAralik?.first,
         "hizlandirSon" to p.hizlandirAralik?.last,
+    ))
+}
+
+/**
+ * K-106 (v7 P6): kitaplığın "Bugünün çalışması" önerisi ([com.notauyumu.core.GunlukCalisma]); [eserlerJson] kitaplıktaki
+ * eser kimliklerinin JSON dizisi. Öneri yoksa "null".
+ */
+@JsExport
+fun gunlukOneri(gecmisJson: String?, eserlerJson: String, simdiMs: Double): String {
+    val eserler = (com.notauyumu.core.paket.Json.parse(eserlerJson) as? List<*>).orEmpty().filterIsInstance<String>().toSet()
+    val o = com.notauyumu.core.GunlukCalisma.sec(com.notauyumu.core.IlerlemeGecmisi.oku(gecmisJson), eserler, simdiMs.toLong()) ?: return "null"
+    return com.notauyumu.core.paket.Json.write(linkedMapOf(
+        "eser" to o.eserId, "parti" to o.parti, "ilk" to o.yer.ilk, "son" to o.yer.son,
+        "ilkEtiket" to o.yer.ilkEtiket, "sonEtiket" to o.yer.sonEtiket, "ortalama" to o.yer.ortalama, "tempo" to o.tempoYuzde,
     ))
 }
 
@@ -538,7 +552,7 @@ class Calisma(
             "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map {
                 val ip = com.notauyumu.core.Sonuc.zorYerIpucu(r, it.ilk, it.son, settings.toleranceCents) // K-093
                 linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan,
-                    "ipucu" to ip?.let { i -> linkedMapOf("tur" to i.tur.name.lowercase(), "cent" to i.cent) })
+                    "ipucu" to ip?.let { i -> linkedMapOf("tur" to i.tur.name.lowercase(), "cent" to i.cent, "yarimSes" to i.yarimSes) })
             },
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,

@@ -806,6 +806,10 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun gecmis(pieceId: String, lineId: String): List<com.notauyumu.core.Deneme> =
         com.notauyumu.core.IlerlemeGecmisi.oku(prefs.getString(VeriTasima.GECMIS, null))[com.notauyumu.core.IlerlemeGecmisi.anahtar(pieceId, lineId)].orEmpty()
 
+    /** K-106: bütün eserlerin ve partilerin geçmişi (anahtar "eser|parti"). */
+    fun tumGecmis(): Map<String, List<com.notauyumu.core.Deneme>> =
+        com.notauyumu.core.IlerlemeGecmisi.oku(prefs.getString(VeriTasima.GECMIS, null))
+
     /** Görev 7 §6.1: denemeyi geçmişe ekler (en eski düşer); güncel listeyi döner. */
     fun gecmiseEkle(pieceId: String, lineId: String, d: com.notauyumu.core.Deneme): List<com.notauyumu.core.Deneme> {
         val G = com.notauyumu.core.IlerlemeGecmisi

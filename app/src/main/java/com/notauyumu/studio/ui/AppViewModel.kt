@@ -1493,6 +1493,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         practiceMeasures(r)
     }
 
+    /** K-105 (v7): çalışma planının döngüsünü önerilen tempoyla aç ve partiyi o ölçülerde dinlet. */
+    fun calismaPlaniniDinle(r: IntRange, tempoYuzde: Int?) {
+        calismaPlaniniUygula(r, tempoYuzde)
+        startSession(Mode.LISTEN)
+    }
+
+    /** K-106 (v7 P6): kitaplığın "Bugünün çalışması" önerisi (karar çekirdekte; geçmiş okunamazsa öneri yok). */
+    fun gunlukOneri(): com.notauyumu.core.GunlukOneri? = runCatching {
+        com.notauyumu.core.GunlukCalisma.sec(library.tumGecmis(), entries.map { it.id }.toSet(), System.currentTimeMillis())
+    }.getOrNull()
+
+    /** K-106: öneriyi aç: eser, o parti, o ölçüler ve önerilen tempo (eser açılışı tempoyu sıfırlasa da öneri uygulanır). */
+    fun gunlukOneriyiAc(o: com.notauyumu.core.GunlukOneri) {
+        val e = entries.firstOrNull { it.id == o.eserId } ?: return
+        viewModelScope.launch {
+            eseriAc(e)
+            val p = piece?.takeIf { it.entry.id == o.eserId } ?: return@launch
+            if (p.score.lines.any { it.id == o.parti } && lineId != o.parti) selectLine(o.parti)
+            if (o.yer.son <= p.score.measures.size) calismaPlaniniUygula(o.yer.ilk..o.yer.son, o.tempoYuzde)
+        }
+    }
+
     /** Android'in ham mikrofon kaynağı (AudioSource.UNPROCESSED) bu cihazda destekleniyor mu (2.3). */
     private fun hamMikrofon(): Boolean = runCatching {
         val am = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager

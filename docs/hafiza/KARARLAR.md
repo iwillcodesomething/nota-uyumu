@@ -1046,3 +1046,42 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Açık iş: bu iki ipucu için puanlamaya nota başına alan eklemek (ör. ilk sesli karenin nota başına göre gecikmesi,
   uzun notanın son üçte birindeki ortanca sapmanın plato merkezine farkı) ayrı bir ölçüm işidir; insan doğrusu
   kayıtlarında (K-082) yanlış ipucu oranı ölçülmeden ürüne girmez.
+
+## K-104 — v7 pedagoji P4: zor yerde atlama (aralık) ipucu (taslak; 11.12.2026)
+
+- Ekrem'in 11.12 talimatı (v6/v7'yi geliştir, veri isteme). K-093'ün zor yer ipucuna `IpucuTuru.ATLAMA` eklendi; öncelik
+  SESSIZ > PES/TIZ > ATLAMA (yön ya da ses türü varsa o söylenir).
+- Kural (`Sonuc.zorYerIpucu` → `atlamaIpucu`): zor yerde tolerans dışı (sarı/kırmızı) notaların en az 2'si ve en az
+  %60'ı ([IPUCU_ORAN]) eserde bir önceki notadan en az 5 yarım ses (tam dörtlü) uzakta ve önceki nota en çok 0,5 sn
+  önce bitiyor (daha uzun susma atlama değil, giriştir). Önceki nota zor yerin dışında olabilir. `yarimSes` bu
+  atlamaların en genişi; metin aralığın adını verir (tam dörtlü … oktav, "oktavdan geniş").
+- Yalnız notanın eserdeki yerine ve puanlamanın zaten verdiği merkez sapmaya bakar; yeni ölçüm iddiası yok (R-3, kural 3).
+  Metin "önerilir" der, "atlama yüzünden" demez (GOREV-v7 Kurallar). Gri notalar sayılmaz; mevcut ipuçlarının davranışı
+  ve testleri değişmedi (ZorYerIpucuTest +6 test).
+- Android `zor_yer_ipucu_atlama` + `aralik_*`, web `metinler.ts` `zorIpucu`/`aralikAdi` aynı metin; WebCore ipucuna
+  `yarimSes` alanı. Yalnız deneme sürümü (ccr- dalı); main'e birleştirme Ekrem onayıyla.
+
+## K-105 — v7 pedagoji P5: çok zayıf döngüde "Önce dinle" (taslak; 11.12.2026)
+
+- Çalışma planındaki (K-091) bir döngünün ortalaması [CalismaPlani.COK_ZAYIF] (0,60) altındaysa `KaliciZorYer.onceDinle`;
+  sonuç ekranı "Bu ölçülerde ortalaman %N. Söylemeden önce partini burada bir kez dinlemek önerilir." notu ve
+  "Önce dinle" düğmesini gösterir. Düğme döngüyü (ilk döngüde önerilen tempoyla) seçip Dinle'yi başlatır
+  (Android `calismaPlaniniDinle`, web `.plan-dinle`).
+- Çalışma kuralıdır (model → taklit: önce duy, sonra söyle), ölçülmüş iddia değildir. Eşik yavaş tempo önerisinin
+  %70 basamağıyla aynı; yeni eşik yok. Mevcut plan davranışı değişmedi.
+- Testler: CalismaPlaniTest +1, CalismaPlaniEkraniTest +3 (önce dinle düğmesi, orta zayıflıkta yok, K-104 atlama metni).
+
+## K-106 — v7 pedagoji P6: kitaplıkta "Bugünün çalışması" (taslak; 11.12.2026)
+
+- Çalışma planı (K-091) yalnız sonuç ekranında, bitirilen eser ve parti için görünüyordu; kitaplığı açan koristin
+  "nereden başlayayım" sorusunun cevabı yoktu. Çekirdek `GunlukCalisma.sec` ilerleme geçmişindeki her eser ve parti için
+  `CalismaPlani.oner`'i çalıştırır, en düşük ortalamalı kalıcı zor yeri seçer (eşitlikte son denenen önce).
+- Aday: kitaplıkta duran eser, son denemesi son 14 gün içinde (`TAZE_GUN`). Tempo: o partinin son denemesindeki tempo
+  (yoksa %100) şimdiki tempo sayılır; öneri CalismaPlani'nın %70/%85 kuralı, öneri yoksa o tempo.
+- Kitaplıkta "Bugünün çalışması" başlığı, "{eser}: {ölçüler}, tempo %N" düğmesi ve "Son denemelerinde en çok burada
+  zorlandın (ortalama %N)..." notu. Dokununca eser açılır, geçmişteki parti (eserde varsa), döngü ve tempo uygulanır
+  (Android `gunlukOneriyiAc`, web `gunlukAc`). Geçmiş yoksa ya da okunamazsa kart görünmez.
+- Çalışma kuralıdır, ölçülmüş iddia değildir; yeni eşik yok (14 gün geçmişin "bugünü anlatma" sınırı). Mevcut davranış
+  değişmedi.
+- Testler: GunlukCalismaTest (7), GunlukCalismaEkraniTest (2, Robolectric), web gunluk-calisma.spec.ts (1, Playwright).
+
