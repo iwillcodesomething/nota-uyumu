@@ -1,5 +1,7 @@
 # Durum analizi: koroyla denenebilir sürüme ne kaldı
 
+> Güncel durum (K-106…K-111 sonrası) `docs/DURUM.md`. Aşağısı görevin başındaki (12.12 sabah) analizdir.
+
 Tarih: 12.12.2026, İstanbul. Dayanak: depo (dal `k106-v7-gunluk-calisma`, 421362c2), açık PR'lar #15 ve #16, son CI
 koşuları (#476 main, #481 PR #15, #491–#495 PR #16 zinciri), `CLAUDE.md`, `docs/hafiza/DEVIR.md`, `KARARLAR.md`
 (K-089…K-106), `docs/YOL-HARITASI.md`, `docs/SONRAKI-ADIMLAR.md`, `docs/CIHAZ-TESTI-20DK.md`, `docs/PERFORMANS.md`,

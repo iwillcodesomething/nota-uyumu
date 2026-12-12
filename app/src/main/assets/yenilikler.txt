@@ -1,5 +1,17 @@
 Sürüm 5
 
+Hızlı geçişte komşu nota kırmızı olmaz
+Hızlı bir pasajda tek nota yanlışsa artık yalnız o nota kırmızı görünür; doğru söylediğin komşu notalar onun yüzünden hatalı sayılmaz.
+
+Üç adımda başla
+Kitaplığın altında kısa bir tanıtım kartı var: partini seç, dinle ve söyle, sonra kırmızı ölçüye dokunup yalnız orayı çalış. "Anladım" deyince kapanır.
+
+İzinler daha anlaşılır
+Mikrofon izni kapalıysa uygulama neden gerektiğini söyler ve "Ayarları aç" düğmesiyle izin sayfasına götürür. Bildirim izni kapalıysa kaydın yine de sürdüğünü, durdurmak için uygulamaya dönmen gerektiğini söyler.
+
+Sessiz kayıtta açık ileti
+Kontrol'de kayıtta ses duyulmazsa (mikrofon kapalı ya da tıkalı) uygulama sonuç yerine bunu söyler ve yeniden kaydetmeni önerir.
+
 Daha sakin canlı gösterge
 Söylerken nota rengi artık titreşip yanıp sönmüyor; kısa kararsızlıklar yerine birkaç yüz milisaniyelik kararlı sesi gösterir. Sonuç puanı bundan etkilenmez.
 
