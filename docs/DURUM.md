@@ -1,6 +1,6 @@
 # Durum (12.12.2026)
 
-Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-115).
+Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-118).
 
 ## Koro sürümü: Bitti tanımına göre
 
@@ -18,7 +18,7 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | D1 Terim birliği | Karşılandı | Ekranda tek terim "bölüm" / "ölçü"; Ekrem 12.12'de "bölüm kalsın" dedi; hitap her ekranda "sen" (K-115) |
 | D2 Kontrast, dokunma hedefi, ekran okuyucu | Karşılandı | `scripts/kontrast.py`, lint, axe, `uyum_kontrol.py` CI'da |
 | E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil); tam birim koşusunda `TanitimTest` takılması ve K-109'un uzun kaydı sessiz sayması kökten düzeltildi (12.12, #520–#542 yeşil) |
-| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23 → K-114 → K-115; her dal bir öncekini içerir |
+| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23 → #24 (K-114) → #25 (K-115) → K-116…K-118; her dal bir öncekini içerir |
 | E3 İmzalı sürüm APK, sürüm notu, korist belgesi | Not ve belge hazır; koroya sunum belgesi `docs/KOROYA-SUNUM.md` (K-115) | İmzalı sürüm main birleşmesinden sonra (Ekrem onayı) |
 | E4 DURUM ve yol haritası | Bu belge | |
 
@@ -33,12 +33,14 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | K-111 sürüm belgeleri | .536 |
 | K-112 koro akışı testi | .538 |
 | K-113 | .540 |
-| K-114 hızlı geçişte yakalama | (CI) |
-| K-115 korist gözüyle denetim (zincirin ucu) | (CI) |
+| K-114 hızlı geçişte yakalama | .545 |
+| K-115 korist gözüyle denetim | .546 |
+| K-116…K-118 kısık söyleyiş ölçümü, gri metni (zincirin ucu) | (CI) |
 
 ## Açık
 
 - Hızlı geçişte yakalama K-114 ile %87,5 → %93,8 (held-out %84,4 → %93,8); haksız kırmızı, gri ve taşma değişmedi. Senaryo bazında hâlâ en zayıf satır.
+- Kısık söyleyişte gri: cümleden cümleye pp–f dinamikte %17,4, baştan sona 20 dB kısık kayıtta %43,9 (sentetik; ses türü kapısı mutlak düzeye duyarlı). İki düzeltme adayı ölçütü tutmadı (Y-241, Y-242); en yakını dinamikte griyi %6,6'ya, kısık kayıtta %3,9'a indiriyor. Kırmızıya dönmüyor, gri kalıyor; sonuç ekranı artık "daha gür söyle" diyor (K-118).
 - Nefes senaryosunda gri ≈ %4,2.
 - Kontrol sonucunun başlığı ("Notaların %97 doğru") Çalış sonucundaki gösterge biçiminden ("%89 İyi gidiyor") farklı; ikisi farklı ölçüyü anlattığı için bilerek dokunulmadı, korist geri bildirimine göre birleştirilebilir.
 - Sentetik ses insan sesi değildir; gerçek koro kayıtlarıyla gerileme (K-087) bulut oturumunda koşulamıyor.

@@ -461,12 +461,12 @@ export const M = {
     /** Görev 7 Ek 1 §1.4: değerlendirilemeyen notaların nedenleri (Android strings.xml neden_* ile aynı metin). */
     nedenOzet: (n: Array<[string, number]>) => 'Değerlendirmediğim notalar: ' + n.map(([k, s]) =>
       k === 'kisa' ? `${s} nota çok kısaydı` : k === 'belirsiz' ? `${s} notada perdeni güvenle ölçemedim`
-        : k === 'hizalama' ? `${s} notada kayıt notaya tam oturmadı` : `${s} notada başka sesler duyuldu`).join(', ') + '.',
+        : k === 'hizalama' ? `${s} notada kayıt notaya tam oturmadı` : `${s} notada sesin net ayırt edilemedi`).join(', ') + '.',
     /** K-115: gri notalar tek kutuda (Android gri_puan_tabani / puan_tabani / sessiz_yer_onerisi ile aynı metin). */
     kismen: (disarida: number, icerde: number) =>
       `Notaların %${disarida} kadarı değerlendirilemedi (gri). Puan, değerlendirilen %${icerde} kadarından hesaplandı.`,
     puanTabani: (icerde: number) => `Puan, değerlendirilen %${icerde} kadarından hesaplandı.`,
-    sessizYer: 'Sessiz bir yerde daha doğru sonuç alırsın.',
+    sessizYer: 'Biraz daha gür söylersen ya da sessiz bir yerde çalışırsan daha doğru sonuç alırsın.',
     olcuOrani: (oran: number) => `Değerlendirilen ölçü oranı %${oran}. Kayıt öbür ölçülerde notaya tam oturmadı; o ölçüler gri ve puana katılmadı.`,
     kayitKontrol: 'Bir bölümün yarısından çoğunda kayıt notaya oturmadı. Kaydın bu esere ait olduğunu ve formun (tekrarlar, dolaplar, D.S.) doğru okunduğunu kontrol et.',
     azDuyuldu: (oran: number) => `Mikrofon seni notaların yalnız ${yuzdeIyelikBulunma(oran)} duydu. Telefonu biraz yaklaştır ya da daha gür söyle.`,

@@ -67,6 +67,8 @@ telefonundan çıkmaz."
 
 - Sessiz bir yer varsayılır. Yanında başka biri söylerken, ya da hoparlörden eşlik çalarken puan güvenilir değildir;
   uygulama bu durumda puan vermez ya da o notaları gri bırakır.
+- Çok kısık (pp) söylenen yerlerin bir kısmı gri kalabilir; uygulama bunu yanlış saymaz, "daha gür söyle" der. Çalışırken
+  rahat, orta güçte söylemek en doğru sonucu verir.
 - Kontrol yalnız koristin kendi sesinin olduğu kayıtlar içindir.
 - Nota okuma (PDF, fotoğraf) basılı notada iyi, elle yazılmış ya da kıvrık sayfada hatalıdır; şarkı sözleri okunmaz.
   Bu yüzden eseri şefin hazırlayıp paket olarak paylaşması önerilir.

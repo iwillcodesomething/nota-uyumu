@@ -23,4 +23,21 @@ Tutmazsa kod geri alınır, YASAKLI'ya yazılır; bu oturumda üçüncü aday de
 
 ## Sonuç
 
-(ölçümden sonra eklenecek)
+Dev tohum 0–1, bayrak açık (kapalı değerler K-116 gözlem tablosu):
+
+| Senaryo | Kabul | Gri | Yakalama |
+|---|---|---|---|
+| dinamik | %82,0 → %93,0 | %17,4 → %6,6 | %90,6 → %93,8 |
+| kısık12 | %95,9 → %96,4 | %3,4 → %3,0 | %93,8 → %96,9 |
+| kısık20 | %55,9 → %95,5 | %43,9 → %3,9 | %62,5 → %93,8 |
+| yüksek6 | %98,4 → %98,4 | %0,9 → %0,9 | %100 → %100 |
+
+Ölçüt 2 dev'de tuttu, ölçüt 1 tutmadı (dinamik gri %6,6 > %5, kabul %93,0 < %95; kalan gri Soprano ve Alto'da %10,7–10,8).
+Held-out harcanmadı; kod geri alındı (YASAKLI Y-242). Ön-kayıt gereği bu oturumda üçüncü aday denenmedi.
+
+Yön umut verici: baştan sona kısık kayıt sorunu çözülüyor, cümleden cümleye dinamikte gri üçte birine iniyor. Sonraki aday
+için ölçülmesi gereken: dinamikte kalan grinin cümle sınırında mı (zarf geçişi) yoksa −20 dB'den kısık cümlelerde mi olduğu.
+
+Ürün metni (ölçümden bağımsız): `DEG_YOK_ARKAPLAN` nedeni kısık söyleyişte de çıktığı ölçüldüğü için sonuç ekranındaki
+"N notada başka sesler duyuldu" → "N notada sesin net ayırt edilemedi", öneri "Biraz daha gür söylersen ya da sessiz bir
+yerde çalışırsan…" (K-118).

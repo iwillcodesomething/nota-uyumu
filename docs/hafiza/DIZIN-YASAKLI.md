@@ -1,6 +1,6 @@
 # Yasaklı yöntemler dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (111 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (113 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - Y-1: Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş)
 - Y-2: Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma
@@ -113,3 +113,5 @@
 - Y-231: K-082 M2: M1 + kaydın KENDİ sesli karelerindeki birinci adayların %10–%90 dilimi ± 3 yarım ses dışına yarım ses başına 1,0 maliyet (aralık önseli; ya…
 - Y-232: K-082 M3: M2 + Basic Pitch nota tepeleri (≥ 0,3; puan olasılık × 0,5) aday, ince perde adayın ±0,6 yarım ses gecikme aralığında normalize farkla (≈ 9…
 - Y-240: K-113: birim içi sınırda karenin komşu üyeye de sayılabildiği payı birimin değil üyenin kendi süresinden almak (min(birim payı, max(50 ms, süre × %25…
+- Y-241: K-116: ses türü kapısına giden sesi kısa süreli düzeyine göre yükseltmek (0,5 sn RMS, hedef −25 dBFS, en çok +24 dB, yalnız yükseltir; sessiz aralıkl…
+- Y-242: K-117: kapıya giden sese tepe zarfıyla düzey dengeleme (0,1 sn RMS, zarf ±0,75 sn en büyük, hedef −20 dBFS, en çok +24 dB, yalnız yükseltir)
