@@ -31,7 +31,7 @@ class TanitimTest {
         rule.onNodeWithText("Üç adımda çalış").assertExists()
         rule.onNodeWithText("1. Eserini aç ve partini seç.").assertExists()
         rule.onNodeWithText("2. Partini önce dinle, sonra kulaklıkla söyle.").assertExists()
-        rule.onNodeWithText("3. Sonuçta kırmızı ölçüleri döngüye alıp yeniden çalış. Kendi kaydını Kontrol'den de puanlatabilirsin.").assertExists()
+        rule.onNodeWithText("3. Sonuçta kırmızı ölçüye dokun, yalnız orayı yeniden çalış. Kendi kaydını Kontrol'den de puanlatabilirsin.").assertExists()
         rule.onNodeWithText("Anladım").performClick()
         assertTrue(kapandi)
     }

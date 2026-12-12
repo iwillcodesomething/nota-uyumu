@@ -11,7 +11,7 @@ test('üç adımlık tanıtım ilk açılışta görünür, Anladım ile kalıc�
   await expect(kart.locator('li')).toHaveText([
     'Eserini aç ve partini seç.',
     'Partini önce dinle, sonra kulaklıkla söyle.',
-    "Sonuçta kırmızı ölçüleri döngüye alıp yeniden çalış. Kendi kaydını Kontrol'den de puanlatabilirsin.",
+    'Sonuçta kırmızı ölçüye dokun, yalnız orayı yeniden çalış. Kendi kaydını Kontrol\'den de puanlatabilirsin.',
   ])
   await kart.getByRole('button', { name: 'Anladım' }).click()
   await expect(kart).toHaveCount(0)
