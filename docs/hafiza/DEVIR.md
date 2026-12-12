@@ -15,7 +15,9 @@ kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerek
 7. K-112 (PR #22): `KoroAkisiTest` PDF → Dinle → Söyle → pes ölçü kırmızı + "pes" ipucu → yeniden çalış; emülatörde yeşil.
 8. K-113 (PR #23): hızlı geçişte kaçan yanlış notalar için ön-kayıtlı yöntem held-out'ta etkisiz, açılmadı (Y-240).
 9. Emülatör: 30 dk Söyle PSS tepe 291 MB, 5. dk'dan sona +39 MB (cihaz-testi #90).
-10. Açık: terim kararı (döngü → ekranda "bölüm"); hızlı geçişte yakalama %87,5; imzalı sürüm Ekrem'in main
+10. K-108 `TanitimTest` CI'daki tam birim koşusunda AppNotIdleException veriyordu (K-108…K-113 APK'ları çıkmadı); test
+    elle ilerleyen saate geçti, zincir yeniden itildi (`docs/SKILLS.md` 12.12 kaydı).
+11. Açık: terim kararı (döngü → ekranda "bölüm"); hızlı geçişte yakalama %87,5; imzalı sürüm Ekrem'in main
     birleştirme onayından sonra; pil ve kapalı uygulama S25+'ta (`docs/S25-DENEME.md`).
 
 ## EKREM İÇİN ÖZET — v7 P4–P6 taslak PR #16 (11.12): atlama ipucu, Önce dinle, Bugünün çalışması
