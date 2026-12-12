@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (108 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (109 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -110,3 +110,4 @@
 - K-109: Kontrol'de sessiz kayıt anlaşılır iletiyle durur (taslak; 12.12.2026)
 - K-110: 30 dakikalık Söyle oturumu emülatörde otomatik; S25+ için 5 dakikalık deneme (taslak; 12.12.2026)
 - K-111: Koro sürümü belgeleri: sürüm notu, korist belgesi, DURUM (taslak; 12.12.2026)
+- K-112: Koristin bütün akışı tek uçtan uca testte (taslak; 12.12.2026)
