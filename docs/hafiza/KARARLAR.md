@@ -837,3 +837,29 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Göreli perde: Ekrem: öneri kabul. C kapalı kalır; Kızılcıklar Bass'taki 14 nota dinlenip ayrılınca C2b yalnız dış yarıda yeniden sınanır.
 - Eşlikli notaların gösterimi: Ekrem: öneri kabul. Eşlik sızan notalar gri + "kulaklık tak". Uygulaması ön-kayıtlı ölçüm
   ister ("yeni araştırma yok" talimatı nedeniyle) v5.0 sonrası açık iş; v5.0'da davranış değişmedi.
+
+## K-089 — Kayıt gecikmesi ve kısa nota zinciri: doğru söyleneni hata sayma (aday, 11.12.2026)
+
+- İstek (Ekrem, 11.12): "notaları doğru söylemeye rağmen çok hata gösterebiliyor".
+- Teşhis 1 (gecikme): Söyle'de ölçümler eşliğin çalma konumundan SABİT bir gecikme (`latencyMs`, varsayılan 120 ms,
+  yalnız hoparlör bip'iyle ölçülür) düşülerek eser zamanına konur. Kulaklığın gerçek gecikmesi (Bluetooth) ya da
+  koristin eşliğin arkasından gelmesi bunu 80–300 ms aşınca hızlı notalarda her notanın penceresine komşu notanın perdesi
+  düşer. Ölçüm külliyatı (testdata-ozel) KayitAnalizi ile hizalanmış kayıtlardan oluştuğu için bu durum önceki
+  ölçümlerde hiç görünmedi. Eşliksizde (K-024) koristin tempo kayması aynı etkiyi yapar.
+- Teşhis 2 (zincir): 150 ms'den kısa notalar komşu birimle birleşir; zincir halinde birleşince (uzun nota + kısa + uzun +
+  kısa …) birimin TEK merkez perdesi yanlış notayı gizliyor, kırmızı birim ise bütün notalarına (komşu doğru notalara) taşıyordu.
+- Çözüm (ortak çekirdek, Android + web aynı):
+  - `ZamanKaymasi` (yeni): kayıttaki kaymayı perde izinden kestirir, ölçüm zamanlarını geri taşır. Tek genel kayma
+    (−0,25…+0,45 sn), uzun kayıtta 8 sn'lik pencerelerde pencereden pencereye ±0,12 sn yavaş değişim (en çok ±1,5 sn).
+    Eşleşme akorttan bağımsız (sapma ortancası düşülür), kazanç eşiği var; kare dışlanmaz, gri üretilmez, perde değişmez.
+    K-082 B'den (Y-180) farkı: nota nota sınır aranmaz.
+  - `birimler(zincirSinirli)`: kısa nota zinciri, perdesi farklı ikinci bir uzun (≥ 150 ms) notayı birime katmaz.
+    Birden çok perdeli birimde merkez perde uzun notaların karelerinden hesaplanır (`anaSapmalar`).
+  - Ayarlar: `ScoringSettings.zamanKaymasi = ZamanKaymasi.URUN`, `zincirSinirli = true` (taslak PR'da açık).
+- Benzetim (core jvmTest `InsanZamanlamaTest`, insan benzeri söyleyiş: legato kayma, vibrato, gürültü, nota başı
+  sapması; 40 eser × tempo; her esere 4 yanlış nota):
+  - Doğru söyleyişte haksız kırmızı: gecikme 80/150/250 ms yavaş eser %11,0/%24,9/%40,6 → %0; hızlı eser %3,6/%10,0/%20,1 → %0.
+  - Tempo kayması %3 (eşliksiz): yavaş %53,2 → %1,6, hızlı %27,6 → %1,3.
+  - Hata yakalama: yavaş %97,5–99,4 → %100; hızlı %50–61 → %90–94. Gri artmadı (%0–0,6).
+- AÇIK (K-087 koşulu): gerçek kayıt ölçümü (testdata-ozel, A2 ≥ %99, tam gerileme) bu ortamda koşulamadı (veri yok,
+  Android derlemesi dl.google.com'a erişemedi). Merge'den önce gerçek kayıtla ölçülmeli; gerilerse bayrak kapatılır.

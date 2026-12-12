@@ -123,6 +123,10 @@ class SessionView(
     val noteStats = HashMap<Int, IntArray>()
     var lastSungMidi: Double? = null; private set
     var lastCents: Double? = null; private set
+    /** Son ölçümün eser zamanı (sn). Yeni canlı göstergede (K-082 D) ölçüm [now]'ın ~0,3–0,6 sn gerisindedir. */
+    var lastSungT: Double? = null; private set
+    /** Son ölçümün geldiği andaki [now]: ölçüm akışı sürüyor mu (gecikmeden bağımsız). */
+    var sonKareGelisi: Double = Double.NEGATIVE_INFINITY; private set
 
     fun targetsAt(t: Double): List<Note> = Scorer.targetsAt(line, t)
 
@@ -159,6 +163,8 @@ class SessionView(
         }
         lastSungMidi = m
         lastCents = cents
+        lastSungT = p.timeSec
+        sonKareGelisi = now
         val nokta = cizgi.ekle(p.timeSec, shown, hedef)
         live += LiveSample(p.timeSec, nokta.midi, grade, nokta.kopuk)
         if (live.size > 6000) live.subList(0, 1000).clear()
