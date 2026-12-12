@@ -1,0 +1,219 @@
+package com.notauyumu.core
+
+import com.notauyumu.core.kulliyat.SiniflandiriciKapi
+import com.notauyumu.core.transcribe.OktavKanitlayici
+import com.notauyumu.core.transcribe.OrtBasicPitchModel
+import java.io.File
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Puanlama kabul ölçümü (Bitti tanımı A; docs/olcumler/puanlama-kabul.md). Sentetik insan sesi ([InsanSesi]) ürünün
+ * Söyle sonrası zincirinden geçer: [SoyleSonrasiOlcum.olc] (SwiftF0 + mn04 kapısı, [X2Ayar.URUN]) →
+ * [SoyleSonrasiOlcum.oktavla] (Basic Pitch kanıtı) → [Scorer] (±25 c, [ScoringSettings.toleransla]). Kırmızı: değerlendirilen
+ * ve doğruluğu < 0,5 (sonuç ekranı ve külliyat ölçümleriyle aynı tanım).
+ *
+ * Ölçütler (tek senaryo ve dört partinin toplamı için):
+ * - doğru kabul: doğru söylenen notalardan değerlendirilen VE kırmızı olmayanlar / bütün notalar (gri başarı sayılmaz);
+ *   hedef ≥ %95.
+ * - yakalama: yarım ses ve üstü (±100 ya da ±200 c) yanlış söylenen notalardan kırmızı olanlar; hedef ≥ %90.
+ * - taşma: yanlış notanın doğru söylenen komşularından, doğru söyleyişte kırmızı değilken yanlış söyleyişte kırmızı
+ *   olanlar; hedef ≤ %5.
+ *
+ * Test hedefler tutmadı diye düşmez (hedef öneridir, raporlanır); ölçülen değer [GERILEME] taban çizgisinin altına
+ * inerse düşer. Taban çizgisi ilk ölçümden konur ve yalnız iyileşmeyle yükseltilir (ölçüt gevşetilmez).
+ */
+class PuanlamaKabulTest {
+    private class Parti(val ad: String, val enAlt: Int, val enUst: Int, val tini: Double)
+    private class Senaryo(val ad: String, val aciklama: String, val tempolar: List<Double>, val kisaOran: Double, val ayar: InsanSesi.Ayar)
+    private class Sayac(var nota: Int = 0, var dogru: Int = 0, var gri: Int = 0, var kirmizi: Int = 0,
+                        var hata: Int = 0, var yakalanan: Int = 0, var komsu: Int = 0, var tasan: Int = 0) {
+        fun ekle(o: Sayac) { nota += o.nota; dogru += o.dogru; gri += o.gri; kirmizi += o.kirmizi; hata += o.hata; yakalanan += o.yakalanan; komsu += o.komsu; tasan += o.tasan }
+        val kabul get() = oran(dogru, nota)
+        val yakalama get() = oran(yakalanan, hata)
+        val tasma get() = oran(tasan, komsu)
+        val griOran get() = oran(gri, nota)
+        val haksiz get() = oran(kirmizi, nota)
+    }
+
+    private val partiler = listOf(Parti("Soprano", 60, 79, 1.22), Parti("Alto", 55, 74, 1.13), Parti("Tenor", 48, 67, 1.0), Parti("Bas", 40, 60, 0.92))
+    private val senaryolar = listOf(
+        Senaryo("temel", "vibrato 55 c, nota başı σ 35 ms, legato kayış, akort kayması ±15 c", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar()),
+        Senaryo("vibrato", "geniş doğal vibrato 80 c", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar(vibratoCent = 80.0)),
+        Senaryo("giris150", "kayıt boyu sabit kayma ve cümle girişinde ek sapma, ikisi de ±150 ms", listOf(72.0, 96.0), 0.4,
+            InsanSesi.Ayar(gecikmeSn = 0.15, girisSn = 0.15)),
+        Senaryo("hizli", "hızlı legato geçişler (120–144 vuruş/dk, sekizlik ve onaltılıklar)", listOf(120.0, 144.0), 0.75, InsanSesi.Ayar()),
+        Senaryo("nefes", "nota sonunda nefes (120–240 ms kesik ve nefes sesi)", listOf(72.0, 96.0), 0.3, InsanSesi.Ayar(nefes = 0.35)),
+        Senaryo("uzun-dusus", "uzun notada 20 c perde düşüşü ve %40 ses azalması", listOf(60.0, 72.0), 0.1, InsanSesi.Ayar(dususCent = 20.0)),
+    )
+
+    /** Tohum sayısı (parti × senaryo başına melodi); KABUL_TOHUM ile artırılabilir. */
+    private val tohumSayisi = System.getenv("KABUL_TOHUM")?.toIntOrNull() ?: 2
+    /** İlk tohum (dışarıda tutulan yarı için 10). */
+    private val tohumBas = System.getenv("KABUL_TOHUM_BAS")?.toIntOrNull() ?: 0
+    /** Ürün puanlama ayarı; deney bayrakları ortam değişkeniyle (KABUL_AYAR=k107-kapali|k107-acik). */
+    private val puanAyari = ScoringSettings.toleransla(25.0).let { a ->
+        when (System.getenv("KABUL_AYAR")) { "k107-kapali" -> a.copy(kisaUyeAyri = false); "k107-acik" -> a.copy(kisaUyeAyri = true); else -> a }
+    }
+
+    private val bp by lazy {
+        OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())
+    }
+
+    private fun zses(x: FloatArray, sr: Int): ZamanliSes {
+        val zs = ZamanliSes(sr)
+        var i = 0
+        while (i < x.size) { val b = minOf(x.size, i + 512); zs.ekle(x.copyOfRange(i, b), (b - 1).toDouble() / sr); i = b }
+        return zs
+    }
+
+    /** Ürün zinciri: kayıttan ölçüm (perde kaynağı + kapı), oktav kararı, puan. */
+    private fun puanla(e: InsanSoyleyici.Eser, x: FloatArray): PerformanceReport {
+        val zs = zses(x, InsanSesi.SR)
+        val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, X2Ayar.URUN)
+        val kl = OktavKanitlayici(bp, zs)
+        val kareler = SoyleSonrasiOlcum.oktavla(olcum, e.line, emptyList(), kl::kanit).kareler
+        return SoyleSonrasiOlcum.puanla(e.line, e.measures, kareler, puanAyari, 0.0, e.measures.last().endSec)
+    }
+
+    /** Teşhis (KABUL_TESHIS=1 ile; ölçüt değil): gri notaların neden kodları, kapı açık/kapalı ve oktav adımı karşılaştırması. */
+    @Test
+    fun teshis() {
+        if (System.getenv("KABUL_TESHIS") == null) return
+        val kapisiz = X2Ayar.URUN.copy(kapiAcik = false)
+        for (s in senaryolar.take(1)) for (p in partiler) for (t in 0 until 1) {
+            val seed = t * 101 + p.enAlt
+            val e = InsanSoyleyici.melodi(seed, s.tempolar[t % s.tempolar.size], kisaOran = s.kisaOran, enAlt = p.enAlt, enUst = p.enUst)
+            val x = InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini))
+            println("TESHIS ${p.ad} tepe=%.3f rms=%.3f".format(x.maxOf { kotlin.math.abs(it) }, kotlin.math.sqrt(x.sumOf { (it * it).toDouble() } / x.size)))
+            val zs = zses(x, InsanSesi.SR)
+            for ((ad, ayar) in listOf("urun" to X2Ayar.URUN, "kapisiz" to kapisiz)) {
+                val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, ayar)
+                val kl = OktavKanitlayici(bp, zs)
+                val ok = SoyleSonrasiOlcum.oktavla(olcum, e.line, emptyList(), kl::kanit)
+                for ((ad2, kareler) in listOf("oktavsiz" to olcum, "oktavli" to ok.kareler)) {
+                    val r = SoyleSonrasiOlcum.puanla(e.line, e.measures, kareler, puanAyari, 0.0, e.measures.last().endSec)
+                    val neden = r.notes.groupingBy { it.neden?.name ?: (if (it.evaluated) "deg" else "gri?") }.eachCount()
+                    val sesli = olcum.count { it.midi != null }
+                    val sapma = r.notes.mapNotNull { it.medyanSapma }.let { l -> if (l.isEmpty()) 0.0 else l.sorted()[l.size / 2] }
+                    println("TESHIS ${s.ad} ${p.ad} $ad/$ad2 kare=${olcum.size} sesli=$sesli supheli=${ok.supheli} duzeltilen=${ok.duzeltilen} medyanSapma=%.1f neden=$neden".format(sapma))
+                }
+            }
+        }
+    }
+
+    private fun kirmizi(r: NoteResult?) = r != null && r.evaluated && r.accuracy < 0.5
+
+    private fun olc(s: Senaryo, p: Parti, tohum: Int): Sayac {
+        val c = Sayac()
+        val seed = tohum * 101 + p.enAlt
+        val e = InsanSoyleyici.melodi(seed, s.tempolar[tohum % s.tempolar.size], kisaOran = s.kisaOran, enAlt = p.enAlt, enUst = p.enUst)
+        val n = e.line.notes
+        val dogru = puanla(e, InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini))).notes.associateBy { it.note }
+        for (note in n) {
+            val r = dogru[note]
+            c.nota++
+            when { r == null || !r.evaluated -> c.gri++; r.accuracy < 0.5 -> c.kirmizi++; else -> c.dogru++ }
+        }
+        // Yanlış söyleyiş: 4 nota (≥ 200 ms, komşusu yanlış değil, komşularından farklı perdede) ±100 ya da ±200 c
+        val rr = Random(seed + 1000)
+        val hatali = HashMap<Int, Double>()
+        var deneme = 0
+        while (hatali.size < 4 && deneme++ < 500) {
+            val k = rr.nextInt(1, n.size - 1)
+            if (n[k].durationSec >= 0.2 && (k - 1) !in hatali && (k + 1) !in hatali && k !in hatali &&
+                n[k - 1].midi != n[k].midi && n[k + 1].midi != n[k].midi)
+                hatali[k] = (if (rr.nextBoolean()) 1.0 else -1.0) * (if (rr.nextDouble() < 0.7) 100.0 else 200.0)
+        }
+        val yanlis = puanla(e, InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini), hatali)).notes.associateBy { it.note }
+        for ((k, _) in hatali) {
+            c.hata++
+            if (kirmizi(yanlis[n[k]])) c.yakalanan++
+            for (j in listOf(k - 1, k + 1)) {
+                if (j in hatali || kirmizi(dogru[n[j]])) continue
+                c.komsu++
+                if (kirmizi(yanlis[n[j]])) {
+                    c.tasan++
+                    if (System.getenv("KABUL_TESHIS") != null) {
+                        val a = yanlis[n[j]]!!; val h = yanlis[n[k]]; val d = dogru[n[j]]
+                        println("TASMA ${s.ad} ${p.ad} hata=$k(${"%.0f".format(n[k].durationSec * 1000)}ms grup=${h?.grup} ${h?.neden}) komsu=$j(${"%.0f".format(n[j].durationSec * 1000)}ms grup=${a.grup} kisa=${a.kisaBirim} sapma=${a.medyanSapma?.let { "%.0f".format(it) }} dogruSapma=${d?.medyanSapma?.let { "%.0f".format(it) }} ${a.neden})")
+                    }
+                }
+            }
+        }
+        return c
+    }
+
+    @Test
+    fun kabulOlcumu() {
+        val basla = System.nanoTime()
+        val satirlar = ArrayList<String>()
+        val toplam = Sayac()
+        val senaryoSonuc = LinkedHashMap<String, Sayac>()
+        val partiSonuc = LinkedHashMap<String, Sayac>()
+        for (s in senaryolar) {
+            if (System.getenv("KABUL_SENARYO")?.let { it != s.ad } == true) continue
+            val ss = Sayac()
+            for (p in partiler) {
+                val ps = Sayac()
+                for (t in tohumBas until tohumBas + tohumSayisi) ps.ekle(olc(s, p, t))
+                ss.ekle(ps)
+                partiSonuc.getOrPut(p.ad) { Sayac() }.ekle(ps)
+                satirlar += "| ${s.ad} | ${p.ad} | ${ps.nota} | ${yuzde(ps.kabul)} | ${yuzde(ps.griOran)} | ${yuzde(ps.haksiz)} | ${ps.hata} | ${yuzde(ps.yakalama)} | ${yuzde(ps.tasma)} |"
+            }
+            senaryoSonuc[s.ad] = ss
+            toplam.ekle(ss)
+        }
+        val sureSn = (System.nanoTime() - basla) / 1e9
+        val rapor = rapor(toplam, senaryoSonuc, partiSonuc, satirlar, sureSn)
+        println(rapor)
+        File("build/puanlama-kabul.md").apply { parentFile.mkdirs() }.writeText(rapor)
+        System.getenv("GITHUB_STEP_SUMMARY")?.let { File(it).appendText(rapor + "\n") }
+        println("KABUL toplam kabul=%.4f gri=%.4f yakalama=%.4f tasma=%.4f".format(toplam.kabul, toplam.griOran, toplam.yakalama, toplam.tasma))
+        for ((ad, ss) in senaryoSonuc) println("KABUL $ad kabul=%.4f gri=%.4f yakalama=%.4f tasma=%.4f".format(ss.kabul, ss.griOran, ss.yakalama, ss.tasma))
+        for ((ad, ps) in partiSonuc) println("KABUL parti=$ad kabul=%.4f gri=%.4f yakalama=%.4f tasma=%.4f".format(ps.kabul, ps.griOran, ps.yakalama, ps.tasma))
+
+        // Gerileme denetimi: yalnız varsayılan tohum sayısında (taban çizgisi o kümede ölçüldü)
+        if (tohumSayisi == 2 && tohumBas == 0) {
+            assertTrue(toplam.kabul >= GERILEME.kabul, "doğru kabul geriledi: ${yuzde(toplam.kabul)} < ${yuzde(GERILEME.kabul)}")
+            assertTrue(toplam.yakalama >= GERILEME.yakalama, "yakalama geriledi: ${yuzde(toplam.yakalama)} < ${yuzde(GERILEME.yakalama)}")
+            assertTrue(toplam.tasma <= GERILEME.tasma, "taşma geriledi: ${yuzde(toplam.tasma)} > ${yuzde(GERILEME.tasma)}")
+        }
+    }
+
+    private fun rapor(t: Sayac, sen: Map<String, Sayac>, par: Map<String, Sayac>, satirlar: List<String>, sureSn: Double): String = buildString {
+        fun durum(ok: Boolean) = if (ok) "tuttu" else "TUTMADI"
+        appendLine("## Puanlama kabul ölçümü (sentetik insan sesi, ürün zinciri, ±25 c)")
+        appendLine()
+        appendLine("| Ölçüt | Değer | Hedef | Durum |")
+        appendLine("|---|---|---|---|")
+        appendLine("| Doğru söylenen nota doğru sayılıyor (gri başarı sayılmaz) | ${yuzde(t.kabul)} | ≥ %95 | ${durum(t.kabul >= 0.95)} |")
+        appendLine("| Yanlış nota (yarım ses ve üstü) yakalanıyor | ${yuzde(t.yakalama)} | ≥ %90 | ${durum(t.yakalama >= 0.90)} |")
+        appendLine("| Kırmızının doğru komşu notaya taşması | ${yuzde(t.tasma)} | ≤ %5 | ${durum(t.tasma <= 0.05)} |")
+        appendLine("| Değerlendirilemeyen (gri) doğru nota | ${yuzde(t.griOran)} | (bilgi) | |")
+        appendLine()
+        appendLine("Senaryo başına: " + sen.entries.joinToString("; ") { (a, s) -> "$a kabul ${yuzde(s.kabul)}, yakalama ${yuzde(s.yakalama)}, taşma ${yuzde(s.tasma)}" })
+        appendLine()
+        appendLine("Parti başına: " + par.entries.joinToString("; ") { (a, s) -> "$a kabul ${yuzde(s.kabul)}, yakalama ${yuzde(s.yakalama)}, taşma ${yuzde(s.tasma)}" })
+        appendLine()
+        appendLine("| Senaryo | Parti | Nota | Doğru kabul | Gri | Haksız kırmızı | Yanlış nota | Yakalama | Taşma |")
+        appendLine("|---|---|---|---|---|---|---|---|---|")
+        satirlar.forEach { appendLine(it) }
+        appendLine()
+        appendLine("Senaryolar: " + senaryolar.joinToString("; ") { "${it.ad}: ${it.aciklama}" } + ". Tohum: $tohumBas–${tohumBas + tohumSayisi - 1}. Süre %.0f sn.".format(sureSn))
+    }
+
+    private class Taban(val kabul: Double, val yakalama: Double, val tasma: Double)
+
+    companion object {
+        /**
+         * Gerileme taban çizgisi: K-107 sonrası varsayılan 2 tohumda ölçülen kabul %98,1, yakalama %96,9, taşma %0,8
+         * (docs/olcumler/puanlama-kabul.md); kabul ve yakalamada 1 puan, taşmada 0,7 puan pay. Ölçüm belirlenimcidir
+         * (sabit tohum); pay yalnız platformlar arası kayan nokta farkı içindir. Yalnız iyileşmeyle yükseltilir.
+         */
+        private val GERILEME = Taban(kabul = 0.97, yakalama = 0.958, tasma = 0.015)
+        private fun oran(a: Int, b: Int) = if (b == 0) Double.NaN else a.toDouble() / b
+        private fun yuzde(v: Double) = if (v.isNaN()) "-" else "%%%.1f".format(v * 100).replace('.', ',')
+    }
+}
