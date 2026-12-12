@@ -4,6 +4,8 @@ Koro çalışma uygulaması (Android Compose + web TS/Vite + ortak Kotlin çekir
 
 ## Etkin görev
 
+- **KORO SÜRÜMÜ (12.12.2026, K-106…K-111):** Bitti tanımı ve durumu `docs/DURUM.md`, analiz `docs/DURUM-ANALIZI.md`.
+  Kabul düzeneği `PuanlamaKabulTest` her PR'da; S25+ denemesi `docs/S25-DENEME.md`.
 - **EN ÖNCE (K-082): "Doğru söyleyen insanı hatalı gösterme"**: `docs/gorevler/GOREV-INSAN-DOGRUSU.md`. Bütün işlerin
   önünde; v5.0 buna bağlı. v4.2/v4.3 alt ajanlarda sürebilir.
 - **v4.1 = EK3 + EK2 + Görev 7 + Ek 1 + X5 hızlı notalar** (K-036, K-038, K-050): `docs/gorevler/GOREV-v4-EK3.md`, `docs/gorevler/GOREV-v4-EK2.md`,

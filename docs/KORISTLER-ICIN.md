@@ -22,6 +22,10 @@ Perden ±25 cent içindeyse yeşil görünür; koro hocalarının kullandığı 
 
 İlk sefer kulaklıksız, sessiz bir odada *Gelişmiş ayarlar, sonra Gecikmeyi ölç*'e dokun. iPhone'da kulaklık takınca *Kulaklık takılı* anahtarını aç.
 
+Sonuçta kırmızı bir ölçüye dokun: *Bu ölçüyü çalış* yalnız orayı tekrar tekrar çaldırır. Kırmızı, notadan yarım ses ya da daha fazla saptığın yer demek; vibrato, notaya yumuşak giriş ya da bağlı söyleme kırmızı yapmaz.
+
+Prova kaydını ya da WhatsApp'ta kendine attığın sesli mesajı da puanlatabilirsin: *Kontrol*, sonra dosyayı seç ya da *Kaydet*. Kontrol yalnız senin sesinin olduğu kayıtlarda çalışır; arkada eşlik ya da başka biri söylüyorsa sonuç vermez.
+
 Söyledikten sonra *Sonucumu şefe gönder*, sonra grubu seç. Sadece sonuç kartı gider.
 
 Çalışırken bazı ölçüler gri görünebilir: kayıt orada notaya tam oturmamıştır, o ölçüler puanına katılmaz. Tekrarlar ve dönüşler eser sayfasında yazar; yanlış görürsen şefe söyle.

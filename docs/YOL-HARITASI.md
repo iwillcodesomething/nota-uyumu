@@ -3,6 +3,9 @@
 Ayrıntılı görev belgeleri `docs/GOREV-*.md` ve `docs/gorevler/`. Sürüm çizgisi: Görev 7 + Ek 1 + EK2 = **v4** (K-036); önizleme `v4.1.0-deneme.N`, sürüm `v4.N` (main = v3.0.259).
 Hafıza sistemi (Bölüm A): `docs/hafiza/`.
 
+- **Şimdi — koro sürümü (12.12.2026, K-106…K-111):** üniversite korosu, S25+. Bitti tanımı ve durumu `docs/DURUM.md`;
+  zincir PR #15 → #21 sırayla birleşir, imzalı sürüm main birleşmesinden sonra. Aşağıdaki v4/v5 satırları tarihçedir.
+
 - **Şimdi — EK2 (gerçek kullanım sorunları):** E1 alakasız dosyada çökme → E2 tek parti algılama → E3 gürültüye
   dayanıklı puanlama → E4 arka planda çalışma. E1'in fuzz işi daha sonraki dayanıklılık işinden öne alındı.
 - **v4.1 (Görev 7 §2–4):** A1/A2 (faktöriyel deney), A3–A5, uyum borcu (B1–B4, kapandı), §4 doğruluk ve güvenilirlik, Ek 1
