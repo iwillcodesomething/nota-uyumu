@@ -1,12 +1,12 @@
 # Durum (12.12.2026)
 
-Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-113).
+Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-114).
 
 ## Koro sürümü: Bitti tanımına göre
 
 | Madde | Durum | Kanıt |
 |---|---|---|
-| A1 Doğru söyleme ≥ %95 doğru, yanlış ≥ %90 yakalanır, CI'da rapor | Karşılandı (sentetik) | `PuanlamaKabulTest`: kabul %98,1, yakalama %96,9, gri %1,6 (dev tohum 0–1); her PR'da tablo, gerileme tabanı CI'da (K-107) |
+| A1 Doğru söyleme ≥ %95 doğru, yanlış ≥ %90 yakalanır, CI'da rapor | Karşılandı (sentetik) | `PuanlamaKabulTest`: kabul %98,1, yakalama %97,9, gri %1,6 (dev tohum 0–1; held-out 10–11: %97,3 / %98,4 / %2,4); her PR'da tablo, gerileme tabanı CI'da (K-107) |
 | A2 Komşu notaya taşma yok | Karşılandı (sentetik) | Taşma %3,9 → %0,8; hızlı geçişte %21,9 → %3,1 (K-107) |
 | A3 Bas düşük frekans | Karşılandı (sentetik) | Bas kabul %98,0, yakalama %95,8 |
 | B1 PDF → parti → dinle → söyle → puan → ipucu → tekrar | Karşılandı (emülatör) | `KoroAkisiTest` (K-112, cihaz-testi #91): PDF'ten okunan Soprano, 6. ölçü yarım ses pes → yalnız o ölçü kırmızı, ipucu "98 cent pes", yeniden çalışınca %100 |
@@ -18,7 +18,7 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | D1 Terim birliği | Karşılandı | Ekranda tek terim "bölüm" / "ölçü"; Ekrem 12.12'de "bölüm kalsın" dedi (metin değişikliği yok) |
 | D2 Kontrast, dokunma hedefi, ekran okuyucu | Karşılandı | `scripts/kontrast.py`, lint, axe, `uyum_kontrol.py` CI'da |
 | E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil); tam birim koşusunda `TanitimTest` takılması ve K-109'un uzun kaydı sessiz sayması kökten düzeltildi (12.12, #520–#542 yeşil) |
-| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23; her dal bir öncekini içerir |
+| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23 → K-114; her dal bir öncekini içerir |
 | E3 İmzalı sürüm APK, sürüm notu, korist belgesi | Not ve belge hazır | İmzalı sürüm main birleşmesinden sonra (Ekrem onayı) |
 | E4 DURUM ve yol haritası | Bu belge | |
 
@@ -32,10 +32,11 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | K-110 30 dk testi | .534 |
 | K-111 sürüm belgeleri | .536 |
 | K-112 koro akışı testi | .538 |
-| K-113 (zincirin ucu) | .540 |
+| K-113 | .540 |
+| K-114 hızlı geçişte yakalama (zincirin ucu) | (CI) |
 
 ## Açık
 
-- Hızlı geçişte yakalama %87,5 (held-out %84,4): genel hedefin üstünde, senaryo bazında en zayıf satır. Denenen düzeltme açılmadı (K-113, Y-240).
+- Hızlı geçişte yakalama K-114 ile %87,5 → %93,8 (held-out %84,4 → %93,8); haksız kırmızı, gri ve taşma değişmedi. Senaryo bazında hâlâ en zayıf satır.
 - Nefes senaryosunda gri ≈ %4,2.
 - Sentetik ses insan sesi değildir; gerçek koro kayıtlarıyla gerileme (K-087) bulut oturumunda koşulamıyor.

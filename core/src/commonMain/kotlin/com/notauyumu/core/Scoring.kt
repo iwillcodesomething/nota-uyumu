@@ -115,6 +115,13 @@ data class ScoringSettings(
      * karelerinden puanlanır (yoksa eskisi gibi devralır, gri üretilmez). Birim yeşilse hiçbir şey değişmez.
      */
     val kisaUyeAyri: Boolean = true,
+    /**
+     * K-114 (varsayılan AÇIK; ön-kayıt docs/olcumler/k114-uzun-uye-onkayit.md): [zincirSinirli] açıkken birimde zaten uzun bir nota ve
+     * farklı perdeli bir nota varsa gelen uzun nota her zaman yeni birim başlatır; aynı perde ve kısa nota kuralları
+     * bunu aşamaz (doğru söylenen ikinci uzun nota yanlış söyleneni birim merkezinde örtmesin). Saf aynı perdeli zincir
+     * ve melizma değişmez.
+     */
+    val uzunAyri: Boolean = true,
 ) {
     companion object {
         /**
@@ -315,7 +322,9 @@ object Scorer {
                  /** X5 (p): true dönen grup hiçbir kuralla komşusuyla birleşmez (nota düzeyi karar verildi). */
                  ayri: ((List<Note>) -> Boolean)? = null,
                  /** K-089 (ürün: açık): kısa notalar zinciri uzun notaları birbirine bağlamaz ([ScoringSettings.zincirSinirli]). */
-                 zincirSinirli: Boolean = false): List<List<List<Note>>> {
+                 zincirSinirli: Boolean = false,
+                 /** K-114 ([ScoringSettings.uzunAyri]): ikinci uzun nota, birim saf aynı perdeli zincir değilse yeni birim. */
+                 uzunAyri: Boolean = false): List<List<List<Note>>> {
         val out = ArrayList<MutableList<List<Note>>>()
         for (g in groups) {
             val son = out.lastOrNull()?.last()
@@ -329,9 +338,13 @@ object Scorer {
             // gizleniyor, zamanlama yüzünden kırmızı olan birim bütün zinciri kırmızıya boyuyordu).
             val ikinciUzun = zincirSinirli && son != null && g.first().durationSec >= KISA_NOTA_SN &&
                 out.last().any { it.first().durationSec >= KISA_NOTA_SN && it.map { n -> n.midi }.sorted() != g.map { n -> n.midi }.sorted() }
+            // K-114: "aynı perde" ve "kısa nota" kuralları ikinci uzun notayı karışık birime katamaz
+            val uzunAyrilir = uzunAyri && zincirSinirli && son != null && g.first().durationSec >= KISA_NOTA_SN &&
+                out.last().any { it.first().durationSec >= KISA_NOTA_SN } &&
+                out.last().any { it.map { n -> n.midi }.sorted() != g.map { n -> n.midi }.sorted() }
             val kisa = !zincirKes && !ikinciUzun && son != null && (g.first().durationSec < KISA_NOTA_SN || son.first().durationSec < KISA_NOTA_SN)
             val melizma = !zincirKes && sozVar && son != null && g.first().lyric == null
-            if (bitisik && (ayniPerde || kisa || melizma)) out.last() += g else out += mutableListOf(g)
+            if (bitisik && (!uzunAyrilir && (ayniPerde || kisa) || melizma)) out.last() += g else out += mutableListOf(g)
         }
         return out
     }
@@ -496,7 +509,7 @@ object Scorer {
         // X5 aile 1 (p): hızlı notanın nota düzeyi kararı (nota başından nota başına); karar verilen nota komşuya katılmaz
         val pKarar = if (x5.p) X5NotaDuzeyi.kararlar(groups, samples, s, offsetAt) else emptyMap()
         val birimler0 = birimler(groups, sozVar, zincirKes = x5.c, tekrarAyri = x5.h, ayri = if (pKarar.isEmpty() || !x5.pAyir) null else { g -> g.first() in pKarar },
-            zincirSinirli = s.zincirSinirli)
+            zincirSinirli = s.zincirSinirli, uzunAyri = s.uzunAyri)
         // X5.2 (c): ölçülemeyen nota komşuya katılır; (b) açıksa katılmaz, aşağıda gri olur
         val birimler = if (x5.c && !x5.b) olculemeyeniKat(birimler0, samples, s) else birimler0
         for ((bi, birim) in birimler.withIndex()) {
