@@ -38,6 +38,13 @@ class PuanlamaKabulTest {
     }
 
     private val partiler = listOf(Parti("Soprano", 60, 79, 1.22), Parti("Alto", 55, 74, 1.13), Parti("Tenor", 48, 67, 1.0), Parti("Bas", 40, 60, 0.92))
+    private val ekSenaryolar = listOf(
+        Senaryo("dinamik", "cümleden cümleye pp–f (0 ile −24 dB arası), uzun notada ±6 dB crescendo/decrescendo", listOf(72.0, 96.0), 0.4,
+            InsanSesi.Ayar(dinamikDb = 24.0)),
+        Senaryo("kisik12", "baştan sona 12 dB kısık", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar(sabitDb = -12.0)),
+        Senaryo("kisik20", "baştan sona 20 dB kısık", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar(sabitDb = -20.0)),
+        Senaryo("yuksek6", "baştan sona 6 dB yüksek", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar(sabitDb = 6.0)),
+    )
     private val senaryolar = listOf(
         Senaryo("temel", "vibrato 55 c, nota başı σ 35 ms, legato kayış, akort kayması ±15 c", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar()),
         Senaryo("vibrato", "geniş doğal vibrato 80 c", listOf(72.0, 96.0), 0.4, InsanSesi.Ayar(vibratoCent = 80.0)),
@@ -72,7 +79,7 @@ class PuanlamaKabulTest {
     /** Ürün zinciri: kayıttan ölçüm (perde kaynağı + kapı), oktav kararı, puan. */
     private fun puanla(e: InsanSoyleyici.Eser, x: FloatArray): PerformanceReport {
         val zs = zses(x, InsanSesi.SR)
-        val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, X2Ayar.URUN)
+        val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, if (System.getenv("KABUL_KAPI") == "kapali") X2Ayar.URUN.copy(kapiAcik = false) else X2Ayar.URUN)
         val kl = OktavKanitlayici(bp, zs)
         val kareler = SoyleSonrasiOlcum.oktavla(olcum, e.line, emptyList(), kl::kanit).kareler
         return SoyleSonrasiOlcum.puanla(e.line, e.measures, kareler, puanAyari, 0.0, e.measures.last().endSec)
@@ -120,7 +127,7 @@ class PuanlamaKabulTest {
                 val hatali = hataliNotalar(n, seed)
                 val x = InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini), hatali)
                 val zs = zses(x, InsanSesi.SR)
-                val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, X2Ayar.URUN)
+                val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, if (System.getenv("KABUL_KAPI") == "kapali") X2Ayar.URUN.copy(kapiAcik = false) else X2Ayar.URUN)
                 val kl = OktavKanitlayici(bp, zs)
                 val kareler = SoyleSonrasiOlcum.oktavla(olcum, e.line, emptyList(), kl::kanit).kareler.sortedBy { it.timeSec }
                 val tanilar = ArrayList<BirimTani>()
@@ -167,6 +174,7 @@ class PuanlamaKabulTest {
             val r = dogru[note]
             c.nota++
             when { r == null || !r.evaluated -> c.gri++; r.accuracy < 0.5 -> c.kirmizi++; else -> c.dogru++ }
+            if (System.getenv("KABUL_GRI") != null && (r == null || !r.evaluated)) println("GRI ${s.ad} ${p.ad} t=$tohum neden=${r?.neden} sure=${"%.0f".format(note.durationSec * 1000)}ms")
         }
         val hatali = hataliNotalar(n, seed)
         val yanlis = puanla(e, InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini), hatali)).notes.associateBy { it.note }
@@ -199,7 +207,7 @@ class PuanlamaKabulTest {
         val toplam = Sayac()
         val senaryoSonuc = LinkedHashMap<String, Sayac>()
         val partiSonuc = LinkedHashMap<String, Sayac>()
-        for (s in senaryolar) {
+        for (s in senaryolar + if (System.getenv("KABUL_EK") != null) ekSenaryolar else emptyList()) {
             if (System.getenv("KABUL_SENARYO")?.let { it != s.ad } == true) continue
             val ss = Sayac()
             for (p in partiler) {

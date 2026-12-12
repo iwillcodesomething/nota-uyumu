@@ -38,6 +38,10 @@ object InsanSesi {
         val dususCent: Double = 0.0,
         /** Tını ölçeği (formant konumları): bas 0,92, tenor 1,0, alto 1,13, soprano 1,22 (külliyat sentezi ile aynı). */
         val tini: Double = 1.0,
+        /** Dinamik aralığı (dB): cümleden cümleye yavaş değişen ses düzeyi [-dinamikDb, 0] dB, uzun notada ±6 dB crescendo/decrescendo. */
+        val dinamikDb: Double = 0.0,
+        /** Bütün kaydın sabit düzeyi (dB; mikrofon duyarlılığı ya da baştan sona kısık söyleyiş). */
+        val sabitDb: Double = 0.0,
     )
 
     /** Ünlü formantları (Hz, bant genişliği) — scripts/kulliyat_ses.py FORMANT ile aynı; her nota bir ünlü. */
@@ -70,6 +74,18 @@ object InsanSesi {
         val faz = DoubleArray(n.size) { r.nextDouble() * 2 * PI }
         val gecis = DoubleArray(n.size) { 0.04 + r.nextDouble() * 0.05 }
         val sesli = IntArray(n.size) { r.nextInt(FORMANT.size) }
+        val dinamik = DoubleArray(n.size)
+        val krescendo = DoubleArray(n.size)
+        if (ayar.dinamikDb > 0) {
+            val rd = Random(tohum * 977 + 13)
+            var d = -rd.nextDouble() * ayar.dinamikDb
+            for (j in n.indices) {
+                val cumle = j == 0 || n[j].startSec - (n[j - 1].startSec + n[j - 1].durationSec) > 0.1
+                d = if (cumle) -rd.nextDouble() * ayar.dinamikDb else (d + gauss(rd) * 2.0).coerceIn(-ayar.dinamikDb, 0.0)
+                dinamik[j] = d
+                krescendo[j] = if (n[j].durationSec >= 0.8) (rd.nextDouble() * 2 - 1) * 6.0 else 0.0
+            }
+        }
         val unsuz = DoubleArray(n.size) { if (!legato.getOrElse(it - 1) { false } && r.nextDouble() < 0.25) 0.03 + r.nextDouble() * 0.04 else 0.0 }
         val sonSn = e.measures.last().endSec + maxOf(0.0, sabit) + 0.5
         val x = FloatArray((sonSn * SR).toInt())
@@ -111,7 +127,9 @@ object InsanSesi {
                 if (s % adim == 0) genlikTitreme = 1.0 + 0.04 * gauss(rg)
                 // Harmonik kazançları 16 ms'de bir (ya da nota değişince) yeniden hesaplanır
                 if (kazancNota != i || s % adim == 0) { zarf(kazanc, f, sesli[i], ayar.tini); kazancNota = i }
-                deger = 0.28 * acilis * kapanis * azalma * genlikTitreme * kaynak(faz0, kazanc)
+                val db = if (ayar.dinamikDb > 0) dinamik[i] + krescendo[i] * (dt / sure).coerceIn(0.0, 1.0) else 0.0
+                val duzey = if (db + ayar.sabitDb == 0.0) 1.0 else 10.0.pow((db + ayar.sabitDb) / 20.0)
+                deger = 0.28 * duzey * acilis * kapanis * azalma * genlikTitreme * kaynak(faz0, kazanc)
             } else if (nefesteMi(t, i, bas, bit, nefesSn)) {
                 deger = 0.012 * gauss(rg)
             }
