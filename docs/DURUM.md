@@ -15,7 +15,7 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | B4 Mikrofon ve bildirim izni anlaşılır | Karşılandı | "Ayarları aç" eylemi, bildirim reddi iletisi (K-108) |
 | C1 Çökme yok, 30 dk bellek/pil, arka plan | Emülatörde karşılandı; pil cihazda | `UzunOturumTest` (K-110, cihaz-testi #90): 30 dk Söyle çökmeden bitti, PSS tepe 291 MB, 5. dakikadan sona +39 MB, analiz 10 sn; pil ve kapalı uygulama `docs/S25-DENEME.md` 5 dk |
 | C2 Bozuk PDF, sessiz kayıt, izin reddi iletileri | Karşılandı | K-109, K-108; OMR iletileri |
-| D1 Terim birliği | Ekranda tek terim | Döngü için ekranda "bölüm" / "ölçü"; Ekrem'in kararı bekleniyor |
+| D1 Terim birliği | Karşılandı | Ekranda tek terim "bölüm" / "ölçü"; Ekrem 12.12'de "bölüm kalsın" dedi (metin değişikliği yok) |
 | D2 Kontrast, dokunma hedefi, ekran okuyucu | Karşılandı | `scripts/kontrast.py`, lint, axe, `uyum_kontrol.py` CI'da |
 | E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil); tam birim koşusunda `TanitimTest` takılması ve K-109'un uzun kaydı sessiz sayması kökten düzeltildi (12.12, #520–#542 yeşil) |
 | E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23; her dal bir öncekini içerir |
