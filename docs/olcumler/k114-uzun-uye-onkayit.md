@@ -46,3 +46,20 @@ Ayrıca core birim testleri (`:core:jvmTest`) yeşil kalır. Tutmazsa bayrak kap
 - **Y-36** (x5.c zincir kesme): her notayı kendi birimine bölüyordu; kısa notalar tek başına ölçülemeyip haksız kırmızı
   üretiyordu. Burada kısa notalar uzun notaya katılmaya devam eder; yalnız İKİ uzun nota aynı birimde kalmaz.
 - **Y-240** (üye payı): birim içi aday penceresi; burada birim sınırı değişiyor, pay değil.
+
+## Sonuç (12.12.2026)
+
+| Küme | Koşul | Kabul | Gri | Yakalama | Taşma | `hizli` kabul | `hizli` yakalama |
+|---|---|---|---|---|---|---|---|
+| Dev (tohum 0–1) | kapalı | %98,1 | %1,6 | %96,9 | %0,8 | %98,0 | %87,5 (28/32) |
+| Dev | açık | %98,1 | %1,6 | %97,9 | %0,8 | %98,0 | %93,8 (30/32) |
+| Held-out (10–11) | kapalı | %97,3 | %2,4 | %96,9 | %0,8 | %96,6 | %84,4 (27/32) |
+| Held-out | açık | %97,3 | %2,4 | %98,4 | %0,8 | %96,6 | %93,8 (30/32) |
+
+Satır satır karşılaştırma (`puanlama-kabul.md` tabloları): yalnız `hizli` yakalama sütunu değişti (dev Tenor ve Bas
+%87,5 → %100; held-out Alto, Tenor, Bas %87,5 → %100). Hiçbir satırda kabul, gri, haksız kırmızı ya da taşma değişmedi.
+Dört ölçüt de dev VE held-out'ta tuttu: bayrak varsayılan açık. `PuanlamaKabulTest` gerileme tabanı yakalama
+0,958 → 0,969 (ölçülen %97,9, aynı 1 puan pay; kabul ve taşma tabanı aynı).
+
+Kalan `hizli` kaçakları (Soprano 2/8 dev ve held-out): teşhisteki tek uzun üyeli birimde pay sorunu (Y-240'ın konusu)
+ve ölçülen sapmanın 36–56 c'de kaldığı SINIR notalar (ölçüm katmanı). Bunlara bu denemede dokunulmadı.

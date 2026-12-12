@@ -54,7 +54,8 @@ class PuanlamaKabulTest {
     private val tohumBas = System.getenv("KABUL_TOHUM_BAS")?.toIntOrNull() ?: 0
     /** Ürün puanlama ayarı; deney bayrakları ortam değişkeniyle (KABUL_AYAR=k107-kapali|k107-acik). */
     private val puanAyari = ScoringSettings.toleransla(25.0).let { a ->
-        when (System.getenv("KABUL_AYAR")) { "k107-kapali" -> a.copy(kisaUyeAyri = false); "k107-acik" -> a.copy(kisaUyeAyri = true); else -> a }
+        when (System.getenv("KABUL_AYAR")) { "k107-kapali" -> a.copy(kisaUyeAyri = false); "k107-acik" -> a.copy(kisaUyeAyri = true)
+            "k114-kapali" -> a.copy(uzunAyri = false); "k114-acik" -> a.copy(uzunAyri = true); else -> a }
     }
 
     private val bp by lazy {
@@ -255,10 +256,10 @@ class PuanlamaKabulTest {
     companion object {
         /**
          * Gerileme taban çizgisi: K-107 sonrası varsayılan 2 tohumda ölçülen kabul %98,1, yakalama %96,9, taşma %0,8
-         * (docs/olcumler/puanlama-kabul.md); kabul ve yakalamada 1 puan, taşmada 0,7 puan pay. Ölçüm belirlenimcidir
+         * (docs/olcumler/puanlama-kabul.md); K-114 yakalamayı %97,9'a çıkardı, taban 0,958 → 0,969; kabul ve yakalamada 1 puan, taşmada 0,7 puan pay. Ölçüm belirlenimcidir
          * (sabit tohum); pay yalnız platformlar arası kayan nokta farkı içindir. Yalnız iyileşmeyle yükseltilir.
          */
-        private val GERILEME = Taban(kabul = 0.97, yakalama = 0.958, tasma = 0.015)
+        private val GERILEME = Taban(kabul = 0.97, yakalama = 0.969, tasma = 0.015)
         private fun oran(a: Int, b: Int) = if (b == 0) Double.NaN else a.toDouble() / b
         private fun yuzde(v: Double) = if (v.isNaN()) "-" else "%%%.1f".format(v * 100).replace('.', ',')
     }

@@ -1163,3 +1163,15 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Ön-kayıtlı yöntem (üyenin kendi süresine göre birim içi pay) dev'de 1 nota daha yakaladı, held-out'ta hiçbir şeyi
   değiştirmedi; ölçüt tutmadı, kod geri alındı (YASAKLI Y-240). Sonuç tablosu `docs/olcumler/k113-uye-payi-onkayit.md`.
 - `PuanlamaKabulTest`'e `KACAN` teşhis satırı eklendi (yalnız `KABUL_TESHIS=1` ile; ölçüt değişmedi).
+
+## K-114 — Birimde ikinci uzun nota yeni birim: hızlı geçişte yakalama %93,8 (12.12.2026)
+
+- Kare düzeyi teşhis (`KABUL_KARE=1`, keşif tohumları 20–23): kaçan 10 yanlış notanın 6'sı, doğru söylenen ikinci bir
+  uzun notayla aynı birimdeydi; birim merkezi (K-089) doğru notanın kareleriyle ~0 c çıkıp yanlışı örtüyordu. K-089'un
+  "ikinci uzun nota yeni birim" kuralı iki yoldan deliniyordu: aynı perdeli kısa notadan sonra gelen uzun nota "aynı perde"
+  kuralıyla, birimdeki ilk uzunla aynı perdedeki uzun nota hiç kesilmeden katılıyordu.
+- `ScoringSettings.uzunAyri` (varsayılan açık): birimde uzun nota ve farklı perde varken gelen uzun nota yeni birim
+  başlatır; saf aynı perdeli zincir ve melizma değişmez. Ön-kayıt ve sonuç `docs/olcumler/k114-uzun-uye-onkayit.md`.
+- `hizli` yakalama dev %87,5 → %93,8, held-out %84,4 → %93,8; toplam yakalama %96,9 → %97,9 / %98,4. Kabul, gri,
+  haksız kırmızı, taşma hiçbir satırda değişmedi. Gerileme tabanı yakalama 0,958 → 0,969. Testler: `UzunAyriBirimTest`.
+
