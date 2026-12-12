@@ -1,6 +1,6 @@
 # Durum (12.12.2026)
 
-Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-114).
+Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-115).
 
 ## Koro sürümü: Bitti tanımına göre
 
@@ -15,11 +15,11 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | B4 Mikrofon ve bildirim izni anlaşılır | Karşılandı | "Ayarları aç" eylemi, bildirim reddi iletisi (K-108) |
 | C1 Çökme yok, 30 dk bellek/pil, arka plan | Emülatörde karşılandı; pil cihazda | `UzunOturumTest` (K-110, cihaz-testi #90): 30 dk Söyle çökmeden bitti, PSS tepe 291 MB, 5. dakikadan sona +39 MB, analiz 10 sn; pil ve kapalı uygulama `docs/S25-DENEME.md` 5 dk |
 | C2 Bozuk PDF, sessiz kayıt, izin reddi iletileri | Karşılandı | K-109, K-108; OMR iletileri |
-| D1 Terim birliği | Karşılandı | Ekranda tek terim "bölüm" / "ölçü"; Ekrem 12.12'de "bölüm kalsın" dedi (metin değişikliği yok) |
+| D1 Terim birliği | Karşılandı | Ekranda tek terim "bölüm" / "ölçü"; Ekrem 12.12'de "bölüm kalsın" dedi; hitap her ekranda "sen" (K-115) |
 | D2 Kontrast, dokunma hedefi, ekran okuyucu | Karşılandı | `scripts/kontrast.py`, lint, axe, `uyum_kontrol.py` CI'da |
 | E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil); tam birim koşusunda `TanitimTest` takılması ve K-109'un uzun kaydı sessiz sayması kökten düzeltildi (12.12, #520–#542 yeşil) |
-| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23 → K-114; her dal bir öncekini içerir |
-| E3 İmzalı sürüm APK, sürüm notu, korist belgesi | Not ve belge hazır | İmzalı sürüm main birleşmesinden sonra (Ekrem onayı) |
+| E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23 → K-114 → K-115; her dal bir öncekini içerir |
+| E3 İmzalı sürüm APK, sürüm notu, korist belgesi | Not ve belge hazır; koroya sunum belgesi `docs/KOROYA-SUNUM.md` (K-115) | İmzalı sürüm main birleşmesinden sonra (Ekrem onayı) |
 | E4 DURUM ve yol haritası | Bu belge | |
 
 ## Ara APK'lar (v5.0.0-deneme.N)
@@ -33,10 +33,12 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | K-111 sürüm belgeleri | .536 |
 | K-112 koro akışı testi | .538 |
 | K-113 | .540 |
-| K-114 hızlı geçişte yakalama (zincirin ucu) | (CI) |
+| K-114 hızlı geçişte yakalama | (CI) |
+| K-115 korist gözüyle denetim (zincirin ucu) | (CI) |
 
 ## Açık
 
 - Hızlı geçişte yakalama K-114 ile %87,5 → %93,8 (held-out %84,4 → %93,8); haksız kırmızı, gri ve taşma değişmedi. Senaryo bazında hâlâ en zayıf satır.
 - Nefes senaryosunda gri ≈ %4,2.
+- Kontrol sonucunun başlığı ("Notaların %97 doğru") Çalış sonucundaki gösterge biçiminden ("%89 İyi gidiyor") farklı; ikisi farklı ölçüyü anlattığı için bilerek dokunulmadı, korist geri bildirimine göre birleştirilebilir.
 - Sentetik ses insan sesi değildir; gerçek koro kayıtlarıyla gerileme (K-087) bulut oturumunda koşulamıyor.

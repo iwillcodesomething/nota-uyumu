@@ -1395,6 +1395,18 @@ function planHtml(p: CalismaPlani | null, kayittan: boolean): string {
   return html
 }
 
+/** K-115: değerlendirilemeyen (gri) notalar tek kutuda: neden biliniyorsa neden + puan tabanı, bilinmiyorsa oran. */
+function griKutusu(nedenler: Array<[string, number]>, degerlendirilen: number): string {
+  const S = M.sonuc
+  const icerde = Math.round(degerlendirilen * 100)
+  if (nedenler.length) {
+    const arkaplan = nedenler.some(([k]) => k !== 'kisa' && k !== 'belirsiz' && k !== 'hizalama')
+    const metin = [S.nedenOzet(nedenler), degerlendirilen < 0.999 ? S.puanTabani(icerde) : '', arkaplan ? S.sessizYer : ''].filter(Boolean).join(' ')
+    return `<div class="not-kutusu" id="nedenler">${esc(metin)}</div>`
+  }
+  return degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(100 - icerde, icerde)}</div>` : ''
+}
+
 function sonucEkrani() {
   const r = sonRapor!, s = secim!
   const S = M.sonuc
@@ -1414,8 +1426,7 @@ function sonucEkrani() {
     ${egilimMetni ? `<div class="not-kutusu" id="egilim">${esc(egilimMetni)}</div>` : ''}
     ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
     ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
-    ${r.nedenler && r.nedenler.length ? `<div class="not-kutusu" id="nedenler">${esc(S.nedenOzet(r.nedenler))}</div>` : ''}
-    ${degerlendirilen < 0.999 ? `<div class="not-kutusu">${S.kismen(Math.round(100 - degerlendirilen * 100), Math.round(degerlendirilen * 100))}</div>` : ''}
+    ${griKutusu(r.nedenler ?? [], degerlendirilen)}
     ${r.sesliOran < 0.45 ? `<div class="not-kutusu">${S.azDuyuldu(Math.round(r.sesliOran * 100))}</div>` : ''}
     ${(s.eser.partiSesleri ?? []).some((p) => typeof p.arkaPlan === 'number' && arkaPlanAsildi(p.arkaPlan)) ? `<p class="alt" id="kayit-kalitesi">${S.kayitKalitesi}</p>` : ''}
     <h2 class="ara">${S.olculer}</h2>

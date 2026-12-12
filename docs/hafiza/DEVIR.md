@@ -1,7 +1,16 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 12.12.2026 13:00 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 12.12.2026 20:30 İstanbul.
+
+## EKREM İÇİN ÖZET — koro sürümü 2. tur (12.12): K-114, K-115
+
+1. K-114: hızlı geçişte yanlış notayı yakalama %87,5 → %93,8 (held-out %84,4 → %93,8); kabul, gri, taşma değişmedi.
+   Birimde doğru söylenen ikinci uzun nota yanlışı örtüyordu; artık yeni birim başlatıyor (`UzunAyriBirimTest`).
+2. K-115: ekranlar korist gözüyle denetlendi. Cihaz kontrolü "siz" → "sen"; Söyle sonucunda gri notalar tek kutuda,
+   neden varsa nedenle; dokunma hedefi ve kontrast sorunu yok.
+3. `docs/KOROYA-SUNUM.md`: şefe tanıtım paragrafı, gruba duyuru, provada 5 dk gösterim, sık sorulanlar.
+4. Açık: pil ve kapalı uygulama S25+'ta; Kontrol/Çalış sonuç başlığı biçimi farklı (bilerek).
 
 ## EKREM İÇİN ÖZET — koro sürümü (12.12): taslak PR #17–#23
 
