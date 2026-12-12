@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { KONTROL_BAS, kontrolPaketi, soylenmisKayit } from './yardimci'
+import { KONTROL_BAS, kontrolPaketi, soylenmisKayit, wav } from './yardimci'
 
 // v5 K10: GOREV-v5-KONTROL §B kullanıcı hikâyelerinin web kabul testleri (tarayıcıda, ÜRÜN motoru: gerçek çekirdek,
 // Web Worker). Kayıtlar sentetiktir (soylenmisKayit; gerçek kayıt yok). Web'de olmayan yetenekler (PDF'ten nota okuma ve
@@ -46,6 +46,15 @@ test.describe('Kontrol kullanıcı hikâyeleri (web)', () => {
     await expect(page.locator('#kontrol-ozet')).toContainText('Bas partisi, ölçü 3–6')
     const satirlar = await page.locator('.kontrol-hata[data-durum="hata"] .kontrol-metin').allTextContents()
     expect(satirlar.some((s) => s.startsWith('Ölçü 4: '))).toBe(true)
+  })
+
+  // K-109 (Bitti C): mikrofon kapalıyken alınmış sessiz kayıt analize girmez; ne yapılacağını söyleyen ileti görünür
+  // (Android KontrolHikayeTest.hikaye9 ile aynı metin).
+  test('sessiz kayıtta anlaşılır ileti, analiz yapılmaz', async ({ page }) => {
+    await kontrolAc(page)
+    await page.locator('#kontrol-dosya').setInputFiles({ name: 'sessiz.wav', mimeType: 'audio/wav', buffer: Buffer.from(wav(new Float32Array(22050 * 6))) })
+    await expect(page.locator('#bildirim')).toHaveText('Kayıtta ses duyulmadı. Mikrofonun önü açık olsun, telefonu yakına koyup yeniden kaydet ya da başka bir kayıt seç.', { timeout: 30_000 })
+    await expect(page.locator('body')).toHaveAttribute('data-ekran', 'kontrol')
   })
 
   // 4. "Eserin yalnız ortasını kaydettim; uygulama yerini kendisi bulsun."

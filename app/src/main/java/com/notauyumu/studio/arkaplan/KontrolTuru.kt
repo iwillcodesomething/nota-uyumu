@@ -8,6 +8,8 @@ import com.notauyumu.core.kontrol.KontrolGirdisi
 import com.notauyumu.core.kontrol.KontrolMotoru
 import com.notauyumu.core.kontrol.KontrolSonucu
 import com.notauyumu.core.kontrol.OrnekKontrol
+import com.notauyumu.core.kontrol.SesDenetimi
+import com.notauyumu.core.kontrol.SessizKayitHatasi
 import com.notauyumu.core.kontrol.UrunKontrol
 import com.notauyumu.core.kontrol.YerSonucu
 import com.notauyumu.studio.R
@@ -83,6 +85,8 @@ object KontrolTuru : AgirIsler.Tur {
             COZ -> {
                 b.ilerle(0f, b.ctx.getString(R.string.asama_kayit_okunuyor))
                 val (ses, hiz) = KontrolMotorlari.coz?.invoke(b.ctx, b.girdi()) ?: (AudioDecoder.decode(b.ctx, Uri.fromFile(b.girdi())) { b.ilerle(it, b.ctx.getString(R.string.asama_kayit_okunuyor)) } to AudioDecoder.TARGET_RATE)
+                // K-109: sessiz kayıt (mikrofon kapalı, yanlış dosya) analize girmez; ileti ne yapılacağını söyler
+                if (SesDenetimi.sessiz(ses, hiz)) throw SessizKayitHatasi()
                 b.yazAkis("ses.f32") { IsKodlari.sesYaz(it, ses) }
                 b.yaz("ses.json", JSONObject().put(SES_ORNEKLEME, hiz).toString())
             }
@@ -115,5 +119,7 @@ object KontrolTuru : AgirIsler.Tur {
     fun sonucOku(ctx: Context, id: String): KontrolSonucu? =
         runCatching { KontrolSonucu.json(File(AgirIsler.klasor(ctx, id), "kontrol.json").readText()) }.getOrNull()
 
-    override fun hataIletisi(ctx: Context, e: Throwable): String = ctx.getString(R.string.is_kontrol_hata, e.message ?: e.javaClass.simpleName)
+    override fun hataIletisi(ctx: Context, e: Throwable): String =
+        if (e is SessizKayitHatasi) ctx.getString(R.string.kontrol_kayit_sessiz)
+        else ctx.getString(R.string.is_kontrol_hata, e.message ?: e.javaClass.simpleName)
 }

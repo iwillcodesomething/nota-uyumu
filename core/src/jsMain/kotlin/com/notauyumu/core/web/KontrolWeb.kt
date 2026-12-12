@@ -26,6 +26,10 @@ internal fun webKontrolMotoru(mutlak: Boolean = false): KontrolMotoru = UrunKont
  * [baslangicOlcusu] <= 0: yok. [mutlak]: "Mutlak değerlendirme" (ton düzeltmesi yok). [ilerleme] (adım metni, 0..1) sık
  * çağrılır; worker onu ana iş parçacığına iletir.
  */
+/** K-109: Kontrol'e gelen kayıt sessiz mi ([com.notauyumu.core.kontrol.SesDenetimi]; Android ile aynı ölçüt). */
+@JsExport
+fun kayitSessiz(ses: FloatArray, ornekleme: Int): Boolean = com.notauyumu.core.kontrol.SesDenetimi.sessiz(ses, ornekleme)
+
 @JsExport
 fun kontrolEt(
     notaJson: String, eserId: String, parti: String, kaynak: String, ses: FloatArray, ornekleme: Int, baslangicOlcusu: Int,

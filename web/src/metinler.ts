@@ -524,6 +524,8 @@ export const M = {
     kayitAcilamadi: 'Kayıt başlatılamadı. Mikrofon izni verilmemiş ya da başka bir uygulamada açık olabilir.',
     kayitYok: 'Bu tarayıcı kayıt yapamıyor. Bir ses dosyası seçebilirsin.',
     kayitKisa: 'Kayıt çok kısa. En az iki saniye söyle.',
+    /** K-109: kayıtta ses yok (Android kontrol_kayit_sessiz ile aynı). */
+    kayitSessiz: 'Kayıtta ses duyulmadı. Mikrofonun önü açık olsun, telefonu yakına koyup yeniden kaydet ya da başka bir kayıt seç.',
     sesAcilamadi: 'Bu ses dosyası açılamadı. Başka bir dosya ya da biçim dene.',
     esersiz: 'Kontrol için önce bir eser gerekir. Notayı telefonda hazırla ya da paket olarak aç.',
     kitapligaGit: 'Kitaplığa git',

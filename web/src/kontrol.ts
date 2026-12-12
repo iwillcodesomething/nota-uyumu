@@ -3,7 +3,7 @@
 // mikrofon yalnız kullanıcı "Şimdi kaydet"e basınca açılır (R-4). Analiz bir Web Worker'da (kontrol-isci.ts) koşar; worker
 // kurulamazsa aynı işlev ana iş parçacığında koşar. Motor, çekirdeğin `kontrolEt` kapısıdır: ürün motoru (gerçek analiz,
 // `UrunKontrol`; Android ile aynı Kotlin kodu, perde izi çekirdeğin SwiftF0'ı). R-3: gri = değerlendirilemedi, asla kırmızı değil.
-import { kontrolEt, notaOzeti } from './core'
+import { kayitSessiz, kontrolEt, notaOzeti } from './core'
 import * as db from './db'
 import type { EserKaydi } from './db'
 import { M } from './metinler'
@@ -342,6 +342,7 @@ async function analizBaslat(gelen: GelenSes, eser: EserKaydi, parti: string, bas
   ilerlemeEkrani()
   const ses = cozulmus ?? await sesCozTek(gelen.veri)
   if (!ses) { bildir(K.sesAcilamadi); await kontrolEkrani(); return }
+  if (kayitSessiz(ses.ses, ses.ornekleme)) { bildir(K.kayitSessiz); await kontrolEkrani(); return } // K-109
   let json: string
   try {
     json = await analizEt({ id: ++sonId, notaJson: eser.nota, eserId: eser.id, parti, kaynak: 'NOTA', ses: ses.ses, ornekleme: ses.ornekleme, baslangicOlcusu: baslangic, mutlak }, ilerle)
