@@ -626,7 +626,9 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val (enc, dec) = homrModelFiles { f -> progress(f * 0.05f, context.getString(R.string.asama_nota_okuyucu_hazirlaniyor)) }
         val sonuc = HomrModel.ortak(enc.path, dec.path).use { m ->
             val okuyucu = OmrPipeline.Reader { g -> porteOkuyucu?.invoke(g) { m.read(it) } ?: m.read(g) }
-            OmrPipeline.oku(title, sayfaSayisi, sayfa, okuyucu, durdur = durdur) { f, msg -> progress(0.05f + f * 0.95f, msg) }
+            // K-099 (v6): ölçülmüş telefon yolu, porte yedekleri P3 ve Tesseract'sız tempo işareti okuma (K-098)
+            com.notauyumu.core.omr.OmrTelefonAyari.ac()
+            OmrPipeline.oku(title, sayfaSayisi, sayfa, okuyucu, durdur = durdur, tempoMetin = com.notauyumu.core.omr.OmrTelefonAyari.BOS_METIN) { f, msg -> progress(0.05f + f * 0.95f, msg) }
         }
         return OkumaSonucu(taranmisEserYaz(sonuc.score, sabitId), sonuc.okunanSayfa, sonuc.toplamSayfa)
     }
@@ -803,6 +805,10 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     /** Görev 7 §6.1: bu eser ve partinin son denemeleri (eskiden yeniye, en fazla 10). */
     fun gecmis(pieceId: String, lineId: String): List<com.notauyumu.core.Deneme> =
         com.notauyumu.core.IlerlemeGecmisi.oku(prefs.getString(VeriTasima.GECMIS, null))[com.notauyumu.core.IlerlemeGecmisi.anahtar(pieceId, lineId)].orEmpty()
+
+    /** K-106: bütün eserlerin ve partilerin geçmişi (anahtar "eser|parti"). */
+    fun tumGecmis(): Map<String, List<com.notauyumu.core.Deneme>> =
+        com.notauyumu.core.IlerlemeGecmisi.oku(prefs.getString(VeriTasima.GECMIS, null))
 
     /** Görev 7 §6.1: denemeyi geçmişe ekler (en eski düşer); güncel listeyi döner. */
     fun gecmiseEkle(pieceId: String, lineId: String, d: com.notauyumu.core.Deneme): List<com.notauyumu.core.Deneme> {

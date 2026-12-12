@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (86 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (103 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -88,3 +88,20 @@
 - K-087: Kesin iyileşme kuralı; D, O1 k3, A1E+A2E varsayılan açıldı (Ekrem, 08.12.2026)
 - K-088: Bekleyen iki karar: "Ekrem: öneri kabul" (08.12.2026)
 - K-089: Kayıt gecikmesi ve kısa nota zinciri: doğru söyleneni hata sayma (aday, 11.12.2026)
+- K-090: Canlı göstergede oturum içi gecikme kestirimi (taslak; 11.12.2026)
+- K-091: v7 pedagoji ilk parça: oturumlar arası çalışma planı (taslak; 11.12.2026)
+- K-092: v7 pedagoji: tempo basamağı (taslak; 11.12.2026)
+- K-093: v7 pedagoji: zor yerin türü (taslak; 11.12.2026)
+- K-094: v6 nota okuma ilk parça: görüntüden tempo işareti (ENGEL; 11.12.2026)
+- K-095: v6 nota okuma ikinci parça: Tesseract'sız rakam tanıma (birleşik TUTTU, Tesseract'sız ENGEL; 11.12.2026)
+- K-096: v6 nota okuma üçüncü parça: Tesseract'sız yolda düşük çözünürlük / fotoğraf (ENGEL; 11.12.2026)
+- K-097: v6 nota okuma dördüncü parça: düşük çözünürlük ve telefon fotoğrafında porte bulma (ENGEL; 11.12.2026)
+- K-098: v6 porte bulma P3 yeni dış kümede yeniden değerlendirme (TUTTU; 11.12.2026)
+- K-099: v6 telefon yolu deneme sürümünde açık (11.12.2026)
+- K-100: v6 sistem gruplaması S2 (ön-kayda göre TUTTU, yeni dışta etki yok; 11.12.2026)
+- K-101: v6 telefon yolunun hızı, çıktı değişmeden (11.12.2026)
+- K-102: v6 telefon yolu: sistem gruplaması S2 ve hız birlikte (11.12.2026)
+- K-103: v7 pedagoji P3: giriş gecikmesi ve uzun notada düşme ipucu EKLENMEDİ (veri yok; 11.12.2026)
+- K-104: v7 pedagoji P4: zor yerde atlama (aralık) ipucu (taslak; 11.12.2026)
+- K-105: v7 pedagoji P5: çok zayıf döngüde "Önce dinle" (taslak; 11.12.2026)
+- K-106: v7 pedagoji P6: kitaplıkta "Bugünün çalışması" (taslak; 11.12.2026)

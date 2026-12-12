@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.IconButton
@@ -82,6 +83,7 @@ import com.notauyumu.studio.R
 import com.notauyumu.studio.data.PieceEntry
 
 const val KONTROL_ROZET = "kontrol-rozet"
+const val GUNLUK_CALISMA = "gunluk-calisma"
 
 @Composable
 fun LibraryScreen(vm: AppViewModel) {
@@ -123,6 +125,7 @@ fun LibraryScreen(vm: AppViewModel) {
     val hazirlayan = vm.korist.hazirlayan
     val sirali = remember(vm.entries, vm.korist.surum) { vm.korist.sirala(vm.entries) }
     val yalnizOrnek = sirali.all { it.isDemo }
+    val gunluk = remember(vm.entries) { vm.gunlukOneri() }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f),
@@ -135,6 +138,10 @@ fun LibraryScreen(vm: AppViewModel) {
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Palette.Text, modifier = Modifier.weight(1f).semantics { heading() })
                     IconButton(onClick = vm::ayarlariAc) { Icon(Icons.Outlined.Settings, stringResource(R.string.ayarlar), tint = Palette.Muted) }
                 }
+            }
+            // K-106 (v7 P6): eserler arası tek çalışma önerisi (karar çekirdekte); geçmiş yoksa görünmez
+            gunluk?.let { o ->
+                sirali.firstOrNull { it.id == o.eserId }?.let { e -> item(key = "gunluk") { BugununCalismasi(o, e.title, e.fromRecording) { vm.gunlukOneriyiAc(o) } } }
             }
             if (yalnizOrnek && !hazirlayan) {
                 item { IlkAcilisRehberi() }
@@ -191,6 +198,28 @@ fun LibraryScreen(vm: AppViewModel) {
             Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.gruptan_gelen_eseri_ac), style = MaterialTheme.typography.labelLarge)
         }
+    }
+}
+
+/** K-106 (v7 P6): kitaplıkta "Bugünün çalışması": eser, döngü ve tempo tek düğmede; altında neden önerildiği. */
+@Composable
+fun BugununCalismasi(o: com.notauyumu.core.GunlukOneri, baslik: String, kayittan: Boolean, onAc: () -> Unit) {
+    Column(Modifier.fillMaxWidth().testTag(GUNLUK_CALISMA)) {
+        SectionLabel(stringResource(R.string.gunluk_calisma_baslik))
+        Spacer(Modifier.height(6.dp))
+        val y = o.yer
+        val yer = when {
+            y.ilk == y.son -> stringResource(if (kayittan) R.string.zor_yer_bolum else R.string.zor_yer_olcu, y.ilkEtiket)
+            else -> stringResource(if (kayittan) R.string.zor_yer_bolumler else R.string.zor_yer_olculer, y.ilkEtiket, y.sonEtiket)
+        }
+        OutlinedButton(onClick = onAc, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small) {
+            Icon(Icons.Outlined.Repeat, null); Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.gunluk_calisma_dugme, baslik, yer, o.tempoYuzde), modifier = Modifier.weight(1f))
+        }
+        Text(
+            stringResource(R.string.gunluk_calisma_not, kotlin.math.round(y.ortalama * 100).toInt()),
+            style = MaterialTheme.typography.bodyMedium, color = Palette.Muted, modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 

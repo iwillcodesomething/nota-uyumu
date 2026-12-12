@@ -46,6 +46,9 @@ export function yuzdeAyrilma(n: number): string {
 
 /** "3. ölçü", "3–6. ölçüler" */
 export const olcuAdi = (etiket: string) => `${etiket}. ölçü`
+/** K-104: aralığın adı (yarım ses); Android strings.xml aralik_* ile aynı. */
+export const aralikAdi = (y: number) =>
+  ({ 5: 'tam dörtlü', 6: 'triton', 7: 'tam beşli', 8: 'küçük altılı', 9: 'büyük altılı', 10: 'küçük yedili', 11: 'büyük yedili', 12: 'oktav' } as Record<number, string>)[y] ?? 'oktavdan geniş'
 export const olcuAraligi = (ilk: string, son: string) => (ilk === son ? olcuAdi(ilk) : `${ilk}–${son}. ölçüler`)
 
 export const M = {
@@ -69,6 +72,10 @@ export const M = {
     dosyaSecEtiketi: 'Koro Paketi dosyası seç',
     dosyaIpucu: 'Gruptaki, adı .notauyumu (eski paketlerde .nuk) ile biten dosyayı seç.',
     eserlerin: 'Eserlerin',
+    /** K-106 (v7 P6): eserler arası tek çalışma önerisi */
+    gunlukBaslik: 'Bugünün çalışması',
+    gunlukDugme: (eser: string, aralik: string, tempo: number) => `${eser}: ${aralik}, tempo %${tempo}`,
+    gunlukNot: (ortalama: number) => `Son denemelerinde en çok burada zorlandın (ortalama %${ortalama}). Dokununca eser bu ölçülerle ve bu tempoyla açılır.`,
     bosOrnekli: 'Gruptan gelen eser dosyası yoksa örnek eserle dene.',
     bos: 'Henüz eser yok.',
     ornekAc: 'Örnek eseri aç',
@@ -461,6 +468,24 @@ export const M = {
     // GOREV-5 T5: en fazla 3 döngü, her biri en fazla 2 ölçü
     zorBaslik: 'Zor yerleri çalış',
     zorYer: (aralik: string) => `Zor yeri çalış: ${aralik}`,
+    /** K-093 (v7 P3): zor yerin türü (Android strings.xml zor_yer_ipucu_* ile aynı metin). */
+    zorIpucu: (aralik: string, tur: 'pes' | 'tiz' | 'sessiz' | 'atlama', cent: number, yarimSes = 0) => tur === 'sessiz'
+      ? `${aralik}: notaların çoğunda sesin duyulmadı. Girişleri ve nefes yerlerini kontrol et.`
+      : tur === 'atlama'
+        ? `${aralik}: sapan notaların çoğu geniş bir atlamadan sonra geliyor (en genişi ${aralikAdi(yarimSes)}). Atlamanın iki notasını önce ayrı ayrı, yavaşça söylemek önerilir.`
+        : `${aralik}: notaların çoğu ${tur} kaldı (ortanca ${cent} cent).`,
+    // K-091 (v7): oturumlar arası çalışma planı (Android strings.xml calisma_plani_* ile aynı metin)
+    planBaslik: 'Birkaç denemedir zorlandığın yerler',
+    planDugme: (aralik: string, tempo: number | null) => (tempo == null ? aralik : `${aralik}, tempo %${tempo}`),
+    planNot: (deneme: number, zayif: number, tempo: number | null) => `Son ${deneme} denemenin ${zayif} tanesinde burada zorlandın.` +
+      (tempo == null ? '' : ` Önce yavaş tempoda oturtmak için tempo %${tempo} önerilir.`),
+    /** K-105 (v7 P5): Android calisma_plani_once_dinle_* ile aynı metin. */
+    planOnceDinleNot: (ortalama: number) => `Bu ölçülerde ortalaman %${ortalama}. Söylemeden önce partini burada bir kez dinlemek önerilir.`,
+    planOnceDinle: 'Önce dinle',
+    planHizlandir: 'Bu tempoda son iki denemeni temiz söyledin. Bir basamak hızlandırmak önerilir.',
+    planHizlandirDugme: (tempo: number) => `Tempo %${tempo} ile çalış`,
+    planOturan: (bolum: boolean, etiket: string, once: number, simdi: number) =>
+      `${etiket}. ${bolum ? 'bölüm' : 'ölçü'} artık oturdu: önceki denemelerde yüzde ${once} iken son iki denemede yüzde ${simdi}.`,
     // GOREV-5 T6: tavsiye yalnız eğilim en az 15 cent ve notaların en az %30'u sarı ya da kırmızıysa (karar çekirdekte)
     egilimTiz: (cent: number) => `Notaların çoğunda biraz tiz kalıyorsun, ortalama ${cent} cent.`,
     egilimPes: (cent: number) => `Notaların çoğunda biraz pes kalıyorsun, ortalama ${cent} cent.`,

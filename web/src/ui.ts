@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -47,7 +47,7 @@ interface Rapor {
   /** GOREV-5 T6: eğilim kararı (çekirdek); tavsiye yoksa null. */
   egilim: { yon: 'pes' | 'tiz' | 'dengede'; cent: number; biraz: boolean } | null
   /** GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce. */
-  zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number }>
+  zorYerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; puan: number; ipucu?: { tur: 'pes' | 'tiz' | 'sessiz' | 'atlama'; cent: number; yarimSes?: number } | null }>
   sesliOran: number; notaSayisi: number; degerlendirilenOran?: number; puanGosterilir?: boolean
   /** EK3 X2: puan yoksa nedeni (WebCore degerlendir). */
   puanYokNedeni?: 'hoparlor' | 'kapi' | null
@@ -65,6 +65,15 @@ let sonRapor: Rapor | null = null
 let sonYeniRekor = false
 /** Görev 7 §6.1: sonuç ekranındaki eser ve partinin son denemeleri (genel puan) ve geçen haftaya göre gelişme. */
 interface GecmisOzeti { genel: number[]; gelisme: { etiket: string; once: number; sonra: number } | null }
+interface CalismaPlani {
+  yerler: Array<{ ilk: number; son: number; ilkEtiket: string; sonEtiket: string; ortalama: number; zayif: number; deneme: number; onceDinle?: boolean }>
+  tempo: number | null
+  oturan: { etiket: string; once: number; simdi: number } | null
+  hizlandir: number | null; hizlandirIlk: number | null; hizlandirSon: number | null
+}
+let sonPlan: CalismaPlani | null = null
+/** K-106 (v7 P6): kitaplığın "Bugünün çalışması" önerisi (çekirdek `GunlukCalisma`). */
+interface GunlukOneri { eser: string; parti: string; ilk: number; son: number; ilkEtiket: string; sonEtiket: string; ortalama: number; tempo: number }
 let sonGecmis: GecmisOzeti = { genel: [], gelisme: null }
 
 /**
@@ -393,11 +402,17 @@ export async function kitaplik() {
   list.sort((a, b) => Math.max(son[b.id] ?? 0, b.eklenme) - Math.max(son[a.id] ?? 0, a.eklenme))
   const K = M.kitaplik
   const rozetler = await kontrolRozetleri()
+  let gunluk: GunlukOneri | null = null
+  try { gunluk = JSON.parse(gunlukOneri(await db.oku<string | null>('gecmis', null), JSON.stringify(list.map((e) => e.id)), Date.now())) as GunlukOneri | null } catch { /* geçmiş okunamadı: öneri yok */ }
+  const gunlukEser = gunluk ? list.find((e) => e.id === gunluk!.eser) : undefined
   ekran('kitaplik', `
     <div class="ust kitaplik-ust"><h1 class="kucuk">${M.uygulama.ad}</h1><span class="bosluk"></span>
       <button class="geri simge" id="ayarlar" aria-label="${K.ayarlar}">${AYAR_SIMGESI}</button></div>
     ${sekmeler('calis')}
     ${depoYok ? `<p class="not-kutusu" role="alert">${M.genel.depolamaYok}</p>` : ''}
+    ${gunluk && gunlukEser ? `<section id="gunluk-calisma"><h2 class="ara">${K.gunlukBaslik}</h2>
+      <p><button class="dugme ikincil tam" id="gunluk-dugme">${esc(K.gunlukDugme(gunlukEser.baslik, olcuAraligi(gunluk.ilkEtiket, gunluk.sonEtiket), gunluk.tempo))}</button></p>
+      <p class="alt">${esc(K.gunlukNot(Math.round(gunluk.ortalama * 100)))}</p></section>` : ''}
     ${list.length > 0 ? `<div class="liste" id="eserler" role="list" aria-label="${K.eserlerin}">
       ${list.map((e) => `
         <div role="listitem"><button class="satir-btn eser" data-id="${esc(e.id)}">
@@ -444,8 +459,21 @@ export async function kitaplik() {
     await istek.prompt()
     void kitaplik()
   })
+  on('#gunluk-dugme', 'click', () => { if (gunluk) void gunlukAc(gunluk) })
   on('#gizlilik', 'click', (e) => { e.preventDefault(); gizlilikGoster() })
   on('#ayarlar', 'click', () => void ayarlarEkrani())
+}
+
+/** K-106: öneriyi aç: eser, o parti, o ölçüler ve önerilen tempo (eser açılışı tempoyu sıfırlasa da öneri uygulanır). */
+async function gunlukAc(o: GunlukOneri) {
+  await eserAc(o.eser)
+  if (!secim || secim.eser.id !== o.eser) return
+  const n = secim.ozet.olculer.length
+  if (o.son > n) return
+  if (secim.ozet.partiler.some((p) => p.id === o.parti && !p.eslik)) secim.parti = o.parti
+  if (o.tempo !== ayarlar.tempo) { ayarlar.tempo = o.tempo; ayarKaydet() }
+  secim.ilk = o.ilk; secim.son = o.son
+  await eserEkrani()
 }
 
 // ------------------------------------------------------------------ ayarlar (Görev 6 D1, D2)
@@ -866,7 +894,10 @@ function dinleDenetimleri(s: Secim, partiAdi: string, o: Oturum, c: AudioContext
   duraklatildi: (d: boolean) => void, bitirAl: () => boolean, durdur: () => void): () => void {
   let durdu = false
   const birak = medyaOturumuKur(s.eser.baslik, partiAdi, {
-    oynat: () => { durdu = false; duraklatildi(false); void c.resume() },
+    // Duraklatma bayrağı resume() bitene kadar kalkmaz: suspend()'in statechange olayı geç işlenirse (yavaş makine,
+    // hızlı duraklat-oynat) ses bağlamı hâlâ 'suspended' görünür; bayrak erken inerse kesinti izleyicisi bunu arama
+    // sanıp Dinle'yi bitirirdi. Bu arada yeniden duraklatıldıysa bayrak inmez.
+    oynat: () => { durdu = false; void c.resume().catch(() => { /* bağlam kapanmış */ }).finally(() => { if (!durdu) duraklatildi(false) }) },
     duraklat: () => { durdu = true; duraklatildi(true); void c.suspend() },
     olcuAtla: (fark) => {
       if (!bitirAl()) return
@@ -957,9 +988,12 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
     },
     olcum: (t, midi, guv = true) => {
       const d = calisma.ornekEkleG(t, midi, guv)
-      calisma.notaIsabetiEkle(t, midi, guv, d) // porte nota başı rengi için sayaç (Android noteStats ile aynı; gösterim)
+      // K-090: gösterge zamanı (oturum içi gecikme kestirimi düşülmüş; puan ham ölçümle)
+      const te = calisma.sonZaman
+      calisma.notaIsabetiEkle(te, midi, guv, d) // porte nota başı rengi için sayaç (Android noteStats ile aynı; gösterim)
       // Görev 7 §5.2: çizgi gösterim için yumuşatılmış perdeyle (puan ham ölçümle); kopuk noktaya çizgi çekilmez
-      canli.push({ t, midi: calisma.cizgiMidi, derece: d, kopuk: calisma.cizgiKopuk })
+      const geri = canli.length > 0 && te < canli[canli.length - 1].t // kestirim değişince geri sıçrama: çizgi çekilmez
+      canli.push({ t: te, midi: calisma.cizgiMidi, derece: d, kopuk: calisma.cizgiKopuk || geri })
       if (canli.length > 4000) canli.splice(0, 1000)
       sonSapma = JSON.parse(calisma.canliSapma()) as CanliSapma | null
     },
@@ -1295,14 +1329,16 @@ async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null
   }
   // Görev 7 §6.1: son 10 deneme (genel + ölçü puanları) cihazda; Android ile aynı çekirdek kodu
   sonGecmis = { genel: [], gelisme: null }
+  sonPlan = null
   try {
     const k = s.eser.id + '|' + s.parti, simdi = Date.now()
     let metin = await db.oku<string | null>('gecmis', null)
     if (r.notaSayisi > 0) {
-      metin = gecmiseEkle(metin, k, simdi, r.genel, JSON.stringify(r.olculer.map((m) => [m.sira, m.etiket, m.dogruluk])))
+      metin = gecmiseEkle(metin, k, simdi, r.genel, JSON.stringify(r.olculer.map((m) => [m.sira, m.etiket, m.dogruluk])), ayarlar.tempo)
       await db.yaz('gecmis', metin)
     }
     sonGecmis = JSON.parse(gecmisOzeti(metin, k, simdi)) as GecmisOzeti
+    sonPlan = JSON.parse(calismaPlani(metin, k, ayarlar.tempo)) as CalismaPlani | null
   } catch { /* geçmiş yazılamadı: sonuç yine gösterilir */ }
   sonucEkrani()
 }
@@ -1324,6 +1360,24 @@ function gecmisHtml(g: GecmisOzeti, kayittan: boolean): string {
       <polyline points="${yol}" fill="none" stroke="var(--vurgu)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${daireler}</svg></section>`
   }
   if (g.gelisme) html += `<div class="not-kutusu" id="gecmis-gelisme">${esc(S.gecmisGelisme(kayittan, g.gelisme.etiket, Math.round(g.gelisme.once * 100), Math.round(g.gelisme.sonra * 100)))}</div>`
+  return html
+}
+
+/** K-091 (v7): son denemelerde ısrarla zayıf kalan yerler; ilk yer önerilen tempoyla açılır. */
+function planHtml(p: CalismaPlani | null, kayittan: boolean): string {
+  if (!p) return ''
+  const S = M.sonuc
+  let html = ''
+  if (p.oturan) html += `<div class="not-kutusu" id="plan-oturan">${esc(S.planOturan(kayittan, p.oturan.etiket, Math.round(p.oturan.once * 100), Math.round(p.oturan.simdi * 100)))}</div>`
+  if (p.hizlandir != null) html += `<div class="not-kutusu" id="plan-hizlandir">${S.planHizlandir}</div>
+    <p><button class="dugme ikincil tam" id="plan-hizlandir-dugme">${esc(S.planHizlandirDugme(p.hizlandir))}</button></p>`
+  if (p.yerler.length) html += `<section id="calisma-plani"><h2 class="ara">${S.planBaslik}</h2>${p.yerler.map((y, i) => {
+    const tempo = i === 0 ? p.tempo : null
+    return `<p><button class="dugme ikincil tam plan" data-plan="${i}">${esc(S.planDugme(olcuAraligi(y.ilkEtiket, y.sonEtiket), tempo))}</button></p>
+    <p class="alt">${esc(S.planNot(y.deneme, y.zayif, tempo))}</p>${y.onceDinle ? `
+    <p class="alt plan-once-dinle-not">${esc(S.planOnceDinleNot(Math.round(y.ortalama * 100)))}</p>
+    <p><button class="dugme ikincil plan-dinle" data-plan="${i}">${S.planOnceDinle}</button></p>` : ''}`
+  }).join('')}</section>`
   return html
 }
 
@@ -1357,7 +1411,9 @@ function sonucEkrani() {
     <div class="zor-yerler" style="display:flex;flex-wrap:wrap;gap:8px">${zor.map((z, i) => {
       const aralik = olcuAraligi(z.ilkEtiket, z.sonEtiket)
       return `<button class="dugme ikincil zor" data-zor="${i}" aria-label="${esc(S.zorYer(aralik))}">${esc(aralik)}</button>`
-    }).join('')}</div>` : ''}
+    }).join('')}</div>
+    ${zor.map((z) => z.ipucu ? `<p class="alt zor-ipucu">${esc(S.zorIpucu(olcuAraligi(z.ilkEtiket, z.sonEtiket), z.ipucu.tur, z.ipucu.cent, z.ipucu.yarimSes ?? 0))}</p>` : '').join('')}` : ''}
+    ${planHtml(sonPlan, s.ozet.kayittan)}
     <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
     <p class="gizlilik">${S.gonderNot}</p>
     ${hataDugmesi()}
@@ -1367,6 +1423,23 @@ function sonucEkrani() {
   on('#tekrar', 'click', () => void soyle())
   app().querySelectorAll<HTMLButtonElement>('.olcu').forEach((b) => b.addEventListener('click', () => {
     const k = Number(b.dataset.sira); s.ilk = k; s.son = k; void eserEkrani()
+  }))
+  on('#plan-hizlandir-dugme', 'click', () => {
+    const p = sonPlan!
+    if (p.hizlandir == null || p.hizlandirIlk == null || p.hizlandirSon == null) return
+    ayarlar.tempo = p.hizlandir; ayarKaydet()
+    s.ilk = p.hizlandirIlk; s.son = p.hizlandirSon; void eserEkrani()
+  })
+  app().querySelectorAll<HTMLButtonElement>('.plan').forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.plan), y = sonPlan!.yerler[i], t = i === 0 ? sonPlan!.tempo : null
+    if (t != null && t !== ayarlar.tempo) { ayarlar.tempo = t; ayarKaydet() }
+    s.ilk = y.ilk; s.son = y.son; void eserEkrani()
+  }))
+  // K-105 (v7): çok zayıf döngüde önce dinle
+  app().querySelectorAll<HTMLButtonElement>('.plan-dinle').forEach((b) => b.addEventListener('click', async () => {
+    const i = Number(b.dataset.plan), y = sonPlan!.yerler[i], t = i === 0 ? sonPlan!.tempo : null
+    if (t != null && t !== ayarlar.tempo) { ayarlar.tempo = t; ayarKaydet() }
+    s.ilk = y.ilk; s.son = y.son; await eserEkrani(); await calis(true)
   }))
   app().querySelectorAll<HTMLButtonElement>('.zor').forEach((b) => b.addEventListener('click', () => {
     const z = zor[Number(b.dataset.zor)]; s.ilk = z.ilk; s.son = z.son; void eserEkrani()

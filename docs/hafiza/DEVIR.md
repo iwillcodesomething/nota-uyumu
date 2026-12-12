@@ -1,7 +1,18 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 07.12.2026 13:40 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 12.12.2026 00:50 İstanbul.
+
+## EKREM İÇİN ÖZET — v7 P4–P6 taslak PR #16 (11.12): atlama ipucu, Önce dinle, Bugünün çalışması
+
+1. K-104: zor yerdeki sapan notaların çoğu geniş bir atlamadan (≥ tam dörtlü) sonra geliyorsa ipucu aralığın adını söyler.
+2. K-105: çalışma planındaki döngünün ortalaması %60'ın altındaysa "Önce dinle" düğmesi partiyi o ölçülerde çalar.
+3. K-106: kitaplıkta "Bugünün çalışması": son 14 günün geçmişinden eserler arası en zayıf kalıcı döngü, tek dokunuşla açılır.
+4. Ara APK'lar: v5.0.0-deneme.491 (K-104), .492 (K-105), .493 (K-106). PR #16'nın tabanı k103 (zincir #15'in devamı).
+5. S25+'ta dene: `docs/CIHAZ-TESTI-20DK.md` §1b.
+6. Veri ya da ölçüm isteyen, bu turda yapılmayanlar: giriş gecikmesi ve uzun notada düşme ipucu (K-103), OMR fermatasını
+   hizalamada kullanmak, şarkı sözü okuma (telefonda Tesseract yok), dinamikler, eşlikli kayıtta haksız kırmızı, Bas'ta
+   eşlik uyarısı, S25+ gecikmesi, K-082 gerçek kayıt ölçümleri, OMR bağ çıktısı (homr modelleri bulut oturumunda yok).
 
 ## EKREM İÇİN ÖZET — K-089 taslak PR (11.12): doğru söyleneni hata sayma
 

@@ -863,3 +863,225 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   - Hata yakalama: yavaş %97,5–99,4 → %100; hızlı %50–61 → %90–94. Gri artmadı (%0–0,6).
 - AÇIK (K-087 koşulu): gerçek kayıt ölçümü (testdata-ozel, A2 ≥ %99, tam gerileme) bu ortamda koşulamadı (veri yok,
   Android derlemesi dl.google.com'a erişemedi). Merge'den önce gerçek kayıtla ölçülmeli; gerilerse bayrak kapatılır.
+
+## K-090 — Canlı göstergede oturum içi gecikme kestirimi (taslak; 11.12.2026)
+
+- Sorun: K-089 son puanda kaydın gecikmesini kendisi buluyor; canlı rulo ve renk ise ölçümü ayardaki sabit gecikmeyle
+  eser zamanına koyuyordu. Gerçek gecikme farklıysa her nota geçişinde komşu notanın perdesi bu notanın penceresine düşer,
+  doğru söyleyiş canlıda kırmızı yanıp söner.
+- Çözüm (ortak çekirdek, Android `SessionView` + web `WebCore` aynı): `CanliKayma` son 7,5 sn'nin güvenilir sesli
+  karelerinden her 1 sn'de `ZamanKaymasi.kestir`'in genel kaymasını bulur (aynı aday aralığı, akorttan bağımsız eşleşme,
+  kazanç eşiği), son üç kestirimin ortancasını kullanır. Yalnız yeni canlı göstergede (canliAlgisal açıkken); puan ham
+  ölçümle hesaplanır. Kestirim değişince geri sıçrayan noktaya çizgi çekilmez.
+- Benzetim (core jvmTest `CanliKaymaOlcumTest`, K-082 D ürün adayı, 30 eser; ölçüt değil):
+  - Doğru söyleyişte kırmızıya geçiş: gecikme 150 ms yavaş 3,6 → 0,5/dk, hızlı 2,7 → 0,5; 250 ms yavaş 41,5 → 1,1,
+    hızlı 38,6 → 1,7; tempo kayması %3 + 150 ms 58,9 → 31,1/dk (haksız kare %22,8 → %7,8). 0, 80, −80 ms'de 0 → ≤ 0,1.
+  - Yanlış notayı kırmızı gösterme (yanlış perdenin kendi kareleri): her satırda aynı ya da daha iyi (ör. 80 ms yavaş
+    %61,7 → %76,7), ±1 nota (n = 120) farkla eşit olanlar: 250 ms yavaş %78,3 → %77,5, −80 ms hızlı %51,7 → %50,8.
+- AÇIK: gerçek kayıt ve S25+ denemesi yapılmadı (veri yok); merge'den önce ölçülmeli.
+
+## K-091 — v7 pedagoji ilk parça: oturumlar arası çalışma planı (taslak; 11.12.2026)
+
+- Ekrem'in talimatı (11.12.2026): v6 ve v7'ye veri istemeden başla. Kapsam: `docs/gorevler/GOREV-v7-PEDAGOJI.md`.
+- `CalismaPlani.oner` (ortak çekirdek): ilerleme geçmişinin son 5 denemesi; bir ölçü en az 3 denemede puanlı,
+  denemelerin en az %60'ında ve son denemede `Sonuc.ZOR_ESIK` (0,85) altındaysa kalıcı zor yerdir. Komşu kalıcı ölçüler
+  en fazla 4 ölçülük döngüye birleşir, en fazla 2 döngü (en düşük ortalama önce). İlk döngüye tempo önerisi: ortalama
+  < 0,60 → şimdiki tempo × 0,70, < 0,75 → × 0,85 (5'e yuvarlanır, en az %40, hızlandırmaz). Son iki denemede eşiği
+  geçen ve önceki denemelerin çoğunda altında kalan ölçü "oturdu" bilgisi olarak gösterilir.
+- Neden yalnız yavaşlatma: geçmiş denemelerin temposunu saklamıyor; hangi puanın hangi tempoda alındığı bilinmeden
+  hızlandırma önerilmez (P2'de geçmiş biçimi tempo ile genişleyecek).
+- Sonuç ekranı (Android `ResultScreen`, web `sonucEkrani`): "Birkaç denemedir zorlandığın yerler" düğmeleri döngüyü
+  önerilen tempoyla açar. Kurallar ölçülmüş iddia değildir; metin "önerilir" der.
+- Testler: core `CalismaPlaniTest` (9), app `CalismaPlaniEkraniTest` (2).
+
+## K-092 — v7 pedagoji: tempo basamağı (taslak; 11.12.2026)
+
+- İlerleme geçmişi denemenin tempo yüzdesini de saklar (`Deneme.tempo`, JSON'da isteğe bağlı "p"; eski kayıt null
+  okunur, eski sürüm anahtarı yok sayar; biçim sürümü değişmedi).
+- `CalismaPlani`: son iki deneme şimdiki tempoda (100'ün altında), aynı ölçü aralığında ve her ölçüsü 0,85'in
+  üstündeyse tempo 10 artırılması önerilir (en çok 100). Tempo bilgisi olmayan denemeyle önerilmez. Sonuç ekranında
+  "Tempo %N ile çalış" düğmesi aynı aralığı yeni tempoyla açar (Android ve web).
+- Testler: core `CalismaPlaniTest` (+3), `IlerlemeGecmisiTest` (+1); app `CalismaPlaniEkraniTest` (+1).
+
+## K-093 — v7 pedagoji: zor yerin türü (taslak; 11.12.2026)
+
+- Sonuç ekranı zor yeri gösteriyor ama ne tür hata olduğunu söylemiyordu. `Sonuc.zorYerIpucu` (ortak çekirdek): zor
+  yerin değerlendirilen notalarından (gri notalar sayılmaz, R-3; en az 3 nota) en az %60'ında ses %40'ın altındaysa
+  "sesin duyulmadı"; değilse sesi olan notaların en az %60'ı aynı yöne tolerans dışında ve ortanca sapma en az 15 cent
+  ise "notaların çoğu pes/tiz kaldı (ortanca N cent)". Karışık hatada söylenecek tek şey olmadığı için ipucu yok.
+- Yalnız puanlamanın zaten verdiği bilgilerle; yeni ölçüm iddiası yok. Android ve web aynı karar ve metin.
+- Testler: core `ZorYerIpucuTest` (6), app `CalismaPlaniEkraniTest` (+1).
+
+
+## K-094 — v6 nota okuma ilk parça: görüntüden tempo işareti (ENGEL; 11.12.2026)
+
+- GOREV-7 §7.1 / UYUM #186. Ön-kayıt `docs/olcumler/v6-tempo-onkayit.md`, sonuç `docs/olcumler/v6-tempo-sonuc.md`.
+- Taban bu makinede yeniden üretildi (cairosvg yok; SVG sistem librsvg ile çizildi, depo dışı yedek): T1 eğitim
+  %68,89 / %0, dış %62,16 / %0 (v4.3: %75,0 / %2,27 ve %56,76 / %0; fark görüntü çiziminden).
+- Üç yöntem (T5 eğik bant + bölünmüş rit., T6 satır psm 7, T7 iki bant birleşimi) her biri eğitimde iyileştirdi;
+  seçilen T7: eğitim %88,89 / %0, dış %81,08 / %2,70. Hedef (≥ %90, ≤ %5, iki yarıda) tutmadı → gerekçeli ENGEL
+  (Y-145). Nota akışı değişmedi; test kümesi koşulmadı.
+- Bayraklar (`TempoIsaretOkuyucu.egimBant`, `satirMetin`, `ikiBant`) varsayılan kapalı; uygulamada yazı okuma yok
+  (K-019), ürün bağlaması değişmedi.
+
+## K-095 — v6 nota okuma ikinci parça: Tesseract'sız rakam tanıma (birleşik TUTTU, Tesseract'sız ENGEL; 11.12.2026)
+
+- GOREV-7 §7.1 / UYUM #186. Ön-kayıt `docs/olcumler/v6-rakam-onkayit.md` (Değişiklik 1–2), sonuç
+  `docs/olcumler/v6-rakam-sonuc.md`. K-094'ün kökü (Tesseract küçük "♩=NN"'yi okuyamıyor; telefonda Tesseract yok).
+- `TempoRakamTanici`: saf Kotlin şablon eşleme ("=" + eş aralıklı rakamlar, ♩, "rit."/"rall."/"a tempo"); şablonlar
+  `scripts/v6_rakam_sablon.py` ile Verovio'nun külliyatla aynı yolla çizdiği el yapımı MusicXML'den
+  (`TempoSablonlari.kt`). Ağsız, yeni bağımlılıksız.
+- Seçilen R3 (rakam şablonları + sözcük şablonları + bulanık kopyalar): birleşik yol (T7 + tanıyıcı) eğitim
+  %95,56 / %0, dış %91,89 / %2,70 → hedef TUTTU. Tesseract'sız yol eğitim %95,56 / %0, dış %89,19 / %2,70 → dışta 1
+  işaretle tutmadı → ENGEL (Y-146). Nota akışı değişmedi; test kümesi koşulmadı.
+- Bayraklar (`TempoIsaretOkuyucu.rakamTanici`, `sozcukSablon`, `TempoRakamTanici.bulanikSigma`) varsayılan kapalı;
+  uygulamada yazı okuma yok (K-019), ürün bağlaması değişmedi. Birleşik yol Tesseract istediği için telefona
+  uygulanamaz; Tesseract'sız yol hedefe ulaşmadan bağlama önerilmez (Ekrem kararı). Şablonlar tek yazı tipinden:
+  gerçek basılı sayfalarla genelleme ölçülmedi.
+
+## K-096 — v6 nota okuma üçüncü parça: Tesseract'sız yolda düşük çözünürlük / fotoğraf (ENGEL; 11.12.2026)
+
+- Ön-kayıt `docs/olcumler/v6-dusuk-onkayit.md` (Değişiklik 1), sonuç `docs/olcumler/v6-dusuk-sonuc.md`. Hedef K-095'te
+  dışta 1 işaretle kalan Tesseract'sız yol; dış kaçaklarının sınıfı (telefon / düşük çözünürlük; ♩ yerleştirme)
+  ön-kayıtta beyan edildi, ayar yalnız eğitimde ve eğitim parçalarından üretilmiş 72 bozulmuş kopyada (üretecin kendi
+  "telefon"/"dusuk" yolu, depo dışı betik, commit edilmez).
+- D1 (♩'dan bağımsız işaret başı), D2 (bantlar sayılı vermezse sayfa portelerine göre sınırlı geniş arama bölgesi),
+  D3 (üstte porte yoksa sayfa başına). Eğitim %95,56 → %97,78 / %0, eğitim-bozulmuş Tesseract'sız %73,33 → %88,00;
+  ama dışta üçünün çıktısı R3Y ile birebir aynı (%89,19 / %2,70) → ENGEL (Y-148). Birleşik yol ve nota akışı
+  değişmedi; test kümesi koşulmadı.
+- Bayraklar (`notaBagimsizBas`, `genisBolge`, `genisSayfaBasi`) varsayılan kapalı; ürün bağlaması değişmedi.
+  Sonraki adım dış harcamadan: eğitim-bozulmuş kalan kaçaklar ya da yeni dış küme (ana oturum / Ekrem kararı).
+  Eğitim-bozulmuş tanısı porte bulucunun düşük çözünürlükte üst porteleri kaçırdığını gösterdi (ayrı iş).
+
+## K-097 — v6 nota okuma dördüncü parça: düşük çözünürlük ve telefon fotoğrafında porte bulma (ENGEL; 11.12.2026)
+
+- Ekrem onayıyla (porte bulmayı düzelt; önce ön-kayıt, sonra ölç; main'e birleştirme yok). Ön-kayıt
+  `docs/olcumler/v6-porte-onkayit.md`, sonuç `docs/olcumler/v6-porte-sonuc.md`. Ayar yalnız dev eğitimde ve K-096'nın
+  eğitim-bozulmuş kümesinde; dış her yöntem için bir kez; test kümesi koşulmadı. Doğru porte düzeni Verovio'dan
+  (depo dışı betik, `testdata-ozel`), ölçüm `PorteBulmaKulliyatTest`.
+- P1 (koyulaştırılmış sayfada yedek arama), P2 (+ eğimli şerit), P3 (+ eğime dik sistem çizgisi). Bugünkü yol tam
+  bulduğunda yedek seçilmez. P3: porte bulma eğitim-bozulmuş %67,88 → %100, dış %84,10 → %100; Tesseract'sız tempo dış
+  %89,19 → %97,62 / %2,38 (eğitim %95,74 / %4,26; değ. yok %0); nota doğruluğu dış %76,40 → %93,29.
+- **Ön-kayıt kuralıyla ENGEL (Y-149):** P2/P3 eğitimde bağ aynıda geriledi (%99,17 → %99,09); kuralla seçilen P1 dışta
+  bağ aynı, bağ bulma ve formlu formda geriledi; tempo hedefini de tutmadı (%87,80). Düşüş bileşim etkisi (yeni okunan
+  parçalar, eşleşen nota artışı); ölçüt gevşetilmedi.
+- Bayraklar varsayılan kapalı; `OmrPipeline` `StaffFinder.sayfaPorteleri`'ni çağırıyor (kapalıyken eski yolla aynı).
+  Ürün bağlaması değişmedi. Karar bekleyen (ana oturum / Ekrem): bağ ölçütünün okunan nota arttığında karşılaştırma
+  tabanı. Yeni ön-kayıt ve yeni dış kümeyle P3 yeniden değerlendirilebilir.
+
+## K-098 — v6 porte bulma P3 yeni dış kümede yeniden değerlendirme (TUTTU; 11.12.2026)
+
+- Ekrem'in seçimi (K-097 ENGEL'inden sonra): aynı telifsiz üreteçle yeni dış küme, önce ön-kayıt, bağ ölçütleri
+  (bağ aynı, bağ bulma) yalnız P0 ve P3'ün ikisinin de okuduğu parçalarda (ortak küme); tüm parçalardaki bağ bilgi
+  satırı. **Ölçüt değişikliği Ekrem onayıyla**; diğer ölçütler K-097 ile aynı. Ön-kayıt
+  `docs/olcumler/v6-porte-yenidis-onkayit.md`, sonuç `docs/olcumler/v6-porte-yenidis-sonuc.md`. Kodda değişiklik yok.
+- Yeni dış `testdata-ozel/kulliyat/dis-yeni` (commit edilmez): 72 parça / 94 sayfa (eski dışın kaynak × bozulma
+  sayılarının iki katı), yalnız `dev` kimlikleri; eski eğitim/dış, bütün test ve duman parçalarıyla kimlik, nota
+  imzası ve ezgi (benzerlik < 0,90) çakışması yok. P0 ve P3 birer kez koşuldu.
+- P0 → P3: tempo birleşik %91,36 / %0 → %96,70 / %2,20, Tesseract'sız %90,12 / %0 → %95,60 / %2,20 (değ. yok
+  %10,99 → %0); nota doğruluğu 80,05 → 94,64, parti 83,33 → 98,61, piyano 88,89 → 100, form 70,83 → 83,33 (formlu
+  55,56 → 60,71), okunamayan %9,72 → %0; ortak küme (65) bağ aynı %98,90 → %99,00, bağ bulma %58,62 → %62,75; tüm
+  parçalar bağ aynı %98,90 → %98,97 (bilgi); porte bulma %83,55 → %99,47.
+- Bayraklar varsayılan kapalı, ürün bağlaması değişmedi, main'e birleştirme yok. Karar bekleyen (Ekrem / ana oturum):
+  P3'ü ürüne bağlama (süre yaklaşık iki kat, telefonda ölçülmedi) ve ortak küme bağ tanımının kalıcı ölçüt olması.
+
+## K-099 — v6 telefon yolu deneme sürümünde açık (11.12.2026)
+
+- K-098'de tutan yol uygulamaya bağlandı: `OmrTelefonAyari.ac()` (porte yedekleri P3 + Tesseract'sız tempo işareti
+  okuma R3Y; NotaOkumaKulliyatTest'in `NOTA_PORTE=P3`, `NOTA_TEMPO=R3Y` koşusuyla aynı ayar, `OmrTelefonAyariTest`
+  denetler) ve `Library.importScanned` tempo işaretlerini boş yazı okuyucusuyla okur. Telefonda Tesseract yok (K-019 ile
+  uyumlu). Çekirdekte bayraklar varsayılan kapalı kalır; yalnız uygulama açar.
+- Yalnız ayrı deneme sürümü (ccr- dalı); main'e birleştirme yok. Ölçülmeyen: telefonda süre (porte bulma bulut
+  makinesinde yaklaşık iki kat) ve gerçek telefon fotoğrafı. Deneme sürümünde Ekrem'in denemesiyle bakılır.
+
+## K-100 — v6 sistem gruplaması S2 (ön-kayda göre TUTTU, yeni dışta etki yok; 11.12.2026)
+
+- K-097 / K-098 açık kalanı: P3 açıkken eğitim-bozulmuşta 3 telefon sayfasında porteler sistemlere yanlış bölünüyordu.
+  Sınıflandırma: 2 sistem sol baş (porte izi köşeli ayraç / sayfa kenarına taşıyor, 4 birim kapısı aşılıyor), 1 sistem
+  perspektif (sistem çizgisi ≈ 0,06 eğik). Ön-kayıt `docs/olcumler/v6-sistem-onkayit.md`, sonuç
+  `docs/olcumler/v6-sistem-sonuc.md`; ölçütler K-098 ile aynı, taban P3, ek satır doğru gruplanan sistem oranı.
+- Yöntem: yalnız sistem boyları tutarsızsa yeniden gruplama; S1 düzeltilmiş sol baş (`StaffFinder.sistemSolBas`),
+  S2 + sol başları birleştiren eğim (`sistemPerspektif`). S2: eğitim-bozulmuşta sistem %98,53 → %100, tam sayfa
+  %96,59 → %100, parti 97,22 → 98,61, form (formlu) 77,78 (60,53) → 80,56 (65,79), nota doğruluğu 93,498 → 93,560;
+  dev eğitimde çıktı aynı; tempo ve bağ her yerde aynı.
+- Yeni dışta (bir kez) S2 çıktısı P3 ile birebir aynı: gerileme yok, tempo hedefi tutuyor, ama iyileşme de yok.
+  Bayraklar varsayılan kapalı; `OmrTelefonAyari.ac()`'ta açılması ayrı commit olarak önerildi, yapılmadı (ana oturum /
+  Ekrem kararı). Süre farkı yok.
+
+## K-101 — v6 telefon yolunun hızı, çıktı değişmeden (11.12.2026)
+
+- K-099'un telefon yolunda (porte P3 + Tesseract'sız tempo R3Y) homr dışındaki süre, çıktı birebir aynı kalarak
+  düşürüldü. Sonuç `docs/olcumler/v6-hiz-sonuc.md`; döküm `HizOlcumKulliyatTest` (tek iş parçacığı, CPU saati, homr
+  önbellekten), karşılaştırma `scripts/hiz_karsilastir.py`.
+- Profil (önce): eğimli şerit taraması %60, boxMax %12, 1920 px'e boyutlama %9. Değişiklikler: şerit taraması koyu piksel
+  sütun dizini üstünde (yuvarlama eşitliği kanıtlı; şüpheli sütun eski yoldan), dizin / koyulaştırılmış sayfa / kâğıt
+  düzeyi denemeler arasında paylaşılır, boxMax kayan en büyük, boyutlamada konumlar bir kez, ışık dengelemede tablolar,
+  tempo tanıyıcıda şablon kopyası ve toplamları bir kez. İsteğe bağlı `OmrPipeline.asamaOlayi` (aşama süresi için).
+- Sayfa başına CPU ortancası (3 tekrar) önce → sonra: eğitim hazırlama + porte 746 → 149 ms (porte 528 → 52), tempo
+  86 → 48 ms; eğitim-bozulmuş 740 → 143 ms (porte 513 → 49), tempo 100 → 46 ms; dış-yeni (bir kez) 728 → 131 ms,
+  tempo 90 → 46 ms. Sistem boyları, porte sayıları, nota özeti ve tempo işaretleri üç kümede bütün koşularda birebir
+  aynı; omr testleri yeşil, test beklentisi değişmedi.
+- Açık: telefonda (ART) süre ve bellek ölçülmedi (dizin en kötü sayfada ≈ 6,6 MB geçici). Çıktıyı değiştirebilecek
+  hızlandırmalar (yedekleri tutarlı sayfada atlamak, daha az eğim) yalnız öneri, ayrı ön-kayıt ister.
+
+## K-102 — v6 telefon yolu: sistem gruplaması S2 ve hız birlikte (11.12.2026)
+
+- K-100 (S2, ön-kayda göre tuttu) `OmrTelefonAyari.ac()` içinde açıldı; K-101 hız değişiklikleri (çıktı birebir aynı)
+  aynı dalda birleştirildi. Birleşimden sonra S2 + R3Y yolunun çıktısı eğitim-bozulmuş kümede K-100'ün S2 dökümüyle
+  karşılaştırılır (nota özeti, tempo işaretleri, porte/sistem sayıları birebir aynı olmalı); sonuç
+  `docs/olcumler/v6-hiz-sonuc.md` sonuna eklenir.
+- Yalnız ayrı deneme sürümü; main'e birleştirme yok. Telefonda süre ve gerçek fotoğraf hâlâ ölçülmedi.
+
+## K-103 — v7 pedagoji P3: giriş gecikmesi ve uzun notada düşme ipucu EKLENMEDİ (veri yok; 11.12.2026)
+
+- K-093'ün zor yer ipucuna GEC_GIRIS ve UZUN_NOTA_DUSME türleri eklenecekti, yalnız puanlamanın zaten hesapladığı
+  alanlarla. Puanlama bu bilgiyi vermiyor: `NoteResult` yalnız accuracy, meanCents, voicedRatio, evaluated, medyanSapma,
+  hizalamaGuvensiz, kisaBirim, neden, grup taşıyor; `PerformanceReport`'ta nota başına başlangıç sapması ya da nota
+  içi perde gidişi (son kısım sapması, eğim) yok. `ZamanKaymasi` bütün kayıt için tek (ya da yavaş değişen) bir
+  kayma kestirir, notaya ya da ölçüye özgü değildir ve rapora girmez; `Scorer` içindeki plato ve kare tanısı
+  (`BirimTani`) da rapora çıkmaz.
+- Bu yüzden iki tür de eklenmedi (yeni ölçüm iddiası yok, R-3, kural 3). meanCents ile medyanSapma farkından "sonda
+  düştü" çıkarmak denenmedi: fark başta aşağıdan giriş (scoop) ya da akort kayması düşümünden de gelir, ölçülmeden
+  söylenemez. Mevcut ipucu davranışı (SESSIZ > PES/TIZ) ve testleri değişmedi.
+- Açık iş: bu iki ipucu için puanlamaya nota başına alan eklemek (ör. ilk sesli karenin nota başına göre gecikmesi,
+  uzun notanın son üçte birindeki ortanca sapmanın plato merkezine farkı) ayrı bir ölçüm işidir; insan doğrusu
+  kayıtlarında (K-082) yanlış ipucu oranı ölçülmeden ürüne girmez.
+
+## K-104 — v7 pedagoji P4: zor yerde atlama (aralık) ipucu (taslak; 11.12.2026)
+
+- Ekrem'in 11.12 talimatı (v6/v7'yi geliştir, veri isteme). K-093'ün zor yer ipucuna `IpucuTuru.ATLAMA` eklendi; öncelik
+  SESSIZ > PES/TIZ > ATLAMA (yön ya da ses türü varsa o söylenir).
+- Kural (`Sonuc.zorYerIpucu` → `atlamaIpucu`): zor yerde tolerans dışı (sarı/kırmızı) notaların en az 2'si ve en az
+  %60'ı ([IPUCU_ORAN]) eserde bir önceki notadan en az 5 yarım ses (tam dörtlü) uzakta ve önceki nota en çok 0,5 sn
+  önce bitiyor (daha uzun susma atlama değil, giriştir). Önceki nota zor yerin dışında olabilir. `yarimSes` bu
+  atlamaların en genişi; metin aralığın adını verir (tam dörtlü … oktav, "oktavdan geniş").
+- Yalnız notanın eserdeki yerine ve puanlamanın zaten verdiği merkez sapmaya bakar; yeni ölçüm iddiası yok (R-3, kural 3).
+  Metin "önerilir" der, "atlama yüzünden" demez (GOREV-v7 Kurallar). Gri notalar sayılmaz; mevcut ipuçlarının davranışı
+  ve testleri değişmedi (ZorYerIpucuTest +6 test).
+- Android `zor_yer_ipucu_atlama` + `aralik_*`, web `metinler.ts` `zorIpucu`/`aralikAdi` aynı metin; WebCore ipucuna
+  `yarimSes` alanı. Yalnız deneme sürümü (ccr- dalı); main'e birleştirme Ekrem onayıyla.
+
+## K-105 — v7 pedagoji P5: çok zayıf döngüde "Önce dinle" (taslak; 11.12.2026)
+
+- Çalışma planındaki (K-091) bir döngünün ortalaması [CalismaPlani.COK_ZAYIF] (0,60) altındaysa `KaliciZorYer.onceDinle`;
+  sonuç ekranı "Bu ölçülerde ortalaman %N. Söylemeden önce partini burada bir kez dinlemek önerilir." notu ve
+  "Önce dinle" düğmesini gösterir. Düğme döngüyü (ilk döngüde önerilen tempoyla) seçip Dinle'yi başlatır
+  (Android `calismaPlaniniDinle`, web `.plan-dinle`).
+- Çalışma kuralıdır (model → taklit: önce duy, sonra söyle), ölçülmüş iddia değildir. Eşik yavaş tempo önerisinin
+  %70 basamağıyla aynı; yeni eşik yok. Mevcut plan davranışı değişmedi.
+- Testler: CalismaPlaniTest +1, CalismaPlaniEkraniTest +3 (önce dinle düğmesi, orta zayıflıkta yok, K-104 atlama metni).
+
+## K-106 — v7 pedagoji P6: kitaplıkta "Bugünün çalışması" (taslak; 11.12.2026)
+
+- Çalışma planı (K-091) yalnız sonuç ekranında, bitirilen eser ve parti için görünüyordu; kitaplığı açan koristin
+  "nereden başlayayım" sorusunun cevabı yoktu. Çekirdek `GunlukCalisma.sec` ilerleme geçmişindeki her eser ve parti için
+  `CalismaPlani.oner`'i çalıştırır, en düşük ortalamalı kalıcı zor yeri seçer (eşitlikte son denenen önce).
+- Aday: kitaplıkta duran eser, son denemesi son 14 gün içinde (`TAZE_GUN`). Tempo: o partinin son denemesindeki tempo
+  (yoksa %100) şimdiki tempo sayılır; öneri CalismaPlani'nın %70/%85 kuralı, öneri yoksa o tempo.
+- Kitaplıkta "Bugünün çalışması" başlığı, "{eser}: {ölçüler}, tempo %N" düğmesi ve "Son denemelerinde en çok burada
+  zorlandın (ortalama %N)..." notu. Dokununca eser açılır, geçmişteki parti (eserde varsa), döngü ve tempo uygulanır
+  (Android `gunlukOneriyiAc`, web `gunlukAc`). Geçmiş yoksa ya da okunamazsa kart görünmez.
+- Çalışma kuralıdır, ölçülmüş iddia değildir; yeni eşik yok (14 gün geçmişin "bugünü anlatma" sınırı). Mevcut davranış
+  değişmedi.
+- Testler: GunlukCalismaTest (7), GunlukCalismaEkraniTest (2, Robolectric), web gunluk-calisma.spec.ts (1, Playwright).
+

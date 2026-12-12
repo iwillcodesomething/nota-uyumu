@@ -61,6 +61,42 @@ test('Dinle kilit ekranı denetimlerini kaydeder, durdurunca kaldırır (EK2 E4)
   await expect.poll(() => kayitli(page)).toEqual([])
 })
 
+// Kilit ekranından hızlı duraklat-oynat: suspend()'in statechange olayı resume() bitmeden işlenirse ses bağlamı bir an
+// 'suspended' görünür. Bu kesinti (arama) sayılıp Dinle bitmemeli. Yarışı makine hızından bağımsız üretmek için
+// resume() yapay olarak geciktirilir (yavaş telefon gibi); PR #16'daki iPhone düşüşünün kök nedeni buydu.
+test("Hızlı duraklat-oynat Dinle'yi bitirmez (EK2 E4)", async ({ page }) => {
+  await medyaIzle(page)
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, any>
+    const AC = (w.AudioContext ?? w.webkitAudioContext) as { prototype: Record<string, any> }
+    const asil = AC.prototype.resume as (this: unknown) => Promise<void>
+    Object.defineProperty(AC.prototype, 'resume', { configurable: true, writable: true, value: function (this: unknown) {
+      const gecikme = w.__nuResumeGecikme as number | undefined
+      return gecikme ? new Promise((r) => setTimeout(r, gecikme)).then(() => asil.call(this)) : asil.call(this)
+    } })
+  })
+  await paketAc(page)
+  await page.getByRole('button', { name: 'Dinle', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  await expect.poll(() => kayitli(page)).toEqual(expect.arrayContaining(['play', 'pause']))
+
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, any>
+    w.__nuResumeGecikme = 400
+    w.__nuMedya.pause({ action: 'pause' })
+    w.__nuMedya.play({ action: 'play' })
+  })
+  // resume() sürerken ve bittikten sonra oturum yerinde kalır
+  await page.waitForTimeout(800)
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'calisma')
+  expect(await durum(page)).toBe('playing')
+  expect(await kayitli(page)).toEqual(expect.arrayContaining(['play', 'pause', 'stop']))
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __nuSesBaglami?: AudioContext }).__nuSesBaglami?.state)).toBe('running')
+
+  await page.getByRole('button', { name: 'Durdur', exact: true }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+})
+
 test('Söyle kilit ekranı denetimi kaydetmez (EK2 E4)', async ({ page }) => {
   await medyaIzle(page)
   await sahteMikrofon(page, 0)

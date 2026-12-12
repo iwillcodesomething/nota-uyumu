@@ -69,4 +69,14 @@ class IlerlemeGecmisiTest {
         assertEquals(1, dn.olculer.size)
         assertEquals(0.75, dn.genel)
     }
+
+    @Test
+    fun tempoYuzdesiSaklanirEskiKayitNullOkunur() {
+        val yeni = Deneme(5, 0.8, listOf(OlcuPuani(1, "1", 0.9)), tempo = 75)
+        val metin = IlerlemeGecmisi.yaz(mapOf("e|S" to listOf(d(1, 0.5, 1 to 0.5), yeni)))
+        val l = IlerlemeGecmisi.oku(metin).getValue("e|S")
+        assertEquals(listOf(null, 75), l.map { it.tempo })
+        assertTrue("\"p\"" in metin && metin.indexOf("\"p\"") == metin.lastIndexOf("\"p\""), "tempo yalnız bilinen denemeye yazılır")
+        assertEquals(null, IlerlemeGecmisi.oku("""{"e|S":[{"t":1,"g":0.5,"o":[[1,"1",0.5]]}]}""").getValue("e|S").single().tempo)
+    }
 }

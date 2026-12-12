@@ -101,7 +101,7 @@ fun perdeAdi(midi: Int): String = Pitch.name(midi)
  * [olculerJson]: `[[sira, "etiket", dogruluk], ...]`.
  */
 @JsExport
-fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Double, olculerJson: String): String {
+fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Double, olculerJson: String, tempoYuzde: Int): String {
     val G = com.notauyumu.core.IlerlemeGecmisi
     val olculer = (com.notauyumu.core.paket.Json.parse(olculerJson) as List<*>).mapNotNull { e ->
         val a = e as? List<*> ?: return@mapNotNull null
@@ -109,7 +109,7 @@ fun gecmiseEkle(gecmisJson: String?, anahtar: String, zamanMs: Double, genel: Do
         if (!d.isFinite()) null else com.notauyumu.core.OlcuPuani((a[0] as Number).toInt(), a[1] as String, d)
     }
     val hepsi = G.oku(gecmisJson).toMutableMap()
-    hepsi[anahtar] = G.ekle(hepsi[anahtar].orEmpty(), com.notauyumu.core.Deneme(zamanMs.toLong(), if (genel.isFinite()) genel else 0.0, olculer))
+    hepsi[anahtar] = G.ekle(hepsi[anahtar].orEmpty(), com.notauyumu.core.Deneme(zamanMs.toLong(), if (genel.isFinite()) genel else 0.0, olculer, tempoYuzde))
     return G.yaz(hepsi)
 }
 
@@ -126,6 +126,41 @@ fun gecmisOzeti(gecmisJson: String?, anahtar: String, simdiMs: Double): String {
     return com.notauyumu.core.paket.Json.write(linkedMapOf(
         "genel" to l.map { it.genel },
         "gelisme" to g?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "sonra" to it.sonra) },
+    ))
+}
+
+/**
+ * K-091 (v7 pedagoji): sonuç ekranının çalışma planı, Android ile aynı karar ([com.notauyumu.core.CalismaPlani]).
+ * `{"yerler": [{"ilk", "son", "ilkEtiket", "sonEtiket", "ortalama", "zayif", "deneme"}], "tempo": Int | null,
+ * "oturan": {"etiket", "once", "simdi"} | null, "hizlandir": Int | null, "hizlandirIlk", "hizlandirSon"}` ya da plan
+ * yoksa `null` (K-092 tempo basamağı).
+ */
+@JsExport
+fun calismaPlani(gecmisJson: String?, anahtar: String, tempoYuzde: Int): String {
+    val p = com.notauyumu.core.CalismaPlani.oner(com.notauyumu.core.IlerlemeGecmisi.oku(gecmisJson)[anahtar].orEmpty(), tempoYuzde)
+        ?: return "null"
+    return com.notauyumu.core.paket.Json.write(linkedMapOf(
+        "yerler" to p.yerler.map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket,
+            "ortalama" to it.ortalama, "zayif" to it.zayifDeneme, "deneme" to it.denemeSayisi, "onceDinle" to it.onceDinle) },
+        "tempo" to p.tempoYuzde,
+        "oturan" to p.oturan?.let { linkedMapOf("etiket" to it.etiket, "once" to it.once, "simdi" to it.simdi) },
+        "hizlandir" to p.hizlandir,
+        "hizlandirIlk" to p.hizlandirAralik?.first,
+        "hizlandirSon" to p.hizlandirAralik?.last,
+    ))
+}
+
+/**
+ * K-106 (v7 P6): kitaplığın "Bugünün çalışması" önerisi ([com.notauyumu.core.GunlukCalisma]); [eserlerJson] kitaplıktaki
+ * eser kimliklerinin JSON dizisi. Öneri yoksa "null".
+ */
+@JsExport
+fun gunlukOneri(gecmisJson: String?, eserlerJson: String, simdiMs: Double): String {
+    val eserler = (com.notauyumu.core.paket.Json.parse(eserlerJson) as? List<*>).orEmpty().filterIsInstance<String>().toSet()
+    val o = com.notauyumu.core.GunlukCalisma.sec(com.notauyumu.core.IlerlemeGecmisi.oku(gecmisJson), eserler, simdiMs.toLong()) ?: return "null"
+    return com.notauyumu.core.paket.Json.write(linkedMapOf(
+        "eser" to o.eserId, "parti" to o.parti, "ilk" to o.yer.ilk, "son" to o.yer.son,
+        "ilkEtiket" to o.yer.ilkEtiket, "sonEtiket" to o.yer.sonEtiket, "ortalama" to o.yer.ortalama, "tempo" to o.tempoYuzde,
     ))
 }
 
@@ -249,6 +284,7 @@ class Calisma(
      */
     fun soyleSonrasiKareleriKoy(kareler: DoubleArray): Int {
         samples.clear()
+        canliKayma = null; sonZaman = Double.NaN
         samples += karelerCoz(kareler)
         return samples.size
     }
@@ -257,6 +293,9 @@ class Calisma(
     var oynatmaKaymasi: Double = baslangic; private set
     var onSayimSn: Double = 0.0; private set
     var sonCent: Double = Double.NaN; private set
+    /** K-090: son ölçümün göstergede kullanılan eser zamanı (gecikme kestirimi düşülmüş); çizim ve nota sayacı bununla. */
+    var sonZaman: Double = Double.NaN; private set
+    private var canliKayma: com.notauyumu.core.CanliKayma? = null
     var gosterilenMidi: Double = Double.NaN; private set
     /** Görev 7 §5.2: çizilecek perde (50 ms ortanca + üstel yumuşatma; Android ile aynı [com.notauyumu.core.PerdeCizgisi]); ses yoksa NaN. */
     var cizgiMidi: Double = Double.NaN; private set
@@ -390,9 +429,13 @@ class Calisma(
     fun ornekEkle(t: Double, midi: Double): Int = ornekEkleG(t, midi, true)
 
     /** [guvenilir] false: hoparlör yüzünden değerlendirilemeyen an (puana katılmaz). */
-    fun ornekEkleG(t: Double, midi: Double, guvenilir: Boolean): Int {
+    fun ornekEkleG(t0: Double, midi: Double, guvenilir: Boolean): Int {
         val m = if (midi.isNaN() || !guvenilir) null else midi
-        samples += PitchSample(t, if (midi.isNaN()) null else midi, guvenilir)
+        val ham = PitchSample(t0, if (midi.isNaN()) null else midi, guvenilir)
+        samples += ham
+        // K-090: gösterge ölçümü oturum içi kestirilen gecikmeyle eser zamanına taşır (puan ham ölçümle; Android ile aynı)
+        val t = if (settings.canliAlgisal != null) (canliKayma ?: com.notauyumu.core.CanliKayma(line.notes).also { canliKayma = it }).ekle(ham) else t0
+        sonZaman = t
         val targets = Scorer.targetsAt(line, t)
         if (m != null && targets.isNotEmpty()) {
             tuning.push(t, targets.map { Pitch.centsOff(m, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
@@ -422,7 +465,8 @@ class Calisma(
      */
     fun canliSapma(): String {
         val p = samples.lastOrNull() ?: return "null"
-        val s = com.notauyumu.core.Gosterge.sapma(p.midi.takeIf { p.guvenilir }, Scorer.targetsAt(line, p.timeSec).map { it.midi }, settings.forgiveOctave)
+        val te = if (sonZaman.isNaN()) p.timeSec else sonZaman
+        val s = com.notauyumu.core.Gosterge.sapma(p.midi.takeIf { p.guvenilir }, Scorer.targetsAt(line, te).map { it.midi }, settings.forgiveOctave)
             ?: return "null"
         return Json.write(linkedMapOf("hedef" to Pitch.name(s.hedefMidi), "hedefden" to s.hedefden, "cent" to s.gosterilenCent, "isaretli" to s.cent, "yon" to s.yon.name.lowercase(), "yakina" to s.yakina))
     }
@@ -505,7 +549,11 @@ class Calisma(
             // GOREV-5 T6: karar çekirdekte, metin web/src/metinler.ts'te. yon: "pes" | "tiz" | "dengede"; söylenecek yoksa null
             "egilim" to com.notauyumu.core.Sonuc.egilim(r, settings.toleranceCents)?.let { linkedMapOf("yon" to it.yon.name.lowercase(), "cent" to it.cent, "biraz" to it.biraz) },
             // GOREV-5 T5: en fazla 3 çalışma döngüsü (en fazla 2 ölçü), en düşük puanlı önce
-            "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map { linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan) },
+            "zorYerler" to com.notauyumu.core.Sonuc.zorYerler(r.measures).map {
+                val ip = com.notauyumu.core.Sonuc.zorYerIpucu(r, it.ilk, it.son, settings.toleranceCents) // K-093
+                linkedMapOf("ilk" to it.ilk, "son" to it.son, "ilkEtiket" to it.ilkEtiket, "sonEtiket" to it.sonEtiket, "puan" to it.puan,
+                    "ipucu" to ip?.let { i -> linkedMapOf("tur" to i.tur.name.lowercase(), "cent" to i.cent, "yarimSes" to i.yarimSes) })
+            },
             "sesliOran" to r.voicedRatio,
             "notaSayisi" to r.notes.size,
             "degerlendirilenOran" to r.evaluatedRatio,

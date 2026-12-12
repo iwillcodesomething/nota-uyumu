@@ -137,8 +137,13 @@ class SessionView(
     /** K-082 D: canlı derece (web ile aynı çekirdek sınıf; bayrak kapalıyken [Scorer.canliDerece], eski davranış). */
     private val gosterge = com.notauyumu.core.CanliGosterge(settings)
 
-    fun add(p: PitchSample) {
-        raw += p
+    /** K-090: canlı göstergede oturum içi gecikme kestirimi (yalnız yeni canlı göstergede; puan ham ölçümle hesaplanır). */
+    private val canliKayma = if (settings.canliAlgisal != null) com.notauyumu.core.CanliKayma(line.notes) else null
+
+    fun add(p0: PitchSample) {
+        raw += p0
+        // Gösterge, ölçümü kestirilen gecikmeyle eser zamanına taşır (raw değişmez)
+        val p = canliKayma?.let { p0.copy(timeSec = it.ekle(p0)) } ?: p0
         val targets = targetsAt(p.timeSec)
         val m0 = p.midi
         if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
@@ -166,7 +171,8 @@ class SessionView(
         lastSungT = p.timeSec
         sonKareGelisi = now
         val nokta = cizgi.ekle(p.timeSec, shown, hedef)
-        live += LiveSample(p.timeSec, nokta.midi, grade, nokta.kopuk)
+        // K-090: kestirim değişince gösterge zamanı geri sıçrayabilir; oraya çizgi çekilmez
+        live += LiveSample(p.timeSec, nokta.midi, grade, nokta.kopuk || (live.lastOrNull()?.let { p.timeSec < it.timeSec } ?: false))
         if (live.size > 6000) live.subList(0, 1000).clear()
     }
 
