@@ -76,7 +76,7 @@ export const M = {
     /** K-108 (B): ilk kullanımda üç adımlık kısa tanıtım (kitaplıkta, "Anladım" ile bir kez kapanır). */
     tanitimBaslik: 'Üç adımda çalış',
     tanitimAdimlar: ['Eserini aç ve partini seç.', 'Partini önce dinle, sonra kulaklıkla söyle.',
-      `Sonuçta kırmızı ölçüleri döngüye alıp yeniden çalış. Kendi kaydını Kontrol'den de puanlatabilirsin.`],
+      `Sonuçta kırmızı ölçüye dokun, yalnız orayı yeniden çalış. Kendi kaydını Kontrol'den de puanlatabilirsin.`],
     tanitimAnladim: 'Anladım',
     gunlukBaslik: 'Bugünün çalışması',
     gunlukDugme: (eser: string, aralik: string, tempo: number) => `${eser}: ${aralik}, tempo %${tempo}`,

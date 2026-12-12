@@ -44,7 +44,7 @@
     <string name="tanitim_baslik">Üç adımda çalış</string>
     <string name="tanitim_adim1">1. Eserini aç ve partini seç.</string>
     <string name="tanitim_adim2">2. Partini önce dinle, sonra kulaklıkla söyle.</string>
-    <string name="tanitim_adim3">3. Sonuçta kırmızı ölçüleri döngüye alıp yeniden çalış. Kendi kaydını Kontrol\'den de puanlatabilirsin.</string>
+    <string name="tanitim_adim3">3. Sonuçta kırmızı ölçüye dokun, yalnız orayı yeniden çalış. Kendi kaydını Kontrol\'den de puanlatabilirsin.</string>
     <string name="tanitim_anladim">Anladım</string>
     <!-- K-108 (B): izin reddinde ayarlara giden düğme ve bildirim izni notu -->
     <string name="izin_ayarlari_ac">Ayarları aç</string>
