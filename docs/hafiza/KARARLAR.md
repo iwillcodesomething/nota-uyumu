@@ -1085,3 +1085,20 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   değişmedi.
 - Testler: GunlukCalismaTest (7), GunlukCalismaEkraniTest (2, Robolectric), web gunluk-calisma.spec.ts (1, Playwright).
 
+
+## K-107 — Komşu notaya taşma: kırmızı birimde kısa üye kendi karelerine göre (taslak; 12.12.2026)
+
+- Ekrem'in 12.12 koro sürümü kapsamı (Bitti tanımı A: hızlı geçişte hatanın komşu notaya taşması hatadır). Yeni
+  `PuanlamaKabulTest` (sentetik insan sesi, ürün Söyle sonrası zinciri, ±25 c) taşmayı ölçtü: toplam %3,9, `hizli`
+  senaryosunda %21,9; 14 taşmanın 14'ü de yanlış uzun notanın birimine (K-089 `zincirSinirli`) katılmış doğru kısa
+  komşuydu. Birimin merkezi uzun notanın karelerinden çıkıyor, sonuç bütün üyelere yazılıyordu.
+- Değişiklik (`ScoringSettings.kisaUyeAyri`, varsayılan açık): birim KIRMIZI ise, birimdeki her kısa (< 0,15 sn) üye
+  (uzun üyelerle aynı perdede değilse) kendi yazılı penceresindeki (başı + min(%25, 30 ms), sonu) güvenilir, kapının
+  kapatmadığı sesli karelerle ayrı puanlanır; < 3 kare varsa birimin sonucunu devralır. Birim yeşilse hiçbir şey
+  değişmez, bu yüzden doğru söyleyişte yeni kırmızı ya da gri oluşamaz (Y-36'dan farkı bu).
+- Ön-kayıt ve sonuç: docs/olcumler/k107-kisa-uye-onkayit.md (V1 geliştirme yarısında ölçüt 1'i tutmadı, V2 donduruldu).
+  Geliştirme taşma %3,9 → %0,79 (`hizli` %21,9 → %3,1), dışarıda tutulan %3,14 → %0,79 (`hizli` %17,19 → %3,13); kabul,
+  gri ve yakalama iki yarıda da aynen; X5 dev 40 parça `haksiz_nota` 6 → 6, `deg_yok_nota` 667 → 667.
+- Açık: `hizli` senaryosunda yakalama %84–88 (toplam %96,9); ayrı ön-kayıt gerekir.
+- Testler: PuanlamaKabulTest (yeni, gerileme taban çizgisiyle; CI ana `:core:jvmTest` adımında koşar ve iş özetine
+  raporlar). Var olan test beklentileri değişmedi.

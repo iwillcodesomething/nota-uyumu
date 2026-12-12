@@ -53,3 +53,32 @@ Geliştirme yarısı: `PuanlamaKabulTest` tohum 0–1 (`KABUL_TOHUM=2`). Dışar
    `urun:deg_yok_nota` toplamları artmaz.
 
 Tutarsa bayrağın varsayılanı açılır (ürün), karar K-107 olarak yazılır; ürün dışı yollar (canlı puan) değişmez.
+
+## Ön-kayıttan sapma (12.12, yalnız geliştirme yarısında, dışarıda tutulan yarıdan önce)
+
+V1 (yöntem 1–3 aynen) geliştirme yarısında: `hizli` taşma %21,9 → %6,3 (ölçüt 1 TUTMADI). Kalan 4 taşmanın 4'ünde de kısa
+üyenin birimin `sapmalar` listesindeki karesi < 3: birim penceresinin son payı (40 ms) ve rubato payı 104–125 ms'lik
+notayı kırpıyor, üye birimin kırmızısını devralıyor.
+
+V2 (seçilen, dondurulmuş): adım 1'de kareler birimin `sapmalar` listesinden değil, üyenin kendi yazılı penceresindeki
+(başı + min(%25, 30 ms), sonu) BÜTÜN örneklerden alınır; güvenilir, kapının kapatmadığı, sesli kareler; sapma =
+`Pitch.centsOff(kare, nota.midi, forgiveOctave) − offsetAt(t)` (birimdekiyle aynı akort düşümü). Pencere payı = penceredeki
+örnek sayısı. Öbür adımlar aynı. V2 geliştirme `hizli`: taşma %3,1.
+
+## Sonuç (12.12; V2 dondurulduktan sonra, dışarıda tutulan yarı bir kez)
+
+| Ölçüm | Önce (kapalı) | Sonra (V2 açık) | Ölçüt |
+|---|---|---|---|
+| Geliştirme (tohum 0–1) toplam kabul / gri | %98,11 / %1,63 | %98,11 / %1,63 | 2: tuttu |
+| Geliştirme yakalama / taşma | %96,88 / %3,9 | %96,88 / %0,79 | 2: tuttu |
+| Geliştirme `hizli` taşma | %21,9 | %3,1 | 1: tuttu |
+| Dışarıda tutulan (tohum 10–11) kabul / gri | %97,33 / %2,40 | %97,33 / %2,40 | 2: tuttu |
+| Dışarıda tutulan yakalama / taşma | %96,88 / %3,14 | %96,88 / %0,79 | 2: tuttu |
+| Dışarıda tutulan `hizli` taşma | %17,19 | %3,13 | 1: tuttu |
+| X5 dev 40 parça `urun:haksiz_nota` / `urun:deg_yok_nota` | 6 / 667 | 6 / 667 | 3: tuttu |
+| X5 dev `hata_komsusu` haksız (hatalı sürüm, ‰) / `zincir_komsu` kısa birim | 3,02 / 39 | 2,07 / 22 | (bilgi) |
+
+Bütün ölçütler tuttu; `ScoringSettings.kisaUyeAyri` varsayılanı açıldı (K-107). Gri değişmedi, iyileşme gri artışından
+gelmiyor. Açık gözlem: `hizli` senaryosunda yakalama geliştirmede %87,5, dışarıda tutulanda %84,4 (toplam yakalama
+%96,9 ile hedefin üstünde); kısa yanlış notanın bir kısmı birimin yeşil sonucunu devralıyor. Bu, bu değişikliğin konusu
+değil (yeşil birimde hiçbir şey değişmez); ayrı ön-kayıtla ele alınmalı.
