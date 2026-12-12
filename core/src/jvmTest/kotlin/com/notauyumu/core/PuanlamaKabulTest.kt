@@ -103,6 +103,57 @@ class PuanlamaKabulTest {
         }
     }
 
+    /**
+     * Kare düzeyi teşhis (KABUL_KARE=1 ile; ölçüt değil): kaçan yanlış notanın birimi, üyeleri ve her karenin seçilen
+     * hedefe sapması. KABUL_SENARYO, KABUL_TOHUM_BAS ve KABUL_TOHUM ile aynı kümeler.
+     */
+    @Test
+    fun kareTeshisi() {
+        if (System.getenv("KABUL_KARE") == null) return
+        for (s in senaryolar) {
+            if (System.getenv("KABUL_SENARYO")?.let { it != s.ad } == true) continue
+            for (p in partiler) for (tohum in tohumBas until tohumBas + tohumSayisi) {
+                val seed = tohum * 101 + p.enAlt
+                val e = InsanSoyleyici.melodi(seed, s.tempolar[tohum % s.tempolar.size], kisaOran = s.kisaOran, enAlt = p.enAlt, enUst = p.enUst)
+                val n = e.line.notes
+                val hatali = hataliNotalar(n, seed)
+                val x = InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini), hatali)
+                val zs = zses(x, InsanSesi.SR)
+                val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, X2Ayar.URUN)
+                val kl = OktavKanitlayici(bp, zs)
+                val kareler = SoyleSonrasiOlcum.oktavla(olcum, e.line, emptyList(), kl::kanit).kareler.sortedBy { it.timeSec }
+                val tanilar = ArrayList<BirimTani>()
+                val r = Scorer.evaluate(e.line, e.measures, kareler, puanAyari, 0.0, e.measures.last().endSec) { tanilar += it }
+                val sonuc = r.notes.associateBy { it.note }
+                for ((k, sapma) in hatali) {
+                    if (kirmizi(sonuc[n[k]])) continue
+                    val h = sonuc[n[k]]
+                    println("KARE ${p.ad} t=$tohum k=$k sapma=$sapma acc=${h?.accuracy} olculen=${h?.medyanSapma} neden=${h?.neden}")
+                    for (bt in tanilar.filter { n[k] in it.notalar }) {
+                        println("  birim ${bt.asama} pencere=%.3f-%.3f pay=%.3f uyeler=".format(bt.bas, bt.bit, bt.pay) +
+                            bt.notalar.joinToString(" ") { "${it.midi}@%.3f+%.0f".format(it.startSec, it.durationSec * 1000) + if (it == n[k]) "*" else "" })
+                        for (kt in bt.kareler) println("    %.3f midi=%s guv=%s kapi=%s secilen=%s sapma=%s rubato=%s".format(kt.t,
+                            kt.midi?.let { "%.2f".format(it) }, kt.guvenilir, kt.kapandi, kt.secilen?.midi, kt.sapma?.let { "%.0f".format(it) }, kt.rubato))
+                    }
+                }
+            }
+        }
+    }
+
+    /** Yanlış söyleyiş: 4 nota (≥ 200 ms, komşusu yanlış değil, komşularından farklı perdede) ±100 ya da ±200 c. */
+    private fun hataliNotalar(n: List<Note>, seed: Int): Map<Int, Double> {
+        val rr = Random(seed + 1000)
+        val hatali = LinkedHashMap<Int, Double>()
+        var deneme = 0
+        while (hatali.size < 4 && deneme++ < 500) {
+            val k = rr.nextInt(1, n.size - 1)
+            if (n[k].durationSec >= 0.2 && (k - 1) !in hatali && (k + 1) !in hatali && k !in hatali &&
+                n[k - 1].midi != n[k].midi && n[k + 1].midi != n[k].midi)
+                hatali[k] = (if (rr.nextBoolean()) 1.0 else -1.0) * (if (rr.nextDouble() < 0.7) 100.0 else 200.0)
+        }
+        return hatali
+    }
+
     private fun kirmizi(r: NoteResult?) = r != null && r.evaluated && r.accuracy < 0.5
 
     private fun olc(s: Senaryo, p: Parti, tohum: Int): Sayac {
@@ -116,16 +167,7 @@ class PuanlamaKabulTest {
             c.nota++
             when { r == null || !r.evaluated -> c.gri++; r.accuracy < 0.5 -> c.kirmizi++; else -> c.dogru++ }
         }
-        // Yanlış söyleyiş: 4 nota (≥ 200 ms, komşusu yanlış değil, komşularından farklı perdede) ±100 ya da ±200 c
-        val rr = Random(seed + 1000)
-        val hatali = HashMap<Int, Double>()
-        var deneme = 0
-        while (hatali.size < 4 && deneme++ < 500) {
-            val k = rr.nextInt(1, n.size - 1)
-            if (n[k].durationSec >= 0.2 && (k - 1) !in hatali && (k + 1) !in hatali && k !in hatali &&
-                n[k - 1].midi != n[k].midi && n[k + 1].midi != n[k].midi)
-                hatali[k] = (if (rr.nextBoolean()) 1.0 else -1.0) * (if (rr.nextDouble() < 0.7) 100.0 else 200.0)
-        }
+        val hatali = hataliNotalar(n, seed)
         val yanlis = puanla(e, InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini), hatali)).notes.associateBy { it.note }
         for ((k, _) in hatali) {
             c.hata++
