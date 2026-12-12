@@ -1156,3 +1156,10 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   Dinle (eser zamanı ilerler) → enjekte sentetik sesle eşliksiz Söyle, bir ölçü bütünüyle yarım ses pes → yalnız o ölçü
   kırmızı, `Sonuc.zorYerler` onu önerir, `zorYerIpucu` PES der → `practiceMeasures` (sonuçta ölçüye dokunmakla aynı eylem)
   → o ölçü doğru söylenince kırmızı kalmaz. Ürün kodu değişmedi.
+
+## K-113 — Hızlı geçişte birim içi aday payı: denendi, açılmadı (12.12.2026)
+
+- `hizli` senaryosunda yakalama %87,5 (dev) / %84,4 (held-out); genel yakalama %96,9 hedefin (%90) üstünde.
+- Ön-kayıtlı yöntem (üyenin kendi süresine göre birim içi pay) dev'de 1 nota daha yakaladı, held-out'ta hiçbir şeyi
+  değiştirmedi; ölçüt tutmadı, kod geri alındı (YASAKLI Y-240). Sonuç tablosu `docs/olcumler/k113-uye-payi-onkayit.md`.
+- `PuanlamaKabulTest`'e `KACAN` teşhis satırı eklendi (yalnız `KABUL_TESHIS=1` ile; ölçüt değişmedi).

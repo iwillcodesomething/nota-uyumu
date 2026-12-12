@@ -130,6 +130,10 @@ class PuanlamaKabulTest {
         for ((k, _) in hatali) {
             c.hata++
             if (kirmizi(yanlis[n[k]])) c.yakalanan++
+            else if (System.getenv("KABUL_TESHIS") != null) {
+                val h = yanlis[n[k]]
+                println("KACAN ${s.ad} ${p.ad} t=$tohum k=$k sapma=${hatali[k]} sure=${"%.0f".format(n[k].durationSec * 1000)}ms once=${"%.0f".format(n[k - 1].durationSec * 1000)} sonra=${"%.0f".format(n[k + 1].durationSec * 1000)} deg=${h?.evaluated} acc=${h?.accuracy?.let { "%.2f".format(it) }} olculen=${h?.medyanSapma?.let { "%.0f".format(it) }} grup=${h?.grup} kisa=${h?.kisaBirim} neden=${h?.neden} midi=${(k - 3..k + 3).filter { it in n.indices }.joinToString(",") { "${n[it].midi}" + if (it == k) "*" else "" }} bas=${"%.3f".format(n[k].startSec)}")
+            }
             for (j in listOf(k - 1, k + 1)) {
                 if (j in hatali || kirmizi(dogru[n[j]])) continue
                 c.komsu++

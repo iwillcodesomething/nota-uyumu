@@ -154,3 +154,9 @@ arayüzü, C dayanıklılık ve yardım); her alt ajan ayrı çalışma ağacın
 | Skill | Tarih | Yer | Bulgu | Düzeltilen | Açık kalan ve gerekçe |
 |---|---|---|---|---|---|
 | verification-before-completion (H7) | 03.12.2026 | `CLAUDE.md`, `docs/hafiza/DEVIR.md` | Boş bağlamlı alt ajan (yalnız bu iki dosyayı okudu) etkin görevi (v4.1 = EK2 + Görev 7 + Ek 1, E1 → E4 sırası, K-036 sürüm adları), sıradaki adımı (E1 fuzz #15 sonucu → E1'i g7-ana'ya birleştir → E2 → önizleme) ve 5 kritik kuralı (ağ yok, telif/testdata-ozel, ölçmeden iddia yok + değerlendirilemeyen oranı, PR ile main, ağır ölçüm kuyruktan + `--stop` yasak) doğru söyledi; uydurma yok | 1: alt ajan, oturum bağlamındaki eski yol listesini (docs/KURALLAR.md) fark etti; eski yollara yönlendirme notu bırakıldı | — |
+
+### Koro sürümü (K-108 TanitimTest), 12.12.2026
+
+| Skill | Tarih | Yer | Bulgu | Düzeltilen | Açık kalan ve gerekçe |
+|---|---|---|---|---|---|
+| systematic-debugging | 12.12.2026 | `TanitimTest.kartUcAdimiGosterirVeAnladimKapatir` | CI'da tam birim koşusunda `setContent` AppNotIdleException (#505, #506, #510, #511, #516); #500 (K-107) yeşil, yalnız K-108'in eklediği test kırmızı. Kart durağan (animasyon yok), belirti `LisanslarEkraniTest` 03.12 kaydıyla aynı | Depodaki öbür Compose testleri gibi elle ilerleyen saat, `ilerlet()` ve semantik OnClick; beklentiler aynı | Önceki testlerden kalan kare isteğinin kaynağı hâlâ doğrudan kanıtlanmadı (Lisanslar kaydıyla aynı açık) |
