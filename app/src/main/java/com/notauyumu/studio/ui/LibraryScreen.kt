@@ -149,6 +149,8 @@ fun LibraryScreen(vm: AppViewModel) {
             }
             val sonKontrol = vm.kontrol.sonKontroller()
             items(sirali, key = { it.id }) { e -> PieceCard(e, sonKontrol[e.id]?.let { KontrolMetni.rozet(context, it.sonuc, it.tarih) }) { vm.openPiece(e) } }
+            // K-108 (B): üç adımlık tanıtım, eserlerin altında (listeyi aşağı itmez); "Anladım" ile bir kez kapanır
+            if (vm.tanitimAcik && !hazirlayan) item(key = "tanitim") { TanitimKarti(vm::tanitimiKapat) }
             if (hazirlayan) item {
                 // Hazırlayan modu: bugünkü bütün eser hazırlama araçları
                 SectionLabel(stringResource(R.string.eser_hazirla))

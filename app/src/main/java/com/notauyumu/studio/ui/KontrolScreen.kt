@@ -133,7 +133,7 @@ fun KontrolScreen(vm: AppViewModel) {
         if (uris.isNotEmpty()) k.notaEkle(uris, pdf = context.contentResolver.getType(uris.first()) == "application/pdf")
     }
     val izin = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { sonuc ->
-        if (sonuc[Manifest.permission.RECORD_AUDIO] == true) k.kayitBaslat() else vm.message = context.getString(R.string.mikrofon_izni_ayarlar)
+        if (izinSonucu(vm, context, sonuc, R.string.mikrofon_izni_ayarlar)) k.kayitBaslat() // K-108
     }
     fun kaydet() {
         if (k.mikrofonIzniVar()) k.kayitBaslat()
