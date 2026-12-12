@@ -1175,3 +1175,14 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - `hizli` yakalama dev %87,5 → %93,8, held-out %84,4 → %93,8; toplam yakalama %96,9 → %97,9 / %98,4. Kabul, gri,
   haksız kırmızı, taşma hiçbir satırda değişmedi. Gerileme tabanı yakalama 0,958 → 0,969. Testler: `UzunAyriBirimTest`.
 
+## K-115 — Korist gözüyle ekran denetimi: hitap birliği, tek gri kutusu, koroya sunum belgesi (12.12.2026)
+
+- Ekrem 12.12: "gerçekten profesyonel yap, sonra koroya sunalım". Ekranlar Roborazzi ile çizilip (aydınlık, karanlık,
+  büyük yazı; `ekranlar.yml`) tek tek incelendi; dokunma hedefi sorunu yok; renk kontrastı bütün metin renklerinde
+  ≥ 4,5:1 (yalnız `dogru` rengi `yuzey2` üstünde 4,49:1, yazı olarak kullanılmıyor).
+- Cihaz kontrolü metinleri "siz" hitabındaydı, uygulamanın geri kalanı "sen": Android ve web metinleri "sen"e çevrildi.
+- Söyle sonucu gri notaları iki kutuda anlatıyordu ("Değerlendirmediğim notalar…" ve nedeni ne olursa olsun "Arka planda
+  başka sesler duyulduğu için…"). Tek kutu: neden biliniyorsa neden + puan tabanı (+ yalnız arka plan nedeninde "Sessiz bir
+  yerde…"), bilinmiyorsa oran. "Bu oturumda puan yol göstericidir" kalktı. Android ve web aynı.
+- `docs/KOROYA-SUNUM.md`: şef için tek paragraf tanıtım, gruba atılacak duyuru, provada 5 dakikalık gösterim, sık
+  sorulanlar, bugünkü sınırlar, ilk hafta önerisi.
