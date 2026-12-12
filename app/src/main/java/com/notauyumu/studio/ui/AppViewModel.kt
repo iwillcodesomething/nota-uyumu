@@ -57,6 +57,8 @@ sealed interface Screen {
 
 /** Görev 7 §5.3: renk açıklamasının görüldüğü bayrak (`ipuclari` tercihleri). */
 internal const val RENK_ACIKLAMASI = "renkAciklamasi"
+/** K-108 (B): üç adımlık tanıtım kartının kapatıldığı bayrak (`ipuclari` tercihleri). */
+internal const val TANITIM = "tanitim"
 /** Görev 7 §5.1: görünüm tercihleri (`calisma_gorunum`). */
 internal const val GORUNUM = "gorunum"
 internal const val DIGERLERI_GIZLI = "digerleriGizli"
@@ -88,6 +90,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var iletiAyrintisi by mutableStateOf<String?>(null)
     /** Açık "Ayrıntılar" penceresi. */
     var acikAyrinti by mutableStateOf<String?>(null)
+    /** K-108 (B): son ileti izinle ilgili; arayüz "Ayarları aç" düğmesiyle gösterir (uygulamanın ayar sayfası). */
+    var iletiAyarlar by mutableStateOf(false)
 
     /** Dosya reddi ya da içe aktarmada beklenmeyen hata: Türkçe ileti + ayrıntı. Hiçbir hata arayüze sızmaz. */
     fun iceReddet(e: Throwable, amac: com.notauyumu.core.ice.Amac) {
@@ -124,6 +128,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun renkAciklamasiAc() { renkAciklamasiAcik = true }
 
     fun renkAciklamasiKapat() { renkAciklamasiAcik = false; ipuclari.edit().putBoolean(RENK_ACIKLAMASI, true).apply() }
+
+    /** K-108 (B): üç adımlık tanıtım kartı kitaplıkta görünür mü ("Anladım" ile bir kez kapanır). */
+    var tanitimAcik by mutableStateOf(!getApplication<Application>().getSharedPreferences("ipuclari", android.content.Context.MODE_PRIVATE).getBoolean(TANITIM, false))
+        private set
+
+    fun tanitimiKapat() { tanitimAcik = false; ipuclari.edit().putBoolean(TANITIM, true).apply() }
 
     // ---------------------------------------------------------------- porte görünümü (Görev 7 §5.1, K-083)
 

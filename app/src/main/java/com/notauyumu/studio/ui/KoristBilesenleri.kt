@@ -161,6 +161,27 @@ fun IlkAcilisRehberi() {
     }
 }
 
+/**
+ * K-108 (B): ilk kullanımda üç adımlık kısa tanıtım. Kitaplıkta eserlerin altında durur (akışı kapatmaz, hiçbir
+ * dokunuşu engellemez); "Anladım" ile bir kez kapanır. Düğme 48 dp dokunma alanında.
+ */
+@Composable
+fun TanitimKarti(kapat: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Palette.SurfaceHigh)
+            .border(1.dp, Palette.Line, MaterialTheme.shapes.medium).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.tanitim_baslik), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(stringResource(R.string.tanitim_adim1), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.tanitim_adim2), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.tanitim_adim3), style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = kapat, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.tanitim_anladim), color = Palette.Accent)
+        }
+    }
+}
+
 @Composable
 private fun Gorsel(icerik: @Composable () -> Unit) {
     Column(

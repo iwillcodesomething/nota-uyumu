@@ -1102,3 +1102,14 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Açık: `hizli` senaryosunda yakalama %84–88 (toplam %96,9); ayrı ön-kayıt gerekir.
 - Testler: PuanlamaKabulTest (yeni, gerileme taban çizgisiyle; CI ana `:core:jvmTest` adımında koşar ve iş özetine
   raporlar). Var olan test beklentileri değişmedi.
+
+## K-108 — İlk açılış tanıtımı ve izin iletileri (taslak; 12.12.2026)
+
+- Bitti tanımı B (kısa, Türkçe, geçilebilir ilk kullanım tanıtımı; anlaşılır mikrofon ve bildirim izni). Kitaplıkta
+  eserlerin altında üç adımlık kart ("Üç adımda çalış": eserini aç ve partini seç; önce dinle, sonra kulaklıkla söyle;
+  kırmızı ölçüleri döngüye al, kendi kaydını Kontrol'den de puanlat). "Anladım" bir kez kapatır (Android `ipuclari`
+  tercihinde `tanitim`, web `localStorage` `nu-tanitim`). Mevcut öğeleri itmemek için listenin sonunda.
+- İzin: Android mikrofonu bir daha sormayacaksa ret iletisinde "Ayarları aç" düğmesi uygulamanın ayar sayfasını açar
+  (Söyle ve Kontrol). Mikrofon verilip bildirim reddedilirse (Android 13+) kaydın süreceği, durdurmanın uygulamadan
+  yapılacağı söylenir; kayıt engellenmez.
+- Ölçülmüş iddia yok; metin ve akış kararı. Testler: TanitimTest (Robolectric, 2), web tanitim.spec.ts (Playwright, 1).

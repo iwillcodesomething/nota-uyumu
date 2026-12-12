@@ -392,6 +392,12 @@ function rehber(): string {
   </section>`
 }
 
+/** K-108 (B): üç adımlık tanıtım kartının kapatıldığı bayrak (yalnız bu tarayıcıda). */
+const TANITIM = 'nu-tanitim'
+function tanitimAcik(): boolean {
+  try { return localStorage.getItem(TANITIM) !== '1' } catch { return false }
+}
+
 export async function kitaplik() {
   oturum?.durdur(); oturum = null
   // IndexedDB kapalıysa (bazı özel pencereler) boş ekran yerine ne yapılacağı söylenir
@@ -423,6 +429,10 @@ export async function kitaplik() {
         </button></div>`).join('')}
     </div>` : depoYok ? '' : `${rehber()}
       ${location.protocol !== 'file:' ? `<p class="alt">${K.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${K.ornekAc}</button>` : `<p class="alt">${K.bos}</p>`}`}
+    ${tanitimAcik() ? `<section class="tanitim" id="tanitim" aria-labelledby="tanitim-baslik">
+      <h2 class="ara" id="tanitim-baslik">${K.tanitimBaslik}</h2>
+      <ol class="tanitim-adimlar">${K.tanitimAdimlar.map((a) => `<li>${a}</li>`).join('')}</ol>
+      <p><button class="dugme yalin" id="tanitim-kapat">${K.tanitimAnladim}</button></p></section>` : ''}
     ${kurulumIstegi && list.length > 0 && !standalone() ? `<p><button class="dugme yalin" id="kur">${K.anaEkranaEkle}</button></p>` : ''}
     <p class="gizlilik">${K.gizlilikKisa} <a href="#" id="gizlilik">${K.gizlilikBag}</a></p>
     <!-- accept verilmez: iPhone tanımadığı uzantıyı (.notauyumu, .nuk) "accept" listesinde gri gösterip seçtirmez -->
@@ -442,6 +452,10 @@ export async function kitaplik() {
     const f = girdi.files?.[0]
     if (f) await paketYukle(f)
     girdi.value = ''
+  })
+  on('#tanitim-kapat', 'click', () => {
+    try { localStorage.setItem(TANITIM, '1') } catch { /* depolama kapalı: bu açılışta kapanır */ }
+    document.querySelector('#tanitim')?.remove()
   })
   on('#ornek', 'click', async () => {
     if (!(await onayli())) return
