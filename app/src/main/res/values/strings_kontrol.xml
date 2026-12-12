@@ -18,6 +18,8 @@
     <string name="kontrol_kayit_bildirim">Kontrol için kayıt</string>
     <string name="kontrol_kayit_acilamadi">Kayıt başlatılamadı. Mikrofon başka bir uygulamada açık olabilir.</string>
     <string name="kontrol_kayit_kisa">Kayıt çok kısa. En az iki saniye söyle.</string>
+    <!-- K-109: kayıtta ses yok (web metinler.ts kontrol.kayitSessiz ile aynı) -->
+    <string name="kontrol_kayit_sessiz">Kayıtta ses duyulmadı. Mikrofonun önü açık olsun, telefonu yakına koyup yeniden kaydet ya da başka bir kayıt seç.</string>
     <string name="kontrol_gecmis">Geçmiş</string>
     <string name="kontrol_gecmis_bos">Henüz kontrol yok. Bir kayıt seç ya da şimdi kaydet.</string>
     <string name="kontrol_gecmis_baslik">%1$s, %2$s</string>

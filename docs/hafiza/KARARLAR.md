@@ -1113,3 +1113,16 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   (Söyle ve Kontrol). Mikrofon verilip bildirim reddedilirse (Android 13+) kaydın süreceği, durdurmanın uygulamadan
   yapılacağı söylenir; kayıt engellenmez.
 - Ölçülmüş iddia yok; metin ve akış kararı. Testler: TanitimTest (Robolectric, 2), web tanitim.spec.ts (Playwright, 1).
+
+## K-109 — Kontrol'de sessiz kayıt anlaşılır iletiyle durur (taslak; 12.12.2026)
+
+- Bitti tanımı C (sessiz kayıtta açık Türkçe ileti). Mikrofonu kapalı ya da tıkalı kayıt, ya da yanlış dosya, analize
+  giriyor; kullanıcı "başlangıç ölçüsünü seç" sorusu ya da bütünüyle gri sonuçla karşılaşıyordu.
+- Çekirdek `SesDenetimi.sessiz`: 50 ms pencerelerin RMS'lerinin %95'lik dilimi 0,003 (≈ −50 dBFS) altındaysa sessiz.
+  Tek tık kaydı sesli yapmaz; −40 dBFS'lik, kaydın %20'sinde söylenen ses sesli sayılır (SesDenetimiTest). Android
+  `KontrolTuru` "coz" adımında (dosya ve mikrofon kaydı), web `analizBaslat`'ta aynı işlev; ileti iki yerde aynı
+  ("Kayıtta ses duyulmadı. Mikrofonun önü açık olsun, ...").
+- Puanlama ya da Kontrol motoru değişmedi (yalnız girişte reddetme). Eşik ölçülmüş ürün iddiası değil; sesli kaydı
+  reddetmeyecek kadar düşük seçildi. Testler: SesDenetimiTest (4), KontrolHikayeTest.hikaye9, web kontrol-hikaye.spec.ts.
+- Notasız ya da bozuk PDF zaten anlaşılır iletiyle duruyor (OmrPipeline "Sayfada porte bulunamadı...", `pdf_sifreli`);
+  değişiklik gerekmedi.
