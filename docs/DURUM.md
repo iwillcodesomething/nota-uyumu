@@ -17,10 +17,22 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | C2 Bozuk PDF, sessiz kayıt, izin reddi iletileri | Karşılandı | K-109, K-108; OMR iletileri |
 | D1 Terim birliği | Ekranda tek terim | Döngü için ekranda "bölüm" / "ölçü"; Ekrem'in kararı bekleniyor |
 | D2 Kontrast, dokunma hedefi, ekran okuyucu | Karşılandı | `scripts/kontrast.py`, lint, axe, `uyum_kontrol.py` CI'da |
-| E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil) |
+| E1 Testler yeşil ve kararlı | Karşılandı | iPhone yarışı kökten düzeltildi (K-106, #496 kırmızı → #498 yeşil); tam birim koşusunda `TanitimTest` takılması ve K-109'un uzun kaydı sessiz sayması kökten düzeltildi (12.12, #520–#542 yeşil) |
 | E2 PR zinciri sırayla birleşebilir | Hazır | #15 → #16 → #17 → #18 → #19 → #20 → #21 → #22 → #23; her dal bir öncekini içerir |
 | E3 İmzalı sürüm APK, sürüm notu, korist belgesi | Not ve belge hazır | İmzalı sürüm main birleşmesinden sonra (Ekrem onayı) |
 | E4 DURUM ve yol haritası | Bu belge | |
+
+## Ara APK'lar (v5.0.0-deneme.N)
+
+| Dal | APK |
+|---|---|
+| K-107 puanlama | .499 |
+| K-108 tanıtım, izinler | .520 |
+| K-109 sessiz kayıt | .533 |
+| K-110 30 dk testi | .534 |
+| K-111 sürüm belgeleri | .536 |
+| K-112 koro akışı testi | .538 |
+| K-113 (zincirin ucu) | .540 |
 
 ## Açık
 
