@@ -251,7 +251,7 @@
     <!-- K-115: gri notalar tek kutuda; neden biliniyorsa neden_ozet_bas + puan_tabani, bilinmiyorsa gri_puan_tabani -->
     <string name="gri_puan_tabani">Notaların %%%1$d kadarı değerlendirilemedi (gri). Puan, değerlendirilen %%%2$d kadarından hesaplandı.</string>
     <string name="puan_tabani">Puan, değerlendirilen %%%1$d kadarından hesaplandı.</string>
-    <string name="sessiz_yer_onerisi">Sessiz bir yerde daha doğru sonuç alırsın.</string>
+    <string name="sessiz_yer_onerisi">Biraz daha gür söylersen ya da sessiz bir yerde çalışırsan daha doğru sonuç alırsın.</string>
     <string name="mikrofon_az_duydu">Mikrofon seni notaların yalnız %%%1$d kadarında duydu. Telefonu biraz yaklaştır ya da daha gür söyle.</string>
     <string name="bu_olcuyu_calis">Bu ölçüyü çalış</string>
     <string name="bu_bolumu_calis">Bu bölümü çalış</string>
@@ -597,7 +597,7 @@
     <string name="neden_kisa">%1$d nota çok kısaydı</string>
     <string name="neden_belirsiz">%1$d notada perdeni güvenle ölçemedim</string>
     <string name="neden_hizalama">%1$d notada kayıt notaya tam oturmadı</string>
-    <string name="neden_arkaplan">%1$d notada başka sesler duyuldu</string>
+    <string name="neden_arkaplan">%1$d notada sesin net ayırt edilemedi</string>
     <!-- Görev 7 §6.3: cihaz kontrolü sihirbazı -->
     <string name="cihaz_kontrolu">Cihaz kontrolü</string>
     <string name="cihaz_kontrolu_aciklama">Mikrofon, gecikme, kulaklık ve ekranı adım adım ölçer; sonucu bir rapor olarak paylaşabilirsin. Ses kaydı saklanmaz.</string>

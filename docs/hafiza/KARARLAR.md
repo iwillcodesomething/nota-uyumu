@@ -1186,3 +1186,17 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   yerde…"), bilinmiyorsa oran. "Bu oturumda puan yol göstericidir" kalktı. Android ve web aynı.
 - `docs/KOROYA-SUNUM.md`: şef için tek paragraf tanıtım, gruba atılacak duyuru, provada 5 dakikalık gösterim, sık
   sorulanlar, bugünkü sınırlar, ilk hafta önerisi.
+
+## K-116, K-117 — Kısık söyleyişte gri: ölçüldü, iki aday tutmadı (12.12.2026)
+
+- `PuanlamaKabulTest`'e ölçüt dışı ek senaryolar (`KABUL_EK=1`): cümleden cümleye 0…−24 dB dinamik, baştan sona −12/−20/+6
+  dB. Dinamikte gri %17,4, −20 dB'de %43,9; nedeni ses türü kapısının mutlak düzeye duyarlı olması (kapı kapalıyken %0,2).
+- K-116 (kısa süreli düzeye göre yükseltme) ve K-117 (tepe zarfıyla yükseltme) ön-kayıtlı ölçütü dev'de tutmadı (Y-241,
+  Y-242); kod geri alındı. K-117 kısık20'yi çözdü (gri %3,9), dinamikte gri %6,6'da kaldı: sonraki oturumun en yakın adayı.
+- Fermata ayrıca ölçülmedi: Söyle'de korist uygulamanın çalmasına uyar; Kontrol fermatayı zaten ele alıyor.
+
+## K-118 — Gri nedeni metni: "başka sesler" yerine "net ayırt edilemedi" (12.12.2026)
+
+- `DEG_YOK_ARKAPLAN` kısık söyleyişte de çıkıyor (K-116 ölçümü). Sonuç ekranı koriste yanlışlıkla "başka sesler duyuldu"
+  diyordu. Android ve web: "N notada sesin net ayırt edilemedi"; öneri "Biraz daha gür söylersen ya da sessiz bir yerde
+  çalışırsan daha doğru sonuç alırsın."

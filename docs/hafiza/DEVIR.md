@@ -3,14 +3,17 @@
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
 kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 12.12.2026 20:30 İstanbul.
 
-## EKREM İÇİN ÖZET — koro sürümü 2. tur (12.12): K-114, K-115
+## EKREM İÇİN ÖZET — koro sürümü 2. tur (12.12): K-114…K-118
 
 1. K-114: hızlı geçişte yanlış notayı yakalama %87,5 → %93,8 (held-out %84,4 → %93,8); kabul, gri, taşma değişmedi.
    Birimde doğru söylenen ikinci uzun nota yanlışı örtüyordu; artık yeni birim başlatıyor (`UzunAyriBirimTest`).
 2. K-115: ekranlar korist gözüyle denetlendi. Cihaz kontrolü "siz" → "sen"; Söyle sonucunda gri notalar tek kutuda,
    neden varsa nedenle; dokunma hedefi ve kontrast sorunu yok.
 3. `docs/KOROYA-SUNUM.md`: şefe tanıtım paragrafı, gruba duyuru, provada 5 dk gösterim, sık sorulanlar.
-4. Açık: pil ve kapalı uygulama S25+'ta; Kontrol/Çalış sonuç başlığı biçimi farklı (bilerek).
+4. K-116/K-117: kısık (pp) söyleyişte gri ölçüldü (dinamik %17,4, −20 dB kayıtta %43,9; ses türü kapısı mutlak düzeye
+   duyarlı). İki ön-kayıtlı aday tutmadı (Y-241, Y-242); en yakını (tepe zarfı) dinamikte %6,6, −20 dB'de %3,9. K-118:
+   sonuç metni "başka sesler" yerine "net ayırt edilemedi" + "daha gür söyle".
+5. Açık: pil ve kapalı uygulama S25+'ta; Kontrol/Çalış sonuç başlığı biçimi farklı (bilerek); kısık söyleyişte gri.
 
 ## EKREM İÇİN ÖZET — koro sürümü (12.12): taslak PR #17–#23
 
