@@ -1,7 +1,16 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 12.12.2026 20:30 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 13.12.2026 İstanbul.
+
+## EKREM İÇİN ÖZET — 13.12: K-119 (5.562 S25+ bildirimi)
+
+1. PR #15–#26 main'e birleşti; imzalı Nota Uyumu 5.562 (koşu 562) yayında.
+2. Ekrem: hiç ses çıkarmayınca da Söyle'de notalar kırmızıya dönüyor. Kök neden canlı renk sayacının sessiz kareyi yanlış
+   sayması (kulaklık değil). K-119 (`CanliNotaSayaci`): ses yokken nota gri; dev ve held-out'ta dört sessizlik türünde 0
+   kırmızı. Rengi merkez sapmadan vermek tutmadı (Y-243).
+3. Sıradaki aday: canlı renkte doğru söyleyişte %11–33 kırmızı ve susarken öbür partinin kısık sızıntısında kırmızı
+   (docs/olcumler/k119-canli-renk-onkayit.md "Sonuç"). Yeni held-out tohumlarıyla.
 
 ## EKREM İÇİN ÖZET — koro sürümü 2. tur (12.12): K-114…K-118
 

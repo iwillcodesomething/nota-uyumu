@@ -1200,3 +1200,16 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - `DEG_YOK_ARKAPLAN` kısık söyleyişte de çıkıyor (K-116 ölçümü). Sonuç ekranı koriste yanlışlıkla "başka sesler duyuldu"
   diyordu. Android ve web: "N notada sesin net ayırt edilemedi"; öneri "Biraz daha gür söylersen ya da sessiz bir yerde
   çalışırsan daha doğru sonuç alırsın."
+
+## K-119 — Ses yokken Söyle ekranında nota kırmızı olmaz (13.12.2026)
+
+- S25+ bildirimi (5.562, gürültü önlemeli kulaklık): hiç ses çıkarmayınca da geçen notalar kırmızıya dönüyordu. Kök neden
+  kulaklık değil: canlı renk sayacı (Android `SessionView.noteStats`, web `notaIsabetiEkle`) sessiz kareyi paydaya
+  katıyordu; sessiz koristin her notası %0 → kırmızı. Sonuç ekranı aynı notaları gri gösteriyordu (DEG_YOK_KISA).
+- Çekirdekte `CanliNotaSayaci` (Android ve web aynı sınıf): yalnız sesli ve güvenilir kare sayılır; 3'ten az sesli kare
+  varsa nota gri. Puan ve sonuç ekranı değişmez. `CanliNotaSayaciTest`: uygulamanın canlı zinciriyle sessizlik, oda
+  gürültüsü, bant sınırlı kulaklık mikrofonu gürültüsü, 50 Hz uğultu dev ve held-out'ta 0 kırmızı (eski kural her notada
+  kırmızı); 200 cent yanlış uzun notalar kırmızı kalıyor.
+- Rengi merkez sapmadan vermek (madde 2) ön-kayıt ölçütünü dev'de tutmadı (Y-243). Açık: canlıda doğru söyleyişte %11–33
+  kırmızı (kare oranı vibratoya sert), susarken öbür partinin −60 dBFS sızıntısında bile birkaç nota kırmızı (hedefli
+  ölçer düzey kapısının altındaki sesten perde veriyor). Ön-kayıt: docs/olcumler/k119-canli-renk-onkayit.md.

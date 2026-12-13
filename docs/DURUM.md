@@ -39,6 +39,8 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 
 ## Açık
 
+- K-119 (13.12): ses yokken Söyle ekranında nota artık kırmızı olmuyor (taslak PR). Canlı renkte kalan iki sorun ölçüldü: doğru söyleyişte %11–33 nota kırmızı (kare oranı vibratoya sert; sonuç ekranı doğru sayıyor), susarken öbür partinin çok kısık sızıntısı bile birkaç notayı kırmızı yapıyor. Sonuç ekranı ve puan bunlardan etkilenmiyor.
+
 - Hızlı geçişte yakalama K-114 ile %87,5 → %93,8 (held-out %84,4 → %93,8); haksız kırmızı, gri ve taşma değişmedi. Senaryo bazında hâlâ en zayıf satır.
 - Kısık söyleyişte gri: cümleden cümleye pp–f dinamikte %17,4, baştan sona 20 dB kısık kayıtta %43,9 (sentetik; ses türü kapısı mutlak düzeye duyarlı). İki düzeltme adayı ölçütü tutmadı (Y-241, Y-242); en yakını dinamikte griyi %6,6'ya, kısık kayıtta %3,9'a indiriyor. Kırmızıya dönmüyor, gri kalıyor; sonuç ekranı artık "daha gür söyle" diyor (K-118).
 - Nefes senaryosunda gri ≈ %4,2.

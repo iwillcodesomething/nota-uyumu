@@ -3,6 +3,7 @@
 package com.notauyumu.core.web
 
 import com.notauyumu.core.ArrangementBuilder
+import com.notauyumu.core.CanliNotaSayaci
 import com.notauyumu.core.Grade
 import com.notauyumu.core.MixSettings
 import com.notauyumu.core.Pitch
@@ -479,27 +480,20 @@ class Calisma(
     /** [ilk]–[son] ölçülerinin (1 tabanlı, çalınma sırası) porte dilimi, MusicXML. */
     fun porteDilimi(ilk: Int, son: Int): String = com.notauyumu.core.porte.PorteDilimi.xml(score, ilk..son)
 
-    /** Nota başına canlı isabet sayacı (Android SessionView.noteStats ile aynı kural): anahtar chordGroup, (isabet, toplam). */
-    private val notaSayaci = HashMap<Int, IntArray>()
+    /** K-119: geçen notanın canlı rengi (Android SessionView ile aynı sınıf); yalnız sesli ve güvenilir ölçümler sayılır. */
+    private val notaSayaci = CanliNotaSayaci(settings)
 
     /**
      * Porte nota başı rengi için sayaç (yalnız gösterim; puanlamaya ve [ornekEkleG]'nin derecesine dokunmaz). [derece]:
-     * aynı ölçüm için [ornekEkleG]'nin döndürdüğü değer (0 doğru). Android'deki gibi en yakın hedef notaya sayılır.
+     * aynı ölçüm için [ornekEkleG]'nin döndürdüğü değer (0 doğru). Ses yokken ya da ölçüm güvenilmezken sayılmaz.
      */
     fun notaIsabetiEkle(t: Double, midi: Double, guvenilir: Boolean, derece: Int) {
-        val m = if (midi.isNaN() || !guvenilir) null else midi
-        val targets = Scorer.targetsAt(line, t)
-        if (targets.isEmpty()) return
-        val hedef = if (m != null) targets.minBy { abs(Pitch.centsOff(m, it.midi, settings.forgiveOctave)) } else targets.first()
-        val st = notaSayaci.getOrPut(hedef.chordGroup) { IntArray(2) }
-        st[1]++
-        if (m != null && derece == 0) st[0]++
+        val m = if (midi.isNaN()) null else midi
+        notaSayaci.ekle(Scorer.targetsAt(line, t), m, guvenilir, if (derece == 0) Grade.HIT else Grade.MISS)
     }
 
-    /** Hattın her notası için canlı isabet oranı (0..1); 3'ten az ölçüm varsa NaN (Android noteAccuracy ile aynı). */
-    fun notaIsabetleri(): DoubleArray = DoubleArray(line.notes.size) { i ->
-        notaSayaci[line.notes[i].chordGroup]?.let { if (it[1] >= 3) it[0].toDouble() / it[1] else Double.NaN } ?: Double.NaN
-    }
+    /** Hattın her notası için canlı isabet oranı (0..1); 3'ten az sesli ölçüm varsa NaN (gri; Android noteAccuracy ile aynı). */
+    fun notaIsabetleri(): DoubleArray = DoubleArray(line.notes.size) { i -> notaSayaci.oran(line.notes[i]) ?: Double.NaN }
 
     /** O anki hedef notaların MIDI değerleri. */
     fun hedefler(t: Double): IntArray = Scorer.targetsAt(line, t).map { it.midi }.toIntArray()

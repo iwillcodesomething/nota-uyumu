@@ -1004,7 +1004,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       const d = calisma.ornekEkleG(t, midi, guv)
       // K-090: gösterge zamanı (oturum içi gecikme kestirimi düşülmüş; puan ham ölçümle)
       const te = calisma.sonZaman
-      calisma.notaIsabetiEkle(te, midi, guv, d) // porte nota başı rengi için sayaç (Android noteStats ile aynı; gösterim)
+      calisma.notaIsabetiEkle(te, midi, guv, d) // porte nota başı rengi için sayaç (Android ile aynı CanliNotaSayaci; ses yokken sayılmaz; gösterim)
       // Görev 7 §5.2: çizgi gösterim için yumuşatılmış perdeyle (puan ham ölçümle); kopuk noktaya çizgi çekilmez
       const geri = canli.length > 0 && te < canli[canli.length - 1].t // kestirim değişince geri sıçrama: çizgi çekilmez
       canli.push({ t: te, midi: calisma.cizgiMidi, derece: d, kopuk: calisma.cizgiKopuk || geri })
