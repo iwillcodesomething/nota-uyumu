@@ -21,49 +21,97 @@ class CanliNotaSayaciTest {
 
     private fun kirmizi(o: Double?) = o != null && PuanRengi.of(o) == PuanRengi.KIRMIZI
 
+    private fun kare(i: Int) = i * 512.0 / 22050.0
+
     @Test fun ses_yokken_nota_gri_kalir() {
         val n = nota(48, 0.0, 1.0, 0)
         val s = CanliNotaSayaci(ayar)
-        repeat(40) { s.ekle(listOf(n), null, true, Grade.SILENT) }
+        repeat(40) { s.ekle(kare(it), listOf(n), null, true, 0.0) }
         assertNull("sessiz nota renk almamalı", s.oran(n))
     }
 
     @Test fun guvenilmez_olcum_sayilmaz() {
         val n = nota(48, 0.0, 1.0, 0)
         val s = CanliNotaSayaci(ayar)
-        repeat(40) { s.ekle(listOf(n), 51.0, false, Grade.MISS) }
+        repeat(40) { s.ekle(kare(it), listOf(n), 51.0, false, 0.0) }
         assertNull(s.oran(n))
     }
 
     @Test fun yanlis_soylenen_nota_kirmizi() {
         val n = nota(48, 0.0, 1.0, 0)
         val s = CanliNotaSayaci(ayar)
-        repeat(20) { s.ekle(listOf(n), 50.0, true, Grade.MISS) }
+        repeat(40) { s.ekle(kare(it), listOf(n), 50.0, true, 0.0) }
         assertTrue(kirmizi(s.oran(n)))
     }
 
     @Test fun yarisi_sessiz_dogru_nota_yesil() {
         val n = nota(48, 0.0, 1.0, 0)
         val s = CanliNotaSayaci(ayar)
-        repeat(20) { s.ekle(listOf(n), null, true, Grade.SILENT) }
-        repeat(20) { s.ekle(listOf(n), 48.05, true, Grade.HIT) }
+        repeat(20) { s.ekle(kare(it), listOf(n), null, true, 0.0) }
+        repeat(20) { s.ekle(kare(20 + it), listOf(n), 48.05, true, 0.0) }
         assertEquals(1.0, s.oran(n)!!, 1e-9)
     }
 
     @Test fun ikiden_az_sesli_olcum_gri() {
         val n = nota(48, 0.0, 1.0, 0)
         val s = CanliNotaSayaci(ayar)
-        repeat(2) { s.ekle(listOf(n), 50.0, true, Grade.MISS) }
-        repeat(30) { s.ekle(listOf(n), null, true, Grade.SILENT) }
+        repeat(2) { s.ekle(kare(it), listOf(n), 50.0, true, 0.0) }
+        repeat(30) { s.ekle(kare(2 + it), listOf(n), null, true, 0.0) }
         assertNull(s.oran(n))
+    }
+
+    /** K-120: 55 c vibratolu, merkezi doğru nota yeşil (kare oranı kuralında karelerin çoğu ±25 c dışındaydı). */
+    @Test fun vibratolu_dogru_nota_yesil() {
+        val n = nota(48, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar)
+        repeat(43) { s.ekle(kare(it), listOf(n), 48.0 + 0.55 * sin(2 * PI * 5.5 * kare(it)), true, 0.0) }
+        assertEquals(PuanRengi.YESIL, PuanRengi.of(s.oran(n)!!))
+    }
+
+    /** K-120: canlı ölçerin bir oktav tiz ölçtüğü doğru nota kırmızı olmaz (oktav kararı sonuç ekranında). */
+    @Test fun oktav_tiz_olculen_dogru_nota_kirmizi_olmaz() {
+        val n = nota(41, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar)
+        repeat(43) { s.ekle(kare(it), listOf(n), 53.02, true, 0.0) }
+        assertEquals(PuanRengi.YESIL, PuanRengi.of(s.oran(n)!!))
+    }
+
+    /** K-120: notanın ilk 100 ms'si (önceki notadan geçiş, ölçüm gecikmesi) renge sayılmaz. */
+    @Test fun giris_gecisi_sayilmaz() {
+        val n = nota(48, 0.0, 0.33, 0)
+        val s = CanliNotaSayaci(ayar)
+        for (i in 0 until 14) s.ekle(kare(i), listOf(n), if (kare(i) < 0.1) 50.0 else 48.0, true, 0.0)
+        assertEquals(1.0, s.oran(n)!!, 1e-9)
+    }
+
+    /** K-120: akort kayması düşülür (canlı derecedeki gibi). */
+    @Test fun akort_kaymasi_dusulur() {
+        val n = nota(48, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar)
+        repeat(40) { s.ekle(kare(it), listOf(n), 48.4, true, 40.0) }
+        assertEquals(1.0, s.oran(n)!!, 1e-9)
     }
 
     // ------------------------------------------------------------------ uygulamanın canlı zinciriyle sentetik ses
 
     private val sr = InsanSesi.SR
-    /** Ön-kayıt: dev Bas tohumu 119 (söyleyiş 5); held-out 401/402/403 (söyleyiş 11/12/13). K119_KUME=heldout ile. */
-    private val kume: List<Pair<Int, Int>> = if (System.getenv("K119_KUME") == "heldout") listOf(401 to 11, 402 to 12, 403 to 13) else listOf(119 to 5)
-    private var bas = InsanSoyleyici.melodi(119, 92.0, olcuSayisi = 10, enAlt = 41, enUst = 55)
+    /** Parti tohumu, söyleyiş tohumu, tenor mu (değilse Bas). */
+    private data class Kume(val bt: Int, val st: Int, val tenor: Boolean = false) {
+        val tini get() = if (tenor) 1.0 else 0.92
+        fun melodi() = if (tenor) InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 48, enUst = 62) else InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 41, enUst = 55)
+    }
+    /**
+     * Ön-kayıtlar: K-119 dev Bas 119 (söyleyiş 5), held-out 401/402/403 (11/12/13); K-120 bunların dördü dev, held-out
+     * Bas 501/502/503 (21/22/23) ve Tenor 504/505 (24/25); K-121/K-122 hepsi dev, held-out Bas 601/602/603 (31/32/33) ve
+     * Tenor 604/605 (34/35; ikisi de dev'de tutmadığı için harcanmadı). Varsayılan bütün dev; K120_KUME=heldout ya da
+     * K121_KUME=heldout ile o ön-kaydın held-out'u.
+     */
+    private val kume: List<Kume> = when {
+        System.getenv("K121_KUME") == "heldout" -> listOf(Kume(601, 31), Kume(602, 32), Kume(603, 33), Kume(604, 34, true), Kume(605, 35, true))
+        System.getenv("K120_KUME") == "heldout" -> K120_HELDOUT
+        else -> listOf(Kume(119, 5), Kume(401, 11), Kume(402, 12), Kume(403, 13)) + K120_HELDOUT
+    }
+    private var bas = Kume(119, 5).melodi()
     private val obur = InsanSoyleyici.melodi(7, 92.0, olcuSayisi = 10, enAlt = 55, enUst = 67) // aynı tempoda başka parti
 
     /** Canlı zincir: her notanın canlı rengi (null gri) ve aynı ölçümlerle eski kural (sessiz kare paydada). */
@@ -92,7 +140,7 @@ class CanliNotaSayaciTest {
             val m = p.midi
             if (m != null && targets.isNotEmpty()) tuning.push(p.timeSec, targets.map { Pitch.centsOff(m, it.midi, ayar.forgiveOctave) }.minBy { abs(it) })
             val g = gos.derece(p.timeSec, m, targets, tuning.offset())
-            yeni.ekle(targets, m, p.guvenilir, g)
+            yeni.ekle(p.timeSec, targets, m, p.guvenilir, tuning.offset())
             // 5.562'deki kural (karşılaştırma için): sessiz kare de paydaya
             if (targets.isNotEmpty()) {
                 val h = if (m != null) targets.minBy { abs(Pitch.centsOff(m, it.midi, ayar.forgiveOctave)) } else targets.first()
@@ -137,8 +185,9 @@ class CanliNotaSayaciTest {
     @Test fun ses_yokken_hicbir_nota_kirmizi_olmaz() {
         val ozet = StringBuilder()
         var hata = 0
-        for ((bt, _) in kume) {
-            bas = InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 41, enUst = 55)
+        for (k in kume) {
+            val bt = k.bt
+            bas = k.melodi()
             val senaryolar = linkedMapOf(
                 "sessizlik" to FloatArray(sure()),
                 "oda gürültüsü (rms 0,003)" to gurultu(0.003, bt),
@@ -156,38 +205,72 @@ class CanliNotaSayaciTest {
         assertEquals("ses yokken kırmızı nota olmamalı:\n$ozet", 0, hata)
     }
 
-    /** Ölçüt değil (ön-kayıt): koristin kendisi susarken öbür partinin mikrofona sızması; düzeye göre raporlanır. */
+    /**
+     * Ölçüt değil (K-119…K-122 ön-kayıtları): koristin kendisi susarken öbür partinin kulaklıktan mikrofona sızması; düzeye
+     * göre raporlanır. K-121 ve K-122 adayları bunu kırmızısız yapamadı (Y-244, Y-245).
+     */
     @Test fun eslik_sizintisi_olcumu() {
         val ozet = StringBuilder()
-        for ((bt, _) in kume) {
-            bas = InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 41, enUst = 55)
+        for (k in kume) {
+            val bt = k.bt
+            bas = k.melodi()
             for (rms in listOf(0.001, 0.002, 0.003, 0.005, 0.01)) {
                 val (yeni, eski) = canli(eslikSizintisi(rms))
-                ozet.append("K119 [$bt] eşlik sızıntısı rms $rms: notalar ${yeni.size}, kırmızı yeni ${yeni.count { kirmizi(it) }}, eski ${eski.count { kirmizi(it) }}, gri yeni ${yeni.count { it == null }}\n")
+                ozet.append("K120 [$bt${if (k.tenor) " Tenor" else ""}] eşlik sızıntısı rms $rms: notalar ${yeni.size}, kırmızı yeni ${yeni.count { kirmizi(it) }}, 5.562 ${eski.count { kirmizi(it) }}, gri yeni ${yeni.count { it == null }}\n")
             }
         }
         println(ozet)
     }
 
+    /** Kısık söyleyiş (−20 dB, K-121/K-122 ölçümleri): doğru kısık söyleyişte canlı kırmızı ≤ %5; yanlış uzun notalar raporlanır. */
+    @Test fun kisik_soyleyis() {
+        val ozet = StringBuilder()
+        var kd = 0; var nota = 0; var yak = 0; var hat = 0
+        for (k in kume) {
+            val bt = k.bt
+            bas = k.melodi()
+            val ses = InsanSesi.Ayar(tini = k.tini, sabitDb = -20.0)
+            val (d, _) = canli(InsanSesi.soyle(bas, k.st, ses).copyOf(sure()))
+            val h200 = (0 until bas.line.notes.size).filter { bas.line.notes[it].durationSec >= 0.6 }.take(4).associateWith { 200.0 }
+            val (y, _) = canli(InsanSesi.soyle(bas, k.st, ses, h200).copyOf(sure()))
+            val c = h200.keys.count { kirmizi(y[it]) }
+            ozet.append("K120 [$bt${if (k.tenor) " Tenor" else ""}] kısık −20 dB: doğru söyleyişte kırmızı ${d.count { kirmizi(it) }}/${d.size}, gri ${d.count { it == null }}; 200 c yanlış $c/${h200.size} kırmızı\n")
+            kd += d.count { kirmizi(it) }; nota += d.size; yak += c; hat += h200.size
+        }
+        ozet.append("K120 kısık toplam: doğru söyleyişte kırmızı $kd/$nota; yanlış uzun nota $yak/$hat kırmızı\n")
+        println(ozet)
+        assertTrue("kısık doğru söyleyişte kırmızı %5'i aşmamalı\n$ozet", kd * 20 <= nota)
+    }
+
     @Test fun dogru_soyleyis_yesil_yanlis_nota_kirmizi() {
         val ozet = StringBuilder()
-        var kdTop = 0; var eskiTop = 0; var yakTop = 0; var hatTop = 0
-        for ((bt, st) in kume) {
-            bas = InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 41, enUst = 55)
-            val dogru = InsanSesi.soyle(bas, st, InsanSesi.Ayar(tini = 0.92)).copyOf(sure())
+        var kdTop = 0; var eskiTop = 0; var notaTop = 0; var yakTop = 0; var hatTop = 0
+        for (k in kume) {
+            val bt = k.bt
+            bas = k.melodi()
+            val ses = InsanSesi.Ayar(tini = k.tini)
+            val dogru = InsanSesi.soyle(bas, k.st, ses).copyOf(sure())
             val (d, de) = canli(dogru)
-            val hatali = (0 until bas.line.notes.size).filter { bas.line.notes[it].durationSec >= 0.6 }.take(4).associateWith { 200.0 }
-            val yanlis = InsanSesi.soyle(bas, st, InsanSesi.Ayar(tini = 0.92), hatali).copyOf(sure())
-            val (y, _) = canli(yanlis)
+            val uzun = (0 until bas.line.notes.size).filter { bas.line.notes[it].durationSec >= 0.6 }
+            // K-119: uzun notaların ilk 4'ü 200 c; K-120: sonraki 4'ü ±100 c (yarım ses) yanlış
+            val h200 = uzun.take(4).associateWith { 200.0 }
+            val h100 = uzun.drop(4).take(4).associateWith { if (it % 2 == 0) 100.0 else -100.0 }
+            val (y2, _) = canli(InsanSesi.soyle(bas, k.st, ses, h200).copyOf(sure()))
+            val (y1, _) = canli(InsanSesi.soyle(bas, k.st, ses, h100).copyOf(sure()))
             val kd = d.count { kirmizi(it) }
-            val yakalanan = hatali.keys.count { kirmizi(y[it]) }
-            ozet.append("K119 [$bt] doğru söyleyiş: notalar ${d.size}, kırmızı yeni $kd, eski ${de.count { kirmizi(it) }}, gri ${d.count { it == null }}; 200 cent yanlış ${hatali.size} notanın $yakalanan'i kırmızı\n")
-            kdTop += kd; eskiTop += de.count { kirmizi(it) }; yakTop += yakalanan; hatTop += hatali.size
+            val c2 = h200.keys.count { kirmizi(y2[it]) }; val c1 = h100.keys.count { kirmizi(y1[it]) }
+            ozet.append("K120 [$bt${if (k.tenor) " Tenor" else ""}] doğru söyleyiş: notalar ${d.size}, kırmızı yeni $kd, eski ${de.count { kirmizi(it) }}, gri ${d.count { it == null }}; 200 c yanlış $c2/${h200.size}, ±100 c yanlış $c1/${h100.size} kırmızı\n")
+            kdTop += kd; eskiTop += de.count { kirmizi(it) }; notaTop += d.size; yakTop += c2 + c1; hatTop += h200.size + h100.size
         }
+        ozet.append("K120 toplam: doğru söyleyişte kırmızı $kdTop/$notaTop (%.1f%%), eski kural $eskiTop; yanlış uzun nota $yakTop/$hatTop kırmızı\n".format(java.util.Locale.ROOT, 100.0 * kdTop / notaTop))
         println(ozet)
-        // Doğru söyleyişteki kırmızı oranı raporlanır (ön-kayıt ölçütü 2 madde 2 içindi; madde 2 tutmadı, Y-243). Sessiz kare
-        // artık sayılmadığı için kırmızı eski kuraldan fazla olamaz.
+        // K-120 ölçüt 1: doğru söyleyişte kırmızı nota ≤ %5 (K-119'un "eski kuraldan fazla değil" şartı da kalır)
+        assertTrue("doğru söyleyişte kırmızı nota %5'i aşmamalı\n$ozet", kdTop * 20 <= notaTop)
         assertTrue("doğru söyleyişte kırmızı eski kuraldan fazla olmamalı\n$ozet", kdTop <= eskiTop)
         assertEquals("yanlış söylenen uzun notalar kırmızı kalmalı\n$ozet", hatTop, yakTop)
+    }
+
+    private companion object {
+        val K120_HELDOUT = listOf(Kume(501, 21), Kume(502, 22), Kume(503, 23), Kume(504, 24, true), Kume(505, 25, true))
     }
 }

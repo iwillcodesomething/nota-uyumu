@@ -149,7 +149,8 @@ class SessionView(
         if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
             tuning.push(p.timeSec, targets.map { Pitch.centsOff(m0, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val grade = gosterge.derece(p.timeSec, p.midi, targets, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val akort = if (settings.adaptTuning) tuning.offset() else 0.0
+        val grade = gosterge.derece(p.timeSec, p.midi, targets, akort)
         val m = p.midi
         var shown = m
         var cents: Double? = null
@@ -160,7 +161,7 @@ class SessionView(
             cents = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
             if (settings.forgiveOctave) shown = nearest.midi + cents / 100.0
         }
-        notaSayaci.ekle(targets, m, p.guvenilir, grade)
+        notaSayaci.ekle(p.timeSec, targets, m, p.guvenilir, akort)
         lastSungMidi = m
         lastCents = cents
         lastSungT = p.timeSec

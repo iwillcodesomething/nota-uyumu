@@ -1,39 +1,60 @@
 package com.notauyumu.core
 
 import kotlin.math.abs
+import kotlin.math.round
 
 /**
- * K-119: Söyle ekranında geçen notanın canlı rengi (rulo ve porte görünümü; Android ve web aynı sınıf). Yalnız gösterimdir:
- * puana ve sonuç ekranına dokunmaz. Ön-kayıt ve sonuç: docs/olcumler/k119-canli-renk-onkayit.md.
+ * Söyle ekranında geçen notanın canlı rengi (rulo ve porte görünümü; Android ve web aynı sınıf). Yalnız gösterimdir:
+ * puana ve sonuç ekranına dokunmaz. Ön-kayıt ve sonuç: docs/olcumler/k119-canli-renk-onkayit.md (K-119),
+ * docs/olcumler/k120-canli-renk-vibrato-onkayit.md (K-120).
  *
- * Notaya yalnız **sesli ve güvenilir** ölçümler sayılır. Ses yokken (susmak, nefes, mikrofonun hiçbir şey duymaması) ya da
- * ölçüm güvenilmezken kare ne doğru ne yanlış sayılır. En az [EN_AZ_SESLI] sesli ölçüm yoksa [oran] null: nota gri kalır,
- * kırmızı olmaz. Sonuç ekranı da sesi olmayan notayı gri gösterir (DEG_YOK_KISA). Renk: sesli ölçümlerin kaçının canlı
- * derecesi doğru (önceki kural, payda yalnız sesli ölçümler).
+ * K-119: notaya yalnız **sesli ve güvenilir** ölçümler sayılır. Ses yokken (susmak, nefes, mikrofonun hiçbir şey
+ * duymaması) ya da ölçüm güvenilmezken kare ne doğru ne yanlış sayılır. En az [EN_AZ_SESLI] sesli ölçüm yoksa [oran] null:
+ * nota gri kalır, kırmızı olmaz.
  *
- * Eski kural (5.562'ye kadar) sessiz kareyi paydaya katıyordu: hiç ses çıkarmayan koristin geçtiği her nota %0 olup
- * kırmızıya dönüyordu (S25+ bildirimi, 13.12.2026). Rengi merkez sapmadan vermek (K-119 madde 2) ölçütü tutmadı (Y-243).
+ * K-120: renk, sonuç ekranının nota puanı ölçeğiyle notanın **merkez perdesinden** ([Scorer.merkezPerde]; vibrato ortalanır)
+ * verilir. Sapmalar en yakın oktava katlanır: canlı ölçer bas sesinde doğru notayı bir oktav tiz ölçebiliyor, oktav kararı
+ * sonuç ekranında (Söyle sonrası). Notanın yazılı başından ilk [GIRIS_SN] saniyesi (ölçüm ortancasının gecikmesi ve
+ * geçiş) atılır. Anlık nokta rengi ([CanliGosterge]) bundan etkilenmez.
+
  */
 class CanliNotaSayaci(private val ayar: ScoringSettings) {
-    /** Anahtar: chordGroup; değer: (doğru, sesli). */
-    private val sayac = HashMap<Int, IntArray>()
+    /** Anahtar: chordGroup; değer: (zaman, oktavı katlanmış ve akortu düşülmüş sapma cent) çiftleri. */
+    private val kareler = HashMap<Int, ArrayList<DoubleArray>>()
+    private val baslar = HashMap<Int, Double>()
 
     /**
-     * [targets]: o anda çalması gereken notalar; [midi]: ölçülen perde (null: ses yok); [guvenilir]: ölçüm güvenilir mi;
-     * [derece]: aynı ölçümün canlı derecesi. Ölçüm en yakın hedef notaya sayılır.
+     * [t]: ölçümün eser zamanı; [targets]: o anda çalması gereken notalar; [midi]: ölçülen perde (null: ses yok);
+     * [guvenilir]: ölçüm güvenilir mi; [akortCent]: canlı akort kayması (canlı derecede düşülen değer). Ölçüm en yakın
+     * hedef notaya sayılır.
      */
-    fun ekle(targets: List<Note>, midi: Double?, guvenilir: Boolean, derece: Grade) {
+    fun ekle(t: Double, targets: List<Note>, midi: Double?, guvenilir: Boolean, akortCent: Double) {
         if (midi == null || !guvenilir || targets.isEmpty()) return
         val hedef = targets.minBy { abs(Pitch.centsOff(midi, it.midi, ayar.forgiveOctave)) }
-        val st = sayac.getOrPut(hedef.chordGroup) { IntArray(2) }
-        st[1]++
-        if (derece == Grade.HIT) st[0]++
+        val c = Pitch.centsOff(midi, hedef.midi, ayar.forgiveOctave) - akortCent
+        val katli = c - 1200.0 * round(c / 1200.0)
+        kareler.getOrPut(hedef.chordGroup) { ArrayList() } += doubleArrayOf(t, katli)
+        val b = baslar[hedef.chordGroup]
+        if (b == null || hedef.startSec < b) baslar[hedef.chordGroup] = hedef.startSec
     }
 
-    /** Notanın canlı isabet oranı (0..1); en az [EN_AZ_SESLI] sesli ölçüm yoksa null (gri). */
-    fun oran(n: Note): Double? = sayac[n.chordGroup]?.let { if (it[1] >= EN_AZ_SESLI) it[0].toDouble() / it[1] else null }
+    /** Notanın canlı rengi için oran (0..1, [PuanRengi] ölçeği); en az [EN_AZ_SESLI] sesli ölçüm yoksa null (gri). */
+    fun oran(n: Note): Double? {
+        val k = kareler[n.chordGroup] ?: return null
+        if (k.size < EN_AZ_SESLI) return null
+        val bas = (baslar[n.chordGroup] ?: n.startSec) + GIRIS_SN
+        val secili = k.filter { it[0] >= bas }.let { if (it.size < EN_AZ_SESLI) k else it }
+        val m = abs(Scorer.merkezPerde(secili.map { it[1] }, ayar) ?: return null)
+        return when {
+            m <= ayar.toleranceCents -> 1.0
+            m >= ayar.hataCent - Scorer.ESIK_PAYI -> 0.0
+            else -> 1.0 - 0.5 * (m - ayar.toleranceCents) / (ayar.hataCent - ayar.toleranceCents)
+        }
+    }
 
     companion object {
         const val EN_AZ_SESLI = 3
+        /** K-120: notanın yazılı başından atılan süre (sn). */
+        const val GIRIS_SN = 0.10
     }
 }

@@ -1213,3 +1213,17 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Rengi merkez sapmadan vermek (madde 2) ön-kayıt ölçütünü dev'de tutmadı (Y-243). Açık: canlıda doğru söyleyişte %11–33
   kırmızı (kare oranı vibratoya sert), susarken öbür partinin −60 dBFS sızıntısında bile birkaç nota kırmızı (hedefli
   ölçer düzey kapısının altındaki sesten perde veriyor). Ön-kayıt: docs/olcumler/k119-canli-renk-onkayit.md.
+
+## K-120 — Söyle ekranında vibratolu doğru nota kırmızı olmaz (13.12.2026)
+
+- Teşhis: canlı YIN doğru bas notasını sık sık bir oktav tiz ölçüyor (+1200 c), 55 c vibrato karelerin çoğunu ±25 c dışına
+  itiyor, nota başı önceki perdeyi taşıyor (ortanca gecikmesi + kayış). Kare oranı bu üçüne sert; doğru söyleyişte canlı
+  kırmızı %11–33.
+- `CanliNotaSayaci` artık notanın güvenilir sesli karelerinin sapmasını (akort kayması düşülmüş) en yakın oktava katlar,
+  yazılı başından ilk 100 ms'yi atar, `Scorer.merkezPerde` ile merkezi bulur ve rengi nota puanının perde kısmından verir
+  (sonuç ekranıyla aynı ölçek). 3'ten az sesli kare: gri (K-119 aynen). Android ve web aynı sınıf.
+- Held-out (501–505, bir kez): doğru söyleyişte kırmızı %30,5 → %4,9 (12/246); sessizlikte 0; yanlış uzun nota 40/40
+  kırmızı. Ödün: gerçek oktav hatası canlı renkte kırmızı olmaz (anlık nokta ve sonuç ekranı yakalar). Ön-kayıt:
+  docs/olcumler/k120-canli-renk-vibrato-onkayit.md.
+- Açık: susarken eşlik sızıntısı (rms 0,001'de birkaç nota kırmızı). K-121 (hedefli dalda uzak kareyi saymamak) ve K-122
+  (aynısı yalnız kısık hedefli pencerede) tutmadı (Y-244, Y-245).

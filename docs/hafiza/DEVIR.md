@@ -3,6 +3,14 @@
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
 kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 13.12.2026 İstanbul.
 
+## EKREM İÇİN ÖZET — 13.12: K-120 (canlı renkte vibrato)
+
+1. K-120: vibratolu doğru söyleyişte Söyle ekranında kırmızı nota held-out'ta %30,5 → %4,9 (12/246); sessizlikte 0,
+   yanlış uzun nota 40/40 kırmızı. Renk notanın oktava katlanmış merkez sapmasından (sonuç ekranıyla aynı ölçek).
+2. Susarken eşlik sızıntısı: K-121 ve K-122 adayları dev'de tutmadı (Y-244, Y-245); held-out 601–605 harcanmadı, sıradaki
+   aday için kullanılabilir. S25+ denemesi (eşlik kulaklıkta, korist susuyor) gerçek düzeyi gösterecek.
+3. Dal k120-canli-vibrato, taslak PR (#27'nin üstüne); main'e Ekrem'in "birleştir"i olmadan gitmez.
+
 ## EKREM İÇİN ÖZET — 13.12: K-119 (5.562 S25+ bildirimi)
 
 1. PR #15–#26 main'e birleşti; imzalı Nota Uyumu 5.562 (koşu 562) yayında.
