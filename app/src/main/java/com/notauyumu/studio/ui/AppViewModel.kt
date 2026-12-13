@@ -1121,7 +1121,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             parcaliKayit = if (m == Mode.SING && !speaker) parcaliKayitAc(p, sLine, from, until, esliksiz = false) else null,
             canliSwift = prefs.yeniCanliGosterge && m == Mode.SING && !speaker)
         eng.ham = hamMikrofon()
-        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge && !speaker).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker) // K-022
+        oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge && !speaker).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker, // K-022
+                eslik = if (m == Mode.SING && !speaker) com.notauyumu.core.AltParti.arkaPlanNotalari(scaled, sLine) else emptyList()) // K-123
             .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, partiTum.isNotEmpty()) },
             yolIzlensin = m == Mode.SING)
     }

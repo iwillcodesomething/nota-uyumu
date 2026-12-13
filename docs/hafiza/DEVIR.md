@@ -3,6 +3,18 @@
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
 kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 13.12.2026 İstanbul.
 
+## EKREM İÇİN ÖZET — 13.12: K-123 (susarken eşlik sızıntısı)
+
+1. Bulgu: canlı renk testleri eski YIN zincirini ölçüyordu; uygulamanın varsayılanı SwiftF0 zinciri. Onda susarken
+   kulaklıktan sızan öbür parti notaların %80–90'ını kırmızı yapıyor (deneme.563 ve 565'te de). K-120 bu zincirde de tutuyor.
+2. K-123: kısık, hedeften uzak ve o anda çalan eşlik notasının perdesindeki kare renge sayılmaz. Held-out'ta sızıntı
+   kırmızısı SwiftF0 200–215 → 1–24 / 254 nota, YIN 29–37 → 0–10; doğru, yanlış ve kısık söyleyişte değişiklik yok.
+   Sıfır ölçütü tutmadı; iyileştirdiği için kaldı. Held-out 601–605 harcandı.
+3. Açık: rms 0,003 sızıntının tepeleri kısık söyleyişle aynı düzeyde. SwiftF0 zincirinde bant sınırlı gürültüde birkaç
+   kümede birer nota ve 50 Hz uğultuda notaların çoğu kırmızı (YIN'de 0). Yeni aday için yeni held-out kümeleri gerekir.
+4. Dal k120-canli-vibrato (PR #28) üstünde; göndermek yerel ön denetimin atlanmasını gerektiriyor (bulutta Android
+   derlemesi koşmuyor), bunun için Ekrem'in onayı gerekiyor. main'e "birleştir" olmadan gitmez.
+
 ## EKREM İÇİN ÖZET — 13.12: K-120 (canlı renkte vibrato)
 
 1. K-120: vibratolu doğru söyleyişte Söyle ekranında kırmızı nota held-out'ta %30,5 → %4,9 (12/246); sessizlikte 0,

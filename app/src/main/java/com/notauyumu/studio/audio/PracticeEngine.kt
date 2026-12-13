@@ -354,7 +354,10 @@ class PracticeEngine(
                 val smoothed = smoother.push(midi)
                 // Pencerenin ortası ≈ şimdi - pencere/2; bir de cihaz gecikmesi
                 val t = scoreTimeSec() - windowSec / 2 - latencySec
-                samples.add(hedefli?.karar(t, smoothed) ?: PitchSample(t, smoothed))
+                // K-123: pencere düzeyi (yalnız canlı renk okur)
+                var e = 0.0
+                for (v in window) e += v.toDouble() * v
+                samples.add((hedefli?.karar(t, smoothed) ?: PitchSample(t, smoothed)).copy(duzey = kotlin.math.sqrt(e / window.size)))
             }
         } catch (e: Exception) {
             if (running) failure = R.string.mikrofon_kesildi

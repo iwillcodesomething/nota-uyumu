@@ -35,6 +35,7 @@ class CanliSwiftGirdi(
     private val swHz = ArrayList<Double>()
     private val swGuven = ArrayList<Double>()
     private var swTaban = 0
+    private var onceki: FloatArray? = null
 
     /** Akışın sabit gecikmesi (sn): SwiftF0 ileri bakışı + toplama bekleyişi (en kötü). */
     val gecikmeSn: Double get() = SwiftF0.GECIKME_MS / 1000 + toplaBlok * blok.toDouble() / sr
@@ -75,7 +76,13 @@ class CanliSwiftGirdi(
             val kor = if (j in swHz.indices && swGuven[j] >= sesliEsik && swHz[j] > 0) Pitch.freqToMidi(swHz[j]) else null
             val x = bekleyenBlok.removeFirst(); val t = bekleyenT.removeFirst(); bekleyenTk.removeFirst()
             hedefli?.ekle(x)
-            out += hedefli?.karar(t, kor) ?: PitchSample(t, kor)
+            // K-123: pencere (önceki blok + bu blok) düzeyi, canlı renk için
+            var e = 0.0
+            for (v in x) e += v.toDouble() * v
+            onceki?.let { for (v in it) e += v.toDouble() * v }
+            val duzey = kotlin.math.sqrt(e / (x.size + (onceki?.size ?: 0)))
+            onceki = x
+            out += (hedefli?.karar(t, kor) ?: PitchSample(t, kor)).copy(duzey = duzey)
             // Geride kalan SwiftF0 karelerini bırak (sonraki kare en erken bu indisten başlar)
             val at = (i - 1 - swTaban).coerceAtMost(swHz.size)
             if (at > 64) { swHz.subList(0, at).clear(); swGuven.subList(0, at).clear(); swTaban += at }

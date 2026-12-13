@@ -48,6 +48,10 @@ Tablo: [`docs/PROGRESS-v5.md`](docs/PROGRESS-v5.md) (`scripts/durum_tablosu.py` 
 
 Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in onayıyla `ON_KONTROL=0` ile gönderildi. Aynı denetimler (çekirdek JVM/JS testleri, Android derlemesi, Robolectric, lint) CI'da "Test ve APK" iş akışında koşar.
 
+## Yerel ön denetim atlandı (13.12.2026, k120-canli-vibrato)
+
+Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in bu gönderim için verdiği onayla `ON_KONTROL=0` ile gönderildi (k120-canli-vibrato ve ccr-k120-canli-vibrato). Aynı denetimler CI'da "Test ve APK" iş akışında koştu ve geçti (deneme.565).
+
 ## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
 
 - **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı

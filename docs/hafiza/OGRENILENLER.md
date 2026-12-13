@@ -91,3 +91,12 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (12.12) Yalnız PR koşularında düşen "kararsız" test bir yarıştı: ses bağlamının `statechange` olayı geç işlenince durum
   bayrağı çoktan değişmişti. Olay işleyicisi bayrağa değil, olayın gerçekten bizim isteğimizden mi geldiğine bakmalı;
   yarışı testte belirlenimci üretmek için yavaş adım (burada `resume()`) yapay geciktirilir.
+- (13.12) Canlı renk testleri uygulamanın varsayılan zincirini değil eski YIN zincirini taklit ediyordu; asıl sorun
+  (SwiftF0 sızıntıyı düzeyden bağımsız ölçüyor) bu yüzden iki tur görünmedi. Ölçüm zinciri, ürünün o anki varsayılan
+  ayarlarından (`prefs`, `SessionView`) okunarak kurulmalı. Aynı turda: dev'de tek "öbür parti" vardı ve kural ona göre
+  ayarlandı; held-out'taki başka öbür partiler tutmadı. Dev'de karıştırıcı kaynağın (öbür parti, gürültü) da birden çok
+  örneği olmalı.
+- (13.12) Ön-kayıt tablosunu dolduran grep, test çıktısındaki satır metniyle eşleşmiyordu ("sızıntı rms" / "sızıntısı rms");
+  eşleşme olmayınca sıfır sandım ve yanlış adayı dondurdum. Sayım, eşleşen satır sayısını da yazdırmalı (beklenen küme ×
+  düzey sayısı); boş sonuç "sıfır" değil "bulunamadı"dır.
+

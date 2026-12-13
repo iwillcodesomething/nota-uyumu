@@ -1227,3 +1227,26 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   docs/olcumler/k120-canli-renk-vibrato-onkayit.md.
 - Açık: susarken eşlik sızıntısı (rms 0,001'de birkaç nota kırmızı). K-121 (hedefli dalda uzak kareyi saymamak) ve K-122
   (aynısı yalnız kısık hedefli pencerede) tutmadı (Y-244, Y-245).
+
+## K-123 — Söyle ekranında kulaklıktan sızan öbür parti notaları büyük ölçüde kırmızı yapmaz (13.12.2026)
+
+- Teşhis: K-119/K-120 ölçümleri eski YIN zinciriyle yapılmıştı; uygulamanın varsayılan canlı zinciri (K-087: SwiftF0 +
+  `HedefliAkis` + `CanliKayma`) susarken kulaklıktan sızan öbür partiyi düzeyden bağımsız ölçüyor: rms 0,001'de bile
+  notaların ≈ %80–90'ı kırmızı. Ekrem'in "hiçbir şey söylemesem bile kırmızı" şikâyetinin büyük olasılıkla nedeni bu.
+- `CanliNotaSayaci(ayar, eslik)`: kare kısıksa (pencere RMS < 0,005; `PitchSample.duzey`), hedefin ±25 c dışındaysa ve o
+  sırada kulaklıkta çalan bir eşlik notasının perde sınıfına ±50 c içindeyse (gecikme kestirimi düşülmüş ve ham zaman
+  birlikte) renge sayılmaz; notada sızıntı karesi kalan kareden çoksa nota gri. Uygulama eşliği kulaklıklı Söyle'de
+  `AltParti.arkaPlanNotalari` ile verir; hoparlör ve eşliksiz söyleyişte boş. Web düzey vermez, kural orada kapalı.
+- Held-out (601–605, öbür parti tohum 71–75, bir kez): sızıntı rms 0,001/0,002/0,003 kırmızı nota SwiftF0 200/214/215 →
+  1/5/24 (254 nota), YIN 29/29/37 → 0/1/10. Ön-kayıt ölçütü 1 (sıfır) **tutmadı**; doğru, yanlış, kısık doğru ve kısık
+  yanlış söyleyişte hiçbir sayı değişmedi. İyileştirdiği ve zararı ölçülmediği için kalıyor; iddia "büyük ölçüde azalır".
+  Ön-kayıt ve sonuç: docs/olcumler/k123-eslik-perdesi-onkayit.md. Dondurmadan önceki dev sayımı hatalıydı (grep satırları
+  bulamadı, boş sonuç sıfır sanıldı); doğru sayımla seçilen aday dev'de de sıfırı tutmuyordu (SwiftF0 2/7/48 / 450).
+  `CanliNotaSayaciTest.eslik_sizintisi_kirmiziyi_azaltir` yalnız gerileme korumasıdır (5.562'nin onda birinden az).
+- Ödün: kısık sesle tam öbür partinin perdesinde (±50 c) söylenen yanlış nota canlı renkte kırmızı olmayabilir (held-out'ta
+  görülmedi); sonuç ekranı etkilenmez.
+- Açık: rms 0,003 sızıntının tepeleri kısık söyleyişle aynı düzeyde (düzeyle ayrılamaz). SwiftF0 canlı zincirinde bant
+  sınırlı gürültüde (rms 0,02) bazı kümelerde bir nota ve 50 Hz uğultuda notaların çoğu kırmızı; `CanliNotaSayaciTest`
+  bu iki senaryoyu SwiftF0'da raporlar, K-119 ölçütünü YIN zincirinde (K-119'un ölçüldüğü zincir) tutar. K-120 SwiftF0
+  zincirinde de tutuyor (dev doğru söyleyişte kırmızı 14/450).
+

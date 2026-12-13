@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (116 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (117 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -118,3 +118,4 @@
 - K-118: Gri nedeni metni: "başka sesler" yerine "net ayırt edilemedi" (12.12.2026)
 - K-119: Ses yokken Söyle ekranında nota kırmızı olmaz (13.12.2026)
 - K-120: Söyle ekranında vibratolu doğru nota kırmızı olmaz (13.12.2026)
+- K-123: Söyle ekranında kulaklıktan sızan öbür parti notaları büyük ölçüde kırmızı yapmaz (13.12.2026)

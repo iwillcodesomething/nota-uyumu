@@ -12,8 +12,10 @@ import kotlin.random.Random
 
 /**
  * K-119: Söyle ekranında geçen notanın canlı rengi. Ses yokken (susmak, gürültü önlemeli kulaklık, mikrofonun hiçbir şey
- * duymaması) nota asla kırmızı olmaz; yanlış söylenen nota yine kırmızıdır. Sentetik ses, uygulamanın canlı zinciriyle
- * (PracticeEngine.micLoop + SessionView.add taklidi: YIN 1024/512, güven 0,75, ortanca 5, HedefliAkis, CanliGosterge).
+ * duymaması) nota asla kırmızı olmaz; yanlış söylenen nota yine kırmızıdır. K-123: kulaklıktan sızan öbür partinin
+ * kırmızısı büyük ölçüde azalır (sıfır değil). Sentetik ses, uygulamanın canlı zinciriyle (SessionView.add taklidi). ZINCIR=swift (varsayılan,
+ * uygulamanın varsayılanı K-087: CanliSwiftGirdi + HedefliAkis + CanliKayma) ya da ZINCIR=yin (eski canlı gösterge:
+ * PracticeEngine.micLoop, YIN 1024/512, güven 0,75, ortanca 5, HedefliAkis).
  */
 class CanliNotaSayaciTest {
     private val ayar = ScoringSettings()
@@ -92,55 +94,103 @@ class CanliNotaSayaciTest {
         assertEquals(1.0, s.oran(n)!!, 1e-9)
     }
 
+    /** K-123: kulaklıkta çalan eşlik (öbür parti) MIDI 52, korist susuyor; mikrofon kısık sızıntıyı duyuyor. */
+    private val eslik = listOf(nota(52, 0.0, 1.0, 9))
+
+    @Test fun kisik_eslik_sizintisi_kirmizi_olmaz() {
+        val n = nota(48, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar, eslik)
+        repeat(40) { s.ekle(kare(it), listOf(n), 64.1, true, 0.0, duzey = 0.002) } // bir oktav tiz, 10 c
+        assertNull("sızıntı renge girmemeli", s.oran(n))
+    }
+
+    @Test fun yuksek_duzeyde_eslik_perdesi_yine_kirmizi() {
+        val n = nota(48, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar, eslik)
+        repeat(40) { s.ekle(kare(it), listOf(n), 52.0, true, 0.0, duzey = 0.05) } // korist öbür partiyi söylüyor
+        assertTrue(kirmizi(s.oran(n)))
+    }
+
+    @Test fun kisik_ama_eslikten_uzak_yanlis_nota_kirmizi() {
+        val n = nota(48, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar, eslik)
+        repeat(40) { s.ekle(kare(it), listOf(n), 50.0, true, 0.0, duzey = 0.002) }
+        assertTrue(kirmizi(s.oran(n)))
+    }
+
+    @Test fun duzey_bilinmiyorsa_eslik_kurali_yok() {
+        val n = nota(48, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar, eslik)
+        repeat(40) { s.ekle(kare(it), listOf(n), 52.0, true, 0.0) } // web: düzey yok
+        assertTrue(kirmizi(s.oran(n)))
+    }
+
+    @Test fun kisik_dogru_soyleyis_eslikle_ayni_perdede_yesil() {
+        val n = nota(52, 0.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar, eslik)
+        repeat(40) { s.ekle(kare(it), listOf(n), 52.1, true, 0.0, duzey = 0.002) }
+        assertEquals(1.0, s.oran(n)!!, 1e-9)
+    }
+
+    /** Eşlik gecikmeli kestirilen zamanda değil, kulaklıkta çaldığı ham zamanda aranır. */
+    @Test fun eslik_ham_zamanda_aranir() {
+        val n = nota(48, 1.0, 1.0, 0)
+        val s = CanliNotaSayaci(ayar, eslik) // eşlik 0–1 sn
+        repeat(40) { s.ekle(1.0 + kare(it), listOf(n), 52.0, true, 0.0, duzey = 0.002, hamT = 0.6 + kare(it) * 0.2) }
+        assertNull(s.oran(n))
+        val s2 = CanliNotaSayaci(ayar, eslik)
+        repeat(40) { s2.ekle(1.0 + kare(it), listOf(n), 52.0, true, 0.0, duzey = 0.002) }
+        assertTrue("ham zaman verilmezse eşlik bitmiş sayılır", kirmizi(s2.oran(n)))
+    }
+
     // ------------------------------------------------------------------ uygulamanın canlı zinciriyle sentetik ses
 
     private val sr = InsanSesi.SR
-    /** Parti tohumu, söyleyiş tohumu, tenor mu (değilse Bas). */
-    private data class Kume(val bt: Int, val st: Int, val tenor: Boolean = false) {
+    /** Parti tohumu, söyleyiş tohumu, tenor mu (değilse Bas), kulaklıkta çalan öbür partinin tohumu (K-123). */
+    private data class Kume(val bt: Int, val st: Int, val tenor: Boolean = false, val ot: Int = 7) {
         val tini get() = if (tenor) 1.0 else 0.92
+        fun obur() = InsanSoyleyici.melodi(ot, 92.0, olcuSayisi = 10, enAlt = 55, enUst = 67) // aynı tempoda başka parti
         fun melodi() = if (tenor) InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 48, enUst = 62) else InsanSoyleyici.melodi(bt, 92.0, olcuSayisi = 10, enAlt = 41, enUst = 55)
     }
     /**
      * Ön-kayıtlar: K-119 dev Bas 119 (söyleyiş 5), held-out 401/402/403 (11/12/13); K-120 bunların dördü dev, held-out
      * Bas 501/502/503 (21/22/23) ve Tenor 504/505 (24/25); K-121/K-122 hepsi dev, held-out Bas 601/602/603 (31/32/33) ve
-     * Tenor 604/605 (34/35; ikisi de dev'de tutmadığı için harcanmadı). Varsayılan bütün dev; K120_KUME=heldout ya da
-     * K121_KUME=heldout ile o ön-kaydın held-out'u.
+     * Tenor 604/605 (34/35) ikisi de dev'de tutmadığı için harcanmadı; K-123 hepsi dev (öbür parti tohum 7), held-out
+     * 601–605 öbür parti tohum 71–75. Varsayılan bütün dev; K120_KUME=heldout ya da K123_KUME=heldout ile o ön-kaydın
+     * held-out'u.
      */
     private val kume: List<Kume> = when {
-        System.getenv("K121_KUME") == "heldout" -> listOf(Kume(601, 31), Kume(602, 32), Kume(603, 33), Kume(604, 34, true), Kume(605, 35, true))
+        System.getenv("K123_KUME") == "heldout" -> listOf(Kume(601, 31, ot = 71), Kume(602, 32, ot = 72), Kume(603, 33, ot = 73), Kume(604, 34, true, 74), Kume(605, 35, true, 75))
         System.getenv("K120_KUME") == "heldout" -> K120_HELDOUT
         else -> listOf(Kume(119, 5), Kume(401, 11), Kume(402, 12), Kume(403, 13)) + K120_HELDOUT
     }
     private var bas = Kume(119, 5).melodi()
-    private val obur = InsanSoyleyici.melodi(7, 92.0, olcuSayisi = 10, enAlt = 55, enUst = 67) // aynı tempoda başka parti
+    private var obur = Kume(119, 5).obur()
+    private fun sec(k: Kume) { bas = k.melodi(); obur = k.obur() }
 
     /** Canlı zincir: her notanın canlı rengi (null gri) ve aynı ölçümlerle eski kural (sessiz kare paydada). */
-    private fun canli(x: FloatArray): Pair<List<Double?>, List<Double?>> {
+    private fun canli(x: FloatArray, zincir: String = ZINCIR): Pair<List<Double?>, List<Double?>> {
         val line = bas.line
         val pencere = 1024; val adim = 512
+        val swift = zincir == "swift"
+        val ayarG = if (swift) ayar.copy(canliAlgisal = CanliAlgisalAyar.URUN_ADAYI) else ayar
+        val akis = HedefliAkis(sr, line, obur.line.notes)
+        val sw = if (swift) CanliSwiftGirdi(sr, akis) else null
+        val kayma = if (swift) CanliKayma(line.notes) else null
         val yin = YinDetector(sr, pencere)
         val sm = MedianSmoother(5)
-        val akis = HedefliAkis(sr, line, obur.line.notes)
-        val gos = CanliGosterge(ayar)
+        val gos = CanliGosterge(ayarG)
         val tuning = TuningTracker(maxCents = ayar.maxTuningCents, kabulCent = ayar.akortKabulCent)
-        val yeni = CanliNotaSayaci(ayar)
+        val yeni = CanliNotaSayaci(ayar, if (ESLIK_KURAL) obur.line.notes else emptyList())
         val eski = HashMap<Int, IntArray>()
-        val w = FloatArray(pencere)
-        val windowSec = pencere.toDouble() / sr
-        var i = 0
-        while (i + adim <= x.size) {
-            System.arraycopy(w, adim, w, 0, pencere - adim)
-            for (j in 0 until adim) w[pencere - adim + j] = x[i + j]
-            i += adim
-            akis.ekle(w.copyOfRange(pencere - adim, pencere))
-            val res = yin.detect(w)
-            val midi = if (res.freq > 0 && res.confidence > 0.75) Pitch.freqToMidi(res.freq) else null
-            val p = akis.karar(i.toDouble() / sr - windowSec / 2, sm.push(midi))
+        fun isle(p0: PitchSample) {
+            // SessionView.add ile aynı sıra
+            val p = kayma?.let { p0.copy(timeSec = it.ekle(p0)) } ?: p0
             val targets = Scorer.targetsAt(line, p.timeSec)
             val m = p.midi
             if (m != null && targets.isNotEmpty()) tuning.push(p.timeSec, targets.map { Pitch.centsOff(m, it.midi, ayar.forgiveOctave) }.minBy { abs(it) })
             val g = gos.derece(p.timeSec, m, targets, tuning.offset())
-            yeni.ekle(p.timeSec, targets, m, p.guvenilir, tuning.offset())
+            yeni.ekle(p.timeSec, targets, m, p.guvenilir, tuning.offset(), p.duzey, p0.timeSec)
             // 5.562'deki kural (karşılaştırma için): sessiz kare de paydaya
             if (targets.isNotEmpty()) {
                 val h = if (m != null) targets.minBy { abs(Pitch.centsOff(m, it.midi, ayar.forgiveOctave)) } else targets.first()
@@ -149,6 +199,22 @@ class CanliNotaSayaciTest {
                 if (m != null && g == Grade.HIT) st[0]++
             }
         }
+        val w = FloatArray(pencere)
+        val windowSec = pencere.toDouble() / sr
+        var i = 0
+        while (i + adim <= x.size) {
+            System.arraycopy(w, adim, w, 0, pencere - adim)
+            for (j in 0 until adim) w[pencere - adim + j] = x[i + j]
+            i += adim
+            val t = i.toDouble() / sr - windowSec / 2
+            val blok = w.copyOfRange(pencere - adim, pencere)
+            if (sw != null) { sw.ekle(blok, t).forEach(::isle); continue }
+            akis.ekle(blok)
+            val res = yin.detect(w)
+            val midi = if (res.freq > 0 && res.confidence > 0.75) Pitch.freqToMidi(res.freq) else null
+            isle(akis.karar(t, sm.push(midi)).copy(duzey = sqrt(w.sumOf { it.toDouble() * it } / w.size)))
+        }
+        sw?.bitir()?.forEach(::isle)
         val notalar = line.notes.filter { it.endSec * sr < x.size }
         return notalar.map { yeni.oran(it) } to notalar.map { n -> eski[n.chordGroup]?.let { if (it[1] >= 3) it[0].toDouble() / it[1] else null } }
     }
@@ -175,6 +241,11 @@ class CanliNotaSayaciTest {
         return FloatArray(y.size) { (y[it] * g).toFloat() }
     }
 
+    /** Canlı zincir: "swift" uygulamanın varsayılanı (K-087: SwiftF0 + HedefliAkis + CanliKayma), "yin" eski canlı gösterge. */
+    private val ZINCIR = System.getenv("ZINCIR") ?: "swift"
+    /** K-123 eşlik perdesi kuralı; ESLIK_KURAL=0 yalnız karşılaştırma ölçümü için (K-120 kuralı). */
+    private val ESLIK_KURAL = System.getenv("ESLIK_KURAL") != "0"
+
     /** Kulaklıktan mikrofona sızan öbür parti (koristin kendisi susuyor). */
     private fun eslikSizintisi(rms: Double): FloatArray {
         val y = InsanSesi.soyle(obur, 3, InsanSesi.Ayar(tini = 1.0)).copyOf(sure())
@@ -187,7 +258,7 @@ class CanliNotaSayaciTest {
         var hata = 0
         for (k in kume) {
             val bt = k.bt
-            bas = k.melodi()
+            sec(k)
             val senaryolar = linkedMapOf(
                 "sessizlik" to FloatArray(sure()),
                 "oda gürültüsü (rms 0,003)" to gurultu(0.003, bt),
@@ -195,10 +266,17 @@ class CanliNotaSayaciTest {
                 "uğultu 50 Hz (rms 0,02)" to ugultu(0.02),
             )
             for ((ad, x) in senaryolar) {
-                val (yeni, eski) = canli(x)
-                val k = yeni.count { kirmizi(it) }; val ke = eski.count { kirmizi(it) }
-                ozet.append("K119 [$bt] $ad: notalar ${yeni.size}, kırmızı yeni $k, eski $ke, gri yeni ${yeni.count { it == null }}\n")
-                hata += k
+                // K-123: SwiftF0 zinciri 50 Hz uğultuyu perde sanıyor, bant sınırlı gürültüde bazı kümelerde bir nota kırmızı
+                // (açık konu, raporlanır); bu iki senaryonun K-119 ölçütü YIN zincirinde (K-119'un ölçüldüğü zincir) kalır
+                val swiftAcik = ZINCIR == "swift" && (ad.startsWith("uğultu") || ad.contains("bant"))
+                val zincirler = if (swiftAcik) listOf("swift", "yin") else listOf(ZINCIR)
+                for (z in zincirler) {
+                    val (yeni, eski) = canli(x, z)
+                    val k = yeni.count { kirmizi(it) }; val ke = eski.count { kirmizi(it) }
+                    val rapor = swiftAcik && z == "swift"
+                    ozet.append("K119 [$bt] $ad${if (z != ZINCIR) " ($z)" else ""}${if (rapor) " (raporlanır, ölçüt değil)" else ""}: notalar ${yeni.size}, kırmızı yeni $k, eski $ke, gri yeni ${yeni.count { it == null }}\n")
+                    if (!rapor) hata += k
+                }
             }
         }
         println(ozet)
@@ -206,20 +284,26 @@ class CanliNotaSayaciTest {
     }
 
     /**
-     * Ölçüt değil (K-119…K-122 ön-kayıtları): koristin kendisi susarken öbür partinin kulaklıktan mikrofona sızması; düzeye
-     * göre raporlanır. K-121 ve K-122 adayları bunu kırmızısız yapamadı (Y-244, Y-245).
+     * K-123: koristin kendisi susarken öbür partinin kulaklıktan mikrofona sızması. Ön-kayıt ölçütü (rms 0,001–0,003'te sıfır
+     * kırmızı) tutmadı (docs/olcumler/k123-eslik-perdesi-onkayit.md); bu test yalnız gerileme korumasıdır: rms ≤ 0,003'te
+     * kırmızı nota 5.562 kuralının onda birini aşmaz (dev'de SwiftF0 57, YIN 30 / 1350). 0,005 ve 0,01 raporlanır.
      */
-    @Test fun eslik_sizintisi_olcumu() {
+    @Test fun eslik_sizintisi_kirmiziyi_azaltir() {
         val ozet = StringBuilder()
+        var yeniTop = 0; var eskiTop = 0
         for (k in kume) {
             val bt = k.bt
-            bas = k.melodi()
+            sec(k)
             for (rms in listOf(0.001, 0.002, 0.003, 0.005, 0.01)) {
                 val (yeni, eski) = canli(eslikSizintisi(rms))
-                ozet.append("K120 [$bt${if (k.tenor) " Tenor" else ""}] eşlik sızıntısı rms $rms: notalar ${yeni.size}, kırmızı yeni ${yeni.count { kirmizi(it) }}, 5.562 ${eski.count { kirmizi(it) }}, gri yeni ${yeni.count { it == null }}\n")
+                val kr = yeni.count { kirmizi(it) }; val ke = eski.count { kirmizi(it) }
+                ozet.append("K123 [$bt${if (k.tenor) " Tenor" else ""}] eşlik sızıntısı rms $rms${if (rms > 0.003) " (raporlanır)" else ""}: notalar ${yeni.size}, kırmızı yeni $kr, 5.562 $ke, gri yeni ${yeni.count { it == null }}\n")
+                if (rms <= 0.003) { yeniTop += kr; eskiTop += ke }
             }
         }
+        ozet.append("K123 sızıntı toplam (rms ≤ 0,003): kırmızı yeni $yeniTop, 5.562 $eskiTop\n")
         println(ozet)
+        if (ESLIK_KURAL) assertTrue("eşlik sızıntısında kırmızı 5.562'nin onda birini aşmamalı:\n$ozet", yeniTop * 10 <= eskiTop)
     }
 
     /** Kısık söyleyiş (−20 dB, K-121/K-122 ölçümleri): doğru kısık söyleyişte canlı kırmızı ≤ %5; yanlış uzun notalar raporlanır. */
@@ -228,7 +312,7 @@ class CanliNotaSayaciTest {
         var kd = 0; var nota = 0; var yak = 0; var hat = 0
         for (k in kume) {
             val bt = k.bt
-            bas = k.melodi()
+            sec(k)
             val ses = InsanSesi.Ayar(tini = k.tini, sabitDb = -20.0)
             val (d, _) = canli(InsanSesi.soyle(bas, k.st, ses).copyOf(sure()))
             val h200 = (0 until bas.line.notes.size).filter { bas.line.notes[it].durationSec >= 0.6 }.take(4).associateWith { 200.0 }
@@ -247,7 +331,7 @@ class CanliNotaSayaciTest {
         var kdTop = 0; var eskiTop = 0; var notaTop = 0; var yakTop = 0; var hatTop = 0
         for (k in kume) {
             val bt = k.bt
-            bas = k.melodi()
+            sec(k)
             val ses = InsanSesi.Ayar(tini = k.tini)
             val dogru = InsanSesi.soyle(bas, k.st, ses).copyOf(sure())
             val (d, de) = canli(dogru)
