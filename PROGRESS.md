@@ -60,6 +60,14 @@ Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derle
 
 Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in 14.12.2026 akşamı bu gönderim için verdiği onayla ("Yerel kontrolü bu seferlik atlayarak taslak PR'a gönder") K-124 commit'leri `ON_KONTROL=0` ile gönderildi (k124-kapi-sozlu ve ccr-k124-kapi-sozlu). Yerelde çekirdek JVM testleri (761 test; yalnız OmrModelTest yerelde model dosyası olmadığı için düştü) geçti; uygulama modülünün derlemesi ve tüm denetimler CI'da "Test ve APK" iş akışında koşar.
 
+## Yerel ön denetim atlandı (14.12.2026 akşam, k124-kapi-sozlu + k126-canli-kisa-birim, K-124 test düzeltmesi ve K-126)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` derlemesi koşamıyor. CI deneme.569
+`SoyleSonrasiOlcumJsTest.webIsciIsleviZincirleAyniVeKapiNedeni` testinde düştü (K-124'ün eklediği `kapiOncesi` web
+kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 akşamı verdiği onayla ("İkisini de yerel kontrolü
+bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
+CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
+
 ## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
 
 - **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı
