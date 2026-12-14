@@ -52,6 +52,10 @@ Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derle
 
 Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in bu gönderim için verdiği onayla `ON_KONTROL=0` ile gönderildi (k120-canli-vibrato ve ccr-k120-canli-vibrato). Aynı denetimler CI'da "Test ve APK" iş akışında koştu ve geçti (deneme.565).
 
+## Yerel ön denetim atlandı (14.12.2026, k120-canli-vibrato, K-123)
+
+Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi yine koşamadı; Ekrem'in 14.12.2026'da bu gönderim için verdiği onayla K-123 commit'leri `ON_KONTROL=0` ile gönderildi (k120-canli-vibrato ve ccr-k120-canli-vibrato). Yerelde çekirdek JVM testleri (757 test; yalnız OmrModelTest yerelde model dosyası olmadığı için düştü) ve JS derlemesi geçti; uygulama modülünün derlemesi ve tüm denetimler CI'da "Test ve APK" iş akışında koşar.
+
 ## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
 
 - **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı
