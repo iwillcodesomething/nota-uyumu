@@ -1,4 +1,4 @@
-# Durum (12.12.2026)
+# Durum (14.12.2026)
 
 Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-118).
 
@@ -36,6 +36,8 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | K-114 hızlı geçişte yakalama | .545 |
 | K-115 korist gözüyle denetim | .546 |
 | K-116…K-118 kısık söyleyiş ölçümü, gri metni (zincirin ucu) | (CI) |
+| K-119 susarken kırmızı | .563 |
+| K-120 + K-123 vibrato, kulaklık sızıntısı (PR #28) | .567 |
 
 ## Açık
 
@@ -43,6 +45,8 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 - K-120 (13.12): vibratolu doğru söyleyişte canlı kırmızı held-out'ta %30,5 → %4,9 (taslak PR, K-119'un üstüne). Renk artık notanın oktava katlanmış merkez sapmasından; gerçek oktav hatası canlı renkte kırmızı olmaz, anlık nokta ve sonuç ekranı yakalar. Susarken eşlik sızıntısında birkaç nota hâlâ kırmızı olabiliyor; iki aday tutmadı (Y-244, Y-245). Gürültü önlemeli kulaklıkta gerçek sızıntı muhtemelen çok daha az; S25+'ta denenecek.
 - K-123 (13.12): susarken kulaklıktan sızan öbür parti, uygulamanın varsayılan SwiftF0 canlı zincirinde notaların %80–90'ını kırmızı yapıyordu (önceki ölçümler eski zinciri ölçmüştü). Kural held-out'ta bunu 254 notada 200–215'ten 1–24'e indirdi; doğru ve yanlış söyleyişte değişiklik yok. Tam sıfır değil: sızıntı kısık söyleyiş kadar gür olduğunda birkaç nota hâlâ kırmızı olabilir. SwiftF0 zincirinde 50 Hz elektrik uğultusu ve bazı bant sınırlı gürültüler de kırmızı veriyor (açık).
 
+- K-124 (14.12): Söyle sonrası "arka planda konuşma vardı; puan verilmedi" uyarısı sözlü hızlı söyleyişte yanlış çıkıyordu (kapı ünsüzlü heceyi konuşma sanıyor). Kapının kapattığı kare, söyleyiş yazılı ezgiyi notadan notaya izliyorsa geri geliyor; held-out sözlü hızlı parçada puansız kayıt 2/8 → 0/8, kabul %61,8 → %97,6. Konuşma testlerinde zarar yok. Sentetik; gerçek kayıtta doğrulanmadı.
+- K-125 (14.12): hızlı sözlü söyleyişte canlı renk doğru söyleyişin %7–10'unu kırmızı yapıyor (100–250 ms notalar). Renk kuralı adayı held-out'ta ölçütü tutmadı, geri alındı (Y-246); kalan sorun canlı ölçerin hızlı geçişe yetişememesi (açık, sıradaki iş). Sonuç ekranı bu senaryoda %97,6 doğru sayıyor.
 - Hızlı geçişte yakalama K-114 ile %87,5 → %93,8 (held-out %84,4 → %93,8); haksız kırmızı, gri ve taşma değişmedi. Senaryo bazında hâlâ en zayıf satır.
 - Kısık söyleyişte gri: cümleden cümleye pp–f dinamikte %17,4, baştan sona 20 dB kısık kayıtta %43,9 (sentetik; ses türü kapısı mutlak düzeye duyarlı). İki düzeltme adayı ölçütü tutmadı (Y-241, Y-242); en yakını dinamikte griyi %6,6'ya, kısık kayıtta %3,9'a indiriyor. Kırmızıya dönmüyor, gri kalıyor; sonuç ekranı artık "daha gür söyle" diyor (K-118).
 - Nefes senaryosunda gri ≈ %4,2.

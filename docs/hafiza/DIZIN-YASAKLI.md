@@ -1,6 +1,6 @@
 # Yasaklı yöntemler dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (116 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (117 kayıt). Tam metin: `docs/hafiza/YASAKLI-YONTEMLER.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - Y-1: Hedefte (hedefli kanıtta) ses yoksa ölçmeme (YIN'e düşmeden boş)
 - Y-2: Öbür partilerin o anki perdesindeki YIN ölçümünü arka plan sayma
@@ -118,3 +118,4 @@
 - Y-243: K-119 madde 2: Söyle ekranında geçen notanın canlı rengini kare oranı yerine sesli karelerin merkez sapmasından (Scorer.merkezPerde, nota puanının pe…
 - Y-244: K-121: canlı renk sayacında hedefli ölçerin (HEDEFLI_BULDU) katlanmış sapması hata eşiği ve ötesindeki karelerini saymamak; varyant (b) yalnız oktav…
 - Y-245: K-122: Y-244 kuralını yalnız hedefli pencerenin rms'i 0,003'ün altındayken uygulamak (kısık sızıntı)
+- Y-246: K-125: canlı renkte kısa notada (< 0,30 sn) hedefe ±25 c içinde 2 ardışık kare varsa yeşil; eski kural kırmızı derken yanlış perdede 2 ardışık kare y…

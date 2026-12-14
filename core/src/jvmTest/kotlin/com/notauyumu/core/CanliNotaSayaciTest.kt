@@ -169,19 +169,20 @@ class CanliNotaSayaciTest {
     private fun sec(k: Kume) { bas = k.melodi(); obur = k.obur() }
 
     /** Canlı zincir: her notanın canlı rengi (null gri) ve aynı ölçümlerle eski kural (sessiz kare paydada). */
-    private fun canli(x: FloatArray, zincir: String = ZINCIR): Pair<List<Double?>, List<Double?>> {
+    private fun canli(x: FloatArray, zincir: String = ZINCIR, eslik: Boolean = true): Pair<List<Double?>, List<Double?>> {
         val line = bas.line
         val pencere = 1024; val adim = 512
         val swift = zincir == "swift"
         val ayarG = if (swift) ayar.copy(canliAlgisal = CanliAlgisalAyar.URUN_ADAYI) else ayar
-        val akis = HedefliAkis(sr, line, obur.line.notes)
+        val akis = HedefliAkis(sr, line, if (eslik) obur.line.notes else emptyList())
         val sw = if (swift) CanliSwiftGirdi(sr, akis) else null
         val kayma = if (swift) CanliKayma(line.notes) else null
         val yin = YinDetector(sr, pencere)
         val sm = MedianSmoother(5)
         val gos = CanliGosterge(ayarG)
         val tuning = TuningTracker(maxCents = ayar.maxTuningCents, kabulCent = ayar.akortKabulCent)
-        val yeni = CanliNotaSayaci(ayar, if (ESLIK_KURAL) obur.line.notes else emptyList())
+        taniKare.clear()
+        val yeni = CanliNotaSayaci(ayar, if (ESLIK_KURAL && eslik) obur.line.notes else emptyList())
         val eski = HashMap<Int, IntArray>()
         fun isle(p0: PitchSample) {
             // SessionView.add ile aynı sıra
@@ -191,6 +192,7 @@ class CanliNotaSayaciTest {
             if (m != null && targets.isNotEmpty()) tuning.push(p.timeSec, targets.map { Pitch.centsOff(m, it.midi, ayar.forgiveOctave) }.minBy { abs(it) })
             val g = gos.derece(p.timeSec, m, targets, tuning.offset())
             yeni.ekle(p.timeSec, targets, m, p.guvenilir, tuning.offset(), p.duzey, p0.timeSec)
+            if (TANI) taniKare += doubleArrayOf(p.timeSec, p0.timeSec, m ?: -1.0, if (p.guvenilir) 1.0 else 0.0, tuning.offset())
             // 5.562'deki kural (karşılaştırma için): sessiz kare de paydaya
             if (targets.isNotEmpty()) {
                 val h = if (m != null) targets.minBy { abs(Pitch.centsOff(m, it.midi, ayar.forgiveOctave)) } else targets.first()
@@ -243,6 +245,8 @@ class CanliNotaSayaciTest {
 
     /** Canlı zincir: "swift" uygulamanın varsayılanı (K-087: SwiftF0 + HedefliAkis + CanliKayma), "yin" eski canlı gösterge. */
     private val ZINCIR = System.getenv("ZINCIR") ?: "swift"
+    private val TANI = System.getenv("K125_TANI") != null
+    private val taniKare = ArrayList<DoubleArray>()
     /** K-123 eşlik perdesi kuralı; ESLIK_KURAL=0 yalnız karşılaştırma ölçümü için (K-120 kuralı). */
     private val ESLIK_KURAL = System.getenv("ESLIK_KURAL") != "0"
 
@@ -352,6 +356,42 @@ class CanliNotaSayaciTest {
         assertTrue("doğru söyleyişte kırmızı nota %5'i aşmamalı\n$ozet", kdTop * 20 <= notaTop)
         assertTrue("doğru söyleyişte kırmızı eski kuraldan fazla olmamalı\n$ozet", kdTop <= eskiTop)
         assertEquals("yanlış söylenen uzun notalar kırmızı kalmalı\n$ozet", hatTop, yakTop)
+    }
+
+    /**
+     * K-125 (docs/olcumler/k125-hizli-canli-onkayit.md): hızlı sözlü söyleyiş (120/150 vuruş/dk, kısa nota oranı 0,75, nota
+     * başlarında ünsüz). Doğru söyleyişte kırmızı ve gri nota, kısa notalarda 200 c yanlış söyleyişin yakalanması. Kümeler:
+     * dev tohum 0–3, held-out (HIZLI_KUME=heldout) 10–13. Hiç eşlik yok (kulaklık sızıntısı K-123'ün işi).
+     */
+    @Test fun hizli_sozlu_soyleyis() {
+        val ozet = StringBuilder()
+        val bas0 = if (System.getenv("HIZLI_KUME") == "heldout") 10 else 0
+        var kd = 0; var gri = 0; var nota = 0; var yak = 0; var hat = 0; var komsu = 0; var komsuN = 0
+        for (t in bas0 until bas0 + 4) {
+            val tenor = t % 2 == 1
+            val tempo = if (t % 4 < 2) 150.0 else 120.0
+            bas = if (tenor) InsanSoyleyici.melodi(800 + t, tempo, olcuSayisi = 8, kisaOran = 0.75, enAlt = 48, enUst = 62)
+                else InsanSoyleyici.melodi(800 + t, tempo, olcuSayisi = 8, kisaOran = 0.75, enAlt = 41, enUst = 55)
+            obur = bas
+            val ses = InsanSesi.Ayar(tini = if (tenor) 1.0 else 0.92, soz = 1.0)
+            val (d, _) = canli(InsanSesi.soyle(bas, 900 + t, ses).copyOf(sure()), eslik = false)
+            val n = bas.line.notes
+            if (TANI) for (j in d.indices) if (kirmizi(d[j]) || d[j] == null) {
+                val q = n[j]
+                println("K125TANI t=$t #$j ${if (d[j] == null) "gri" else "kırmızı"} midi=${n.getOrNull(j - 1)?.midi},${q.midi}*,${n.getOrNull(j + 1)?.midi} bas=%.3f süre=%.0f ms: ".format(q.startSec, q.durationSec * 1000) +
+                    taniKare.filter { it[0] >= q.startSec - 0.1 && it[0] < q.endSec + 0.1 }.joinToString(" ") { "%.3f/%.3f:%s%s".format(it[0], it[1], if (it[2] < 0) "-" else "%.0f".format((it[2] - q.midi) * 100 - it[4]), if (it[3] > 0) "" else "?") })
+            }
+            val kisa = (2 until n.size - 2).filter { n[it].durationSec < 0.3 && n[it].midi != n[it - 1].midi && n[it].midi != n[it + 1].midi }
+            val hatali = kisa.filterIndexed { j, _ -> j % 4 == 0 }.take(6).associateWith { if (it % 2 == 0) 200.0 else -200.0 }
+            val (y, _) = canli(InsanSesi.soyle(bas, 900 + t, ses, hatali).copyOf(sure()), eslik = false)
+            val c = hatali.keys.count { kirmizi(y[it]) }
+            val kk = hatali.keys.flatMap { listOf(it - 1, it + 1) }.filter { it !in hatali }.distinct()
+            val ck = kk.count { kirmizi(y[it]) }
+            ozet.append("K125 [t=$t ${if (tenor) "Tenor" else "Bas"} ${tempo.toInt()}] doğru: notalar ${d.size}, kırmızı ${d.count { kirmizi(it) }}, gri ${d.count { it == null }}; kısa 200 c yanlış $c/${hatali.size} kırmızı; komşu kırmızı $ck/${kk.size}\n")
+            kd += d.count { kirmizi(it) }; gri += d.count { it == null }; nota += d.size; yak += c; hat += hatali.size; komsu += ck; komsuN += kk.size
+        }
+        ozet.append("K125 toplam: doğru söyleyişte kırmızı $kd/$nota, gri $gri/$nota; kısa yanlış $yak/$hat kırmızı; komşu kırmızı $komsu/$komsuN\n")
+        println(ozet)
     }
 
     private companion object {

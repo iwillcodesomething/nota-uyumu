@@ -45,3 +45,19 @@ Held-out: `CanliNotaSayaciTest.hizli_sozlu_soyleyis` `HIZLI_KUME=heldout` (tohum
 5. `CanliNotaSayaciTest` bütün testleri yeşil (K-119, K-120, K-123 ölçütleri).
 
 Biri tutmazsa aday geri alınır ve YASAKLI-YONTEMLER'e yazılır. İddia sentetik ölçümle sınırlı; gerçek kayıtta doğrulanmadı.
+
+## Sonuç (held-out, 14.12.2026, bir kez): tutmadı, geri alındı (Y-246)
+
+| Ölçüm (tohum 10–13) | Kural kapalı | Aday | Ölçüt |
+|---|---|---|---|
+| Doğru söyleyişte kırmızı | 20/209 (%9,6) | 13/209 (%6,2) | ≤ %5 ✗ |
+| Kısa 200 c yanlış kırmızı | 17/22 | 16/22 (%72,7) | ≥ 16 ve ≥ %75 ✗ |
+| Komşu kırmızı | 6/44 | 2/44 | ≤ 6 ✓ |
+| Gri | 18/209 | 22/209 | artış ≤ %5 ✓ |
+
+Aday iyileştiriyordu ama ön-kayıtta "biri tutmazsa geri alınır" dendi; kod geri alındı. Held-out 10–13 harcandı; sonraki
+aday için 20–23 kullanılır. Ölçüm testi (`hizli_sozlu_soyleyis`, ölçüt değil, rapor) kalıyor; kural kapalıyken bugünkü
+ürünün durumunu gösterir: hızlı sözlü doğru söyleyişte canlı kırmızı dev %6,6, held-out %9,6. Tanıya göre (çıkarım)
+kalan kırmızıların çoğunda canlı ölçerin perdesi 100 ms'lik notada hedefe hiç oturmuyor; sıradaki iş canlı ölçerin hızlı
+geçişteki gecikmesi ve yumuşatması, renk kuralı değil. Puan (Söyle sonrası) bu senaryoda ayrıca ölçüldü: `sozlu` kabul
+%97,6 (K-124 ile).

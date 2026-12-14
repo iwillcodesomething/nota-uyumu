@@ -1,7 +1,18 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 13.12.2026 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 14.12.2026 İstanbul.
+
+## EKREM İÇİN ÖZET — 14.12: K-124 (arka plan uyarısı) ve K-125 (hızlı geçiş)
+
+1. K-123 gönderildi (PR #28, deneme.567).
+2. Ekrem (S25+, kulaklık, sessiz oda, 150 vuruş/dk sözlü parça): "arka planda konuşma vardı; puan verilmedi". Neden
+   (sentetik): kapı ünsüzlü hızlı heceleri konuşma sanıyor. K-124: söyleyiş yazılı ezgiyi notadan notaya izliyorsa kapının
+   kapattığı kare geri gelir. Held-out: puansız kayıt 2/8 → 0/8, kabul %62 → %98; konuşma testlerinde zarar yok.
+   Dal k124-kapi-sozlu (k120-canli-vibrato üstünde). Göndermek yerel ön denetimin atlanmasını gerektiriyor; Ekrem'in onayı.
+3. K-125: hızlı sözlü söyleyişte canlı renk doğru söyleyişin %7–10'unu kırmızı yapıyor. Renk kuralı adayı held-out'ta
+   tutmadı, geri alındı (Y-246; held-out 10–13 harcandı, sonraki 20–23). Sıradaki iş canlı ölçerin hızlı geçişte gecikmesi
+   ve yumuşatması (SwiftF0 akışı, 1024 pencere, `CanliKayma`). Sonuç ekranı bu senaryoda doğru sayıyor.
 
 ## EKREM İÇİN ÖZET — 13.12: K-123 (susarken eşlik sızıntısı)
 
