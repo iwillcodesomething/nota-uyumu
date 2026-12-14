@@ -46,3 +46,18 @@ Held-out: `K127_KUME=heldout` (tohum 701–705, ikisi vibratosuz), aday ve `K127
 
 Biri tutmazsa aday geri alınır ve YASAKLI-YONTEMLER'e yazılır. İddia sentetik ölçümle sınırlı; gerçek uğultu ve
 gürültü önleme tıslaması telefonda ayrıca denenmeli.
+
+## Sonuç (held-out, 14.12.2026; ölçüt 2 tutmadı, aday geri alındı)
+
+| Senaryo (5 parti, 243 nota) | Kural kapalı kırmızı / gri | Aday kırmızı / gri | Ölçüt |
+|---|---|---|---|
+| Sus + uğultu 50 Hz 0,02 / 0,005 | 160 / 48, 160 / 48 | 0 / 243, 0 / 243 | 1 tuttu |
+| Sus + uğultu 60 Hz 0,02 / 0,005 | 167 / 54, 167 / 54 | 0 / 243, 0 / 243 | 1 tuttu |
+| Doğru, kısık, doğru + uğultu | 0 / 8, 0 / 9, 0 / 10 | aynı | 2 tuttu |
+| Doğru vibratosuz | 0 / 10 | 0 / 11 | 2 tuttu |
+| Kısık vibratosuz −20 dB | 0 / 9 | **1** / 9 | **2 tutmadı** |
+| Uzun yanlış (vibratolu, vibratosuz) | 40/40, 40/40 | 40/40, 40/40 | 3 tuttu |
+
+Kök: parti 703'te vibratosuz söylenen uzun bir notanın 53 karesi (≈ 1,2 sn) 12 c içinde kaldı ve durağan sayıldı;
+kareler geri alınınca notanın kalan birkaç karesi (geçiş) kırmızı yaptı. Yalnız düzlüğe bakan kural insan sesini uğultudan
+güvenle ayırmıyor. Kod geri alındı, Y-247. Held-out 701–705 harcandı.
