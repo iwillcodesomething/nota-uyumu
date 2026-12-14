@@ -42,6 +42,12 @@ object InsanSesi {
         val dinamikDb: Double = 0.0,
         /** Bütün kaydın sabit düzeyi (dB; mikrofon duyarlılığı ya da baştan sona kısık söyleyiş). */
         val sabitDb: Double = 0.0,
+        /**
+         * K-124: sözlü söyleyiş. Her notanın (hecenin) başında bu olasılıkla ünsüz: yarısı sürtünmeli (50–110 ms tiz gürültü,
+         * ünlüden ≈ 10 dB kısık), yarısı patlamalı (15–30 ms kapanma sessizliği + 8 ms'de sönen geniş bant vuruş). Ünsüz
+         * yazılı nota başından ÖNCE söylenir (ünlü vuruşta başlar), önceki notanın sonundan yer. 0: ünsüz yok (eski ses bit bit aynı).
+         */
+        val soz: Double = 0.0,
     )
 
     /** Ünlü formantları (Hz, bant genişliği) — scripts/kulliyat_ses.py FORMANT ile aynı; her nota bir ünlü. */
@@ -87,6 +93,14 @@ object InsanSesi {
             }
         }
         val unsuz = DoubleArray(n.size) { if (!legato.getOrElse(it - 1) { false } && r.nextDouble() < 0.25) 0.03 + r.nextDouble() * 0.04 else 0.0 }
+        // K-124: ayrı rastgele sayı üreteci; soz = 0 iken hiç çekilmez, eski ses bit bit aynı kalır
+        val rs = Random(tohum * 131 + 29)
+        val sozSn = DoubleArray(n.size); val sozTur = IntArray(n.size)
+        if (ayar.soz > 0) for (j in n.indices) if (rs.nextDouble() < ayar.soz) {
+            sozTur[j] = rs.nextInt(2)
+            sozSn[j] = if (sozTur[j] == 0) 0.05 + 0.06 * rs.nextDouble() else 0.015 + 0.015 * rs.nextDouble()
+        }
+        var sozOnceki = 0.0
         val sonSn = e.measures.last().endSec + maxOf(0.0, sabit) + 0.5
         val x = FloatArray((sonSn * SR).toInt())
         // 16 ms'de bir güncellenen yavaş bileşenler (akort kayması, kare gürültüsü), aralarında doğrusal geçiş
@@ -104,6 +118,20 @@ object InsanSesi {
             val t = s.toDouble() / SR
             while (i + 1 < n.size && t >= bas[i + 1]) i++
             var deger = 0.0
+            // K-124: ünsüz bölgesi (sıradaki hecenin başından hemen önce); ünlü susar
+            val sj = if (ayar.soz <= 0) -1 else if (t < bas[i]) i else i + 1
+            if (sj in n.indices && sozSn[sj] > 0 && t >= bas[sj] - sozSn[sj] && t < bas[sj]) {
+                val g = 0.28 * (if (ayar.sabitDb == 0.0) 1.0 else 10.0.pow(ayar.sabitDb / 20.0))
+                val w = rs.nextDouble() * 2 - 1
+                deger = if (sozTur[sj] == 0) 0.12 * g * (w - sozOnceki) // sürtünmeli: birinci fark (tiz)
+                else {
+                    val vurus = bas[sj] - 0.008
+                    if (t < vurus) 0.0 else 0.6 * g * w * exp(-(t - vurus) / 0.003)
+                }
+                sozOnceki = w
+                x[s] = (deger + 0.0015 * gauss(rg)).toFloat()
+                continue
+            }
             if (t >= bas[i] && t < bit[i] && t - bas[i] >= unsuz[i]) {
                 val dt = t - bas[i]
                 val hedef = n[i].midi + (hatali[i] ?: 0.0) / 100.0

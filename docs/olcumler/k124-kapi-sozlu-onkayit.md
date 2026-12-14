@@ -58,3 +58,26 @@ tohumlarda `KABUL_UYUM=0` ve `KABUL_KAPI=kapali`. `KapiPartiUyumuTest` `KAPI_TOH
 
 Biri tutmazsa aday geri alınır ve YASAKLI-YONTEMLER'e yazılır. Tutarsa iddia yalnız sentetik ölçümle sınırlı yazılır:
 gerçek sözlü kayıtta (Ekrem'in S25+ denemesi) doğrulanmadı.
+
+## Sonuç (held-out, 14.12.2026, bir kez)
+Tohum 10–11 (kabul), 10–13 (uyum testi). Altı ölçütün hepsi tuttu; aday ürüne girdi.
+
+| Ölçüm | Aday | Uyum kapalı (bugünkü ürün) | Kapı kapalı | Ölçüt |
+|---|---|---|---|---|
+| sozlu puanYok | 0/8 | 2/8 | 0/8 | 0/8 ✓ |
+| sozlu kapiGri | 0,015 | 0,303 | 0 | ≤ 0,05 ✓ |
+| sozlu kabul | %97,6 | %61,8 | %99,3 | ≥ %95 ✓ |
+| sozlu yakalama | %87,5 | %62,5 | %96,9 | ≥ uyum kapalı ✓ |
+| sozlu taşma | %10,9 | %9,4 | %9,4 | ≤ kapısız + 3,2 = %12,6 ✓ |
+| sozlu-orta kabul | %95,2 | %88,9 | — | ≥ %95 ✓ |
+| sozlu-orta yakalama | %100 | %90,6 | — | ≥ uyum kapalı ✓ |
+| sozlu-orta taşma | %0 | %0 | — | ≤ %3,2 ✓ |
+
+`KapiPartiUyumuTest` (held-out): korist hiç söylemezken kapıdan geçen kare 406 → 406, puan verilen kayıt 0/16 → 0/16;
+söyleyip susunca konuşma bölgesinde geri gelen kare 0/2739, kırmızı 34 → 34; −5 dB konuşma altında haksız kırmızı
+67 → 65, doğru sayılan 603 → 764. Varsayılan `PuanlamaKabulTest` (tohum 0–1): kabul %99,1, gri %0,6, yakalama %97,9,
+taşma %1,05, puanYok her senaryoda 0/8; `SoyleSonrasiOlcumJvmTest` yeşil.
+
+Sınırlar: ölçüm tamamen sentetik (ünsüz vekili ve konuşma vekili). Ekrem'in gerçek kaydında doğrulanmadı. Kapı kapalıya
+göre sözlü hızlı parçada yanlış nota yakalama hâlâ ≈ 9 puan düşük (kapı bazı yanlış notaların karelerini hâlâ eliyor);
+kapının kendisini sözlü söyleyişle yeniden eğitmek ayrı bir iş.

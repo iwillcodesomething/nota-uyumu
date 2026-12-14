@@ -1250,3 +1250,21 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   bu iki senaryoyu SwiftF0'da raporlar, K-119 ölçütünü YIN zincirinde (K-119'un ölçüldüğü zincir) tutar. K-120 SwiftF0
   zincirinde de tutuyor (dev doğru söyleyişte kırmızı 14/450).
 
+
+## K-124 — Söyle sonrası kapı sözlü hızlı söyleyişi konuşma sanmaz (14.12.2026)
+
+- Bildirim: Ekrem (S25+, kulaklık, sessiz oda, 150 vuruş/dk sözlü parça) "Arka planda konuşma ya da başka bir ses vardı;
+  puan verilmedi" uyarısı aldı (`PuanYokNedeni.KAPI`).
+- Teşhis (sentetik): mn04 kapısı yalnız ünlüyle söyleyen sentetik koristle eğitildi; nota başına ünsüz eklenince
+  karelerin %22–49'unu eliyor. Sözlü hızlı parçada (dev) 8 kaydın 3'ünde puan yok, değerlendirilmeyen oran 0,42.
+- `KapiPartiUyumu` (genel `HedefliOlcer` yolu, kapı açıkken, `X2Ayar.URUN.partiUyumu`): kapının kapattığı kare, yazılı
+  notanın içindeyse ve nota söyleyişle eşleşiyorsa (kare hedefe ±50 c) ya da nota eşleşmiyor ama komşuları eşleşiyorsa
+  (yanlış söylenen nota, bütün kareleri; R-5) ve ±2 sn penceredeki öbür notaların ≥ %60'ı (iki yanda ayrı) eşleşiyorsa
+  kapı öncesi ölçümüyle (`PitchSample.kapiOncesi`) geri gelir. Konuşma yazılı ezgiyi notadan notaya izlemez.
+- Held-out (tohum 10–11 kabul, 10–13 uyum, bir kez; altı ölçüt tuttu): sözlü hızlı parçada puansız kayıt 2/8 → 0/8, kabul
+  %61,8 → %97,6, yakalama %62,5 → %87,5 (kapısız %96,9), taşma %9,4 → %10,9. Konuşma testlerinde zarar yok (sus-konuşma
+  geri gelen kare 0, korist susunca 0/2739). Ön-kayıt ve sonuç: docs/olcumler/k124-kapi-sozlu-onkayit.md.
+- Ölçüm düzeneği: `InsanSesi.Ayar.soz` (ünsüz vekili; 0'da eski ses bit bit aynı), `PuanlamaKabulTest` ek senaryolar
+  `sozlu`/`sozlu-orta` (`KABUL_EK=1`), `KapiPartiUyumuTest`.
+- Açık: gerçek kayıtta doğrulanmadı; kapı sözlü söyleyişle yeniden eğitilmedi (yanlış nota yakalama kapısıza göre ≈ 9 puan
+  düşük).
