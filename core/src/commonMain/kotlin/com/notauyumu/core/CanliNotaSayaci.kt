@@ -17,6 +17,10 @@ import kotlin.math.round
  * sonuç ekranında (Söyle sonrası). Notanın yazılı başından ilk [GIRIS_SN] saniyesi (ölçüm ortancasının gecikmesi ve
  * geçiş) atılır. Anlık nokta rengi ([CanliGosterge]) bundan etkilenmez.
  *
+ * K-126 (docs/olcumler/k126-kisa-nota-gri-onkayit.md): yazılı süresi [KISA_GRI_SN]'den kısa notada canlı ölçer (pencere,
+ * insan geçişi, ünsüz) notanın perdesine çoğu zaman oturamıyor; doğru söyleyişi kırmızı yapıyordu. Bu notalarda kırmızı
+ * yerine gri gösterilir; yanlış söylenen çok kısa nota canlı renkte kırmızı olmaz (bilinen ödün; sonuç ekranı karar verir).
+ *
  * K-123 (docs/olcumler/k123-eslik-perdesi-onkayit.md): korist susarken kulaklıktan mikrofona sızan öbür parti, SwiftF0
  * canlı zincirinde düzeyden bağımsız perde verdiği için notaları kırmızıya boyuyordu. Kare kısıksa ([ESLIK_DUZEY] altı),
  * hedeften ±tolerans dışındaysa ve o sırada kulaklıkta çalan bir eşlik notasının perde sınıfına [ESLIK_CENT] içindeyse
@@ -75,14 +79,20 @@ class CanliNotaSayaci(
         val bas = (baslar[n.chordGroup] ?: n.startSec) + GIRIS_SN
         val secili = k.filter { it[0] >= bas }.let { if (it.size < EN_AZ_SESLI) k else it }
         val m = abs(Scorer.merkezPerde(secili.map { it[1] }, ayar) ?: return null)
-        return when {
+        val o = when {
             m <= ayar.toleranceCents -> 1.0
             m >= ayar.hataCent - Scorer.ESIK_PAYI -> 0.0
             else -> 1.0 - 0.5 * (m - ayar.toleranceCents) / (ayar.hataCent - ayar.toleranceCents)
         }
+        // K-126: çok kısa notada canlı ölçer notaya çoğu zaman yetişemiyor; kırmızı yerine gri (karar sonuç ekranında)
+        return if (KISA_GRI && n.durationSec < KISA_GRI_SN && PuanRengi.of(o) == PuanRengi.KIRMIZI) null else o
     }
 
     companion object {
+        /** K-126: çok kısa nota kuralı açık mı (ölçüm karşılaştırması için). */
+        var KISA_GRI = true
+        /** K-126: yazılı süresi bundan kısa notada canlı renk kırmızı olmaz, gri kalır (sn). */
+        const val KISA_GRI_SN = 0.20
         const val EN_AZ_SESLI = 3
         /** K-123: ölçülen perde çalan eşlik notasının perde sınıfına (oktav fark etmez) bu kadar yakınsa sızıntı sayılabilir. */
         const val ESLIK_CENT = 50.0

@@ -246,6 +246,7 @@ class CanliNotaSayaciTest {
     /** Canlı zincir: "swift" uygulamanın varsayılanı (K-087: SwiftF0 + HedefliAkis + CanliKayma), "yin" eski canlı gösterge. */
     private val ZINCIR = System.getenv("ZINCIR") ?: "swift"
     private val TANI = System.getenv("K125_TANI") != null
+    init { CanliNotaSayaci.KISA_GRI = System.getenv("K126_KURAL") != "0" } // K-126 karşılaştırması (0: kural kapalı)
     private val taniKare = ArrayList<DoubleArray>()
     /** K-123 eşlik perdesi kuralı; ESLIK_KURAL=0 yalnız karşılaştırma ölçümü için (K-120 kuralı). */
     private val ESLIK_KURAL = System.getenv("ESLIK_KURAL") != "0"
@@ -362,11 +363,14 @@ class CanliNotaSayaciTest {
      * K-125 (docs/olcumler/k125-hizli-canli-onkayit.md): hızlı sözlü söyleyiş (120/150 vuruş/dk, kısa nota oranı 0,75, nota
      * başlarında ünsüz). Doğru söyleyişte kırmızı ve gri nota, kısa notalarda 200 c yanlış söyleyişin yakalanması. Kümeler:
      * dev tohum 0–3, held-out (HIZLI_KUME=heldout) 10–13. Hiç eşlik yok (kulaklık sızıntısı K-123'ün işi).
+     * K-126 (docs/olcumler/k126-kisa-nota-gri-onkayit.md): 0,2 sn'den kısa notada kırmızı yerine gri; held-out
+     * (HIZLI_KUME=heldout2) 20–23, karşılaştırma K126_KURAL=0.
      */
     @Test fun hizli_sozlu_soyleyis() {
         val ozet = StringBuilder()
-        val bas0 = if (System.getenv("HIZLI_KUME") == "heldout") 10 else 0
-        var kd = 0; var gri = 0; var nota = 0; var yak = 0; var hat = 0; var komsu = 0; var komsuN = 0
+        // K-125 held-out 10–13 harcandı; K-126 held-out 20–23 (HIZLI_KUME=heldout2)
+        val bas0 = when (System.getenv("HIZLI_KUME")) { "heldout" -> 10; "heldout2" -> 20; else -> 0 }
+        var kd = 0; var gri = 0; var nota = 0; var yak = 0; var hat = 0; var komsu = 0; var komsuN = 0; var yak2 = 0; var hat2 = 0
         for (t in bas0 until bas0 + 4) {
             val tenor = t % 2 == 1
             val tempo = if (t % 4 < 2) 150.0 else 120.0
@@ -385,13 +389,17 @@ class CanliNotaSayaciTest {
             val hatali = kisa.filterIndexed { j, _ -> j % 4 == 0 }.take(6).associateWith { if (it % 2 == 0) 200.0 else -200.0 }
             val (y, _) = canli(InsanSesi.soyle(bas, 900 + t, ses, hatali).copyOf(sure()), eslik = false)
             val c = hatali.keys.count { kirmizi(y[it]) }
+            val h2 = hatali.keys.filter { n[it].durationSec >= 0.2 }; val c2 = h2.count { kirmizi(y[it]) }
+            yak2 += c2; hat2 += h2.size
             val kk = hatali.keys.flatMap { listOf(it - 1, it + 1) }.filter { it !in hatali }.distinct()
             val ck = kk.count { kirmizi(y[it]) }
             ozet.append("K125 [t=$t ${if (tenor) "Tenor" else "Bas"} ${tempo.toInt()}] doğru: notalar ${d.size}, kırmızı ${d.count { kirmizi(it) }}, gri ${d.count { it == null }}; kısa 200 c yanlış $c/${hatali.size} kırmızı; komşu kırmızı $ck/${kk.size}\n")
             kd += d.count { kirmizi(it) }; gri += d.count { it == null }; nota += d.size; yak += c; hat += hatali.size; komsu += ck; komsuN += kk.size
         }
-        ozet.append("K125 toplam: doğru söyleyişte kırmızı $kd/$nota, gri $gri/$nota; kısa yanlış $yak/$hat kırmızı; komşu kırmızı $komsu/$komsuN\n")
+        ozet.append("K125 toplam: doğru söyleyişte kırmızı $kd/$nota, gri $gri/$nota; kısa yanlış $yak/$hat kırmızı (≥ 0,2 sn: $yak2/$hat2); komşu kırmızı $komsu/$komsuN\n")
         println(ozet)
+        // K-126: doğru söyleyişte canlı kırmızı ≤ %5 (dev 4/227, held-out 4/217; kural kapalı 15/227, 13/217)
+        if (CanliNotaSayaci.KISA_GRI) assertTrue("K-126: hızlı sözlü doğru söyleyişte kırmızı nota %5'i aşmamalı\n$ozet", kd * 20 <= nota)
     }
 
     private companion object {

@@ -1268,3 +1268,18 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   `sozlu`/`sozlu-orta` (`KABUL_EK=1`), `KapiPartiUyumuTest`.
 - Açık: gerçek kayıtta doğrulanmadı; kapı sözlü söyleyişle yeniden eğitilmedi (yanlış nota yakalama kapısıza göre ≈ 9 puan
   düşük).
+
+## K-126 — Söyle ekranında 0,2 sn'den kısa nota canlı renkte kırmızı olmaz, gri kalır (14.12.2026)
+
+- Bildirim: Ekrem (S25+, hızlı sözlü parça) "hızlı notalarda tam doğru söylesem de yetişemeyebiliyorum".
+- Teşhis (sentetik, K-125): 120/150 vuruş/dk sözlü söyleyişte canlı ölçer 100–125 ms notalarda perdeye çoğu zaman
+  oturmuyor; doğru söyleyişin %6–10'u kırmızı. K-125 renk kuralı tutmadı (Y-246).
+- `CanliNotaSayaci.oran`: yazılı süresi < `KISA_GRI_SN` (0,20) notada canlı renk kırmızı çıkarsa gri. Sonuç ekranı, puan,
+  anlık nokta ve ≥ 0,2 sn notalar değişmez.
+- Held-out (tohum 20–23, bir kez; beş ölçüt tuttu): doğru söyleyişte kırmızı 13/217 → 4/217, ≥ 0,2 sn yanlış yakalama
+  13/15 → 13/15, komşu kırmızı 8/48 → 3/48, gri +%4,1. Ön-kayıt ve sonuç: docs/olcumler/k126-kisa-nota-gri-onkayit.md.
+- Ödün: 0,2 sn'den kısa yanlış nota canlı renkte kırmızı olmaz (kısa yanlış 19/24 → 13/24); sonuç ekranı karar verir.
+- Üst sınır deneyi: sonuç ekranı puanlayıcısı aynı canlı karelerle doğru söyleyişte 0 kırmızı veriyor ama kısa yanlışın
+  yalnız 13/24'ünü yakalıyor; canlı renge taşınmadı (gri 43/227).
+- Açık: canlı ölçerin kendisi hızlanmadı (SwiftF0 penceresi, `CanliKayma`); gerçek kayıtta doğrulanmadı.
+

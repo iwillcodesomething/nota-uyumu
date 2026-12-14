@@ -39,3 +39,17 @@ Held-out: `HIZLI_KUME=heldout2` (tohum 20–23), aday ve `K126_KURAL=0`.
 5. `CanliNotaSayaciTest` bütün testleri yeşil (K-119, K-120, K-123 ölçütleri).
 
 Biri tutmazsa aday geri alınır ve YASAKLI-YONTEMLER'e yazılır. İddia sentetik ölçümle sınırlı.
+
+## Sonuç (held-out, 14.12.2026; beş ölçüt tuttu)
+
+| Ölçüm | Kural kapalı | Aday | Ölçüt |
+|---|---|---|---|
+| Doğru söyleyişte kırmızı | 13/217 (%6,0) | 4/217 (%1,8) | 1 tuttu |
+| Yanlış nota ≥ 0,2 sn kırmızı | 13/15 | 13/15 | 2 tuttu |
+| Komşu kırmızı | 8/48 | 3/48 | 3 tuttu |
+| Doğru söyleyişte gri | 27/217 | 36/217 (+%4,1) | 4 tuttu |
+| Kısa 200 c yanlış kırmızı (hepsi) | 19/24 | 13/24 | ödün (bilinen) |
+| `CanliNotaSayaciTest` | – | 20/20 yeşil | 5 tuttu |
+
+Aday üründe kaldı (K-126). Held-out 20–23 harcandı; sonraki hızlı söyleyiş adayı için yeni küme gerekir.
+`hizli_sozlu_soyleyis` artık doğru söyleyişte kırmızıyı ≤ %5 ile denetliyor (yeni beklenti, K-126).

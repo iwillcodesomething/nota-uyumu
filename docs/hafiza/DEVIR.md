@@ -1,7 +1,16 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 14.12.2026 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 14.12.2026 akşam İstanbul.
+
+## EKREM İÇİN ÖZET — 14.12 akşam: K-126 (hızlı notada canlı kırmızı)
+
+1. K-124 gönderildi (PR #29, deneme.569; yerel ön denetim Ekrem'in açık onayıyla atlandı).
+2. K-126: 0,2 sn'den kısa notada canlı renk kırmızı yerine gri. Held-out (20–23): doğru söyleyişte kırmızı 13/217 → 4/217,
+   uzun yanlış yakalama aynı (13/15), komşu kırmızı 8 → 3/48. Ödün: çok kısa yanlış nota canlıda kırmızı olmaz.
+   Dal k126-canli-kisa-birim (k124-kapi-sozlu üstünde), gönderilmedi: yerel ön denetimi atlamak için Ekrem'in yeni açık
+   onayı gerekir.
+3. Sıradaki: canlı ölçerin hızlı geçişte gecikmesi (SwiftF0 penceresi, `CanliKayma`); yeni held-out kümesi gerekir.
 
 ## EKREM İÇİN ÖZET — 14.12: K-124 (arka plan uyarısı) ve K-125 (hızlı geçiş)
 
