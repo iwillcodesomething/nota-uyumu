@@ -45,3 +45,19 @@ Held-out: `K128_KUME=heldout` (801–805, ikisi tenor), aday ve `K127_CENT=0 K12
 
 Biri tutmazsa aday geri alınır ve YASAKLI-YONTEMLER'e yazılır. İddia sentetik ölçümle sınırlı: gerçek uğultunun
 harmonik yapısı ve telefonun gürültü bastırması farklı olabilir; telefonda ayrıca denenmeli.
+
+## Sonuç (held-out, 15.12.2026; dört ölçüt tuttu)
+
+| Senaryo (801–805, 246 nota) | Kural kapalı kırmızı / gri | Aday kırmızı / gri | Ölçüt |
+|---|---|---|---|
+| Sus + uğultu 50 Hz 0,02 / 0,005 | 156 / 71, 156 / 71 | 0 / 246, 0 / 246 | 1 tuttu |
+| Sus + uğultu 60 Hz 0,02 / 0,005 | 136 / 59, 136 / 59 | 0 / 246, 0 / 246 | 1 tuttu |
+| Doğru, kısık, doğru + uğultu | 0 / 7, 0 / 7, 0 / 6 | aynı (atılan kare 0) | 2 tuttu |
+| Vibratosuz, kısık vibratosuz, vibratosuz +20 c | 0 / 8, 0 / 9, 0 / 9 | aynı (atılan kare 0) | 2 tuttu |
+| Uzun yanlış, vibratolu / vibratosuz | 39/40, 40/40 | 39/40, 40/40 | 3 tuttu |
+| `CanliNotaSayaciTest` | – | 21/21 yeşil | 4 tuttu |
+
+Aday üründe kaldı (K-128). Held-out 801–805 harcandı.
+
+Ölçüt dışı gözlem (dev, `ses_yokken_kirmizi_yok`, rapor): kulaklıkta öbür parti çalarken (hedefli ölçer eşlik notalarını da
+arıyor) aynı uğultuda kırmızı parti başına 0–7 kaldı (toplam 19/450). Bu senaryo ön-kayıtta yoktu; sıradaki iş.

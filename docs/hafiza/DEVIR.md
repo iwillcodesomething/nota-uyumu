@@ -1,7 +1,15 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 14.12.2026 akşam İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 15.12.2026 gece İstanbul.
+
+## EKREM İÇİN ÖZET — 15.12 gece: K-128 (sessizken uğultu kırmızısı)
+
+1. K-124 testi düzeltmesi PR #29'a, K-126 PR #30 olarak gönderildi; deneme.571 çıktı (Ekrem'in S25+ testi bekleniyor).
+2. K-127 (yalnız düzlük) held-out'ta vibratosuz doğru notada 1 kırmızı yaptı, geri alındı (Y-247).
+3. K-128: düzlük + şebeke frekansı katı. Held-out 801–805: sus + uğultu kırmızı 136–156/246 → 0, doğru söyleyişte kare
+   atılmadı, yanlış yakalama aynı; `CanliNotaSayaciTest` 21/21. Dal k127-canli-hiz (k126 üstünde), gönderilmedi.
+4. Açık: kulaklıkta öbür parti çalarken uğultuda parti başına 0–7 kırmızı (dev, 19/450). Sonra: kısık (pp) notalar gri.
 
 ## EKREM İÇİN ÖZET — 14.12 akşam: K-126 (hızlı notada canlı kırmızı)
 

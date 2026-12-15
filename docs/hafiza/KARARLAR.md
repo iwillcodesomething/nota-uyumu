@@ -1283,3 +1283,18 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   yalnız 13/24'ünü yakalıyor; canlı renge taşınmadı (gri 43/227).
 - Açık: canlı ölçerin kendisi hızlanmadı (SwiftF0 penceresi, `CanliKayma`); gerçek kayıtta doğrulanmadı.
 
+## K-128 — Söyle ekranında korist susarken elektrik uğultusu notaları kırmızı yapmaz (15.12.2026)
+
+- Bildirim: Ekrem (S25+, gürültü önlemeli kulaklık) "ben hiçbi şey söylemesem bile kırmızıya dönüyo", "tamamen sessizdi
+  ... yine de durduk yere böyle hata veriyor".
+- Teşhis (sentetik): SwiftF0 canlı zinciri 50/60 Hz uğultunun perdesini şebeke frekansı olarak veriyor; korist susarken
+  notaların yarıdan fazlası kırmızı (dev 266–295/450, held-out 136–156/246). YIN zinciri vermiyordu.
+- `CanliNotaSayaci.duraganMi`: art arda `DURAGAN_KARE` (50, ≈ 1,16 sn) sesli karenin perde aralığı ≤ `DURAGAN_CENT` (12 c)
+  ve ortası 50/60 Hz'in 1.–4. katına ≤ `SEBEKE_CENT` (15 c) ise koşu uğultu sayılır; önceki kareleri renkten geri alınır,
+  nota gri kalır. Sonuç ekranı ve puan değişmez.
+- Held-out (801–805, bir kez; dört ölçüt tuttu): sus + uğultu kırmızı 136–156/246 → 0; doğru söyleyişin altı senaryosunda
+  hiçbir kare atılmadı, kırmızı ve gri kural kapalıyla aynı; uzun yanlış yakalama aynı (39/40, 40/40). Ön-kayıt ve sonuç:
+  docs/olcumler/k128-sebeke-ugultusu-onkayit.md. Yalnız düzlüğe bakan K-127 tutmadı (Y-247).
+- Ödün: doğru notadan 20–35 c sapıp 1,16 sn boyunca 12 c içinde düz kalan ses şebeke katına düşerse gri kalır.
+- Açık: gerçek uğultunun harmonik yapısı, fan ve gürültü önleme tıslaması ölçülmedi; telefonda denenmeli.
+
