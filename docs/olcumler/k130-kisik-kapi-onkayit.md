@@ -43,3 +43,20 @@ ve kapalı (`KABUL_DUZEY=0`) aynı tohumlarda.
 
 Biri tutmazsa aday geri alınır ve YASAKLI-YONTEMLER'e yazılır. Tutarsa iddia yalnız sentetik ölçümle sınırlı yazılır:
 gerçek kısık kayıtta (S25+) doğrulanmadı; telefonun kendi kazanç denetimi (AGC) de ölçülmedi.
+
+## Sonuç (held-out tohum 40–41, bir kez; 15.12.2026)
+
+| Senaryo | Kabul | Gri | Yakalama | Taşma |
+|---|---|---|---|---|
+| kisik20 | %92,7 → %97,4 | %7,0 → %2,3 | %93,8 → %96,9 | %0 → %0 |
+| kisik12 | %98,6 → %98,8 | %1,2 → %0,9 | %100 → %100 | %0 → %0 |
+| dinamik | %96,0 → %96,0 | %3,75 → %3,75 | %96,9 → %96,9 | %0 → %0 |
+| öbür dokuz senaryo | aynı | aynı | aynı | aynı |
+
+Haksız kırmızı her senaryo × partide kapalıyla aynı. Ölçüt 1–5 tuttu (dinamikte dev'deki 3 notalık bedel held-out'ta
+çıkmadı; en gür cümle hedefe ulaştığı için kazanç 1). Ölçüt 6 (ürün ayarı açık, bütün `:core:jvmTest` ve `:core:jsTest`)
+aşağıda.
+
+Ölçüt 6: ürün ayarı açıkken `:core:jvmTest` 762 test, yalnız `OmrModelTest` düştü (bu ortamda git dışı OMR model dosyası
+yok; bilinen, OGRENILENLER 04.12; CI'da koşar); `KapiPartiUyumuTest` ve `SoyleSonrasiOlcumJvmTest` dahil öbürleri yeşil.
+`:core:jsTest` 449/449. Altı ölçüt tuttu; `X2Ayar.DUZEY_DENGELE = true`.

@@ -48,7 +48,11 @@ object X2Ayar {
     /** K-124 (14.12.2026): sözlü söyleyişte kapının yanılması parti uyumuyla geri alınır ([KapiPartiUyumu]). */
     const val PARTI_UYUMU: Boolean = true
 
-    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK, sesliEsik = SESLI_ESIK, partiUyumu = PARTI_UYUMU)
+    /** K-130 (15.12.2026): baştan sona kısık kayıtta kapıya giden ses bütün kayda tek kazançla yükseltilir ([DuzeyDengeleme]). */
+    const val DUZEY_DENGELE: Boolean = true
+
+    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK, sesliEsik = SESLI_ESIK, partiUyumu = PARTI_UYUMU,
+        duzeyDengele = DUZEY_DENGELE)
 }
 
 /**

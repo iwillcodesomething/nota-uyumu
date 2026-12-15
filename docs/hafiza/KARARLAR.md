@@ -1309,3 +1309,16 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   ve gri hafızasızla aynı, yanlış yakalama aynı. `ses_yokken_kirmizi_yok` artık SwiftF0 zincirinde uğultuyu da ölçüt olarak
   denetliyor. Ön-kayıt: docs/olcumler/k129-ugultu-hafizasi-onkayit.md.
 
+## K-130 — Baştan sona kısık söyleyişte doğru notalar griye dönmez (15.12.2026)
+
+- Açık iş "pp notalar gri" K-124 sonrası ürünle yeniden ölçüldü: dinamik gri %2,3, kısık12 %1,1, kısık20 %7,3 (kabul
+  %91,4 < %95); kalan gri ses türü kapısından (mn04 sınıflandırıcı mutlak düzeye duyarlı).
+- `DuzeyDengeleme` + `X2Ayar.DUZEY_DENGELE`: kapıya (yalnız sınıflandırıcıya) giden ses bütün kayda tek kazançla
+  yükseltilir; en gür 0,1 sn penceresi −20 dBFS'ye, kazanç 0…+24 dB (yalnız yükseltir). Gür kayıt hiç değişmez; perde
+  ölçümü değişmez. Yerel tepe zarfı (K-117 biçimi) bu üründe de gür kayıtta cümle kenarlarını bozdu (Y-242'ye ek).
+- Held-out (tohum 40–41, bir kez; ön-kayıt docs/olcumler/k130-kisik-kapi-onkayit.md): kısık20 gri %7,0 → %2,3, kabul
+  %92,7 → %97,4, yakalama %93,8 → %96,9; kısık12 gri %1,2 → %0,9; öbür on senaryo ve haksız kırmızı aynı.
+- Ödün (dev): cümleden cümleye dinamikte en gür cümle −20 dBFS'nin altında kalırsa birkaç doğru nota griye dönebilir
+  (dev 3/440; held-out 0).
+- Açık: gerçek kısık kayıt ve telefonun kendi kazanç denetimi (AGC) ölçülmedi; canlı renk değişmedi.
+
