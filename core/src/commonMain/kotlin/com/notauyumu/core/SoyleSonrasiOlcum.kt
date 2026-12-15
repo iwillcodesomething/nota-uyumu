@@ -20,6 +20,8 @@ data class X2Ayarlari(
     val sesliEsik: Double = SwiftF0.SESLI_ESIK,
     /** K-124: kapının kapattığı kare, çevresindeki yazılı notaları söyleyiş izliyorsa geri gelir ([KapiPartiUyumu]). */
     val partiUyumu: Boolean = false,
+    /** K-130: kapıya (yalnız ses türü sınıflandırıcısına) giden ses tepe zarfıyla yükseltilir ([DuzeyDengeleme]). */
+    val duzeyDengele: Boolean = false,
 ) {
     /**
      * Kaydedilen sesten yeniden ölçmek gerekir mi? Varsayılan ayarda (YIN, kapı kapalı) gerekmez: canlı ölçümler aynen
@@ -84,7 +86,8 @@ object SoyleSonrasiOlcum {
     /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). [swiftF0]: [sw] yoksa kestirici. */
     fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null,
              x5: X5Yontem = X5Ayar.URUN, swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0): KareKapisi =
-        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: swiftF0.kestir(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
+        DiziKapisi.olustur(puanlayici(if (ayar.duzeyDengele) DuzeyDengeleme.uygula(ses, sr) else ses, sr),
+            (sw ?: swiftF0.kestir(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
 
     /**
      * Ölçüm adımı: kayıttan [HedefliOlcer] (ayardaki perde kaynağı ve kapıyla). [arkaPlan]: hedefli kararda arka plan

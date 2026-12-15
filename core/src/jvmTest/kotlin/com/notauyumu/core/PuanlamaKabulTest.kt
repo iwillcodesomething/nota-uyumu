@@ -73,6 +73,7 @@ class PuanlamaKabulTest {
     /** Söyle sonrası ölçüm ayarı: ürün; KABUL_KAPI=kapali kapısız, KABUL_UYUM=0 K-124 parti uyumu kapalı (karşılaştırma). */
     private val x2Ayari = X2Ayar.URUN.let { a -> if (System.getenv("KABUL_KAPI") == "kapali") a.copy(kapiAcik = false) else a }
         .let { a -> if (System.getenv("KABUL_UYUM") == "0") a.copy(partiUyumu = false) else a }
+        .let { a -> when (System.getenv("KABUL_DUZEY")) { "1" -> a.copy(duzeyDengele = true); "0" -> a.copy(duzeyDengele = false); else -> a } }
 
     private val bp by lazy {
         OrtBasicPitchModel(listOf(File("../app/src/main/assets/basic-pitch/nmp.onnx"), File("app/src/main/assets/basic-pitch/nmp.onnx")).first { it.exists() }.readBytes())
@@ -128,7 +129,7 @@ class PuanlamaKabulTest {
     fun kareTeshisi() {
         if (System.getenv("KABUL_KARE") == null) return
         for (s in senaryolar) {
-            if (System.getenv("KABUL_SENARYO")?.let { it != s.ad } == true) continue
+            if (System.getenv("KABUL_SENARYO")?.let { s.ad !in it.split(",") } == true) continue
             for (p in partiler) for (tohum in tohumBas until tohumBas + tohumSayisi) {
                 val seed = tohum * 101 + p.enAlt
                 val e = InsanSoyleyici.melodi(seed, s.tempolar[tohum % s.tempolar.size], kisaOran = s.kisaOran, enAlt = p.enAlt, enUst = p.enUst)
@@ -220,7 +221,7 @@ class PuanlamaKabulTest {
         val senaryoSonuc = LinkedHashMap<String, Sayac>()
         val partiSonuc = LinkedHashMap<String, Sayac>()
         for (s in senaryolar + if (System.getenv("KABUL_EK") != null) ekSenaryolar else emptyList()) {
-            if (System.getenv("KABUL_SENARYO")?.let { it != s.ad } == true) continue
+            if (System.getenv("KABUL_SENARYO")?.let { s.ad !in it.split(",") } == true) continue
             val ss = Sayac()
             for (p in partiler) {
                 val ps = Sayac()
