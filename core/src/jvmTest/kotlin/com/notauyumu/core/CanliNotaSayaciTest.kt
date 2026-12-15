@@ -160,6 +160,7 @@ class CanliNotaSayaciTest {
      * held-out'u.
      */
     private val kume: List<Kume> = when {
+        System.getenv("K129_KUME") == "heldout" -> listOf(Kume(901, 61), Kume(902, 62), Kume(903, 63), Kume(904, 64, true), Kume(905, 65, true))
         System.getenv("K128_KUME") == "heldout" -> listOf(Kume(801, 51), Kume(802, 52), Kume(803, 53), Kume(804, 54, true), Kume(805, 55, true))
         System.getenv("K127_KUME") == "heldout" -> listOf(Kume(701, 41), Kume(702, 42), Kume(703, 43), Kume(704, 44, true), Kume(705, 45, true))
         System.getenv("K123_KUME") == "heldout" -> listOf(Kume(601, 31, ot = 71), Kume(602, 32, ot = 72), Kume(603, 33, ot = 73), Kume(604, 34, true, 74), Kume(605, 35, true, 75))
@@ -257,6 +258,7 @@ class CanliNotaSayaciTest {
         // K-127 durağan ton kuralı: K127_CENT ("0": kapalı), K127_KARE
         System.getenv("K127_CENT")?.let { CanliNotaSayaci.DURAGAN_CENT = if (it == "0") null else it.toDouble() }
         System.getenv("K128_SEBEKE")?.let { CanliNotaSayaci.SEBEKE_CENT = if (it == "0") null else it.toDouble() }
+        System.getenv("K129_HAFIZA")?.let { CanliNotaSayaci.UGULTU_HAFIZA_SN = if (it == "0") null else it.toDouble() }
         System.getenv("K127_KARE")?.let { CanliNotaSayaci.DURAGAN_KARE = it.toInt() }
     }
     /** K-127 çevrimdışı eşik araması: son koşunun ham perde dizisi (sesli-güvenilir değilse -1) K127_DOKUM klasörüne. */
@@ -293,9 +295,10 @@ class CanliNotaSayaciTest {
                 "uğultu 50 Hz (rms 0,02)" to ugultu(0.02),
             )
             for ((ad, x) in senaryolar) {
-                // K-123: SwiftF0 zinciri 50 Hz uğultuyu perde sanıyor, bant sınırlı gürültüde bazı kümelerde bir nota kırmızı
-                // (açık konu, raporlanır); bu iki senaryonun K-119 ölçütü YIN zincirinde (K-119'un ölçüldüğü zincir) kalır
-                val swiftAcik = ZINCIR == "swift" && (ad.startsWith("uğultu") || ad.contains("bant"))
+                // K-123: SwiftF0 zinciri bant sınırlı gürültüde bazı kümelerde bir nota kırmızı (açık konu, raporlanır); bu
+                // senaryonun K-119 ölçütü YIN zincirinde (K-119'un ölçüldüğü zincir) kalır. 50 Hz uğultu K-128/K-129'dan beri
+                // SwiftF0 zincirinde de ölçüt.
+                val swiftAcik = ZINCIR == "swift" && ad.contains("bant")
                 val zincirler = if (swiftAcik) listOf("swift", "yin") else listOf(ZINCIR)
                 for (z in zincirler) {
                     val (yeni, eski) = canli(x, z)
@@ -425,8 +428,9 @@ class CanliNotaSayaciTest {
                 val t = top.getOrPut(ad) { IntArray(5) }
                 t[0] += c; t[1] += hat.keys.count { y[it] == null }; t[2] += hat.size; t[3] += sonSayaci?.duraganAtilan ?: 0; t[4] += sonKare
             }
+            val eslikli = System.getenv("K129_ESLIK") == "1"
             for ((ad, x) in senaryolar) {
-                val (d, _) = canli(x, eslik = false)
+                val (d, _) = canli(x, eslik = eslikli)
                 dokum("${k.bt}-$ad")
                 val r = d.count { kirmizi(it) }; val g = d.count { it == null }
                 ozet.append("K127 [${k.bt}${if (k.tenor) " Tenor" else ""}] $ad: notalar ${d.size}, kırmızı $r, gri $g; ${atilan()}\n")

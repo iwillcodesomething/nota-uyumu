@@ -1298,3 +1298,14 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - Ödün: doğru notadan 20–35 c sapıp 1,16 sn boyunca 12 c içinde düz kalan ses şebeke katına düşerse gri kalır.
 - Açık: gerçek uğultunun harmonik yapısı, fan ve gürültü önleme tıslaması ölçülmedi; telefonda denenmeli.
 
+## K-129 — Kulaklıkta öbür parti çalarken de uğultu notaları kırmızı yapmaz (15.12.2026)
+
+- Teşhis (dev): K-128 eşliksiz ölçümde uğultu kırmızısını sıfırladı; kulaklıkta öbür parti çalarken (uygulamadaki gerçek
+  durum) parti başına 0–7 kırmızı kaldı (14–19/450). Uğultu kısa boşluklarla bölününce yeni koşu 50 kareyi dolduramadan
+  renge sayılıyordu.
+- `CanliNotaSayaci.duraganMi`: anlaşılan uğultunun perdesi `UGULTU_HAFIZA_SN` (5 sn) hatırlanır; bu sürede o perdeye
+  ≤ 12 c ölçüm doğrudan uğultu sayılır.
+- Held-out (901–905, bir kez; beş ölçüt tuttu): eşlikli uğultu kırmızısı 7–8/245 → 0, eşliksiz 0; doğru söyleyişte kırmızı
+  ve gri hafızasızla aynı, yanlış yakalama aynı. `ses_yokken_kirmizi_yok` artık SwiftF0 zincirinde uğultuyu da ölçüt olarak
+  denetliyor. Ön-kayıt: docs/olcumler/k129-ugultu-hafizasi-onkayit.md.
+

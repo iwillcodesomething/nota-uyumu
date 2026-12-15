@@ -53,7 +53,7 @@ class CanliNotaSayaci(
      * uygulanmaz). [hamT]: ölçümün gecikme kestirimi düşülmemiş zamanı (eşlik kulaklıkta bu zamanda çalar; [CanliKayma]).
      */
     fun ekle(t: Double, targets: List<Note>, midi: Double?, guvenilir: Boolean, akortCent: Double, duzey: Double? = null, hamT: Double = t) {
-        if (duraganMi(if (guvenilir) midi else null)) { duraganAtilan++; return }
+        if (duraganMi(if (guvenilir) midi else null, hamT)) { duraganAtilan++; return }
         if (midi == null || !guvenilir || targets.isEmpty()) { kosuEkle(null); return }
         val hedef = targets.minBy { abs(Pitch.centsOff(midi, it.midi, ayar.forgiveOctave)) }
         val c = Pitch.centsOff(midi, hedef.midi, ayar.forgiveOctave) - akortCent
@@ -75,6 +75,9 @@ class CanliNotaSayaci(
     private var sesliArdisik = 0
     private val kosuEk = ArrayDeque<Pair<Int, DoubleArray>?>()
     private var duraganKosu = false
+    // K-129: son anlaşılan uğultunun perdesi ve son görüldüğü zaman (ham zaman)
+    private var ugultuMidi = Double.NaN
+    private var ugultuT = Double.NEGATIVE_INFINITY
     /** K-128: durağanlık yüzünden renge sayılmayan (ya da geri alınan) kare sayısı. */
     var duraganAtilan = 0
         private set
@@ -85,9 +88,18 @@ class CanliNotaSayaci(
      * 35–50 c uzak: doğru söyleyen korist oraya ancak uzun süre düz ve tiz/pes kalarak düşer. İlk kez anlaşıldığında koşunun
      * önceki kareleri de renkten geri alınır.
      */
-    private fun duraganMi(midi: Double?): Boolean {
+    private fun duraganMi(midi: Double?, t: Double): Boolean {
         val esik = DURAGAN_CENT ?: return false
         if (midi == null) { sesliArdisik = 0; kosuEk.clear(); duraganKosu = false; return false }
+        // K-129: uğultu kısa bir boşlukla bölününce yeni koşu pencereyi dolduramadan renge sayılıyordu; anlaşılmış
+        // uğultunun perdesine yakın ölçüm [UGULTU_HAFIZA_SN] boyunca doğrudan uğultu sayılır
+        val hafiza = UGULTU_HAFIZA_SN
+        if (hafiza != null && !ugultuMidi.isNaN() && t - ugultuT <= hafiza && abs(midi - ugultuMidi) * 100.0 <= esik) {
+            ugultuT = t
+            sonPerde[sesliArdisik % sonPerde.size] = midi
+            sesliArdisik++
+            return true
+        }
         sonPerde[sesliArdisik % sonPerde.size] = midi
         sesliArdisik++
         if (sesliArdisik < sonPerde.size) { duraganKosu = false; return false }
@@ -99,6 +111,7 @@ class CanliNotaSayaci(
             kosuEk.clear()
             duraganKosu = true
         }
+        ugultuMidi = (ey + en) / 2.0; ugultuT = t
         return true
     }
 
@@ -158,6 +171,8 @@ class CanliNotaSayaci(
         var DURAGAN_KARE = 50
         /** K-128: durağan koşu yalnız şebeke frekansı katlarına bu kadar cent yakınsa atılır (null: koşul kapalı). */
         var SEBEKE_CENT: Double? = 15.0
+        /** K-129: anlaşılan uğultunun perdesi bu kadar saniye hatırlanır (null kapalı). */
+        var UGULTU_HAFIZA_SN: Double? = 5.0
         private val SEBEKE_HZ = doubleArrayOf(50.0, 60.0)
         /** K-123: ölçülen perde çalan eşlik notasının perde sınıfına (oktav fark etmez) bu kadar yakınsa sızıntı sayılabilir. */
         const val ESLIK_CENT = 50.0
