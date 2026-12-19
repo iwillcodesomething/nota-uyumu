@@ -1099,7 +1099,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // Mikrofon yalnız koristi duyar; puanlama kulaklıklı yolla aynı.
             val arr = com.notauyumu.core.Esliksiz.duzen(scaled, line.id, from, until, esliksizAkor)
             val eng = PracticeEngine(arr, com.notauyumu.core.Esliksiz.MIX, listenToMic = true, latencySec = prefs.latencyMs / 1000.0, mikrofonKaynagi = testMikrofonu,
-                hedefli = hedefliAkis(scaled, sLine), parcaliKayit = parcaliKayitAc(p, sLine, from, until, esliksiz = true), canliSwift = prefs.yeniCanliGosterge)
+                hedefli = hedefliAkis(scaled, sLine), parcaliKayit = parcaliKayitAc(p, sLine, from, until, esliksiz = true), canliSwift = prefs.yeniCanliGosterge,
+                mikrofonYolu = mikrofonYolu())
             oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arr.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge),
                 esliksiz = true, vuruslar = com.notauyumu.core.Esliksiz.vuruslar(scaled, from, until, arr.countInSec))
                 .also { it.tempoMetni = tempoMetni(p, prefs.tempoPercent, p.partiKayitlari.orEmpty().isNotEmpty()) }, yolIzlensin = false)
@@ -1119,7 +1120,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             hedefli = if (m == Mode.SING && !speaker) hedefliAkis(scaled, sLine) else null,
             mikrofonKaynagi = if (m == Mode.SING) testMikrofonu else null,
             parcaliKayit = if (m == Mode.SING && !speaker) parcaliKayitAc(p, sLine, from, until, esliksiz = false) else null,
-            canliSwift = prefs.yeniCanliGosterge && m == Mode.SING && !speaker)
+            canliSwift = prefs.yeniCanliGosterge && m == Mode.SING && !speaker,
+            mikrofonYolu = if (m == Mode.SING && !speaker) mikrofonYolu() else null)
         eng.ham = hamMikrofon()
         oturumuBaslat(eng, m, SessionView(scaled, sLine, from, until, arrangement.countInSec, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave).canliyla(prefs.yeniCanliGosterge && !speaker).let { if (speaker) it.copy(sertSinir = true, hataCent = 2 * it.toleranceCents) else it }, speaker, // K-022
                 eslik = if (m == Mode.SING && !speaker) com.notauyumu.core.AltParti.arkaPlanNotalari(scaled, sLine) else emptyList()) // K-123
@@ -1534,6 +1536,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun mikrofonIzniVar(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(getApplication(), android.Manifest.permission.RECORD_AUDIO) ==
         android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** K-131: kulaklıklı söylemede mikrofon seçimi (cihaz testinde mikrofon yerine test kaynağı dinlenir). */
+    private fun mikrofonYolu(): com.notauyumu.studio.audio.MikrofonYolu? =
+        if (testMikrofonu != null) null else com.notauyumu.studio.audio.MikrofonYolu(sesYoneticisi(), prefs.kulaklikMikrofonu)
+
+    /** K-131: söylerken gerçekte dinlenen mikrofon (ekranda gösterilir; bilinmiyorsa null). */
+    val mikrofonTuru: com.notauyumu.studio.audio.MikrofonYolu.Tur? get() = engine?.mikrofonTuru
 
     private fun sesYoneticisi() = getApplication<Application>().getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
 

@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (118 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (122 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -120,3 +120,7 @@
 - K-120: Söyle ekranında vibratolu doğru nota kırmızı olmaz (13.12.2026)
 - K-123: Söyle ekranında kulaklıktan sızan öbür parti notaları büyük ölçüde kırmızı yapmaz (13.12.2026)
 - K-124: Söyle sonrası kapı sözlü hızlı söyleyişi konuşma sanmaz (14.12.2026)
+- K-126: Söyle ekranında 0,2 sn'den kısa nota canlı renkte kırmızı olmaz, gri kalır (14.12.2026)
+- K-128: Söyle ekranında korist susarken elektrik uğultusu notaları kırmızı yapmaz (15.12.2026)
+- K-129: Kulaklıkta öbür parti çalarken de uğultu notaları kırmızı yapmaz (15.12.2026)
+- K-130: Baştan sona kısık söyleyişte doğru notalar griye dönmez (15.12.2026)
