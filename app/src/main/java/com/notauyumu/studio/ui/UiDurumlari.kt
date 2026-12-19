@@ -109,6 +109,8 @@ class SessionView(
     /** Eşliksiz söyle (K-024): başlangıç notasından sonra ses yok, tempo görsel vuruşla. */
     val esliksiz: Boolean = false,
     val vuruslar: List<com.notauyumu.core.Esliksiz.Vurus> = emptyList(),
+    /** K-123: kulaklıkta çalan öbür partilerin notaları (canlı renkte sızıntı ayırt etmek için; eşliksizde boş). */
+    eslik: List<Note> = emptyList(),
 ) {
     /** Şu ana kadar gelmiş son vuruş ve üzerinden geçen süre (sn); vuruş yoksa null. */
     fun vurus(): Pair<com.notauyumu.core.Esliksiz.Vurus, Double>? =
@@ -120,7 +122,7 @@ class SessionView(
     val raw = ArrayList<PitchSample>()
     val live = ArrayList<LiveSample>()
     /** K-119: geçen notanın canlı rengi; yalnız sesli ve güvenilir ölçümler sayılır (ses yokken nota gri kalır). */
-    private val notaSayaci = com.notauyumu.core.CanliNotaSayaci(settings)
+    private val notaSayaci = com.notauyumu.core.CanliNotaSayaci(settings, eslik)
     var lastSungMidi: Double? = null; private set
     var lastCents: Double? = null; private set
     /** Son ölçümün eser zamanı (sn). Yeni canlı göstergede (K-082 D) ölçüm [now]'ın ~0,3–0,6 sn gerisindedir. */
@@ -149,7 +151,8 @@ class SessionView(
         if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
             tuning.push(p.timeSec, targets.map { Pitch.centsOff(m0, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val grade = gosterge.derece(p.timeSec, p.midi, targets, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val akort = if (settings.adaptTuning) tuning.offset() else 0.0
+        val grade = gosterge.derece(p.timeSec, p.midi, targets, akort)
         val m = p.midi
         var shown = m
         var cents: Double? = null
@@ -160,7 +163,7 @@ class SessionView(
             cents = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
             if (settings.forgiveOctave) shown = nearest.midi + cents / 100.0
         }
-        notaSayaci.ekle(targets, m, p.guvenilir, grade)
+        notaSayaci.ekle(p.timeSec, targets, m, p.guvenilir, akort, p.duzey, p0.timeSec)
         lastSungMidi = m
         lastCents = cents
         lastSungT = p.timeSec

@@ -221,7 +221,7 @@ class HedefliOlcer(
                 val karar = akis.karar(t, kor)
                 val k0 = if (basCapraz == null) karar else basCaprazKare(karar, yinM, swM, basCapraz)
                 val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
-                val k = if (kapandi) PitchSample(t, null, false, kapandi = true) else k0
+                val k = if (kapandi) PitchSample(t, null, false, kapandi = true, kapiOncesi = k0) else k0
                 iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
                 out += k
             }
@@ -246,7 +246,7 @@ class HedefliOlcer(
             val kor = if (sw.sesli(i) && sw.hz[i] > 0) Pitch.freqToMidi(sw.hz[i]) else null
             val k0 = akis.karar(t, kor)
             val kapandi = kapi != null && k0.midi != null && kapi.yabanci(tk)
-            val k = if (kapandi) PitchSample(t, null, false, kapandi = true) else k0
+            val k = if (kapandi) PitchSample(t, null, false, kapandi = true, kapiOncesi = k0) else k0
             iz?.invoke(k, if (kapandi) HedefliYol.KAPI else akis.sonYol)
             out += k
         }

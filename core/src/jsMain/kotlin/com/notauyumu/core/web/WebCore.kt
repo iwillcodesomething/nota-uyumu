@@ -480,19 +480,21 @@ class Calisma(
     /** [ilk]–[son] ölçülerinin (1 tabanlı, çalınma sırası) porte dilimi, MusicXML. */
     fun porteDilimi(ilk: Int, son: Int): String = com.notauyumu.core.porte.PorteDilimi.xml(score, ilk..son)
 
-    /** K-119: geçen notanın canlı rengi (Android SessionView ile aynı sınıf); yalnız sesli ve güvenilir ölçümler sayılır. */
+    /** K-119/K-120: geçen notanın canlı rengi (Android SessionView ile aynı sınıf); yalnız sesli ve güvenilir ölçümler sayılır. */
     private val notaSayaci = CanliNotaSayaci(settings)
 
     /**
-     * Porte nota başı rengi için sayaç (yalnız gösterim; puanlamaya ve [ornekEkleG]'nin derecesine dokunmaz). [derece]:
-     * aynı ölçüm için [ornekEkleG]'nin döndürdüğü değer (0 doğru). Ses yokken ya da ölçüm güvenilmezken sayılmaz.
+     * Porte nota başı rengi için sayaç (yalnız gösterim; puanlamaya ve [ornekEkleG]'nin derecesine dokunmaz). [ornekEkleG]'den
+     * hemen sonra çağrılır (aynı akort kayması). [derece] artık kullanılmıyor (K-120: renk merkez perdeden); arayüz uyumu için
+     * duruyor. Ses yokken ya da ölçüm güvenilmezken sayılmaz.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun notaIsabetiEkle(t: Double, midi: Double, guvenilir: Boolean, derece: Int) {
         val m = if (midi.isNaN()) null else midi
-        notaSayaci.ekle(Scorer.targetsAt(line, t), m, guvenilir, if (derece == 0) Grade.HIT else Grade.MISS)
+        notaSayaci.ekle(t, Scorer.targetsAt(line, t), m, guvenilir, if (settings.adaptTuning) tuning.offset() else 0.0)
     }
 
-    /** Hattın her notası için canlı isabet oranı (0..1); 3'ten az sesli ölçüm varsa NaN (gri; Android noteAccuracy ile aynı). */
+    /** Hattın her notası için canlı renk oranı (0..1); 3'ten az sesli ölçüm varsa NaN (gri; Android noteAccuracy ile aynı). */
     fun notaIsabetleri(): DoubleArray = DoubleArray(line.notes.size) { i -> notaSayaci.oran(line.notes[i]) ?: Double.NaN }
 
     /** O anki hedef notaların MIDI değerleri. */

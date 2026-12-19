@@ -1,7 +1,56 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 13.12.2026 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 15.12.2026 gece İstanbul.
+
+## EKREM İÇİN ÖZET — 15.12 gece: K-128 ve K-129 (sessizken uğultu kırmızısı)
+
+1. K-124 testi düzeltmesi PR #29'a, K-126 PR #30 olarak gönderildi; deneme.571 çıktı (Ekrem'in S25+ testi bekleniyor).
+2. K-127 (yalnız düzlük) held-out'ta vibratosuz doğru notada 1 kırmızı yaptı, geri alındı (Y-247).
+3. K-128: düzlük + şebeke frekansı katı. Held-out 801–805: sus + uğultu kırmızı 136–156/246 → 0, doğru söyleyişte kare
+   atılmadı, yanlış yakalama aynı; `CanliNotaSayaciTest` 21/21. Dal k127-canli-hiz (k126 üstünde), gönderilmedi.
+4. K-129: uğultunun perdesi 5 sn hatırlanıyor; kulaklıkta öbür parti çalarken kalan uğultu kırmızısı held-out'ta
+   7–8/245 → 0. Dal k127-canli-hiz, gönderilmedi. Sıradaki: kısık (pp) notalar gri.
+
+## EKREM İÇİN ÖZET — 14.12 akşam: K-126 (hızlı notada canlı kırmızı)
+
+1. K-124 gönderildi (PR #29, deneme.569; yerel ön denetim Ekrem'in açık onayıyla atlandı).
+2. K-126: 0,2 sn'den kısa notada canlı renk kırmızı yerine gri. Held-out (20–23): doğru söyleyişte kırmızı 13/217 → 4/217,
+   uzun yanlış yakalama aynı (13/15), komşu kırmızı 8 → 3/48. Ödün: çok kısa yanlış nota canlıda kırmızı olmaz.
+   Dal k126-canli-kisa-birim (k124-kapi-sozlu üstünde), gönderilmedi: yerel ön denetimi atlamak için Ekrem'in yeni açık
+   onayı gerekir.
+3. Sıradaki: canlı ölçerin hızlı geçişte gecikmesi (SwiftF0 penceresi, `CanliKayma`); yeni held-out kümesi gerekir.
+
+## EKREM İÇİN ÖZET — 14.12: K-124 (arka plan uyarısı) ve K-125 (hızlı geçiş)
+
+1. K-123 gönderildi (PR #28, deneme.567).
+2. Ekrem (S25+, kulaklık, sessiz oda, 150 vuruş/dk sözlü parça): "arka planda konuşma vardı; puan verilmedi". Neden
+   (sentetik): kapı ünsüzlü hızlı heceleri konuşma sanıyor. K-124: söyleyiş yazılı ezgiyi notadan notaya izliyorsa kapının
+   kapattığı kare geri gelir. Held-out: puansız kayıt 2/8 → 0/8, kabul %62 → %98; konuşma testlerinde zarar yok.
+   Dal k124-kapi-sozlu (k120-canli-vibrato üstünde). Göndermek yerel ön denetimin atlanmasını gerektiriyor; Ekrem'in onayı.
+3. K-125: hızlı sözlü söyleyişte canlı renk doğru söyleyişin %7–10'unu kırmızı yapıyor. Renk kuralı adayı held-out'ta
+   tutmadı, geri alındı (Y-246; held-out 10–13 harcandı, sonraki 20–23). Sıradaki iş canlı ölçerin hızlı geçişte gecikmesi
+   ve yumuşatması (SwiftF0 akışı, 1024 pencere, `CanliKayma`). Sonuç ekranı bu senaryoda doğru sayıyor.
+
+## EKREM İÇİN ÖZET — 13.12: K-123 (susarken eşlik sızıntısı)
+
+1. Bulgu: canlı renk testleri eski YIN zincirini ölçüyordu; uygulamanın varsayılanı SwiftF0 zinciri. Onda susarken
+   kulaklıktan sızan öbür parti notaların %80–90'ını kırmızı yapıyor (deneme.563 ve 565'te de). K-120 bu zincirde de tutuyor.
+2. K-123: kısık, hedeften uzak ve o anda çalan eşlik notasının perdesindeki kare renge sayılmaz. Held-out'ta sızıntı
+   kırmızısı SwiftF0 200–215 → 1–24 / 254 nota, YIN 29–37 → 0–10; doğru, yanlış ve kısık söyleyişte değişiklik yok.
+   Sıfır ölçütü tutmadı; iyileştirdiği için kaldı. Held-out 601–605 harcandı.
+3. Açık: rms 0,003 sızıntının tepeleri kısık söyleyişle aynı düzeyde. SwiftF0 zincirinde bant sınırlı gürültüde birkaç
+   kümede birer nota ve 50 Hz uğultuda notaların çoğu kırmızı (YIN'de 0). Yeni aday için yeni held-out kümeleri gerekir.
+4. Dal k120-canli-vibrato (PR #28) üstünde; göndermek yerel ön denetimin atlanmasını gerektiriyor (bulutta Android
+   derlemesi koşmuyor), bunun için Ekrem'in onayı gerekiyor. main'e "birleştir" olmadan gitmez.
+
+## EKREM İÇİN ÖZET — 13.12: K-120 (canlı renkte vibrato)
+
+1. K-120: vibratolu doğru söyleyişte Söyle ekranında kırmızı nota held-out'ta %30,5 → %4,9 (12/246); sessizlikte 0,
+   yanlış uzun nota 40/40 kırmızı. Renk notanın oktava katlanmış merkez sapmasından (sonuç ekranıyla aynı ölçek).
+2. Susarken eşlik sızıntısı: K-121 ve K-122 adayları dev'de tutmadı (Y-244, Y-245); held-out 601–605 harcanmadı, sıradaki
+   aday için kullanılabilir. S25+ denemesi (eşlik kulaklıkta, korist susuyor) gerçek düzeyi gösterecek.
+3. Dal k120-canli-vibrato, taslak PR (#27'nin üstüne); main'e Ekrem'in "birleştir"i olmadan gitmez.
 
 ## EKREM İÇİN ÖZET — 13.12: K-119 (5.562 S25+ bildirimi)
 
