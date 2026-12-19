@@ -110,4 +110,7 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (14.12) "Ölçer yetişemiyor" sorununda ölçeri düzeltmeden önce üst sınırı ölçmek işe yaradı: sonuç ekranı puanlayıcısı
   aynı karelerle 0 kırmızı veriyordu, demek ki bilgi karelerde var ama 100 ms notada güvenilir karar için yetmiyor. Karar
   verilemeyen yerde gri göstermek, yanlış karar veren karmaşık kuraldan (Y-246) daha iyi tuttu.
+- (15.12) "İnsan sesi uzun süre düz kalmaz" varsayımı sentetik vibratosuz söyleyişte bile kırıldı (K-127, Y-247): 53 kare
+  12 c içinde kaldı. Gürültüyü sesten ayırırken düzlük gibi ikisinde de görülebilen bir özellik yerine gürültünün kendine
+  özgü bir izini (uğultuda şebeke frekansı katı) koşul yapmak held-out'ta tuttu (K-128).
 

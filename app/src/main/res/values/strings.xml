@@ -198,6 +198,11 @@
     <string name="kulaklik_bekleniyor">Kulaklığı tak. Takınca kendiliğinden başlar. Başlamazsa Başla\'ya bas.</string>
     <string name="basla">Başla</string>
     <string name="pratik_durum_ekli">%1$s. %2$s</string>
+    <string name="mikrofon_telefon">Mikrofon: telefon</string>
+    <string name="mikrofon_kulaklik_kablolu">Mikrofon: kulaklık</string>
+    <string name="mikrofon_kulaklik_bt">Mikrofon: Bluetooth kulaklık</string>
+    <string name="kulaklik_mikrofonu">Kulaklık mikrofonunu kullan</string>
+    <string name="kulaklik_mikrofonu_aciklama">Kulaklık bağlıyken onun mikrofonuyla dinler; odadaki sesleri daha az duyar. Bluetooth kulaklıkta eşlik, telefon görüşmesi kalitesinde duyulur. Kapatırsan telefonun mikrofonu kullanılır.</string>
     <string name="pratik_olcu">Ölçü %1$s</string>
     <string name="pratik_bolum">Bölüm %1$s</string>
     <string name="bitir_degerlendir">Bitir ve değerlendir</string>

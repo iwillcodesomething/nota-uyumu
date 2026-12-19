@@ -160,6 +160,9 @@ class CanliNotaSayaciTest {
      * held-out'u.
      */
     private val kume: List<Kume> = when {
+        System.getenv("K129_KUME") == "heldout" -> listOf(Kume(901, 61), Kume(902, 62), Kume(903, 63), Kume(904, 64, true), Kume(905, 65, true))
+        System.getenv("K128_KUME") == "heldout" -> listOf(Kume(801, 51), Kume(802, 52), Kume(803, 53), Kume(804, 54, true), Kume(805, 55, true))
+        System.getenv("K127_KUME") == "heldout" -> listOf(Kume(701, 41), Kume(702, 42), Kume(703, 43), Kume(704, 44, true), Kume(705, 45, true))
         System.getenv("K123_KUME") == "heldout" -> listOf(Kume(601, 31, ot = 71), Kume(602, 32, ot = 72), Kume(603, 33, ot = 73), Kume(604, 34, true, 74), Kume(605, 35, true, 75))
         System.getenv("K120_KUME") == "heldout" -> K120_HELDOUT
         else -> listOf(Kume(119, 5), Kume(401, 11), Kume(402, 12), Kume(403, 13)) + K120_HELDOUT
@@ -183,6 +186,7 @@ class CanliNotaSayaciTest {
         val tuning = TuningTracker(maxCents = ayar.maxTuningCents, kabulCent = ayar.akortKabulCent)
         taniKare.clear()
         val yeni = CanliNotaSayaci(ayar, if (ESLIK_KURAL && eslik) obur.line.notes else emptyList())
+        sonSayaci = yeni; sonKare = 0; hamPerde.clear()
         val eski = HashMap<Int, IntArray>()
         fun isle(p0: PitchSample) {
             // SessionView.add ile aynı sıra
@@ -192,6 +196,8 @@ class CanliNotaSayaciTest {
             if (m != null && targets.isNotEmpty()) tuning.push(p.timeSec, targets.map { Pitch.centsOff(m, it.midi, ayar.forgiveOctave) }.minBy { abs(it) })
             val g = gos.derece(p.timeSec, m, targets, tuning.offset())
             yeni.ekle(p.timeSec, targets, m, p.guvenilir, tuning.offset(), p.duzey, p0.timeSec)
+            if (m != null && p.guvenilir) sonKare++
+            hamPerde += if (m != null && p.guvenilir) m else -1.0
             if (TANI) taniKare += doubleArrayOf(p.timeSec, p0.timeSec, m ?: -1.0, if (p.guvenilir) 1.0 else 0.0, tuning.offset())
             // 5.562'deki kural (karşılaştırma için): sessiz kare de paydaya
             if (targets.isNotEmpty()) {
@@ -248,6 +254,24 @@ class CanliNotaSayaciTest {
     private val TANI = System.getenv("K125_TANI") != null
     init { CanliNotaSayaci.KISA_GRI = System.getenv("K126_KURAL") != "0" } // K-126 karşılaştırması (0: kural kapalı)
     private val taniKare = ArrayList<DoubleArray>()
+    init {
+        // K-127 durağan ton kuralı: K127_CENT ("0": kapalı), K127_KARE
+        System.getenv("K127_CENT")?.let { CanliNotaSayaci.DURAGAN_CENT = if (it == "0") null else it.toDouble() }
+        System.getenv("K128_SEBEKE")?.let { CanliNotaSayaci.SEBEKE_CENT = if (it == "0") null else it.toDouble() }
+        System.getenv("K129_HAFIZA")?.let { CanliNotaSayaci.UGULTU_HAFIZA_SN = if (it == "0") null else it.toDouble() }
+        System.getenv("K127_KARE")?.let { CanliNotaSayaci.DURAGAN_KARE = it.toInt() }
+    }
+    /** K-127 çevrimdışı eşik araması: son koşunun ham perde dizisi (sesli-güvenilir değilse -1) K127_DOKUM klasörüne. */
+    private fun dokum(ad: String) {
+        val d = System.getenv("K127_DOKUM") ?: return
+        java.io.File(d).mkdirs()
+        java.io.File(d, ad.replace(Regex("[^A-Za-z0-9-]"), "_") + ".txt").writeText(hamPerde.joinToString("\n") { "%.4f".format(java.util.Locale.ROOT, it) })
+    }
+    private val hamPerde = ArrayList<Double>()
+    /** Son canlı koşunun sayacı ve sesli-güvenilir kare sayısı (K-127 raporu). */
+    private var sonSayaci: CanliNotaSayaci? = null
+    private var sonKare = 0
+    private fun atilan() = "durağan atılan ${sonSayaci?.duraganAtilan ?: 0}/$sonKare kare"
     /** K-123 eşlik perdesi kuralı; ESLIK_KURAL=0 yalnız karşılaştırma ölçümü için (K-120 kuralı). */
     private val ESLIK_KURAL = System.getenv("ESLIK_KURAL") != "0"
 
@@ -271,9 +295,10 @@ class CanliNotaSayaciTest {
                 "uğultu 50 Hz (rms 0,02)" to ugultu(0.02),
             )
             for ((ad, x) in senaryolar) {
-                // K-123: SwiftF0 zinciri 50 Hz uğultuyu perde sanıyor, bant sınırlı gürültüde bazı kümelerde bir nota kırmızı
-                // (açık konu, raporlanır); bu iki senaryonun K-119 ölçütü YIN zincirinde (K-119'un ölçüldüğü zincir) kalır
-                val swiftAcik = ZINCIR == "swift" && (ad.startsWith("uğultu") || ad.contains("bant"))
+                // K-123: SwiftF0 zinciri bant sınırlı gürültüde bazı kümelerde bir nota kırmızı (açık konu, raporlanır); bu
+                // senaryonun K-119 ölçütü YIN zincirinde (K-119'un ölçüldüğü zincir) kalır. 50 Hz uğultu K-128/K-129'dan beri
+                // SwiftF0 zincirinde de ölçüt.
+                val swiftAcik = ZINCIR == "swift" && ad.contains("bant")
                 val zincirler = if (swiftAcik) listOf("swift", "yin") else listOf(ZINCIR)
                 for (z in zincirler) {
                     val (yeni, eski) = canli(x, z)
@@ -357,6 +382,64 @@ class CanliNotaSayaciTest {
         assertTrue("doğru söyleyişte kırmızı nota %5'i aşmamalı\n$ozet", kdTop * 20 <= notaTop)
         assertTrue("doğru söyleyişte kırmızı eski kuraldan fazla olmamalı\n$ozet", kdTop <= eskiTop)
         assertEquals("yanlış söylenen uzun notalar kırmızı kalmalı\n$ozet", hatTop, yakTop)
+    }
+
+    /** 50/60 Hz elektrik uğultusu (temel ve harmonikleri, sabit genlik). */
+    private fun ugultuHz(rms: Double, hz: Double): FloatArray {
+        val y = FloatArray(sure()) { i -> val t = i.toDouble() / sr; (sin(2 * PI * hz * t) + 0.5 * sin(2 * PI * 2 * hz * t) + 0.3 * sin(2 * PI * 3 * hz * t)).toFloat() }
+        val g = rms / sqrt(y.sumOf { it.toDouble() * it } / y.size)
+        return FloatArray(y.size) { (y[it] * g).toFloat() }
+    }
+
+    /**
+     * K-127: durağan ton (elektrik uğultusu) korist susarken ve söylerken. Rapor; ölçütler ön-kayıtta
+     * (docs/olcumler/k127-duragan-ton-onkayit.md).
+     */
+    @Test fun duragan_ton() {
+        val ozet = StringBuilder()
+        val top = HashMap<String, IntArray>() // kırmızı, gri, nota, atılan, kare
+        for (k in kume) {
+            sec(k)
+            val ses = InsanSesi.Ayar(tini = k.tini)
+            val dogru = InsanSesi.soyle(bas, k.st, ses).copyOf(sure())
+            val kisik = InsanSesi.soyle(bas, k.st, InsanSesi.Ayar(tini = k.tini, sabitDb = -20.0)).copyOf(sure())
+            fun ekle(a: FloatArray, b: FloatArray) = FloatArray(a.size) { a[it] + b[it] }
+            val senaryolar = linkedMapOf(
+                "sus + uğultu 50 Hz 0,02" to ugultuHz(0.02, 50.0),
+                "sus + uğultu 50 Hz 0,005" to ugultuHz(0.005, 50.0),
+                "sus + uğultu 60 Hz 0,02" to ugultuHz(0.02, 60.0),
+                "doğru" to dogru,
+                "doğru + uğultu 50 Hz 0,005" to ekle(dogru, ugultuHz(0.005, 50.0)),
+                "kısık −20 dB" to kisik,
+                "doğru vibratosuz" to InsanSesi.soyle(bas, k.st, InsanSesi.Ayar(tini = k.tini, vibratoCent = 0.0)).copyOf(sure()),
+                "kısık vibratosuz −20 dB" to InsanSesi.soyle(bas, k.st, InsanSesi.Ayar(tini = k.tini, vibratoCent = 0.0, sabitDb = -20.0)).copyOf(sure()),
+                "sus + uğultu 60 Hz 0,005" to ugultuHz(0.005, 60.0),
+                // K-128: doğru ama +20 c tiz düz söyleyiş; sol ve re notaları 50 Hz katlarına 15 c kadar yaklaşır
+                "doğru vibratosuz +20 c" to InsanSesi.soyle(bas, k.st, InsanSesi.Ayar(tini = k.tini, vibratoCent = 0.0), bas.line.notes.indices.associateWith { 20.0 }).copyOf(sure()),
+            )
+            val uzun = (0 until bas.line.notes.size).filter { bas.line.notes[it].durationSec >= 0.6 }
+            val hat = uzun.take(4).associateWith { 200.0 } + uzun.drop(4).take(4).associateWith { if (it % 2 == 0) 100.0 else -100.0 }
+            val vibsuz = InsanSesi.Ayar(tini = k.tini, vibratoCent = 0.0)
+            for ((ad, hx) in linkedMapOf("yanlış (200/100 c)" to InsanSesi.soyle(bas, k.st, ses, hat), "yanlış vibratosuz" to InsanSesi.soyle(bas, k.st, vibsuz, hat))) {
+                val (y, _) = canli(hx.copyOf(sure()), eslik = false)
+                dokum("${k.bt}-$ad")
+                val c = hat.keys.count { kirmizi(y[it]) }
+                ozet.append("K127 [${k.bt}${if (k.tenor) " Tenor" else ""}] $ad: uzun yanlış $c/${hat.size} kırmızı, gri ${hat.keys.count { y[it] == null }}; ${atilan()}\n")
+                val t = top.getOrPut(ad) { IntArray(5) }
+                t[0] += c; t[1] += hat.keys.count { y[it] == null }; t[2] += hat.size; t[3] += sonSayaci?.duraganAtilan ?: 0; t[4] += sonKare
+            }
+            val eslikli = System.getenv("K129_ESLIK") == "1"
+            for ((ad, x) in senaryolar) {
+                val (d, _) = canli(x, eslik = eslikli)
+                dokum("${k.bt}-$ad")
+                val r = d.count { kirmizi(it) }; val g = d.count { it == null }
+                ozet.append("K127 [${k.bt}${if (k.tenor) " Tenor" else ""}] $ad: notalar ${d.size}, kırmızı $r, gri $g; ${atilan()}\n")
+                val t = top.getOrPut(ad) { IntArray(5) }
+                t[0] += r; t[1] += g; t[2] += d.size; t[3] += sonSayaci?.duraganAtilan ?: 0; t[4] += sonKare
+            }
+        }
+        for ((ad, t) in top) ozet.append("K127 toplam $ad: kırmızı ${t[0]}/${t[2]}, gri ${t[1]}/${t[2]}; durağan atılan ${t[3]}/${t[4]} kare\n")
+        println(ozet)
     }
 
     /**
