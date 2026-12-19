@@ -485,6 +485,49 @@ class CanliNotaSayaciTest {
         if (CanliNotaSayaci.KISA_GRI) assertTrue("K-126: hızlı sözlü doğru söyleyişte kırmızı nota %5'i aşmamalı\n$ozet", kd * 20 <= nota)
     }
 
+    // ------------------------------------------------------------------ K-132: Bluetooth kulaklık mikrofonu bandı
+
+    private fun biquad(a: FloatArray, fc: Double, yuksek: Boolean): FloatArray {
+        val w = 2 * PI * fc / sr; val al = sin(w) / (2 * 0.7071067811865476); val cw = kotlin.math.cos(w)
+        val b0 = if (yuksek) (1 + cw) / 2 else (1 - cw) / 2; val b1 = if (yuksek) -(1 + cw) else 1 - cw; val b2 = b0
+        val a0 = 1 + al; val a1 = -2 * cw; val a2 = 1 - al
+        val o = FloatArray(a.size); var x1 = 0.0; var x2 = 0.0; var y1 = 0.0; var y2 = 0.0
+        for (i in a.indices) { val x = a[i].toDouble(); val y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; o[i] = y.toFloat(); x2 = x1; x1 = x; y2 = y1; y1 = y }
+        return o
+    }
+    private fun bant(a: FloatArray, alt: Double, ust: Double) = biquad(biquad(biquad(biquad(a, alt, true), alt, true), ust, false), ust, false)
+
+    /**
+     * K-132: Bluetooth kulaklık mikrofonu (telefon görüşmesi bağlantısı) bandında canlı renk. Dar bant (8 kHz SCO, ≈ 300–3400
+     * Hz) Bas temelini (≈ 87–175 Hz) keser; geniş bant (16 kHz, ≈ 100–7000 Hz) daha az. Rapor; yalnız KANAL_BANDI=1 ile
+     * koşar (CI'ı uzatmasın).
+     */
+    @Test fun kulaklik_mikrofonu_bandi() {
+        if (System.getenv("KANAL_BANDI") == null) return
+        val ozet = StringBuilder()
+        val top = LinkedHashMap<String, IntArray>() // doğru kırmızı, doğru gri, nota, yanlış yakalanan, yanlış
+        for (k in listOf(Kume(119, 5), Kume(401, 11), Kume(402, 12), Kume(504, 24, true))) {
+            sec(k)
+            val ses = InsanSesi.Ayar(tini = k.tini)
+            val uzun = (0 until bas.line.notes.size).filter { bas.line.notes[it].durationSec >= 0.6 }
+            val hat = uzun.take(4).associateWith { 200.0 } + uzun.drop(4).take(4).associateWith { if (it % 2 == 0) 100.0 else -100.0 }
+            val dogru = InsanSesi.soyle(bas, k.st, ses).copyOf(sure())
+            val yanlis = InsanSesi.soyle(bas, k.st, ses, hat).copyOf(sure())
+            for ((ad, f) in linkedMapOf<String, (FloatArray) -> FloatArray>(
+                "telefon mikrofonu" to { it },
+                "geniş bant 100–7000 Hz" to { bant(it, 100.0, 7000.0) },
+                "dar bant 300–3400 Hz" to { bant(it, 300.0, 3400.0) },
+            )) {
+                val (d, _) = canli(f(dogru)); val (y, _) = canli(f(yanlis))
+                val c = hat.keys.count { kirmizi(y[it]) }
+                ozet.append("K132 [${k.bt}${if (k.tenor) " Tenor" else ""}] $ad: doğru kırmızı ${d.count { kirmizi(it) }}/${d.size}, gri ${d.count { it == null }}; uzun yanlış $c/${hat.size} kırmızı\n")
+                val t = top.getOrPut(ad) { IntArray(5) }; t[0] += d.count { kirmizi(it) }; t[1] += d.count { it == null }; t[2] += d.size; t[3] += c; t[4] += hat.size
+            }
+        }
+        for ((ad, t) in top) ozet.append("K132 bant toplam $ad: doğru kırmızı ${t[0]}/${t[2]}, gri ${t[1]}/${t[2]}; uzun yanlış ${t[3]}/${t[4]} kırmızı\n")
+        println(ozet)
+    }
+
     private companion object {
         val K120_HELDOUT = listOf(Kume(501, 21), Kume(502, 22), Kume(503, 23), Kume(504, 24, true), Kume(505, 25, true))
     }
