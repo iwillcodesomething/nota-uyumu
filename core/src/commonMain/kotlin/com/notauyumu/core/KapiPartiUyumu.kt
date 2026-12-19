@@ -20,8 +20,8 @@ object KapiPartiUyumu {
     const val EN_AZ_NOTA = 4
     const val ORAN = 0.6
     const val NOTA_ORANI = 0.5
-    /** K-132: pencere uzun notalı cümlede genişler mi (ölçüm karşılaştırması için değişken). */
-    var PENCERE_GENIS = false
+    /** K-132: pencere uzun notalı cümlede genişler mi (ürün açık; ölçüm karşılaştırması için değişken). */
+    var PENCERE_GENIS = true
     /** K-132: genişleyen pencerenin bir yandaki en büyük yarıçapı (sn). */
     const val PENCERE_EN_COK_SN = 6.0
     /** Nota başından düşülen süre (geçiş). */

@@ -48,3 +48,32 @@ Tohum 0–1, `KABUL_EK=1`, aday kapalı → açık (tek aday, ayar denenmedi). A
 
 `KapiPartiUyumuTest` dev: korist susarken kapıdan geçen kare 670 → 670, puan verilen kayıt 0/16; söyleyip susunca geri gelen
 kare 0/2872, kırmızı 40 → 40; −5 dB konuşma altında haksız kırmızı 56 → 56, doğru sayılan 755 → 754.
+
+## Sonuç (held-out, 19.12.2026, bir kez)
+
+Tohum 60–61 (kabul), 60–63 (`KapiPartiUyumuTest`). Ölçüt 1, 2, 3 tuttu. Ölçüt 4 yazıldığı gibi tutmadı, ama aday o
+testteki hiçbir sayıyı değiştirmedi (aşağıda); ölçüt 5 ürüne açık tam koşuyla sınandı (KARARLAR K-132).
+
+| Senaryo | Gri (kapalı → aday) | Kabul | Yakalama | Taşma |
+|---|---|---|---|---|
+| dinamik | %4,84 → %0,24 | %94,4 → %99,0 | %100 → %100 | %0 → %0 |
+| kısık20 | %2,91 → %0,24 | %96,6 → %99,3 | %96,9 → %96,9 | %0 → %0 |
+| kısık12 | %0,73 → %0 | %98,8 → %99,5 | %96,9 → %96,9 | %0 → %0 |
+| nefes | %2,09 → %0 | %97,9 → %100 | %90,6 → %100 | %0 → %0 |
+| uzun-düşüş | %1,52 → %0 | %98,5 → %100 | %96,9 → %100 | %0 → %0 |
+| sözlü-orta | %2,91 → %0,97 | %95,6 → %97,6 | %93,8 → %93,8 | %0 → %0 |
+| temel, vibrato | %0,48 / %0,24 → %0 | yükseldi | aynı | aynı |
+| giriş150, hızlı, yüksek6, sözlü | ≈ aynı | ≈ aynı | aynı | aynı |
+| toplam | %1,47 → %0,36 | %98,0 → %99,1 | %96,4 → %97,4 | %0,92 → %0,92 |
+
+Haksız kırmızı (1 − kabul − gri) her senaryoda aynı (yuvarlama farkı ≤ %0,01).
+
+1. dinamik gri %0,24 ≤ %4,84 / 2 ✓
+2. Haksız kırmızı ve taşma artışı ≤ 1 nota: hiçbir senaryoda artış yok ✓
+3. Yakalama ≥ kapalı − 1 nota: hiçbir senaryoda düşüş yok ✓
+4. `KapiPartiUyumuTest`: `soylerkenKonusmaHaksizKirmiziyiArtirmaz` kaldı (−5 dB konuşma altında haksız kırmızı 45 → 56,
+   %1,2 > %1). Aday kapalıyken (yalnız K-124) aynı tohumlarda sayılar birebir aynı: 45 → 56, doğru sayılan 529 → 740.
+   Yani bu tohumlarda kalan K-124'ün kendisi; aday bu teste etki etmiyor. Öbür iki test geçti (korist susarken geri gelen
+   kare 453 → 453, puan verilen kayıt 0/16; söyleyip susunca geri gelen kare 0/2770, kırmızı 23 → 24, aday kapalıyken de
+   23 → 24). Yazıldığı gibi tutmadı; K-124'ün açık sorunu olarak kaydedildi (KARARLAR K-132, DURUM). Aday ürüne açıldı,
+   çünkü ölçütün korumak istediği şey (adayın konuşma altında zarar vermemesi) bu testte birebir aynı sayılarla görüldü.
