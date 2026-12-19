@@ -68,6 +68,13 @@ kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 a
 bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
 CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
 
+## Yerel ön denetim atlandı (19.12.2026, k131-kulaklik-ortam, sürüm notu ve belgeler)
+
+Ekrem'in onayı (kelimesi kelimesine): "Sürüm notu ve belgeleri yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. İçerik: yenilikler.txt
+(aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
+Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
+
 ## Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
 
 Ekrem'in onayı (kelimesi kelimesine): "Mikrofon düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
