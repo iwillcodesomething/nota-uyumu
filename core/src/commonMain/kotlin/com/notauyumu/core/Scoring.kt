@@ -11,7 +11,11 @@ import kotlin.math.abs
  * [notaBasiSn]: X5 (p) açıkken kayıtta bu ölçüme en yakın X4 (A) nota başının eser zamanı ([X5NotaDuzeyi.isaretle]); null: yok.
  */
 data class PitchSample(val timeSec: Double, val midi: Double?, val guvenilir: Boolean = true, val kapandi: Boolean = false,
-                       val notaBasiSn: Double? = null)
+                       val notaBasiSn: Double? = null,
+                       /** K-123: ölçüm penceresinin (analiz hızında son 1024 örnek) RMS düzeyi; yalnız canlı renk okur, puan okumaz. */
+                       val duzey: Double? = null,
+                       /** K-124: [kapandi] karede kapı kapatmadan önceki ölçüm ([KapiPartiUyumu] geri alırsa bu kullanılır); puan okumaz. */
+                       val kapiOncesi: PitchSample? = null)
 
 enum class Grade { HIT, NEAR, MISS, SILENT }
 

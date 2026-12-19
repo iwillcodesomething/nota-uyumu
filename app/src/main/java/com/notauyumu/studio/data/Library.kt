@@ -74,6 +74,8 @@ data class PracticePrefs(
      * Ölçüm: docs/olcumler/k082-D-onkayit.md; ≤ 1/dk ölçütü tutmadığı için varsayılan değil.
      */
     val yeniCanliGosterge: Boolean = true, // K-087: D varsayılan açık
+    /** K-131: kulaklık bağlıyken onun mikrofonuyla dinle (yoksa telefon mikrofonu). */
+    val kulaklikMikrofonu: Boolean = true,
 )
 
 /**
@@ -851,6 +853,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
             backingGain = prefs.getFloat("backing", d.backingGain),
             accompanimentGain = prefs.getFloat("acc", d.accompanimentGain),
             yeniCanliGosterge = prefs.getBoolean("yeniCanli", d.yeniCanliGosterge),
+            kulaklikMikrofonu = prefs.getBoolean("kulaklikMik", d.kulaklikMikrofonu),
         )
     }
 
@@ -858,7 +861,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         prefs.edit().putInt("tempo", p.tempoPercent).putInt("tolerans4", p.toleranceCents)
             .putBoolean("octave2", p.forgiveOctave).putFloat("own", p.ownGain).putFloat("others", p.othersGain)
             .putBoolean("metronome", p.metronome).putInt("latency", p.latencyMs).putFloat("backing", p.backingGain).putFloat("acc", p.accompanimentGain)
-            .putBoolean("yeniCanli", p.yeniCanliGosterge).apply()
+            .putBoolean("yeniCanli", p.yeniCanliGosterge).putBoolean("kulaklikMik", p.kulaklikMikrofonu).apply()
     }
 
     // ------------------------------------------------------------ Koro Paketi, düzeltme, dışa aktarma

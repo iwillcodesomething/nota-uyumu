@@ -79,7 +79,12 @@ class PracticeEngine(
      * parçacığında koşar; mikrofon okuması beklemez. Kareler ≈ [com.notauyumu.core.CanliSwiftGirdi.gecikmeSn] geç gelir.
      */
     private val canliSwift: Boolean = false,
+    /** K-131: kulaklık mikrofonu seçimi (null: Android'in seçtiği mikrofon). */
+    private val mikrofonYolu: MikrofonYolu? = null,
 ) {
+    /** K-131: kayıt başladıktan sonra gerçekte dinlenen mikrofon (bilinmiyorsa null). */
+    val mikrofonTuru: MikrofonYolu.Tur? get() = mikrofonYolu?.tur
+
     companion object {
         const val OUT_RATE = 44100
         const val IN_RATE = 44100
@@ -313,14 +318,17 @@ class PracticeEngine(
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val minBuf = AudioRecord.getMinBufferSize(IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val enjekte = mikrofonKaynagi
+        if (enjekte == null) mikrofonYolu?.hazirla()
         val rec = if (enjekte != null) null else try {
             AudioRecord(if (sweep != null && ham) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION, IN_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 8192))
         } catch (e: Exception) { null }
         if (enjekte == null && (rec == null || rec.state != AudioRecord.STATE_INITIALIZED)) {
             failure = R.string.mikrofon_acilamadi
             rec?.release()
+            mikrofonYolu?.birak()
             return
         }
+        if (rec != null) mikrofonYolu?.uygula(rec)
         val yin = YinDetector(ANALYSIS_RATE, WINDOW)
         val smoother = MedianSmoother(5)
         val raw = ShortArray(HOP * 2)
@@ -328,6 +336,7 @@ class PracticeEngine(
         val windowSec = WINDOW.toDouble() / ANALYSIS_RATE
         try {
             rec?.startRecording()
+            if (rec != null) mikrofonYolu?.oku(rec)
             while (running && !finished) {
                 var got = 0
                 while (got < raw.size && running) {
@@ -354,13 +363,17 @@ class PracticeEngine(
                 val smoothed = smoother.push(midi)
                 // Pencerenin ortası ≈ şimdi - pencere/2; bir de cihaz gecikmesi
                 val t = scoreTimeSec() - windowSec / 2 - latencySec
-                samples.add(hedefli?.karar(t, smoothed) ?: PitchSample(t, smoothed))
+                // K-123: pencere düzeyi (yalnız canlı renk okur)
+                var e = 0.0
+                for (v in window) e += v.toDouble() * v
+                samples.add((hedefli?.karar(t, smoothed) ?: PitchSample(t, smoothed)).copy(duzey = kotlin.math.sqrt(e / window.size)))
             }
         } catch (e: Exception) {
             if (running) failure = R.string.mikrofon_kesildi
         } finally {
             runCatching { rec?.stop() }
             rec?.release()
+            mikrofonYolu?.birak()
             parcaliKayit?.kapat() // son yarım parça da diske
         }
     }

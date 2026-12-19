@@ -91,3 +91,26 @@ Yöntem dışı, çalışma biçimine ait dersler. Ölçümle geri alınan yönt
 - (12.12) Yalnız PR koşularında düşen "kararsız" test bir yarıştı: ses bağlamının `statechange` olayı geç işlenince durum
   bayrağı çoktan değişmişti. Olay işleyicisi bayrağa değil, olayın gerçekten bizim isteğimizden mi geldiğine bakmalı;
   yarışı testte belirlenimci üretmek için yavaş adım (burada `resume()`) yapay geciktirilir.
+- (13.12) Canlı renk testleri uygulamanın varsayılan zincirini değil eski YIN zincirini taklit ediyordu; asıl sorun
+  (SwiftF0 sızıntıyı düzeyden bağımsız ölçüyor) bu yüzden iki tur görünmedi. Ölçüm zinciri, ürünün o anki varsayılan
+  ayarlarından (`prefs`, `SessionView`) okunarak kurulmalı. Aynı turda: dev'de tek "öbür parti" vardı ve kural ona göre
+  ayarlandı; held-out'taki başka öbür partiler tutmadı. Dev'de karıştırıcı kaynağın (öbür parti, gürültü) da birden çok
+  örneği olmalı.
+- (13.12) Ön-kayıt tablosunu dolduran grep, test çıktısındaki satır metniyle eşleşmiyordu ("sızıntı rms" / "sızıntısı rms");
+  eşleşme olmayınca sıfır sandım ve yanlış adayı dondurdum. Sayım, eşleşen satır sayısını da yazdırmalı (beklenen küme ×
+  düzey sayısı); boş sonuç "sıfır" değil "bulunamadı"dır.
+- (14.12) Kapının eğitim külliyatı (yalnız ünlüyle söyleyen sentetik korist) üründeki gerçek söyleyişi kapsamıyordu: sözlü
+  hızlı söyleyiş, külliyatın "konuşma" sınıfına (kısa ünsüzlü heceler) benziyor. Bir sınıflandırıcıyı ürüne koyarken
+  olumsuz sınıfa benzeyen olumlu durumlar (söz, ünsüz, hızlı hece) ayrıca ölçülmeli.
+- (14.12) Kare geri getirmek, puanlayıcının genel zaman kayması kestirimini değiştirip başka yerdeki karelerin
+  değerlendirilmesini de değiştirir; "konuşmayı kırmızı yapmadı" ölçütü sonuçtan çok mekanizmayla (konuşma bölgesinde
+  geri gelen kare) ölçülmeli. Yanlış söylenen nota kendi penceresine sayılırsa kendi geri gelişini engelliyordu.
+- (14.12) Canlı renk testleri yalnız 92 vuruş/dk ölçüyordu; 150 vuruş/dk sözlü söyleyişte canlı ölçer 100 ms notada çoğu
+  zaman hedefe oturmuyor. Renk kuralıyla kapatılamadı (Y-246); her yeni ölçüm ortamı en hızlı gerçek parçayı da içermeli.
+- (14.12) "Ölçer yetişemiyor" sorununda ölçeri düzeltmeden önce üst sınırı ölçmek işe yaradı: sonuç ekranı puanlayıcısı
+  aynı karelerle 0 kırmızı veriyordu, demek ki bilgi karelerde var ama 100 ms notada güvenilir karar için yetmiyor. Karar
+  verilemeyen yerde gri göstermek, yanlış karar veren karmaşık kuraldan (Y-246) daha iyi tuttu.
+- (15.12) "İnsan sesi uzun süre düz kalmaz" varsayımı sentetik vibratosuz söyleyişte bile kırıldı (K-127, Y-247): 53 kare
+  12 c içinde kaldı. Gürültüyü sesten ayırırken düzlük gibi ikisinde de görülebilen bir özellik yerine gürültünün kendine
+  özgü bir izini (uğultuda şebeke frekansı katı) koşul yapmak held-out'ta tuttu (K-128).
+

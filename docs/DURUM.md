@@ -1,4 +1,4 @@
-# Durum (12.12.2026)
+# Durum (14.12.2026)
 
 Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza/KARARLAR.md` (K-106…K-118).
 
@@ -36,11 +36,21 @@ Kısa durum. Ayrıntı ve kanıt: `docs/DURUM-ANALIZI.md`; kararlar `docs/hafiza
 | K-114 hızlı geçişte yakalama | .545 |
 | K-115 korist gözüyle denetim | .546 |
 | K-116…K-118 kısık söyleyiş ölçümü, gri metni (zincirin ucu) | (CI) |
+| K-119 susarken kırmızı | .563 |
+| K-120 + K-123 vibrato, kulaklık sızıntısı (PR #28) | .567 |
 
 ## Açık
 
+- K-119 (13.12): ses yokken Söyle ekranında nota artık kırmızı olmuyor (taslak PR). Canlı renkte kalan iki sorun ölçüldü: doğru söyleyişte %11–33 nota kırmızı (kare oranı vibratoya sert; sonuç ekranı doğru sayıyor), susarken öbür partinin çok kısık sızıntısı bile birkaç notayı kırmızı yapıyor. Sonuç ekranı ve puan bunlardan etkilenmiyor.
+- K-120 (13.12): vibratolu doğru söyleyişte canlı kırmızı held-out'ta %30,5 → %4,9 (taslak PR, K-119'un üstüne). Renk artık notanın oktava katlanmış merkez sapmasından; gerçek oktav hatası canlı renkte kırmızı olmaz, anlık nokta ve sonuç ekranı yakalar. Susarken eşlik sızıntısında birkaç nota hâlâ kırmızı olabiliyor; iki aday tutmadı (Y-244, Y-245). Gürültü önlemeli kulaklıkta gerçek sızıntı muhtemelen çok daha az; S25+'ta denenecek.
+- K-123 (13.12): susarken kulaklıktan sızan öbür parti, uygulamanın varsayılan SwiftF0 canlı zincirinde notaların %80–90'ını kırmızı yapıyordu (önceki ölçümler eski zinciri ölçmüştü). Kural held-out'ta bunu 254 notada 200–215'ten 1–24'e indirdi; doğru ve yanlış söyleyişte değişiklik yok. Tam sıfır değil: sızıntı kısık söyleyiş kadar gür olduğunda birkaç nota hâlâ kırmızı olabilir. SwiftF0 zincirinde 50 Hz elektrik uğultusu ve bazı bant sınırlı gürültüler de kırmızı veriyor (açık).
+
+- K-124 (14.12): Söyle sonrası "arka planda konuşma vardı; puan verilmedi" uyarısı sözlü hızlı söyleyişte yanlış çıkıyordu (kapı ünsüzlü heceyi konuşma sanıyor). Kapının kapattığı kare, söyleyiş yazılı ezgiyi notadan notaya izliyorsa geri geliyor; held-out sözlü hızlı parçada puansız kayıt 2/8 → 0/8, kabul %61,8 → %97,6. Konuşma testlerinde zarar yok. Sentetik; gerçek kayıtta doğrulanmadı.
+- K-125 (14.12): hızlı sözlü söyleyişte canlı renk doğru söyleyişin %7–10'unu kırmızı yapıyor (100–250 ms notalar). Renk kuralı adayı held-out'ta ölçütü tutmadı, geri alındı (Y-246); kalan sorun canlı ölçerin hızlı geçişe yetişememesi (açık, sıradaki iş). Sonuç ekranı bu senaryoda %97,6 doğru sayıyor.
+- K-126 (14.12): hızlı sözlü söyleyişte 0,2 sn'den kısa nota canlı renkte artık kırmızı olmuyor, gri kalıyor. Held-out'ta doğru söyleyişte kırmızı %6,0 → %1,8; 0,2 sn ve uzun yanlış notaların yakalanması aynı. Çok kısa yanlış nota canlı renkte kırmızı olmaz, sonuç ekranı yakalar. Canlı ölçerin kendisi hızlanmadı (açık). Sentetik.
+- K-128 (15.12): korist susarken 50/60 Hz elektrik uğultusu SwiftF0 canlı zincirinde notaların yarıdan fazlasını kırmızı yapıyordu. Perdesi 1,16 sn boyunca 12 c içinde kalan ve şebeke frekansı katına düşen ses artık renge sayılmıyor; held-out'ta uğultu kırmızısı 136–156/246 → 0, doğru söyleyişte hiçbir kare atılmadı. K-129 ile kulaklıkta öbür parti çalarken de sıfır (held-out 7–8/245 → 0). Sentetik; fan ve gürültü önleme tıslaması ölçülmedi.
 - Hızlı geçişte yakalama K-114 ile %87,5 → %93,8 (held-out %84,4 → %93,8); haksız kırmızı, gri ve taşma değişmedi. Senaryo bazında hâlâ en zayıf satır.
-- Kısık söyleyişte gri: cümleden cümleye pp–f dinamikte %17,4, baştan sona 20 dB kısık kayıtta %43,9 (sentetik; ses türü kapısı mutlak düzeye duyarlı). İki düzeltme adayı ölçütü tutmadı (Y-241, Y-242); en yakını dinamikte griyi %6,6'ya, kısık kayıtta %3,9'a indiriyor. Kırmızıya dönmüyor, gri kalıyor; sonuç ekranı artık "daha gür söyle" diyor (K-118).
+- Kısık söyleyişte gri (K-130, 15.12): K-124 sonrası dinamikte gri %2,3; baştan sona kısık kayıtta kapıya giden ses tek kazançla yükseltiliyor, 20 dB kısıkta gri held-out'ta %7,0 → %2,3 (kabul %97,4). Sentetik; gerçek kısık kayıt ve telefonun kendi kazanç denetimi ölçülmedi.
 - Nefes senaryosunda gri ≈ %4,2.
 - Kontrol sonucunun başlığı ("Notaların %97 doğru") Çalış sonucundaki gösterge biçiminden ("%89 İyi gidiyor") farklı; ikisi farklı ölçüyü anlattığı için bilerek dokunulmadı, korist geri bildirimine göre birleştirilebilir.
 - Sentetik ses insan sesi değildir; gerçek koro kayıtlarıyla gerileme (K-087) bulut oturumunda koşulamıyor.

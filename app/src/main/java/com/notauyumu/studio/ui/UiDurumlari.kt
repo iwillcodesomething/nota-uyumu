@@ -109,6 +109,8 @@ class SessionView(
     /** Eşliksiz söyle (K-024): başlangıç notasından sonra ses yok, tempo görsel vuruşla. */
     val esliksiz: Boolean = false,
     val vuruslar: List<com.notauyumu.core.Esliksiz.Vurus> = emptyList(),
+    /** K-123: kulaklıkta çalan öbür partilerin notaları (canlı renkte sızıntı ayırt etmek için; eşliksizde boş). */
+    eslik: List<Note> = emptyList(),
 ) {
     /** Şu ana kadar gelmiş son vuruş ve üzerinden geçen süre (sn); vuruş yoksa null. */
     fun vurus(): Pair<com.notauyumu.core.Esliksiz.Vurus, Double>? =
@@ -119,8 +121,8 @@ class SessionView(
     var tempoMetni: String = ""
     val raw = ArrayList<PitchSample>()
     val live = ArrayList<LiveSample>()
-    /** Nota başına canlı isabet sayacı: (isabet, toplam). Anahtar: chordGroup. */
-    val noteStats = HashMap<Int, IntArray>()
+    /** K-119: geçen notanın canlı rengi; yalnız sesli ve güvenilir ölçümler sayılır (ses yokken nota gri kalır). */
+    private val notaSayaci = com.notauyumu.core.CanliNotaSayaci(settings, eslik)
     var lastSungMidi: Double? = null; private set
     var lastCents: Double? = null; private set
     /** Son ölçümün eser zamanı (sn). Yeni canlı göstergede (K-082 D) ölçüm [now]'ın ~0,3–0,6 sn gerisindedir. */
@@ -149,7 +151,8 @@ class SessionView(
         if (settings.adaptTuning && m0 != null && targets.isNotEmpty()) {
             tuning.push(p.timeSec, targets.map { Pitch.centsOff(m0, it.midi, settings.forgiveOctave) }.minBy { abs(it) })
         }
-        val grade = gosterge.derece(p.timeSec, p.midi, targets, if (settings.adaptTuning) tuning.offset() else 0.0)
+        val akort = if (settings.adaptTuning) tuning.offset() else 0.0
+        val grade = gosterge.derece(p.timeSec, p.midi, targets, akort)
         val m = p.midi
         var shown = m
         var cents: Double? = null
@@ -159,13 +162,8 @@ class SessionView(
             hedef = nearest.chordGroup
             cents = Pitch.centsOff(m, nearest.midi, settings.forgiveOctave)
             if (settings.forgiveOctave) shown = nearest.midi + cents / 100.0
-            val st = noteStats.getOrPut(nearest.chordGroup) { IntArray(2) }
-            st[1]++
-            if (grade == Grade.HIT) st[0]++
-        } else if (targets.isNotEmpty()) {
-            val st = noteStats.getOrPut(targets.first().chordGroup) { IntArray(2) }
-            st[1]++
         }
+        notaSayaci.ekle(p.timeSec, targets, m, p.guvenilir, akort, p.duzey, p0.timeSec)
         lastSungMidi = m
         lastCents = cents
         lastSungT = p.timeSec
@@ -176,7 +174,7 @@ class SessionView(
         if (live.size > 6000) live.subList(0, 1000).clear()
     }
 
-    fun noteAccuracy(n: Note): Double? = noteStats[n.chordGroup]?.let { if (it[1] >= 3) it[0].toDouble() / it[1] else null }
+    fun noteAccuracy(n: Note): Double? = notaSayaci.oran(n)
 
     fun measureLabelAt(t: Double): String = score.measureAt(t)?.label ?: ""
 

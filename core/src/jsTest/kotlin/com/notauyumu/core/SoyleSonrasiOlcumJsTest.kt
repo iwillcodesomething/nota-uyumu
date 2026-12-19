@@ -85,7 +85,8 @@ class SoyleSonrasiOlcumJsTest {
         val cozulen = List(k.size / 3) { i ->
             PitchSample(k[3 * i], k[3 * i + 1].takeIf { !it.isNaN() }, k[3 * i + 2] == 1.0, k[3 * i + 2] == 2.0)
         }
-        assertEquals(beklenen, cozulen)
+        // K-124: web kodlaması kapı öncesi ölçümü taşımaz (puan okumaz; geri alma zincir içinde yapıldı)
+        assertEquals(beklenen.map { it.copy(kapiOncesi = null) }, cozulen)
         assertTrue(cozulen.any { it.kapandi })
 
         // Yalnız konuşmalı ölçü (2): bütün notalar kapıdan değerlendirilemedi, neden "kapi"
