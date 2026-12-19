@@ -18,6 +18,10 @@ data class X2Ayarlari(
     val lojistik: LojistikKapi? = null,
     /** SwiftF0 sesli sayılma güveni (X2 zinciri; perde ve kapı). Varsayılan [SwiftF0.SESLI_ESIK]. */
     val sesliEsik: Double = SwiftF0.SESLI_ESIK,
+    /** K-124: kapının kapattığı kare, çevresindeki yazılı notaları söyleyiş izliyorsa geri gelir ([KapiPartiUyumu]). */
+    val partiUyumu: Boolean = false,
+    /** K-130: kapıya (yalnız ses türü sınıflandırıcısına) giden ses tepe zarfıyla yükseltilir ([DuzeyDengeleme]). */
+    val duzeyDengele: Boolean = false,
 ) {
     /**
      * Kaydedilen sesten yeniden ölçmek gerekir mi? Varsayılan ayarda (YIN, kapı kapalı) gerekmez: canlı ölçümler aynen
@@ -41,7 +45,14 @@ object X2Ayar {
     const val KAPI_ESIK: Double = 2.237
     const val SESLI_ESIK: Double = 0.2
 
-    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK, sesliEsik = SESLI_ESIK)
+    /** K-124 (14.12.2026): sözlü söyleyişte kapının yanılması parti uyumuyla geri alınır ([KapiPartiUyumu]). */
+    const val PARTI_UYUMU: Boolean = true
+
+    /** K-130 (15.12.2026): baştan sona kısık kayıtta kapıya giden ses bütün kayda tek kazançla yükseltilir ([DuzeyDengeleme]). */
+    const val DUZEY_DENGELE: Boolean = true
+
+    val URUN: X2Ayarlari = X2Ayarlari(PERDE_KAYNAGI, KAPI_ACIK, KAPI_KURALI, KAPI_ESIK, sesliEsik = SESLI_ESIK, partiUyumu = PARTI_UYUMU,
+        duzeyDengele = DUZEY_DENGELE)
 }
 
 /**
@@ -79,7 +90,8 @@ object SoyleSonrasiOlcum {
     /** [puanlayici]: pencere puanları (ürün: mn04 + lojistik; testte sahte puanlayıcı). [swiftF0]: [sw] yoksa kestirici. */
     fun kapi(ses: FloatArray, sr: Int, puanlayici: (FloatArray, Int) -> PencerePuanlari, ayar: X2Ayarlari, sw: SwiftF0Sonuc? = null,
              x5: X5Yontem = X5Ayar.URUN, swiftF0: PerdeKestirici = PerdeKestirici.SWIFTF0): KareKapisi =
-        DiziKapisi.olustur(puanlayici(ses, sr), (sw ?: swiftF0.kestir(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
+        DiziKapisi.olustur(puanlayici(if (ayar.duzeyDengele) DuzeyDengeleme.uygula(ses, sr) else ses, sr),
+            (sw ?: swiftF0.kestir(ses, sr)).sesliEsikle(ayar.sesliEsik), ayar.kapiKurali, ayar.kapiEsik, ifade = x5.f)
 
     /**
      * Ölçüm adımı: kayıttan [HedefliOlcer] (ayardaki perde kaynağı ve kapıyla). [arkaPlan]: hedefli kararda arka plan
@@ -136,7 +148,7 @@ object SoyleSonrasiOlcum {
             CokAday.sec(sw, adaylar ?: SwiftF0.detectAdayli(ses, sr, CokAday.K).second, cokAday, ekAday) else null
         val o = HedefliOlcer(sr, parti, arkaPlan, baslangicSn, CALAN_HARMONIK, ayar.perdeKaynagi, kapi, eserZamani,
             sw ?: if (basCapraz != null) swiftF0.kestir(ses, sr).sesliEsikle(ayar.sesliEsik) else null, basCapraz = basCapraz, bas = bas,
-            korIz = korIz).olc(ses, iz)
+            korIz = korIz).olc(ses, iz).let { if (ayar.partiUyumu && kapi != null) KapiPartiUyumu.uygula(it, parti.notes) else it }
         // X5 aile 4 (s): hızlı notada tek spektral kestirim (hedefsiz; [X5Spektral])
         return if (x5.s) X5Spektral.uygula(o, ses, sr, parti.notes, eserZamani ?: { s -> s / sr + baslangicSn }, x5.sAyar) else o
     }

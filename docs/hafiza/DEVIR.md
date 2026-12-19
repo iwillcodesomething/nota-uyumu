@@ -1,7 +1,36 @@
 # Devir notu
 
 Yalnız son özet, takvim ve açık işler (Ekrem 07.12 hafıza diyeti). Eski devir notları `docs/hafiza/arsiv/`;
-kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 13.12.2026 İstanbul.
+kararlar/yasaklar/ilerleme için önce `docs/hafiza/DIZIN-*.md`, tam metin gerektiğinde grep. Son güncelleme: 15.12.2026 gece İstanbul.
+
+## EKREM İÇİN ÖZET — 15.12 gece: K-128 ve K-129 (sessizken uğultu kırmızısı)
+
+1. K-124 testi düzeltmesi PR #29'a, K-126 PR #30 olarak gönderildi; deneme.571 çıktı (Ekrem'in S25+ testi bekleniyor).
+2. K-127 (yalnız düzlük) held-out'ta vibratosuz doğru notada 1 kırmızı yaptı, geri alındı (Y-247).
+3. K-128: düzlük + şebeke frekansı katı. Held-out 801–805: sus + uğultu kırmızı 136–156/246 → 0, doğru söyleyişte kare
+   atılmadı, yanlış yakalama aynı; `CanliNotaSayaciTest` 21/21. Dal k127-canli-hiz (k126 üstünde), gönderilmedi.
+4. K-129: uğultunun perdesi 5 sn hatırlanıyor; kulaklıkta öbür parti çalarken kalan uğultu kırmızısı held-out'ta
+   7–8/245 → 0. Dal k127-canli-hiz, gönderilmedi. Sıradaki: kısık (pp) notalar gri.
+
+## EKREM İÇİN ÖZET — 14.12 akşam: K-126 (hızlı notada canlı kırmızı)
+
+1. K-124 gönderildi (PR #29, deneme.569; yerel ön denetim Ekrem'in açık onayıyla atlandı).
+2. K-126: 0,2 sn'den kısa notada canlı renk kırmızı yerine gri. Held-out (20–23): doğru söyleyişte kırmızı 13/217 → 4/217,
+   uzun yanlış yakalama aynı (13/15), komşu kırmızı 8 → 3/48. Ödün: çok kısa yanlış nota canlıda kırmızı olmaz.
+   Dal k126-canli-kisa-birim (k124-kapi-sozlu üstünde), gönderilmedi: yerel ön denetimi atlamak için Ekrem'in yeni açık
+   onayı gerekir.
+3. Sıradaki: canlı ölçerin hızlı geçişte gecikmesi (SwiftF0 penceresi, `CanliKayma`); yeni held-out kümesi gerekir.
+
+## EKREM İÇİN ÖZET — 14.12: K-124 (arka plan uyarısı) ve K-125 (hızlı geçiş)
+
+1. K-123 gönderildi (PR #28, deneme.567).
+2. Ekrem (S25+, kulaklık, sessiz oda, 150 vuruş/dk sözlü parça): "arka planda konuşma vardı; puan verilmedi". Neden
+   (sentetik): kapı ünsüzlü hızlı heceleri konuşma sanıyor. K-124: söyleyiş yazılı ezgiyi notadan notaya izliyorsa kapının
+   kapattığı kare geri gelir. Held-out: puansız kayıt 2/8 → 0/8, kabul %62 → %98; konuşma testlerinde zarar yok.
+   Dal k124-kapi-sozlu (k120-canli-vibrato üstünde). Göndermek yerel ön denetimin atlanmasını gerektiriyor; Ekrem'in onayı.
+3. K-125: hızlı sözlü söyleyişte canlı renk doğru söyleyişin %7–10'unu kırmızı yapıyor. Renk kuralı adayı held-out'ta
+   tutmadı, geri alındı (Y-246; held-out 10–13 harcandı, sonraki 20–23). Sıradaki iş canlı ölçerin hızlı geçişte gecikmesi
+   ve yumuşatması (SwiftF0 akışı, 1024 pencere, `CanliKayma`). Sonuç ekranı bu senaryoda doğru sayıyor.
 
 ## EKREM İÇİN ÖZET — 13.12: K-123 (susarken eşlik sızıntısı)
 

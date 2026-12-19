@@ -1,3 +1,20 @@
+Sürüm 5, aralık güncellemesi
+
+Susarken kırmızı yok
+Söylemediğin yerde nota kırmızıya dönmez. Kulaklıktan mikrofona sızan öbür parti ve elektrik uğultusu senin sesin sayılmaz.
+
+Kulaklık mikrofonu
+Kulaklık bağlıyken uygulama onun mikrofonuyla dinler; Söyle ekranının üstünde hangi mikrofonun kullanıldığı yazar. Bluetooth kulaklıkta eşlik bu sırada telefon görüşmesi kalitesinde duyulur. İstemezsen Ayarlar'da "Kulaklık mikrofonunu kullan"ı kapat.
+
+Vibratolu ve kısık söyleyiş
+Doğru söylediğin vibratolu notalar söylerken kırmızı görünmez. Telefon uzaktayken ya da kısık söylediğinde doğru notalar griye dönmez.
+
+Hızlı sözlü bölümler
+Çok kısa notalar söylerken kırmızı yerine gri kalır; kesin karar sonuç ekranında. Hızlı sözlü bölümde puansız kalan nota azaldı.
+
+Telefonda henüz denenmedi
+Bu güncellemedeki değişiklikler yalnız bilgisayarda yapay sesle sınandı; gerçek telefonda denenmedi. Özellikle kulaklık mikrofonu (Bluetooth'ta eşlik sesi ve zamanlama), susarken odadaki sesler ve kısık söyleyiş. Sen hiç söylemezken odada biri konuşursa notalar hâlâ kırmızıya dönebilir; kulaklık mikrofonu bunu azaltmalı. Bir sorun görürsen "Bu sonuç yanlış" düğmesiyle kaydet.
+
 Sürüm 5
 
 Hızlı geçişte komşu nota kırmızı olmaz

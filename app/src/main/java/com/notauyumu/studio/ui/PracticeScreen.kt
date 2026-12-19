@@ -201,6 +201,20 @@ private fun BitirDugmesi(vm: AppViewModel) {
 /** Üst satırdaki durum: dinliyor/söylüyor, tempo ve hoparlör ayarının durumu. */
 @Composable
 private fun durumMetni(vm: AppViewModel, s: SessionView): String {
+    val temel = durumMetniTemel(vm, s)
+    // K-131: söylerken hangi mikrofonun dinlendiği
+    if (vm.mode != Mode.SING || s.speakerMode) return temel
+    val mik = when (vm.mikrofonTuru) {
+        com.notauyumu.studio.audio.MikrofonYolu.Tur.TELEFON -> R.string.mikrofon_telefon
+        com.notauyumu.studio.audio.MikrofonYolu.Tur.KABLOLU_KULAKLIK -> R.string.mikrofon_kulaklik_kablolu
+        com.notauyumu.studio.audio.MikrofonYolu.Tur.BLUETOOTH_KULAKLIK -> R.string.mikrofon_kulaklik_bt
+        null -> return temel
+    }
+    return stringResource(R.string.pratik_durum_ekli, temel.trimEnd('.'), stringResource(mik))
+}
+
+@Composable
+private fun durumMetniTemel(vm: AppViewModel, s: SessionView): String {
     // Görev 4 B: hangi tempo ve hızda çalındığı ("Kayıttaki tempo, %100" ya da "%80, 72 vuruş/dk")
     val t = s.tempoMetni
     val durum = vm.hoparlorDurumu

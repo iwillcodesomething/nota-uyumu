@@ -56,6 +56,40 @@ Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derle
 
 Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi yine koşamadı; Ekrem'in 14.12.2026'da bu gönderim için verdiği onayla K-123 commit'leri `ON_KONTROL=0` ile gönderildi (k120-canli-vibrato ve ccr-k120-canli-vibrato). Yerelde çekirdek JVM testleri (757 test; yalnız OmrModelTest yerelde model dosyası olmadığı için düştü) ve JS derlemesi geçti; uygulama modülünün derlemesi ve tüm denetimler CI'da "Test ve APK" iş akışında koşar.
 
+## Yerel ön denetim atlandı (14.12.2026, k124-kapi-sozlu, K-124)
+
+Bulut oturumundan dl.google.com erişilemediği için `.githooks/pre-push` derlemesi koşamadı; Ekrem'in 14.12.2026 akşamı bu gönderim için verdiği onayla ("Yerel kontrolü bu seferlik atlayarak taslak PR'a gönder") K-124 commit'leri `ON_KONTROL=0` ile gönderildi (k124-kapi-sozlu ve ccr-k124-kapi-sozlu). Yerelde çekirdek JVM testleri (761 test; yalnız OmrModelTest yerelde model dosyası olmadığı için düştü) geçti; uygulama modülünün derlemesi ve tüm denetimler CI'da "Test ve APK" iş akışında koşar.
+
+## Yerel ön denetim atlandı (14.12.2026 akşam, k124-kapi-sozlu + k126-canli-kisa-birim, K-124 test düzeltmesi ve K-126)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` derlemesi koşamıyor. CI deneme.569
+`SoyleSonrasiOlcumJsTest.webIsciIsleviZincirleAyniVeKapiNedeni` testinde düştü (K-124'ün eklediği `kapiOncesi` web
+kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 akşamı verdiği onayla ("İkisini de yerel kontrolü
+bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
+CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
+
+## Yerel ön denetim atlandı (19.12.2026, k131-kulaklik-ortam, sürüm notu ve belgeler)
+
+Ekrem'in onayı (kelimesi kelimesine): "Sürüm notu ve belgeleri yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. İçerik: yenilikler.txt
+(aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
+Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
+
+## Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
+
+Ekrem'in onayı (kelimesi kelimesine): "Mikrofon düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri (Android derlemesi dahil) koşuyor.
+Değişiklik yalnız uygulamada: kulaklık bağlıyken onun mikrofonu seçilir (Bluetooth'ta Android 12+ iletişim aygıtı), Söyle
+ekranında hangi mikrofonun dinlendiği yazar, ayarlardan kapatılınca telefon mikrofonu. Ölçüm yok (cihazda denenecek).
+
+## Yerel ön denetim atlandı (15.12.2026, k130-kisik-kapi, K-128 + K-129 + K-130)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` derlemesi koşamıyor. Ekrem'in 15.12.2026
+sabahı bu gönderim için verdiği onayla ("K-128, K-129 ve K-130'u yerel kontrolü bu seferlik atlayarak taslak PR'a gönder")
+`ON_KONTROL=0` ile gönderildi (k130-kisik-kapi ve ccr-k130-kisik-kapi; K-127 ön-kayıt ve geri alma commit'leri de dalda).
+Yerelde ürün ayarları açıkken çekirdek JVM testleri (762 test; yalnız OmrModelTest yerelde model dosyası olmadığı için
+düştü) ve jsTest 449/449 yeşil, uyum kontrolü ✓; uygulama modülü ve tüm denetimler CI'da koşar.
+
 ## X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
 
 - **Külliyat:** `scripts/x5_kulliyat.py` dev 40 / test 30 (parça kimliği özetiyle ayrık). Dev ikiye bölünür: **çift yarı
