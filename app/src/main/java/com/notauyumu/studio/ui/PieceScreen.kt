@@ -330,6 +330,9 @@ fun PieceScreen(vm: AppViewModel) {
                     SwitchRow(stringResource(R.string.yeni_canli_gosterge), p.yeniCanliGosterge) { vm.updatePrefs(p.copy(yeniCanliGosterge = it)) }
                     Text(stringResource(R.string.yeni_canli_gosterge_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                     vm.canliOlcumMetni?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
+                    // K-131: kulaklık mikrofonu (varsayılan açık)
+                    SwitchRow(stringResource(R.string.kulaklik_mikrofonu), p.kulaklikMikrofonu) { vm.updatePrefs(p.copy(kulaklikMikrofonu = it)) }
+                    Text(stringResource(R.string.kulaklik_mikrofonu_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
                 } }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {

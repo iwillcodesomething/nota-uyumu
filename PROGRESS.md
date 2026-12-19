@@ -68,6 +68,20 @@ kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 a
 bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
 CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
 
+## Yerel ön denetim atlandı (19.12.2026, k131-kulaklik-ortam, sürüm notu ve belgeler)
+
+Ekrem'in onayı (kelimesi kelimesine): "Sürüm notu ve belgeleri yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. İçerik: yenilikler.txt
+(aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
+Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
+
+## Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
+
+Ekrem'in onayı (kelimesi kelimesine): "Mikrofon düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri (Android derlemesi dahil) koşuyor.
+Değişiklik yalnız uygulamada: kulaklık bağlıyken onun mikrofonu seçilir (Bluetooth'ta Android 12+ iletişim aygıtı), Söyle
+ekranında hangi mikrofonun dinlendiği yazar, ayarlardan kapatılınca telefon mikrofonu. Ölçüm yok (cihazda denenecek).
+
 ## Yerel ön denetim atlandı (15.12.2026, k130-kisik-kapi, K-128 + K-129 + K-130)
 
 Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` derlemesi koşamıyor. Ekrem'in 15.12.2026
