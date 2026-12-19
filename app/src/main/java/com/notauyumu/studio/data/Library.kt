@@ -123,6 +123,16 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     private fun duz(s: Score) = s.copy(title = duz(s.title), composer = s.composer?.let(::duz), lines = s.lines.map { it.copy(name = duz(it.name)) })
 
+    /**
+     * Eser dosyası bir anda yazılır: önce yanındaki geçici dosyaya, sonra adı değiştirilir. Okuyan (arka plan işi, ekran) yarım
+     * yazılmış ya da boş dosya görmez; yazma yarıda kesilirse eski eser kalır.
+     */
+    private fun atomikYaz(f: File, metin: String) {
+        val gecici = File(f.parentFile, f.name + ".yaziliyor")
+        gecici.writeText(metin)
+        if (!gecici.renameTo(f)) { f.writeText(metin); gecici.delete() }
+    }
+
     fun load(id: String): Score {
         if (id != DEMO_ID && File(dir, "$id.json").exists()) {
             val text = File(dir, "$id.json").readText()
@@ -170,7 +180,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         if (score.lines.isEmpty()) throw ScoreFormatException(context.getString(R.string.kayittan_parti_yok))
 
         val id = sabitId ?: UUID.randomUUID().toString()
-        File(dir, "$id.json").writeText(writeRecordingScore(score).toString())
+        atomikYaz(File(dir, "$id.json"), writeRecordingScore(score).toString())
         writePcm(id, audio)
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) context.getString(R.string.kaynak_ses_tek) else context.getString(R.string.kaynak_ses_tutti))
@@ -558,7 +568,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val tempo = t.ozet.tempo.takeIf { it > 0 } ?: fixed.tempoBpm
         val out = fixed.copy(title = context.getString(R.string.eser_kayitla, score.title), composer = composer, lines = lines, tempoBpm = tempo)
         val id = UUID.randomUUID().toString()
-        File(dir, "$id.json").writeText(ScoreCodec.encode(out))
+        atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(out))
         writePcm(id, audio)
         // Düzeltme ekranı notaların kayıtla uyumunu yeniden çözümleme yapmadan gösterebilsin
         runCatching { File(dir, "$id.act").writeBytes(ActivationStore.encode(act)) }
@@ -655,7 +665,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val id = sabitId ?: UUID.randomUUID().toString()
         // Görev 4 B: ScoreCodec formu (tekrar, D.S.) ve eşlik partisini de saklar; eski biçim formu düşürüyordu ve eser
         // tekrarsız çalıyordu
-        File(dir, "$id.json").writeText(ScoreCodec.encode(score))
+        atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(score))
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", context.getString(R.string.kaynak_pdf_fotograf))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", false)
@@ -1056,7 +1066,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     fun saveEdited(id: String, score: Score) {
         require(id != DEMO_ID)
-        File(dir, "$id.json").writeText(ScoreCodec.encode(score))
+        atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(score))
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
