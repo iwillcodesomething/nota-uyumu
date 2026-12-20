@@ -27,7 +27,7 @@ class SefSonuclari(ctx: Context) {
             while (true) {
                 val n = s.read(t); if (n < 0) break
                 top += n
-                require(top <= KoroSonucu.EN_BUYUK_BAYT) { "Sonuç dosyası çok büyük" }
+                if (top > KoroSonucu.EN_BUYUK_BAYT) throw IllegalArgumentException()
                 cikti.write(t, 0, n)
             }
             cikti.toByteArray()
