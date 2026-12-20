@@ -1223,7 +1223,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         newRecord = p != null && r.notes.isNotEmpty() && range == 1..p.score.measures.size &&
             library.recordScore(p.entry.id, s.line.id, r.overall)
         gecmis = gecmiseYaz(p, s.line.id, r)
-        girisOzeti = girisHesapla(s.score, s.line, kareler, s.from, until, s.settings.forgiveOctave)
+        girisOzeti = if (s.esliksiz) null else girisHesapla(s.score, s.line, kareler, s.from, until, s.settings.forgiveOctave)
         report = r
         busy = false
         screen = Screen.Result
@@ -1231,7 +1231,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * V3: susmadan sonraki girişlerin zamanlaması (ön-kayıt docs/olcumler/v3-giris-onkayit.md). Öbür partiler ve eşlik
-     * verilir: hedefe yakın perdede çalan öbür nota "erken giriş" sayılmaz. Hata olursa bilgi gösterilmez.
+     * verilir: hedefe yakın perdede çalan öbür nota "erken giriş" sayılmaz. Hata olursa bilgi gösterilmez. Eşliksiz
+     * söyleyişte hesaplanmaz: duyulan zaman referansı yok (Y-55'in yeniden deneme şartı dış zaman referansı).
      */
     private fun girisHesapla(score: Score, line: VoiceLine, kareler: List<PitchSample>, bas: Double, bit: Double, oktavAffet: Boolean): com.notauyumu.core.GirisZamanlamasi.Ozet? =
         runCatching {
@@ -1303,7 +1304,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             else {
                 mode = Mode.SING; session = s; gecmis = gecmiseYaz(piece, o.lineId, r)
-                girisOzeti = girisHesapla(scaled, sLine, kareler, o.from, until, o.oktavAffi)
+                girisOzeti = if (o.esliksiz) null else girisHesapla(scaled, sLine, kareler, o.from, until, o.oktavAffi)
                 report = r; newRecord = false; screen = Screen.Result
             }
         } catch (e: Throwable) {

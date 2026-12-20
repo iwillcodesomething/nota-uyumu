@@ -33,6 +33,14 @@ Dört parti. Held-out: `GIRIS_TOHUM_BAS=60 GIRIS_TOHUM=3`, bir kez sözsüz (`GI
 
 Ölçütlerden biri tutmazsa özellik ürüne bağlanmaz (kod kalır, sonuç ekranında gösterilmez) ve YASAKLI-YONTEMLER'e yazılır.
 
+## Y-55 ile ilişkisi
+
+Y-55 (v5 Kontrol giriş uyarısı) tutmadı ve "dış zaman referansı (metronom / eşlik)" şartıyla yasaklandı: Kontrol'de
+kayıt herhangi bir kayıttır, giriş koristin kendi önceki notalarına göre ölçülüyordu. V3 yalnız Söyle'de, eşlik ya da
+kayıt çalarken (gecikme telafisiyle) çalışır: şart sağlanıyor. Eşliksiz söyleyişte hesaplanmaz. Y-55'in gerçek
+kayıtlarında girişlerin koristin kendi temposuna göre p95 sapması 215–222 ms'ydi; eşliğe göre sapmanın gerçekte ne
+olduğu bilinmiyor. Gerçek kullanımda uyarı sık çıkarsa eşik ön-kayıtla yeniden ölçülür.
+
 ## Sınırlar (ölçülmedi)
 
 Kulaklıktan sızan öbür partiler ve eşlik held-out'ta yok; gerçek koro kaydı yok; telefonda denenmedi.

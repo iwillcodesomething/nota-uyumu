@@ -1358,5 +1358,6 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - V3: giriş zamanlaması (`GirisZamanlamasi`), yalnız bilgi. Ön-kayıt ve held-out: docs/olcumler/v3-giris-onkayit.md
   (haksız uyarı 0/262, yakalama 32/32, sözsüz ve sözlü). Kayıt başına ortanca kaymaya göre değerlendirme kötüleştirdi
   (yakalama %74 → %59), kapalı. Kapının kapattığı erken girişi kapı öncesi ölçümle geri alma açık; hedefe yakın perdede
-  çalan öbür nota varsa geri alınmaz.
+  çalan öbür nota varsa geri alınmaz. Y-55 (Kontrol giriş uyarısı) dış zaman referansı şartıyla yasaktı; V3 yalnız eşlik
+  ya da kayıt çalarken Söyle'de çalışır, eşliksizde hesaplanmaz.
 - Hepsi telefonda denenmedi; V3'te sızıntı ve eşlik ölçülmedi.
