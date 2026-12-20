@@ -105,6 +105,7 @@ fun PieceScreen(vm: AppViewModel) {
     var confirmDelete by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
+    var ilkNotaAcik by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
     val partiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.partiKaydiEkle(uri) }
     val partiVar = remember(piece.entry.id, vm.partiKayitSurumu) { vm.partiKaydiVar() }
@@ -129,6 +130,14 @@ fun PieceScreen(vm: AppViewModel) {
     fun measureLatency() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.gecikmeOlc()
         else micPermissionLatency.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    // V2: "İlk notanı bul" yalnız mikrofon ister (bildirim gerekmez: kayıt pencere açıkken sürer)
+    val ilkNotaIzni = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) ilkNotaAcik = true else vm.message = context.getString(R.string.ilk_nota_izin)
+    }
+    fun ilkNotayiBul() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ilkNotaAcik = true
+        else ilkNotaIzni.launch(Manifest.permission.RECORD_AUDIO)
     }
     fun sing() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startSession(Mode.SING)
@@ -374,6 +383,15 @@ fun PieceScreen(vm: AppViewModel) {
             onClick = { vm.kontrol.hedefeGit(piece.entry, partiHatti.id, partiHatti.name, vm.kontrol.calisilan?.takeIf { it.eser.id == piece.entry.id }?.bolum) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(ESER_KONTROL),
         ) { Text(stringResource(R.string.kontrol_eser_kontrol)) }
+        // V2: partinin (seçili ölçü aralığındaki) ilk notasını çal, sonra dinle
+        val ilkNota = partiHatti?.let { com.notauyumu.core.IlkNotaBulucu.hedefNota(it, vm.range.first) }
+        if (ilkNota != null) {
+            TextButton(
+                onClick = { ilkNotayiBul() },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(ILK_NOTA_DUGMESI),
+            ) { Text(stringResource(R.string.ilk_nota_dugmesi)) }
+            if (ilkNotaAcik) IlkNotaPenceresi(ilkNota.midi, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { ilkNotaAcik = false })
+        }
     }
 
     vm.soyleSorusu?.let { SoyleSorusuDialog(vm, it) }
