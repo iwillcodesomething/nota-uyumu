@@ -82,6 +82,7 @@ fun ResultScreen(vm: AppViewModel) {
         kayitKalitesiNotu = remember(piece) { vm.library.kayitKalitesiNotu(piece.entry.id) },
         tempoYuzde = vm.prefs.tempoPercent, onCalismaPlani = vm::calismaPlaniniUygula,
         onCalismaPlaniDinle = vm::calismaPlaniniDinle,
+        girisler = vm.girisOzeti,
     )
 }
 
@@ -113,6 +114,8 @@ internal fun ResultContent(
     onCalismaPlani: (IntRange, Int?) -> Unit = { r, _ -> onPracticeMeasures(r) },
     /** K-105 (v7): çok zayıf döngüde "Önce dinle" (aralık, önerilen tempo ya da null). */
     onCalismaPlaniDinle: (IntRange, Int?) -> Unit = { _, _ -> },
+    /** V3: giriş zamanlaması (yalnız bilgi). */
+    girisler: com.notauyumu.core.GirisZamanlamasi.Ozet? = null,
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -161,6 +164,8 @@ internal fun ResultContent(
                     EgilimYonu.DENGEDE -> stringResource(R.string.egilim_dengede)
                 }
             }, Modifier.fillMaxWidth())
+            // V3: susmadan sonraki girişler (puanı değiştirmez; ölçülemeyen girişte bir şey denmez)
+            girisler?.let { g -> GirisMetni(g, score)?.let { Insight(it, Modifier.fillMaxWidth().testTag(GIRIS_ZAMANLAMASI)) } }
             // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
             if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
@@ -378,6 +383,30 @@ private fun GecmisGrafigi(gecmis: List<com.notauyumu.core.Deneme>, modifier: Mod
             for (i in gecmis.indices) drawCircle(if (i == gecmis.lastIndex) vurgu else Palette.puan(PuanRengi.of(gecmis[i].genel)), (if (i == gecmis.lastIndex) 5f else 3.5f).dp.toPx(), nokta(i))
         }
     }
+}
+
+const val GIRIS_ZAMANLAMASI = "giris-zamanlamasi"
+
+/** V3: giriş zamanlaması metni; söylenecek bir şey yoksa null. En çok 3 giriş, zaman sırasıyla. */
+@Composable
+private fun GirisMetni(g: com.notauyumu.core.GirisZamanlamasi.Ozet, score: Score): String? {
+    val tr = java.util.Locale.forLanguageTag("tr")
+    fun sn(x: Double) = String.format(tr, "%.1f", kotlin.math.abs(x))
+    val parcalar = ArrayList<String>()
+    g.genelKaymaSn?.let { k -> parcalar += stringResource(if (k > 0) R.string.giris_genel_gec else R.string.giris_genel_erken, sn(k)) }
+    val referans = g.genelKaymaSn ?: 0.0
+    val uyarilar = g.uyarilar.sortedBy { it.nota.startSec }
+    for (u in uyarilar.take(3)) {
+        val etiket = score.measures.getOrNull(u.nota.measureIndex - 1)?.label ?: "${u.nota.measureIndex}"
+        val gec = u.karar == com.notauyumu.core.GirisZamanlamasi.Karar.GEC
+        val fark = sn((u.sapmaSn ?: 0.0) - referans)
+        parcalar += when {
+            score.fromRecording -> stringResource(if (gec) R.string.giris_gec_bolum else R.string.giris_erken_bolum, etiket, fark)
+            else -> stringResource(if (gec) R.string.giris_gec else R.string.giris_erken, etiket, fark)
+        }
+    }
+    if (uyarilar.size > 3) parcalar += stringResource(R.string.giris_daha, uyarilar.size - 3)
+    return parcalar.takeIf { it.isNotEmpty() }?.joinToString(" ")
 }
 
 @Composable

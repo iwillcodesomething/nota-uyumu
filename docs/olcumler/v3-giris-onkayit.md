@@ -37,6 +37,13 @@ Dört parti. Held-out: `GIRIS_TOHUM_BAS=60 GIRIS_TOHUM=3`, bir kez sözsüz (`GI
 
 Kulaklıktan sızan öbür partiler ve eşlik held-out'ta yok; gerçek koro kaydı yok; telefonda denenmedi.
 
-## Sonuç
+## Sonuç (20.12.2026, held-out tohum 60–62, bir kez)
 
-(held-out sonrası doldurulur)
+| Koşul | Ölçüt 1 haksız uyarı | Ölçüt 2 yakalama (250 ms) | Ölçüt 3 genel kayma | Ölçüt 4 ölçülen |
+|---|---|---|---|---|
+| Sözsüz | 0/98 doğru, 0/66 karışık, 0/98 hep-geç | 32/32 (%100) | hep-geç 12/12 doğru yönde; yanlış 0/24 | %99,0–100 |
+| Sözlü (%30 hece ünsüzü) | 0/98, 0/66, 0/98 | 32/32 (%100) | 12/12; yanlış 0/24 | %98,0–100 |
+
+Dört ölçüt de iki koşulda tuttu; özellik sonuç ekranına bağlandı. Ölçüm hatası (doğru koşul, ölçülen − söylenen):
+ortanca +3/+5 ms, %5–%95 −32…+66 ms. Örneklem küçük (koşul başına 98 giriş, 32 kaydırılmış giriş): %1 sınırının
+güven aralığı geniş. Sızıntı, eşlik, gerçek koro ve telefon ölçülmedi.

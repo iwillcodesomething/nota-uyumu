@@ -223,6 +223,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Çizimi tetiklemek için her karede artar. */
     var frame by mutableLongStateOf(0L); private set
     var report by mutableStateOf<PerformanceReport?>(null); private set
+    /** V3: sonuç ekranındaki giriş zamanlaması (yalnız bilgi; puanı değiştirmez). */
+    var girisOzeti by mutableStateOf<com.notauyumu.core.GirisZamanlamasi.Ozet?>(null); private set
     var newRecord by mutableStateOf(false); private set
     /** Görev 7 §6.1: sonuç ekranındaki eser ve partinin son denemeleri (bu deneme dâhil). */
     var gecmis by mutableStateOf<List<com.notauyumu.core.Deneme>>(emptyList()); private set
@@ -1137,6 +1139,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .also { it.kulaklikIzlensin = !s.esliksiz; it.baslat() }
         mode = m
         report = null
+        girisOzeti = null
         newRecord = false
         session = s
         screen = Screen.Practice
@@ -1220,10 +1223,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         newRecord = p != null && r.notes.isNotEmpty() && range == 1..p.score.measures.size &&
             library.recordScore(p.entry.id, s.line.id, r.overall)
         gecmis = gecmiseYaz(p, s.line.id, r)
+        girisOzeti = girisHesapla(s.score, s.line, kareler, s.from, until, s.settings.forgiveOctave)
         report = r
         busy = false
         screen = Screen.Result
     }
+
+    /**
+     * V3: susmadan sonraki girişlerin zamanlaması (ön-kayıt docs/olcumler/v3-giris-onkayit.md). Öbür partiler ve eşlik
+     * verilir: hedefe yakın perdede çalan öbür nota "erken giriş" sayılmaz. Hata olursa bilgi gösterilmez.
+     */
+    private fun girisHesapla(score: Score, line: VoiceLine, kareler: List<PitchSample>, bas: Double, bit: Double, oktavAffet: Boolean): com.notauyumu.core.GirisZamanlamasi.Ozet? =
+        runCatching {
+            val obur = score.lines.filter { it.id != line.id }.flatMap { it.notes }
+            com.notauyumu.core.GirisZamanlamasi.analiz(line.notes, kareler, bas, bit, oktavAffet, obur = obur)
+        }.getOrNull()
 
     /** Görev 7 §6.1: puanlanan denemeyi geçmişe ekler (notasız sonuç eklenmez); güncel listeyi döner. */
     private fun gecmiseYaz(p: LoadedPiece?, lineId: String, r: PerformanceReport): List<com.notauyumu.core.Deneme> {
@@ -1287,7 +1301,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // EK3 X2: kapı yüzünden puan yoksa nedeni söylenir; değilse eski metin
                 message = if (r?.puanYokNedeni == PuanYokNedeni.KAPI) puanYokIletisi(r) else m(R.string.daha_uzun_soyle)
             }
-            else { mode = Mode.SING; session = s; gecmis = gecmiseYaz(piece, o.lineId, r); report = r; newRecord = false; screen = Screen.Result }
+            else {
+                mode = Mode.SING; session = s; gecmis = gecmiseYaz(piece, o.lineId, r)
+                girisOzeti = girisHesapla(scaled, sLine, kareler, o.from, until, o.oktavAffi)
+                report = r; newRecord = false; screen = Screen.Result
+            }
         } catch (e: Throwable) {
             message = m(R.string.yarim_kalan_acilamadi)
         } finally {
@@ -1492,7 +1510,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = SessionView(p.score, line, 0.0, p.score.measures.last().endSec, 2.0, ScoringSettings.toleransla(prefs.toleranceCents.toDouble()).copy(forgiveOctave = prefs.forgiveOctave))
         olcumler.filter { it.timeSec <= simdi }.forEach { s.add(it) }
         s.now = simdi
-        mode = m; report = null; newRecord = false; session = s; screen = Screen.Practice
+        mode = m; report = null; girisOzeti = null; newRecord = false; session = s; screen = Screen.Practice
     }
 
     /** EK2 E4: arka plan servisi kurulduysa Dinle ve Söyle uygulama gizlenince sürer; kurulamadıysa eskisi gibi durur. */

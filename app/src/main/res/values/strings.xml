@@ -587,6 +587,13 @@
     <string name="ilk_nota_aciklama">Sesini ±%1$d cent içinde yaklaşık bir saniye tutunca \"Buldun\" der. Kulaklık gerekmez: uygulama önce çalar, sonra dinler.</string>
     <string name="ilk_nota_tekrar">Tekrar dinle</string>
     <string name="ilk_nota_izin">İlk notayı dinlemek için mikrofon izni gerekiyor.</string>
+    <string name="giris_gec">%1$s. ölçüde geç girdin (yaklaşık %2$s sn).</string>
+    <string name="giris_erken">%1$s. ölçüde erken girdin (yaklaşık %2$s sn).</string>
+    <string name="giris_gec_bolum">%1$s. bölümde geç girdin (yaklaşık %2$s sn).</string>
+    <string name="giris_erken_bolum">%1$s. bölümde erken girdin (yaklaşık %2$s sn).</string>
+    <string name="giris_daha">Zamanlaması kayan %1$d giriş daha var.</string>
+    <string name="giris_genel_gec">Girişlerinin çoğu yaklaşık %1$s sn geç. Kulaklık gecikmesi yanlış ölçülmüş de olabilir: Gelişmiş bölümünde Gecikmeyi ölç\'e bas.</string>
+    <string name="giris_genel_erken">Girişlerinin çoğu yaklaşık %1$s sn erken. Kulaklık gecikmesi yanlış ölçülmüş de olabilir: Gelişmiş bölümünde Gecikmeyi ölç\'e bas.</string>
     <string name="hata_sorun_baslik">Ne oldu?</string>
     <string name="hata_sorun_dogru_kirmizi">Doğru söyledim, kırmızı çıktı</string>
     <string name="hata_sorun_yanlis_yesil">Yanlış söyledim, yeşil çıktı</string>
