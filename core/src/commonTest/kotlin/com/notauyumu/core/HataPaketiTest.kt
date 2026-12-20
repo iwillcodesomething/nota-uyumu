@@ -3,6 +3,7 @@ package com.notauyumu.core
 import com.notauyumu.core.hata.HataAnalizi
 import com.notauyumu.core.hata.HataBilgisi
 import com.notauyumu.core.hata.HataPaketi
+import com.notauyumu.core.hata.HataSorunu
 import com.notauyumu.core.hata.KayitSesi
 import com.notauyumu.core.hata.Zip
 import kotlin.test.Test
@@ -73,6 +74,22 @@ class HataPaketiTest {
         assertTrue(b.json().startsWith("{\"bicim\":\"nota-uyumu-hata\",\"surum\":1,"))
         assertFailsWith<IllegalArgumentException> { HataBilgisi.oku("{\"bicim\":\"baska\",\"surum\":1}") }
         assertFailsWith<IllegalArgumentException> { HataBilgisi.oku("{\"bicim\":\"nota-uyumu-hata\",\"surum\":99}") }
+    }
+
+    @Test
+    fun sorunTuruGidisDonus() {
+        // V1: seçilen sorun türü yazılır ve okunur; seçimsiz paket "sorun" anahtarı taşımaz (eski paketle aynı bayt)
+        for (s in HataSorunu.HEPSI) {
+            val b = bilgi(onay = false).copy(sorun = s)
+            assertEquals(b, HataBilgisi.oku(b.json()))
+            assertTrue(b.json().contains("\"sorun\":\"$s\""))
+        }
+        val secimsiz = bilgi(onay = false)
+        assertTrue(!secimsiz.json().contains("sorun"))
+        assertEquals(null, HataBilgisi.oku(secimsiz.json()).sorun)
+        // Bilinmeyen değer yok sayılır (ileride eklenen tür eski okuyucuyu bozmaz)
+        val bilinmeyen = secimsiz.json().replaceFirst("\"hamKayitVar\"", "\"sorun\":\"uzayli\",\"hamKayitVar\"")
+        assertEquals(null, HataBilgisi.oku(bilinmeyen).sorun)
     }
 
     @Test

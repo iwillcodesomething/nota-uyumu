@@ -30,7 +30,7 @@ class KoristDurumu(app: Application) {
     var gelistiriciYardimi by mutableStateOf(runCatching { sp.getBoolean(GELISTIRICI, false) }.getOrDefault(false))
         private set
 
-    /** "Bu sonuç yanlış" düğmesi: hazırlayan modunda ya da geliştirici yardımı açıkken. */
+    /** "Bu sonuç yanlış" düğmesi. V1 (20.12.2026): herkese görünür; gerçek kayıt toplamanın tek yolu. */
     val hataDugmesiGorunur: Boolean get() = hataDugmesiGorunur(hazirlayan, gelistiriciYardimi)
 
     fun gelistiriciYardimiAyarla(v: Boolean) {
@@ -110,8 +110,13 @@ class KoristDurumu(app: Application) {
         private const val GELISTIRICI = "gelistirici"
         private const val ALT_PARTI = "alt_parti_onay"
 
-        /** EK3 X0 görünürlük kuralı (web'de hazırlayan yok: yalnız geliştirici yardımı). */
-        fun hataDugmesiGorunur(hazirlayan: Boolean, gelistiriciYardimi: Boolean): Boolean = hazirlayan || gelistiriciYardimi
+        /**
+         * EK3 X0 görünürlük kuralı. V1 (20.12.2026): Android'de her zaman true; düğme gizliyken koristlerden gerçek kayıt
+         * gelmiyordu. Paket yine yalnız kullanıcı paylaşırsa cihazdan çıkar, ses yalnız "Ham kaydı ekle" işaretliyse girer.
+         * Web'de kural değişmedi (yalnız geliştirici yardımı).
+         */
+        @Suppress("UNUSED_PARAMETER")
+        fun hataDugmesiGorunur(hazirlayan: Boolean, gelistiriciYardimi: Boolean): Boolean = true
         /** Ekrandaki sıra: Soprano 1 … Bas 2, sonra Bilmiyorum. */
         val SECENEKLER: List<String> = PartiTercihi.SECENEKLER + BILMIYORUM
     }

@@ -21,6 +21,8 @@ import com.notauyumu.studio.ui.AppViewModel
 import com.notauyumu.studio.ui.HATA_DUGMESI
 import com.notauyumu.studio.ui.HATA_HAZIRLA
 import com.notauyumu.studio.ui.HATA_KAYIT_KUTUSU
+import com.notauyumu.studio.ui.HATA_SORUN
+import com.notauyumu.core.hata.HataSorunu
 import com.notauyumu.studio.ui.KoristDurumu
 import com.notauyumu.studio.ui.NotaUyumuTheme
 import com.notauyumu.studio.ui.ResultContent
@@ -45,7 +47,7 @@ class HataPaketiTest {
 
     private val rapor = PerformanceReport("Bas", 0.75, emptyList(), listOf(MeasureResult(1, "1", 0.75)), tendencyCents = null, voicedRatio = 1.0)
 
-    private fun ciz(gorunur: Boolean, sonuc: (String, Boolean) -> Unit = { _, _ -> }) {
+    private fun ciz(gorunur: Boolean, sonuc: (String, Boolean, String?) -> Unit = { _, _, _ -> }) {
         rule.setContent {
             NotaUyumuTheme {
                 ResultContent(rapor, Score("Deneme", null, emptyList(), emptyList(), 72.0), newRecord = false, toleransCent = 25.0,
@@ -57,11 +59,12 @@ class HataPaketiTest {
 
     @Test
     fun gorunurlukKurali() {
-        assertFalse(KoristDurumu.hataDugmesiGorunur(hazirlayan = false, gelistiriciYardimi = false))
+        // V1: düğme herkese görünür (korist modu, geliştirici yardımı kapalı da)
+        assertTrue(KoristDurumu.hataDugmesiGorunur(hazirlayan = false, gelistiriciYardimi = false))
         assertTrue(KoristDurumu.hataDugmesiGorunur(hazirlayan = true, gelistiriciYardimi = false))
         assertTrue(KoristDurumu.hataDugmesiGorunur(hazirlayan = false, gelistiriciYardimi = true))
         val k = KoristDurumu(app)
-        assertFalse("varsayılan: korist modu, geliştirici yardımı kapalı", k.hataDugmesiGorunur)
+        assertTrue("varsayılan: korist modu, geliştirici yardımı kapalı", k.hataDugmesiGorunur)
         k.gelistiriciYardimiAyarla(true)
         assertTrue(KoristDurumu(app).gelistiriciYardimi) // kalıcı
         assertTrue(k.hataDugmesiGorunur)
@@ -78,21 +81,25 @@ class HataPaketiTest {
     @Test
     fun pencereKayitVarsayilanKapali() {
         var gelen: Pair<String, Boolean>? = null
-        ciz(true) { n, k -> gelen = n to k }
+        var gelenSorun: String? = "ilk"
+        ciz(true) { n, k, s -> gelen = n to k; gelenSorun = s }
         rule.onNodeWithTag(HATA_DUGMESI).assertExists().performScrollTo().performClick()
         pencereAcilsin()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
         // Pencere (AlertDialog) ayrı bir pencerede; Robolectric'te tıklama ana döngü boşalınca işlenir
         rule.waitForIdle(); bekle("pencere geri çağrısı") { gelen != null }
         assertEquals("" to false, gelen)
+        assertEquals("sorun seçilmediyse null", null, gelenSorun)
         // İşaretlenirse onay true gelir
         gelen = null
         rule.onNodeWithTag(HATA_DUGMESI).performScrollTo().performClick()
         pencereAcilsin()
         rule.onNodeWithTag(HATA_KAYIT_KUTUSU).performClick()
+        rule.onNodeWithTag(HATA_SORUN + HataSorunu.DOGRU_KIRMIZI).performScrollTo().performClick()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
         rule.waitForIdle(); bekle("pencere geri çağrısı (kayıt işaretli)") { gelen != null }
         assertEquals("" to true, gelen)
+        assertEquals(HataSorunu.DOGRU_KIRMIZI, gelenSorun)
     }
 
     /** AlertDialog ayrı pencerede açılır; açılmasını bekler. Düğme sonuç ekranının altında: tıklamadan önce kaydırılır. */
@@ -140,10 +147,11 @@ class HataPaketiTest {
             assertTrue("kare kare perde", a.kareler.size > 50)
         }
 
-        val onayli = vm.hataPaketiKur("", kayitEkle = true)!!
+        val onayli = vm.hataPaketiKur("", kayitEkle = true, sorun = HataSorunu.GRI)!!
         ZipFile(onayli).use { z ->
             assertNotNull(z.getEntry("kayit.wav"))
             val b = HataBilgisi.oku(z.getInputStream(z.getEntry("hata.json")).readBytes().decodeToString())
+            assertEquals(HataSorunu.GRI, b.sorun)
             assertTrue(b.hamKayitVar); assertTrue(b.onay)
             val (pcm, hiz) = HataPaketi.wavOku(z.getInputStream(z.getEntry("kayit.wav")).readBytes())
             assertEquals(22050, hiz); assertEquals(22050, pcm.size)
@@ -152,7 +160,7 @@ class HataPaketiTest {
         assertEquals(1, onayli.parentFile!!.listFiles { f -> f.name.startsWith("nota-uyumu-hata-") }!!.size)
 
         // Paylaşım isteği zip olarak açılır
-        vm.hataPaketiPaylas("", kayitEkle = false)
+        vm.hataPaketiPaylas("", kayitEkle = false, sorun = null)
         bekle("paylaşım") { vm.share != null }
         assertEquals("application/zip", vm.share!!.mime)
         assertTrue(vm.share!!.file.name.endsWith(".zip"))

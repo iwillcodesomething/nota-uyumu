@@ -465,11 +465,11 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     // ------------------------------------------------------------ "Bu sonuç yanlış" (X0 hata paketi)
 
     /** Kontrol sonucu, uygulama ve cihaz bilgisiyle bir zip olur; ses yalnız "ham kaydı ekle" işaretliyse girer. Paylaşım sayfası açılır. */
-    internal fun hataPaketiPaylas(not: String, kayitEkle: Boolean) {
+    internal fun hataPaketiPaylas(not: String, kayitEkle: Boolean, sorun: String? = null) {
         val a = acik ?: return
         scope.launch {
             try {
-                val f = withContext(Dispatchers.Default) { hataPaketiKur(a, not, kayitEkle) }
+                val f = withContext(Dispatchers.Default) { hataPaketiKur(a, not, kayitEkle, sorun = sorun) }
                 vm.share = ShareRequest(f, "application/zip", app.getString(R.string.hata_paylasim_metni, a.kayit.baslik.ifEmpty { a.partiAdi }))
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
@@ -478,7 +478,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         }
     }
 
-    internal fun hataPaketiKur(a: Acik, not: String, kayitEkle: Boolean, simdi: Date = Date()): File {
+    internal fun hataPaketiKur(a: Acik, not: String, kayitEkle: Boolean, simdi: Date = Date(), sorun: String? = null): File {
         val (surumAdi, surumKodu) = com.notauyumu.studio.data.SorunRaporu.surum(app)
         val tarih = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT).format(simdi)
         val s = a.kayit.sonuc
@@ -491,7 +491,7 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
             ilkOlcu = y?.olcuBas ?: 0, sonOlcu = y?.olcuSon ?: 0, ilkOlcuEtiketi = null, sonOlcuEtiketi = null,
             ayarlar = linkedMapOf<String, Any?>("ekran" to "kontrol", "kaynak" to s.kaynak.name, "sonucSurumu" to s.surum)
                 .apply { if (a.kayit.deneysel) put("deneyselRefustu", true); if (a.kayit.mutlak) put("mutlak", true) },
-            not = not.takeIf { it.isNotBlank() }, onay = kayitEkle, hamKayitVar = ses != null,
+            not = not.takeIf { it.isNotBlank() }, onay = kayitEkle, hamKayitVar = ses != null, sorun = sorun,
         )
         val klasor = File(app.cacheDir, "paylas").apply { mkdirs() }
         klasor.listFiles { x -> x.name.startsWith("nota-uyumu-hata-") }?.forEach { it.delete() }

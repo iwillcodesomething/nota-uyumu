@@ -1405,7 +1405,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Hata paketini kurar ve dosyaya yazar (cacheDir/paylas). Ağ çağrısı yok (R-1). Rapor yoksa null. */
     @androidx.annotation.VisibleForTesting
-    internal fun hataPaketiKur(not: String, kayitEkle: Boolean, simdi: java.util.Date = java.util.Date()): java.io.File? {
+    internal fun hataPaketiKur(not: String, kayitEkle: Boolean, simdi: java.util.Date = java.util.Date(), sorun: String? = null): java.io.File? {
         val r = report ?: return null
         val p = piece ?: return null
         val s = hataOturumu ?: return null
@@ -1427,7 +1427,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "esliksizAkor" to esliksizAkor, "hazirlayan" to korist.hazirlayan, "gelistiriciYardimi" to korist.gelistiriciYardimi,
                 "hoparlorDeneysel" to com.notauyumu.studio.audio.HoparlorDeneysel.acik,
             ),
-            not = not.takeIf { it.isNotBlank() }, onay = kayitEkle,
+            not = not.takeIf { it.isNotBlank() }, onay = kayitEkle, sorun = sorun,
         )
         val ek = linkedMapOf<String, Any?>(
             "kalibrasyon" to sonKalibrasyon, "oktavKarari" to sonOktavKarari, "baslangicSn" to s.from, "bitisSn" to hataBitis,
@@ -1443,11 +1443,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** "Bu sonuç yanlış" → "Dosyayı hazırla": paket kurulur, sistem paylaşım sayfası açılır. */
-    fun hataPaketiPaylas(not: String, kayitEkle: Boolean) {
+    fun hataPaketiPaylas(not: String, kayitEkle: Boolean, sorun: String?) {
         val baslik = piece?.score?.title ?: return
         viewModelScope.launch {
             try {
-                val f = withContext(Dispatchers.Default) { hataPaketiKur(not, kayitEkle) } ?: return@launch
+                val f = withContext(Dispatchers.Default) { hataPaketiKur(not, kayitEkle, sorun = sorun) } ?: return@launch
                 share = ShareRequest(f, "application/zip", m(R.string.hata_paylasim_metni, baslik))
             } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
