@@ -83,6 +83,7 @@ fun ResultScreen(vm: AppViewModel) {
         tempoYuzde = vm.prefs.tempoPercent, onCalismaPlani = vm::calismaPlaniniUygula,
         onCalismaPlaniDinle = vm::calismaPlaniniDinle,
         girisler = vm.girisOzeti,
+        onSonucDosyasi = vm::sonucDosyasiPaylas,
     )
 }
 
@@ -116,6 +117,8 @@ internal fun ResultContent(
     onCalismaPlaniDinle: (IntRange, Int?) -> Unit = { _, _ -> },
     /** V3: giriş zamanlaması (yalnız bilgi). */
     girisler: com.notauyumu.core.GirisZamanlamasi.Ozet? = null,
+    /** V4: şef için sonuç dosyası. */
+    onSonucDosyasi: () -> Unit = {},
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -319,6 +322,8 @@ internal fun ResultContent(
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
             Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            // V4: şefin özet tablosu için küçük sonuç dosyası (ses ve isim yok)
+            TextButton(onClick = onSonucDosyasi, modifier = Modifier.heightIn(min = 48.dp).testTag(SONUC_DOSYASI)) { Text(stringResource(R.string.sonuc_dosyasi_gonder)) }
             if (hazirlayan) TextButton(onClick = onExportCsv, modifier = Modifier.testTag(CSV_DUGMESI)) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
             if (hataGorunur) HataBildirDugmesi(onHataPaketi)
             Spacer(Modifier.height(8.dp))
@@ -386,6 +391,7 @@ private fun GecmisGrafigi(gecmis: List<com.notauyumu.core.Deneme>, modifier: Mod
 }
 
 const val GIRIS_ZAMANLAMASI = "giris-zamanlamasi"
+const val SONUC_DOSYASI = "sonuc-dosyasi"
 
 /** V3: giriş zamanlaması metni; söylenecek bir şey yoksa null. En çok 3 giriş, zaman sırasıyla. */
 @Composable

@@ -223,6 +223,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Çizimi tetiklemek için her karede artar. */
     var frame by mutableLongStateOf(0L); private set
     var report by mutableStateOf<PerformanceReport?>(null); private set
+    /** V4: şefin telefonuna gelen koro sonuç dosyaları (yalnız bu cihazda). */
+    private val sefDeposu by lazy { com.notauyumu.studio.data.SefSonuclari(getApplication()) }
+    var sefSonuclari by mutableStateOf<List<com.notauyumu.core.KoroSonucu>>(emptyList()); private set
+    var sefOzetiAcik by mutableStateOf(false)
     /** V3: sonuç ekranındaki giriş zamanlaması (yalnız bilgi; puanı değiştirmez). */
     var girisOzeti by mutableStateOf<com.notauyumu.core.GirisZamanlamasi.Ozet?>(null); private set
     var newRecord by mutableStateOf(false); private set
@@ -732,6 +736,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             var gelen: com.notauyumu.studio.data.GelenDosya? = null
             try {
+                // V4: koristin sonuç dosyası (içerikten tanınır): şef özetine eklenir, eser açılmaz
+                val sonuc = withContext(Dispatchers.IO) { runCatching { sefDeposu.dene(getApplication(), uri) }.getOrNull() }
+                if (sonuc != null) {
+                    sefSonuclari = withContext(Dispatchers.IO) { sefDeposu.hepsi() }
+                    message = m(R.string.sef_sonuc_eklendi, sonuc.partiAdi, (sonuc.genel * 100).roundToInt(), sefSonuclari.size)
+                    sefOzetiAcik = true
+                    return@launch
+                }
                 val g = when (val s = withContext(Dispatchers.IO) { com.notauyumu.studio.data.IceGirisi.al(getApplication(), uri, amac) }) {
                     is com.notauyumu.core.ice.IceSonuc.Ret -> throw com.notauyumu.studio.data.IceRetHatasi(s.hata, amac)
                     is com.notauyumu.core.ice.IceSonuc.Tamam -> s.deger
@@ -1490,6 +1502,55 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 share = ShareRequest(f, "image/png",
                     if (weak.isNotEmpty()) m(R.string.sonuc_paylasim_zor, p.score.title, line, (r.overall * 100).roundToInt(), weak) else m(R.string.sonuc_paylasim, p.score.title, line, (r.overall * 100).roundToInt()))
             } catch (e: Exception) { message = m(R.string.kart_hazirlanamadi) }
+        }
+    }
+
+    /**
+     * V4: sonuç ekranından şef için küçük sonuç dosyası (eser, parti, tarih, tempo, ölçü ölçü yüzde; ses ve isim yok).
+     * Paylaşım sayfası açılır; uygulama dosyayı kendisi göndermez.
+     */
+    fun sonucDosyasiPaylas() {
+        val r = report ?: return
+        val p = piece ?: return
+        val lid = lineId ?: return
+        val uyari = girisOzeti?.uyarilar?.size ?: 0
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) {
+                    val tarih = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+                    val k = com.notauyumu.core.KoroSonucu.rapordan(r, p.entry.id, p.score.title, lid, tarih, prefs.tempoPercent, uyari)
+                    val klasor = java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }
+                    klasor.listFiles { x -> x.name.startsWith("nota-uyumu-sonuc-") }?.forEach { it.delete() }
+                    java.io.File(klasor, "nota-uyumu-sonuc-" + tarih.filter { it.isDigit() } + "." + com.notauyumu.core.KoroSonucu.UZANTI).apply { writeText(k.json()) }
+                }
+                share = ShareRequest(f, "application/octet-stream", m(R.string.sonuc_dosyasi_paylasim, p.score.title, r.lineName))
+            } catch (e: Exception) { message = m(R.string.paylasma_acilamadi) }
+        }
+    }
+
+    /** V4: şef özetindeki dosyaları yeniden okur (kitaplık açılınca). */
+    fun sefSonuclariniYukle() {
+        viewModelScope.launch { sefSonuclari = withContext(Dispatchers.IO) { runCatching { sefDeposu.hepsi() }.getOrDefault(emptyList()) } }
+    }
+
+    /** V4: şef özetinin düz metni (bütün eserler) paylaşılır. */
+    fun sefOzetiPaylas(metin: String) {
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) {
+                    val klasor = java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }
+                    java.io.File(klasor, "koro-sonuclari.txt").apply { writeText(metin) }
+                }
+                share = ShareRequest(f, "text/plain", metin)
+            } catch (e: Exception) { message = m(R.string.paylasma_acilamadi) }
+        }
+    }
+
+    /** V4: şef özetindeki bütün sonuç dosyaları silinir. */
+    fun sefSonuclariniSil() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { runCatching { sefDeposu.temizle() } }
+            sefSonuclari = emptyList(); sefOzetiAcik = false
         }
     }
 
