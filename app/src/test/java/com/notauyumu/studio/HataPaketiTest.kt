@@ -94,8 +94,9 @@ class HataPaketiTest {
         gelen = null
         rule.onNodeWithTag(HATA_DUGMESI).performScrollTo().performClick()
         pencereAcilsin()
-        rule.onNodeWithTag(HATA_KAYIT_KUTUSU).performClick()
+        // V1'de sorun satırları eklendi, pencere kayar: her satır tıklanmadan önce görünür yere kaydırılır
         rule.onNodeWithTag(HATA_SORUN + HataSorunu.DOGRU_KIRMIZI).performScrollTo().performClick()
+        rule.onNodeWithTag(HATA_KAYIT_KUTUSU).performScrollTo().performClick()
         rule.onNodeWithTag(HATA_HAZIRLA).performClick()
         rule.waitForIdle(); bekle("pencere geri çağrısı (kayıt işaretli)") { gelen != null }
         assertEquals("" to true, gelen)
