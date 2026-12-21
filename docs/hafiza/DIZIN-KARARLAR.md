@@ -1,6 +1,6 @@
 # Kararlar dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (122 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (124 kayıt). Tam metin: `docs/hafiza/KARARLAR.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - K-001: homr 566 modellerinin kaynağı (30.11.2026)
 - K-002: Çalışma dalı (30.11.2026)
@@ -124,3 +124,5 @@
 - K-128: Söyle ekranında korist susarken elektrik uğultusu notaları kırmızı yapmaz (15.12.2026)
 - K-129: Kulaklıkta öbür parti çalarken de uğultu notaları kırmızı yapmaz (15.12.2026)
 - K-130: Baştan sona kısık söyleyişte doğru notalar griye dönmez (15.12.2026)
+- K-131: Kulaklık bağlıyken onun mikrofonu (18.12.2026)
+- K-132: Kontrol kaydı da kulaklık mikrofonuyla; yavaş kısık cümlede doğru notalar gri kalmaz (19.12.2026)

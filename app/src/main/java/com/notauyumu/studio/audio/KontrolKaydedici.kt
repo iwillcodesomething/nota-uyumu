@@ -12,7 +12,14 @@ import java.io.RandomAccessFile
  * kendisi bitirir ya da durdurma bildirimi bitirir. Ses 16 bit tek kanal WAV olarak [hedef]e yazılır; izin
  * çağıranın işidir.
  */
-class KontrolKaydedici(private val hedef: File) {
+class KontrolKaydedici(
+    private val hedef: File,
+    /** K-132: kulaklık mikrofonu seçimi (Söyle ile aynı; null: Android'in seçtiği mikrofon). */
+    private val yol: MikrofonYolu? = null,
+) {
+    /** K-132: kayıt başladıktan sonra gerçekte dinlenen mikrofon (bilinmiyorsa null). */
+    val mikrofonTuru: MikrofonYolu.Tur? get() = yol?.tur
+
     @Volatile private var calisiyor = false
     @Volatile var yazilanOrnek = 0L; private set
     private var iplik: Thread? = null
@@ -26,16 +33,19 @@ class KontrolKaydedici(private val hedef: File) {
         if (calisiyor) return true
         val boyut = AudioRecord.getMinBufferSize(HIZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (boyut <= 0) return false
+        yol?.hazirla()
         val r = runCatching {
             AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, HIZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(boyut, 8192))
         }.getOrNull()
-        if (r == null || r.state != AudioRecord.STATE_INITIALIZED) { runCatching { r?.release() }; return false }
+        if (r == null || r.state != AudioRecord.STATE_INITIALIZED) { runCatching { r?.release() }; yol?.birak(); return false }
         val dosya = runCatching { RandomAccessFile(hedef, "rw").also { it.setLength(0); it.write(ByteArray(44)) } }.getOrNull()
-        if (dosya == null) { r.release(); return false }
+        if (dosya == null) { r.release(); yol?.birak(); return false }
+        yol?.uygula(r)
         kayit = r
         yazilanOrnek = 0
         calisiyor = true
         r.startRecording()
+        yol?.oku(r)
         iplik = Thread({
             val tampon = ByteArray(8192)
             try {
@@ -60,6 +70,7 @@ class KontrolKaydedici(private val hedef: File) {
         runCatching { iplik?.join(2000) }
         runCatching { kayit?.release() }
         kayit = null
+        yol?.birak()
         return sureSn
     }
 

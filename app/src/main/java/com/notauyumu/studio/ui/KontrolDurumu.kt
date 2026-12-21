@@ -102,6 +102,8 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
     var secim by mutableStateOf<Set<String>>(emptySet()); private set
     var kaydediyor by mutableStateOf(false); private set
     var kayitSuresiSn by mutableIntStateOf(0); private set
+    /** K-132: kaydedilirken gerçekte dinlenen mikrofon (ekranda gösterilir). */
+    var kayitMikrofonu by mutableStateOf<com.notauyumu.studio.audio.MikrofonYolu.Tur?>(null); private set
 
     val onayVar: Boolean get() = sp.getBoolean(ONAY, false)
 
@@ -437,13 +439,15 @@ class KontrolDurumu internal constructor(private val vm: AppViewModel) {
         if (kaydediyor) return
         if (!mikrofonIzniVar()) { vm.message = app.getString(R.string.mikrofon_izni_ayarlar); return }
         val f = depo.gelenDosya("wav")
-        val k = KontrolKaydedici(f)
+        // K-132: Söyle ile aynı mikrofon seçimi (kulaklık bağlıysa onun mikrofonu)
+        val am = app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val k = KontrolKaydedici(f, com.notauyumu.studio.audio.MikrofonYolu(am, vm.prefs.kulaklikMikrofonu))
         if (!k.baslat()) { vm.message = app.getString(R.string.kontrol_kayit_acilamadi); f.delete(); return }
         kaydedici = k; kayitDosyasi = f; kaydediyor = true; kayitSuresiSn = 0
         KayitServisi.baslat(app, app.getString(R.string.kontrol_kayit_bildirim))
         KayitServisi.durdurIstegi = { kayitBitir() }
         KayitServisi.gorevKaldirildi = { kayitBitir() }
-        scope.launch { while (kaydediyor) { kayitSuresiSn = kaydedici?.sureSn?.toInt() ?: 0; delay(500) } }
+        scope.launch { while (kaydediyor) { kayitSuresiSn = kaydedici?.sureSn?.toInt() ?: 0; kayitMikrofonu = kaydedici?.mikrofonTuru; delay(500) } }
     }
 
     fun kayitBitir() {

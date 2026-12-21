@@ -1322,3 +1322,25 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   (dev 3/440; held-out 0).
 - Açık: gerçek kısık kayıt ve telefonun kendi kazanç denetimi (AGC) ölçülmedi; canlı renk değişmedi.
 
+
+## K-131 — Kulaklık bağlıyken onun mikrofonu (18.12.2026)
+
+- Bildirim: Ekrem (S25+, deneme.574) "hala ortamdaki EN EN EN ufak sesi alıyo. bi de kulaklığın mikrofonunu kullanmıyo".
+- `MikrofonYolu`: kablolu/USB kulaklık mikrofonu tercih edilen giriş; Bluetooth kulaklık mikrofonu (Android 12+) iletişim
+  aygıtı. Söyle ekranında "Mikrofon: …"; Ayarlar "Kulaklık mikrofonunu kullan" (varsayılan açık). Ödün: Bluetooth'ta eşlik
+  dar bantlı duyulur, gecikme değişebilir. Sürüm 5.584'te. Ekrem 19.12'de 5.584 için "büyük oranda düzeldi" dedi.
+- Düzey eşiği denendi, tutmadı (Y-249).
+
+## K-132 — Kontrol kaydı da kulaklık mikrofonuyla; yavaş kısık cümlede doğru notalar gri kalmaz (19.12.2026)
+
+- Kontrol "Şimdi kaydet" K-131'in `MikrofonYolu`nu kullanır; kaydederken "Mikrofon: …" yazar. Cihazda denenmedi.
+- Teşhis (sentetik): kısık ve yavaş söylenen cümlede kapı (mn04) bütün kareleri kapatıyor; kapı öncesi perde hedefte.
+  K-124 geri getirmiyordu, çünkü 1,25–1,67 sn'lik notalarda ±2 sn pencerede 4 nota yok. Gri notaların hepsi `DEG_YOK_ARKAPLAN`.
+- `KapiPartiUyumu.PENCERE_GENIS`: pencerede yeterli nota yoksa ±6 sn'ye dek 1'er sn genişler; öbür koşullar aynı.
+- Held-out (tohum 60–61, bir kez): dinamik gri %4,84 → %0,24, kabul %94,4 → %99,0; toplam gri %1,47 → %0,36, yakalama
+  %96,4 → %97,4; haksız kırmızı ve taşma hiçbir senaryoda artmadı. Ön-kayıt ve sonuç:
+  docs/olcumler/k132-yavas-cumle-kapi-onkayit.md.
+- Ön-kayıt ölçütü 4 yazıldığı gibi tutmadı: `KapiPartiUyumuTest` −5 dB konuşma altında haksız kırmızı tohum 60–63'te 45 → 56
+  (%1,2 > %1). Aday kapalıyken sayılar birebir aynı; kalan K-124'ün kendisi. Açık iş: K-124'ün konuşma altındaki haksız
+  kırmızısı (tohuma duyarlı; dev 0–3'te %0,3).
+- Açık: gerçek kayıtta doğrulanmadı.

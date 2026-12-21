@@ -68,6 +68,12 @@ kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 a
 bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
 CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
 
+## Yerel ön denetim atlandı (19.12.2026, k132-kontrol-mik-gri, K-132)
+
+Ekrem'in onayı (kelimesi kelimesine): "Kontrol mikrofonu ve kısık nota düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. Yerelde tam jvmTest
+(763 test; yalnız modeli olmayan OmrModelTest) ve jsTest yeşil.
+
 ## Yerel ön denetim atlandı (19.12.2026, k131-kulaklik-ortam, sürüm notu ve belgeler)
 
 Ekrem'in onayı (kelimesi kelimesine): "Sürüm notu ve belgeleri yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
