@@ -68,6 +68,12 @@ kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 a
 bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
 CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
 
+## Yerel ön denetim atlandı (21.12.2026, V1 test düzeltmesi, v1-saha-dongusu … v6-canli-kuyruk)
+
+Ekrem'in onayı (kelimesi kelimesine): "V1 test düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'lara gönder".
+Neden: CI'da RollerTest.koristModundaHazirlayanDugmesiYok ve HataPaketiTest.pencereKayitVarsayilanKapali V1'e uyarlanmamıştı;
+ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor, Android birim testleri yalnız CI'da koşuyor.
+
 ## Yerel ön denetim atlandı (21.12.2026, k132-kontrol-mik-gri atomik yazma + v1-saha-dongusu … v6-canli-kuyruk)
 
 Ekrem'in onayı (kelimesi kelimesine): "Atomik yazma düzeltmesini ve V1–V6 işlerini yerel kontrolü bu seferlik atlayarak taslak PR'lara gönder".
