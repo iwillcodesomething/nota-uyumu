@@ -113,6 +113,8 @@ data class HataBilgisi(
     val onay: Boolean,
     val hamKayitVar: Boolean = false,
     val kayit: KayitOzeti? = null,
+    /** V1: kullanıcının tek dokunuşla seçtiği sorun türü ([HataSorunu]); seçilmediyse ya da eski pakette null. */
+    val sorun: String? = null,
 ) {
     fun json(): String = Json.write(linkedMapOf(
         "bicim" to HataPaketi.BICIM, "surum" to HataPaketi.SURUM,
@@ -126,7 +128,10 @@ data class HataBilgisi(
         "hamKayitVar" to hamKayitVar,
         "onay" to linkedMapOf("hamKayit" to onay),
         "kayit" to kayit?.let { linkedMapOf("hiz" to it.hiz, "baslangicSn" to it.baslangicSn, "sureSn" to it.sureSn) },
-    ))
+    ).apply {
+        // Yalnız seçildiyse yazılır: seçimsiz paket önceki sürümlerle bayt bayt aynı kalır
+        if (sorun != null) put("sorun", sorun)
+    })
 
     companion object {
         @Suppress("UNCHECKED_CAST")
@@ -150,9 +155,22 @@ data class HataBilgisi(
                 onay = nesne("onay")["hamKayit"] == true,
                 hamKayitVar = m["hamKayitVar"] == true,
                 kayit = k?.let { KayitOzeti((it["hiz"] as Double).toInt(), it["baslangicSn"] as Double, it["sureSn"] as Double) },
+                sorun = (m["sorun"] as? String)?.takeIf { it in HataSorunu.HEPSI },
             )
         }
     }
+}
+
+/**
+ * V1: "Bu sonuç yanlış" penceresindeki tek dokunuşluk sorun türü. Saha gerileme testi paketi bu yönle raporlar:
+ * [DOGRU_KIRMIZI] haksız kırmızı (doğru söyleyen yanlış sayıldı), [YANLIS_YESIL] kaçan hata, [GRI] değerlendirilmeyen.
+ */
+object HataSorunu {
+    const val DOGRU_KIRMIZI = "dogru-kirmizi"
+    const val YANLIS_YESIL = "yanlis-yesil"
+    const val GRI = "gri"
+    const val BASKA = "baska"
+    val HEPSI = listOf(DOGRU_KIRMIZI, YANLIS_YESIL, GRI, BASKA)
 }
 
 /** Bir perde karesi: eser zamanı (sn), MIDI (null: sessiz), hedefli kararın güveni (false: puana girmedi). */

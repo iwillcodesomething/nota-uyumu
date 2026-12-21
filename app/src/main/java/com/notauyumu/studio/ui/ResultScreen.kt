@@ -100,9 +100,9 @@ internal fun ResultContent(
     onSingAgain: () -> Unit,
     /** K-030, G7 §4.3: geliştirici ve hazırlayan araçları (nota nota CSV) yalnız "Eser hazırlayan benim" açıkken. */
     hazirlayan: Boolean = false,
-    /** EK3 X0: "Bu sonuç yanlış" (hazırlayan modu ya da Ayarlar → Geliştirici yardımı). */
+    /** EK3 X0: "Bu sonuç yanlış" (V1'den beri uygulamada her zaman görünür; önizlemede kapalı). */
     hataGorunur: Boolean = false,
-    onHataPaketi: (String, Boolean) -> Unit = { _, _ -> },
+    onHataPaketi: (String, Boolean, String?) -> Unit = { _, _, _ -> },
     /** Görev 7 §6.1: bu eser ve partinin son denemeleri (eskiden yeniye, bu deneme dâhil) ve "şimdi" (geçen hafta hesabı). */
     gecmis: List<com.notauyumu.core.Deneme> = emptyList(),
     simdiMs: Long = 0L,

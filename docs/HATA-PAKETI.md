@@ -1,7 +1,7 @@
 # Hata paketi biçimi (`nota-uyumu-hata`, sürüm 1)
 
-EK3 X0. Sonuç ekranındaki **Bu sonuç yanlış** düğmesi (Android: hazırlayan modu ya da Ayarlar → Geliştirici yardımı;
-web: yalnız Geliştirici yardımı) bu paketi cihazda kurar. Uygulama paketi hiçbir yere göndermez (R-1): Android'de sistem
+EK3 X0. Sonuç ekranındaki **Bu sonuç yanlış** düğmesi (Android: V1'den, 20.12.2026, beri herkese görünür; web: yalnız
+Geliştirici yardımı) bu paketi cihazda kurar. Uygulama paketi hiçbir yere göndermez (R-1): Android'de sistem
 paylaşım sayfası açılır, web'de Web Share API (dosyayla) ya da indirme. Kullanıcı paketi kendi eliyle gönderir.
 
 Kodu: `core/src/commonMain/kotlin/com/notauyumu/core/hata/HataPaketi.kt`. Android ve web aynı kodla aynı JSON'u üretir.
@@ -47,6 +47,10 @@ Onay yoksa `kayit.wav` hiçbir koşulda pakete girmez (`HataPaketi.paketle`; tes
 - `ayarlar`: düz anahtar → değer. Ortak anahtarlar: `yol` (`kulaklik` | `esliksiz` | `hoparlor`), `tempoYuzde`,
   `gecikmeMs`, `toleransCent`, `oktavAffet`, `kendiDuzey`, `digerDuzey`, `piyanoDuzey`, `kayitDuzey`, `metronom`,
   `hoparlorDeneysel`, `gelistiriciYardimi`. Android ek: `esliksizAkor`, `hazirlayan`. Okuyucu bilinmeyen anahtarı yok sayar.
+- `sorun` (V1, isteğe bağlı): pencerede tek dokunuşla seçilen tür: `dogru-kirmizi` (doğru söyledim, kırmızı çıktı),
+  `yanlis-yesil` (yanlış söyledim, yeşil çıktı), `gri` (değerlendirilmedi), `baska`. Seçilmediyse anahtar hiç yazılmaz
+  (seçimsiz paket önceki sürümle bayt bayt aynı); okuyucu bilinmeyen değeri yok sayar. `SahaPaketiTest` tablosunda
+  `sorun` sütunu.
 - `not`: kullanıcının kısa notu (en çok 500 karakter); boşsa `null`.
 - `hamKayitVar`: pakette `kayit.wav` var mı. `onay.hamKayit`: kullanıcı kutuyu işaretledi mi (işaretleyip ses yoksa,
   ör. deneysel hoparlör modunda Android, `hamKayitVar` false kalır).

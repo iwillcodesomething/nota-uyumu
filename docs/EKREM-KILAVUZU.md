@@ -126,7 +126,7 @@ Kızılcıklar notasında tempo yazmıyor; uygulama bu durumda dakikada 90 vuru�
 
 ## Sonuç yanlışsa: "Bu sonuç yanlış"
 
-Uygulama bir yerde yanlış puan verdiyse sonuç ekranındaki **Bu sonuç yanlış**'a dokun (hazırlayan modunda hep görünür; koristlerde Ayarlar'daki **Geliştirici yardımı** açıkken). İstersen kısa bir not yaz ("burada doğru söyledim", "arkada TV vardı"); sesin de gitsin istersen **Ham kaydı ekle**'yi işaretle. **Dosyayı hazırla** deyip paketi bana WhatsApp ya da Drive ile gönderin, `testdata-ozel`'e koyacağım. Uygulama dosyayı hiçbir yere kendisi göndermez.
+Uygulama bir yerde yanlış puan verdiyse sonuç ekranındaki **Bu sonuç yanlış**'a dokun (V1'den beri herkese görünür). Pencerede ne olduğunu seç ("Doğru söyledim, kırmızı çıktı" gibi). İstersen kısa bir not yaz ("burada doğru söyledim", "arkada TV vardı"); sesin de gitsin istersen **Ham kaydı ekle**'yi işaretle. **Dosyayı hazırla** deyip paketi bana WhatsApp ya da Drive ile gönderin, `testdata-ozel`'e koyacağım. Uygulama dosyayı hiçbir yere kendisi göndermez.
 
 ## Sık karşılaşılan durumlar
 
