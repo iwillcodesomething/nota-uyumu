@@ -1360,4 +1360,6 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   (yakalama %74 → %59), kapalı. Kapının kapattığı erken girişi kapı öncesi ölçümle geri alma açık; hedefe yakın perdede
   çalan öbür nota varsa geri alınmaz. Y-55 (Kontrol giriş uyarısı) dış zaman referansı şartıyla yasaktı; V3 yalnız eşlik
   ya da kayıt çalarken Söyle'de çalışır, eşliksizde hesaplanmaz.
+- V4: şef özeti (`KoroSonucu`, `SefOzeti`): koristin küçük sonuç dosyası (ses ve isim yok), şefin telefonunda içerikten
+  tanınır ve birikir; parti × ölçü özeti, düz metin paylaşım. Sunucu yok; uygulama dosyayı kendisi göndermez.
 - Hepsi telefonda denenmedi; V3'te sızıntı ve eşlik ölçülmedi.
