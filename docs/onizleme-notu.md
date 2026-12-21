@@ -1,34 +1,27 @@
-# Deneysel: referans üstüne kayıt
+# Deneme sürümü: yol haritası V1–V4
 
-Bu önizlemede Kontrol ayarlarına **"Deneysel: referans üstüne kayıt"** anahtarı eklendi. Varsayılan **KAPALI**; kapalıyken
-uygulama bir önceki önizlemeyle bit bit aynı çalışır. Açıkken, hocanın referans kaydı hoparlörden çalarken üstüne
-söylediğiniz kayıtlar için yeni motor kullanılır (hizalama tur 2 + kalıntı temizleme R2-A + sızıntı sınaması tur 4 (i)) ve
-sonuç ekranında **"Deneysel – doğrulama sürüyor"** etiketi görünür. Bu özellik ürünün tamamlanma ölçütlerini (DoD) henüz
-TUTMUYOR; sürüme bu hâliyle girmez.
+Bu deneme sürümü imzalı 5.584'ün üstüne şunları ekler. Hiçbiri henüz telefonda denenmedi; ölçümler sentetik.
 
-## Şu anki ölçüm (sentetik dev külliyatı, 200 kayıt, 06.12.2026; parantez: değerlendirilemedi)
+- **Kontrol'de kulaklık mikrofonu ve kısık yavaş cümle (K-132):** "Şimdi kaydet" kulaklık bağlıyken onun mikrofonunu
+  kullanır ve ekranda yazar; kısık söylenen yavaş cümlenin doğru notaları gri kalmaz.
+- **V1, "Bu sonuç yanlış" herkese açık:** sonuç ekranının altında her zaman görünür. Pencerede ne olduğunu seçersin
+  (doğru söyledim kırmızı çıktı / yanlış söyledim yeşil çıktı / gri kaldı / başka). Ses yalnız "Ham kaydı ekle" işaretliyse
+  girer. Ayarlar'daki "Geliştirici yardımı" anahtarı kalktı.
+- **V2, İlk notanı bul:** eser ekranında, Söyle'nin altında. Uygulama partinin ilk notasını 2 saniye çalar, sonra dinler;
+  kaç cent tiz ya da pes olduğunu gösterir, ±25 cent içinde yaklaşık bir saniye tutunca "Buldun" der. Kulaklık gerekmez.
+- **V3, giriş zamanlaması:** sonuç ekranında, susmadan sonraki girişlerde "N. ölçüde geç/erken girdin (yaklaşık X sn)".
+  Puanı değiştirmez. Eşliksiz söylerken gösterilmez.
+- **V4, şef özeti:** sonuç ekranında "Şef için sonuç dosyası gönder". Şef dosyaya WhatsApp'ta dokunup Nota Uyumu ile
+  açınca kitaplıkta "Koro sonuçları (N)" çıkar: parti parti ortalama ve en zor ölçüler. Dosyada ses ve isim yok.
 
-| Durum | Yer bulma | Hata yakalama | Haksız kırmızı | Gri | Güvenilmez |
-|---|---|---|---|---|---|
-| Referans üstüne kayıt, tümü (140 kayıt) | %88,6 | %74,9 (%24,0) | %1,5 | %25,1 | %20,0 |
-| **Kesintisiz kayıt** (duraklatma/geri sarma yok, 111 kayıt) | %88,3 | %76,3 (%23,0) | %1,6 | %22,3 | %20,7 |
-| Kulaklıkla (sızıntı yok, 20 kayıt) | %80,0 | %76,9 (%23,1) | %3,5 | %25,6 | %0,0 |
-| Korist susarken (20 kayıt) | — | puanlanan nota %1,9, **yeşil 0** | — | — | — |
+## S25+'ta denenecekler (yaklaşık 15 dakika)
 
-Hedefler: yer ≥ %99, yakalama ≥ %98, haksız ≤ %5, gri ≤ %10, güvenilmez ≤ %5. Yani bugün yaklaşık her dört hatanın
-birini kaçırıyor ve notaların dörtte biri gri kalıyor; susarken yeşil vermiyor. Kulaklık satırı 26 hatalı notaya dayanır
-(1 nota ≈ 4 puan). Gerçek kayıtla ölçülmedi; sayılar sentetik külliyattan.
-
-## Ekrem için 5 adım
-
-1. Kontrol sekmesinin altındaki **"Kontrol ayarları"** bölümünde **"Deneysel: referans üstüne kayıt"** anahtarını açın.
-2. Referans hoparlörden çalarken **kaydınızı verin** ("Şimdi kaydet"; mümkünse duraklatmadan, baştan sona) ya da kaydı
-   "Dosyadan seç" ile getirin.
-3. Eseri ve partiyi seçin; ardından gelen **"Kaydı alırken hangi kaydı çaldın?"** sorusunda çaldığınız **referans kaydını
-   seçin** ("Eserin kendi kaydı" ya da "Başka bir ses dosyası"; hocanın ya da piyano kaydı).
-4. **Sonuca bakın**: üstte "Deneysel – doğrulama sürüyor" etiketi olmalı; bulunan ölçü aralığı, kırmızı/yeşil/gri notalar.
-5. Sonuç yanlışsa sağ üstteki menüden (⋮) **"Bu sonuç yanlış"**'ı seçin: dosya telefonda hazırlanır ve paylaşma sayfası açılır;
-   uygulama hiçbir yere göndermez, kime göndereceğinize siz karar verirsiniz.
-
-Paralel sürenler: hizalama düzeltmesi (yer ≥ %99 hedefi), puanlama/külliyat incelemesi ve sızıntı; her ölçülen
-iyileşme sonraki önizlemeye girer.
+1. Bir esere gir, **İlk notanı bul**'a dokun. Notayı dinle, mırıldan: doğru notada "Buldun" demeli; bilerek biraz pes
+   söyleyince "… cent pes" demeli ve "Buldun" dememeli.
+2. Eşlikle (kulaklıkla) bir bölüm söyle; bir cümleye bilerek yarım vuruş geç gir. Sonuç ekranında o ölçü için "geç girdin"
+   satırı çıkmalı; zamanında girdiğin cümleler için çıkmamalı.
+3. Aynı sonuç ekranında **Şef için sonuç dosyası gönder** → kendine WhatsApp'tan gönder → dosyaya dokun → Nota Uyumu ile
+   aç. "Sonuç eklendi" yazmalı ve "Koro sonuçları" penceresi açılmalı.
+4. Sonuç ekranının altında **Bu sonuç yanlış** görünmeli (ayar açmadan). Bir sorun türü seç, dosyayı hazırla, bana gönder.
+5. Kontrol'de kulaklık takılıyken **Şimdi kaydet**: ekranda "Mikrofon: kulaklık" ya da "Mikrofon: Bluetooth kulaklık"
+   yazmalı.
