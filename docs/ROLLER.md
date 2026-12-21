@@ -22,7 +22,7 @@ Web oynatıcıda yalnız korist rolü vardır: eser hazırlama araçları web'de
 | Eser | Parti kaydı ekle, "Bas kaydını kaldır" (her kaydın kendi düğmesi), "Bu eserin bütün kayıtlarını kaldır (4 kayıt)" (iki ve daha çok kayıtta) | Ayrı parti kayıtları (Ek görev 3 §4); silme onay sorar, 10 sn geri alınabilir (EK3 X1) | hazırlayan | yok |
 | Eser | "Tenor partisini ikiye böl" (bölünebilir her parti için), "Bölmeyi kaldır" | Alt partiler (EK3 X3, K-042): akorlardan, notadaki seslerden ya da aynı notalar; parti kaydı yüklerken "Tenor 1 mi, Tenor 2 mi?" önerisi | hazırlayan | yok |
 | Sonuç | Nota nota ayrıntıyı dışa aktar (CSV) | Nota başına ölçüm dökümü (geliştirici ve hazırlayan aracı) | hazırlayan (G7 §4.3; önce korist modunda da görünüyordu) | yok |
-| Sonuç | Bu sonuç yanlış | Hata paketi (EK3 X0; docs/HATA-PAKETI.md). Ayarlar → "Geliştirici yardımı" açıkken korist modunda da görünür | hazırlayan ya da geliştirici yardımı | yalnız geliştirici yardımı |
+| Sonuç | Bu sonuç yanlış | Hata paketi (EK3 X0; docs/HATA-PAKETI.md); sorun türü seçilir (V1) | herkes (V1) | herkes (V1; önce yalnız geliştirici yardımı açıkken) |
 | Ayarlar | Yardım kartı (hazırlama adımları) | Hazırlama rehberi | hazırlayan | yok |
 | Düzeltme, Form ekranları | bütün düğmeler | Yalnız yukarıdaki düğmelerle açılır | hazırlayan | yok |
 
