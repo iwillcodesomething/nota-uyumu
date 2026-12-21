@@ -15,6 +15,18 @@ Ortak kurallar her sürümde geçerli: 0 TL, ağ ve dış API yok, her şey ciha
 saymamak (±25 cent); ürün yöntemi değişirse held-out ölçümden önce ön-kayıt; her sürüm kendi dalında taslak PR; main'e
 birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denenmeyen hiçbir şey "bitti" sayılmaz.
 
+## Durum (21.12.2026 sabahı)
+
+| Sürüm | Durum |
+|---|---|
+| V1 | Kod ve testler tamam (yerelde); telefonda denenmedi |
+| V2 | Kod ve testler tamam (yerelde); telefonda denenmedi |
+| V3 | Held-out ölçütleri tuttu; kod tamam (yerelde); telefonda denenmedi |
+| V4 | Kod ve testler tamam (yerelde); telefonda ve WhatsApp'ta denenmedi |
+| V5 | Gerçek oda kaydı bekliyor; saha tablosu hazır |
+| V6 | Bir aday denendi, ön-kayıt ölçütü tutmadı (Y-250); açık |
+| V7 | Başlanmadı |
+
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
 - **Ne ekler:** Sonuç ekranındaki "Bu sonuç yanlış" düğmesi geliştirici ayarı gerekmeden herkese görünür. Pencerede tek
