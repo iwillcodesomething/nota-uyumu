@@ -1363,3 +1363,15 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - V4: şef özeti (`KoroSonucu`, `SefOzeti`): koristin küçük sonuç dosyası (ses ve isim yok), şefin telefonunda içerikten
   tanınır ve birikir; parti × ölçü özeti, düz metin paylaşım. Sunucu yok; uygulama dosyayı kendisi göndermez.
 - Hepsi telefonda denenmedi; V3'te sızıntı ve eşlik ölçülmedi.
+
+## K-134 — V6 ikinci deneme geri alındı; V7 engelli; V8 ses ısınması (22.12.2026)
+
+- Ekrem: "olabildiğince iş yapsınlar", "beni beklemeden geliştirmeye devam etsinler"; cihaz testi gereken parça atlanır.
+- V6 ikinci deneme: önce algılayıcının hızı ölçüldü; SwiftF0 canlı zinciri basamak tonunda değişimi tek karede ve doğru
+  zamanda gösteriyor. Kalan kırmızı karenin notaya atfında. Nota sınırını söylenen perdenin hedeften bağımsız değişim
+  noktasına çekmek held-out'ta kırmızıyı %3,0 → %1,3 indirdi, yakalama aynı; ≤ %1 ölçütü tutmadı, geri alındı (Y-251;
+  docs/olcumler/v6b-degisim-noktasi-onkayit.md).
+- V7 (kulaklıksız mod): K-074 şartı (hoparlör kaçırma ≤ %12,0, kapsama ≥ %67,2) `HoparlorGercekTest` ile gerçek kayıtlarda
+  ölçülüyor; `testdata-ozel` gerçek kayıtları bu ortamda yok. Başlanmadı; kayıt istenmedi (11.12 isteği).
+- V8: yerleşik "Ses ısınması" (`SesIsinmasi`, `Library.ISINMA_ID`): eser gibi söylenir, silinmez ve düzeltilmez. Yalnız
+  Android; web değişmedi. Telefonda denenmedi.
