@@ -1375,3 +1375,5 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   ölçülüyor; `testdata-ozel` gerçek kayıtları bu ortamda yok. Başlanmadı; kayıt istenmedi (11.12 isteği).
 - V8: yerleşik "Ses ısınması" (`SesIsinmasi`, `Library.ISINMA_ID`): eser gibi söylenir, silinmez ve düzeltilmez. Yalnız
   Android; web değişmedi. Telefonda denenmedi.
+- V9: "Zor aralıkları çalış" (`ZorAraliklar`): partideki ≥ 5 yarım seslik sıçramalar; V2 penceresi parametreli (önce ilk
+  nota çalar, ikinciyi dinler). Yeni ölçüm yöntemi yok. Yalnız Android; telefonda denenmedi.

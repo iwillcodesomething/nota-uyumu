@@ -27,6 +27,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V6 | İki aday denendi; ikincisi held-out'ta kırmızıyı %3,0 → %1,3 indirdi ama %1 ölçütü tutmadı (Y-250, Y-251); açık |
 | V7 | Engelli: K-074 şartı gerçek kayıtlarla ölçülüyor, kayıtlar bu ortamda yok |
 | V8 | Kod ve testler tamam (yerelde, 22.12); telefonda denenmedi |
+| V9 | Kod ve çekirdek testleri tamam (yerelde, 22.12); Android yalnız CI'da derlenir; telefonda denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -105,3 +106,13 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   aynı ölçekte ısıtır ve her gün açılacak kısa bir şey verir.
 - **Doğrulama:** çekirdek (yapı, aralık, cümle arası nefes, doğru söyleyişte puan ≥ %99); Android kitaplık testi (görünür,
   açılır, silinmez, düzeltilmez). Telefonda Bas partisiyle bir ısınma (Ekrem).
+
+## V9: zor aralıkları çalış (22.12.2026'da eklendi)
+
+- **Ne ekler:** Eser ekranında "Zor aralıkları çalış (N)": partideki büyük sıçramalar (en az 5 yarım ses, arada en çok
+  0,6 sn sus; en çok 8, büyükten küçüğe). Her aralıkta uygulama ilk notayı çalar, korist ikinciyi söyler; "İlk notanı bul"
+  penceresinin aynı ölçütüyle (±tolerans içinde yaklaşık 1 sn) "Buldun" der. "Sonraki" ile bir sonraki aralığa geçer.
+- **Neden:** Koristin en çok kaçırdığı yerler büyük sıçramalar; Söyle'de bunlar bir anda geçiyor. Aralığı tek başına
+  çalışmak prova alışkanlığının aynısı. V2'nin dinleme ve karar kuralını kullanır; yeni ölçüm yöntemi yok.
+- **Doğrulama:** çekirdek (`ZorAraliklarTest`: sıra, küçük aralık ve uzun sus dışarıda, aynı çift bir kez, akorda tek
+  nota); Android CI. Telefonda bir eserin aralıklarıyla deneme (Ekrem).

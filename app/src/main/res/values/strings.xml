@@ -589,6 +589,11 @@
     <string name="ilk_nota_aciklama">Sesini ±%1$d cent içinde yaklaşık bir saniye tutunca \"Buldun\" der. Kulaklık gerekmez: uygulama önce çalar, sonra dinler.</string>
     <string name="ilk_nota_tekrar">Tekrar dinle</string>
     <string name="ilk_nota_izin">İlk notayı dinlemek için mikrofon izni gerekiyor.</string>
+    <string name="zor_aralik_dugmesi">Zor aralıkları çalış (%1$d)</string>
+    <string name="zor_aralik_baslik">Aralık %1$d/%2$d: %3$s → %4$s (%5$d. ölçü)</string>
+    <string name="zor_aralik_caliyor">%1$s çalıyor. Sonra %2$s notasını söyle.</string>
+    <string name="zor_aralik_buldun">Buldun. Aralığı tuttun.</string>
+    <string name="zor_aralik_sonraki">Sonraki</string>
     <string name="giris_gec">%1$s. ölçüde geç girdin (yaklaşık %2$s sn).</string>
     <string name="giris_erken">%1$s. ölçüde erken girdin (yaklaşık %2$s sn).</string>
     <string name="giris_gec_bolum">%1$s. bölümde geç girdin (yaklaşık %2$s sn).</string>
