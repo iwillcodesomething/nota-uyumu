@@ -185,7 +185,7 @@ class CanliNotaSayaciTest {
         val gos = CanliGosterge(ayarG)
         val tuning = TuningTracker(maxCents = ayar.maxTuningCents, kabulCent = ayar.akortKabulCent)
         taniKare.clear()
-        val yeni = CanliNotaSayaci(ayar, if (ESLIK_KURAL && eslik) obur.line.notes else emptyList())
+        val yeni = CanliNotaSayaci(ayar, if (ESLIK_KURAL && eslik) obur.line.notes else emptyList(), line.notes)
         sonSayaci = yeni; sonKare = 0; hamPerde.clear()
         val eski = HashMap<Int, IntArray>()
         fun isle(p0: PitchSample) {
@@ -253,6 +253,14 @@ class CanliNotaSayaciTest {
     private val ZINCIR = System.getenv("ZINCIR") ?: "swift"
     private val TANI = System.getenv("K125_TANI") != null
     init { CanliNotaSayaci.KISA_GRI = System.getenv("K126_KURAL") != "0" } // K-126 karşılaştırması (0: kural kapalı)
+    init {
+        // V6b (docs/olcumler/v6b-degisim-noktasi-onkayit.md): V6B=1 açık, V6B=0 kapalı; ayarlar dev ölçümü için
+        System.getenv("V6B")?.let { CanliNotaSayaci.DEGISIM = it == "1" }
+        System.getenv("V6B_SN")?.let { CanliNotaSayaci.DEGISIM_SN = it.toDouble() }
+        System.getenv("V6B_ORAN")?.let { CanliNotaSayaci.DEGISIM_ORAN = it.toDouble() }
+        System.getenv("V6B_CENT")?.let { CanliNotaSayaci.DEGISIM_CENT = it.toDouble() }
+        System.getenv("V6B_GIRIS")?.let { CanliNotaSayaci.DEGISIM_GIRIS_SN = it.toDouble() }
+    }
     private val taniKare = ArrayList<DoubleArray>()
     init {
         // K-127 durağan ton kuralı: K127_CENT ("0": kapalı), K127_KARE
@@ -452,7 +460,7 @@ class CanliNotaSayaciTest {
     @Test fun hizli_sozlu_soyleyis() {
         val ozet = StringBuilder()
         // K-125 held-out 10–13 harcandı; K-126 held-out 20–23 (HIZLI_KUME=heldout2)
-        val bas0 = when (System.getenv("HIZLI_KUME")) { "heldout" -> 10; "heldout2" -> 20; else -> 0 }
+        val bas0 = when (System.getenv("HIZLI_KUME")) { "heldout" -> 10; "heldout2" -> 20; "heldout3" -> 30; else -> 0 }
         var kd = 0; var gri = 0; var nota = 0; var yak = 0; var hat = 0; var komsu = 0; var komsuN = 0; var yak2 = 0; var hat2 = 0
         for (t in bas0 until bas0 + 4) {
             val tenor = t % 2 == 1

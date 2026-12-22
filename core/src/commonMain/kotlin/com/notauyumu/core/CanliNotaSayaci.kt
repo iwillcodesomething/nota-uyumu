@@ -38,6 +38,8 @@ class CanliNotaSayaci(
     private val ayar: ScoringSettings,
     /** K-123: kulaklıkta çalan öbür partilerin notaları (eser zamanında; eşliksiz söyleyişte boş). */
     eslik: List<Note> = emptyList(),
+    /** V6b: koristin partisinin notaları (değişim noktasıyla nota sınırı için; boşsa kural uygulanmaz). */
+    notalar: List<Note> = emptyList(),
 ) {
     private val eslikSirali = eslik.sortedBy { it.startSec }
     /** Anahtar: chordGroup; değer: (zaman, oktavı katlanmış ve akortu düşülmüş sapma cent) çiftleri. */
@@ -53,17 +55,20 @@ class CanliNotaSayaci(
      * uygulanmaz). [hamT]: ölçümün gecikme kestirimi düşülmemiş zamanı (eşlik kulaklıkta bu zamanda çalar; [CanliKayma]).
      */
     fun ekle(t: Double, targets: List<Note>, midi: Double?, guvenilir: Boolean, akortCent: Double, duzey: Double? = null, hamT: Double = t) {
-        if (duraganMi(if (guvenilir) midi else null, hamT)) { duraganAtilan++; return }
-        if (midi == null || !guvenilir || targets.isEmpty()) { kosuEkle(null); return }
+        if (duraganMi(if (guvenilir) midi else null, hamT)) { duraganAtilan++; izEkle(sessizIz(t, hamT)); return }
+        if (midi == null || !guvenilir || targets.isEmpty()) { kosuEkle(null); izEkle(sessizIz(t, hamT)); return }
         val hedef = targets.minBy { abs(Pitch.centsOff(midi, it.midi, ayar.forgiveOctave)) }
         val c = Pitch.centsOff(midi, hedef.midi, ayar.forgiveOctave) - akortCent
         val katli = c - 1200.0 * round(c / 1200.0)
         if (duzey != null && duzey < ESLIK_DUZEY && abs(katli) > ayar.toleranceCents && eslikteMi(minOf(t, hamT), maxOf(t, hamT), midi, akortCent)) {
             sizinti[hedef.chordGroup] = (sizinti[hedef.chordGroup] ?: 0) + 1
             kosuEkle(null)
+            izEkle(sessizIz(t, hamT))
             return
         }
-        val kare = doubleArrayOf(t, katli)
+        // [t, katlı sapma, ölçülen perde, akort, etkin (K-128 geri alınca 0), ham zaman]
+        val kare = doubleArrayOf(t, katli, midi, akortCent, 1.0, hamT)
+        izEkle(kare)
         kareler.getOrPut(hedef.chordGroup) { ArrayList() } += kare
         kosuEkle(hedef.chordGroup to kare)
         val b = baslar[hedef.chordGroup]
@@ -107,7 +112,7 @@ class CanliNotaSayaci(
         for (v in sonPerde) { if (v < en) en = v; if (v > ey) ey = v }
         if ((ey - en) * 100.0 > esik || !sebekeMi((ey + en) / 2.0)) { duraganKosu = false; return false }
         if (!duraganKosu) {
-            for (e in kosuEk) if (e != null && kareler[e.first]?.remove(e.second) == true) duraganAtilan++
+            for (e in kosuEk) if (e != null && kareler[e.first]?.remove(e.second) == true) { duraganAtilan++; e.second[4] = 0.0 }
             kosuEk.clear()
             duraganKosu = true
         }
@@ -148,7 +153,8 @@ class CanliNotaSayaci(
         if (k.size < EN_AZ_SESLI) return null
         if ((sizinti[n.chordGroup] ?: 0) > k.size) return null // K-123: çoğu sızıntı
         val bas = (baslar[n.chordGroup] ?: n.startSec) + GIRIS_SN
-        val secili = k.filter { it[0] >= bas }.let { if (it.size < EN_AZ_SESLI) k else it }
+        val secili = (if (DEGISIM) degisimKareleri(n) else null)
+            ?: k.filter { it[0] >= bas }.let { if (it.size < EN_AZ_SESLI) k else it }
         val m = abs(Scorer.merkezPerde(secili.map { it[1] }, ayar) ?: return null)
         val o = when {
             m <= ayar.toleranceCents -> 1.0
@@ -159,7 +165,111 @@ class CanliNotaSayaci(
         return if (KISA_GRI && n.durationSec < KISA_GRI_SN && PuanRengi.of(o) == PuanRengi.KIRMIZI) null else o
     }
 
+    // ------------------------------------------------------------------ V6b: hedeften bağımsız değişim noktası
+
+    private class Grup(val bas: Double, val son: Double, val notalar: List<Note>)
+    private val gruplar: List<Grup> = notalar.groupBy { it.chordGroup }.values
+        .map { g -> Grup(g.minOf { it.startSec }, g.maxOf { it.endSec }, g) }.sortedBy { it.bas }
+    private val grupSira: Map<Int, Int> = HashMap<Int, Int>().also { m -> gruplar.forEachIndexed { i, g -> for (x in g.notalar) m[x.chordGroup] = i } }
+
+    /**
+     * Bütün ölçüm izi, ham zaman sırasıyla: [t, katlı sapma, perde, akort, etkin, ham zaman]; ses yoksa perde NaN. Komşuluk
+     * ham zamana göre ([CanliKayma] kestirimi değişince gösterge zamanı geri sıçrayabilir), sınırlar gösterge zamanında.
+     */
+    private val iz = ArrayList<DoubleArray>()
+    private fun sessizIz(t: Double, hamT: Double) = doubleArrayOf(t, 0.0, Double.NaN, 0.0, 0.0, hamT)
+    private fun izEkle(e: DoubleArray) {
+        if (gruplar.isEmpty()) return
+        var i = iz.size
+        while (i > 0 && iz[i - 1][5] > e[5]) i--
+        iz.add(i, e)
+    }
+    private fun sesli(e: DoubleArray) = !e[2].isNaN() && e[4] > 0.0
+    /** Gösterge zamanı [t]'den önce kalan ilk indis (kayma payıyla geniş; çağıran zamanı yine süzer). */
+    private fun altSinir(t: Double): Int {
+        val pay = KAYMA_PAYI_SN + (iz.lastOrNull()?.let { it[5] - it[0] } ?: 0.0)
+        val h = t + pay - 2 * KAYMA_PAYI_SN
+        var a = 0; var b = iz.size
+        while (a < b) { val m = (a + b) ushr 1; if (iz[m][5] < h) a = m + 1 else b = m }
+        return a
+    }
+
+    /**
+     * V6b: [b] (iki bitişik notanın yazılı sınırı) çevresinde ±[d] içinde, söylenen perdenin değiştiği an. Hedefe bakmaz
+     * (Y-180 dersi): yalnız ölçülen perdeye göre art arda iki ölçümün ortalaması önceki ikisinden en az [DEGISIM_CENT]
+     * (oktav katlanmış) uzaksa ve yeni iki ölçüm kendi aralarında [DEGISIM_DURAGAN_CENT] içindeyse ya da sessizlikten sonra
+     * sesli iki ölçüm başlıyorsa aday; en büyük sıçrama (sessizlikten başlama en büyük sayılır), eşitse sınıra en yakın.
+     */
+    private fun degisim(b: Double, d: Double): Double? {
+        val i0 = altSinir(b - d - 0.1); val i1 = minOf(iz.size, altSinir(b + d + 0.1 + 2 * KAYMA_PAYI_SN))
+        var enIyi: Double? = null; var enPuan = -1.0
+        for (k in i0 + 1 until i1) {
+            val sag = ArrayList<DoubleArray>(2)
+            var j = k
+            while (j < iz.size && sag.size < 2 && iz[j][5] - iz[k][5] <= DEGISIM_YAKIN_SN) { if (sesli(iz[j])) sag += iz[j]; j++ }
+            if (sag.size < 2 || !sesli(iz[k])) continue
+            if (abs(katla((sag[1][2] - sag[0][2]) * 100.0)) > DEGISIM_DURAGAN_CENT) continue
+            val sol = ArrayList<DoubleArray>(2)
+            j = k - 1
+            while (j >= 0 && sol.size < 2 && iz[k][5] - iz[j][5] <= DEGISIM_YAKIN_SN) { if (sesli(iz[j])) sol += iz[j]; j-- }
+            val (an, puan) = if (sol.isEmpty()) {
+                // sessizlikten sonra başlayan ses (ünsüz, nefes): önceki ölçüm sessiz olmalı
+                if (sesli(iz[k - 1])) continue
+                iz[k][0] - YARIM_KARE_SN to 10000.0
+            } else if (sol.size == 2) {
+                val c = katla(((sag[0][2] + sag[1][2]) - (sol[0][2] + sol[1][2])) * 50.0)
+                if (abs(c) < DEGISIM_CENT) continue
+                (sol[0][0] + sag[0][0]) / 2.0 to abs(c)
+            } else continue
+            if (abs(an - b) > d) continue
+            if (puan > enPuan || (puan == enPuan && abs(an - b) < abs(enIyi!! - b))) { enIyi = an; enPuan = puan }
+        }
+        return enIyi
+    }
+
+    private fun katla(c: Double) = c - 1200.0 * round(c / 1200.0)
+
+    /** V6b: notanın sınırları değişim noktasına çekilerek seçilen kareler ([t, katlı sapma]); yetmezse null (eski kural). */
+    private fun degisimKareleri(n: Note): List<DoubleArray>? {
+        val gi = grupSira[n.chordGroup] ?: return null
+        val g = gruplar[gi]
+        val onceki = gruplar.getOrNull(gi - 1)?.takeIf { abs(it.son - g.bas) < BITISIK_SN }
+        val sonraki = gruplar.getOrNull(gi + 1)?.takeIf { abs(g.son - it.bas) < BITISIK_SN }
+        fun pay(a: Grup) = minOf(DEGISIM_SN, DEGISIM_ORAN * minOf(a.son - a.bas, g.son - g.bas))
+        val basD = onceki?.let { degisim(g.bas, pay(it)) }
+        val sonD = sonraki?.let { degisim(g.son, pay(it)) }
+        if (basD == null && sonD == null) return null
+        val bas = basD?.let { it + DEGISIM_GIRIS_SN } ?: (g.bas + GIRIS_SN)
+        val son = sonD ?: g.son
+        val out = ArrayList<DoubleArray>()
+        for (i in altSinir(bas) until iz.size) {
+            val e = iz[i]
+            if (e[0] >= son + 2 * KAYMA_PAYI_SN) break
+            if (e[0] < bas || e[0] >= son || !sesli(e)) continue
+            val h = g.notalar.minBy { abs(Pitch.centsOff(e[2], it.midi, ayar.forgiveOctave)) }
+            out += doubleArrayOf(e[0], katla(Pitch.centsOff(e[2], h.midi, ayar.forgiveOctave) - e[3]))
+        }
+        return out.takeIf { it.size >= EN_AZ_SESLI }
+    }
+
     companion object {
+        /** V6b: değişim noktası kuralı açık mı. */
+        var DEGISIM = false
+        /** V6b: sınır en çok bu kadar kayar (sn) ... */
+        var DEGISIM_SN = 0.08
+        /** ... ve iki notadan kısasının bu oranı kadar. */
+        var DEGISIM_ORAN = 0.5
+        /** V6b: perde değişimi sayılan en küçük sıçrama (cent, oktav katlanmış). */
+        var DEGISIM_CENT = 60.0
+        /** V6b: yeni perdenin iki ölçümü kendi arasında bu kadar cent içinde olmalı. */
+        var DEGISIM_DURAGAN_CENT = 40.0
+        /** V6b: değişim noktasına çekilen başlangıçtan atılan süre (sn; yazılı başta [GIRIS_SN]). */
+        var DEGISIM_GIRIS_SN = 0.03
+        private const val DEGISIM_YAKIN_SN = 0.075
+        private const val YARIM_KARE_SN = 0.0116
+        private const val BITISIK_SN = 0.03
+        /** Gösterge zamanının ham zamandan geri sıçrayabileceği pay (sn; [CanliKayma] adımı). */
+        private const val KAYMA_PAYI_SN = 0.15
         /** K-126: çok kısa nota kuralı açık mı (ölçüm karşılaştırması için). */
         var KISA_GRI = true
         /** K-126: yazılı süresi bundan kısa notada canlı renk kırmızı olmaz, gri kalır (sn). */
