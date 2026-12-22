@@ -55,6 +55,16 @@ Held-out: `HIZLI_KUME=heldout3`, tohum 30–33, bir kez; kural kapalı (`V6B=0`)
 
 Ölçütlerden biri tutmazsa kural kapalı kalır ve YASAKLI-YONTEMLER'e yazılır.
 
-## Sonuç
+## Sonuç (22.12.2026, held-out 30–33, bir kez)
 
-(held-out ölçümünden sonra doldurulur)
+| | kapalı | açık |
+|---|---|---|
+| Doğru söyleyişte kırmızı | 7/231 (%3,0) | 3/231 (%1,3) |
+| Gri | 36/231 | 39/231 (+1,3 puan) |
+| ≥ 0,2 sn yanlış yakalama | 15/15 | 15/15 |
+| Bütün kısa yanlış yakalama | 15/24 | 15/24 |
+| Komşu kırmızı | 1/48 | 0/48 |
+
+Ölçüt 1 tutmadı (%1,3 > %1); 2, 3, 4 ve dev'de 5 tuttu. Kural ürüne girmedi, kod geri alındı (Y-251). Kırmızıyı yarıdan
+fazla azaltıyor ve yanlışı gizlemiyor; kalan kırmızılar notaya hiç oturmayan kayma (glissando) söyleyişlerinde. Yeniden
+denenecekse yeni bir held-out kümesi (40–43) ve kayma söyleyişini ayrıca ele alan bir aday gerekir.
