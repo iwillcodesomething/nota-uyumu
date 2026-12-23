@@ -37,6 +37,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V16 | Web'de ilk notanı bul, zor aralıklar, aralık geçmişi (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
 | V17 | Web'de giriş zamanlaması (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
 | V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
+| V19 | Web çalışma ekranında sözler (yerelde, 23.12); js testi yeşil; ekranda bakılmadı |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -205,3 +206,10 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   paylaşamıyorsa indirilir. iPhone'daki koristin sonucu da şefin Android'deki koro özetine girer. Şef özetinin kendisi
   Android'de kalır.
 - **Doğrulama:** `SonucDosyasiWebJsTest` (Kotlin/JS, yeşil: dosya Android'in okuyucusu `KoroSonucu.oku` ile okunur).
+
+## V19: web çalışma ekranında sözler (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web'in kayan notalarında her notanın altında hecesi (Android çalışma ekranında zaten var); çalan notanın
+  hecesi koyu, diğerleri soluk. Koristler eseri sözleriyle söylüyor; yalnız perde adı yetmiyor.
+- **Doğrulama:** `SozlerWebJsTest` (Kotlin/JS, yeşil: sözler notalarla aynı sırada, sözsüz notada boş). Çizim ekranda
+  gözle bakılmadı (yerelde tarayıcı yok).

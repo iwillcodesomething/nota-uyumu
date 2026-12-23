@@ -1050,6 +1050,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
   // GOREV-5 T4: hedefe göre sapma (çekirdek Gosterge.sapma, Android ile aynı)
   let sonSapma: CanliSapma | null = null
   const notalar = calisma.notalar()
+  const sozler = calisma.sozler() // V19: notanın altında hecesi (Android çalışma ekranı gibi)
   // G5 T10: legato bağları [ilk orta, midi, sonraki orta, midi]
   const baglar = calisma.baglar()
   const olculer = JSON.parse(calisma.olculer()) as Array<[number, number, string, boolean?]>
@@ -1331,6 +1332,8 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       g.beginPath(); g.roundRect(x0, y(m) - satir * 0.45, Math.max(4, x1 - x0 - 2), satir * 0.9, 5); g.fill()
       g.globalAlpha = 1
       g.fillStyle = renkler.metin; g.fillText(perdeAdi(m), x0 + 3, y(m) - satir * 0.5 - 3)
+      const soz = sozler[i / 4]
+      if (soz) { g.fillStyle = st <= now && now < st + du ? renkler.metin : renkler.soluk; g.fillText(soz, x0 + 2, y(m) + satir * 0.5 + 12) }
     }
     // legato bağları: alttan eğri
     g.strokeStyle = renkler.soluk; g.lineWidth = 1.5

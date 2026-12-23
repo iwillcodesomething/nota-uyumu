@@ -473,6 +473,9 @@ class Calisma(
         return out.toDoubleArray()
     }
 
+    /** V19: [notalar] ile aynı sırada notaların sözleri (hece; sözü olmayan nota için boş). */
+    fun sozler(): Array<String> = line.notes.map { it.lyric?.take(20) ?: "" }.toTypedArray()
+
     /** Legato bağları (G5 T10): [ilk notanın ortası, midi, sonraki notanın ortası, midi] dörtlüleri (düz dizi, eser zamanı). */
     fun baglar(): DoubleArray {
         val out = ArrayList<Double>()
