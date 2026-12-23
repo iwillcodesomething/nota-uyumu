@@ -30,6 +30,14 @@ Söyledikten sonra *Sonucumu şefe gönder*, sonra grubu seç. Sadece sonuç kar
 
 Çalışırken bazı ölçüler gri görünebilir: kayıt orada notaya tam oturmamıştır, o ölçüler puanına katılmaz. Tekrarlar ve dönüşler eser sayfasında yazar; yanlış görürsen şefe söyle.
 
+Prova öncesi ve zor yerler için:
+- *Ses ısınması*: Android'de kitaplıkta hazır gelir, iPhone'da kitaplıkta *Ses ısınmasını aç*'a bir kez dokun; partini seç ve her eser gibi söyle (merdiven, arpej, uzun ses).
+- *İlk notanı bul*: uygulama partinin ilk notasını çalar, sonra dinler; sesini notaya oturtup bir saniye tutunca "Buldun" der. Kulaklık gerekmez.
+- *Zor aralıkları çalış*: partideki büyük sıçramalar; ilk nota çalar, ikinciyi sen bulursun. En çok kaçırdığın aralık bir dahaki sefere başa gelir.
+- *Akorda notanı duy*: önce akor, sonra senin notan öne çıkmış akor, sonra notan tek başına çalar.
+- Söyledikten sonra *Söyleyişini dinle* ile kendi sesini duyarsın (ses telefonda kalır, kaydedilmez). Sonuçta "3. ölçüde geç girdin" gibi bir satır görürsen girişini erkene al; puanı etkilemez.
+- *Şef için sonuç dosyası gönder*: şef, gönderilen dosyaları uygulamada açınca hangi partinin hangi ölçüde zorlandığını görür. Dosyada ses ve adın yoktur.
+
 Ses kaydın telefonundan çıkmaz.
 
 ---
