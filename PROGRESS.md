@@ -93,6 +93,15 @@ Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; 
 (aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
 Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
 
+## Yerel ön denetim atlandı (23.12.2026, v20-web-sonuc-testleri … v25-bas-zayif-temel, V20–V25)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor. Ekrem'in
+23.12.2026 10:57'de bu gönderim için verdiği onayla ("V20–V25 işlerini yerel kontrolü bu seferlik atlayarak taslak PR'a
+gönder") `ON_KONTROL=0` ile gönderildi; main'e birleştirme yok. Yerelde: web `npm run build` ve TypeScript tür denetimi,
+Playwright metin denetimi (metinler.spec, 3/3), Kotlin/JS testleri, IlkNotaBulucuTest ve ölçüm testleri, uyum_kontrol
+geçti. Tarayıcılı Playwright testleri (sonuc-v20, ilk-nota axe denetimi) yalnız CI'da. Ürün kodu değişikliği yalnız web
+(`ilk-nota.ts`, `metinler.ts`); V23 adayı geri alındı (Y-252).
+
 ## Yerel ön denetim atlandı (23.12.2026, v6b-canli-algilayici … v19-web-sozler, V6 ikinci deneme ve V8–V19)
 
 Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor. Ekrem
