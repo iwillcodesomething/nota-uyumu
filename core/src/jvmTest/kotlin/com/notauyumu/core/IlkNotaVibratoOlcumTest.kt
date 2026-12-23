@@ -14,7 +14,7 @@ class IlkNotaVibratoOlcumTest {
     private val hiz = 44100
 
     private fun ses(midi: Int, sapmaCent: Double, sn: Double, vibratoCent: Double, vibratoHz: Double, tohum: Int,
-                    kaymaCent: Double = 0.0, kaymaSn: Double = 0.0): FloatArray {
+                    kaymaCent: Double = 0.0, kaymaSn: Double = 0.0, temel: Double = 1.0): FloatArray {
         val r = Random(tohum)
         val n = (sn * hiz).toInt()
         val out = FloatArray(n)
@@ -28,7 +28,8 @@ class IlkNotaVibratoOlcumTest {
             val c = sapmaCent + giris + vibratoCent * sin(2 * PI * vibratoHz * t + vfaz) + yavas
             faz += 2 * PI * Pitch.midiToFreq(midi + c / 100.0) / hiz
             var v = 0.0
-            val gen = doubleArrayOf(1.0, 0.7, 0.45, 0.3, 0.2, 0.12, 0.08)
+            // V25: [temel] temel frekansın genliği (Bas sesinde temel zayıf olabilir; telefon mikrofonu da alçakları keser)
+            val gen = doubleArrayOf(temel, 0.7, 0.45, 0.3, 0.2, 0.12, 0.08)
             for (h in gen.indices) v += gen[h] * sin(faz * (h + 1))
             out[i] = (v * 0.12 + r.nextDouble(-0.01, 0.01)).toFloat()
         }
@@ -82,6 +83,30 @@ class IlkNotaVibratoOlcumTest {
             }
             sureler.sort()
             println("ILKKAYMA kayma ${kayma.toInt()} c, ${sure} sn: buldun $bulunan/$n, ortanca ${sureler.getOrNull(sureler.size / 2)?.let { "%.2f".format(it) }}, en geç ${sureler.lastOrNull()?.let { "%.2f".format(it) }}")
+        }
+    }
+
+    /** V25 ölçüm (ILK_TEMEL=1): Bas aralığında temeli zayıf (ya da hiç olmayan) doğru sesi "İlk notanı bul" nasıl görüyor. */
+    @Test
+    fun zayifTemel() {
+        if (System.getenv("ILK_TEMEL") == null) return
+        for (temel in listOf(1.0, 0.3, 0.1, 0.0)) for (hedef in listOf(40, 43, 48, 52, 55)) {
+            var bulunan = 0; var oktavTiz = 0; var n = 0
+            for (vhz in listOf(5.0, 6.0)) for (tohum in 1..5) {
+                n++
+                val b = IlkNotaBulucu(hedef)
+                val s = ses(hedef, 0.0, 5.0, 30.0, vhz, tohum + hedef * 100, temel = temel)
+                if (ilkBuldun(b, s) != null) bulunan++
+                val son = IlkNotaBulucu(hedef).let { bb ->
+                    val pt = PitchTracker(hiz); var d: IlkNotaBulucu.Durum? = null; var i = 0
+                    while (i < s.size) { val blok = s.copyOfRange(i, minOf(s.size, i + 2048)); i += blok.size
+                        val o = pt.push(blok); var k = 0
+                        while (k < o.size) { d = bb.ekle((o[k] - pt.windowSec * hiz / 2) / hiz, o[k + 1].takeUnless { it.isNaN() }); k += 2 } }
+                    d
+                }
+                if (son?.oktav == 1) oktavTiz++
+            }
+            println("ILKTEMEL temel $temel, hedef $hedef: buldun $bulunan/$n, sonda 'oktav tiz' $oktavTiz/$n")
         }
     }
 }

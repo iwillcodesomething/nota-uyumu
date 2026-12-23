@@ -55,3 +55,9 @@ yavaş titreme mi) ayrıca teşhis edilmeli; merkezi vibrato döngüsüne hizala
 −200, −100, +100, +300 c'tan doğrusal kayarak giriş; hedef 43/48/55/60/67, vibrato 5/6 Hz, tohum 1–4. Her hücrede 40/40
 "Buldun"; ortanca 1,28 sn (kaymasız ile aynı), en geç 1,42 sn (−500 c, 0,5 sn). Aralık söylerken alttan ya da üstten
 kayarak girmek bulmayı geciktirmiyor; ürün değişikliği gerekmedi.
+
+## V25 ek ölçüm: Bas'ta zayıf temel (23.12.2026)
+
+`IlkNotaVibratoOlcumTest.zayifTemel` (ILK_TEMEL=1): doğru söyleyiş, hedef 40/43/48/52/55 (Mi2–Sol3), temel genliği 1;
+0,3; 0,1; 0 (temelsiz, yalnız harmonikler), vibrato ±30 c, 5/6 Hz, tohum 1–5. Her hücrede 10/10 "Buldun", hiçbirinde
+"bir oktav tiz" yok. Temeli zayıf Bas sesi ilk notayı bulmada oktav hatasına yol açmıyor (sentetik ses).

@@ -43,6 +43,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V22 | Koristler için kılavuza V8–V19 (yerelde, 23.12) |
 | V23 | "İlk notanı bul"da geniş vibrato: ölçüldü, aday dev'de ölçütü tutmadı, geri alındı (Y-252) |
 | V24 | "İlk notanı bul"da kayarak giriş ölçüldü: her durumda bulunuyor, gecikme ≤ 0,14 sn; değişiklik gerekmedi |
+| V25 | "İlk notanı bul"da Bas zayıf temel ölçüldü: temelsiz seste de 10/10, oktav hatası yok; değişiklik gerekmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
