@@ -101,6 +101,16 @@ fun perdeAdi(midi: Int): String = Pitch.name(midi)
 @JsExport
 fun sesIsinmasiNotasi(baslik: String): String = ScoreCodec.encode(com.notauyumu.core.SesIsinmasi.eser(baslik))
 
+/** V14: seçili aralığın ilk akorlu ölçüsü (V11 "Akorda notanı duy"); yoksa 0. */
+@JsExport
+fun ilkAkorOlcusu(notaJson: String, lineId: String, enAz: Int): Int =
+    com.notauyumu.core.AkordaNota.ilkAkorOlcusu(ScoreCodec.decode(notaJson), lineId, enAz) ?: 0
+
+/** V14: [olcu] ölçüsünde akor, öne çıkmış nota ve tek nota sesi ([hiz] Hz); akor yoksa boş. */
+@JsExport
+fun akordaNotaSesi(notaJson: String, lineId: String, olcu: Int, hiz: Int): FloatArray =
+    com.notauyumu.core.AkordaNota.bul(ScoreCodec.decode(notaJson), lineId, olcu)?.let { com.notauyumu.core.AkordaNota.ses(it, hiz) } ?: FloatArray(0)
+
 /**
  * Görev 7 §6.1 (Android `Library.gecmiseEkle` ile aynı biçim): kv 'gecmis' metnine denemeyi ekler, yeni metni döner.
  * [olculerJson]: `[[sira, "etiket", dogruluk], ...]`.

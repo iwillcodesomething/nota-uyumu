@@ -14,3 +14,16 @@ test('ses ısınması kitaplıktan açılır ve listede kalır', async ({ page }
   await expect(page.locator('#isinma')).toHaveCount(0)
   await expect(page.locator('.eser').filter({ hasText: 'Ses ısınması' })).toHaveCount(1)
 })
+
+// V14 (Android V11): eser sayfasında "Akorda notanı duy"; basınca akor çalar, düğme durdurmaya döner.
+test('akorda notanı duy düğmesi akoru çalar ve durdurur', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('#isinma').click()
+  await expect(page.locator('body')).toHaveAttribute('data-ekran', 'eser')
+  const d = page.locator('#akor-dinle')
+  await expect(d).toContainText('1. ölçü')
+  await d.click()
+  await expect(d).toHaveText('Akoru durdur')
+  await d.click()
+  await expect(d).toContainText('Akorda notanı duy')
+})

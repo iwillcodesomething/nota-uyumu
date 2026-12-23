@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, sesIsinmasiNotasi, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, sesIsinmasiNotasi, ilkAkorOlcusu, akordaNotaSesi, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -693,6 +693,16 @@ function tempoYazisi(s: Secim): string {
   return kayitli(s) ? M.eser.tempoKayittaki(ayarlar.tempo) : M.eser.tempoDegeri(ayarlar.tempo, o.tempo > 0 ? Math.round(o.tempo * ayarlar.tempo / 100) : null)
 }
 
+/** V14: çalan akor (eser ekranından çıkınca ya da ekran yeniden çizilince durur). */
+let akorCalan: { ctx: AudioContext; src: AudioBufferSourceNode } | null = null
+function akorDurdur() {
+  const a = akorCalan
+  akorCalan = null
+  if (!a) return
+  try { a.src.stop() } catch { /* zaten durmuş */ }
+  void a.ctx.close()
+}
+
 async function eserEkrani() {
   const s = secim!
   porteOnYukle() // Görev 7 §5.1: porte kütüphanesi çalışma ekranı açılmadan yüklenir
@@ -705,6 +715,10 @@ async function eserEkrani() {
   const form = JSON.parse(formOzeti(s.eser.nota, JSON.stringify(F.sablon))) as FormOzeti
   const seciliParti = s.parti
   const calisilanBu = calisilan?.eserId === s.eser.id ? calisilan : null
+  // V14 (Android V11): seçili aralığın ilk akorlu ölçüsünde kendi notanı akorun içinde duy
+  let akorOlcu = 0
+  try { akorOlcu = ilkAkorOlcusu(s.eser.nota, s.parti, s.ilk) } catch { akorOlcu = 0 }
+  akorDurdur()
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
@@ -735,6 +749,7 @@ async function eserEkrani() {
       return p ? `<p class="alt" id="pbilgi">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}${r !== undefined ? `, ${E.enIyi} <span style="color:${renk(r)}">%${Math.round(r * 100)}</span>` : ''}</p>` : ''
     })()}
     <p><button type="button" class="dugme ikincil" id="eser-kontrol">${M.kontrol.eserKontrol}</button></p>
+    ${akorOlcu > 0 ? `<p><button type="button" class="dugme yalin" id="akor-dinle">${esc(E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)))}</button></p>` : ''}
     <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
       <label class="alan" for="tempo">${E.tempo} <span class="deger">${tempoYazisi(s)}</span></label>
@@ -780,7 +795,7 @@ async function eserEkrani() {
       <button class="dugme birincil" id="soyle">${E.soyle}</button>
     </div></div>
   `)
-  on('#geri', 'click', () => { secim = null; void kitaplik() })
+  on('#geri', 'click', () => { akorDurdur(); secim = null; void kitaplik() })
   // v5 F5: eser sayfasından Kontrol (eser ve parti seçili gelir, sorulmaz; kayıt seçimi ve kayıt kullanıcının elinde, R-4)
   const partiAdi = (id: string) => o.partiler.find((x) => x.id === id)?.ad ?? id
   on('#eser-kontrol', 'click', () => {
@@ -793,6 +808,21 @@ async function eserEkrani() {
     void kontrolHedefle({ eserId: c.eserId, parti: c.parti, partiAdi: c.partiAdi, bolum: [c.ilk, c.son] })
   })
   on('#eser-bolum-kapat', 'click', () => { calisilan = null; void eserEkrani() })
+  on('#akor-dinle', 'click', (ev) => {
+    const d = ev.currentTarget as HTMLButtonElement
+    if (akorCalan) { akorDurdur(); d.textContent = E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)); return }
+    const ctx = new AudioContext()
+    const veri = akordaNotaSesi(s.eser.nota, s.parti, akorOlcu, ctx.sampleRate)
+    if (veri.length === 0) { void ctx.close(); return }
+    const tampon = ctx.createBuffer(1, veri.length, ctx.sampleRate)
+    tampon.copyToChannel(new Float32Array(veri), 0)
+    const src = ctx.createBufferSource()
+    src.buffer = tampon; src.connect(ctx.destination)
+    src.onended = () => { if (akorCalan?.src === src) { akorDurdur(); d.textContent = E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)) } }
+    akorCalan = { ctx, src }
+    src.start()
+    d.textContent = E.akorDurdur
+  })
   on('#sil', 'click', async () => {
     if (!confirm(E.silOnay(o.baslik))) return
     await eserSilGeriAlinir(s.eser)

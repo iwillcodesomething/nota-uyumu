@@ -309,6 +309,8 @@ export const M = {
     ayrintilar: 'Ayrıntılar',
   },
   eser: {
+    akordaNota: (olcu: string) => `Akorda notanı duy (${olcu}. ölçü)`,
+    akorDurdur: 'Akoru durdur',
     bulunamadi: 'Eser bu cihazda yok. Paketi yeniden aç.',
     geri: 'Eserlere dön',
     olcuSayisi: (n: number) => `${n} ölçü`,
