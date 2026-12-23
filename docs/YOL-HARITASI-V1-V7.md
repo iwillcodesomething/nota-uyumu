@@ -39,6 +39,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
 | V19 | Web çalışma ekranında sözler (yerelde, 23.12); js testi yeşil; ekranda bakılmadı |
 | V20 | Web sonuç ekranı uçtan uca testi (V15, V18) (yerelde, 23.12); Playwright yalnız CI'da |
+| V21 | Web "İlk notanı bul" penceresinde erişilebilirlik (yerelde, 23.12); axe denetimi yalnız CI'da |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -227,3 +228,9 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   ses alanı yok). Ürün kodu değişmedi.
 - **Neden:** V15 ve V18 yalnız çekirdek testleriyle doğrulanmıştı; arayüz bağlantısı sınanmıyordu.
 - **Doğrulama:** yerelde tarayıcı yok; CI'da koşar (yalnız masaüstü Chromium).
+
+## V21: web "İlk notanı bul" penceresinde erişilebilirlik (23.12.2026'da eklendi)
+
+- **Ne ekler:** İlerleme çubuğuna ad ("Notayı tutma süresi"; ekran okuyucu adsız çubuğu okuyamıyordu), pencereye açıklama
+  bağlantısı, çalarken `aria-busy`. `tests/ilk-nota.spec.ts`'e pencere için axe-core denetimi (ciddi ve kritik ihlal yok).
+- **Doğrulama:** tür denetimi ve uyum_kontrol yerelde; axe denetimi CI'da.

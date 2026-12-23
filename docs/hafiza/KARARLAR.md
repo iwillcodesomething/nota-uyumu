@@ -1390,3 +1390,4 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - V17: web'de giriş zamanlaması (`Calisma.girisOzeti`; sonuç ekranında `#giris-zamani`; eşliksizde yok).
 - V18: web'de şef için sonuç dosyası (`Calisma.sonucDosyasi`; sonuç ekranında `#sef-dosyasi`; paylaşılamazsa indirilir).
 - V19: web çalışma ekranında sözler (`Calisma.sozler`, kayan notaların altında hece).
+- V20–V21: web sonuç ekranı uçtan uca testi; "İlk notanı bul" penceresinde erişilebilirlik (ilerleme adı, aria-busy, axe).
