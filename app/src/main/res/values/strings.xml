@@ -428,6 +428,8 @@
 
     <!-- Kitaplık verisi: eser alt satırı, kaynak etiketleri (eser dosyasına da yazılır) -->
     <string name="ornek_eser_alt">Örnek eser, 4 ses</string>
+    <string name="ses_isinmasi_baslik">Ses ısınması</string>
+    <string name="ses_isinmasi_alt">Merdiven, arpej ve uzun ses; partini seç</string>
     <string name="ses_kaydi">Ses kaydı</string>
     <string name="adsiz_eser">Adsız eser</string>
     <string name="kaynak_ses_tek">Ses kaydından, tek parti</string>

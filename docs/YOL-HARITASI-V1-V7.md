@@ -15,7 +15,7 @@ Ortak kurallar her sürümde geçerli: 0 TL, ağ ve dış API yok, her şey ciha
 saymamak (±25 cent); ürün yöntemi değişirse held-out ölçümden önce ön-kayıt; her sürüm kendi dalında taslak PR; main'e
 birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denenmeyen hiçbir şey "bitti" sayılmaz.
 
-## Durum (21.12.2026 sabahı)
+## Durum (22.12.2026 gecesi)
 
 | Sürüm | Durum |
 |---|---|
@@ -24,8 +24,9 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V3 | Held-out ölçütleri tuttu; kod tamam (yerelde); telefonda denenmedi |
 | V4 | Kod ve testler tamam (yerelde); telefonda ve WhatsApp'ta denenmedi |
 | V5 | Gerçek oda kaydı bekliyor; saha tablosu hazır |
-| V6 | Bir aday denendi, ön-kayıt ölçütü tutmadı (Y-250); açık |
-| V7 | Başlanmadı |
+| V6 | İki aday denendi; ikincisi held-out'ta kırmızıyı %3,0 → %1,3 indirdi ama %1 ölçütü tutmadı (Y-250, Y-251); açık |
+| V7 | Engelli: K-074 şartı gerçek kayıtlarla ölçülüyor, kayıtlar bu ortamda yok |
+| V8 | Kod ve testler tamam (yerelde, 22.12); telefonda denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -93,3 +94,14 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 - **Neden:** Herkesin her provada kulaklığı yok. Şu an hoparlör modu notaların çoğunu "değerlendirilemedi" bırakıyor.
 - **Doğrulama:** K-074 şartı (A3 yerel hizalama gerilemesi giderilmeden açılmaz); gerçek cihazda yankı ölçümü.
 - **Tahmini süre:** 3–5 gün (tahmin).
+
+## V8: ses ısınması (22.12.2026'da eklendi)
+
+- **Ne ekler:** Kitaplıkta yerleşik "Ses ısınması" eseri: beşli merdiven (1-2-3-4-5-4-3-2-1, dört kez yarım ses yukarı),
+  arpej (1-3-5-8-5-3-1, üç kez) ve uzun ses (1 ve 5, dörder vuruş). Dört parti kendi rahat bölgesinde (Soprano C4–D5,
+  Alto G3–A4, Tenor C3–D4, Bas G2–A3). Korist partisini seçip Söyle ile her eser gibi söyler: canlı renk, puan, tempo
+  basamağı aynen.
+- **Neden:** Prova ısınmayla başlar; uygulama şu an ancak eserle çalışıyor. Isınma koristin sesini ve kulağını uygulamayla
+  aynı ölçekte ısıtır ve her gün açılacak kısa bir şey verir.
+- **Doğrulama:** çekirdek (yapı, aralık, cümle arası nefes, doğru söyleyişte puan ≥ %99); Android kitaplık testi (görünür,
+  açılır, silinmez, düzeltilmez). Telefonda Bas partisiyle bir ısınma (Ekrem).

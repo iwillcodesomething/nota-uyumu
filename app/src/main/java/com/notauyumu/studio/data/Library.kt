@@ -91,6 +91,10 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     companion object {
         const val DEMO_ID = "demo-isinma-korali"
+        /** V8: yerleşik ses ısınması (çekirdekte üretilir; silinmez, düzeltilmez). */
+        const val ISINMA_ID = "yerlesik-ses-isinmasi"
+        /** Yerleşik (uygulamayla gelen) eser mi: örnek eser ya da ses ısınması. */
+        fun yerlesik(id: String) = id == DEMO_ID || id == ISINMA_ID
         /** EK3 X1: çöpteki eser klasöründe eserin kitaplık kaydı. */
         private const val ESER_KAYDI = "eser.json"
         /** EK3 X1: bu sürecin kimliği; çöpte başka (ölmüş) süreçten kalan silmeler açılışta kesinleşir. */
@@ -104,6 +108,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun entries(): List<PieceEntry> {
         val list = ArrayList<PieceEntry>()
         list += demoEntry()
+        list += isinmaEntry()
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
@@ -114,6 +119,10 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     }
 
     private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", context.getString(R.string.ornek_eser_alt), listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
+
+    /** V8: ses ısınması; örnek eserden sonra (addedAt 1) listelenir. */
+    private fun isinmaEntry() = PieceEntry(ISINMA_ID, context.getString(R.string.ses_isinmasi_baslik), context.getString(R.string.ses_isinmasi_alt),
+        com.notauyumu.core.SesIsinmasi.PARTILER.map { it.first }, 1, true)
 
     /**
      * Eski sürümlerin eser adlarına, kaynak satırına ve parti adlarına yazdığı " · " ayırıcısı ekranda virgül olur
@@ -134,6 +143,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     }
 
     fun load(id: String): Score {
+        if (id == ISINMA_ID) return com.notauyumu.core.SesIsinmasi.eser(context.getString(R.string.ses_isinmasi_baslik))
         if (id != DEMO_ID && File(dir, "$id.json").exists()) {
             val text = File(dir, "$id.json").readText()
             return duz(if (text.contains("\"bicim\":\"${ScoreCodec.FORMAT}\"")) ScoreCodec.decode(text) else readRecordingScore(JSONObject(text)))
@@ -752,7 +762,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
      * kitaplıkta dosyasız eser kalmaz (taşınamamış dosyalar diskte kalır; veri kaybı olmaz). Örnek eser ve olmayan eser için null.
      */
     fun eseriCopeTasi(id: String): EserCopIslemi? {
-        if (id == DEMO_ID) return null
+        if (yerlesik(id)) return null
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         var kayit: JSONObject? = null
         val kalan = JSONArray()
@@ -1055,7 +1065,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     /** Düzeltilmiş notayı kaydeder; parti adları kitaplık özetinde de güncellenir. */
     /** Düzeltme taslağı (kaydedilmemiş düzeltmeler); uygulama beklenmedik kapanırsa düzeltme ekranı buradan sürer. */
     fun saveDraft(id: String, score: Score) {
-        if (id == DEMO_ID) return
+        if (yerlesik(id)) return
         val f = File(dir, "$id.taslak.json"); val tmp = File(dir, "$id.taslak.tmp")
         tmp.writeText(ScoreCodec.encode(score)); tmp.renameTo(f)
     }
@@ -1065,7 +1075,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun deleteDraft(id: String) { File(dir, "$id.taslak.json").delete() }
 
     fun saveEdited(id: String, score: Score) {
-        require(id != DEMO_ID)
+        require(!yerlesik(id))
         atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(score))
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         for (i in 0 until arr.length()) {
