@@ -93,6 +93,16 @@ Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; 
 (aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
 Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
 
+## Yerel ön denetim atlandı (23.12.2026, v6b-canli-algilayici … v19-web-sozler, V6 ikinci deneme ve V8–V19)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor. Ekrem
+23.12.2026 08:28'de, iki gönderim partisini (1: V6 ikinci deneme ve V8–V12; 2: web V13–V19) sıralayan mesaja "onay onay"
+yazdı; bu, iki parti için yerel kontrolü bu seferlik atlayarak taslak PR'lara gönderme onayı sayıldı. `ON_KONTROL=0` ile
+gönderildi; main'e birleştirme yok. Yerelde: çekirdek JVM testleri (798 test; yalnız OmrModelTest yerelde model dosyası
+olmadığı için düşer, bilinen), Kotlin/JS testleri (yeni 13 web testi dahil) yeşil, web TypeScript tür denetimi ve
+uyum_kontrol geçti. Android uygulaması (V8–V12) yerelde derlenmedi; kod elle gözden geçirildi, derleme ve Robolectric
+testleri CI'da. Playwright testleri (ses-isinmasi, ilk-nota) yerelde koşmadı (tarayıcı indirilemiyor), CI'da.
+
 ## Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
 
 Ekrem'in onayı (kelimesi kelimesine): "Mikrofon düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".

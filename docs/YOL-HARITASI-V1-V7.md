@@ -31,6 +31,13 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V10 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V11 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V12 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
+| V13 | Web'de ses ısınması (yerelde, 23.12); tür denetimi geçti, Playwright yalnız CI'da |
+| V14 | Web'de akorda notanı duy (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
+| V15 | Web'de söyleyişini dinle (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
+| V16 | Web'de ilk notanı bul, zor aralıklar, aralık geçmişi (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
+| V17 | Web'de giriş zamanlaması (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
+| V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
+| V19 | Web çalışma ekranında sözler (yerelde, 23.12); js testi yeşil; ekranda bakılmadı |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -142,7 +149,12 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
 - **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
-- **V13 web eşitliği:** V1–V11'in web'deki karşılıkları (web aynı çekirdeği kullanıyor; arayüz TypeScript).
+- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Android'in V2–V4 ve V8–V12 işleri web'de (V13–V18; V4'te yalnız koristin dosya göndermesi, şef özeti Android'de).
+- **Cihazsız iş kalmadı (23.12 sabahı tarama):** 5.584 eksikler listesindeki kalan maddeler gerçek kayıt ya da telefon
+  istiyor: oda konuşması (V5), gerçek koro kayıtları, hata yakalama ≥ %99 (UYUM 207), tempo hedefleri (UYUM 209), yanlış
+  hizalı ölçü güveni (UYUM 212), taranmış PDF'te tempo işareti (UYUM 186). Bluetooth dar bandı 20.12'de sentetik ölçüldü
+  (DURUM.md). Kayma söyleyişi için V6 üçüncü aday yalnız sentetikle denenebilir, ama aynı alanda Y-160…Y-251 arası çok
+  sayıda yöntem geri alındı; başarı olasılığı düşük olduğu için başlatılmadı.
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
 
@@ -154,3 +166,55 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 - **Neden:** Koristin zamanı en çok zorlandığı sıçramaya gitsin; aynı listeyi her seferinde baştan dolaşmasın.
 - **Doğrulama:** çekirdek (`AralikGecmisiTest`: sıra, eşitlikte sıra korunur, gidiş-dönüş, bozuk metin, sayaç sınırı);
   Android (`AralikGecmisiTest`: eser ve parti başına saklama).
+
+## V13: web'de ses ısınması (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web kitaplığında "Ses ısınmasını aç": V8'in aynı eseri (çekirdekten, `sesIsinmasiNotasi`) bir kez kitaplığa
+  eklenir ve her eser gibi açılır. iPhone kullanan koristler web'den çalışıyor; ısınma onlara da açılır.
+- **Doğrulama:** `tests/ses-isinmasi.spec.ts` (Playwright, CI); yerelde TypeScript tür denetimi.
+
+## V14: web'de akorda notanı duy (23.12.2026'da eklendi)
+
+- **Ne ekler:** Eser sayfasında, seçili ölçü aralığının ilk akorlu ölçüsü için "Akorda notanı duy": V11'in aynı sesi
+  (akor, kendi notası öne çıkmış akor, tek nota) çekirdekten (`akordaNotaSesi`) üretilir, Web Audio ile çalınır.
+- **Doğrulama:** `AkordaNotaWebJsTest` (Kotlin/JS, yeşil), `tests/ses-isinmasi.spec.ts` (Playwright, CI).
+
+## V15: web'de söyleyişini dinle (23.12.2026'da eklendi)
+
+- **Ne ekler:** Sonuç ekranında "Söyleyişini dinle": web'in Söyle oturumunda zaten tuttuğu mikrofon sesi (Söyle sonrası
+  ölçüm için, yalnız bellekte) V10'un aynı işlemiyle (`kendiSesiHazirla`: baş/son sessizlik atılır, kısık ses en çok 8 kat
+  yükseltilir) çalınır. Ses hiçbir yere yazılmaz; sayfa kapanınca gider. Hoparlör modunda kayıt tutulmadığı için düğme çıkmaz.
+- **Doğrulama:** `KendiSesiWebJsTest` (Kotlin/JS, yeşil). Uçtan uca test yok: sahte mikrofonla Söyle oturumu sonucu
+  bu ortamda koşturulamıyor; tarayıcıda gerçek sesle denenmedi.
+
+## V16: web'de ilk notanı bul, zor aralıklar ve aralık geçmişi (23.12.2026'da eklendi)
+
+- **Ne ekler:** Eser sayfasında "İlk notanı bul" (V2) ve "Zor aralıkları çalış (n)" (V9). Pencere önce notayı çalar, sonra
+  dinler (çalarken gelen mikrofon blokları atılır; kulaklık gerekmez). Karar Android'in aynı çekirdek kodu
+  (`IlkNotaDinleyici` → `IlkNotaBulucu`, perde `PerdeBulucu`). Her aralığın sonucu cihazda aralık geçmişine (V12, kv
+  deposunda `aralik|eser|parti`) yazılır; en çok kaçırılan aralık listede başa geçer. Ses bellekte işlenir, yazılmaz.
+- **Doğrulama:** `IlkNotaWebJsTest` (Kotlin/JS, 5 test, yeşil: doğru ses bulunur, 30 cent pes bulunmaz, geçmiş sırayı
+  değiştirir). `tests/ilk-nota.spec.ts` (Playwright, CI; sahte mikrofonlu "Buldun" yalnız masaüstü Chromium'da). Gerçek
+  sesle tarayıcıda denenmedi.
+
+## V17: web'de giriş zamanlaması (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web sonuç ekranında V3'ün satırı: "3. ölçüde geç girdin (yaklaşık 0,3 sn)", girişlerin çoğu kaymışsa
+  gecikme ayarına yönlendirme. Yalnız bilgi; puanı ve renkleri değiştirmez. Eşliksiz söylemede hesaplanmaz (Android gibi).
+  Karar Android'in aynı çekirdek kodu (`Calisma.girisOzeti` → `GirisZamanlamasi.analiz`).
+- **Doğrulama:** `GirisOzetiWebJsTest` (Kotlin/JS, yeşil: zamanında söyleyene uyarı yok, 0,3 sn geç giriş bulunur).
+
+## V18: web'de şef için sonuç dosyası (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web sonuç ekranında "Şef için sonuç dosyası gönder": V4'ün aynı dosyası (`nota-uyumu-sonuc`, `.nusonuc`;
+  ses ve kişi adı yok) çekirdekte (`Calisma.sonucDosyasi`) üretilir, paylaşım sayfasıyla gönderilir; tarayıcı bu dosyayı
+  paylaşamıyorsa indirilir. iPhone'daki koristin sonucu da şefin Android'deki koro özetine girer. Şef özetinin kendisi
+  Android'de kalır.
+- **Doğrulama:** `SonucDosyasiWebJsTest` (Kotlin/JS, yeşil: dosya Android'in okuyucusu `KoroSonucu.oku` ile okunur).
+
+## V19: web çalışma ekranında sözler (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web'in kayan notalarında her notanın altında hecesi (Android çalışma ekranında zaten var); çalan notanın
+  hecesi koyu, diğerleri soluk. Koristler eseri sözleriyle söylüyor; yalnız perde adı yetmiyor.
+- **Doğrulama:** `SozlerWebJsTest` (Kotlin/JS, yeşil: sözler notalarla aynı sırada, sözsüz notada boş). Çizim ekranda
+  gözle bakılmadı (yerelde tarayıcı yok).

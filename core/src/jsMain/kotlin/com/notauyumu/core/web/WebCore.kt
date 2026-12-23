@@ -97,6 +97,75 @@ fun altPartiSecimi(notaJson: String, lineId: String): String {
 @JsExport
 fun perdeAdi(midi: Int): String = Pitch.name(midi)
 
+/** V13: yerleşik ses ısınması (V8) nota metni; [baslik] arayüzün dilinde. */
+@JsExport
+fun sesIsinmasiNotasi(baslik: String): String = ScoreCodec.encode(com.notauyumu.core.SesIsinmasi.eser(baslik))
+
+/** V16: "İlk notanı bul" (V2) hedefi: [ilkOlcu] ölçüsünden itibaren partinin ilk notası (MIDI); yoksa -1. */
+@JsExport
+fun ilkNotaHedefi(notaJson: String, lineId: String, ilkOlcu: Int): Int {
+    val l = ScoreCodec.decode(notaJson).lines.firstOrNull { it.id == lineId } ?: return -1
+    return com.notauyumu.core.IlkNotaBulucu.hedefNota(l, ilkOlcu)?.midi ?: -1
+}
+
+/**
+ * V16: partinin zor aralıkları (V9), aralık geçmişine (V12, [gecmis] metni) göre en çok kaçırılan önce.
+ * Dönüş JSON: [[ilk MIDI, ikinci MIDI, ilk notanın ölçü sırası (Android başlığıyla aynı)], ...].
+ */
+@JsExport
+fun zorAraliklarJson(notaJson: String, lineId: String, gecmis: String): String {
+    val l = ScoreCodec.decode(notaJson).lines.firstOrNull { it.id == lineId } ?: return "[]"
+    val a = com.notauyumu.core.AralikGecmisi.oku(gecmis).sirala(com.notauyumu.core.ZorAraliklar.bul(l))
+    return Json.write(a.map { listOf(it.ilk.midi, it.ikinci.midi, it.ilk.measureIndex) })
+}
+
+/** V16: aralık geçmişine (V12) bir deneme ekler; yeni metni döner. */
+@JsExport
+fun aralikGecmisiEkle(gecmis: String, ilk: Int, ikinci: Int, buldun: Boolean): String =
+    com.notauyumu.core.AralikGecmisi.oku(gecmis).also { it.ekle(ilk, ikinci, buldun) }.yaz()
+
+/** V16: "İlk notanı bul" tonu ([sn] saniye, [hiz] örnek/sn). */
+@JsExport
+fun notaTonu(midi: Int, hiz: Int, sn: Double): FloatArray = com.notauyumu.core.IlkNotaBulucu.ton(midi, hiz, sn)
+
+/** V16: "İlk notanı bul" dinleyicisi (Android ile aynı karar: [com.notauyumu.core.IlkNotaBulucu]). */
+@JsExport
+class IlkNotaDinleyici(hedefMidi: Int, toleransCent: Double, oktavAffet: Boolean) {
+    private val b = com.notauyumu.core.IlkNotaBulucu(hedefMidi, toleransCent, oktavAffet)
+    val buldun: Boolean get() = b.buldun
+    fun sifirla() = b.sifirla()
+    /**
+     * [midi] NaN: sessiz kare. Dönüş: [cent (NaN: sessiz), yön (0 sessiz, 1 pes, 2 tiz, 3 içinde), oktav (−1, 0, +1),
+     * ilerleme 0..1, buldun (0/1)].
+     */
+    fun ekle(t: Double, midi: Double): DoubleArray {
+        val d = b.ekle(t, midi.takeUnless { it.isNaN() })
+        val yon = when (d.yon) {
+            com.notauyumu.core.IlkNotaBulucu.Yon.SESSIZ -> 0.0
+            com.notauyumu.core.IlkNotaBulucu.Yon.PES -> 1.0
+            com.notauyumu.core.IlkNotaBulucu.Yon.TIZ -> 2.0
+            com.notauyumu.core.IlkNotaBulucu.Yon.ICINDE -> 3.0
+        }
+        return doubleArrayOf(d.cent ?: Double.NaN, yon, d.oktav.toDouble(), d.ilerleme, if (d.buldun) 1.0 else 0.0)
+    }
+}
+
+/** V15: oturum kaydından dinlenecek ses (V10 "Söyleyişini dinle": baş/son sessizlik atılır, kısık ses yükseltilir); yoksa boş. */
+@JsExport
+fun kendiSesiHazirla(veri: FloatArray, hiz: Int): FloatArray =
+    com.notauyumu.core.KendiSesi.hazirla(ShortArray(veri.size) { (veri[it].coerceIn(-1f, 1f) * 32767f).toInt().toShort() }, hiz)
+        ?: FloatArray(0)
+
+/** V14: seçili aralığın ilk akorlu ölçüsü (V11 "Akorda notanı duy"); yoksa 0. */
+@JsExport
+fun ilkAkorOlcusu(notaJson: String, lineId: String, enAz: Int): Int =
+    com.notauyumu.core.AkordaNota.ilkAkorOlcusu(ScoreCodec.decode(notaJson), lineId, enAz) ?: 0
+
+/** V14: [olcu] ölçüsünde akor, öne çıkmış nota ve tek nota sesi ([hiz] Hz); akor yoksa boş. */
+@JsExport
+fun akordaNotaSesi(notaJson: String, lineId: String, olcu: Int, hiz: Int): FloatArray =
+    com.notauyumu.core.AkordaNota.bul(ScoreCodec.decode(notaJson), lineId, olcu)?.let { com.notauyumu.core.AkordaNota.ses(it, hiz) } ?: FloatArray(0)
+
 /**
  * Görev 7 §6.1 (Android `Library.gecmiseEkle` ile aynı biçim): kv 'gecmis' metnine denemeyi ekler, yeni metni döner.
  * [olculerJson]: `[[sira, "etiket", dogruluk], ...]`.
@@ -404,6 +473,9 @@ class Calisma(
         return out.toDoubleArray()
     }
 
+    /** V19: [notalar] ile aynı sırada notaların sözleri (hece; sözü olmayan nota için boş). */
+    fun sozler(): Array<String> = line.notes.map { it.lyric?.take(20) ?: "" }.toTypedArray()
+
     /** Legato bağları (G5 T10): [ilk notanın ortası, midi, sonraki notanın ortası, midi] dörtlüleri (düz dizi, eser zamanı). */
     fun baglar(): DoubleArray {
         val out = ArrayList<Double>()
@@ -532,6 +604,41 @@ class Calisma(
      * Raporu JSON olarak üretir: genel (0..1), ölçüler [{sira, etiket, dogruluk}], en zor 3 ölçü, eğilim, sesli oran.
      * [bitisAni]: değerlendirilecek son eser saniyesi (erken bitirildiyse).
      */
+    /**
+     * V18 (Android V4): şef için sonuç dosyası (`nota-uyumu-sonuc` biçimi; ses ve kişi adı yok). [tarih] yerel saat
+     * "yyyy-MM-ddTHH:mm:ss"; [girisUyarisi] giriş zamanlaması uyarı sayısı.
+     */
+    fun sonucDosyasi(bitisAni: Double, eserId: String, eserBaslik: String, tarih: String, tempoYuzde: Int, girisUyarisi: Int): String {
+        val until = minOf(bitis, bitisAni)
+        val r = Scorer.evaluate(line, score.measures, samples.sortedBy { it.timeSec }, settings, baslangic, until)
+        return com.notauyumu.core.KoroSonucu.rapordan(r, eserId, eserBaslik, lineId, tarih, tempoYuzde, girisUyarisi).json()
+    }
+
+    /**
+     * V17 (Android V3): giriş zamanlaması özeti; yalnız bilgi, puanı değiştirmez. Eşliksiz söylemede çağrılmaz (zaman
+     * referansı yok). Dönüş JSON: {genelKaymaSn (null: yok), bolum (kayıttan eser), uyarilar: [{etiket, gec, farkSn}],
+     * toplam (uyarı sayısı)}; uyarılar eserdeki sırayla, farkSn genel kaymadan arındırılmış ve mutlak.
+     */
+    fun girisOzeti(bitisAni: Double): String {
+        val until = minOf(bitis, bitisAni)
+        val obur = score.lines.filter { it.id != line.id }.flatMap { it.notes }
+        val g = com.notauyumu.core.GirisZamanlamasi.analiz(line.notes, samples.sortedBy { it.timeSec }, baslangic, until, settings.forgiveOctave, obur = obur)
+        val ref = g.genelKaymaSn ?: 0.0
+        val u = g.uyarilar.sortedBy { it.nota.startSec }
+        return Json.write(linkedMapOf(
+            "genelKaymaSn" to g.genelKaymaSn,
+            "bolum" to score.fromRecording,
+            "uyarilar" to u.map {
+                linkedMapOf(
+                    "etiket" to (score.measures.getOrNull(it.nota.measureIndex - 1)?.label ?: "${it.nota.measureIndex}"),
+                    "gec" to (it.karar == com.notauyumu.core.GirisZamanlamasi.Karar.GEC),
+                    "farkSn" to kotlin.math.abs((it.sapmaSn ?: 0.0) - ref),
+                )
+            },
+            "toplam" to u.size,
+        ))
+    }
+
     fun degerlendir(bitisAni: Double): String {
         val until = minOf(bitis, bitisAni)
         val sorted = samples.sortedBy { it.timeSec }
