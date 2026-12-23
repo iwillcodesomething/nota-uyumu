@@ -38,6 +38,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V17 | Web'de giriş zamanlaması (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
 | V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
 | V19 | Web çalışma ekranında sözler (yerelde, 23.12); js testi yeşil; ekranda bakılmadı |
+| V20 | Web sonuç ekranı uçtan uca testi (V15, V18) (yerelde, 23.12); Playwright yalnız CI'da |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -218,3 +219,11 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   hecesi koyu, diğerleri soluk. Koristler eseri sözleriyle söylüyor; yalnız perde adı yetmiyor.
 - **Doğrulama:** `SozlerWebJsTest` (Kotlin/JS, yeşil: sözler notalarla aynı sırada, sözsüz notada boş). Çizim ekranda
   gözle bakılmadı (yerelde tarayıcı yok).
+
+## V20: web sonuç ekranı uçtan uca testi (23.12.2026'da eklendi)
+
+- **Ne ekler:** `tests/sonuc-v20.spec.ts`: sahte mikrofonla zamanında söylenen oturumdan sonra "Söyleyişini dinle" çalar ve
+  durur; "Şef için sonuç dosyası" indirilir, dosya Android'in beklediği biçimdedir (`nota-uyumu-sonuc`, sürüm 1, ölçüler,
+  ses alanı yok). Ürün kodu değişmedi.
+- **Neden:** V15 ve V18 yalnız çekirdek testleriyle doğrulanmıştı; arayüz bağlantısı sınanmıyordu.
+- **Doğrulama:** yerelde tarayıcı yok; CI'da koşar (yalnız masaüstü Chromium).
