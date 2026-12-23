@@ -1381,3 +1381,5 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   yükseltilerek çalınır; dosya yok, gönderim yok. Yalnız Android; telefonda denenmedi.
 - V11: "Akorda notanı duy" (`AkordaNota`): seçili ölçüde koristin en uzun notası akorun içinde çalınır (akor, öne çıkmış
   nota, tek nota). Mikrofon ve ölçüm yok. Yalnız Android; telefonda denenmedi.
+- V12: aralık geçmişi (`AralikGecmisi`, `Library.aralikGecmisi`): "Zor aralıkları çalış" zorlanılan aralıkla başlar.
+  Yalnız cihazda (SharedPreferences). Telefonda denenmedi.

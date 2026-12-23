@@ -30,6 +30,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V9 | Kod ve çekirdek testleri tamam (yerelde, 22.12); Android yalnız CI'da derlenir; telefonda denenmedi |
 | V10 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V11 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
+| V12 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -140,8 +141,16 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
-- **V12 kişisel aralık geçmişi:** "Zor aralıkları çalış"ta hangi aralığın kaç denemede bulunduğu saklanır; liste zorlanılan
-  aralıkla başlar.
+- **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
 - **V13 web eşitliği:** V1–V11'in web'deki karşılıkları (web aynı çekirdeği kullanıyor; arayüz TypeScript).
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
+
+## V12: kişisel aralık geçmişi (23.12.2026'da eklendi)
+
+- **Ne ekler:** "Zor aralıkları çalış"ta her denemenin sonucu ("Buldun" ya da süre doldu) eser ve parti başına cihazda
+  saklanır. Pencere bir dahaki açılışta zorlanılan aralıkla başlar: zorluk = (bulunamayan + 1) / (deneme + 2); hiç
+  denenmemiş aralık ortada, hep bulunan sonda. Sayaç aralık başına 50'de durur.
+- **Neden:** Koristin zamanı en çok zorlandığı sıçramaya gitsin; aynı listeyi her seferinde baştan dolaşmasın.
+- **Doğrulama:** çekirdek (`AralikGecmisiTest`: sıra, eşitlikte sıra korunur, gidiş-dönüş, bozuk metin, sayaç sınırı);
+  Android (`AralikGecmisiTest`: eser ve parti başına saklama).
