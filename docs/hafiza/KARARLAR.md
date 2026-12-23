@@ -1390,3 +1390,6 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - V17: web'de giriş zamanlaması (`Calisma.girisOzeti`; sonuç ekranında `#giris-zamani`; eşliksizde yok).
 - V18: web'de şef için sonuç dosyası (`Calisma.sonucDosyasi`; sonuç ekranında `#sef-dosyasi`; paylaşılamazsa indirilir).
 - V19: web çalışma ekranında sözler (`Calisma.sozler`, kayan notaların altında hece).
+- V20–V21: web sonuç ekranı uçtan uca testi; "İlk notanı bul" penceresinde erişilebilirlik (ilerleme adı, aria-busy, axe).
+- V22: koristler için kılavuza V8–V19. V23: "İlk notanı bul" geniş vibrato ölçüldü (±80 c 51/60, ±100 c 40/60 doğru bulunuyor); yumuşatma adayı ölçütü tutmadı, geri alındı (Y-252).
+- V24–V25: "İlk notanı bul" kayarak giriş ve Bas zayıf temel sentetik ölçüldü; ikisinde de sorun yok, değişiklik yok.

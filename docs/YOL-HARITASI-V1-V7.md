@@ -38,6 +38,12 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V17 | Web'de giriş zamanlaması (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
 | V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
 | V19 | Web çalışma ekranında sözler (yerelde, 23.12); js testi yeşil; ekranda bakılmadı |
+| V20 | Web sonuç ekranı uçtan uca testi (V15, V18) (yerelde, 23.12); Playwright yalnız CI'da |
+| V21 | Web "İlk notanı bul" penceresinde erişilebilirlik (yerelde, 23.12); axe denetimi yalnız CI'da |
+| V22 | Koristler için kılavuza V8–V19 (yerelde, 23.12) |
+| V23 | "İlk notanı bul"da geniş vibrato: ölçüldü, aday dev'de ölçütü tutmadı, geri alındı (Y-252) |
+| V24 | "İlk notanı bul"da kayarak giriş ölçüldü: her durumda bulunuyor, gecikme ≤ 0,14 sn; değişiklik gerekmedi |
+| V25 | "İlk notanı bul"da Bas zayıf temel ölçüldü: temelsiz seste de 10/10, oktav hatası yok; değişiklik gerekmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -218,3 +224,28 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   hecesi koyu, diğerleri soluk. Koristler eseri sözleriyle söylüyor; yalnız perde adı yetmiyor.
 - **Doğrulama:** `SozlerWebJsTest` (Kotlin/JS, yeşil: sözler notalarla aynı sırada, sözsüz notada boş). Çizim ekranda
   gözle bakılmadı (yerelde tarayıcı yok).
+
+## V20: web sonuç ekranı uçtan uca testi (23.12.2026'da eklendi)
+
+- **Ne ekler:** `tests/sonuc-v20.spec.ts`: sahte mikrofonla zamanında söylenen oturumdan sonra "Söyleyişini dinle" çalar ve
+  durur; "Şef için sonuç dosyası" indirilir, dosya Android'in beklediği biçimdedir (`nota-uyumu-sonuc`, sürüm 1, ölçüler,
+  ses alanı yok). Ürün kodu değişmedi.
+- **Neden:** V15 ve V18 yalnız çekirdek testleriyle doğrulanmıştı; arayüz bağlantısı sınanmıyordu.
+- **Doğrulama:** yerelde tarayıcı yok; CI'da koşar (yalnız masaüstü Chromium).
+
+## V21: web "İlk notanı bul" penceresinde erişilebilirlik (23.12.2026'da eklendi)
+
+- **Ne ekler:** İlerleme çubuğuna ad ("Notayı tutma süresi"; ekran okuyucu adsız çubuğu okuyamıyordu), pencereye açıklama
+  bağlantısı, çalarken `aria-busy`. `tests/ilk-nota.spec.ts`'e pencere için axe-core denetimi (ciddi ve kritik ihlal yok).
+- **Doğrulama:** tür denetimi ve uyum_kontrol yerelde; axe denetimi CI'da.
+
+## V22: koristler için kılavuz (23.12.2026)
+
+`docs/KORISTLER-ICIN.md`'ye (gruba atılan mesaj) ses ısınması, ilk notanı bul, zor aralıklar, akorda notanı duy,
+söyleyişini dinle, giriş satırı ve şef dosyası eklendi. Özelliklerle aynı dalda; birlikte birleşir.
+
+## V23: "İlk notanı bul"da geniş vibrato (23.12.2026)
+
+Ölçüm: doğru söyleyen ±80 c vibratoda 51/60, ±100 c'ta 40/60 "Buldun" alıyor (±70 c'a kadar 60/60). Vibrato yumuşatma
+adayı doğruyu 60/60'a çıkardı ama ±100 c'ta 30 c yanlış sesi sıfırlamadı; ön-kayıt ölçütü dev'de tutmadı, geri alındı
+(Y-252; docs/olcumler/v23-ilk-nota-vibrato-onkayit.md). Sınır belgelendi.
