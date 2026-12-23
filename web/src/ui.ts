@@ -1284,7 +1284,7 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
       return void eserEkrani()
     }
     hataIcinSakla({ calisma, oturum: yeni, bitisAni: elle ? son : calisma.bitis, yol }) // EK3 X0
-    void sonucHesapla(calisma, elle ? son : calisma.bitis, hoparlor ? null : yeni, x2Girdi)
+    void sonucHesapla(calisma, elle ? son : calisma.bitis, hoparlor ? null : yeni, x2Girdi, esliksiz)
   }
 
   const ciz = () => {
@@ -1388,10 +1388,27 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
 
 // ------------------------------------------------------------------ sonuç
 
+/** V17: giriş zamanlaması özeti (çekirdek Calisma.girisOzeti). */
+interface GirisOzeti { genelKaymaSn: number | null; bolum: boolean; uyarilar: Array<{ etiket: string; gec: boolean; farkSn: number }>; toplam: number }
+let sonGiris: GirisOzeti | null = null
+
+/** V17: sonuç ekranındaki giriş satırı (Android ResultScreen GirisMetni ile aynı: genel kayma, en çok 3 uyarı, kalan sayı). */
+function girisMetni(g: GirisOzeti): string | null {
+  const S = M.sonuc
+  const sn = (x: number) => Math.abs(x).toFixed(1).replace('.', ',')
+  const p: string[] = []
+  if (g.genelKaymaSn != null) p.push(g.genelKaymaSn > 0 ? S.girisGenelGec(sn(g.genelKaymaSn)) : S.girisGenelErken(sn(g.genelKaymaSn)))
+  for (const u of g.uyarilar.slice(0, 3)) {
+    p.push((g.bolum ? (u.gec ? S.girisGecBolum : S.girisErkenBolum) : (u.gec ? S.girisGec : S.girisErken))(u.etiket, sn(u.farkSn)))
+  }
+  if (g.toplam > 3) p.push(S.girisDaha(g.toplam - 3))
+  return p.length ? p.join(' ') : null
+}
+
 /** V15: son Söyle oturumunun mikrofon sesi (yalnız bellekte; sayfa kapanınca gider, hiçbir yere yazılmaz). */
 let sonKendiSes: { veri: Float32Array; hiz: number } | null = null
 
-async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null = null, x2Girdi?: X2Girdi) {
+async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null = null, x2Girdi?: X2Girdi, esliksiz = false) {
   const s = secim!
   // EK3 X2 (K-045): ayar istiyorsa puan, kaydedilen sesten ortak zincirle yeniden ölçülerek (canlı gösterge değişmez).
   // Ölçüm Web Worker'da sürer (olmazsa ana iş parçacığında); bu arada çalışma ekranında bekleme göstergesi durur.
@@ -1414,6 +1431,9 @@ async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null
     return void eserEkrani()
   }
   sonRapor = r
+  // V17 (Android V3): giriş zamanlaması; yalnız bilgi. Eşliksizde zaman referansı yok, hesaplanmaz.
+  sonGiris = null
+  if (!esliksiz) { try { sonGiris = JSON.parse(calisma.girisOzeti(bitisAni)) as GirisOzeti } catch { sonGiris = null } }
   sonYeniRekor = false
   const tumu = s.ilk === 1 && s.son === s.ozet.olculer.length
   if (tumu && r.notaSayisi > 0) {
@@ -1504,6 +1524,7 @@ function sonucEkrani() {
     ${sonYeniRekor ? `<p style="color:var(--vurgu);font:var(--etiket)">${S.enIyi}</p>` : ''}
     ${gecmisHtml(sonGecmis, s.ozet.kayittan)}
     ${egilimMetni ? `<div class="not-kutusu" id="egilim">${esc(egilimMetni)}</div>` : ''}
+    ${(() => { const m = sonGiris ? girisMetni(sonGiris) : null; return m ? `<div class="not-kutusu" id="giris-zamani">${esc(m)}</div>` : '' })()}
     ${(r.degerlendirilenOlcuOrani ?? 1) < 0.999 ? `<div class="not-kutusu" id="olcu-orani">${S.olcuOrani(Math.round((r.degerlendirilenOlcuOrani ?? 1) * 100))}</div>` : ''}
     ${r.kayitKontrolOnerilir ? `<div class="not-kutusu" id="kayit-kontrol">${S.kayitKontrol}</div>` : ''}
     ${griKutusu(r.nedenler ?? [], degerlendirilen)}

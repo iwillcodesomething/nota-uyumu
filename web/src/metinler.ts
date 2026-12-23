@@ -470,6 +470,13 @@ export const M = {
     zorBuldun: 'Buldun. Aralığı tuttun.',
   },
   sonuc: {
+    girisGec: (olcu: string, sn: string) => `${olcu}. ölçüde geç girdin (yaklaşık ${sn} sn).`,
+    girisErken: (olcu: string, sn: string) => `${olcu}. ölçüde erken girdin (yaklaşık ${sn} sn).`,
+    girisGecBolum: (olcu: string, sn: string) => `${olcu}. bölümde geç girdin (yaklaşık ${sn} sn).`,
+    girisErkenBolum: (olcu: string, sn: string) => `${olcu}. bölümde erken girdin (yaklaşık ${sn} sn).`,
+    girisDaha: (n: number) => `Zamanlaması kayan ${n} giriş daha var.`,
+    girisGenelGec: (sn: string) => `Girişlerinin çoğu yaklaşık ${sn} sn geç. Kulaklık gecikmesi yanlış ölçülmüş de olabilir: Gecikme ayarı bölümünde Gecikmeyi ölç'e bas.`,
+    girisGenelErken: (sn: string) => `Girişlerinin çoğu yaklaşık ${sn} sn erken. Kulaklık gecikmesi yanlış ölçülmüş de olabilir: Gecikme ayarı bölümünde Gecikmeyi ölç'e bas.`,
     kendiniDinle: 'Söyleyişini dinle',
     kendiniDinleDurdur: 'Dinlemeyi durdur',
     kendiSesiYok: 'Kayıtta dinlenecek ses yok.',

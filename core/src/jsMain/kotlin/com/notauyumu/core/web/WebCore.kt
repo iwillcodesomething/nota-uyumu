@@ -601,6 +601,31 @@ class Calisma(
      * Raporu JSON olarak üretir: genel (0..1), ölçüler [{sira, etiket, dogruluk}], en zor 3 ölçü, eğilim, sesli oran.
      * [bitisAni]: değerlendirilecek son eser saniyesi (erken bitirildiyse).
      */
+    /**
+     * V17 (Android V3): giriş zamanlaması özeti; yalnız bilgi, puanı değiştirmez. Eşliksiz söylemede çağrılmaz (zaman
+     * referansı yok). Dönüş JSON: {genelKaymaSn (null: yok), bolum (kayıttan eser), uyarilar: [{etiket, gec, farkSn}],
+     * toplam (uyarı sayısı)}; uyarılar eserdeki sırayla, farkSn genel kaymadan arındırılmış ve mutlak.
+     */
+    fun girisOzeti(bitisAni: Double): String {
+        val until = minOf(bitis, bitisAni)
+        val obur = score.lines.filter { it.id != line.id }.flatMap { it.notes }
+        val g = com.notauyumu.core.GirisZamanlamasi.analiz(line.notes, samples.sortedBy { it.timeSec }, baslangic, until, settings.forgiveOctave, obur = obur)
+        val ref = g.genelKaymaSn ?: 0.0
+        val u = g.uyarilar.sortedBy { it.nota.startSec }
+        return Json.write(linkedMapOf(
+            "genelKaymaSn" to g.genelKaymaSn,
+            "bolum" to score.fromRecording,
+            "uyarilar" to u.map {
+                linkedMapOf(
+                    "etiket" to (score.measures.getOrNull(it.nota.measureIndex - 1)?.label ?: "${it.nota.measureIndex}"),
+                    "gec" to (it.karar == com.notauyumu.core.GirisZamanlamasi.Karar.GEC),
+                    "farkSn" to kotlin.math.abs((it.sapmaSn ?: 0.0) - ref),
+                )
+            },
+            "toplam" to u.size,
+        ))
+    }
+
     fun degerlendir(bitisAni: Double): String {
         val until = minOf(bitis, bitisAni)
         val sorted = samples.sortedBy { it.timeSec }

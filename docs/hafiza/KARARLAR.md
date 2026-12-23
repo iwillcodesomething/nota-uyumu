@@ -1387,3 +1387,4 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
 - V14: web'de akorda notanı duy (`ilkAkorOlcusu`, `akordaNotaSesi`; eser sayfasında `#akor-dinle`).
 - V15: web'de söyleyişini dinle (`kendiSesiHazirla`; sonuç ekranında `#kendini-dinle`; ses yalnız bellekte).
 - V16: web'de ilk notanı bul ve zor aralıklar (`ilk-nota.ts`, `IlkNotaDinleyici`, `zorAraliklarJson`, `aralikGecmisiEkle`; kv anahtarı `aralik|eser|parti`).
+- V17: web'de giriş zamanlaması (`Calisma.girisOzeti`; sonuç ekranında `#giris-zamani`; eşliksizde yok).
