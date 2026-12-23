@@ -597,6 +597,8 @@
     <string name="kendini_dinle">Söyleyişini dinle</string>
     <string name="kendini_dinle_durdur">Dinlemeyi durdur</string>
     <string name="kendini_dinle_ses_yok">Bu söyleyişte dinlenecek ses yok.</string>
+    <string name="akorda_nota_dugmesi">Akorda notanı duy (%1$s. ölçü)</string>
+    <string name="akorda_nota_durdur">Akoru durdur</string>
     <string name="giris_gec">%1$s. ölçüde geç girdin (yaklaşık %2$s sn).</string>
     <string name="giris_erken">%1$s. ölçüde erken girdin (yaklaşık %2$s sn).</string>
     <string name="giris_gec_bolum">%1$s. bölümde geç girdin (yaklaşık %2$s sn).</string>

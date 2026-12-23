@@ -29,6 +29,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V8 | Kod ve testler tamam (yerelde, 22.12); telefonda denenmedi |
 | V9 | Kod ve çekirdek testleri tamam (yerelde, 22.12); Android yalnız CI'da derlenir; telefonda denenmedi |
 | V10 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
+| V11 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -127,3 +128,20 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   söyledim, kırmızı çıktı" anında neyin olduğunu duymak V1'in hata bildirimini de besler.
 - **Doğrulama:** çekirdek (`KendiSesiTest`: kırpma, kazanç sınırı, sessiz kayıt); Android ekran testi (`KendiniDinleTest`).
   Telefonda kulaklıkla ve kulaklıksız dinleme (Ekrem).
+
+## V11: akorda notanı duy (23.12.2026'da eklendi)
+
+- **Ne ekler:** Eser ekranında "Akorda notanı duy (N. ölçü)": seçili aralığın ilk akorlu ölçüsünde koristin en uzun
+  notası ve o anda öbür partilerin söylediği notalar sırayla çalınır: akorun tamamı, kendi notası öne çıkmış akor, yalnız
+  kendi notası. Mikrofon gerekmez, ölçüm yok.
+- **Neden:** Korodaki entonasyonun asıl işi kendi notanı akorun içinde duymak; uygulama şimdiye kadar yalnız tek partiyi
+  ya da tam eşliği çalıyordu.
+- **Doğrulama:** çekirdek (`AkordaNotaTest`: en uzun nota, o anki akor, eşlik hariç, ses sırası ve tepe sınırı).
+
+## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
+
+- **V12 kişisel aralık geçmişi:** "Zor aralıkları çalış"ta hangi aralığın kaç denemede bulunduğu saklanır; liste zorlanılan
+  aralıkla başlar.
+- **V13 web eşitliği:** V1–V11'in web'deki karşılıkları (web aynı çekirdeği kullanıyor; arayüz TypeScript).
+- **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
+  kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
