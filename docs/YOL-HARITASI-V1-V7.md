@@ -36,6 +36,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V15 | Web'de söyleyişini dinle (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
 | V16 | Web'de ilk notanı bul, zor aralıklar, aralık geçmişi (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
 | V17 | Web'de giriş zamanlaması (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
+| V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -147,7 +148,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
 - **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
-- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Android'in V2, V3 ve V8–V12 işleri web'de (V13–V17); V4 (şef özeti) web'de yok.
+- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Android'in V2–V4 ve V8–V12 işleri web'de (V13–V18; V4'te yalnız koristin dosya göndermesi, şef özeti Android'de).
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
 
@@ -196,3 +197,11 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   gecikme ayarına yönlendirme. Yalnız bilgi; puanı ve renkleri değiştirmez. Eşliksiz söylemede hesaplanmaz (Android gibi).
   Karar Android'in aynı çekirdek kodu (`Calisma.girisOzeti` → `GirisZamanlamasi.analiz`).
 - **Doğrulama:** `GirisOzetiWebJsTest` (Kotlin/JS, yeşil: zamanında söyleyene uyarı yok, 0,3 sn geç giriş bulunur).
+
+## V18: web'de şef için sonuç dosyası (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web sonuç ekranında "Şef için sonuç dosyası gönder": V4'ün aynı dosyası (`nota-uyumu-sonuc`, `.nusonuc`;
+  ses ve kişi adı yok) çekirdekte (`Calisma.sonucDosyasi`) üretilir, paylaşım sayfasıyla gönderilir; tarayıcı bu dosyayı
+  paylaşamıyorsa indirilir. iPhone'daki koristin sonucu da şefin Android'deki koro özetine girer. Şef özetinin kendisi
+  Android'de kalır.
+- **Doğrulama:** `SonucDosyasiWebJsTest` (Kotlin/JS, yeşil: dosya Android'in okuyucusu `KoroSonucu.oku` ile okunur).

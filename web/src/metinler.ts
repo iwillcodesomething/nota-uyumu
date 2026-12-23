@@ -470,6 +470,9 @@ export const M = {
     zorBuldun: 'Buldun. Aralığı tuttun.',
   },
   sonuc: {
+    sefDosyasi: 'Şef için sonuç dosyası gönder',
+    sefDosyasiMetni: (eser: string, parti: string) => `${eser}, ${parti}: Nota Uyumu sonuç dosyası. Şef dosyaya dokunup Nota Uyumu ile açınca koro özetine eklenir.`,
+    sefDosyasiIndirildi: 'Sonuç dosyası indirildi. WhatsApp ile şefe belge olarak gönderebilirsin.',
     girisGec: (olcu: string, sn: string) => `${olcu}. ölçüde geç girdin (yaklaşık ${sn} sn).`,
     girisErken: (olcu: string, sn: string) => `${olcu}. ölçüde erken girdin (yaklaşık ${sn} sn).`,
     girisGecBolum: (olcu: string, sn: string) => `${olcu}. bölümde geç girdin (yaklaşık ${sn} sn).`,

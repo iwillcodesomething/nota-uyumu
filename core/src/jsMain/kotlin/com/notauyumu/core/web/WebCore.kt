@@ -602,6 +602,16 @@ class Calisma(
      * [bitisAni]: değerlendirilecek son eser saniyesi (erken bitirildiyse).
      */
     /**
+     * V18 (Android V4): şef için sonuç dosyası (`nota-uyumu-sonuc` biçimi; ses ve kişi adı yok). [tarih] yerel saat
+     * "yyyy-MM-ddTHH:mm:ss"; [girisUyarisi] giriş zamanlaması uyarı sayısı.
+     */
+    fun sonucDosyasi(bitisAni: Double, eserId: String, eserBaslik: String, tarih: String, tempoYuzde: Int, girisUyarisi: Int): String {
+        val until = minOf(bitis, bitisAni)
+        val r = Scorer.evaluate(line, score.measures, samples.sortedBy { it.timeSec }, settings, baslangic, until)
+        return com.notauyumu.core.KoroSonucu.rapordan(r, eserId, eserBaslik, lineId, tarih, tempoYuzde, girisUyarisi).json()
+    }
+
+    /**
      * V17 (Android V3): giriş zamanlaması özeti; yalnız bilgi, puanı değiştirmez. Eşliksiz söylemede çağrılmaz (zaman
      * referansı yok). Dönüş JSON: {genelKaymaSn (null: yok), bolum (kayıttan eser), uyarilar: [{etiket, gec, farkSn}],
      * toplam (uyarı sayısı)}; uyarılar eserdeki sırayla, farkSn genel kaymadan arındırılmış ve mutlak.

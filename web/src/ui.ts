@@ -1388,6 +1388,24 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
 
 // ------------------------------------------------------------------ sonuç
 
+/** V18: sonuç dosyası için son puanlanan çalışma (çekirdek yeniden özetler). */
+let sonCalisma: { calisma: Calisma; bitisAni: number } | null = null
+
+/** V18: dosyayı paylaşım sayfasıyla gönderir; tarayıcı bu dosyayı paylaşamıyorsa indirir. */
+async function dosyaPaylas(dosya: File, metin: string): Promise<'paylasildi' | 'indirildi' | 'vazgecildi'> {
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  if (nav.share && nav.canShare?.({ files: [dosya] })) {
+    try { await nav.share({ files: [dosya], text: metin }); return 'paylasildi' } catch (e) {
+      if ((e as DOMException)?.name === 'AbortError') return 'vazgecildi'
+    }
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(dosya); a.download = dosya.name
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  return 'indirildi'
+}
+
 /** V17: giriş zamanlaması özeti (çekirdek Calisma.girisOzeti). */
 interface GirisOzeti { genelKaymaSn: number | null; bolum: boolean; uyarilar: Array<{ etiket: string; gec: boolean; farkSn: number }>; toplam: number }
 let sonGiris: GirisOzeti | null = null
@@ -1431,6 +1449,7 @@ async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null
     return void eserEkrani()
   }
   sonRapor = r
+  sonCalisma = { calisma, bitisAni }
   // V17 (Android V3): giriş zamanlaması; yalnız bilgi. Eşliksizde zaman referansı yok, hesaplanmaz.
   sonGiris = null
   if (!esliksiz) { try { sonGiris = JSON.parse(calisma.girisOzeti(bitisAni)) as GirisOzeti } catch { sonGiris = null } }
@@ -1542,6 +1561,7 @@ function sonucEkrani() {
     ${planHtml(sonPlan, s.ozet.kayittan)}
     ${sonKendiSes ? `<p><button class="dugme ikincil tam" id="kendini-dinle">${S.kendiniDinle}</button></p>` : ''}
     <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
+    ${sonCalisma && r.notaSayisi > 0 ? `<p><button class="dugme yalin tam" id="sef-dosyasi">${S.sefDosyasi}</button></p>` : ''}
     <p class="gizlilik">${S.gonderNot}</p>
     ${hataDugmesi()}
     <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">${S.tekrar}</button></div></div>
@@ -1580,6 +1600,18 @@ function sonucEkrani() {
     const z = zor[Number(b.dataset.zor)]; s.ilk = z.ilk; s.son = z.son; void eserEkrani()
   }))
   on('#hata-bildir', 'click', () => hataBildir()) // EK3 X0
+  on('#sef-dosyasi', 'click', async () => {
+    const c = sonCalisma
+    if (!c) return
+    const iki = (n: number) => String(n).padStart(2, '0')
+    const d = new Date()
+    const tarih = `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}T${iki(d.getHours())}:${iki(d.getMinutes())}:${iki(d.getSeconds())}`
+    const json = c.calisma.sonucDosyasi(c.bitisAni, s.eser.id, s.ozet.baslik, tarih, ayarlar.tempo, sonGiris?.toplam ?? 0)
+    const parti = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? r.parti
+    const ad = 'nota-uyumu-sonuc-' + tarih.replace(/\D/g, '') + '.nusonuc'
+    const dosya = new File([json], ad, { type: 'application/octet-stream' })
+    if (await dosyaPaylas(dosya, S.sefDosyasiMetni(s.ozet.baslik, parti)) === 'indirildi') bildir(S.sefDosyasiIndirildi)
+  })
   on('#paylas', 'click', async () => {
     const parti = s.ozet.partiler.find((p) => p.id === s.parti)?.ad ?? r.parti
     const tumu = s.ilk === 1 && s.son === s.ozet.olculer.length
