@@ -1450,6 +1450,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun kendiniDinlemeyiDurdur() { kendiniDinleIsi?.cancel(); kendiniDinleIsi = null; kendiniDinliyor = false }
 
+    /** V11: "Akorda notanı duy" çalıyor mu. */
+    var akorCaliyor by mutableStateOf(false)
+        private set
+    private var akorIsi: kotlinx.coroutines.Job? = null
+
+    /** V11: [olcu] ölçüsünde koristin notasını akorun içinde çalar (akor, öne çıkmış nota, tek nota); çalarken basılırsa durur. */
+    fun akordaNotaDinle(score: com.notauyumu.core.Score, lineId: String, olcu: Int) {
+        if (akorIsi != null) { akorDurdur(); return }
+        val a = com.notauyumu.core.AkordaNota.bul(score, lineId, olcu) ?: return
+        val hiz = 44100
+        val ses = com.notauyumu.core.AkordaNota.ses(a, hiz)
+        akorCaliyor = true
+        akorIsi = viewModelScope.launch {
+            try { com.notauyumu.studio.audio.KendiniDinleSesi.cal(ses, hiz) } finally { akorCaliyor = false; akorIsi = null }
+        }
+    }
+
+    fun akorDurdur() { akorIsi?.cancel(); akorIsi = null; akorCaliyor = false }
+
     private fun hataIcinSakla(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, bitis: Double) {
         kendiniDinlemeyiDurdur()
         // Ses yalnız düğme görünürken tutulur (bellekte; sonraki oturumda atılır)

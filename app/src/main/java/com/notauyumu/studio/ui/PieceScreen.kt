@@ -80,6 +80,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -405,6 +406,16 @@ fun PieceScreen(vm: AppViewModel) {
             ) { Text(stringResource(R.string.zor_aralik_dugmesi, araliklar.size)) }
             if (zorAralikAcik) ZorAralikPenceresi(araliklar, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { zorAralikAcik = false })
         }
+        // V11: seçili aralığın ilk akorlu ölçüsünde kendi notanı akorun içinde duy (mikrofon gerekmez)
+        val akorOlcusu = remember(score, partiHatti, vm.range.first) { partiHatti?.let { com.notauyumu.core.AkordaNota.ilkAkorOlcusu(score, it.id, vm.range.first) } }
+        if (partiHatti != null && akorOlcusu != null) {
+            val etiket = score.measures.getOrNull(akorOlcusu - 1)?.label ?: akorOlcusu.toString()
+            TextButton(
+                onClick = { vm.akordaNotaDinle(score, partiHatti.id, akorOlcusu) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(AKORDA_NOTA_DUGMESI),
+            ) { Text(if (vm.akorCaliyor) stringResource(R.string.akorda_nota_durdur) else stringResource(R.string.akorda_nota_dugmesi, etiket)) }
+        }
+        DisposableEffect(Unit) { onDispose { vm.akorDurdur() } }
     }
 
     vm.soyleSorusu?.let { SoyleSorusuDialog(vm, it) }
@@ -673,3 +684,5 @@ private fun TapTempoButton(onTempo: (Int) -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small,
     ) { Text(shown?.let { stringResource(R.string.dokunmaya_devam, it) } ?: stringResource(R.string.tempoyu_dokunarak)) }
 }
+
+const val AKORDA_NOTA_DUGMESI = "akorda-nota-dugmesi"

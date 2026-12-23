@@ -1379,3 +1379,5 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   nota çalar, ikinciyi dinler). Yeni ölçüm yöntemi yok. Yalnız Android; telefonda denenmedi.
 - V10: sonuç ekranında "Söyleyişini dinle" (`KendiSesi`, `KendiniDinleSesi`): bellekteki oturum sesi kırpılıp en çok 8 kat
   yükseltilerek çalınır; dosya yok, gönderim yok. Yalnız Android; telefonda denenmedi.
+- V11: "Akorda notanı duy" (`AkordaNota`): seçili ölçüde koristin en uzun notası akorun içinde çalınır (akor, öne çıkmış
+  nota, tek nota). Mikrofon ve ölçüm yok. Yalnız Android; telefonda denenmedi.
