@@ -42,6 +42,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V21 | Web "İlk notanı bul" penceresinde erişilebilirlik (yerelde, 23.12); axe denetimi yalnız CI'da |
 | V22 | Koristler için kılavuza V8–V19 (yerelde, 23.12) |
 | V23 | "İlk notanı bul"da geniş vibrato: ölçüldü, aday dev'de ölçütü tutmadı, geri alındı (Y-252) |
+| V24 | "İlk notanı bul"da kayarak giriş ölçüldü: her durumda bulunuyor, gecikme ≤ 0,14 sn; değişiklik gerekmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 

@@ -48,3 +48,10 @@ kod geri alındı (Y-252). Ölçüm testi (`IlkNotaVibratoOlcumTest`, ILK_VIB=1)
 
 Sonraki deneme için: ±100 c'taki yanlış "Buldun" ürün ayarında da var (4–5/60). Yanlış bulmanın kaynağı (ölçer hatası mı,
 yavaş titreme mi) ayrıca teşhis edilmeli; merkezi vibrato döngüsüne hizalayan bir kestirim ve yeni held-out kümesi gerekir.
+
+## V24 ek ölçüm: kayarak giriş (23.12.2026)
+
+`IlkNotaVibratoOlcumTest.kayarakGiris` (ILK_KAYMA=1): doğru söyleyiş (vibrato ±40 c), notaya 0,15/0,3/0,5 sn'de −500,
+−200, −100, +100, +300 c'tan doğrusal kayarak giriş; hedef 43/48/55/60/67, vibrato 5/6 Hz, tohum 1–4. Her hücrede 40/40
+"Buldun"; ortanca 1,28 sn (kaymasız ile aynı), en geç 1,42 sn (−500 c, 0,5 sn). Aralık söylerken alttan ya da üstten
+kayarak girmek bulmayı geciktirmiyor; ürün değişikliği gerekmedi.
