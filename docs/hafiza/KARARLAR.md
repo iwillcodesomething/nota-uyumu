@@ -1385,3 +1385,4 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   Yalnız cihazda (SharedPreferences). Telefonda denenmedi.
 - V13: web'de ses ısınması (`sesIsinmasiNotasi`, kitaplıkta "Ses ısınmasını aç"; kayıt kimliği `yerlesik/ses-isinmasi`).
 - V14: web'de akorda notanı duy (`ilkAkorOlcusu`, `akordaNotaSesi`; eser sayfasında `#akor-dinle`).
+- V15: web'de söyleyişini dinle (`kendiSesiHazirla`; sonuç ekranında `#kendini-dinle`; ses yalnız bellekte).

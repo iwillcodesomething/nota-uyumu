@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, sesIsinmasiNotasi, ilkAkorOlcusu, akordaNotaSesi, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, sesIsinmasiNotasi, ilkAkorOlcusu, akordaNotaSesi, kendiSesiHazirla, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -693,7 +693,7 @@ function tempoYazisi(s: Secim): string {
   return kayitli(s) ? M.eser.tempoKayittaki(ayarlar.tempo) : M.eser.tempoDegeri(ayarlar.tempo, o.tempo > 0 ? Math.round(o.tempo * ayarlar.tempo / 100) : null)
 }
 
-/** V14: çalan akor (eser ekranından çıkınca ya da ekran yeniden çizilince durur). */
+/** V14/V15: tek bir kısa sesi çalar (akor ya da söyleyişini dinle); ekran değişince ya da yeniden basınca durur. */
 let akorCalan: { ctx: AudioContext; src: AudioBufferSourceNode } | null = null
 function akorDurdur() {
   const a = akorCalan
@@ -701,6 +701,20 @@ function akorDurdur() {
   if (!a) return
   try { a.src.stop() } catch { /* zaten durmuş */ }
   void a.ctx.close()
+}
+/** [veri]yi [hiz] örnek/sn ile çalar; kendiliğinden bitince [bitince] çağrılır. Veri boşsa false. */
+function sesCal(veri: Float32Array, hiz: number, bitince: () => void): boolean {
+  akorDurdur()
+  if (veri.length === 0) return false
+  const ctx = new AudioContext()
+  const tampon = ctx.createBuffer(1, veri.length, hiz)
+  tampon.copyToChannel(new Float32Array(veri), 0)
+  const src = ctx.createBufferSource()
+  src.buffer = tampon; src.connect(ctx.destination)
+  src.onended = () => { if (akorCalan?.src === src) { akorDurdur(); bitince() } }
+  akorCalan = { ctx, src }
+  src.start()
+  return true
 }
 
 async function eserEkrani() {
@@ -810,18 +824,10 @@ async function eserEkrani() {
   on('#eser-bolum-kapat', 'click', () => { calisilan = null; void eserEkrani() })
   on('#akor-dinle', 'click', (ev) => {
     const d = ev.currentTarget as HTMLButtonElement
-    if (akorCalan) { akorDurdur(); d.textContent = E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)); return }
-    const ctx = new AudioContext()
-    const veri = akordaNotaSesi(s.eser.nota, s.parti, akorOlcu, ctx.sampleRate)
-    if (veri.length === 0) { void ctx.close(); return }
-    const tampon = ctx.createBuffer(1, veri.length, ctx.sampleRate)
-    tampon.copyToChannel(new Float32Array(veri), 0)
-    const src = ctx.createBufferSource()
-    src.buffer = tampon; src.connect(ctx.destination)
-    src.onended = () => { if (akorCalan?.src === src) { akorDurdur(); d.textContent = E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)) } }
-    akorCalan = { ctx, src }
-    src.start()
-    d.textContent = E.akorDurdur
+    const etiket = () => { d.textContent = E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)) }
+    if (akorCalan) { akorDurdur(); etiket(); return }
+    const hiz = 44100
+    if (sesCal(akordaNotaSesi(s.eser.nota, s.parti, akorOlcu, hiz), hiz, etiket)) d.textContent = E.akorDurdur
   })
   on('#sil', 'click', async () => {
     if (!confirm(E.silOnay(o.baslik))) return
@@ -1357,11 +1363,15 @@ async function calis(dinle: boolean, yol: SoyleYolu = 'kulaklik', akor = false) 
 
 // ------------------------------------------------------------------ sonuç
 
+/** V15: son Söyle oturumunun mikrofon sesi (yalnız bellekte; sayfa kapanınca gider, hiçbir yere yazılmaz). */
+let sonKendiSes: { veri: Float32Array; hiz: number } | null = null
+
 async function sonucHesapla(calisma: Calisma, bitisAni: number, o: Oturum | null = null, x2Girdi?: X2Girdi) {
   const s = secim!
   // EK3 X2 (K-045): ayar istiyorsa puan, kaydedilen sesten ortak zincirle yeniden ölçülerek (canlı gösterge değişmez).
   // Ölçüm Web Worker'da sürer (olmazsa ana iş parçacığında); bu arada çalışma ekranında bekleme göstergesi durur.
   const kayit = o && x2Girdi ? o.kayit() : null
+  sonKendiSes = kayit ? { veri: kayit.veri, hiz: kayit.hiz } : null // V15: sonuç ekranında "Söyleyişini dinle"
   if (x2Girdi && soyleSonrasiGerekir(calisma, kayit)) {
     const yer = document.querySelector<HTMLElement>('#x2-bekle')
     const bitirDugmesi = document.querySelector<HTMLButtonElement>('#bitir')
@@ -1484,13 +1494,22 @@ function sonucEkrani() {
     }).join('')}</div>
     ${zor.map((z) => z.ipucu ? `<p class="alt zor-ipucu">${esc(S.zorIpucu(olcuAraligi(z.ilkEtiket, z.sonEtiket), z.ipucu.tur, z.ipucu.cent, z.ipucu.yarimSes ?? 0))}</p>` : '').join('')}` : ''}
     ${planHtml(sonPlan, s.ozet.kayittan)}
+    ${sonKendiSes ? `<p><button class="dugme ikincil tam" id="kendini-dinle">${S.kendiniDinle}</button></p>` : ''}
     <p><button class="dugme ikincil tam" id="paylas">${S.gonder}</button></p>
     <p class="gizlilik">${S.gonderNot}</p>
     ${hataDugmesi()}
     <div class="alt-cubuk"><div class="ic"><button class="dugme birincil" id="tekrar">${S.tekrar}</button></div></div>
   `)
-  on('#geri', 'click', () => void eserEkrani())
-  on('#tekrar', 'click', () => void soyle())
+  on('#geri', 'click', () => { akorDurdur(); void eserEkrani() })
+  on('#tekrar', 'click', () => { akorDurdur(); void soyle() })
+  on('#kendini-dinle', 'click', (ev) => {
+    const d = ev.currentTarget as HTMLButtonElement
+    if (akorCalan) { akorDurdur(); d.textContent = S.kendiniDinle; return }
+    const k = sonKendiSes
+    if (!k) return
+    if (sesCal(kendiSesiHazirla(k.veri, k.hiz), k.hiz, () => { d.textContent = S.kendiniDinle })) d.textContent = S.kendiniDinleDurdur
+    else bildir(S.kendiSesiYok)
+  })
   app().querySelectorAll<HTMLButtonElement>('.olcu').forEach((b) => b.addEventListener('click', () => {
     const k = Number(b.dataset.sira); s.ilk = k; s.son = k; void eserEkrani()
   }))

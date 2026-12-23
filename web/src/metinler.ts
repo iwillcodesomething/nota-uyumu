@@ -448,6 +448,9 @@ export const M = {
     anladim: 'Anladım',
   },
   sonuc: {
+    kendiniDinle: 'Söyleyişini dinle',
+    kendiniDinleDurdur: 'Dinlemeyi durdur',
+    kendiSesiYok: 'Kayıtta dinlenecek ses yok.',
     geri: 'Esere dön',
     genel: 'Genel sonuç: ',
     hukum: (a: number) => (a >= 0.9 ? 'Temiz söyledin.' : a >= 0.75 ? 'İyi gidiyor.' : a >= 0.55 ? 'Yerine oturuyor.' : 'Bu bölüme biraz daha zaman ver.'),

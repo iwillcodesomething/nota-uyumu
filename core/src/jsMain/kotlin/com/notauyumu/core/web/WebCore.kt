@@ -101,6 +101,12 @@ fun perdeAdi(midi: Int): String = Pitch.name(midi)
 @JsExport
 fun sesIsinmasiNotasi(baslik: String): String = ScoreCodec.encode(com.notauyumu.core.SesIsinmasi.eser(baslik))
 
+/** V15: oturum kaydından dinlenecek ses (V10 "Söyleyişini dinle": baş/son sessizlik atılır, kısık ses yükseltilir); yoksa boş. */
+@JsExport
+fun kendiSesiHazirla(veri: FloatArray, hiz: Int): FloatArray =
+    com.notauyumu.core.KendiSesi.hazirla(ShortArray(veri.size) { (veri[it].coerceIn(-1f, 1f) * 32767f).toInt().toShort() }, hiz)
+        ?: FloatArray(0)
+
 /** V14: seçili aralığın ilk akorlu ölçüsü (V11 "Akorda notanı duy"); yoksa 0. */
 @JsExport
 fun ilkAkorOlcusu(notaJson: String, lineId: String, enAz: Int): Int =

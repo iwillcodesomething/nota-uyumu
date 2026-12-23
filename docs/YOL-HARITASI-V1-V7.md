@@ -33,6 +33,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V12 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V13 | Web'de ses ısınması (yerelde, 23.12); tür denetimi geçti, Playwright yalnız CI'da |
 | V14 | Web'de akorda notanı duy (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
+| V15 | Web'de söyleyişini dinle (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -144,7 +145,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
 - **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
-- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Kalan: V2/V9 (mikrofonla dinleme), V10 web'de (V11 V14'te yapıldı).
+- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Kalan: V2/V9 (mikrofonla dinleme) web'de (V10 V15'te, V11 V14'te yapıldı).
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
 
@@ -168,3 +169,11 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 - **Ne ekler:** Eser sayfasında, seçili ölçü aralığının ilk akorlu ölçüsü için "Akorda notanı duy": V11'in aynı sesi
   (akor, kendi notası öne çıkmış akor, tek nota) çekirdekten (`akordaNotaSesi`) üretilir, Web Audio ile çalınır.
 - **Doğrulama:** `AkordaNotaWebJsTest` (Kotlin/JS, yeşil), `tests/ses-isinmasi.spec.ts` (Playwright, CI).
+
+## V15: web'de söyleyişini dinle (23.12.2026'da eklendi)
+
+- **Ne ekler:** Sonuç ekranında "Söyleyişini dinle": web'in Söyle oturumunda zaten tuttuğu mikrofon sesi (Söyle sonrası
+  ölçüm için, yalnız bellekte) V10'un aynı işlemiyle (`kendiSesiHazirla`: baş/son sessizlik atılır, kısık ses en çok 8 kat
+  yükseltilir) çalınır. Ses hiçbir yere yazılmaz; sayfa kapanınca gider. Hoparlör modunda kayıt tutulmadığı için düğme çıkmaz.
+- **Doğrulama:** `KendiSesiWebJsTest` (Kotlin/JS, yeşil). Uçtan uca test yok: sahte mikrofonla Söyle oturumu sonucu
+  bu ortamda koşturulamıyor; tarayıcıda gerçek sesle denenmedi.
