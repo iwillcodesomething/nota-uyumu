@@ -109,4 +109,34 @@ class IlkNotaVibratoOlcumTest {
             println("ILKTEMEL temel $temel, hedef $hedef: buldun $bulunan/$n, sonda 'oktav tiz' $oktavTiz/$n")
         }
     }
+
+    /** V27 teşhis (ILK_TESHIS=1): ±100 c vibratoda 30 c yanlış sesin "Buldun" aldığı penceredeki ham ölçümler. */
+    @Test
+    fun yanlisBuldunTeshisi() {
+        if (System.getenv("ILK_TESHIS") == null) return
+        for (sap in listOf(-30.0, 30.0)) for (hedef in listOf(43, 48, 55, 60, 67)) for (vhz in listOf(5.0, 6.0, 7.0)) for (tohum in 1..4) {
+            val s = ses(hedef, sap, 6.0, 100.0, vhz, tohum + hedef * 100)
+            val b = IlkNotaBulucu(hedef)
+            val pt = PitchTracker(hiz)
+            val kareler = ArrayList<Pair<Double, Double?>>()
+            var i = 0; var bulT: Double? = null
+            while (i < s.size && bulT == null) {
+                val blok = s.copyOfRange(i, minOf(s.size, i + 2048)); i += blok.size
+                val o = pt.push(blok); var k = 0
+                while (k < o.size) {
+                    val t = (o[k] - pt.windowSec * hiz / 2) / hiz; val m = o[k + 1].takeUnless { it.isNaN() }
+                    kareler += t to m
+                    if (b.ekle(t, m).buldun && bulT == null) bulT = t
+                    k += 2
+                }
+            }
+            val t = bulT ?: continue
+            val pencere = kareler.filter { it.first > t - 1.0 && it.first <= t }
+            val c = pencere.mapNotNull { it.second }.map { (it - hedef) * 100 }
+            val sorted = c.sorted()
+            val ham = (s.size / hiz.toDouble())
+            println("ILKTESHIS sap $sap hedef $hedef vhz $vhz tohum $tohum t=${"%.2f".format(t)} kare ${pencere.size} sesli ${c.size} ort ${"%.1f".format(c.average())} " +
+                "min ${"%.0f".format(sorted.first())} p25 ${"%.0f".format(sorted[sorted.size / 4])} p75 ${"%.0f".format(sorted[sorted.size * 3 / 4])} max ${"%.0f".format(sorted.last())} adim ${"%.4f".format(pencere.zipWithNext { a, bb -> bb.first - a.first }.average())} sure $ham")
+        }
+    }
 }
