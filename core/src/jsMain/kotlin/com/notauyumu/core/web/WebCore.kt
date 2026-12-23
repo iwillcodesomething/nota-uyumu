@@ -110,13 +110,13 @@ fun ilkNotaHedefi(notaJson: String, lineId: String, ilkOlcu: Int): Int {
 
 /**
  * V16: partinin zor aralıkları (V9), aralık geçmişine (V12, [gecmis] metni) göre en çok kaçırılan önce.
- * Dönüş JSON: [[ilk MIDI, ikinci MIDI, ikinci notanın ölçü sırası], ...].
+ * Dönüş JSON: [[ilk MIDI, ikinci MIDI, ilk notanın ölçü sırası (Android başlığıyla aynı)], ...].
  */
 @JsExport
 fun zorAraliklarJson(notaJson: String, lineId: String, gecmis: String): String {
     val l = ScoreCodec.decode(notaJson).lines.firstOrNull { it.id == lineId } ?: return "[]"
     val a = com.notauyumu.core.AralikGecmisi.oku(gecmis).sirala(com.notauyumu.core.ZorAraliklar.bul(l))
-    return Json.write(a.map { listOf(it.ilk.midi, it.ikinci.midi, it.ikinci.measureIndex) })
+    return Json.write(a.map { listOf(it.ilk.midi, it.ikinci.midi, it.ilk.measureIndex) })
 }
 
 /** V16: aralık geçmişine (V12) bir deneme ekler; yeni metni döner. */
