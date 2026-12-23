@@ -150,6 +150,11 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 
 - **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
 - **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Android'in V2–V4 ve V8–V12 işleri web'de (V13–V18; V4'te yalnız koristin dosya göndermesi, şef özeti Android'de).
+- **Cihazsız iş kalmadı (23.12 sabahı tarama):** 5.584 eksikler listesindeki kalan maddeler gerçek kayıt ya da telefon
+  istiyor: oda konuşması (V5), gerçek koro kayıtları, hata yakalama ≥ %99 (UYUM 207), tempo hedefleri (UYUM 209), yanlış
+  hizalı ölçü güveni (UYUM 212), taranmış PDF'te tempo işareti (UYUM 186). Bluetooth dar bandı 20.12'de sentetik ölçüldü
+  (DURUM.md). Kayma söyleyişi için V6 üçüncü aday yalnız sentetikle denenebilir, ama aynı alanda Y-160…Y-251 arası çok
+  sayıda yöntem geri alındı; başarı olasılığı düşük olduğu için başlatılmadı.
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
 
