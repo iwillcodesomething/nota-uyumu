@@ -31,6 +31,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V10 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V11 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V12 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
+| V13 | Web'de ses ısınması (yerelde, 23.12); tür denetimi geçti, Playwright yalnız CI'da |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -142,7 +143,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
 - **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
-- **V13 web eşitliği:** V1–V11'in web'deki karşılıkları (web aynı çekirdeği kullanıyor; arayüz TypeScript).
+- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Kalan: V2/V9 (mikrofonla dinleme), V10, V11 web'de.
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
 
@@ -154,3 +155,9 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 - **Neden:** Koristin zamanı en çok zorlandığı sıçramaya gitsin; aynı listeyi her seferinde baştan dolaşmasın.
 - **Doğrulama:** çekirdek (`AralikGecmisiTest`: sıra, eşitlikte sıra korunur, gidiş-dönüş, bozuk metin, sayaç sınırı);
   Android (`AralikGecmisiTest`: eser ve parti başına saklama).
+
+## V13: web'de ses ısınması (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web kitaplığında "Ses ısınmasını aç": V8'in aynı eseri (çekirdekten, `sesIsinmasiNotasi`) bir kez kitaplığa
+  eklenir ve her eser gibi açılır. iPhone kullanan koristler web'den çalışıyor; ısınma onlara da açılır.
+- **Doğrulama:** `tests/ses-isinmasi.spec.ts` (Playwright, CI); yerelde TypeScript tür denetimi.

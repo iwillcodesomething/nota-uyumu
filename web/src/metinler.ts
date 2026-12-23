@@ -85,6 +85,9 @@ export const M = {
     bos: 'Henüz eser yok.',
     ornekAc: 'Örnek eseri aç',
     ornekYok: 'Örnek eser açılamadı. İnternete bağlanınca yeniden dene.',
+    isinmaBaslik: 'Ses ısınması',
+    isinmaAlt: 'Merdiven, arpej ve uzun ses; partini seç',
+    isinmaEkle: 'Ses ısınmasını aç',
     nasilAcarim: 'Gruptan gelen dosyayı nasıl açarım?',
     adimlarIos: [
       `WhatsApp'ta adı .notauyumu (ya da .nuk) ile biten dosyaya dokun. "Önizleme yok" görmen normal.`,

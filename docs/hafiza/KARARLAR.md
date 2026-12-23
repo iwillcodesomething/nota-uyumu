@@ -1383,3 +1383,4 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   nota, tek nota). Mikrofon ve ölçüm yok. Yalnız Android; telefonda denenmedi.
 - V12: aralık geçmişi (`AralikGecmisi`, `Library.aralikGecmisi`): "Zor aralıkları çalış" zorlanılan aralıkla başlar.
   Yalnız cihazda (SharedPreferences). Telefonda denenmedi.
+- V13: web'de ses ısınması (`sesIsinmasiNotasi`, kitaplıkta "Ses ısınmasını aç"; kayıt kimliği `yerlesik/ses-isinmasi`).

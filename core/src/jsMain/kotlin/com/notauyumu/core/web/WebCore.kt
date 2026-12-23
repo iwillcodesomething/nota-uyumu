@@ -97,6 +97,10 @@ fun altPartiSecimi(notaJson: String, lineId: String): String {
 @JsExport
 fun perdeAdi(midi: Int): String = Pitch.name(midi)
 
+/** V13: yerleşik ses ısınması (V8) nota metni; [baslik] arayüzün dilinde. */
+@JsExport
+fun sesIsinmasiNotasi(baslik: String): String = ScoreCodec.encode(com.notauyumu.core.SesIsinmasi.eser(baslik))
+
 /**
  * Görev 7 §6.1 (Android `Library.gecmiseEkle` ile aynı biçim): kv 'gecmis' metnine denemeyi ekler, yeni metni döner.
  * [olculerJson]: `[[sira, "etiket", dogruluk], ...]`.

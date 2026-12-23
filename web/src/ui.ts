@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, sesIsinmasiNotasi, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -398,6 +398,9 @@ function tanitimAcik(): boolean {
   try { return localStorage.getItem(TANITIM) !== '1' } catch { return false }
 }
 
+/** V13: yerleşik ses ısınmasının kitaplık kimliği. */
+const ISINMA_ID = 'yerlesik/ses-isinmasi'
+
 export async function kitaplik() {
   oturum?.durdur(); oturum = null
   // IndexedDB kapalıysa (bazı özel pencereler) boş ekran yerine ne yapılacağı söylenir
@@ -429,6 +432,7 @@ export async function kitaplik() {
         </button></div>`).join('')}
     </div>` : depoYok ? '' : `${rehber()}
       ${location.protocol !== 'file:' ? `<p class="alt">${K.bosOrnekli}</p><button class="dugme ikincil" id="ornek">${K.ornekAc}</button>` : `<p class="alt">${K.bos}</p>`}`}
+    ${depoYok || list.some((e) => e.id === ISINMA_ID) ? '' : `<p><button class="dugme yalin" id="isinma">${K.isinmaEkle}</button></p>`}
     ${tanitimAcik() ? `<section class="tanitim" id="tanitim" aria-labelledby="tanitim-baslik">
       <h2 class="ara" id="tanitim-baslik">${K.tanitimBaslik}</h2>
       <ol class="tanitim-adimlar">${K.tanitimAdimlar.map((a) => `<li>${a}</li>`).join('')}</ol>
@@ -456,6 +460,17 @@ export async function kitaplik() {
   on('#tanitim-kapat', 'click', () => {
     try { localStorage.setItem(TANITIM, '1') } catch { /* depolama kapalı: bu açılışta kapanır */ }
     document.querySelector('#tanitim')?.remove()
+  })
+  // V13: yerleşik ses ısınması (V8); kitaplığa bir kez eklenir, sonra her eser gibi açılır
+  on('#isinma', 'click', async () => {
+    if (!(await onayli())) return
+    const baslik = K.isinmaBaslik
+    const kayit: EserKaydi = {
+      id: ISINMA_ID, paketId: 'yerlesik', paketBaslik: K.isinmaAlt, baslik, besteci: null, tempo: 84,
+      nota: sesIsinmasiNotasi(baslik), sesGruplari: ['Soprano', 'Alto', 'Tenor', 'Bas'], eklenme: Date.now(),
+    }
+    try { await db.eserKaydet(kayit) } catch { bildir(M.genel.depolamaYok); return }
+    await eserAc(ISINMA_ID)
   })
   on('#ornek', 'click', async () => {
     if (!(await onayli())) return
