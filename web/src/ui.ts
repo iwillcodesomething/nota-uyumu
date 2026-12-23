@@ -1,5 +1,5 @@
 // Web oynatıcı ekranları: Kitaplık → Eser → Çalışma → Sonuç. Çerçevesiz, sade DOM.
-import { Calisma, DokunTempo, sesIsinmasiNotasi, ilkAkorOlcusu, akordaNotaSesi, kendiSesiHazirla, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
+import { Calisma, DokunTempo, sesIsinmasiNotasi, ilkAkorOlcusu, akordaNotaSesi, kendiSesiHazirla, ilkNotaHedefi, zorAraliklarJson, aralikGecmisiEkle, altPartiSecimi, arkaPlanAsildi, esnet, formOzeti, calismaPlani, gunlukOneri, gecmiseEkle, gecmisOzeti, notaOzeti, partiEsle, partiKodlari, perdeAdi, puanRengi } from './core'
 import * as db from './db'
 import type { Ayarlar, EserKaydi } from './db'
 import { kartCiz, kartPaylas } from './kart'
@@ -15,6 +15,7 @@ import { lisanslarGoster } from './lisanslar'
 import { gelistiriciAcik, gelistiriciAyarla, hataDugmesi, hataIcinSakla, hataPenceresi } from './hata-paketi'
 import { kontrolHedefle, kontrolRozetleri, sekmeler, sekmeleriBagla } from './kontrol'
 import { cihazKontroluEkrani } from './cihaz'
+import { ilkNotaAdimi, ilkNotaPenceresi, zorAralikAdimlari } from './ilk-nota'
 import { soyleSonrasiGerekir, soyleSonrasiOlc, sonYol, x2KayitGerekir, type X2Girdi } from './x2'
 import { DILIM_BOYU, digerleriOku, digerleriYaz, gorunumOku, gorunumYaz, porteOnYukle, porteYukle, type Gorunum, type Porte } from './porte'
 
@@ -733,6 +734,14 @@ async function eserEkrani() {
   let akorOlcu = 0
   try { akorOlcu = ilkAkorOlcusu(s.eser.nota, s.parti, s.ilk) } catch { akorOlcu = 0 }
   akorDurdur()
+  // V16 (Android V2, V9, V12): seçili aralığın ilk notası ve partinin zor aralıkları (geçmişe göre en çok kaçırılan önce)
+  const aralikAnahtari = 'aralik|' + s.eser.id + '|' + s.parti
+  let ilkMidi = -1
+  let zor: Array<[number, number, number]> = []
+  try {
+    ilkMidi = ilkNotaHedefi(s.eser.nota, s.parti, s.ilk)
+    zor = JSON.parse(zorAraliklarJson(s.eser.nota, s.parti, await db.oku<string>(aralikAnahtari, ''))) as Array<[number, number, number]>
+  } catch { ilkMidi = -1; zor = [] }
   ekran('eser', `
     <div class="ust"><button class="geri" id="geri" aria-label="${E.geri}">${GERI_SIMGESI}</button></div>
     <h1 class="sayfa">${esc(o.baslik)}</h1>
@@ -763,6 +772,8 @@ async function eserEkrani() {
       return p ? `<p class="alt" id="pbilgi">${esc(E.partiAltSatiri(p.aralik, p.notaSayisi))}${r !== undefined ? `, ${E.enIyi} <span style="color:${renk(r)}">%${Math.round(r * 100)}</span>` : ''}</p>` : ''
     })()}
     <p><button type="button" class="dugme ikincil" id="eser-kontrol">${M.kontrol.eserKontrol}</button></p>
+    ${ilkMidi >= 0 ? `<p class="kontrol-alt-dugmeler"><button type="button" class="dugme ikincil" id="ilk-ses-bul">${M.ilkNota.dugme}</button>
+      ${zor.length ? `<button type="button" class="dugme ikincil" id="zor-sicrama">${esc(M.ilkNota.zorDugme(zor.length))}</button>` : ''}</p>` : ''}
     ${akorOlcu > 0 ? `<p><button type="button" class="dugme yalin" id="akor-dinle">${esc(E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)))}</button></p>` : ''}
     <h2 class="ara">${E.calisma}</h2>
     <div class="bolum">
@@ -822,6 +833,20 @@ async function eserEkrani() {
     void kontrolHedefle({ eserId: c.eserId, parti: c.parti, partiAdi: c.partiAdi, bolum: [c.ilk, c.son] })
   })
   on('#eser-bolum-kapat', 'click', () => { calisilan = null; void eserEkrani() })
+  on('#ilk-ses-bul', 'click', async () => {
+    if (!(await onayli())) return
+    akorDurdur()
+    ilkNotaPenceresi([ilkNotaAdimi(ilkMidi)], ayarlar.tolerans, ayarlar.oktavAffet)
+  })
+  on('#zor-sicrama', 'click', async () => {
+    if (!(await onayli())) return
+    akorDurdur()
+    const etiket = (sira: number) => o.olculer[sira - 1] ?? String(sira)
+    ilkNotaPenceresi(zorAralikAdimlari(zor, etiket), ayarlar.tolerans, ayarlar.oktavAffet, (i, buldun) => {
+      const [a, b] = zor[i]
+      void db.oku<string>(aralikAnahtari, '').then((g) => db.yaz(aralikAnahtari, aralikGecmisiEkle(g, a, b, buldun)))
+    })
+  })
   on('#akor-dinle', 'click', (ev) => {
     const d = ev.currentTarget as HTMLButtonElement
     const etiket = () => { d.textContent = E.akordaNota(o.olculer[akorOlcu - 1] ?? String(akorOlcu)) }

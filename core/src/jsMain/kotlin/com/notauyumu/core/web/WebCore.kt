@@ -101,6 +101,55 @@ fun perdeAdi(midi: Int): String = Pitch.name(midi)
 @JsExport
 fun sesIsinmasiNotasi(baslik: String): String = ScoreCodec.encode(com.notauyumu.core.SesIsinmasi.eser(baslik))
 
+/** V16: "İlk notanı bul" (V2) hedefi: [ilkOlcu] ölçüsünden itibaren partinin ilk notası (MIDI); yoksa -1. */
+@JsExport
+fun ilkNotaHedefi(notaJson: String, lineId: String, ilkOlcu: Int): Int {
+    val l = ScoreCodec.decode(notaJson).lines.firstOrNull { it.id == lineId } ?: return -1
+    return com.notauyumu.core.IlkNotaBulucu.hedefNota(l, ilkOlcu)?.midi ?: -1
+}
+
+/**
+ * V16: partinin zor aralıkları (V9), aralık geçmişine (V12, [gecmis] metni) göre en çok kaçırılan önce.
+ * Dönüş JSON: [[ilk MIDI, ikinci MIDI, ikinci notanın ölçü sırası], ...].
+ */
+@JsExport
+fun zorAraliklarJson(notaJson: String, lineId: String, gecmis: String): String {
+    val l = ScoreCodec.decode(notaJson).lines.firstOrNull { it.id == lineId } ?: return "[]"
+    val a = com.notauyumu.core.AralikGecmisi.oku(gecmis).sirala(com.notauyumu.core.ZorAraliklar.bul(l))
+    return Json.write(a.map { listOf(it.ilk.midi, it.ikinci.midi, it.ikinci.measureIndex) })
+}
+
+/** V16: aralık geçmişine (V12) bir deneme ekler; yeni metni döner. */
+@JsExport
+fun aralikGecmisiEkle(gecmis: String, ilk: Int, ikinci: Int, buldun: Boolean): String =
+    com.notauyumu.core.AralikGecmisi.oku(gecmis).also { it.ekle(ilk, ikinci, buldun) }.yaz()
+
+/** V16: "İlk notanı bul" tonu ([sn] saniye, [hiz] örnek/sn). */
+@JsExport
+fun notaTonu(midi: Int, hiz: Int, sn: Double): FloatArray = com.notauyumu.core.IlkNotaBulucu.ton(midi, hiz, sn)
+
+/** V16: "İlk notanı bul" dinleyicisi (Android ile aynı karar: [com.notauyumu.core.IlkNotaBulucu]). */
+@JsExport
+class IlkNotaDinleyici(hedefMidi: Int, toleransCent: Double, oktavAffet: Boolean) {
+    private val b = com.notauyumu.core.IlkNotaBulucu(hedefMidi, toleransCent, oktavAffet)
+    val buldun: Boolean get() = b.buldun
+    fun sifirla() = b.sifirla()
+    /**
+     * [midi] NaN: sessiz kare. Dönüş: [cent (NaN: sessiz), yön (0 sessiz, 1 pes, 2 tiz, 3 içinde), oktav (−1, 0, +1),
+     * ilerleme 0..1, buldun (0/1)].
+     */
+    fun ekle(t: Double, midi: Double): DoubleArray {
+        val d = b.ekle(t, midi.takeUnless { it.isNaN() })
+        val yon = when (d.yon) {
+            com.notauyumu.core.IlkNotaBulucu.Yon.SESSIZ -> 0.0
+            com.notauyumu.core.IlkNotaBulucu.Yon.PES -> 1.0
+            com.notauyumu.core.IlkNotaBulucu.Yon.TIZ -> 2.0
+            com.notauyumu.core.IlkNotaBulucu.Yon.ICINDE -> 3.0
+        }
+        return doubleArrayOf(d.cent ?: Double.NaN, yon, d.oktav.toDouble(), d.ilerleme, if (d.buldun) 1.0 else 0.0)
+    }
+}
+
 /** V15: oturum kaydından dinlenecek ses (V10 "Söyleyişini dinle": baş/son sessizlik atılır, kısık ses yükseltilir); yoksa boş. */
 @JsExport
 fun kendiSesiHazirla(veri: FloatArray, hiz: Int): FloatArray =

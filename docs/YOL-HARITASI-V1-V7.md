@@ -34,6 +34,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V13 | Web'de ses ısınması (yerelde, 23.12); tür denetimi geçti, Playwright yalnız CI'da |
 | V14 | Web'de akorda notanı duy (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
 | V15 | Web'de söyleyişini dinle (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
+| V16 | Web'de ilk notanı bul, zor aralıklar, aralık geçmişi (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -145,7 +146,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
 - **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
-- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Kalan: V2/V9 (mikrofonla dinleme) web'de (V10 V15'te, V11 V14'te yapıldı).
+- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Android'in V2 ve V8–V12 işlerinin hepsi web'de (V13–V16).
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
 
@@ -177,3 +178,13 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   yükseltilir) çalınır. Ses hiçbir yere yazılmaz; sayfa kapanınca gider. Hoparlör modunda kayıt tutulmadığı için düğme çıkmaz.
 - **Doğrulama:** `KendiSesiWebJsTest` (Kotlin/JS, yeşil). Uçtan uca test yok: sahte mikrofonla Söyle oturumu sonucu
   bu ortamda koşturulamıyor; tarayıcıda gerçek sesle denenmedi.
+
+## V16: web'de ilk notanı bul, zor aralıklar ve aralık geçmişi (23.12.2026'da eklendi)
+
+- **Ne ekler:** Eser sayfasında "İlk notanı bul" (V2) ve "Zor aralıkları çalış (n)" (V9). Pencere önce notayı çalar, sonra
+  dinler (çalarken gelen mikrofon blokları atılır; kulaklık gerekmez). Karar Android'in aynı çekirdek kodu
+  (`IlkNotaDinleyici` → `IlkNotaBulucu`, perde `PerdeBulucu`). Her aralığın sonucu cihazda aralık geçmişine (V12, kv
+  deposunda `aralik|eser|parti`) yazılır; en çok kaçırılan aralık listede başa geçer. Ses bellekte işlenir, yazılmaz.
+- **Doğrulama:** `IlkNotaWebJsTest` (Kotlin/JS, 5 test, yeşil: doğru ses bulunur, 30 cent pes bulunmaz, geçmiş sırayı
+  değiştirir). `tests/ilk-nota.spec.ts` (Playwright, CI; sahte mikrofonlu "Buldun" yalnız masaüstü Chromium'da). Gerçek
+  sesle tarayıcıda denenmedi.
