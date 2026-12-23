@@ -1429,7 +1429,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     @androidx.annotation.VisibleForTesting
     internal var hataSesi: com.notauyumu.core.ZamanliSes? = null
 
+    /** V10: sonuç ekranında koristin kendi söyleyişi çalıyor mu. */
+    var kendiniDinliyor by mutableStateOf(false)
+        private set
+    private var kendiniDinleIsi: kotlinx.coroutines.Job? = null
+
+    /** V10: bu oturumun sesi var mı (Söyle'de mikrofon sesi bellekte tutulduysa). */
+    fun kendiSesiVar(): Boolean = (hataSesi?.uzunluk ?: 0) > 0
+
+    /** V10: söyleyişi çalar; çalarken basılırsa durdurur. Ses bellekte, dosyaya yazılmaz, gönderilmez. */
+    fun kendiniDinle() {
+        if (kendiniDinleIsi != null) { kendiniDinlemeyiDurdur(); return }
+        val s = hataSesi ?: return
+        val ses = com.notauyumu.core.KendiSesi.hazirla(s.tumu(), s.sr) ?: run { message = getApplication<Application>().getString(R.string.kendini_dinle_ses_yok); return }
+        kendiniDinliyor = true
+        kendiniDinleIsi = viewModelScope.launch {
+            try { com.notauyumu.studio.audio.KendiniDinleSesi.cal(ses, s.sr) } finally { kendiniDinliyor = false; kendiniDinleIsi = null }
+        }
+    }
+
+    fun kendiniDinlemeyiDurdur() { kendiniDinleIsi?.cancel(); kendiniDinleIsi = null; kendiniDinliyor = false }
+
     private fun hataIcinSakla(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, bitis: Double) {
+        kendiniDinlemeyiDurdur()
         // Ses yalnız düğme görünürken tutulur (bellekte; sonraki oturumda atılır)
         hataOturumu = s; hataSesi = ses?.takeIf { korist.hataDugmesiGorunur }; hataBitis = bitis; hataKareleri = s.raw.toList()
     }

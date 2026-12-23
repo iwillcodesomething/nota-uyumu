@@ -1377,3 +1377,5 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   Android; web değişmedi. Telefonda denenmedi.
 - V9: "Zor aralıkları çalış" (`ZorAraliklar`): partideki ≥ 5 yarım seslik sıçramalar; V2 penceresi parametreli (önce ilk
   nota çalar, ikinciyi dinler). Yeni ölçüm yöntemi yok. Yalnız Android; telefonda denenmedi.
+- V10: sonuç ekranında "Söyleyişini dinle" (`KendiSesi`, `KendiniDinleSesi`): bellekteki oturum sesi kırpılıp en çok 8 kat
+  yükseltilerek çalınır; dosya yok, gönderim yok. Yalnız Android; telefonda denenmedi.

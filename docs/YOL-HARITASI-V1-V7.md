@@ -28,6 +28,7 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V7 | Engelli: K-074 şartı gerçek kayıtlarla ölçülüyor, kayıtlar bu ortamda yok |
 | V8 | Kod ve testler tamam (yerelde, 22.12); telefonda denenmedi |
 | V9 | Kod ve çekirdek testleri tamam (yerelde, 22.12); Android yalnız CI'da derlenir; telefonda denenmedi |
+| V10 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -116,3 +117,13 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
   çalışmak prova alışkanlığının aynısı. V2'nin dinleme ve karar kuralını kullanır; yeni ölçüm yöntemi yok.
 - **Doğrulama:** çekirdek (`ZorAraliklarTest`: sıra, küçük aralık ve uzun sus dışarıda, aynı çift bir kez, akorda tek
   nota); Android CI. Telefonda bir eserin aralıklarıyla deneme (Ekrem).
+
+## V10: söyleyişini dinle (23.12.2026'da eklendi)
+
+- **Ne ekler:** Sonuç ekranında "Söyleyişini dinle": Söyle'de mikrofonun aldığı ses (zaten bellekte, hata paketi için
+  tutuluyordu) koriste çalınır; baştaki ve sondaki sessizlik kırpılır, kısık kayıt duyulacak kadar (en çok 8 kat)
+  yükseltilir. Yeniden basınca ya da ekrandan çıkınca durur. Ses dosyaya yazılmaz, gönderilmez.
+- **Neden:** Koristin kendini dinlemesi, renklerin söylediğini kulakla doğrulamanın en kısa yolu; özellikle "doğru
+  söyledim, kırmızı çıktı" anında neyin olduğunu duymak V1'in hata bildirimini de besler.
+- **Doğrulama:** çekirdek (`KendiSesiTest`: kırpma, kazanç sınırı, sessiz kayıt); Android ekran testi (`KendiniDinleTest`).
+  Telefonda kulaklıkla ve kulaklıksız dinleme (Ekrem).
