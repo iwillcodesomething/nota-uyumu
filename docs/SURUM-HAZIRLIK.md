@@ -1,7 +1,7 @@
 # 5.584'ten sonraki imzalı sürüm: prova güncellemesi
 
 Durum (26.12.2026): yayındaki imzalı sürüm **5.584**. Zincir #33 → #34 → … → #47 düz bir sıra; her dal bir öncekinin
-üstünde ve main'in üstünde, hepsinin CI'ı yeşil. Birleştirme provası (26.12, yerel `prova-birlesim` dalı) çakışmasız.
+üstünde ve main'in üstünde, hepsinin CI'ı yeşil. Birleştirme provası (26.12, yerel `prova-birlesim` dalı) çakışmasız; provada çekirdek JVM testleri 814'ten 813 geçti (düşen yalnız modeli yerelde olmayan OmrModelTest), JS testleri 509/509, web tip denetimi ve derlemesi geçti. Android yerelde derlenmiyor; CI'da derlenir.
 19.12'deki gibi yukarıdan aşağı birleştirilir (#47 kendi tabanına, …, en son #33 main'e): main'e tek gönderim, tek
 çalıştırma, tek imzalı sürüm (5.N). Sürüm notu `yenilikler.txt` başına "Sürüm 5, prova güncellemesi" bölümü olarak
 yazıldı; V26–V29 ile aynı dalda (#47'nin üstünde) gönderilmeyi bekliyor. Gönderilmezse sürüm sayfası 5.584'ün notunu
