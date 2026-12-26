@@ -1,10 +1,20 @@
 # 5.584'ten sonraki imzalı sürüm: prova güncellemesi
 
-Durum (23.12.2026): yayındaki imzalı sürüm **5.584**. Ekrem 23.12 13:48'de "birleştir" dedi. Zincir #33 → #34 → … → #47
-düz bir sıra; her dal bir öncekinin üstünde ve main'in üstünde, hepsinin CI'ı yeşil. 19.12'deki gibi yukarıdan aşağı
-birleştirilir (#47 kendi tabanına, …, en son #33 main'e): main'e tek gönderim, tek çalıştırma, tek imzalı sürüm (5.N).
-Sürüm notu `yenilikler.txt` başına "Sürüm 5, prova güncellemesi" bölümü olarak yazıldı. Hiçbir madde telefonda denenmedi
-(deneme.602 Ekrem'in S25+ denemesini bekliyor); not bunu açıkça söylüyor. V26–V28 bu sürüme girmez (gönderilmedi).
+Durum (26.12.2026): yayındaki imzalı sürüm **5.584**. Zincir #33 → #34 → … → #47 düz bir sıra; her dal bir öncekinin
+üstünde ve main'in üstünde, hepsinin CI'ı yeşil. Birleştirme provası (26.12, yerel `prova-birlesim` dalı) çakışmasız.
+19.12'deki gibi yukarıdan aşağı birleştirilir (#47 kendi tabanına, …, en son #33 main'e): main'e tek gönderim, tek
+çalıştırma, tek imzalı sürüm (5.N). Sürüm notu `yenilikler.txt` başına "Sürüm 5, prova güncellemesi" bölümü olarak
+yazıldı; V26–V29 ile aynı dalda (#47'nin üstünde) gönderilmeyi bekliyor. Gönderilmezse sürüm sayfası 5.584'ün notunu
+gösterir. Hiçbir madde telefonda denenmedi; not bunu açıkça söylüyor. Birleştirme, gönderim ve sürüm yalnız Ekrem'in sözüyle.
+
+## Sürümden önce S25+ (en çok 5 adım, yaklaşık 15 dakika, tahmin)
+
+1. Deneme APK'sını 5.584'ün üzerine kur: eserler ve sonuçlar duruyor, kitaplıkta "Ses ısınması" var.
+2. Ses ısınması → Bas → "İlk notanı bul": doğru notada "Buldun", bilerek pes söyleyince "… cent pes" der.
+3. Kulaklık takılıyken bir eserde Söyle, bir girişe bilerek geç gir: üstte "Mikrofon: kulaklık"; sonuçta "geç girdin"
+   satırı ve "Söyleyişini dinle" kaydı çalar.
+4. Sonuç ekranında "Şef için sonuç dosyası gönder" → WhatsApp'tan kendine → dosyaya dokun → "Koro sonuçları" açılır.
+5. Kontrol'de kulaklık takılıyken kaydet: "Mikrofon: kulaklık" yazar; sonuçta "Bu sonuç yanlış" ayar açmadan görünür.
 
 ## Kod farkı (5.584 → prova güncellemesi)
 
