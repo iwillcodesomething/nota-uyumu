@@ -44,6 +44,9 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V23 | "İlk notanı bul"da geniş vibrato: ölçüldü, aday dev'de ölçütü tutmadı, geri alındı (Y-252) |
 | V24 | "İlk notanı bul"da kayarak giriş ölçüldü: her durumda bulunuyor, gecikme ≤ 0,14 sn; değişiklik gerekmedi |
 | V25 | "İlk notanı bul"da Bas zayıf temel ölçüldü: temelsiz seste de 10/10, oktav hatası yok; değişiklik gerekmedi |
+| V26 | S25+ saha testi listesine V2–V12 adımları (15–23), Ekrem kılavuzuna Koro sonuçları (yalnız belge) |
+| V27 | V23'teki ±100 c yanlış "Buldun"un teşhisi: sınırın 5 c dışında ölçüm payı, kural yanlılığı değil (yalnız ölçüm) |
+| V28 | Android eser ekranı testi: ısınmada V2, V9, V11 düğmeleri görünür (Robolectric; yerelde derlenmedi, CI'da) |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 

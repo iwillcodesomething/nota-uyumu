@@ -93,6 +93,15 @@ Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; 
 (aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
 Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
 
+## Yerel ön denetim atlandı (26.12.2026, v29-surum-hazirligi, V26–V29 ve sürüm notu)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor; çekirdek
+JVM testlerinde OmrModelTest modeli yerelde olmadığı için düşüyor. Ekrem'in 26.12.2026 22:22'de bu gönderim için
+verdiği onayla ("V26–V29 ve sürüm notunu yerel kontrolü bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile
+gönderildi; main'e birleştirme yok. Yerelde: birleştirme provasında çekirdek JVM 813/814 (yalnız OmrModelTest), JS
+509/509, web tür denetimi ve derlemesi, uyum_kontrol geçti. V28'in Android testi (EserEkraniV9V11Test) yalnız CI'da
+derlenir ve koşar.
+
 ## Yerel ön denetim atlandı (23.12.2026, v20-web-sonuc-testleri … v25-bas-zayif-temel, V20–V25)
 
 Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor. Ekrem'in
