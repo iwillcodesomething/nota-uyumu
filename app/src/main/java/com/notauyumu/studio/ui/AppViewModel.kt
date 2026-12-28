@@ -1429,7 +1429,63 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     @androidx.annotation.VisibleForTesting
     internal var hataSesi: com.notauyumu.core.ZamanliSes? = null
 
+    /** V10: sonuç ekranında koristin kendi söyleyişi çalıyor mu. */
+    var kendiniDinliyor by mutableStateOf(false)
+        private set
+    private var kendiniDinleIsi: kotlinx.coroutines.Job? = null
+
+    /** V10: bu oturumun sesi var mı (Söyle'de mikrofon sesi bellekte tutulduysa). */
+    fun kendiSesiVar(): Boolean = (hataSesi?.uzunluk ?: 0) > 0
+
+    /** V10: söyleyişi çalar; çalarken basılırsa durdurur. Ses bellekte, dosyaya yazılmaz, gönderilmez. */
+    fun kendiniDinle() {
+        if (kendiniDinleIsi != null) { kendiniDinlemeyiDurdur(); return }
+        val s = hataSesi ?: return
+        val ses = com.notauyumu.core.KendiSesi.hazirla(s.tumu(), s.sr) ?: run { message = getApplication<Application>().getString(R.string.kendini_dinle_ses_yok); return }
+        kendiniDinliyor = true
+        kendiniDinleIsi = viewModelScope.launch {
+            try { com.notauyumu.studio.audio.KendiniDinleSesi.cal(ses, s.sr) } finally { kendiniDinliyor = false; kendiniDinleIsi = null }
+        }
+    }
+
+    fun kendiniDinlemeyiDurdur() { kendiniDinleIsi?.cancel(); kendiniDinleIsi = null; kendiniDinliyor = false }
+
+    /** V11: "Akorda notanı duy" çalıyor mu. */
+    var akorCaliyor by mutableStateOf(false)
+        private set
+    private var akorIsi: kotlinx.coroutines.Job? = null
+
+    /** V11: [olcu] ölçüsünde koristin notasını akorun içinde çalar (akor, öne çıkmış nota, tek nota); çalarken basılırsa durur. */
+    fun akordaNotaDinle(score: com.notauyumu.core.Score, lineId: String, olcu: Int) {
+        if (akorIsi != null) { akorDurdur(); return }
+        val a = com.notauyumu.core.AkordaNota.bul(score, lineId, olcu) ?: return
+        val hiz = 44100
+        val ses = com.notauyumu.core.AkordaNota.ses(a, hiz)
+        akorCaliyor = true
+        akorIsi = viewModelScope.launch {
+            try { com.notauyumu.studio.audio.KendiniDinleSesi.cal(ses, hiz) } finally { akorCaliyor = false; akorIsi = null }
+        }
+    }
+
+    fun akorDurdur() { akorIsi?.cancel(); akorIsi = null; akorCaliyor = false }
+
+    /** V12: partinin zor aralıkları, koristin geçmişine göre (zorlanılan önce). */
+    fun zorAraliklar(line: com.notauyumu.core.VoiceLine): List<com.notauyumu.core.ZorAraliklar.Aralik> {
+        val araliklar = com.notauyumu.core.ZorAraliklar.bul(line)
+        val p = piece ?: return araliklar
+        return library.aralikGecmisi(p.entry.id, line.id).sirala(araliklar)
+    }
+
+    /** V12: bir aralık denemesinin sonucu ("Buldun" ya da süre doldu) geçmişe yazılır. */
+    fun aralikSonucu(line: com.notauyumu.core.VoiceLine, a: com.notauyumu.core.ZorAraliklar.Aralik, buldun: Boolean) {
+        val p = piece ?: return
+        val h = library.aralikGecmisi(p.entry.id, line.id)
+        h.ekle(a.ilk.midi, a.ikinci.midi, buldun)
+        library.aralikGecmisiYaz(p.entry.id, line.id, h)
+    }
+
     private fun hataIcinSakla(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, bitis: Double) {
+        kendiniDinlemeyiDurdur()
         // Ses yalnız düğme görünürken tutulur (bellekte; sonraki oturumda atılır)
         hataOturumu = s; hataSesi = ses?.takeIf { korist.hataDugmesiGorunur }; hataBitis = bitis; hataKareleri = s.raw.toList()
     }
