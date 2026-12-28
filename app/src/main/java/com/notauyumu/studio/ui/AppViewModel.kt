@@ -223,6 +223,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Çizimi tetiklemek için her karede artar. */
     var frame by mutableLongStateOf(0L); private set
     var report by mutableStateOf<PerformanceReport?>(null); private set
+    /** V4: şefin telefonuna gelen koro sonuç dosyaları (yalnız bu cihazda). */
+    private val sefDeposu by lazy { com.notauyumu.studio.data.SefSonuclari(getApplication()) }
+    var sefSonuclari by mutableStateOf<List<com.notauyumu.core.KoroSonucu>>(emptyList()); private set
+    var sefOzetiAcik by mutableStateOf(false)
     /** V3: sonuç ekranındaki giriş zamanlaması (yalnız bilgi; puanı değiştirmez). */
     var girisOzeti by mutableStateOf<com.notauyumu.core.GirisZamanlamasi.Ozet?>(null); private set
     var newRecord by mutableStateOf(false); private set
@@ -732,6 +736,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             var gelen: com.notauyumu.studio.data.GelenDosya? = null
             try {
+                // V4: koristin sonuç dosyası (içerikten tanınır): şef özetine eklenir, eser açılmaz
+                val sonuc = withContext(Dispatchers.IO) { runCatching { sefDeposu.dene(getApplication(), uri) }.getOrNull() }
+                if (sonuc != null) {
+                    sefSonuclari = withContext(Dispatchers.IO) { sefDeposu.hepsi() }
+                    message = m(R.string.sef_sonuc_eklendi, sonuc.partiAdi, (sonuc.genel * 100).roundToInt(), sefSonuclari.size)
+                    sefOzetiAcik = true
+                    return@launch
+                }
                 val g = when (val s = withContext(Dispatchers.IO) { com.notauyumu.studio.data.IceGirisi.al(getApplication(), uri, amac) }) {
                     is com.notauyumu.core.ice.IceSonuc.Ret -> throw com.notauyumu.studio.data.IceRetHatasi(s.hata, amac)
                     is com.notauyumu.core.ice.IceSonuc.Tamam -> s.deger
@@ -1417,7 +1429,63 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     @androidx.annotation.VisibleForTesting
     internal var hataSesi: com.notauyumu.core.ZamanliSes? = null
 
+    /** V10: sonuç ekranında koristin kendi söyleyişi çalıyor mu. */
+    var kendiniDinliyor by mutableStateOf(false)
+        private set
+    private var kendiniDinleIsi: kotlinx.coroutines.Job? = null
+
+    /** V10: bu oturumun sesi var mı (Söyle'de mikrofon sesi bellekte tutulduysa). */
+    fun kendiSesiVar(): Boolean = (hataSesi?.uzunluk ?: 0) > 0
+
+    /** V10: söyleyişi çalar; çalarken basılırsa durdurur. Ses bellekte, dosyaya yazılmaz, gönderilmez. */
+    fun kendiniDinle() {
+        if (kendiniDinleIsi != null) { kendiniDinlemeyiDurdur(); return }
+        val s = hataSesi ?: return
+        val ses = com.notauyumu.core.KendiSesi.hazirla(s.tumu(), s.sr) ?: run { message = getApplication<Application>().getString(R.string.kendini_dinle_ses_yok); return }
+        kendiniDinliyor = true
+        kendiniDinleIsi = viewModelScope.launch {
+            try { com.notauyumu.studio.audio.KendiniDinleSesi.cal(ses, s.sr) } finally { kendiniDinliyor = false; kendiniDinleIsi = null }
+        }
+    }
+
+    fun kendiniDinlemeyiDurdur() { kendiniDinleIsi?.cancel(); kendiniDinleIsi = null; kendiniDinliyor = false }
+
+    /** V11: "Akorda notanı duy" çalıyor mu. */
+    var akorCaliyor by mutableStateOf(false)
+        private set
+    private var akorIsi: kotlinx.coroutines.Job? = null
+
+    /** V11: [olcu] ölçüsünde koristin notasını akorun içinde çalar (akor, öne çıkmış nota, tek nota); çalarken basılırsa durur. */
+    fun akordaNotaDinle(score: com.notauyumu.core.Score, lineId: String, olcu: Int) {
+        if (akorIsi != null) { akorDurdur(); return }
+        val a = com.notauyumu.core.AkordaNota.bul(score, lineId, olcu) ?: return
+        val hiz = 44100
+        val ses = com.notauyumu.core.AkordaNota.ses(a, hiz)
+        akorCaliyor = true
+        akorIsi = viewModelScope.launch {
+            try { com.notauyumu.studio.audio.KendiniDinleSesi.cal(ses, hiz) } finally { akorCaliyor = false; akorIsi = null }
+        }
+    }
+
+    fun akorDurdur() { akorIsi?.cancel(); akorIsi = null; akorCaliyor = false }
+
+    /** V12: partinin zor aralıkları, koristin geçmişine göre (zorlanılan önce). */
+    fun zorAraliklar(line: com.notauyumu.core.VoiceLine): List<com.notauyumu.core.ZorAraliklar.Aralik> {
+        val araliklar = com.notauyumu.core.ZorAraliklar.bul(line)
+        val p = piece ?: return araliklar
+        return library.aralikGecmisi(p.entry.id, line.id).sirala(araliklar)
+    }
+
+    /** V12: bir aralık denemesinin sonucu ("Buldun" ya da süre doldu) geçmişe yazılır. */
+    fun aralikSonucu(line: com.notauyumu.core.VoiceLine, a: com.notauyumu.core.ZorAraliklar.Aralik, buldun: Boolean) {
+        val p = piece ?: return
+        val h = library.aralikGecmisi(p.entry.id, line.id)
+        h.ekle(a.ilk.midi, a.ikinci.midi, buldun)
+        library.aralikGecmisiYaz(p.entry.id, line.id, h)
+    }
+
     private fun hataIcinSakla(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, bitis: Double) {
+        kendiniDinlemeyiDurdur()
         // Ses yalnız düğme görünürken tutulur (bellekte; sonraki oturumda atılır)
         hataOturumu = s; hataSesi = ses?.takeIf { korist.hataDugmesiGorunur }; hataBitis = bitis; hataKareleri = s.raw.toList()
     }
@@ -1490,6 +1558,55 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 share = ShareRequest(f, "image/png",
                     if (weak.isNotEmpty()) m(R.string.sonuc_paylasim_zor, p.score.title, line, (r.overall * 100).roundToInt(), weak) else m(R.string.sonuc_paylasim, p.score.title, line, (r.overall * 100).roundToInt()))
             } catch (e: Exception) { message = m(R.string.kart_hazirlanamadi) }
+        }
+    }
+
+    /**
+     * V4: sonuç ekranından şef için küçük sonuç dosyası (eser, parti, tarih, tempo, ölçü ölçü yüzde; ses ve isim yok).
+     * Paylaşım sayfası açılır; uygulama dosyayı kendisi göndermez.
+     */
+    fun sonucDosyasiPaylas() {
+        val r = report ?: return
+        val p = piece ?: return
+        val lid = lineId ?: return
+        val uyari = girisOzeti?.uyarilar?.size ?: 0
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) {
+                    val tarih = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+                    val k = com.notauyumu.core.KoroSonucu.rapordan(r, p.entry.id, p.score.title, lid, tarih, prefs.tempoPercent, uyari)
+                    val klasor = java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }
+                    klasor.listFiles { x -> x.name.startsWith("nota-uyumu-sonuc-") }?.forEach { it.delete() }
+                    java.io.File(klasor, "nota-uyumu-sonuc-" + tarih.filter { it.isDigit() } + "." + com.notauyumu.core.KoroSonucu.UZANTI).apply { writeText(k.json()) }
+                }
+                share = ShareRequest(f, "application/octet-stream", m(R.string.sonuc_dosyasi_paylasim, p.score.title, r.lineName))
+            } catch (e: Exception) { message = m(R.string.paylasma_acilamadi) }
+        }
+    }
+
+    /** V4: şef özetindeki dosyaları yeniden okur (kitaplık açılınca). */
+    fun sefSonuclariniYukle() {
+        viewModelScope.launch { sefSonuclari = withContext(Dispatchers.IO) { runCatching { sefDeposu.hepsi() }.getOrDefault(emptyList()) } }
+    }
+
+    /** V4: şef özetinin düz metni (bütün eserler) paylaşılır. */
+    fun sefOzetiPaylas(metin: String) {
+        viewModelScope.launch {
+            try {
+                val f = withContext(Dispatchers.IO) {
+                    val klasor = java.io.File(getApplication<Application>().cacheDir, "paylas").apply { mkdirs() }
+                    java.io.File(klasor, "koro-sonuclari.txt").apply { writeText(metin) }
+                }
+                share = ShareRequest(f, "text/plain", metin)
+            } catch (e: Exception) { message = m(R.string.paylasma_acilamadi) }
+        }
+    }
+
+    /** V4: şef özetindeki bütün sonuç dosyaları silinir. */
+    fun sefSonuclariniSil() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { runCatching { sefDeposu.temizle() } }
+            sefSonuclari = emptyList(); sefOzetiAcik = false
         }
     }
 

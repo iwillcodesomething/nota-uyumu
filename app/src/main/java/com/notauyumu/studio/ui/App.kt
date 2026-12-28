@@ -81,6 +81,9 @@ fun App(vm: AppViewModel) {
         }.onFailure { vm.message = context.getString(R.string.paylasma_acilamadi) }
     }
 
+    // V4: gelen sonuç dosyası hangi ekrandayken açılırsa açılsın özet gösterilir
+    if (vm.sefOzetiAcik) SefOzetiPenceresi(vm)
+
     vm.yenilikler?.let { metin ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { vm.yenilikler = null },

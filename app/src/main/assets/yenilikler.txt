@@ -1,3 +1,32 @@
+Sürüm 5, prova güncellemesi
+
+İlk notanı bul
+Eser ekranında "İlk notanı bul"a dokun: uygulama partinin ilk notasını çalar, sonra seni dinler ve kaç cent pes ya da tiz olduğunu söyler. Sesini yaklaşık bir saniye doğru tutunca "Buldun" der. Kulaklık gerekmez.
+
+Ses ısınması
+Kitaplıkta yerleşik bir ısınma var: merdiven, arpej ve uzun ses. Partini seçip her eser gibi dinler ve söylersin.
+
+Zor aralıklar ve akor
+Eserdeki büyük sıçramaları "Zor aralıkları çalış" ile tek tek çalışırsın; en çok zorlandığın aralıklar öne gelir. "Akorda notanı duy" dört partinin birlikte söylediği bir ölçüyü çalar, kendi notanın akordaki yerini duyarsın.
+
+Kendini dinle ve giriş zamanlaması
+Sonuç ekranında "Söyleyişini dinle" ile az önceki kaydını dinlersin. Susmadan sonraki girişlerde geç ya da erken girdiysen "3. ölçüde geç girdin" gibi bir satır çıkar; puanı değiştirmez.
+
+Şef için sonuç dosyası
+Sonuç ekranındaki "Şef için sonuç dosyası gönder" ile puanını ve ölçü ölçü sonucunu WhatsApp'tan yollarsın; dosyada ses ve isim yok. Şef dosyaya dokunup Nota Uyumu ile açınca "Koro sonuçları"nda parti parti ortalamayı ve zor ölçüleri görür.
+
+Bu sonuç yanlış
+"Bu sonuç yanlış" düğmesi artık herkese görünür. Ne olduğunu tek dokunuşla seçersin (doğru söyledim kırmızı çıktı, yanlış söyledim yeşil çıktı, gri kaldı); hiçbir şey kendiliğinden gönderilmez.
+
+Kontrol'de kulaklık mikrofonu
+Kontrol kaydı da kulaklık bağlıyken onun mikrofonunu kullanır ve hangi mikrofonun kullanıldığını yazar. Kısık ve yavaş söylenen cümlelerde doğru notalar daha az griye döner.
+
+Web sayfası
+Web sayfasında da ses ısınması, ilk notanı bul, zor aralıklar, akorda notanı duy, kendini dinle, giriş zamanlaması ve şef için sonuç dosyası var; söz yazılı eserlerde sözler notaların altında görünür.
+
+Telefonda henüz denenmedi
+Bu bölümdeki her şey bilgisayarda yapay sesle ve tarayıcı testleriyle sınandı; gerçek telefonda denenmedi. Bir sorun görürsen "Bu sonuç yanlış" düğmesiyle kaydet.
+
 Sürüm 5, aralık güncellemesi
 
 Susarken kırmızı yok
