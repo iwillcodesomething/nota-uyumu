@@ -80,5 +80,4 @@ telefonundan çıkmaz."
 1. Pazartesi: duyuru ve kurulum mesajı. Kuramayanlar provada beş dakikada kurulur.
 2. Provada 5 dakikalık gösterim (yukarıda).
 3. Hafta içi: her partiden bir gönüllü bir bölümü uygulamayla çalışıp *Sonucumu şefe gönder* ile paylaşır.
-4. Hafta sonu: "Bu sonuç yanlış" dediğiniz yerleri toplayın. Uygulamada *Ayarlar > Geliştirici yardımı* açılınca sonuç
-   ekranına *Bu sonuç yanlış* düğmesi gelir ve geliştiriciye gönderilecek dosyayı hazırlar (ses değil, ölçüm sayıları).
+4. Hafta sonu: "Bu sonuç yanlış" dediğiniz yerleri toplayın. Sonuç ekranındaki *Bu sonuç yanlış* düğmesi (V1'den beri herkese açık) geliştiriciye gönderilecek dosyayı hazırlar (ses değil, ölçüm sayıları).

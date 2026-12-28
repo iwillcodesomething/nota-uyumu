@@ -74,18 +74,7 @@ fun AyarlarScreen(vm: AppViewModel) {
                 }
                 Switch(vm.korist.hazirlayan, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
             }
-            // EK3 X0: "Bu sonuç yanlış" düğmesi (hazırlayan modunda zaten görünür)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .toggleable(vm.korist.gelistiriciYardimi, role = Role.Switch) { vm.korist.gelistiriciYardimiAyarla(it) }.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.gelistirici_yardimi), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.gelistirici_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
-                }
-                Switch(vm.korist.gelistiriciYardimi, null, colors = SwitchDefaults.colors(checkedTrackColor = Palette.Accent, checkedThumbColor = Palette.OnAccent))
-            }
+            // V1 (20.12.2026): "Bu sonuç yanlış" artık herkese görünür; "Geliştirici yardımı" anahtarı kaldırıldı
             // Görev 7 §6.3
             SectionLabel(stringResource(R.string.cihaz_kontrolu))
             Text(stringResource(R.string.cihaz_kontrolu_aciklama), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)

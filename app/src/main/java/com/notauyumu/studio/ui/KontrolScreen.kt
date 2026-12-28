@@ -408,7 +408,7 @@ fun KontrolSonucScreen(vm: AppViewModel) {
         val aralik = if (a.ozet.eslikGuvenilmez) null else k.calisAraligi(a)
         if (aralik != null) CalisCubugu(aralik, onCalis = { k.bolumuCalis(a, aralik) })
     }
-    if (hataAcik) HataBildirPenceresi(onKapat = { hataAcik = false }) { not, kayit -> hataAcik = false; k.hataPaketiPaylas(not, kayit) }
+    if (hataAcik) HataBildirPenceresi(onKapat = { hataAcik = false }) { not, kayit, sorun -> hataAcik = false; k.hataPaketiPaylas(not, kayit, sorun) }
     if (silSorusu) AlertDialog(
         onDismissRequest = { silSorusu = false },
         title = { Text(stringResource(R.string.kontrol_sil_baslik)) },

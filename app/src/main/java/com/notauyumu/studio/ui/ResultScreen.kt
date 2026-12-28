@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -82,7 +83,14 @@ fun ResultScreen(vm: AppViewModel) {
         kayitKalitesiNotu = remember(piece) { vm.library.kayitKalitesiNotu(piece.entry.id) },
         tempoYuzde = vm.prefs.tempoPercent, onCalismaPlani = vm::calismaPlaniniUygula,
         onCalismaPlaniDinle = vm::calismaPlaniniDinle,
+        girisler = vm.girisOzeti,
+        onSonucDosyasi = vm::sonucDosyasiPaylas,
+        kendiSesiVar = remember(r) { vm.kendiSesiVar() },
+        kendiniDinliyor = vm.kendiniDinliyor,
+        onKendiniDinle = vm::kendiniDinle,
     )
+    // V10: ekrandan çıkınca çalma durur
+    DisposableEffect(Unit) { onDispose { vm.kendiniDinlemeyiDurdur() } }
 }
 
 /** Sonuç ekranının çizimi: yalnız değişmez veri ve olay geri çağrıları alır (örnek veriyle çizilebilir, test edilebilir). */
@@ -100,9 +108,9 @@ internal fun ResultContent(
     onSingAgain: () -> Unit,
     /** K-030, G7 §4.3: geliştirici ve hazırlayan araçları (nota nota CSV) yalnız "Eser hazırlayan benim" açıkken. */
     hazirlayan: Boolean = false,
-    /** EK3 X0: "Bu sonuç yanlış" (hazırlayan modu ya da Ayarlar → Geliştirici yardımı). */
+    /** EK3 X0: "Bu sonuç yanlış" (V1'den beri uygulamada her zaman görünür; önizlemede kapalı). */
     hataGorunur: Boolean = false,
-    onHataPaketi: (String, Boolean) -> Unit = { _, _ -> },
+    onHataPaketi: (String, Boolean, String?) -> Unit = { _, _, _ -> },
     /** Görev 7 §6.1: bu eser ve partinin son denemeleri (eskiden yeniye, bu deneme dâhil) ve "şimdi" (geçen hafta hesabı). */
     gecmis: List<com.notauyumu.core.Deneme> = emptyList(),
     simdiMs: Long = 0L,
@@ -113,6 +121,13 @@ internal fun ResultContent(
     onCalismaPlani: (IntRange, Int?) -> Unit = { r, _ -> onPracticeMeasures(r) },
     /** K-105 (v7): çok zayıf döngüde "Önce dinle" (aralık, önerilen tempo ya da null). */
     onCalismaPlaniDinle: (IntRange, Int?) -> Unit = { _, _ -> },
+    /** V3: giriş zamanlaması (yalnız bilgi). */
+    girisler: com.notauyumu.core.GirisZamanlamasi.Ozet? = null,
+    /** V4: şef için sonuç dosyası. */
+    onSonucDosyasi: () -> Unit = {},
+    kendiSesiVar: Boolean = false,
+    kendiniDinliyor: Boolean = false,
+    onKendiniDinle: () -> Unit = {},
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -161,6 +176,8 @@ internal fun ResultContent(
                     EgilimYonu.DENGEDE -> stringResource(R.string.egilim_dengede)
                 }
             }, Modifier.fillMaxWidth())
+            // V3: susmadan sonraki girişler (puanı değiştirmez; ölçülemeyen girişte bir şey denmez)
+            girisler?.let { g -> GirisMetni(g, score)?.let { Insight(it, Modifier.fillMaxWidth().testTag(GIRIS_ZAMANLAMASI)) } }
             // GOREV-3-EK §2.1: kayda oturmayan ölçüler puana katılmadı
             if (r.degerlendirilenOlcuOrani < 0.999) Insight(stringResource(R.string.degerlendirilen_olcu_orani, (r.degerlendirilenOlcuOrani * 100).roundToInt()), Modifier.fillMaxWidth())
             if (r.kayitKontrolOnerilir) Insight(stringResource(R.string.kayit_form_kontrol), Modifier.fillMaxWidth())
@@ -314,6 +331,12 @@ internal fun ResultContent(
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
             Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            // V10: koristin kendi söyleyişi (bellekteki mikrofon sesi; dosyaya yazılmaz)
+            if (kendiSesiVar) TextButton(onClick = onKendiniDinle, modifier = Modifier.heightIn(min = 48.dp).testTag(KENDINI_DINLE)) {
+                Text(stringResource(if (kendiniDinliyor) R.string.kendini_dinle_durdur else R.string.kendini_dinle))
+            }
+            // V4: şefin özet tablosu için küçük sonuç dosyası (ses ve isim yok)
+            TextButton(onClick = onSonucDosyasi, modifier = Modifier.heightIn(min = 48.dp).testTag(SONUC_DOSYASI)) { Text(stringResource(R.string.sonuc_dosyasi_gonder)) }
             if (hazirlayan) TextButton(onClick = onExportCsv, modifier = Modifier.testTag(CSV_DUGMESI)) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
             if (hataGorunur) HataBildirDugmesi(onHataPaketi)
             Spacer(Modifier.height(8.dp))
@@ -378,6 +401,32 @@ private fun GecmisGrafigi(gecmis: List<com.notauyumu.core.Deneme>, modifier: Mod
             for (i in gecmis.indices) drawCircle(if (i == gecmis.lastIndex) vurgu else Palette.puan(PuanRengi.of(gecmis[i].genel)), (if (i == gecmis.lastIndex) 5f else 3.5f).dp.toPx(), nokta(i))
         }
     }
+}
+
+const val GIRIS_ZAMANLAMASI = "giris-zamanlamasi"
+const val SONUC_DOSYASI = "sonuc-dosyasi"
+const val KENDINI_DINLE = "kendini-dinle"
+
+/** V3: giriş zamanlaması metni; söylenecek bir şey yoksa null. En çok 3 giriş, zaman sırasıyla. */
+@Composable
+private fun GirisMetni(g: com.notauyumu.core.GirisZamanlamasi.Ozet, score: Score): String? {
+    val tr = java.util.Locale.forLanguageTag("tr")
+    fun sn(x: Double) = String.format(tr, "%.1f", kotlin.math.abs(x))
+    val parcalar = ArrayList<String>()
+    g.genelKaymaSn?.let { k -> parcalar += stringResource(if (k > 0) R.string.giris_genel_gec else R.string.giris_genel_erken, sn(k)) }
+    val referans = g.genelKaymaSn ?: 0.0
+    val uyarilar = g.uyarilar.sortedBy { it.nota.startSec }
+    for (u in uyarilar.take(3)) {
+        val etiket = score.measures.getOrNull(u.nota.measureIndex - 1)?.label ?: "${u.nota.measureIndex}"
+        val gec = u.karar == com.notauyumu.core.GirisZamanlamasi.Karar.GEC
+        val fark = sn((u.sapmaSn ?: 0.0) - referans)
+        parcalar += when {
+            score.fromRecording -> stringResource(if (gec) R.string.giris_gec_bolum else R.string.giris_erken_bolum, etiket, fark)
+            else -> stringResource(if (gec) R.string.giris_gec else R.string.giris_erken, etiket, fark)
+        }
+    }
+    if (uyarilar.size > 3) parcalar += stringResource(R.string.giris_daha, uyarilar.size - 3)
+    return parcalar.takeIf { it.isNotEmpty() }?.joinToString(" ")
 }
 
 @Composable

@@ -32,8 +32,8 @@ class SahaPaketiTest {
         val saha = sahaKlasoru()
         val paketler = saha?.listFiles { f -> f.isDirectory && File(f, HataPaketi.HATA).isFile }?.sortedBy { it.name }.orEmpty()
         assumeTrue("testdata-ozel/saha yok ya da boş: atlandı", paketler.isNotEmpty())
-        val satirlar = mutableListOf(listOf("paket", "platform", "eser", "parti", "not", "kare", "genel_paket", "genel_yeniden",
-            "degerlendirilen", "ses_sn", "kare_wav", "genel_wav", "sesli_oran_wav").joinToString("\t"))
+        val satirlar = mutableListOf(listOf("paket", "platform", "eser", "parti", "sorun", "not", "kare", "genel_paket", "genel_yeniden",
+            "degerlendirilen", "kirmizi_nota", "gri_nota", "nota", "ses_sn", "kare_wav", "genel_wav", "sesli_oran_wav").joinToString("\t"))
         for (p in paketler) {
             val bilgi = HataBilgisi.oku(File(p, HataPaketi.HATA).readText())
             val analiz = HataAnalizi.oku(File(p, HataPaketi.ANALIZ).readText())
@@ -57,8 +57,11 @@ class SahaPaketiTest {
                 sesliWav = f(wavKare.count { it.midi != null }.toDouble() / wavKare.size.coerceAtLeast(1))
                 if (parti.notes.isNotEmpty()) genelWav = f(Scorer.evaluate(parti, olculer, wavKare, ayar, bas, son).overall)
             }
-            satirlar += listOf(p.name, bilgi.platform, bilgi.eserBaslik, bilgi.partiAdi, (bilgi.not ?: "").replace(Regex("\\s+"), " "),
+            satirlar += listOf(p.name, bilgi.platform, bilgi.eserBaslik, bilgi.partiAdi, bilgi.sorun ?: "", (bilgi.not ?: "").replace(Regex("\\s+"), " "),
                 analiz.kareler.size.toString(), f(analiz.genel), yeniden?.let { f(it.overall) } ?: "", f(analiz.degerlendirilenOran),
+                // V1/V5: "doğru söyledim, kırmızı çıktı" paketlerinde haksız kırmızının sayısı (yeniden puanlamadan)
+                yeniden?.notes?.count { it.evaluated && it.accuracy < 0.5 }?.toString() ?: "", yeniden?.notes?.count { !it.evaluated }?.toString() ?: "",
+                yeniden?.notes?.size?.toString() ?: "",
                 sesSn, kareWav, genelWav, sesliWav).joinToString("\t")
         }
         val cikti = File("build/saha").apply { mkdirs() }

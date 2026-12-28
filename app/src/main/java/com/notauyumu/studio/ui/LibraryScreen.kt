@@ -84,6 +84,7 @@ import com.notauyumu.studio.data.PieceEntry
 
 const val KONTROL_ROZET = "kontrol-rozet"
 const val GUNLUK_CALISMA = "gunluk-calisma"
+const val SEF_OZETI_DUGMESI = "sef-ozeti-dugmesi"
 
 @Composable
 fun LibraryScreen(vm: AppViewModel) {
@@ -126,6 +127,8 @@ fun LibraryScreen(vm: AppViewModel) {
     val sirali = remember(vm.entries, vm.korist.surum) { vm.korist.sirala(vm.entries) }
     val yalnizOrnek = sirali.all { it.isDemo }
     val gunluk = remember(vm.entries) { vm.gunlukOneri() }
+    // V4: şefe gelen sonuç dosyaları
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.sefSonuclariniYukle() }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f),
@@ -142,6 +145,12 @@ fun LibraryScreen(vm: AppViewModel) {
             // K-106 (v7 P6): eserler arası tek çalışma önerisi (karar çekirdekte); geçmiş yoksa görünmez
             gunluk?.let { o ->
                 sirali.firstOrNull { it.id == o.eserId }?.let { e -> item(key = "gunluk") { BugununCalismasi(o, e.title, e.fromRecording) { vm.gunlukOneriyiAc(o) } } }
+            }
+            if (vm.sefSonuclari.isNotEmpty()) item(key = "sef") {
+                OutlinedButton(
+                    onClick = { vm.sefOzetiAcik = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(SEF_OZETI_DUGMESI),
+                    shape = MaterialTheme.shapes.small,
+                ) { Text(stringResource(R.string.sef_ozeti_dugme, vm.sefSonuclari.size)) }
             }
             if (yalnizOrnek && !hazirlayan) {
                 item { IlkAcilisRehberi() }
