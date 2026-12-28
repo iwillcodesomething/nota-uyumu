@@ -24,5 +24,19 @@ Bluetooth kulaklık (gürültü önlemeli olanın da) yanında olsun; varsa kabl
 | 13 | 10 dakikalık bir eseri baştan sona söyle | Ekran takılmıyor, porte akıcı; telefon ısınmıyor | |
 | 14 | Söylerken kulaklığı çıkar / Bluetooth'u kapat | Oturum durur ve nedenini söyler; uygulama çökmez | |
 
+Yol haritası V2–V12 (deneme.602 ve sonrası; yaklaşık 15 dk):
+
+| # | Şunu yap | Şunu görmelisin | Sonuç |
+|---|---|---|---|
+| 15 | Kitaplıkta **Ses ısınması**'nı aç, Bas'ı seç, bir kez **Söyle** | Merdiven, arpej ve uzun sesler; Bas aralığında; puan çıkar | |
+| 16 | Eser ekranında **İlk notanı bul** | Nota çalar, sonra "Şimdi söyle"; notayı bir saniye tutunca "Buldun". Kulaklıksız da çalışır | |
+| 17 | Aynı pencerede bilerek biraz pes söyle | "… cent pes, biraz yükselt"; "Buldun" demez | |
+| 18 | **Zor aralıkları çalış**, bir aralığı dene, **Sonraki** | İlk nota çalar, ikinciyi bulunca "Aralığı tuttun"; Sonraki diğer aralığa geçer | |
+| 19 | Pencereyi kapatıp yeniden aç | Kaçırdığın aralık listenin başında | |
+| 20 | **Akorda notanı duy** | Akor, sonra notan öne çıkmış akor, sonra notan tek başına | |
+| 21 | Söyledikten sonra sonuç ekranında **Söyleyişini dinle** | Kendi sesin, baştaki ve sondaki sessizlik kırpılmış; yeniden basınca durur | |
+| 22 | Bir girişi bilerek geç söyle | Sonuç ekranında "… ölçüde geç girdin (yaklaşık … sn)" | |
+| 23 | **Şef için sonuç dosyası gönder**, dosyayı kendine WhatsApp'la at, dosyaya dokun, Nota Uyumu ile aç | Kitaplıkta "Koro sonuçları (1)"; açınca partin ve zor ölçüler | |
+
 İsteğe bağlı (pil, 30 dk): pil %100'e yakınken Bluetooth kulaklıkla 30 dk Söyle, sonra Ayarlar > Pil > Pil kullanımı >
 Nota Uyumu yüzdesini yaz.
