@@ -70,6 +70,7 @@ class PuanlamaKabulTest {
             "k114-kapali" -> a.copy(uzunAyri = false); "k114-acik" -> a.copy(uzunAyri = true); else -> a }
     }
 
+    init { System.getenv("KABUL_PENCERE")?.let { KapiPartiUyumu.PENCERE_GENIS = it == "1" } } // K-132 karşılaştırması
     /** Söyle sonrası ölçüm ayarı: ürün; KABUL_KAPI=kapali kapısız, KABUL_UYUM=0 K-124 parti uyumu kapalı (karşılaştırma). */
     private val x2Ayari = X2Ayar.URUN.let { a -> if (System.getenv("KABUL_KAPI") == "kapali") a.copy(kapiAcik = false) else a }
         .let { a -> if (System.getenv("KABUL_UYUM") == "0") a.copy(partiUyumu = false) else a }
@@ -87,11 +88,30 @@ class PuanlamaKabulTest {
     }
 
     /** Ürün zinciri: kayıttan ölçüm (perde kaynağı + kapı), oktav kararı, puan. */
-    private fun puanla(e: InsanSoyleyici.Eser, x: FloatArray): PerformanceReport {
+    /**
+     * K-132 (ölçüm): Bluetooth kulaklık mikrofonu bandı. KABUL_BANT="300-3400" (SCO dar bant) ya da "100-7000" (geniş bant):
+     * kayıt bu banda 4. derece Butterworth ile süzülür. Yalnız ölçüm için; varsayılan süzgeç yok.
+     */
+    private val bant: Pair<Double, Double>? = System.getenv("KABUL_BANT")?.split("-")?.let { it[0].toDouble() to it[1].toDouble() }
+    private fun biquad(a: FloatArray, fc: Double, yuksek: Boolean): FloatArray {
+        val w = 2 * kotlin.math.PI * fc / InsanSesi.SR; val al = kotlin.math.sin(w) / (2 * 0.7071067811865476); val cw = kotlin.math.cos(w)
+        val b0 = if (yuksek) (1 + cw) / 2 else (1 - cw) / 2; val b1 = if (yuksek) -(1 + cw) else 1 - cw; val b2 = b0
+        val a0 = 1 + al; val a1 = -2 * cw; val a2 = 1 - al
+        val o = FloatArray(a.size); var x1 = 0.0; var x2 = 0.0; var y1 = 0.0; var y2 = 0.0
+        for (i in a.indices) { val x = a[i].toDouble(); val y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; o[i] = y.toFloat(); x2 = x1; x1 = x; y2 = y1; y1 = y }
+        return o
+    }
+
+    /** K-132 teşhis: son puanlamanın kareleri (KABUL_GRI2). */
+    private var sonKareler: List<PitchSample> = emptyList()
+
+    private fun puanla(e: InsanSoyleyici.Eser, x0: FloatArray): PerformanceReport {
+        val x = bant?.let { (alt, ust) -> biquad(biquad(biquad(biquad(x0, alt, true), alt, true), ust, false), ust, false) } ?: x0
         val zs = zses(x, InsanSesi.SR)
         val olcum = SoyleSonrasiOlcum.olc(zs, e.line, emptyList(), SiniflandiriciKapi.siniflandirici, x2Ayari)
         val kl = OktavKanitlayici(bp, zs)
         val kareler = SoyleSonrasiOlcum.oktavla(olcum, e.line, emptyList(), kl::kanit).kareler
+        sonKareler = kareler
         return SoyleSonrasiOlcum.puanla(e.line, e.measures, kareler, puanAyari, 0.0, e.measures.last().endSec)
     }
 
@@ -188,6 +208,8 @@ class PuanlamaKabulTest {
             c.nota++
             when { r == null || !r.evaluated -> c.gri++; r.accuracy < 0.5 -> c.kirmizi++; else -> c.dogru++ }
             if (System.getenv("KABUL_GRI") != null && (r == null || !r.evaluated)) println("GRI ${s.ad} ${p.ad} t=$tohum neden=${r?.neden} sure=${"%.0f".format(note.durationSec * 1000)}ms")
+            if (System.getenv("KABUL_GRI2") != null && (r == null || !r.evaluated)) println("  kareler: " + sonKareler.filter { it.timeSec >= note.startSec && it.timeSec < note.endSec }
+                .joinToString(" ") { "%.2f:%s%s%s".format(it.timeSec, it.midi?.let { m -> "%.0f".format((m - note.midi) * 100) } ?: "-", if (it.kapandi) "K" else "", it.kapiOncesi?.midi?.let { m -> "(%.0f)".format((m - note.midi) * 100) } ?: "") })
         }
         val hatali = hataliNotalar(n, seed)
         val yanlis = puanla(e, InsanSesi.soyle(e, seed, s.ayar.copy(tini = p.tini), hatali)).notes.associateBy { it.note }

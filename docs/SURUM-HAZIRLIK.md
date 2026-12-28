@@ -1,3 +1,54 @@
+# 5.584'ten sonraki imzalı sürüm: prova güncellemesi
+
+Durum (26.12.2026): yayındaki imzalı sürüm **5.584**. Zincir #33 → #34 → … → #47 düz bir sıra; her dal bir öncekinin
+üstünde ve main'in üstünde, hepsinin CI'ı yeşil. Birleştirme provası (26.12, yerel `prova-birlesim` dalı) çakışmasız; provada çekirdek JVM testleri 814'ten 813 geçti (düşen yalnız modeli yerelde olmayan OmrModelTest), JS testleri 509/509, web tip denetimi ve derlemesi geçti. Android yerelde derlenmiyor; CI'da derlenir.
+19.12'deki gibi yukarıdan aşağı birleştirilir (#47 kendi tabanına, …, en son #33 main'e): main'e tek gönderim, tek
+çalıştırma, tek imzalı sürüm (5.N). Sürüm notu `yenilikler.txt` başına "Sürüm 5, prova güncellemesi" bölümü olarak
+yazıldı; V26–V29 ile aynı dalda (#47'nin üstünde) gönderilmeyi bekliyor. Gönderilmezse sürüm sayfası 5.584'ün notunu
+gösterir. Hiçbir madde telefonda denenmedi; not bunu açıkça söylüyor. Birleştirme, gönderim ve sürüm yalnız Ekrem'in sözüyle.
+
+## Sürümden önce S25+ (en çok 5 adım, yaklaşık 15 dakika, tahmin)
+
+1. Deneme APK'sını 5.584'ün üzerine kur: eserler ve sonuçlar duruyor, kitaplıkta "Ses ısınması" var.
+2. Ses ısınması → Bas → "İlk notanı bul": doğru notada "Buldun", bilerek pes söyleyince "… cent pes" der.
+3. Kulaklık takılıyken bir eserde Söyle, bir girişe bilerek geç gir: üstte "Mikrofon: kulaklık"; sonuçta "geç girdin"
+   satırı ve "Söyleyişini dinle" kaydı çalar.
+4. Sonuç ekranında "Şef için sonuç dosyası gönder" → WhatsApp'tan kendine → dosyaya dokun → "Koro sonuçları" açılır.
+5. Kontrol'de kulaklık takılıyken kaydet: "Mikrofon: kulaklık" yazar; sonuçta "Bu sonuç yanlış" ayar açmadan görünür.
+
+## Kod farkı (5.584 → prova güncellemesi)
+
+Yeni ve yalnız eklenen (mevcut akışa dokunmayan): `IlkNotaBulucu` + `IlkNotaPenceresi`/`IlkNotaSesi` (V2),
+`GirisZamanlamasi` (V3, yalnız bilgi satırı), `KoroSonucu` + `SefSonuclari`/`SefOzetiPenceresi` (V4), `SesIsinmasi`
+(V8, yerleşik eser), `ZorAraliklar` + `AralikGecmisi` (V9, V12), `KendiSesi` + `KendiniDinleSesi` (V10), `AkordaNota`
+(V11); web karşılıkları (`web/src/ilk-nota.ts`, `ui.ts`, `metinler.ts`).
+
+Mevcut akışa dokunanlar:
+
+| Yer | Ne değişti | Karar |
+|---|---|---|
+| `core/KapiPartiUyumu.kt` | Söyle sonrası kapı: yavaş cümlede ±2 sn'de 4 nota yoksa pencere 6 sn'ye dek genişler | K-132 |
+| `app/audio/KontrolKaydedici.kt`, `KontrolDurumu.kt`, `KontrolScreen.kt` | Kontrol kaydı da kulaklık mikrofonunu kullanır, ekranda yazar | K-132 |
+| `app/data/Library.kt` | Eser dosyası geçici dosya + ad değiştirme ile yazılır; ısınma eseri yerleşik (silinmez) | atomik yazma, V8 |
+| `core/hata/HataPaketi.kt`, `HataBildir.kt` | Pakete isteğe bağlı `sorun` alanı; seçimsiz paket eskisiyle bayt bayt aynı | V1 |
+| `ResultScreen.kt`, `PieceScreen.kt`, `LibraryScreen.kt`, `AppViewModel.kt` | Yeni düğmeler ve satırlar | V1–V12 |
+
+Değişmeyenler: oynatma saati, eşlik sentezi, gecikme telafisi, canlı renk kuralı (V6 iki kez denendi, geri alındı),
+puan formülü, eser ve paket biçimi, imza anahtarı.
+
+## Regresyon riskleri (öncelik sırasıyla)
+
+1. **İlk notanı bul (V2) mikrofonu açar.** Pencere kapanınca mikrofon bırakılmalı; Söyle'ye hemen geçişte mikrofon
+   meşgul kalırsa kayıt sessiz olabilir. Kod `finally` içinde `stop` ve `release` çağırıyor; bunu sınayan test yok, cihazda denenmedi.
+2. **K-132 kapı penceresi.** Yavaş cümlede pencere genişleyince, korist uzun bir notada susup sızıntı varken nota gri
+   yerine kırmızı çıkabilir. Yalnız sentetik ölçüldü.
+3. **Kontrol'de Bluetooth mikrofonu.** 5.584'teki Söyle riskiyle aynı (dar bant, Bas temel frekansı); Kontrol'de de geçerli.
+4. **Geniş vibrato (±100 c) İlk notanı bul'da** 60 denemede 4–5 kez sınırın hemen dışındaki sese "Buldun" diyebilir
+   (V23, V27: ölçüm payı). Söyle puanını etkilemez.
+5. **Kitaplıkta ikinci yerleşik eser.** Eski sürümden yükseltmede ısınma kitaplığa kendiliğinden eklenir; silinemez.
+
+Geri dönüş: 5.584'e inmek mümkün değil (sürüm kodu düşük). Sorun çıkarsa main'de geri alma PR'ı, yeni daha yüksek numara.
+
 # 5.562'den sonraki imzalı sürüme hazırlık
 
 Durum (19.12.2026): yayındaki imzalı sürüm **5.562** (main, 0ab6e658). Sonraki imzalı sürüm, taslak PR zinciri

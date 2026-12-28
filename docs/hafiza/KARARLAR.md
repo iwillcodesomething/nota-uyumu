@@ -1322,3 +1322,74 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   (dev 3/440; held-out 0).
 - Açık: gerçek kısık kayıt ve telefonun kendi kazanç denetimi (AGC) ölçülmedi; canlı renk değişmedi.
 
+
+## K-131 — Kulaklık bağlıyken onun mikrofonu (18.12.2026)
+
+- Bildirim: Ekrem (S25+, deneme.574) "hala ortamdaki EN EN EN ufak sesi alıyo. bi de kulaklığın mikrofonunu kullanmıyo".
+- `MikrofonYolu`: kablolu/USB kulaklık mikrofonu tercih edilen giriş; Bluetooth kulaklık mikrofonu (Android 12+) iletişim
+  aygıtı. Söyle ekranında "Mikrofon: …"; Ayarlar "Kulaklık mikrofonunu kullan" (varsayılan açık). Ödün: Bluetooth'ta eşlik
+  dar bantlı duyulur, gecikme değişebilir. Sürüm 5.584'te. Ekrem 19.12'de 5.584 için "büyük oranda düzeldi" dedi.
+- Düzey eşiği denendi, tutmadı (Y-249).
+
+## K-132 — Kontrol kaydı da kulaklık mikrofonuyla; yavaş kısık cümlede doğru notalar gri kalmaz (19.12.2026)
+
+- Kontrol "Şimdi kaydet" K-131'in `MikrofonYolu`nu kullanır; kaydederken "Mikrofon: …" yazar. Cihazda denenmedi.
+- Teşhis (sentetik): kısık ve yavaş söylenen cümlede kapı (mn04) bütün kareleri kapatıyor; kapı öncesi perde hedefte.
+  K-124 geri getirmiyordu, çünkü 1,25–1,67 sn'lik notalarda ±2 sn pencerede 4 nota yok. Gri notaların hepsi `DEG_YOK_ARKAPLAN`.
+- `KapiPartiUyumu.PENCERE_GENIS`: pencerede yeterli nota yoksa ±6 sn'ye dek 1'er sn genişler; öbür koşullar aynı.
+- Held-out (tohum 60–61, bir kez): dinamik gri %4,84 → %0,24, kabul %94,4 → %99,0; toplam gri %1,47 → %0,36, yakalama
+  %96,4 → %97,4; haksız kırmızı ve taşma hiçbir senaryoda artmadı. Ön-kayıt ve sonuç:
+  docs/olcumler/k132-yavas-cumle-kapi-onkayit.md.
+- Ön-kayıt ölçütü 4 yazıldığı gibi tutmadı: `KapiPartiUyumuTest` −5 dB konuşma altında haksız kırmızı tohum 60–63'te 45 → 56
+  (%1,2 > %1). Aday kapalıyken sayılar birebir aynı; kalan K-124'ün kendisi. Açık iş: K-124'ün konuşma altındaki haksız
+  kırmızısı (tohuma duyarlı; dev 0–3'te %0,3).
+- Açık: gerçek kayıtta doğrulanmadı.
+
+## K-133 — Yol haritası V1–V7; V1 hata düğmesi herkese, V2 ilk notanı bul, V3 giriş zamanlaması (20.12.2026)
+
+- Ekrem 5.584 için "büyük oranda düzeldi ama hâlâ bir şeyler eksik" dedi ve V1'den V10'a yol haritası istedi; değerli fikir
+  V7'de bitti, V7'de durduk (`docs/YOL-HARITASI-V1-V7.md`). Her sürüm ayrı dal ve taslak PR.
+- V1: "Bu sonuç yanlış" Android'de herkese görünür, pencerede sorun türü (`hata.json` → `sorun`). Gerekçe: kalan büyük
+  sorunlar gerçek kayıt bekliyor, düğme gizliyken kayıt gelmiyordu. Ses yine yalnız açık onayla. Ayarlar'daki
+  Geliştirici yardımı anahtarı kaldırıldı (Android'de işlevi kalmadı); web değişmedi.
+- V2: "İlk notanı bul" (`IlkNotaBulucu`): çal, sonra dinle. Karar kırpılmış ortalama, iki yarı ve açıklıkla; ortanca
+  yarım vibrato döngüsünde 4 c kayıyordu. Sentetik: doğru söyleyiş ≤ 1,6 sn'de bulundu, 30 c ve üstü sapma hiç "buldun"
+  olmadı.
+- V3: giriş zamanlaması (`GirisZamanlamasi`), yalnız bilgi. Ön-kayıt ve held-out: docs/olcumler/v3-giris-onkayit.md
+  (haksız uyarı 0/262, yakalama 32/32, sözsüz ve sözlü). Kayıt başına ortanca kaymaya göre değerlendirme kötüleştirdi
+  (yakalama %74 → %59), kapalı. Kapının kapattığı erken girişi kapı öncesi ölçümle geri alma açık; hedefe yakın perdede
+  çalan öbür nota varsa geri alınmaz. Y-55 (Kontrol giriş uyarısı) dış zaman referansı şartıyla yasaktı; V3 yalnız eşlik
+  ya da kayıt çalarken Söyle'de çalışır, eşliksizde hesaplanmaz.
+- V4: şef özeti (`KoroSonucu`, `SefOzeti`): koristin küçük sonuç dosyası (ses ve isim yok), şefin telefonunda içerikten
+  tanınır ve birikir; parti × ölçü özeti, düz metin paylaşım. Sunucu yok; uygulama dosyayı kendisi göndermez.
+- Hepsi telefonda denenmedi; V3'te sızıntı ve eşlik ölçülmedi.
+
+## K-134 — V6 ikinci deneme geri alındı; V7 engelli; V8 ses ısınması (22.12.2026)
+
+- Ekrem: "olabildiğince iş yapsınlar", "beni beklemeden geliştirmeye devam etsinler"; cihaz testi gereken parça atlanır.
+- V6 ikinci deneme: önce algılayıcının hızı ölçüldü; SwiftF0 canlı zinciri basamak tonunda değişimi tek karede ve doğru
+  zamanda gösteriyor. Kalan kırmızı karenin notaya atfında. Nota sınırını söylenen perdenin hedeften bağımsız değişim
+  noktasına çekmek held-out'ta kırmızıyı %3,0 → %1,3 indirdi, yakalama aynı; ≤ %1 ölçütü tutmadı, geri alındı (Y-251;
+  docs/olcumler/v6b-degisim-noktasi-onkayit.md).
+- V7 (kulaklıksız mod): K-074 şartı (hoparlör kaçırma ≤ %12,0, kapsama ≥ %67,2) `HoparlorGercekTest` ile gerçek kayıtlarda
+  ölçülüyor; `testdata-ozel` gerçek kayıtları bu ortamda yok. Başlanmadı; kayıt istenmedi (11.12 isteği).
+- V8: yerleşik "Ses ısınması" (`SesIsinmasi`, `Library.ISINMA_ID`): eser gibi söylenir, silinmez ve düzeltilmez. Yalnız
+  Android; web değişmedi. Telefonda denenmedi.
+- V9: "Zor aralıkları çalış" (`ZorAraliklar`): partideki ≥ 5 yarım seslik sıçramalar; V2 penceresi parametreli (önce ilk
+  nota çalar, ikinciyi dinler). Yeni ölçüm yöntemi yok. Yalnız Android; telefonda denenmedi.
+- V10: sonuç ekranında "Söyleyişini dinle" (`KendiSesi`, `KendiniDinleSesi`): bellekteki oturum sesi kırpılıp en çok 8 kat
+  yükseltilerek çalınır; dosya yok, gönderim yok. Yalnız Android; telefonda denenmedi.
+- V11: "Akorda notanı duy" (`AkordaNota`): seçili ölçüde koristin en uzun notası akorun içinde çalınır (akor, öne çıkmış
+  nota, tek nota). Mikrofon ve ölçüm yok. Yalnız Android; telefonda denenmedi.
+- V12: aralık geçmişi (`AralikGecmisi`, `Library.aralikGecmisi`): "Zor aralıkları çalış" zorlanılan aralıkla başlar.
+  Yalnız cihazda (SharedPreferences). Telefonda denenmedi.
+- V13: web'de ses ısınması (`sesIsinmasiNotasi`, kitaplıkta "Ses ısınmasını aç"; kayıt kimliği `yerlesik/ses-isinmasi`).
+- V14: web'de akorda notanı duy (`ilkAkorOlcusu`, `akordaNotaSesi`; eser sayfasında `#akor-dinle`).
+- V15: web'de söyleyişini dinle (`kendiSesiHazirla`; sonuç ekranında `#kendini-dinle`; ses yalnız bellekte).
+- V16: web'de ilk notanı bul ve zor aralıklar (`ilk-nota.ts`, `IlkNotaDinleyici`, `zorAraliklarJson`, `aralikGecmisiEkle`; kv anahtarı `aralik|eser|parti`).
+- V17: web'de giriş zamanlaması (`Calisma.girisOzeti`; sonuç ekranında `#giris-zamani`; eşliksizde yok).
+- V18: web'de şef için sonuç dosyası (`Calisma.sonucDosyasi`; sonuç ekranında `#sef-dosyasi`; paylaşılamazsa indirilir).
+- V19: web çalışma ekranında sözler (`Calisma.sozler`, kayan notaların altında hece).
+- V20–V21: web sonuç ekranı uçtan uca testi; "İlk notanı bul" penceresinde erişilebilirlik (ilerleme adı, aria-busy, axe).
+- V22: koristler için kılavuza V8–V19. V23: "İlk notanı bul" geniş vibrato ölçüldü (±80 c 51/60, ±100 c 40/60 doğru bulunuyor); yumuşatma adayı ölçütü tutmadı, geri alındı (Y-252).
+- V24–V25: "İlk notanı bul" kayarak giriş ve Bas zayıf temel sentetik ölçüldü; ikisinde de sorun yok, değişiklik yok.

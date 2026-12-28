@@ -91,6 +91,10 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     companion object {
         const val DEMO_ID = "demo-isinma-korali"
+        /** V8: yerleşik ses ısınması (çekirdekte üretilir; silinmez, düzeltilmez). */
+        const val ISINMA_ID = "yerlesik-ses-isinmasi"
+        /** Yerleşik (uygulamayla gelen) eser mi: örnek eser ya da ses ısınması. */
+        fun yerlesik(id: String) = id == DEMO_ID || id == ISINMA_ID
         /** EK3 X1: çöpteki eser klasöründe eserin kitaplık kaydı. */
         private const val ESER_KAYDI = "eser.json"
         /** EK3 X1: bu sürecin kimliği; çöpte başka (ölmüş) süreçten kalan silmeler açılışta kesinleşir. */
@@ -104,6 +108,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun entries(): List<PieceEntry> {
         val list = ArrayList<PieceEntry>()
         list += demoEntry()
+        list += isinmaEntry()
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
@@ -115,6 +120,10 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     private fun demoEntry() = PieceEntry(DEMO_ID, "Isınma Korali", context.getString(R.string.ornek_eser_alt), listOf("Soprano", "Alto", "Tenor", "Bas"), 0, true)
 
+    /** V8: ses ısınması; örnek eserden sonra (addedAt 1) listelenir. */
+    private fun isinmaEntry() = PieceEntry(ISINMA_ID, context.getString(R.string.ses_isinmasi_baslik), context.getString(R.string.ses_isinmasi_alt),
+        com.notauyumu.core.SesIsinmasi.PARTILER.map { it.first }, 1, true)
+
     /**
      * Eski sürümlerin eser adlarına, kaynak satırına ve parti adlarına yazdığı " · " ayırıcısı ekranda virgül olur
      * (TASARIM §3 kural 1). Yeni kayıtlar zaten virgülle yazılır.
@@ -123,7 +132,18 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     private fun duz(s: Score) = s.copy(title = duz(s.title), composer = s.composer?.let(::duz), lines = s.lines.map { it.copy(name = duz(it.name)) })
 
+    /**
+     * Eser dosyası bir anda yazılır: önce yanındaki geçici dosyaya, sonra adı değiştirilir. Okuyan (arka plan işi, ekran) yarım
+     * yazılmış ya da boş dosya görmez; yazma yarıda kesilirse eski eser kalır.
+     */
+    private fun atomikYaz(f: File, metin: String) {
+        val gecici = File(f.parentFile, f.name + ".yaziliyor")
+        gecici.writeText(metin)
+        if (!gecici.renameTo(f)) { f.writeText(metin); gecici.delete() }
+    }
+
     fun load(id: String): Score {
+        if (id == ISINMA_ID) return com.notauyumu.core.SesIsinmasi.eser(context.getString(R.string.ses_isinmasi_baslik))
         if (id != DEMO_ID && File(dir, "$id.json").exists()) {
             val text = File(dir, "$id.json").readText()
             return duz(if (text.contains("\"bicim\":\"${ScoreCodec.FORMAT}\"")) ScoreCodec.decode(text) else readRecordingScore(JSONObject(text)))
@@ -170,7 +190,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         if (score.lines.isEmpty()) throw ScoreFormatException(context.getString(R.string.kayittan_parti_yok))
 
         val id = sabitId ?: UUID.randomUUID().toString()
-        File(dir, "$id.json").writeText(writeRecordingScore(score).toString())
+        atomikYaz(File(dir, "$id.json"), writeRecordingScore(score).toString())
         writePcm(id, audio)
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", if (kind == RecordingKind.SINGLE) context.getString(R.string.kaynak_ses_tek) else context.getString(R.string.kaynak_ses_tutti))
@@ -558,7 +578,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val tempo = t.ozet.tempo.takeIf { it > 0 } ?: fixed.tempoBpm
         val out = fixed.copy(title = context.getString(R.string.eser_kayitla, score.title), composer = composer, lines = lines, tempoBpm = tempo)
         val id = UUID.randomUUID().toString()
-        File(dir, "$id.json").writeText(ScoreCodec.encode(out))
+        atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(out))
         writePcm(id, audio)
         // Düzeltme ekranı notaların kayıtla uyumunu yeniden çözümleme yapmadan gösterebilsin
         runCatching { File(dir, "$id.act").writeBytes(ActivationStore.encode(act)) }
@@ -655,7 +675,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
         val id = sabitId ?: UUID.randomUUID().toString()
         // Görev 4 B: ScoreCodec formu (tekrar, D.S.) ve eşlik partisini de saklar; eski biçim formu düşürüyordu ve eser
         // tekrarsız çalıyordu
-        File(dir, "$id.json").writeText(ScoreCodec.encode(score))
+        atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(score))
         val o = JSONObject()
             .put("id", id).put("title", score.title).put("composer", context.getString(R.string.kaynak_pdf_fotograf))
             .put("lines", JSONArray(score.lines.map { it.name })).put("addedAt", System.currentTimeMillis()).put("rec", false)
@@ -742,7 +762,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
      * kitaplıkta dosyasız eser kalmaz (taşınamamış dosyalar diskte kalır; veri kaybı olmaz). Örnek eser ve olmayan eser için null.
      */
     fun eseriCopeTasi(id: String): EserCopIslemi? {
-        if (id == DEMO_ID) return null
+        if (yerlesik(id)) return null
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         var kayit: JSONObject? = null
         val kalan = JSONArray()
@@ -839,6 +859,13 @@ class Library(private val context: Context, private val surec: String = SUREC) {
 
     fun lastLine(pieceId: String): String? = prefs.getString("lastLine|$pieceId", null)
     fun setLastLine(pieceId: String, lineId: String) = prefs.edit().putString("lastLine|$pieceId", lineId).apply()
+
+    /** V12: "Zor aralıkları çalış" geçmişi (yalnız cihazda). */
+    fun aralikGecmisi(pieceId: String, lineId: String): com.notauyumu.core.AralikGecmisi =
+        com.notauyumu.core.AralikGecmisi.oku(prefs.getString("aralik|$pieceId|$lineId", null))
+
+    fun aralikGecmisiYaz(pieceId: String, lineId: String, h: com.notauyumu.core.AralikGecmisi) =
+        prefs.edit().putString("aralik|$pieceId|$lineId", h.yaz()).apply()
 
     fun loadPrefs(): PracticePrefs {
         val d = PracticePrefs()
@@ -1045,7 +1072,7 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     /** Düzeltilmiş notayı kaydeder; parti adları kitaplık özetinde de güncellenir. */
     /** Düzeltme taslağı (kaydedilmemiş düzeltmeler); uygulama beklenmedik kapanırsa düzeltme ekranı buradan sürer. */
     fun saveDraft(id: String, score: Score) {
-        if (id == DEMO_ID) return
+        if (yerlesik(id)) return
         val f = File(dir, "$id.taslak.json"); val tmp = File(dir, "$id.taslak.tmp")
         tmp.writeText(ScoreCodec.encode(score)); tmp.renameTo(f)
     }
@@ -1055,8 +1082,8 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun deleteDraft(id: String) { File(dir, "$id.taslak.json").delete() }
 
     fun saveEdited(id: String, score: Score) {
-        require(id != DEMO_ID)
-        File(dir, "$id.json").writeText(ScoreCodec.encode(score))
+        require(!yerlesik(id))
+        atomikYaz(File(dir, "$id.json"), ScoreCodec.encode(score))
         val arr = JSONArray(prefs.getString("pieces", "[]"))
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)

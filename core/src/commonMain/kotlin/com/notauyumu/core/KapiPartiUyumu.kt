@@ -20,6 +20,10 @@ object KapiPartiUyumu {
     const val EN_AZ_NOTA = 4
     const val ORAN = 0.6
     const val NOTA_ORANI = 0.5
+    /** K-132: pencere uzun notalı cümlede genişler mi (ürün açık; ölçüm karşılaştırması için değişken). */
+    var PENCERE_GENIS = true
+    /** K-132: genişleyen pencerenin bir yandaki en büyük yarıçapı (sn). */
+    const val PENCERE_EN_COK_SN = 6.0
     /** Nota başından düşülen süre (geçiş). */
     const val BAS_PAY = 0.03
 
@@ -61,13 +65,20 @@ object KapiPartiUyumu {
                 else durum[i] == 0 && durum.getOrElse(i - 1) { 0 } != 0 && durum.getOrElse(i + 1) { 0 } != 0 &&
                     (durum.getOrElse(i - 1) { 0 } == 1 || durum.getOrElse(i + 1) { 0 } == 1)
             if (!kendi) return@map k
-            // Pencere iki yanda ayrı sınanır: korist susup başka biri konuşmaya başladığında sınırdaki kare geri gelmez
-            var a = altSinir(baslar, k.timeSec - PENCERE_SN)
-            var sayO = 0; var esO = 0; var sayS = 0; var esS = 0
-            while (a < baslar.size && baslar[a] <= k.timeSec + PENCERE_SN) {
-                // Karenin kendi notası sayılmaz: yanlış söylenen nota kendi penceresini düşürmesin
-                if (a != i && durum[a] >= 0) { if (a < i) { sayO++; esO += durum[a] } else { sayS++; esS += durum[a] } }
-                a++
+            // Pencere iki yanda ayrı sınanır: korist susup başka biri konuşmaya başladığında sınırdaki kare geri gelmez.
+            // K-132: yavaş (uzun notalı) cümlede ±2 sn'de yeterli nota yoksa pencere [PENCERE_EN_COK_SN]'ye dek 1'er sn genişler.
+            var w = PENCERE_SN
+            var sayO: Int; var esO: Int; var sayS: Int; var esS: Int
+            while (true) {
+                sayO = 0; esO = 0; sayS = 0; esS = 0
+                var a = altSinir(baslar, k.timeSec - w)
+                while (a < baslar.size && baslar[a] <= k.timeSec + w) {
+                    // Karenin kendi notası sayılmaz: yanlış söylenen nota kendi penceresini düşürmesin
+                    if (a != i && durum[a] >= 0) { if (a < i) { sayO++; esO += durum[a] } else { sayS++; esS += durum[a] } }
+                    a++
+                }
+                if (!PENCERE_GENIS || sayO + sayS >= EN_AZ_NOTA || w >= PENCERE_EN_COK_SN) break
+                w += 1.0
             }
             val yan = { say: Int, es: Int -> say < 2 || es >= ORAN * say }
             if (sayO + sayS >= EN_AZ_NOTA && esO + esS >= ORAN * (sayO + sayS) && yan(sayO, esO) && yan(sayS, esS)) once else k

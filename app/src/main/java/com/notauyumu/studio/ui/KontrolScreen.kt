@@ -174,6 +174,13 @@ fun KontrolScreen(vm: AppViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.kontrol_kayit_suruyor, "%d:%02d".format(k.kayitSuresiSn / 60, k.kayitSuresiSn % 60)),
                         style = MaterialTheme.typography.titleMedium, color = Palette.Miss)
+                    // K-132: hangi mikrofonun dinlendiği (Söyle ekranıyla aynı metin)
+                    when (k.kayitMikrofonu) {
+                        com.notauyumu.studio.audio.MikrofonYolu.Tur.TELEFON -> R.string.mikrofon_telefon
+                        com.notauyumu.studio.audio.MikrofonYolu.Tur.KABLOLU_KULAKLIK -> R.string.mikrofon_kulaklik_kablolu
+                        com.notauyumu.studio.audio.MikrofonYolu.Tur.BLUETOOTH_KULAKLIK -> R.string.mikrofon_kulaklik_bt
+                        null -> null
+                    }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = Palette.Muted) }
                     Button(onClick = k::kayitBitir, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(KONTROL_KAYDET)) {
                         Text(stringResource(R.string.kontrol_kaydi_bitir))
                     }
@@ -401,7 +408,7 @@ fun KontrolSonucScreen(vm: AppViewModel) {
         val aralik = if (a.ozet.eslikGuvenilmez) null else k.calisAraligi(a)
         if (aralik != null) CalisCubugu(aralik, onCalis = { k.bolumuCalis(a, aralik) })
     }
-    if (hataAcik) HataBildirPenceresi(onKapat = { hataAcik = false }) { not, kayit -> hataAcik = false; k.hataPaketiPaylas(not, kayit) }
+    if (hataAcik) HataBildirPenceresi(onKapat = { hataAcik = false }) { not, kayit, sorun -> hataAcik = false; k.hataPaketiPaylas(not, kayit, sorun) }
     if (silSorusu) AlertDialog(
         onDismissRequest = { silSorusu = false },
         title = { Text(stringResource(R.string.kontrol_sil_baslik)) },

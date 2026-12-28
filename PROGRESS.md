@@ -68,12 +68,58 @@ kodlamasında taşınmıyor; test beklentisi düzeltildi). Ekrem'in 14.12.2026 a
 bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile gönderildi. Yerelde çekirdek jsTest 449/449 ve
 CanliNotaSayaciTest 20/20 yeşil; uygulama modülü ve tüm denetimler CI'da koşar.
 
+## Yerel ön denetim atlandı (21.12.2026, V1 test düzeltmesi, v1-saha-dongusu … v6-canli-kuyruk)
+
+Ekrem'in onayı (kelimesi kelimesine): "V1 test düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'lara gönder".
+Neden: CI'da RollerTest.koristModundaHazirlayanDugmesiYok ve HataPaketiTest.pencereKayitVarsayilanKapali V1'e uyarlanmamıştı;
+ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor, Android birim testleri yalnız CI'da koşuyor.
+
+## Yerel ön denetim atlandı (21.12.2026, k132-kontrol-mik-gri atomik yazma + v1-saha-dongusu … v6-canli-kuyruk)
+
+Ekrem'in onayı (kelimesi kelimesine): "Atomik yazma düzeltmesini ve V1–V6 işlerini yerel kontrolü bu seferlik atlayarak taslak PR'lara gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. Yerelde tam jvmTest
+(786 test; yalnız modeli olmayan OmrModelTest) ve jsTest yeşil; Android kodu yerelde derlenmedi.
+
+## Yerel ön denetim atlandı (19.12.2026, k132-kontrol-mik-gri, K-132)
+
+Ekrem'in onayı (kelimesi kelimesine): "Kontrol mikrofonu ve kısık nota düzeltmesini yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
+Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. Yerelde tam jvmTest
+(763 test; yalnız modeli olmayan OmrModelTest) ve jsTest yeşil.
+
 ## Yerel ön denetim atlandı (19.12.2026, k131-kulaklik-ortam, sürüm notu ve belgeler)
 
 Ekrem'in onayı (kelimesi kelimesine): "Sürüm notu ve belgeleri yerel kontrolü bu seferlik atlayarak taslak PR'a gönder".
 Neden: ön denetim Google Maven'a ulaşamadığı için bu ortamda koşamıyor; CI aynı denetimleri koşuyor. İçerik: yenilikler.txt
 (aralık güncellemesi, telefonda doğrulanmayanlar açıkça), docs/SURUM-HAZIRLIK.md, docs/S25-SAHA-TESTI.md, Y-249.
 Ardından Ekrem'in "Nota Uyumu'nu birleştir ve imzalı sürümü çıkar" sözüyle #27–#32 main'e birleştirilir.
+
+## Yerel ön denetim atlandı (26.12.2026, v29-surum-hazirligi, V26–V29 ve sürüm notu)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor; çekirdek
+JVM testlerinde OmrModelTest modeli yerelde olmadığı için düşüyor. Ekrem'in 26.12.2026 22:22'de bu gönderim için
+verdiği onayla ("V26–V29 ve sürüm notunu yerel kontrolü bu seferlik atlayarak taslak PR'a gönder") `ON_KONTROL=0` ile
+gönderildi; main'e birleştirme yok. Yerelde: birleştirme provasında çekirdek JVM 813/814 (yalnız OmrModelTest), JS
+509/509, web tür denetimi ve derlemesi, uyum_kontrol geçti. V28'in Android testi (EserEkraniV9V11Test) yalnız CI'da
+derlenir ve koşar.
+
+## Yerel ön denetim atlandı (23.12.2026, v20-web-sonuc-testleri … v25-bas-zayif-temel, V20–V25)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor. Ekrem'in
+23.12.2026 10:57'de bu gönderim için verdiği onayla ("V20–V25 işlerini yerel kontrolü bu seferlik atlayarak taslak PR'a
+gönder") `ON_KONTROL=0` ile gönderildi; main'e birleştirme yok. Yerelde: web `npm run build` ve TypeScript tür denetimi,
+Playwright metin denetimi (metinler.spec, 3/3), Kotlin/JS testleri, IlkNotaBulucuTest ve ölçüm testleri, uyum_kontrol
+geçti. Tarayıcılı Playwright testleri (sonuc-v20, ilk-nota axe denetimi) yalnız CI'da. Ürün kodu değişikliği yalnız web
+(`ilk-nota.ts`, `metinler.ts`); V23 adayı geri alındı (Y-252).
+
+## Yerel ön denetim atlandı (23.12.2026, v6b-canli-algilayici … v19-web-sozler, V6 ikinci deneme ve V8–V19)
+
+Neden aynı: bulut oturumundan dl.google.com erişilemiyor, `.githooks/pre-push` Android derlemesi koşamıyor. Ekrem
+23.12.2026 08:28'de, iki gönderim partisini (1: V6 ikinci deneme ve V8–V12; 2: web V13–V19) sıralayan mesaja "onay onay"
+yazdı; bu, iki parti için yerel kontrolü bu seferlik atlayarak taslak PR'lara gönderme onayı sayıldı. `ON_KONTROL=0` ile
+gönderildi; main'e birleştirme yok. Yerelde: çekirdek JVM testleri (798 test; yalnız OmrModelTest yerelde model dosyası
+olmadığı için düşer, bilinen), Kotlin/JS testleri (yeni 13 web testi dahil) yeşil, web TypeScript tür denetimi ve
+uyum_kontrol geçti. Android uygulaması (V8–V12) yerelde derlenmedi; kod elle gözden geçirildi, derleme ve Robolectric
+testleri CI'da. Playwright testleri (ses-isinmasi, ilk-nota) yerelde koşmadı (tarayıcı indirilemiyor), CI'da.
 
 ## Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
 

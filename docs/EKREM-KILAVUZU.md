@@ -82,6 +82,11 @@ Eser sayfası → paylaş → **Yalnızca bu eseri MusicXML olarak paylaş**. Do
 
 Koristler söyledikten sonra **Sonucumu şefe gönder**'e dokunur. Gruba bir görsel kart gelir: eser, parti, yüzde, en zor 3 ölçü ve tarih. Ses kaydı gönderilmez; kayıt koristin telefonundan çıkmaz.
 
+Toplu bakmak için koristler **Şef için sonuç dosyası gönder**'e de dokunabilir (V4; web'de de var). Gelen dosyaya
+WhatsApp'ta dokunup Nota Uyumu ile açınca dosya kitaplıktaki **Koro sonuçları**'na eklenir: her parti için kaç sonuç,
+ortalama yüzde, en çok zorlanılan ölçüler ve giriş uyarısı olan sonuç sayısı. **Özeti paylaş** ile metin olarak
+gönderilir; **Sonuçları sil** sorduktan sonra hepsini siler. Dosyada ses ve kişi adı yoktur.
+
 ## Puanlama: ±25 cent
 
 Sürüm 2.5'ten itibaren varsayılan perde payı ±25 cent, yani koro hocalarının kullandığı pay. Ayarlarda daha geniş bir seçenek var: **Rahat (±40)**. 80 cent ve üstü sapma hiçbir ayarda yeşil görünmez.
@@ -126,7 +131,7 @@ Kızılcıklar notasında tempo yazmıyor; uygulama bu durumda dakikada 90 vuru�
 
 ## Sonuç yanlışsa: "Bu sonuç yanlış"
 
-Uygulama bir yerde yanlış puan verdiyse sonuç ekranındaki **Bu sonuç yanlış**'a dokun (hazırlayan modunda hep görünür; koristlerde Ayarlar'daki **Geliştirici yardımı** açıkken). İstersen kısa bir not yaz ("burada doğru söyledim", "arkada TV vardı"); sesin de gitsin istersen **Ham kaydı ekle**'yi işaretle. **Dosyayı hazırla** deyip paketi bana WhatsApp ya da Drive ile gönderin, `testdata-ozel`'e koyacağım. Uygulama dosyayı hiçbir yere kendisi göndermez.
+Uygulama bir yerde yanlış puan verdiyse sonuç ekranındaki **Bu sonuç yanlış**'a dokun (V1'den beri herkese görünür). Pencerede ne olduğunu seç ("Doğru söyledim, kırmızı çıktı" gibi). İstersen kısa bir not yaz ("burada doğru söyledim", "arkada TV vardı"); sesin de gitsin istersen **Ham kaydı ekle**'yi işaretle. **Dosyayı hazırla** deyip paketi bana WhatsApp ya da Drive ile gönderin, `testdata-ozel`'e koyacağım. Uygulama dosyayı hiçbir yere kendisi göndermez.
 
 ## Sık karşılaşılan durumlar
 

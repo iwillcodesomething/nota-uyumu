@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 class KapiPartiUyumuTest {
     private val sr = InsanSesi.SR
     private val tohumBas = System.getenv("KAPI_TOHUM_BAS")?.toIntOrNull() ?: 0
+    init { System.getenv("KABUL_PENCERE")?.let { KapiPartiUyumu.PENCERE_GENIS = it == "1" } } // K-132 karşılaştırması
     private val ayar = ScoringSettings.toleransla(25.0)
     private val acik = X2Ayar.URUN.copy(partiUyumu = true)
     private val kapali = X2Ayar.URUN.copy(partiUyumu = false)
