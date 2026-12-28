@@ -61,3 +61,14 @@ kayarak girmek bulmayı geciktirmiyor; ürün değişikliği gerekmedi.
 `IlkNotaVibratoOlcumTest.zayifTemel` (ILK_TEMEL=1): doğru söyleyiş, hedef 40/43/48/52/55 (Mi2–Sol3), temel genliği 1;
 0,3; 0,1; 0 (temelsiz, yalnız harmonikler), vibrato ±30 c, 5/6 Hz, tohum 1–5. Her hücrede 10/10 "Buldun", hiçbirinde
 "bir oktav tiz" yok. Temeli zayıf Bas sesi ilk notayı bulmada oktav hatasına yol açmıyor (sentetik ses).
+
+## V27 teşhis: ±100 c vibratoda 30 c yanlış sesin "Buldun" alması (23.12.2026)
+
+`IlkNotaVibratoOlcumTest.yanlisBuldunTeshisi` (ILK_TESHIS=1; ürün ayarı, dev seslerinde ±30 c, ±100 c vibrato). 9
+yanlış "Buldun"un hepsinde "Buldun" anındaki 1 sn'lik pencere: 44 karenin hepsi sesli, ölçülen ortalama −23,1…−24,9 c
+(−30 c'ta) ve +25,2…+25,8 c (+30 c'ta), ölçülen vibrato genişliği ±50–60 c (ölçerin 46 ms penceresi gerçek ±100 c'u
+daraltıyor). Sesin içindeki yavaş titreme (rastgele yürüyüş) ve geniş vibratoda ortalamanın kestirim payı birlikte,
+6 sn'lik seste kayan pencerelerden birinde ortalamayı sınırın (±25 c) 1–7 c içine getiriyor. Yani hata, karar
+kuralında hedefe kayan bir yanlılık değil; sınırın 5 c dışındaki sesin, geniş vibratoda ölçüm payı içinde kalması.
+−40 c'ta hiçbir vibratoda yanlış "Buldun" yok. Yeni bir deneme ±30 c için ölçütü bu kestirim payıyla birlikte, yeni
+bir ön-kayıt ve yeni held-out kümesiyle tanımlamalı; V23'ün ölçütü değiştirilmedi.

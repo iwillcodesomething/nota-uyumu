@@ -1,6 +1,6 @@
 # PROGRESS dizini
 
-Üretildi: `scripts/hafiza_dizin.py` (40 kayıt). Tam metin: `PROGRESS.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
+Üretildi: `scripts/hafiza_dizin.py` (41 kayıt). Tam metin: `PROGRESS.md` (grep ile ilgili numara). Elle düzenlenmez; yeniden üretilir.
 
 - satır 9: Definition of Done (etkin görev: v4.1, EK2 + Görev 7 + Ek 1)
 - satır 41: v5 — Kontrol DoD (K-049; GOREV-v5-KONTROL §E; v4.3'ten sonra etkin görev)
@@ -13,32 +13,33 @@
 - satır 77: Yerel ön denetim atlandı (21.12.2026, k132-kontrol-mik-gri atomik yazma + v1-saha-dongusu … v6-canli-kuyruk)
 - satır 83: Yerel ön denetim atlandı (19.12.2026, k132-kontrol-mik-gri, K-132)
 - satır 89: Yerel ön denetim atlandı (19.12.2026, k131-kulaklik-ortam, sürüm notu ve belgeler)
-- satır 96: Yerel ön denetim atlandı (23.12.2026, v6b-canli-algilayici … v19-web-sozler, V6 ikinci deneme ve V8–V19)
-- satır 106: Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
-- satır 113: Yerel ön denetim atlandı (15.12.2026, k130-kisik-kapi, K-128 + K-129 + K-130)
-- satır 121: X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
-- satır 211: X4 (C) tur 3 resmî ölçüm (kuyruk #55, c75b20c, dışarıda tutulan dev tek yarı 540 kayıt + gerçek 13; 04.12.2026)
-- satır 222: A3/A4 tutti tur (K-066) — önceden kayıt (04.12.2026, ölçümden önce)
-- satır 244: v4.1 gerçek kayıt yeniden ölçümü (A1–A5; kuyruk #46, #49–#51; 04.12.2026; docs/olcumler/gercek-v41-yeniden.json)
-- satır 269: EK3 X2 (K-045) dışarıda tutulan değerlendirme: yöntem 1 (SwiftF0 + mn04 kapı, kural DIZI, eşik 4,009)
-- satır 300: EK3 X2 (K-045) yöntem 3: SwiftF0 sesli eşik 0,3 + mn04 kapı DIZI 3,795 (dev tek yarı; kuyruk #29 / #30)
-- satır 359: EK3 X3 (c) kayıttan alt parti (dev, 12 parça × 4 parti, 96 kayıt; kuyruk #21 → #23)
-- satır 396: EK3 X4 (A) nota çıkarma (dev tek yarı, duman dışı 42 parça; kuyruk #22)
-- satır 420: EK3 X4 (B) nota bilgili parti ayırma (dev tek yarı, 46 parça; kuyruk #24)
-- satır 451: EK3 X4 (C) parti tanıma (E2 test kümesi, 8 parça, 118 kayıt; bir kez; kuyruk #36)
-- satır 477: EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
-- satır 512: EK3 X2.2 fizibilite (keşif, ölçüt değil; dev, 15–30 parça, 03.12.2026)
-- satır 532: EK3 X2.3 perde çıkarıcı karşılaştırması (keşif; dev, 20 parça, 1244 nota, 03.12.2026)
-- satır 562: EK3 X2 önce/sonra: YIN ve SwiftF0 (KulliyatX2Test dev, 93 parça; kuyruk #6 / #7, ff9ca93, 03.12.2026)
-- satır 582: EK3 X2 önce/sonra: puan (KulliyatPuanTest dev, 93 parça; kuyruk #2 YIN / #9 SwiftF0, 03.12.2026)
-- satır 602: EK3 X2 kare kapısı keşfi (K-040 madde 2; keşif, ölçüt değil; dev, 15 parça, 03.12.2026)
-- satır 621: EK3 X2 ses türü sınıflandırıcısı fizibilitesi (K-043; keşif, ölçüt değil)
-- satır 660: İş dağılımı
-- satır 665: Aktif iş
-- satır 676: OMR belleği önce/sonra (G7 §4.4, K-035; JVM, 24 sayfa, fp32)
-- satır 685: Ölçüm kuyruğu (GOREV-7 EK1 §5)
-- satır 721: Oturum başlangıcı (her yeni oturumda)
-- satır 729: Açık sorunlar / ENGEL
-- satır 741: EKREM'İN KARARI GEREKİYOR
-- satır 745: EKREM'İN YAPMASI GEREKENLER
-- satır 756: Tamamlandı (kapanan görevler, özet)
+- satır 96: Yerel ön denetim atlandı (23.12.2026, v20-web-sonuc-testleri … v25-bas-zayif-temel, V20–V25)
+- satır 105: Yerel ön denetim atlandı (23.12.2026, v6b-canli-algilayici … v19-web-sozler, V6 ikinci deneme ve V8–V19)
+- satır 115: Yerel ön denetim atlandı (18.12.2026, k131-kulaklik-ortam, K-131 kulaklık mikrofonu)
+- satır 122: Yerel ön denetim atlandı (15.12.2026, k130-kisik-kapi, K-128 + K-129 + K-130)
+- satır 130: X5 (K-050) hızlı nota geçişleri: önceden kayıt (04.12.2026, ölçümden önce)
+- satır 220: X4 (C) tur 3 resmî ölçüm (kuyruk #55, c75b20c, dışarıda tutulan dev tek yarı 540 kayıt + gerçek 13; 04.12.2026)
+- satır 231: A3/A4 tutti tur (K-066) — önceden kayıt (04.12.2026, ölçümden önce)
+- satır 253: v4.1 gerçek kayıt yeniden ölçümü (A1–A5; kuyruk #46, #49–#51; 04.12.2026; docs/olcumler/gercek-v41-yeniden.json)
+- satır 278: EK3 X2 (K-045) dışarıda tutulan değerlendirme: yöntem 1 (SwiftF0 + mn04 kapı, kural DIZI, eşik 4,009)
+- satır 309: EK3 X2 (K-045) yöntem 3: SwiftF0 sesli eşik 0,3 + mn04 kapı DIZI 3,795 (dev tek yarı; kuyruk #29 / #30)
+- satır 368: EK3 X3 (c) kayıttan alt parti (dev, 12 parça × 4 parti, 96 kayıt; kuyruk #21 → #23)
+- satır 405: EK3 X4 (A) nota çıkarma (dev tek yarı, duman dışı 42 parça; kuyruk #22)
+- satır 429: EK3 X4 (B) nota bilgili parti ayırma (dev tek yarı, 46 parça; kuyruk #24)
+- satır 460: EK3 X4 (C) parti tanıma (E2 test kümesi, 8 parça, 118 kayıt; bir kez; kuyruk #36)
+- satır 486: EK3 X2.1 teşhis (dev kümesi, 93 parça; kuyruk #5, 03.12.2026; zincir = v4.1.0-deneme.271)
+- satır 521: EK3 X2.2 fizibilite (keşif, ölçüt değil; dev, 15–30 parça, 03.12.2026)
+- satır 541: EK3 X2.3 perde çıkarıcı karşılaştırması (keşif; dev, 20 parça, 1244 nota, 03.12.2026)
+- satır 571: EK3 X2 önce/sonra: YIN ve SwiftF0 (KulliyatX2Test dev, 93 parça; kuyruk #6 / #7, ff9ca93, 03.12.2026)
+- satır 591: EK3 X2 önce/sonra: puan (KulliyatPuanTest dev, 93 parça; kuyruk #2 YIN / #9 SwiftF0, 03.12.2026)
+- satır 611: EK3 X2 kare kapısı keşfi (K-040 madde 2; keşif, ölçüt değil; dev, 15 parça, 03.12.2026)
+- satır 630: EK3 X2 ses türü sınıflandırıcısı fizibilitesi (K-043; keşif, ölçüt değil)
+- satır 669: İş dağılımı
+- satır 674: Aktif iş
+- satır 685: OMR belleği önce/sonra (G7 §4.4, K-035; JVM, 24 sayfa, fp32)
+- satır 694: Ölçüm kuyruğu (GOREV-7 EK1 §5)
+- satır 730: Oturum başlangıcı (her yeni oturumda)
+- satır 738: Açık sorunlar / ENGEL
+- satır 750: EKREM'İN KARARI GEREKİYOR
+- satır 754: EKREM'İN YAPMASI GEREKENLER
+- satır 765: Tamamlandı (kapanan görevler, özet)
