@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -84,7 +85,12 @@ fun ResultScreen(vm: AppViewModel) {
         onCalismaPlaniDinle = vm::calismaPlaniniDinle,
         girisler = vm.girisOzeti,
         onSonucDosyasi = vm::sonucDosyasiPaylas,
+        kendiSesiVar = remember(r) { vm.kendiSesiVar() },
+        kendiniDinliyor = vm.kendiniDinliyor,
+        onKendiniDinle = vm::kendiniDinle,
     )
+    // V10: ekrandan çıkınca çalma durur
+    DisposableEffect(Unit) { onDispose { vm.kendiniDinlemeyiDurdur() } }
 }
 
 /** Sonuç ekranının çizimi: yalnız değişmez veri ve olay geri çağrıları alır (örnek veriyle çizilebilir, test edilebilir). */
@@ -119,6 +125,9 @@ internal fun ResultContent(
     girisler: com.notauyumu.core.GirisZamanlamasi.Ozet? = null,
     /** V4: şef için sonuç dosyası. */
     onSonucDosyasi: () -> Unit = {},
+    kendiSesiVar: Boolean = false,
+    kendiniDinliyor: Boolean = false,
+    onKendiniDinle: () -> Unit = {},
 ) {
     val pct = (r.overall * 100).roundToInt()
     val anim = remember { Animatable(0f) }
@@ -322,6 +331,10 @@ internal fun ResultContent(
                 Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sonucu_gonder))
             }
             Text(stringResource(R.string.sonuc_paylasim_notu), style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+            // V10: koristin kendi söyleyişi (bellekteki mikrofon sesi; dosyaya yazılmaz)
+            if (kendiSesiVar) TextButton(onClick = onKendiniDinle, modifier = Modifier.heightIn(min = 48.dp).testTag(KENDINI_DINLE)) {
+                Text(stringResource(if (kendiniDinliyor) R.string.kendini_dinle_durdur else R.string.kendini_dinle))
+            }
             // V4: şefin özet tablosu için küçük sonuç dosyası (ses ve isim yok)
             TextButton(onClick = onSonucDosyasi, modifier = Modifier.heightIn(min = 48.dp).testTag(SONUC_DOSYASI)) { Text(stringResource(R.string.sonuc_dosyasi_gonder)) }
             if (hazirlayan) TextButton(onClick = onExportCsv, modifier = Modifier.testTag(CSV_DUGMESI)) { Text(stringResource(R.string.csv_aktar), color = Palette.Muted) }
@@ -392,6 +405,7 @@ private fun GecmisGrafigi(gecmis: List<com.notauyumu.core.Deneme>, modifier: Mod
 
 const val GIRIS_ZAMANLAMASI = "giris-zamanlamasi"
 const val SONUC_DOSYASI = "sonuc-dosyasi"
+const val KENDINI_DINLE = "kendini-dinle"
 
 /** V3: giriş zamanlaması metni; söylenecek bir şey yoksa null. En çok 3 giriş, zaman sırasıyla. */
 @Composable
