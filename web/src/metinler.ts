@@ -464,6 +464,7 @@ export const M = {
     aciklama: (c: number) => `Sesini ±${c} cent içinde yaklaşık bir saniye tutunca "Buldun" der. Kulaklık gerekmez: uygulama önce çalar, sonra dinler.`,
     tekrar: 'Tekrar dinle',
     sonraki: 'Sonraki',
+    ilerleme: 'Notayı tutma süresi',
     zorDugme: (n: number) => `Zor aralıkları çalış (${n})`,
     zorBaslik: (i: number, n: number, a: string, b: string, olcu: string) => `Aralık ${i}/${n}: ${a} → ${b} (${olcu}. ölçü)`,
     zorCaliyor: (a: string, b: string) => `${a} çalıyor. Sonra ${b} notasını söyle.`,

@@ -27,10 +27,12 @@ export function ilkNotaPenceresi(adimlar: IlkNotaAdimi[], tolerans: number, okta
   const d = document.createElement('dialog')
   d.id = 'ilk-ses'
   d.setAttribute('aria-labelledby', 'ilk-ses-baslik')
+  d.setAttribute('aria-describedby', 'ilk-ses-aciklama')
+  // V21: ilerleme çubuğunun adı var; durum satırı ekran okuyucuya okunur (role=status), açıklama pencerenin tanımı
   d.innerHTML = `<h2 id="ilk-ses-baslik" tabindex="-1"></h2>
     <p id="ilk-ses-durum" role="status" aria-live="polite"></p>
-    <progress id="ilk-ses-ilerleme" max="1" value="0"></progress>
-    <p class="alt">${N.aciklama(tolerans)}</p>
+    <progress id="ilk-ses-ilerleme" max="1" value="0" aria-label="${N.ilerleme}"></progress>
+    <p class="alt" id="ilk-ses-aciklama">${N.aciklama(tolerans)}</p>
     <p class="kontrol-alt-dugmeler"><button type="button" class="dugme ikincil" id="ilk-ses-tekrar">${N.tekrar}</button>
       ${adimlar.length > 1 ? `<button type="button" class="dugme ikincil" id="ilk-ses-sonraki">${N.sonraki}</button>` : ''}</p>
     <form method="dialog"><button class="dugme yalin tam">${M.genel.kapat}</button></form>`
@@ -45,6 +47,7 @@ export function ilkNotaPenceresi(adimlar: IlkNotaAdimi[], tolerans: number, okta
 
   const durum = (metin: string) => { $('#ilk-ses-durum').textContent = metin }
   const dugmeler = (acik: boolean) => {
+    d.setAttribute('aria-busy', String(!acik))
     $<HTMLButtonElement>('#ilk-ses-tekrar').disabled = !acik
     const s = d.querySelector<HTMLButtonElement>('#ilk-ses-sonraki')
     if (s) s.disabled = !acik
