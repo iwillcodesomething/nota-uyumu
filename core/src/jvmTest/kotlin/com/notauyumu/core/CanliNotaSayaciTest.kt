@@ -451,7 +451,7 @@ class CanliNotaSayaciTest {
      */
     @Test fun hizli_sozlu_soyleyis() {
         val ozet = StringBuilder()
-        // K-125 held-out 10–13 harcandı; K-126 held-out 20–23 (HIZLI_KUME=heldout2)
+        // K-125 held-out 10–13 harcandı; K-126 held-out 20–23 (HIZLI_KUME=heldout2); V6b held-out 30–33 harcandı (Y-251)
         val bas0 = when (System.getenv("HIZLI_KUME")) { "heldout" -> 10; "heldout2" -> 20; else -> 0 }
         var kd = 0; var gri = 0; var nota = 0; var yak = 0; var hat = 0; var komsu = 0; var komsuN = 0; var yak2 = 0; var hat2 = 0
         for (t in bas0 until bas0 + 4) {
