@@ -80,6 +80,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,6 +107,9 @@ fun PieceScreen(vm: AppViewModel) {
     var showAdvanced by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
     var ilkNotaAcik by remember { mutableStateOf(false) }
+    // V9: zor aralıklar penceresi; izin istenirken hangi pencerenin açılacağı
+    var zorAralikAcik by remember { mutableStateOf(false) }
+    var izinSonrasiAralik by remember { mutableStateOf(false) }
     val referencePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.importAligned(uri) }
     val partiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.partiKaydiEkle(uri) }
     val partiVar = remember(piece.entry.id, vm.partiKayitSurumu) { vm.partiKaydiVar() }
@@ -133,10 +137,11 @@ fun PieceScreen(vm: AppViewModel) {
     }
     // V2: "İlk notanı bul" yalnız mikrofon ister (bildirim gerekmez: kayıt pencere açıkken sürer)
     val ilkNotaIzni = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) ilkNotaAcik = true else vm.message = context.getString(R.string.ilk_nota_izin)
+        if (ok) { if (izinSonrasiAralik) zorAralikAcik = true else ilkNotaAcik = true } else vm.message = context.getString(R.string.ilk_nota_izin)
     }
-    fun ilkNotayiBul() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ilkNotaAcik = true
+    fun ilkNotayiBul(aralik: Boolean = false) {
+        izinSonrasiAralik = aralik
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { if (aralik) zorAralikAcik = true else ilkNotaAcik = true }
         else ilkNotaIzni.launch(Manifest.permission.RECORD_AUDIO)
     }
     fun sing() {
@@ -392,6 +397,27 @@ fun PieceScreen(vm: AppViewModel) {
             ) { Text(stringResource(R.string.ilk_nota_dugmesi)) }
             if (ilkNotaAcik) IlkNotaPenceresi(ilkNota.midi, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { ilkNotaAcik = false })
         }
+        // V9: partinin zor aralıkları (büyük sıçramalar)
+        // V12: sıra koristin geçmişine göre; pencere açıkken değişmez (açılışta yeniden hesaplanır)
+        val araliklar = remember(partiHatti, zorAralikAcik) { partiHatti?.let { vm.zorAraliklar(it) }.orEmpty() }
+        if (araliklar.isNotEmpty()) {
+            TextButton(
+                onClick = { ilkNotayiBul(aralik = true) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(ZOR_ARALIK_DUGMESI),
+            ) { Text(stringResource(R.string.zor_aralik_dugmesi, araliklar.size)) }
+            if (zorAralikAcik && partiHatti != null) ZorAralikPenceresi(araliklar, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { zorAralikAcik = false },
+                onSonuc = { a, b -> vm.aralikSonucu(partiHatti, a, b) })
+        }
+        // V11: seçili aralığın ilk akorlu ölçüsünde kendi notanı akorun içinde duy (mikrofon gerekmez)
+        val akorOlcusu = remember(score, partiHatti, vm.range.first) { partiHatti?.let { com.notauyumu.core.AkordaNota.ilkAkorOlcusu(score, it.id, vm.range.first) } }
+        if (partiHatti != null && akorOlcusu != null) {
+            val etiket = score.measures.getOrNull(akorOlcusu - 1)?.label ?: akorOlcusu.toString()
+            TextButton(
+                onClick = { vm.akordaNotaDinle(score, partiHatti.id, akorOlcusu) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(AKORDA_NOTA_DUGMESI),
+            ) { Text(if (vm.akorCaliyor) stringResource(R.string.akorda_nota_durdur) else stringResource(R.string.akorda_nota_dugmesi, etiket)) }
+        }
+        DisposableEffect(Unit) { onDispose { vm.akorDurdur() } }
     }
 
     vm.soyleSorusu?.let { SoyleSorusuDialog(vm, it) }
@@ -660,3 +686,5 @@ private fun TapTempoButton(onTempo: (Int) -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small,
     ) { Text(shown?.let { stringResource(R.string.dokunmaya_devam, it) } ?: stringResource(R.string.tempoyu_dokunarak)) }
 }
+
+const val AKORDA_NOTA_DUGMESI = "akorda-nota-dugmesi"

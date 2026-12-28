@@ -860,6 +860,13 @@ class Library(private val context: Context, private val surec: String = SUREC) {
     fun lastLine(pieceId: String): String? = prefs.getString("lastLine|$pieceId", null)
     fun setLastLine(pieceId: String, lineId: String) = prefs.edit().putString("lastLine|$pieceId", lineId).apply()
 
+    /** V12: "Zor aralıkları çalış" geçmişi (yalnız cihazda). */
+    fun aralikGecmisi(pieceId: String, lineId: String): com.notauyumu.core.AralikGecmisi =
+        com.notauyumu.core.AralikGecmisi.oku(prefs.getString("aralik|$pieceId|$lineId", null))
+
+    fun aralikGecmisiYaz(pieceId: String, lineId: String, h: com.notauyumu.core.AralikGecmisi) =
+        prefs.edit().putString("aralik|$pieceId|$lineId", h.yaz()).apply()
+
     fun loadPrefs(): PracticePrefs {
         val d = PracticePrefs()
         return PracticePrefs(
