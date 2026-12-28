@@ -53,6 +53,8 @@ internal fun IlkNotaPenceresi(
     caliyorMetni: String? = null,
     buldunMetni: String? = null,
     onSonraki: (() -> Unit)? = null,
+    /** V12: dinleme bitince sonuç ("Buldun" mu); mikrofon açılamadıysa ya da pencere kapandıysa çağrılmaz. */
+    onSonuc: ((Boolean) -> Unit)? = null,
 ) {
     var asama by remember { mutableStateOf(IlkNotaAsamasi.CALIYOR) }
     var durum by remember { mutableStateOf<IlkNotaBulucu.Durum?>(null) }
@@ -68,6 +70,7 @@ internal fun IlkNotaPenceresi(
             bulucu.buldun -> IlkNotaAsamasi.BULDUN
             else -> IlkNotaAsamasi.SURE_DOLDU
         }
+        if (acildi) onSonuc?.invoke(bulucu.buldun)
     }
     val ad = Pitch.name(hedefMidi)
     AlertDialog(
@@ -127,7 +130,10 @@ internal fun IlkNotaPenceresi(
  * bulur. Son aralıktan sonra "Sonraki" ilk aralığa döner.
  */
 @Composable
-internal fun ZorAralikPenceresi(araliklar: List<com.notauyumu.core.ZorAraliklar.Aralik>, toleransCent: Double, oktavAffet: Boolean, onKapat: () -> Unit) {
+internal fun ZorAralikPenceresi(
+    araliklar: List<com.notauyumu.core.ZorAraliklar.Aralik>, toleransCent: Double, oktavAffet: Boolean, onKapat: () -> Unit,
+    onSonuc: (com.notauyumu.core.ZorAraliklar.Aralik, Boolean) -> Unit = { _, _ -> },
+) {
     if (araliklar.isEmpty()) return
     var sira by remember { mutableIntStateOf(0) }
     val a = araliklar[sira % araliklar.size]
@@ -139,5 +145,6 @@ internal fun ZorAralikPenceresi(araliklar: List<com.notauyumu.core.ZorAraliklar.
         caliyorMetni = stringResource(R.string.zor_aralik_caliyor, ilk, ikinci),
         buldunMetni = stringResource(R.string.zor_aralik_buldun),
         onSonraki = if (araliklar.size > 1) ({ sira += 1 }) else null,
+        onSonuc = { b -> onSonuc(a, b) },
     )
 }

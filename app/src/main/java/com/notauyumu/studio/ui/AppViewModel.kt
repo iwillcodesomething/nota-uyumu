@@ -1469,6 +1469,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun akorDurdur() { akorIsi?.cancel(); akorIsi = null; akorCaliyor = false }
 
+    /** V12: partinin zor aralıkları, koristin geçmişine göre (zorlanılan önce). */
+    fun zorAraliklar(line: com.notauyumu.core.VoiceLine): List<com.notauyumu.core.ZorAraliklar.Aralik> {
+        val araliklar = com.notauyumu.core.ZorAraliklar.bul(line)
+        val p = piece ?: return araliklar
+        return library.aralikGecmisi(p.entry.id, line.id).sirala(araliklar)
+    }
+
+    /** V12: bir aralık denemesinin sonucu ("Buldun" ya da süre doldu) geçmişe yazılır. */
+    fun aralikSonucu(line: com.notauyumu.core.VoiceLine, a: com.notauyumu.core.ZorAraliklar.Aralik, buldun: Boolean) {
+        val p = piece ?: return
+        val h = library.aralikGecmisi(p.entry.id, line.id)
+        h.ekle(a.ilk.midi, a.ikinci.midi, buldun)
+        library.aralikGecmisiYaz(p.entry.id, line.id, h)
+    }
+
     private fun hataIcinSakla(s: SessionView, ses: com.notauyumu.core.ZamanliSes?, bitis: Double) {
         kendiniDinlemeyiDurdur()
         // Ses yalnız düğme görünürken tutulur (bellekte; sonraki oturumda atılır)

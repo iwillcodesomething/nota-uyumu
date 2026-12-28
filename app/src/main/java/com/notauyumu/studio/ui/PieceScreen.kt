@@ -398,13 +398,15 @@ fun PieceScreen(vm: AppViewModel) {
             if (ilkNotaAcik) IlkNotaPenceresi(ilkNota.midi, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { ilkNotaAcik = false })
         }
         // V9: partinin zor aralıkları (büyük sıçramalar)
-        val araliklar = remember(partiHatti) { partiHatti?.let { com.notauyumu.core.ZorAraliklar.bul(it) }.orEmpty() }
+        // V12: sıra koristin geçmişine göre; pencere açıkken değişmez (açılışta yeniden hesaplanır)
+        val araliklar = remember(partiHatti, zorAralikAcik) { partiHatti?.let { vm.zorAraliklar(it) }.orEmpty() }
         if (araliklar.isNotEmpty()) {
             TextButton(
                 onClick = { ilkNotayiBul(aralik = true) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag(ZOR_ARALIK_DUGMESI),
             ) { Text(stringResource(R.string.zor_aralik_dugmesi, araliklar.size)) }
-            if (zorAralikAcik) ZorAralikPenceresi(araliklar, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { zorAralikAcik = false })
+            if (zorAralikAcik && partiHatti != null) ZorAralikPenceresi(araliklar, p.toleranceCents.toDouble(), p.forgiveOctave, onKapat = { zorAralikAcik = false },
+                onSonuc = { a, b -> vm.aralikSonucu(partiHatti, a, b) })
         }
         // V11: seçili aralığın ilk akorlu ölçüsünde kendi notanı akorun içinde duy (mikrofon gerekmez)
         val akorOlcusu = remember(score, partiHatti, vm.range.first) { partiHatti?.let { com.notauyumu.core.AkordaNota.ilkAkorOlcusu(score, it.id, vm.range.first) } }

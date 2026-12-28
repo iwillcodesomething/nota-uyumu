@@ -30,6 +30,23 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 | V9 | Kod ve çekirdek testleri tamam (yerelde, 22.12); Android yalnız CI'da derlenir; telefonda denenmedi |
 | V10 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
 | V11 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
+| V12 | Kod ve çekirdek testleri tamam (yerelde, 23.12); telefonda denenmedi |
+| V13 | Web'de ses ısınması (yerelde, 23.12); tür denetimi geçti, Playwright yalnız CI'da |
+| V14 | Web'de akorda notanı duy (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
+| V15 | Web'de söyleyişini dinle (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
+| V16 | Web'de ilk notanı bul, zor aralıklar, aralık geçmişi (yerelde, 23.12); js testleri yeşil, Playwright yalnız CI'da |
+| V17 | Web'de giriş zamanlaması (yerelde, 23.12); js testleri yeşil; tarayıcıda gerçek sesle denenmedi |
+| V18 | Web'de şef için sonuç dosyası (yerelde, 23.12); js testi yeşil; telefonda paylaşım denenmedi |
+| V19 | Web çalışma ekranında sözler (yerelde, 23.12); js testi yeşil; ekranda bakılmadı |
+| V20 | Web sonuç ekranı uçtan uca testi (V15, V18) (yerelde, 23.12); Playwright yalnız CI'da |
+| V21 | Web "İlk notanı bul" penceresinde erişilebilirlik (yerelde, 23.12); axe denetimi yalnız CI'da |
+| V22 | Koristler için kılavuza V8–V19 (yerelde, 23.12) |
+| V23 | "İlk notanı bul"da geniş vibrato: ölçüldü, aday dev'de ölçütü tutmadı, geri alındı (Y-252) |
+| V24 | "İlk notanı bul"da kayarak giriş ölçüldü: her durumda bulunuyor, gecikme ≤ 0,14 sn; değişiklik gerekmedi |
+| V25 | "İlk notanı bul"da Bas zayıf temel ölçüldü: temelsiz seste de 10/10, oktav hatası yok; değişiklik gerekmedi |
+| V26 | S25+ saha testi listesine V2–V12 adımları (15–23), Ekrem kılavuzuna Koro sonuçları (yalnız belge) |
+| V27 | V23'teki ±100 c yanlış "Buldun"un teşhisi: sınırın 5 c dışında ölçüm payı, kural yanlılığı değil (yalnız ölçüm) |
+| V28 | Android eser ekranı testi: ısınmada V2, V9, V11 düğmeleri görünür (Robolectric; yerelde derlenmedi, CI'da) |
 
 ## V1: gerçek kayıt döngüsü (saha verisi)
 
@@ -140,8 +157,98 @@ birleşme ve imzalı sürüm yalnız Ekrem "birleştir" deyince; telefonda denen
 
 ## Sonraki fikirler (V12 ve sonrası, 23.12.2026)
 
-- **V12 kişisel aralık geçmişi:** "Zor aralıkları çalış"ta hangi aralığın kaç denemede bulunduğu saklanır; liste zorlanılan
-  aralıkla başlar.
-- **V13 web eşitliği:** V1–V11'in web'deki karşılıkları (web aynı çekirdeği kullanıyor; arayüz TypeScript).
+- **V12 kişisel aralık geçmişi:** yapıldı (aşağıda).
+- **V13 web eşitliği:** ilk adım yapıldı (aşağıda: ses ısınması). Android'in V2–V4 ve V8–V12 işleri web'de (V13–V18; V4'te yalnız koristin dosya göndermesi, şef özeti Android'de).
+- **Cihazsız iş kalmadı (23.12 sabahı tarama):** 5.584 eksikler listesindeki kalan maddeler gerçek kayıt ya da telefon
+  istiyor: oda konuşması (V5), gerçek koro kayıtları, hata yakalama ≥ %99 (UYUM 207), tempo hedefleri (UYUM 209), yanlış
+  hizalı ölçü güveni (UYUM 212), taranmış PDF'te tempo işareti (UYUM 186). Bluetooth dar bandı 20.12'de sentetik ölçüldü
+  (DURUM.md). Kayma söyleyişi için V6 üçüncü aday yalnız sentetikle denenebilir, ama aynı alanda Y-160…Y-251 arası çok
+  sayıda yöntem geri alındı; başarı olasılığı düşük olduğu için başlatılmadı.
 - **Bekleyenler:** V5 oda konuşması (gerçek oda kaydı ya da gelen hata paketleri), V7 kulaklıksız mod (K-074 için gerçek
   kayıtlar), V6 (kayma söyleyişini ayrıca ele alan aday ve yeni held-out kümesi 40–43).
+
+## V12: kişisel aralık geçmişi (23.12.2026'da eklendi)
+
+- **Ne ekler:** "Zor aralıkları çalış"ta her denemenin sonucu ("Buldun" ya da süre doldu) eser ve parti başına cihazda
+  saklanır. Pencere bir dahaki açılışta zorlanılan aralıkla başlar: zorluk = (bulunamayan + 1) / (deneme + 2); hiç
+  denenmemiş aralık ortada, hep bulunan sonda. Sayaç aralık başına 50'de durur.
+- **Neden:** Koristin zamanı en çok zorlandığı sıçramaya gitsin; aynı listeyi her seferinde baştan dolaşmasın.
+- **Doğrulama:** çekirdek (`AralikGecmisiTest`: sıra, eşitlikte sıra korunur, gidiş-dönüş, bozuk metin, sayaç sınırı);
+  Android (`AralikGecmisiTest`: eser ve parti başına saklama).
+
+## V13: web'de ses ısınması (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web kitaplığında "Ses ısınmasını aç": V8'in aynı eseri (çekirdekten, `sesIsinmasiNotasi`) bir kez kitaplığa
+  eklenir ve her eser gibi açılır. iPhone kullanan koristler web'den çalışıyor; ısınma onlara da açılır.
+- **Doğrulama:** `tests/ses-isinmasi.spec.ts` (Playwright, CI); yerelde TypeScript tür denetimi.
+
+## V14: web'de akorda notanı duy (23.12.2026'da eklendi)
+
+- **Ne ekler:** Eser sayfasında, seçili ölçü aralığının ilk akorlu ölçüsü için "Akorda notanı duy": V11'in aynı sesi
+  (akor, kendi notası öne çıkmış akor, tek nota) çekirdekten (`akordaNotaSesi`) üretilir, Web Audio ile çalınır.
+- **Doğrulama:** `AkordaNotaWebJsTest` (Kotlin/JS, yeşil), `tests/ses-isinmasi.spec.ts` (Playwright, CI).
+
+## V15: web'de söyleyişini dinle (23.12.2026'da eklendi)
+
+- **Ne ekler:** Sonuç ekranında "Söyleyişini dinle": web'in Söyle oturumunda zaten tuttuğu mikrofon sesi (Söyle sonrası
+  ölçüm için, yalnız bellekte) V10'un aynı işlemiyle (`kendiSesiHazirla`: baş/son sessizlik atılır, kısık ses en çok 8 kat
+  yükseltilir) çalınır. Ses hiçbir yere yazılmaz; sayfa kapanınca gider. Hoparlör modunda kayıt tutulmadığı için düğme çıkmaz.
+- **Doğrulama:** `KendiSesiWebJsTest` (Kotlin/JS, yeşil). Uçtan uca test yok: sahte mikrofonla Söyle oturumu sonucu
+  bu ortamda koşturulamıyor; tarayıcıda gerçek sesle denenmedi.
+
+## V16: web'de ilk notanı bul, zor aralıklar ve aralık geçmişi (23.12.2026'da eklendi)
+
+- **Ne ekler:** Eser sayfasında "İlk notanı bul" (V2) ve "Zor aralıkları çalış (n)" (V9). Pencere önce notayı çalar, sonra
+  dinler (çalarken gelen mikrofon blokları atılır; kulaklık gerekmez). Karar Android'in aynı çekirdek kodu
+  (`IlkNotaDinleyici` → `IlkNotaBulucu`, perde `PerdeBulucu`). Her aralığın sonucu cihazda aralık geçmişine (V12, kv
+  deposunda `aralik|eser|parti`) yazılır; en çok kaçırılan aralık listede başa geçer. Ses bellekte işlenir, yazılmaz.
+- **Doğrulama:** `IlkNotaWebJsTest` (Kotlin/JS, 5 test, yeşil: doğru ses bulunur, 30 cent pes bulunmaz, geçmiş sırayı
+  değiştirir). `tests/ilk-nota.spec.ts` (Playwright, CI; sahte mikrofonlu "Buldun" yalnız masaüstü Chromium'da). Gerçek
+  sesle tarayıcıda denenmedi.
+
+## V17: web'de giriş zamanlaması (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web sonuç ekranında V3'ün satırı: "3. ölçüde geç girdin (yaklaşık 0,3 sn)", girişlerin çoğu kaymışsa
+  gecikme ayarına yönlendirme. Yalnız bilgi; puanı ve renkleri değiştirmez. Eşliksiz söylemede hesaplanmaz (Android gibi).
+  Karar Android'in aynı çekirdek kodu (`Calisma.girisOzeti` → `GirisZamanlamasi.analiz`).
+- **Doğrulama:** `GirisOzetiWebJsTest` (Kotlin/JS, yeşil: zamanında söyleyene uyarı yok, 0,3 sn geç giriş bulunur).
+
+## V18: web'de şef için sonuç dosyası (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web sonuç ekranında "Şef için sonuç dosyası gönder": V4'ün aynı dosyası (`nota-uyumu-sonuc`, `.nusonuc`;
+  ses ve kişi adı yok) çekirdekte (`Calisma.sonucDosyasi`) üretilir, paylaşım sayfasıyla gönderilir; tarayıcı bu dosyayı
+  paylaşamıyorsa indirilir. iPhone'daki koristin sonucu da şefin Android'deki koro özetine girer. Şef özetinin kendisi
+  Android'de kalır.
+- **Doğrulama:** `SonucDosyasiWebJsTest` (Kotlin/JS, yeşil: dosya Android'in okuyucusu `KoroSonucu.oku` ile okunur).
+
+## V19: web çalışma ekranında sözler (23.12.2026'da eklendi)
+
+- **Ne ekler:** Web'in kayan notalarında her notanın altında hecesi (Android çalışma ekranında zaten var); çalan notanın
+  hecesi koyu, diğerleri soluk. Koristler eseri sözleriyle söylüyor; yalnız perde adı yetmiyor.
+- **Doğrulama:** `SozlerWebJsTest` (Kotlin/JS, yeşil: sözler notalarla aynı sırada, sözsüz notada boş). Çizim ekranda
+  gözle bakılmadı (yerelde tarayıcı yok).
+
+## V20: web sonuç ekranı uçtan uca testi (23.12.2026'da eklendi)
+
+- **Ne ekler:** `tests/sonuc-v20.spec.ts`: sahte mikrofonla zamanında söylenen oturumdan sonra "Söyleyişini dinle" çalar ve
+  durur; "Şef için sonuç dosyası" indirilir, dosya Android'in beklediği biçimdedir (`nota-uyumu-sonuc`, sürüm 1, ölçüler,
+  ses alanı yok). Ürün kodu değişmedi.
+- **Neden:** V15 ve V18 yalnız çekirdek testleriyle doğrulanmıştı; arayüz bağlantısı sınanmıyordu.
+- **Doğrulama:** yerelde tarayıcı yok; CI'da koşar (yalnız masaüstü Chromium).
+
+## V21: web "İlk notanı bul" penceresinde erişilebilirlik (23.12.2026'da eklendi)
+
+- **Ne ekler:** İlerleme çubuğuna ad ("Notayı tutma süresi"; ekran okuyucu adsız çubuğu okuyamıyordu), pencereye açıklama
+  bağlantısı, çalarken `aria-busy`. `tests/ilk-nota.spec.ts`'e pencere için axe-core denetimi (ciddi ve kritik ihlal yok).
+- **Doğrulama:** tür denetimi ve uyum_kontrol yerelde; axe denetimi CI'da.
+
+## V22: koristler için kılavuz (23.12.2026)
+
+`docs/KORISTLER-ICIN.md`'ye (gruba atılan mesaj) ses ısınması, ilk notanı bul, zor aralıklar, akorda notanı duy,
+söyleyişini dinle, giriş satırı ve şef dosyası eklendi. Özelliklerle aynı dalda; birlikte birleşir.
+
+## V23: "İlk notanı bul"da geniş vibrato (23.12.2026)
+
+Ölçüm: doğru söyleyen ±80 c vibratoda 51/60, ±100 c'ta 40/60 "Buldun" alıyor (±70 c'a kadar 60/60). Vibrato yumuşatma
+adayı doğruyu 60/60'a çıkardı ama ±100 c'ta 30 c yanlış sesi sıfırlamadı; ön-kayıt ölçütü dev'de tutmadı, geri alındı
+(Y-252; docs/olcumler/v23-ilk-nota-vibrato-onkayit.md). Sınır belgelendi.

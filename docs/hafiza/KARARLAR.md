@@ -1381,3 +1381,15 @@ v5-refustu-kacan, v5-refustu-yer-siniflama) ölçümden önce işlenir; geçmiş
   yükseltilerek çalınır; dosya yok, gönderim yok. Yalnız Android; telefonda denenmedi.
 - V11: "Akorda notanı duy" (`AkordaNota`): seçili ölçüde koristin en uzun notası akorun içinde çalınır (akor, öne çıkmış
   nota, tek nota). Mikrofon ve ölçüm yok. Yalnız Android; telefonda denenmedi.
+- V12: aralık geçmişi (`AralikGecmisi`, `Library.aralikGecmisi`): "Zor aralıkları çalış" zorlanılan aralıkla başlar.
+  Yalnız cihazda (SharedPreferences). Telefonda denenmedi.
+- V13: web'de ses ısınması (`sesIsinmasiNotasi`, kitaplıkta "Ses ısınmasını aç"; kayıt kimliği `yerlesik/ses-isinmasi`).
+- V14: web'de akorda notanı duy (`ilkAkorOlcusu`, `akordaNotaSesi`; eser sayfasında `#akor-dinle`).
+- V15: web'de söyleyişini dinle (`kendiSesiHazirla`; sonuç ekranında `#kendini-dinle`; ses yalnız bellekte).
+- V16: web'de ilk notanı bul ve zor aralıklar (`ilk-nota.ts`, `IlkNotaDinleyici`, `zorAraliklarJson`, `aralikGecmisiEkle`; kv anahtarı `aralik|eser|parti`).
+- V17: web'de giriş zamanlaması (`Calisma.girisOzeti`; sonuç ekranında `#giris-zamani`; eşliksizde yok).
+- V18: web'de şef için sonuç dosyası (`Calisma.sonucDosyasi`; sonuç ekranında `#sef-dosyasi`; paylaşılamazsa indirilir).
+- V19: web çalışma ekranında sözler (`Calisma.sozler`, kayan notaların altında hece).
+- V20–V21: web sonuç ekranı uçtan uca testi; "İlk notanı bul" penceresinde erişilebilirlik (ilerleme adı, aria-busy, axe).
+- V22: koristler için kılavuza V8–V19. V23: "İlk notanı bul" geniş vibrato ölçüldü (±80 c 51/60, ±100 c 40/60 doğru bulunuyor); yumuşatma adayı ölçütü tutmadı, geri alındı (Y-252).
+- V24–V25: "İlk notanı bul" kayarak giriş ve Bas zayıf temel sentetik ölçüldü; ikisinde de sorun yok, değişiklik yok.
